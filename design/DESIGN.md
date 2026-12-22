@@ -9728,6 +9728,82 @@ nor the lock's key); with both set and different the every-screen one stays,
 and the log says what was done. A Screenshot a system or a game kept of its
 own is passed over as its table is read.
 
+**A screen recording** *(2026-12-22, in the Album design: the Screenshot
+button held)*, in a game Diatom runs. MENU+L1, as the Screenshot is set:
+
+- **A press**, let go before **hold-record** (600 ms), is a screenshot, of
+  the frame at the press. On a handheld that records, the sound, the buzz and
+  the pop-up come as it is let go, since what it is is not known before.
+- **Held** for hold-record, it starts a recording and takes no screenshot.
+  The motor taps, as at the end of every hold. A pill comes at the top right
+  (src/recpill.h): a dot that blinks (**rec-blink**), the time, and "Hold
+  MENU + L1 to stop" with the handheld's own glyphs; after
+  **hold-rec-words** the words close in **quick** and the dot and the time
+  stay. It is under On-Screen Stats where they are in that corner, and beside
+  the low-battery disc while that is up.
+- **A press while it records** is a screenshot, as always.
+- **Held again**, it ends: "Recording saved", with a frame of it small beside
+  the folder, as a screenshot's pop-up.
+
+It ends by itself after 5 minutes, when the card has under 200 MB free, when
+the game ends, and at any pause (the in-game menu, the lock): a pause would be
+a picture that stands still with no sound. The pop-up then comes once the
+game is back. One that could not be kept says "The recording was not saved".
+
+**What it records** is the core's own frame at its own size, and the core's
+own sound before the volume, the equalizer and Audio Channels: no shader, no
+border, no pop-up and no pill, which the port draws over the game as it draws
+the level bar. A DS game's is its two screens stacked, as the core draws them.
+The clock is the sound: a frame is as long on the screen as the sound that
+came with it, so picture and sound cannot drift, and what is dropped moves
+nothing after it. That decides the rest:
+
+- a game the handheld runs under its speed plays at its right speed in the
+  file, where the wall clock's would stutter;
+- **Fast Forward** is muted, and silent in the file for as long as it took: as
+  fast there as it was on the screen, with the pictures the panel got;
+- a state loaded, or a cheat, is a cut in the picture and nothing to the
+  clock. There is no rewind and no slow motion. **Reset Game** asks over a
+  pause, so it ends the recording;
+- a frame of another size (a game that turns to its high resolution for a
+  menu) is stretched to the file's, which is the first frame's: one file,
+  its shape the one the screen shows both at.
+
+**The file** is `Screenshots/<System>/<Game> 2026-12-22 21.40.05.mp4`, its
+time the one it began at: MPEG-4 video and AAC sound in an MP4, its pixels'
+shape said (a Super Nintendo game's are 7:6), with one of its frames in it as
+its cover. It is written under a name that starts with a dot and ends in
+`.part`, locked, and gets its own as it is whole; one a power-off cut short
+is taken off the card as the home counts the pictures. A game that crashes
+keeps what was recorded.
+
+**Who makes it** is `zyrec` (src/zyrec/), a program beside mp4d that Diatom
+starts for the length of one: Diatom links no FFmpeg, and an encoder that
+fails ends no game. Diatom hands it each frame and the sound through a socket
+(src/recproto.h) from a thread of its own (diatom/src/rec.h), and **the game
+never waits**: a frame the ring between them has no room for is dropped and
+counted, the sound is the last thing lost, and the log says both. With no
+recording nothing runs and nothing is allocated; the hold is one comparison
+of two times.
+
+**Where it is on** is each handheld's own list of systems (`rec_systems` in
+its profile, src/recsys.h), and a system is on it once a game of it was
+measured to run as well with a recording as without. The Pixel 2 and the R36S
+have a provisional one, the systems drawn in 2D by a core on the CPU, until
+that is done. A system that is not on it: the hold takes the screenshot, and
+the pop-up says "Recording is not on for this system". A handheld with no list
+has no hold, and its screenshot is at the press, as it was. A file,
+`/tmp/zyperos_record_all`, turns every system on for a measurement, a GPU
+core's too, each frame read back. Not over a port or your PICO-8, and not on
+the launcher's screens: there the hold is the press.
+
+Host shots: `rec-pill`, `rec-pill-closed`, `popup-rec-saved`,
+`popup-rec-failed`, `popup-rec-not-on`. `check-record` holds it from the hold
+to the card in the real launcher; `check-diatom` (test/rec.py) every frame and
+all the sound handed over, the game's rate with an encoder that is slow or
+stuck, and each way it ends; `check-zyrec` the file, read back; `check-recpill`
+the pill; `check-recsys` the lists.
+
 **MENU and a button, on every screen** *(2026-11-22: a screenshot
 on every screen with MENU+L1 and a lock with MENU+L2, both in the
 tutorial)*. On every screen, MENU
@@ -10541,6 +10617,8 @@ the home stands on what took its place.
   `Screenshots/<System>/<Game> 2026-11-18 21.40.05.png`, of a system the card
   has games for, on the home or turned off it, and the launcher's own in
   `Screenshots/ZyperOS`;
+- a game's **recordings** (11.61), `.mp4` files beside its screenshots, named
+  as they are;
 - OpenBOR's own *(my pick of 2026-11-20, kept)*, which OpenBOR takes with
   SELECT and names itself, `Saves/openbor/ScreenShots/<module> - 0000.png`,
   under OpenBOR;
@@ -10576,7 +10654,10 @@ connected, and not before *(my pick: the tab after the connection)*.
   calendar's days, as the times are kept. A heading scrolled off the
   window's top is said by a pill at the window's top left, so the day is
   always in sight.
-- **Albums**: **Favorites**, **Pictures** (the card's `Pictures/`), an
+  A recording has a pill at its tile's lower right, a play mark and how long
+  it is ("0:34"), the mark alone on the smallest tiles.
+- **Albums**: **Favorites**, **Pictures** (the card's `Pictures/`),
+  **Videos** once there is a recording, an
   album a game, the game with the newest picture first, and **Recently
   Deleted** last, always. Four a row on a 1024 canvas (`album-card-w` 206 by
   `album-card-h` 154, the Grid view's cell). An album shows its newest
@@ -10590,7 +10671,8 @@ connected, and not before *(my pick: the tab after the connection)*.
 
 Under the grid, the focused picture's name, its game's as every shelf names
 it (11.71) or its file's without the extension, and at the right its system
-and when it was taken, "SNES · today 21:40", in Recents' words (11.48); on
+and when it was taken, "SNES · today 21:40", in Recents' words (11.48), and a
+recording's length after them ("· 0:34"); on
 the Albums tab, the album's name and "5 pictures". The directions move the
 focus by the grid's cells, across a heading to the nearest picture of the
 next day; a held direction stops at an end and plays **edge** once. The
@@ -10663,6 +10745,23 @@ read from the file's first bytes, so such a file is never decoded.
   there was kept as Before, and a pop-up says "Now the cover of Super
   Metroid". **Add to Favorites** or **Remove from Favorites**. **Delete**. In
   Recently Deleted the rows are **Restore** and **Delete Forever**.
+
+**A recording in the viewer** *(2026-12-22)* is its still, at the shape the
+game was shown at, with a play mark in the middle. **A** plays it with its
+sound and holds it, and from the start again once it played through. A bar
+along the band's top says where it is, its times at the strip's ends. While it
+plays the card and the band go **hold-controls** after the last press, and any
+press brings them back and does what it does. The zoom's keys play **edge**.
+Left, Right, L1, R1, Delete, B and the slideshow stop it; MENU holds it under
+its sheet, which has no Use as Cover. It plays through MP4's player
+(`mp4c_aside`, src/mp4c.h): what MP4 was playing makes way, and is back at its
+second as the recording stops, playing if it played, paused if it was paused.
+A file that will not play says "This video cannot be played". The screensaver
+and Auto Off wait while it plays. The still and the length are read from the
+file's own boxes on the art worker and as the card is read
+(src/vidstill.h), some twenty reads of a few bytes and one of the picture, so
+there is no cache of them; and a still is decoded only when it is a PNG or a
+JPEG no larger than a video's frame. The slideshow passes recordings by.
 
 A still picture does not hold the screensaver.
 
@@ -10750,8 +10849,11 @@ Host shots: `home-album` (and `home-album-one`), `album-library`,
 `album-deleted-empty`, `album-empty`, `album-menu`, `album-forever-ask`,
 `album-openbor` (OpenBOR's own), `album-viewer`, `album-viewer-bars-off`,
 `album-viewer-zoom`, `album-viewer-photo`, `album-viewer-broken`, `album-sheet`,
-`album-sheet-deleted`, `album-slideshow`, `album-slideshow-fade` and `homesys-page-shots` (tools/i18n-shots.py, the
-pictures made up as PNGs), by `--album <place>`. `check-album` holds the
+`album-sheet-deleted`, `album-slideshow`, `album-slideshow-fade`,
+`album-videos-library`, `album-videos-years`, `album-videos-albums`,
+`album-videos`, `album-video`, `album-video-playing`, `album-video-sheet` and
+`homesys-page-shots` (tools/i18n-shots.py, the
+pictures made up as PNGs and the recordings as MP4s with no frame in them), by `--album <place>`. `check-album` holds the
 model on real folders: what is listed, the headings, the albums, favorites,
 Delete, Restore, Delete Forever and the 30 days, how each zoom groups the
 days, the home's count, the shortcuts' buttons; and the grid's cells,

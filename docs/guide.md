@@ -687,6 +687,17 @@ pop-up shows it small, and the home's **Album** has it (see
 [Album](#album)). **Next Shader** and **Next Display** turn on the
 system's next shader or display mode and say which.
 
+**To record a game**, on a GKD Pixel 2 or an R36S, hold the same two buttons,
+MENU+L1, until a red dot and a time come up at the top right. Hold them again
+to stop: the pop-up says **Recording saved**. The recording is the game's own
+picture and sound, with no shader, border or pop-up in it, an MP4 in
+`Screenshots/<system>/` beside the game's screenshots, and Album plays it. It
+stops by itself after 5 minutes, when the card has less than 200 MB free, when
+you open the in-game menu and when the game ends. A short press still takes a
+screenshot, also while it records. Only the systems that leave the handheld
+enough room to record are on, the 2D ones for now; in another, holding takes a
+screenshot and the pop-up says **Recording is not on for this system**.
+
 **MENU Button**, the first of those rows, is the button that opens MENU:
 your handheld's own MENU key (FN on the R36S, M on the G350), **R3** or **L3** on a handheld
 with sticks, or **Hold SELECT**, SELECT held alone for a second. Left and Right
@@ -1260,15 +1271,16 @@ starting with `#` are notes. ZyperOS reads up to 36 collections.
 
 Once the card has a picture, the home has an **Album** after Favorites,
 Recents and Collections. It holds every screenshot you take (MENU+L1, under
-Hotkeys above) and every picture you put in the card's **`Pictures`**
+Hotkeys above), every recording of a game, and every picture you put in the card's **`Pictures`**
 folder, PNG or JPEG, in folders of your own if you like. **A** opens it.
 
 - **Library** is every picture, the newest first, under a heading for each
   day: Today, Yesterday, the weekday, then the date, then the month and the
   year for older ones.
 - **Albums** (L1 and R1 change the tab) sorts them: **Favorites**,
-  **Pictures** (your own), one album for each game, and **Recently
-  Deleted**. A opens an album and B goes back.
+  **Pictures** (your own), **Videos** (your recordings, once you have one),
+  one album for each game, and **Recently Deleted**. A opens an album and B
+  goes back.
 
 On a picture, **A** opens it on the whole screen, **Y** makes it a favorite
 and **X** deletes it. MENU > Home Systems can hide Album.
@@ -1291,12 +1303,16 @@ the day before and the day after. **A** hides the name and the strip of
 pictures so nothing covers the picture, and A again brings them back.
 **R2** zooms in, up to four times, and the d-pad then moves the picture;
 **L2** zooms out, and B shows the whole picture again. B goes back.
+A recording has a play mark: there **A** plays it and pauses it, and the bar
+at the foot shows where it is. The name and the strip go away while it plays,
+and any button brings them back. Music that was playing in MP4 waits, and goes
+on when you leave the recording. A recording does not zoom.
 **MENU** opens the picture's own menu:
 
 | Row | What it does |
 |---|---|
-| **Play Game** | starts the game the screenshot is of. Not for a system you turned off in Home Systems |
-| **Use as Cover** | makes the screenshot the game's cover. The cover you had is kept as **Before** on the game's [Cover and Video](#where-covers-names-and-videos-come-from) page |
+| **Play Game** | starts the game the screenshot or the recording is of. Not for a system you turned off in Home Systems |
+| **Use as Cover** | makes the screenshot the game's cover (not for a recording). The cover you had is kept as **Before** on the game's [Cover and Video](#where-covers-names-and-videos-come-from) page |
 | **Add to Favorites** | or **Remove from Favorites** |
 | **Delete** | moves it to Recently Deleted |
 
@@ -1311,7 +1327,7 @@ A photo over 25 megapixels is too large for the handheld's memory: Album
 lists it and says it cannot be shown. A phone's usual 12 or 24 megapixels
 are fine.
 
-The screenshots stay on the card in `Screenshots/<system>/`. To copy them to
+The screenshots and the recordings stay on the card in `Screenshots/<system>/`. To copy them to
 a computer or a phone, open [File Transfer](#the-file-transfer-page) and
 its **Album**: tap the pictures you want, then **Download**. To put pictures
 in `Pictures`, use [Flash Drive](#plugging-into-a-computer) (the whole
