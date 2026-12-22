@@ -173,10 +173,11 @@ bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n)
 		 * before this handheld's last load, nobody else's; and a Java
 		 * game's states load only on the card that made them
 		 * (diatom/src/statekey.h), known by the game's own ending,
-		 * whatever its Roms folder is called */
+		 * whatever its Roms folder is called, and one cut off as it was
+		 * written (.tmp) too */
 		w = snprintf(out, n, "{\"ignore\":[\"/library.db\",\"/library.db-*\",\"*.undo.state\","
-		             "\"*.undo.bmp\",\"(?i)*.jar.*.state\",\"(?i)*.jar.*.bmp\","
-		             "\"(?i)*.kjx.*.state\",\"(?i)*.kjx.*.bmp\",\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
+		             "\"*.undo.bmp\",\"(?i)*.jar.*.state*\",\"(?i)*.jar.*.bmp*\","
+		             "\"(?i)*.kjx.*.state*\",\"(?i)*.kjx.*.bmp*\",\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
 	else
 		w = snprintf(out, n, "{\"ignore\":[\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
 	return w >= 0 && (size_t)w < n;
