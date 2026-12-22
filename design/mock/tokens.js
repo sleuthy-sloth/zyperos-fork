@@ -298,7 +298,8 @@ window.ZYPER_TOKENS = {
     "album-slab-pad-y": 14,
     "album-slab-gap": 12,
     "album-strip": 56,
-    "album-strip-on": 78
+    "album-strip-on": 78,
+    "rec-key-gap": 10
   },
   "motion": {
     "press": {

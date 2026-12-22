@@ -173,5 +173,6 @@
 #define DS_ALBUM_SLAB_GAP       12
 #define DS_ALBUM_STRIP          56
 #define DS_ALBUM_STRIP_ON       78
+#define DS_REC_KEY_GAP          10
 
 #endif

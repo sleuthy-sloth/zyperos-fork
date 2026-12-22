@@ -463,6 +463,8 @@ LAYOUT = [
     ("album-slab-gap",  12,  "...between its two lines"),
     ("album-strip",     56,  "...a picture in the strip, a square"),
     ("album-strip-on",  78,  "...the one on the screen"),
+    # The words of a recording's pill (DESIGN.md 11.61; src/record.c)
+    ("rec-key-gap",     10,  "a recording's pill: its words to the keys in them"),
 ]
 
 # ---- elevation -----------------------------------------------------------------

@@ -3,6 +3,7 @@
 #include "record.h"
 
 #include "border_pic.h"
+#include "ds/layout.h"
 #include "i18n.h"
 #include "menukeys.h"
 #include "menukeys_screen.h"
@@ -22,10 +23,10 @@
 #define WORDS_FILE "/tmp/zyperos-rec-words.dtov"
 /* The words' line in the pill, in units: the type, the glyphs, and the
  * air between them and round a "+" */
-#define WORDS_H    40
+#define WORDS_H    DS_LINE_META
 #define WORDS_TYPE 27
 #define WORDS_KEY  32
-#define KEY_GAP    10
+#define KEY_GAP    DS_REC_KEY_GAP
 #define PLUS_GAP   7
 #define WORDS_EDGE 4
 

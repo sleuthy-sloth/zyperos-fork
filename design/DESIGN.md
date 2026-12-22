@@ -690,6 +690,7 @@ its own says why beside it.
 | **album-slab-gap** | 12 | ...between its two lines |
 | **album-strip** | 56 | ...a picture in the strip, a square |
 | **album-strip-on** | 78 | ...the one on the screen |
+| **rec-key-gap** | 10 | a recording's pill: its words to the keys in them |
 <!-- /generated:layout -->
 
 ---
