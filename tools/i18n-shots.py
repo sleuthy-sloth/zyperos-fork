@@ -1565,6 +1565,42 @@ for _name, _arg in (("album-viewer", "viewer"), ("album-viewer-bars-off", "viewe
     SHOT_TEXT[_name] = _ALBUM_BROKEN if _arg == "viewer-broken" else _ALBUM
 
 
+# Recordings in Album (src/vidstill.h): MP4s made up here, their boxes and
+# the still zyrec puts in one, no frame in them. The Library with two of them
+# on its first row, Videos among the albums and open, the viewer on one
+# before it plays and while it does (a test picture for its frames), and its
+# sheet
+def rec_mp4(png, ms, w, h):
+    """An MP4 as the launcher reads one: a length, a shape and a cover"""
+    import struct
+    def box(name, *parts):
+        body = b"".join(parts)
+        return struct.pack(">I", 8 + len(body)) + name + body
+    mvhd = box(b"mvhd", bytes(12), struct.pack(">II", 1000, ms), bytes(80))
+    tkhd = box(b"tkhd", bytes(76), struct.pack(">II", w << 16, h << 16))
+    data = box(b"data", struct.pack(">II", 14, 0), png)
+    udta = box(b"udta", box(b"meta", bytes(4), box(b"ilst", box(b"covr", data))))
+    return box(b"ftyp", b"isom", bytes(4)) + box(b"mdat", bytes(64)) + box(b"moov", mvhd, box(b"trak", tkhd), udta)
+
+
+_today, _before = _dt.date.today().isoformat(), (_dt.date.today() - _dt.timedelta(days=1)).isoformat()
+_ALBUM_VIDEOS = dict(_ALBUM)
+_ALBUM_VIDEOS["Screenshots/SNES/Super Metroid (USA) %s 21.39.02.mp4" % _today] = \
+    rec_mp4(scene_png(256, 224, (30, 60, 40), (100, 60, 50), (240, 160, 60)), 34200, 299, 224)
+_ALBUM_VIDEOS["Screenshots/PlayStation/Metal Gear Solid (USA) %s 18.10.00.mp4" % _before] = \
+    rec_mp4(scene_png(320, 240, (50, 70, 90), (60, 70, 60), (200, 220, 230)), 300000, 320, 240)
+for _name, _arg in (("album-videos-library", "library"), ("album-videos-years", "zoom-3"), ("album-videos-albums", "albums"),
+                    ("album-videos", "videos"), ("album-video", "viewer-video"),
+                    ("album-video-playing", "viewer-video-playing"), ("album-video-sheet", "sheet-video")):
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
+    SHOT_TEXT[_name] = _ALBUM_VIDEOS
+# The pop-ups of a recording, and the pill over the game as it begins and
+# once its words have closed (src/recpill.h)
+for _name, _kind in (("popup-rec-saved", "rec_saved"), ("popup-rec-failed", "rec_failed"), ("popup-rec-not-on", "rec_not_on"),
+                     ("rec-pill", "rec_pill"), ("rec-pill-closed", "rec_pill_closed")):
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--popup", _kind]))
+
+
 # A zip whose game Diatom cannot unpack (DESIGN.md 11.63): its message
 EXTRA.setdefault("launch-zip-method", ("demo", "SFC", ["--screen", "games", "--zip-said"]))
 # Two cores on the Game Boy shelves (DESIGN.md 11.62): the GB shelf's menu

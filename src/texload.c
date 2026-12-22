@@ -8,6 +8,7 @@
 #include "texload.h"
 
 #include "albumfit.h"
+#include "vidstill_img.h"
 #include "cartlabel.h"
 
 #include "screencard.h"
@@ -220,7 +221,10 @@ static int worker(void *arg)
 			long pixels;
 
 			s = NULL;
-			if (albumfit_reads_n(job.first, &pixels)) {
+			if (vidstill_named(job.first)) {
+				/* A recording: the still it carries */
+				s = albumfit_shrink(vidstill_load(job.first), job.fit);
+			} else if (albumfit_reads_n(job.first, &pixels)) {
 				bool alone = pixels > ALBUMFIT_ALONE_PIXELS;
 
 				if (alone) SDL_LockMutex(g_large);

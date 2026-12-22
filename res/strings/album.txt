@@ -774,3 +774,48 @@ ja = スライドショー
 it = Avvia presentazione
 vi = Trình chiếu ảnh
 ko = 슬라이드쇼 재생
+
+[album.videos]
+note = The album of every screen recording on the card, between Pictures and the games' own. As a phone's Videos. tight: under an album's picture, and a page's heading.
+en = Videos
+zh-Hans = 视频
+es = Videos
+pt-BR = Vídeos
+fr = Vidéos
+de = Videos
+ja = ビデオ
+it = Video
+vi = Video
+ko = 동영상
+
+[album.video_cannot]
+note = Album's viewer, in the middle of the screen where a recording would play: its file could not be played (damaged, or cut short). As album.cannot_show.
+en = This video cannot be played
+zh-Hans = 无法播放此视频
+es = No se puede reproducir este video
+pt-BR = Não dá para reproduzir este vídeo
+fr = Impossible de lire cette vidéo
+de = Dieses Video lässt sich nicht abspielen
+ja = このビデオは再生できません
+it = Impossibile riprodurre questo video
+vi = Không phát được video này
+ko = 이 동영상은 재생할 수 없어요
+
+[album.video_count]
+note = How many videos: beside the Videos album's name on the line under the grid. As album.count.
+en.one = %d video
+en.other = %d videos
+zh-Hans = %d 个视频
+es.one = %d video
+es.other = %d videos
+pt-BR.one = %d vídeo
+pt-BR.other = %d vídeos
+fr.one = %d vidéo
+fr.other = %d vidéos
+de.one = %d Video
+de.other = %d Videos
+ja = %d 本のビデオ
+it.one = %d video
+it.other = %d video
+vi = %d video
+ko = 동영상 %d개

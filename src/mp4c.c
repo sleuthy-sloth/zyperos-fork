@@ -633,6 +633,45 @@ void mp4c_play(const char *const *paths, int n, int start, double at, bool book,
 
 void mp4c_hold_next(void) { g_start_held = true; }
 
+/* The queue put by for a video beside it (mp4c_aside) */
+static bool    g_aside, g_aside_had;
+static mp4hand g_aside_queue;
+
+bool mp4c_aside_on(void) { return g_aside; }
+bool mp4c_waiting(void) { return g_pending || g_asked; }
+
+void mp4c_aside(const char *path)
+{
+	const muq_mode was = g_video_mode;
+
+	if (!g_aside) g_aside_had = mp4c_hand_out(&g_aside_queue);
+	g_aside = true;
+	g_video_mode = MUQ_IN_ORDER;
+	g_start_held = false;
+	mp4c_play_videos(&path, 1, 0, 0, "", "");
+	g_video_mode = was;
+}
+
+void mp4c_aside_end(void)
+{
+	const mp4hand *h = &g_aside_queue;
+
+	if (!g_aside) return;
+	g_aside = false;
+	mp4c_stop();
+	mp4c_hand_in(g_aside_had ? h : NULL);
+	if (!g_aside_had) return;
+	/* The daemon has no file of it any more: asked for again where it was,
+	 * where a queue handed over is one the daemon still plays */
+	g_adopt = 0;
+	if (h->state != MH_STOPPED && g_qn > 0) {
+		g_start_at = h->at;
+		g_start_held = h->state == MH_PAUSED;
+		play_current();
+	}
+	mp4hand_free(&g_aside_queue);
+}
+
 bool mp4c_hand_out(mp4hand *h)
 {
 	int i;

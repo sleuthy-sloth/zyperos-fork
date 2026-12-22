@@ -120,7 +120,9 @@ void album_draw_page(album_state *st);
 SDL_Rect album_cell_on_screen(const album_state *st, int i);
 /* Place `i`'s picture cut to `dst`, or its plate while it is not read */
 void album_tile_draw(album_state *st, int i, const SDL_Rect *dst);
-/* The game a screenshot is of, where it is on the card: its shelf and
+/* The play mark, a triangle `h` units tall from `x`, its middle at `cy` */
+void album_play_mark(SDL_Renderer *r, float x, float cy, float h, SDL_Color c);
+/* The game a screenshot or a recording is of, where it is on the card: its shelf and
  * its place among the shelf's games. False when it is not there. */
 bool album_game_of(album_state *st, const alb_item *it, int *shelf, int *game);
 /* What X, Y and the sheet's rows do to the picture at place `at`. Each is

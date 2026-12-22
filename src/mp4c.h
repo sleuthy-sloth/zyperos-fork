@@ -78,6 +78,21 @@ void mp4c_names_by(void (*fn)(const char *track, char *artist, size_t an,
 bool mp4c_hand_out(mp4hand *h);
 void mp4c_hand_in(const mp4hand *h);
 
+/* One video played beside the queue: Album's viewer (DESIGN.md 11.68), whose
+ * recordings are no part of what MP4 plays. `path` is relative to the root,
+ * as a track is. The queue there was is kept as it stood, music in the
+ * middle of a song too, and mp4c_aside_end puts it back: playing where it
+ * was if it was playing, paused if it was paused. While one is on, every
+ * call here is about it (mp4c_toggle, mp4c_now), it plays through once
+ * whatever Repeat says, and nothing keeps its place or MP4's (book_keep). A
+ * second one takes the first one's place. */
+void mp4c_aside(const char *path);
+void mp4c_aside_end(void);
+bool mp4c_aside_on(void);
+/* A PLAY or a RESUME on its way: asked for, and MP4 has not said yet what
+ * came of it (it may still be starting) */
+bool mp4c_waiting(void);
+
 /* Whether the file playing has a picture: MP4's video. */
 bool mp4c_video(void);
 

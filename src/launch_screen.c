@@ -54,6 +54,7 @@
 #include "../diatom/include/diatom_save.h"
 #include "shelfbuild.h"
 #include "shots_screen.h"
+#include "record.h"
 #include "shotname.h"
 #include "startfail.h"
 #include "stats.h"
@@ -1239,6 +1240,9 @@ static void launch_on(app *a)
 				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%smenukeys=%s",
 				         keys[0] ? "\t" : "", mk);
 		}
+		/* A hold of the screenshot's chord is a recording, on a handheld
+		 * that makes them (src/record.h) */
+		record_run_keys(s, keys, sizeof keys);
 		/* The MENU Button where it is not the handheld's own key
 		 * (src/menubutton.h): R3, L3 or SELECT held is MENU in the game too,
 		 * and the game never sees it. None where it is the key's own, as

@@ -13,12 +13,15 @@
 #include "i18n.h"
 #include "keyhints_draw.h"
 #include "levels.h"
+#include "mp4c.h"
+#include "mp4video.h"
 #include "panel.h"
 #include "shotname.h"
 #include "texload.h"
 #include "theme.h"
 #include "ui.h"
 #include "uisound.h"
+#include "vidstill.h"
 #include "zyperdraw.h"
 
 #include <math.h>
@@ -63,6 +66,12 @@ typedef struct {
 	bool dead[7];
 	char name[192], facts[224];
 	int words_for;
+	/* A recording playing (src/mp4c.h, mp4c_aside): it has been asked for,
+	 * it has been heard to play, it played to its end; and the last press,
+	 * which the card and the band stay a moment after */
+	bool video, begun, ended, cannot;
+	unsigned press_at;
+	float posed;                  /* a shot's: playing, this far through; 0 for none */
 } viewer;
 
 static float part(unsigned at, unsigned now, unsigned ms)
@@ -113,12 +122,87 @@ static const album_tex *picture(viewer *v, SDL_FRect *at)
 
 	if (!x) return NULL;
 	whole = album_at(st, v->i)->kind == ALB_SHOT && (x == &st->view || !album_tex_cut(x));
-	alb_fit(x->w, x->h, pw, ph, whole, &ow, &oh);
+	/* A recording at the shape its game was shown at, as it plays */
+	if (album_at(st, v->i)->kind == ALB_VIDEO && album_at(st, v->i)->vw) alb_fit(album_at(st, v->i)->vw, album_at(st, v->i)->vh, pw, ph, false, &ow, &oh);
+	else alb_fit(x->w, x->h, pw, ph, whole, &ow, &oh);
 	at->w = (float)ow / k;
 	at->h = (float)oh / k;
 	at->x = ((float)ZYPEROS_SCREEN_W - at->w) / 2;
 	at->y = ((float)ZYPEROS_SCREEN_H - at->h) / 2;
 	return x;
+}
+
+/* ---- a recording -------------------------------------------------------- */
+
+static bool is_video(const viewer *v)
+{
+	return album_at(v->st, v->i)->kind == ALB_VIDEO;
+}
+
+/* Playing now, or asked to */
+static bool video_moves(const viewer *v)
+{
+	return v->posed > 0 || (v->video && !v->ended && !v->cannot && (mp4c_playing() || mp4c_waiting()));
+}
+
+static void video_play(viewer *v)
+{
+	const alb_item *it = album_at(v->st, v->i);
+	char path[320];
+
+	if (it->days > 0) snprintf(path, sizeof path, "%s/%s", ALB_DELETED_DIR, it->path);
+	else snprintf(path, sizeof path, "%s", it->path);
+	/* The place MP4 is at is written before its queue makes way */
+	if (!v->video) book_keep(true);
+	v->video = true;
+	v->begun = v->ended = v->cannot = false;
+	mp4c_aside(path);
+	mp4c_video_show(true);
+	fprintf(stderr, "album: plays [%s]\n", path);
+}
+
+/* The recording stops, and what MP4 played before it is back as it was */
+static void video_stop(viewer *v)
+{
+	if (!v->video) return;
+	v->video = false;
+	mp4c_video_show(false);
+	mp4c_aside_end();
+	fprintf(stderr, "album: video off\n");
+}
+
+/* A, on a recording: plays it, holds it, goes on; from the start once it
+ * played through */
+static void video_press(viewer *v)
+{
+	if (!v->video || v->ended || v->cannot) video_play(v);
+	else mp4c_toggle();
+}
+
+/* Once a pass: its end, and a file the player could not open */
+static void video_tick(viewer *v)
+{
+	const mu_now *n = mp4c_now();
+
+	if (!v->video || v->ended || v->cannot) return;
+	if (n->state == MU_PLAYING) v->begun = true;
+	if (mp4c_waiting() || n->state != MU_STOPPED) return;
+	if (v->begun) v->ended = true;
+	else v->cannot = true;
+	v->press_at = anim_now();
+}
+
+/* How far it is, 0 to 1 */
+static float video_part(const viewer *v)
+{
+	const mu_now *n = mp4c_now();
+	const double len = n->len > 0 ? n->len : (double)album_at(v->st, v->i)->ms / 1000;
+	double at = mp4c_at_live();
+
+	if (v->posed > 0) return v->posed;
+	if (v->ended) return 1;
+	if (!v->video || len <= 0) return 0;
+	return (float)(at < 0 ? 0 : at > len ? 1 : at / len);
 }
 
 static float mix(float a, float b, float t)
@@ -203,7 +287,7 @@ static void rows_for(viewer *v)
 	const alb_item *it = album_at(st, v->i);
 
 	if (v->game_for != v->i) {
-		v->has_game = it->kind == ALB_SHOT && !st->list_del && album_game_of(st, it, &v->shelf, &v->game);
+		v->has_game = alb_of_game(it) && !st->list_del && album_game_of(st, it, &v->shelf, &v->game);
 		v->game_for = v->i;
 	}
 	v->nrows = 0;
@@ -213,13 +297,15 @@ static void rows_for(viewer *v)
 		v->rows[v->nrows++] = ROW_FOREVER;
 		return;
 	}
-	if (it->kind == ALB_SHOT && it->owner >= 0) {
+	if (alb_of_game(it) && it->owner >= 0) {
 		/* A game of a system turned off the home has no shelf to start
 		 * from: its screenshots are here, and its cover can be set */
 		v->dead[v->nrows] = !v->has_game || v->shelf >= st->a->sys.count;
 		v->rows[v->nrows++] = ROW_PLAY;
-		v->dead[v->nrows] = !v->has_game;
-		v->rows[v->nrows++] = ROW_COVER;
+		if (it->kind == ALB_SHOT) {
+			v->dead[v->nrows] = !v->has_game;
+			v->rows[v->nrows++] = ROW_COVER;
+		}
 	}
 	v->rows[v->nrows++] = ROW_FAV;
 	v->rows[v->nrows++] = ROW_SHOW;
@@ -281,6 +367,29 @@ static void draw_bars(viewer *v)
 
 	/* The band: the strip of pictures either side, the one on screen larger */
 	ui_round_rect(r, &(SDL_Rect){ 0, band, W, DS_ALBUM_BAND_H }, 0, plate);
+	/* Where a recording is, along the band's top, a track from side to side
+	 * filled to there; and its times at the strip's two ends, which end
+	 * short of them */
+	if (it->kind == ALB_VIDEO) {
+		const int bx = DS_ALBUM_SIDE, bw = W - 2 * DS_ALBUM_SIDE, by = band - DS_BAR / 2, my = band + 12 + DS_ALBUM_STRIP_ON / 2;
+		const float at = video_part(v);
+		const int fill = (int)lroundf((float)bw * at);
+		char t[24];
+		int l = bx, e = bx + bw;
+
+		ui_round_rect(r, &(SDL_Rect){ bx, by, bw, DS_BAR }, DS_BAR / 2, ui_col(theme()->track, 255));
+		if (fill >= DS_BAR) ui_round_rect(r, &(SDL_Rect){ bx, by, fill, DS_BAR }, DS_BAR / 2, ui_col(theme()->accent_ink, 255));
+		if (it->ms) {
+			vidstill_time(it->ms, t, sizeof t);
+			ui_text(r, meta, t, e, ui_cap_y(meta, my), 1, UI_TEXT_DIM);
+			/* As wide as the length is, so the strip holds still */
+			l += ui_text_width(meta, t) + 20;
+			e -= ui_text_width(meta, t) + 20;
+			vidstill_time((long)((float)it->ms * at), t, sizeof t);
+			ui_text(r, meta, t, bx, ui_cap_y(meta, my), -1, UI_TEXT_DIM);
+		}
+		SDL_RenderSetClipRect(r, &(SDL_Rect){ l, band, e - l, DS_ALBUM_BAND_H });
+	}
 	for (int d = -8; d <= 8; d++) {
 		int j = v->i + d, s = d ? DS_ALBUM_STRIP : DS_ALBUM_STRIP_ON, cy = band + 12 + DS_ALBUM_STRIP_ON / 2;
 		int cx = W / 2 + (d ? (d > 0 ? 1 : -1) * (DS_ALBUM_STRIP_ON / 2 + 6 + DS_ALBUM_STRIP / 2 + (abs(d) - 1) * (DS_ALBUM_STRIP + 6)) : 0);
@@ -290,6 +399,7 @@ static void draw_bars(viewer *v)
 		if (!d) ui_round_rect(r, &(SDL_Rect){ q.x - 4, q.y - 4, s + 8, s + 8 }, 6, ui_col(theme()->accent_ink, 255));
 		album_tile_draw(st, j, &q);
 	}
+	SDL_RenderSetClipRect(r, NULL);
 	hints[nf++] = (key_hint){ "B", T(S_GAMES_BACK) };
 	/* Delete is in More too, and in Recently Deleted its words are long:
 	 * there it is said, and here the zoom */
@@ -298,11 +408,11 @@ static void draw_bars(viewer *v)
 		hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_FAV]), T(S_ALBUM_RESTORE) };
 	} else {
 		snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
-		hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
+		if (it->kind != ALB_VIDEO) hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
 		hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_FAV]), T(it->fav ? S_ALBUM_UNFAVORITE : S_ALBUM_FAVORITE) };
 	}
 	hints[nf++] = (key_hint){ "MENU", T(S_ALBUM_MORE) };
-	hints[nf++] = (key_hint){ "A", T(S_ALBUM_HIDE_BARS) };
+	hints[nf++] = (key_hint){ "A", T(it->kind != ALB_VIDEO ? S_ALBUM_HIDE_BARS : video_moves(v) ? S_MP4_HINT_PAUSE : S_MP4_HINT_PLAY) };
 	keyhints_draw(r, hints, nf, DS_ALBUM_SIDE, W - DS_ALBUM_SIDE, H - (768 - DS_FOOT_Y), KEYHINTS_SPREAD, true, 255);
 }
 
@@ -349,9 +459,21 @@ static void view_draw(viewer *v)
 	float st_ = part(v->slide_at, now, DS_MS_MOVE);
 	const album_tex *x;
 	SDL_FRect at;
+	SDL_Texture *vt = NULL;
+	SDL_Rect vs;
+	/* A recording's card and band go a moment after the last press while it
+	 * plays, and stay while it is held or done */
+	const bool away = video_moves(v) && now - v->press_at >= DS_MS_HOLD_CONTROLS;
 
 	want(v);
 	words(v);
+	if (v->video) {
+		mp4v_update(r);
+		if (v->begun || v->ended) vt = mp4v_texture(&vs);
+	} else if (v->posed > 0) {
+		if (!mp4v_texture(NULL)) mp4v_test_picture(r, 256, 224);
+		vt = mp4v_texture(&vs);
+	}
 	/* The page under it while it grows out of its tile, or goes back */
 	if (t < 1) album_draw_page(st);
 	SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
@@ -359,7 +481,20 @@ static void view_draw(viewer *v)
 	SDL_RenderFillRect(r, &(SDL_Rect){ 0, 0, W, H });
 	if (t >= 1) ui_fit_frame();   /* the ink covers what was drawn (the host's fit check) */
 
-	if ((x = picture(v, &at))) {
+	x = picture(v, &at);
+	/* Its frames over where its still was; one with no still has the
+	 * screen to itself */
+	if (vt && t >= 1) {
+		SDL_FRect dst = x ? at : (SDL_FRect){ 0, 0, (float)W, (float)H };
+
+		if (!x) {
+			const SDL_Rect q = mp4v_fit((SDL_Rect){ 0, 0, W, H });
+
+			dst = (SDL_FRect){ (float)q.x, (float)q.y, (float)q.w, (float)q.h };
+		}
+		SDL_SetTextureScaleMode(vt, SDL_ScaleModeLinear);
+		SDL_RenderCopyF(r, vt, &vs, &dst);
+	} else if (x) {
 		SDL_Rect src = { 0, 0, x->w, x->h };
 		SDL_FRect dst = at;
 		bool larger;
@@ -392,12 +527,25 @@ static void view_draw(viewer *v)
 		SDL_SetTextureAlphaMod(x->t, (Uint8)lroundf(64 + 191 * st_));
 		SDL_RenderCopyF(r, x->t, &src, &dst);
 		SDL_SetTextureAlphaMod(x->t, 255);
-	} else if (st->view.failed && st->view_for == v->i) {
+	} else if (st->view.failed && st->view_for == v->i && !is_video(v)) {
 		TTF_Font *f = ui_font(UI_F_META);
 
 		ui_text(r, f, T(S_ALBUM_CANNOT_SHOW), W / 2, ui_cap_y(f, H / 2), 0, (SDL_Color){ 228, 226, 216, 255 });
 	}
-	if (t >= 1 && (!v->bars_off || v->sheet)) draw_bars(v);
+	if (t >= 1 && is_video(v) && !v->sheet) {
+		if (v->cannot) {
+			TTF_Font *f = ui_font(UI_F_META);
+			const int w = ui_text_width(f, T(S_ALBUM_VIDEO_CANNOT)) + 56;
+
+			ui_round_rect(r, &(SDL_Rect){ (W - w) / 2, H / 2 - 34, w, 68 }, 18, ui_col(theme()->surface, 237));
+			ui_text(r, f, T(S_ALBUM_VIDEO_CANNOT), W / 2, ui_cap_y(f, H / 2), 0, UI_TEXT);
+		} else if (!video_moves(v)) {
+			/* Not moving: the mark in the middle that A plays it */
+			ui_round_rect(r, &(SDL_Rect){ W / 2 - 52, H / 2 - 52, 104, 104 }, 52, (SDL_Color){ 0, 0, 0, 150 });
+			album_play_mark(r, (float)W / 2 - 16, (float)H / 2, 44, (SDL_Color){ 255, 255, 255, 255 });
+		}
+	}
+	if (t >= 1 && !away && (!v->bars_off || v->sheet)) draw_bars(v);
 	if (v->sheet) {
 		rows_for(v);
 		draw_sheet(v, now);
@@ -427,6 +575,7 @@ static void step_to(viewer *v, int to, in_button b)
 	step_sound(v->st->a, b, v->i, to);
 	v->slide = to > v->i ? 1 : -1;
 	v->slide_at = anim_now();
+	video_stop(v);
 	v->i = to;
 	zoom_rest(v);
 	album_focus(v->st, to);
@@ -460,6 +609,7 @@ static int act(viewer *v, int row)
 	case ROW_PLAY:
 		if (!v->has_game || v->shelf >= a->sys.count) { uisound_play(DS_SOUND_DENY); return 1; }
 		uisound_play(DS_SOUND_ACCEPT);
+		video_stop(v);
 		st->play_shelf = v->shelf;
 		st->play_game = v->game;
 		return ALBUM_VIEW_PLAY;
@@ -489,14 +639,17 @@ static int act(viewer *v, int row)
 		return 1;
 	}
 	case ROW_DELETE:
+		video_stop(v);
 		if (!album_do_delete(st, v->i)) return 1;
 		v->sheet = false;
 		return settle(v) ? 1 : 0;
 	case ROW_RESTORE:
+		video_stop(v);
 		if (!album_do_restore(st, v->i)) return 1;
 		v->sheet = false;
 		return settle(v) ? 1 : 0;
 	default:
+		video_stop(v);
 		if (!album_do_forever(st, v->i) || !a->running) return 1;
 		v->sheet = false;
 		return settle(v) ? 1 : 0;
@@ -527,6 +680,23 @@ static int view_keys(viewer *v)
 			v->sheet = false;
 		}
 		return 1;
+	}
+	if (is_video(v)) {
+		/* A press while the bars are away brings them back and does what it
+		 * does, as on a picture whose bars A hid */
+		for (int b = 0; b < IN_COUNT; b++)
+			if (in->pressed[b]) v->press_at = anim_now();
+		if (in->pressed[IN_ACCEPT]) {
+			/* No sound of ours over the recording's own */
+			if (!video_moves(v)) uisound_play(DS_SOUND_ACCEPT);
+			v->bars_off = false;
+			video_press(v);
+			return 1;
+		}
+		if (in->pressed[k->key[ABK_IN]] || in->pressed[k->key[ABK_OUT]]) {
+			uisound_play(DS_SOUND_EDGE);
+			return 1;
+		}
 	}
 	if (in->pressed[IN_ACCEPT]) {
 		uisound_play(DS_SOUND_ACCEPT);
@@ -572,6 +742,8 @@ static int view_keys(viewer *v)
 	}
 	if (in->pressed[IN_MENU]) {
 		uisound_play(DS_SOUND_ACCEPT);
+		/* The sheet is over a recording that waits */
+		if (video_moves(v)) mp4c_toggle();
 		v->sheet = true;
 		v->sel = 0;
 		v->sheet_at = anim_now();
@@ -623,6 +795,7 @@ static void view_open(viewer *v, album_state *st, int at, SDL_Rect from)
 	v->words_for = v->game_for = -1;
 	v->step = 1;
 	v->z_step = 1;
+	v->press_at = anim_now();
 }
 
 int album_view(album_state *st, int at, SDL_Rect from)
@@ -642,6 +815,7 @@ int album_view(album_state *st, int at, SDL_Rect from)
 
 		plat_input_poll(&a->in);
 		mp4_poll();
+		video_tick(&v);
 		aout_apply(false);
 		if (a->in.quit_requested) { a->running = false; break; }
 		if (a->in.pressed[IN_POWER] || idle_due(a)) { power_off(a); break; }
@@ -654,6 +828,7 @@ int album_view(album_state *st, int at, SDL_Rect from)
 			/* B: back into its tile, where the page now has it */
 			out = v.i;
 			v.from = album_cell_on_screen(st, v.i);
+			video_stop(&v);
 			v.close_at = anim_now();
 			v.z_at = 0;
 			v.bars_off = true;
@@ -676,6 +851,7 @@ int album_view(album_state *st, int at, SDL_Rect from)
 		plat_present();
 		ui_frame_rest(16);
 	}
+	video_stop(&v);
 	g_base_page = was_page;
 	g_base_ctx = was_ctx;
 	if (st->view.t) SDL_DestroyTexture(st->view.t);
@@ -701,6 +877,10 @@ void album_view_shot(album_state *st, const char *name)
 				if (it->kind != ALB_PIC) continue;
 				if (!strcmp(name, "viewer-broken") == !!strstr(it->path, "Broken")) { at = i; break; }
 			}
+		/* The newest recording */
+		if (strstr(name, "video"))
+			for (int i = 0; i < st->nlist; i++)
+				if (album_at(st, i)->kind == ALB_VIDEO) { at = i; break; }
 		/* A screenshot of a system turned off the home */
 		if (!strcmp(name, "sheet-off"))
 			for (int i = 0; i < st->nlist; i++) {
@@ -711,6 +891,7 @@ void album_view_shot(album_state *st, const char *name)
 		view_open(&v, st, at, (SDL_Rect){ 0, 0, 0, 0 });
 		album_focus(st, at);
 		v.bars_off = !strcmp(name, "viewer-bars-off");
+		if (!strcmp(name, "viewer-video-playing")) v.posed = .35f;
 		/* Twice in, moved toward its corner */
 		if (!strcmp(name, "viewer-zoom")) {
 			want(&v);

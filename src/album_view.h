@@ -14,7 +14,10 @@
  * 2. X deletes at once (Recently Deleted keeps it 30 days).
  * 3. MENU opens the picture's sheet: where it is, and what can be done with
  *    it (Play Game, Use as Cover, favorites, Delete; Restore and Delete
- *    Forever in Recently Deleted). */
+ *    Forever in Recently Deleted).
+ * A recording (2026-12-22) shows its still with a play mark: A plays it
+ * through MP4's player (src/mp4c.h, mp4c_aside), and holds it. The card and
+ * the band go **hold-controls** after the last press while it plays. */
 #include "album_state.h"
 
 #include <SDL.h>
@@ -30,8 +33,9 @@ enum {
  * or one of the two above. */
 int album_view(album_state *st, int at, SDL_Rect from);
 
-/* --album viewer, viewer-bars-off, viewer-photo, viewer-broken, sheet,
- * sheet-deleted: one frame of it, for a shot */
+/* --album viewer, viewer-bars-off, viewer-photo, viewer-broken,
+ * viewer-video, viewer-video-playing, sheet, sheet-video, sheet-deleted: one
+ * frame of it, for a shot */
 void album_view_shot(album_state *st, const char *name);
 
 #endif

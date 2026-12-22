@@ -54,6 +54,7 @@
 #include "osdbar.h"
 #include "panel.h"
 #include "player2_screen.h"
+#include "record.h"
 #include "report_screen.h"
 #include "testbuild_screen.h"
 #include "link_screen.h"
@@ -2812,6 +2813,19 @@ static void shot_compose_once(app *a)
 			shot_notice_head = T(S_HOTKEYS_SHOT_SAVED);
 			snprintf(pbody, sizeof pbody, "%s", "Screenshots/Nintendo 64");
 			shot_popup_pic = "tools/fixtures/screenshot.png";
+		} else if (!strcmp(shot_popup, "rec_saved") || !strcmp(shot_popup, "rec_not_on") || !strcmp(shot_popup, "rec_failed")) {
+			/* A recording saved, with its still; a hold where the system
+			 * has none, whose screenshot it took; and one not kept
+			 * (src/record.c, main.c's on_hotkey) */
+			const bool saved = shot_popup[4] == 's', failed = shot_popup[4] == 'f';
+
+			shot_notice_head = T(saved ? S_HOTKEYS_REC_SAVED : failed ? S_HOTKEYS_REC_FAILED : S_HOTKEYS_REC_NOT_ON);
+			snprintf(pbody, sizeof pbody, "%s", saved ? "Screenshots/SNES" : failed ? "Super Metroid (USA)" : T(S_HOTKEYS_SHOT_SAVED));
+			shot_popup_pic = failed ? NULL : "tools/fixtures/screenshot.png";
+		} else if (!strcmp(shot_popup, "rec_pill") || !strcmp(shot_popup, "rec_pill_closed")) {
+			/* The pill over a game being recorded, as Diatom draws it */
+			shot_notice = NULL;
+			record_pill_shot(a->r, shot_popup[8] ? 83400 : 1200);
 		} else if (!strcmp(shot_popup, "shader") || !strcmp(shot_popup, "display")) {
 			/* Next Shader's and Next Display's hotkeys (on_hotkey) */
 			const bool sh = shot_popup[1] == 'h';

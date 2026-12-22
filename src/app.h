@@ -495,6 +495,9 @@ void gm_quit(void);
 /* A pop-up over the running game, as the quick slot's (main.c's popup_now):
  * `head` and under it `body`, at the top for about a second and a half */
 void popup_say(const char *head, const char *body);
+/* ...with the picture at `path` small beside the words: a screenshot, or a
+ * recording's still. `body` NULL: the folder it went to */
+void popup_picture(const char *head, const char *body, const char *path);
 /* A Ports shelf's core, and a standalone emulator's: "run:<script>"
  * (main.c's launch_port hands both to launch.sh) */
 #define PORT_CORE    "port"

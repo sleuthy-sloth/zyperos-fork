@@ -1362,6 +1362,14 @@ static int diatom_wait(void)
 			else if (strncmp(l, "SHOT\tpath=", 10) == 0) {
 				if (d_on_hotkey) d_on_hotkey("shot", l + 10);
 			}
+			/* A recording of the game (src/record.h): begun, or held for in
+			 * a system that has none; and its file, saved */
+			else if (strcmp(l, "HOTKEY\tkey=rec") == 0 || strcmp(l, "HOTKEY\tkey=norec") == 0) {
+				if (d_on_hotkey) d_on_hotkey(l + 11, NULL);
+			}
+			else if (strncmp(l, "REC\tpath=", 9) == 0) {
+				if (d_on_hotkey) d_on_hotkey("rec-saved", l + 9);
+			}
 			else if (strncmp(l, "HOTKEY\tkey=shader", 18) == 0 || strncmp(l, "HOTKEY\tkey=display", 19) == 0) {
 				if (d_on_hotkey) d_on_hotkey(l + 11, NULL);
 			}
@@ -1447,6 +1455,11 @@ static int diatom_wait(void)
 			}
 			else if (strncmp(l, "ERROR", 5) == 0) {
 				fprintf(stderr, "diatom: %s\n", l);
+				if (d_on_hotkey && d_got_running && strstr(l, "code=rec_failed")) {
+					const char *m = strstr(l, "\tmsg=");
+
+					d_on_hotkey("rec-failed", m ? m + 5 : NULL);
+				}
 				if (d_on_quick && d_got_running) {
 					const char *m = strstr(l, "\tmsg=");
 

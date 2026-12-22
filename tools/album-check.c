@@ -8,11 +8,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
 #include "../src/album.h"
+#include "../src/vidstill.h"
 #include "../src/albumgrid.h"
 #include "../src/albumkeys.h"
 #include "../src/albumshow.h"
@@ -690,6 +692,170 @@ static void many(void)
 	free(it);
 }
 
+/* ---- recordings (src/vidstill.h) ---- */
+
+static size_t w32(unsigned char *p, unsigned long v)
+{
+	p[0] = (unsigned char)(v >> 24); p[1] = (unsigned char)(v >> 16); p[2] = (unsigned char)(v >> 8); p[3] = (unsigned char)v;
+	return 4;
+}
+
+/* A box begun at b + *n, its length written by box_end */
+static size_t box(unsigned char *b, size_t *n, const char *name)
+{
+	const size_t at = *n;
+
+	memcpy(b + at + 4, name, 4);
+	*n += 8;
+	return at;
+}
+
+static void box_end(unsigned char *b, size_t *n, size_t at) { w32(b + at, *n - at); }
+
+/* An MP4 as zyrec writes one, but with no frame in it: the sound's track
+ * first, `ms` long, 7:6 pixels, and a still of `still` bytes (0 for none) */
+static size_t mp4_make(unsigned char *b, unsigned ms, size_t still, bool wide)
+{
+	size_t n = 0, moov, t, k, u, m, i, c, d;
+
+	k = box(b, &n, "ftyp"); memset(b + n, 0, 16); n += 16; box_end(b, &n, k);
+	/* The frames, their length in 64 bits, as a file past 4 GB has it */
+	if (wide) {
+		w32(b + n, 1); memcpy(b + n + 4, "mdat", 4); w32(b + n + 8, 0); w32(b + n + 12, 5016);
+		memset(b + n + 16, 0x6d, 5000); n += 5016;
+	} else {
+		k = box(b, &n, "mdat"); memset(b + n, 0x6d, 5000); n += 5000; box_end(b, &n, k);
+	}
+	moov = box(b, &n, "moov");
+	k = box(b, &n, "mvhd"); memset(b + n, 0, 100); w32(b + n + 12, 1000); w32(b + n + 16, ms); n += 100; box_end(b, &n, k);
+	for (int v = 0; v < 2; v++) {
+		t = box(b, &n, "trak");
+		k = box(b, &n, "tkhd"); memset(b + n, 0, 84);
+		if (v) { w32(b + n + 76, 298667ul * 65536 / 1000); w32(b + n + 80, 224ul << 16); }
+		n += 84; box_end(b, &n, k);
+		box_end(b, &n, t);
+	}
+	if (still) {
+		u = box(b, &n, "udta"); m = box(b, &n, "meta"); n += w32(b + n, 0);
+		i = box(b, &n, "ilst"); c = box(b, &n, "covr"); d = box(b, &n, "data");
+		n += w32(b + n, 14); n += w32(b + n, 0);
+		memset(b + n, 0x89, still); n += still;
+		box_end(b, &n, d); box_end(b, &n, c); box_end(b, &n, i); box_end(b, &n, m); box_end(b, &n, u);
+	}
+	box_end(b, &n, moov);
+	return n;
+}
+
+static void put_bytes(const char *rel, const void *b, size_t n)
+{
+	char p[1024];
+	FILE *f;
+
+	snprintf(p, sizeof p, "%s/%s", g_card, rel);
+	mkdirs(p);
+	if ((f = fopen(p, "wb"))) {
+		ck(fwrite(b, 1, n, f) == n, "the check writes its card");
+		fclose(f);
+	}
+}
+
+static void recordings(void)
+{
+	static unsigned char b[32768];
+	static const char V[] = "Screenshots/SNES/Super Metroid 2026-12-20 10.00.00.mp4";
+	static const char PART[] = "Screenshots/SNES/.Super Metroid 2026-12-20 10.00.00.mp4.part";
+	static const char PART2[] = "Screenshots/SNES/.Zelda 2026-12-20 11.00.00.mp4.part";
+	alb_album al[8];
+	alb_item *it = NULL, *del = NULL;
+	const alb_item *v;
+	char p[1024], t[32];
+	vidstill s;
+	size_t n, k;
+	void *still;
+	int na, c, d, fd;
+	FILE *f;
+
+	card_rm();
+	ck(vidstill_named("a.mp4") && vidstill_named("A.MP4") && !vidstill_named("a.png") && !vidstill_named(".mp4") && !vidstill_named(NULL),
+	   "a recording is known by its name's end");
+	for (int wide = 0; wide < 2; wide++) {
+		n = mp4_make(b, 34200, 900, wide);
+		put_bytes(V, b, n);
+		snprintf(p, sizeof p, "%s/%s", g_card, V);
+		f = fopen(p, "rb");
+		ck(f && vidstill_read(f, &s) && s.ms == 34200 && s.w == 299 && s.h == 224 && s.bytes == 900,
+		   "its length, the size it is shown at and its still, from its boxes");
+		still = f ? vidstill_bytes(f, &k) : NULL;
+		ck(still && k == 900 && ((unsigned char *)still)[0] == 0x89 && ((unsigned char *)still)[899] == 0x89, "and the still's bytes");
+		free(still);
+		if (f) fclose(f);
+	}
+	/* Cut anywhere, it is no video or one with less to say, and never more
+	 * than the file has */
+	for (size_t cut = 0; cut < n; cut += cut > 5040 ? 1 : 97) {
+		put_bytes("Screenshots/SNES/cut", b, cut);
+		snprintf(p, sizeof p, "%s/Screenshots/SNES/cut", g_card);
+		f = fopen(p, "rb");
+		if (f && vidstill_read(f, &s)) ck(!s.bytes || (size_t)s.at + s.bytes <= cut, "a still past the file's end");
+		if (f) fclose(f);
+	}
+	ck(!rm_one(p, NULL, 0, NULL), "the check cleans up");
+	vidstill_time(34200, t, sizeof t);
+	ck(!strcmp(t, "0:34"), "0:34");
+	vidstill_time(300000, t, sizeof t);
+	ck(!strcmp(t, "5:00"), "5:00");
+
+	/* On the card */
+	put("Screenshots/SNES/Super Metroid 2026-12-21 10.00.00.png", 2026, 12, 21);
+	put("Screenshots/SNES/Zelda 2026-12-19 10.00.00.mp4", 2026, 12, 19);       /* no video in it */
+	put("Pictures/clip.mp4", 2026, 12, 18);
+	put(PART, 2026, 12, 20);
+	put(PART2, 2026, 12, 20);
+	put("Screenshots/SNES/.hidden.mp4", 2026, 12, 20);
+	snprintf(p, sizeof p, "%s/%s", g_card, PART2);
+	fd = open(p, O_RDWR);
+	flock(fd, LOCK_EX);
+	c = alb_count(g_card, SYS, 3, 2);
+	ck(c == 3, "counted with the pictures; a file of Pictures/ that is a video is not");
+	ck(!on_card(PART), "one a power-off cut short is off the card");
+	ck(on_card(PART2), "one still being written is not touched");
+	ck(on_card("Screenshots/SNES/.hidden.mp4"), "nor another file with a dot");
+	close(fd);
+	c = alb_scan(g_card, SYS, 3, 2, NULL, &it);
+	ck(c == 3 && !on_card(PART2), "and listed, and the other gone once it is let go of");
+	v = item(it, c, V);
+	ck(v && v->kind == ALB_VIDEO && v->ms == 34200 && v->vw == 299 && v->vh == 224 && v->owner == 0 && v->glen == 13,
+	   "a recording: its game, its system, its length and its shape");
+	ck(v && v->when == shot_secs(2026, 12, 20, 10, 0, 0), "its time the one in its name");
+	v = item(it, c, "Screenshots/SNES/Zelda 2026-12-19 10.00.00.mp4");
+	ck(v && v->kind == ALB_VIDEO && !v->ms, "a file by that name with no video in it is there, with no length");
+	na = alb_albums(it, c, NULL, 0, al, 8);
+	ck(na == 6 && al[0].kind == ALB_A_FAV && al[1].kind == ALB_A_PICS && al[2].kind == ALB_A_VIDEOS && al[3].kind == ALB_A_GAME &&
+	   al[5].kind == ALB_A_DELETED, "Videos is between Pictures and the games");
+	ck(na == 6 && al[2].count == 2 && !strcmp(it[al[2].first].path, V) && al[1].count == 0, "with every recording, the newest first");
+	ck(na == 6 && !strcmp(al[3].game, "Super Metroid") && al[3].count == 2, "and a game's album has its recordings with its pictures");
+
+	/* Delete and Restore are a picture's */
+	v = item(it, c, V);
+	ck(v && alb_delete(NULL, g_card, v, 10000) && !on_card(V) && on_card(".album/deleted/Screenshots/SNES/Super Metroid 2026-12-20 10.00.00.mp4"),
+	   "a recording is deleted as a picture is");
+	d = alb_deleted(g_card, 10004, &del);
+	ck(d == 1 && del[0].kind == ALB_VIDEO && del[0].ms == 34200 && del[0].days == 26 && del[0].glen == 13, "it is in Recently Deleted, with its length");
+	ck(d == 1 && alb_restore(g_card, &del[0]) && on_card(V), "and goes back");
+	free(it);
+	free(del);
+	it = NULL;
+	snprintf(p, sizeof p, "%s/%s", g_card, V);
+	unlink(p);
+	snprintf(p, sizeof p, "%s/Screenshots/SNES/Zelda 2026-12-19 10.00.00.mp4", g_card);
+	unlink(p);
+	c = alb_scan(g_card, SYS, 3, 2, NULL, &it);
+	na = alb_albums(it, c, NULL, 0, al, 8);
+	ck(na == 4 && al[2].kind == ALB_A_GAME, "with none, there is no Videos");
+	free(it);
+	card_rm();
+}
+
 int main(void)
 {
 	snprintf(g_card, sizeof g_card, "%s/album-check-XXXXXX", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp");
@@ -704,6 +870,7 @@ int main(void)
 	counted();
 	favorites_and_deleted();
 	grid();
+	recordings();
 	many();
 	printf("album: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;

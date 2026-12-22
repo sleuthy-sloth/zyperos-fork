@@ -32,6 +32,7 @@
 #include "shotname.h"
 #include "stats.h"
 #include "texload.h"
+#include "vidstill_img.h"
 #include "theme.h"
 #include "ui.h"
 #include "uisound.h"
@@ -142,7 +143,7 @@ bool album_game_of(album_state *st, const alb_item *it, int *shelf, int *game)
 	const game_list *gl;
 	char key[256];
 
-	if (it->kind != ALB_SHOT || it->owner < 0 || it->owner >= sys_kept(a)) return false;
+	if (!alb_of_game(it) || it->owner < 0 || it->owner >= sys_kept(a)) return false;
 	gl = sys_games_c(&a->view[it->owner]);
 	for (int k = 0; k < gl->count; k++) {
 		if (gl->items[k].folder) continue;
@@ -176,6 +177,13 @@ void album_words(album_state *st, const alb_item *it, char *name, size_t nn, cha
 	} else {
 		when_words(it->when, when, sizeof when);
 		snprintf(facts, fn, "%s \xc2\xb7 %s", sys, when);
+	}
+	if (it->ms) {
+		const size_t have = strlen(facts);
+		char len[24];
+
+		vidstill_time(it->ms, len, sizeof len);
+		snprintf(facts + have, fn - have, " \xc2\xb7 %s", len);
 	}
 }
 
@@ -223,7 +231,7 @@ static void model_take(album_state *st)
 	fprintf(stderr, "album: read the card, %d pictures\n", st->n);
 	alb_fav_load(db_lib(), P_CARD, st->it, st->n);
 	for (int i = 0; i < st->ndel; i++)
-		if (st->del[i].kind == ALB_SHOT) st->del[i].owner = (short)owner_of(st->a, st->del[i].path);
+		if (alb_of_game(&st->del[i])) st->del[i].owner = (short)owner_of(st->a, st->del[i].path);
 	albums_build(st);
 }
 
@@ -235,7 +243,7 @@ static void deleted_read(album_state *st)
 	st->ndel = alb_deleted(P_CARD, album_now() / 86400, &st->del);
 	if (st->ndel < 0) st->ndel = 0;
 	for (int i = 0; i < st->ndel; i++)
-		if (st->del[i].kind == ALB_SHOT) st->del[i].owner = (short)owner_of(st->a, st->del[i].path);
+		if (alb_of_game(&st->del[i])) st->del[i].owner = (short)owner_of(st->a, st->del[i].path);
 }
 
 /* The albums and their names, from the pictures in memory */
@@ -248,6 +256,7 @@ static void albums_build(album_state *st)
 		switch (al->kind) {
 		case ALB_A_FAV: snprintf(st->al_name[i], sizeof st->al_name[i], "%s", T(S_LIBRARY_FAVORITES)); break;
 		case ALB_A_PICS: snprintf(st->al_name[i], sizeof st->al_name[i], "%s", ALB_PICTURES_DIR); break;
+		case ALB_A_VIDEOS: snprintf(st->al_name[i], sizeof st->al_name[i], "%s", T(S_ALBUM_VIDEOS)); break;
 		case ALB_A_DELETED: snprintf(st->al_name[i], sizeof st->al_name[i], "%s", T(S_ALBUM_DELETED)); break;
 		case ALB_A_GAME:
 			if (al->owner < 0) snprintf(st->al_name[i], sizeof st->al_name[i], "%s", al->game);
@@ -571,7 +580,7 @@ static void focus_to(album_state *st, int to)
 
 SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int *w, int *h)
 {
-	SDL_Surface *s = albumfit_reads(path) ? card2_img_load(path) : NULL;
+	SDL_Surface *s = vidstill_named(path) ? vidstill_load(path) : albumfit_reads(path) ? card2_img_load(path) : NULL;
 	SDL_Texture *t;
 
 	s = max_side < 0 ? albumfit_tile(s, -max_side) : albumfit_shrink(s, max_side);
@@ -976,6 +985,35 @@ static void draw_pill(SDL_Renderer *r, const char *s, int right, int top)
 	ui_text(r, f, s, q.x + 10, ui_cap_y(f, q.y + 16), -1, (SDL_Color){ 255, 255, 255, 255 });
 }
 
+void album_play_mark(SDL_Renderer *r, float x, float cy, float h, SDL_Color c)
+{
+	const float w = h * .86f;
+	SDL_Vertex v[3] = { { { x, cy - h / 2 }, c, { 0, 0 } }, { { x + w, cy }, c, { 0, 0 } }, { { x, cy + h / 2 }, c, { 0, 0 } } };
+
+	SDL_RenderGeometry(r, NULL, v, 3, NULL, 0);
+}
+
+/* A recording's pill at its tile's lower right: the play mark and how long
+ * it is; on the smallest tiles the mark alone */
+static void draw_length(SDL_Renderer *r, const alb_item *it, const SDL_Rect *q, bool small)
+{
+	TTF_Font *f = ui_face_at(24, false);
+	char s[24] = "";
+	SDL_Rect p = { 0, 0, small ? 26 : 32, small ? 24 : 32 };
+	const int in = small ? 4 : 6;
+
+	if (!small && it->ms) {
+		vidstill_time(it->ms, s, sizeof s);
+		p.w = 12 + 14 + 8 + ui_text_width(f, s) + 12;
+	}
+	p.x = q->x + q->w - in - p.w;
+	p.y = q->y + q->h - in - p.h;
+	ui_round_rect(r, &p, p.h / 2, (SDL_Color){ 0, 0, 0, 168 });
+	album_play_mark(r, (float)p.x + (s[0] ? 12 : ((float)p.w - 12) / 2 + 1), (float)p.y + (float)p.h / 2, small ? 12 : 14,
+	                (SDL_Color){ 255, 255, 255, 255 });
+	if (s[0]) ui_text(r, f, s, p.x + 12 + 14 + 8, ui_cap_y(f, p.y + p.h / 2), -1, (SDL_Color){ 255, 255, 255, 255 });
+}
+
 /* Where the grid is in a zoom's move: the focused cell's middle in the
  * window, that middle in the grid, how large the cells are of their size,
  * and how far the move is (1 at rest) */
@@ -1084,6 +1122,7 @@ static void draw_cells(album_state *st, int top)
 		if (pics) {
 			const alb_item *it = album_at(st, i);
 
+			if (it->kind == ALB_VIDEO) draw_length(r, it, &q, c->w < SMALL_TILE);
 			/* On the smallest tiles the days are the line's to say, under the grid */
 			if (it->days > 0) {
 				if (c->w < SMALL_TILE) continue;
@@ -1195,7 +1234,8 @@ static void album_draw(album_state *st)
 				const alb_album *al = &st->al[st->cur];
 
 				snprintf(st->name, sizeof st->name, "%s", st->al_name[st->cur]);
-				snprintf(st->facts, sizeof st->facts, TN(S_ALBUM_COUNT, al->count), al->count);
+				if (al->kind == ALB_A_VIDEOS) snprintf(st->facts, sizeof st->facts, TN(S_ALBUM_VIDEO_COUNT, al->count), al->count);
+				else snprintf(st->facts, sizeof st->facts, TN(S_ALBUM_COUNT, al->count), al->count);
 			}
 			st->words_for = st->cur;
 			st->name_at = now;
@@ -1668,10 +1708,12 @@ void album_shot(app *a)
 		if (!strcmp(name, "albums")) {
 			st.tab = ALBUM_TAB_ALBUMS;
 			list_build(&st, 0, 0);
-		} else if (!strcmp(name, "open")) {
+		} else if (!strcmp(name, "open") || !strcmp(name, "videos")) {
+			const alb_album_kind want = name[0] == 'v' ? ALB_A_VIDEOS : ALB_A_GAME;
+
 			st.tab = ALBUM_TAB_ALBUMS;
 			for (int i = 0; i < st.nal; i++)
-				if (st.al[i].kind == ALB_A_GAME) { st.open = i; break; }
+				if (st.al[i].kind == want) { st.open = i; break; }
 			list_build(&st, 0, 0);
 		} else if (!strcmp(name, "deleted") || !strcmp(name, "deleted-empty") || !strcmp(name, "forever-ask")) {
 			/* The newest picture deleted, for the album to have one */

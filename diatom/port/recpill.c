@@ -13,10 +13,10 @@
 
 /* The pill, in units */
 #define H      48.0f
-#define PAD    18.0f         /* its ends, to what is in it */
+#define PAD    16.0f         /* its ends, to what is in it */
 #define DOT_R  8.0f
 #define GAP    11.0f         /* the dot, then the time */
-#define WGAP   18.0f         /* the time, then the words */
+#define WGAP   14.0f         /* the time, then the words */
 #define RIM    2.0f
 #define EDGE   24.0f         /* from the screen's edges, On-Screen Stats' Normal */
 #define UNDER  8.0f

@@ -3,7 +3,9 @@
 #include "album.h"
 
 #include "macfiles.h"
+#include "recproto.h"
 #include "shotname.h"
+#include "vidstill.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -12,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -110,6 +113,35 @@ static long file_when(const char *path)
 	return stat(path, &st) != 0 ? -1 : stat_when(&st);
 }
 
+/* A recording's length and shape, into its item; none for a file that is
+ * no video, which is listed all the same: it can still be deleted */
+static void video_facts(const char *path, alb_item *it)
+{
+	FILE *f = fopen(path, "rb");
+	vidstill v;
+
+	if (!f) return;
+	if (vidstill_read(f, &v) && v.w <= 0xffff && v.h <= 0xffff) {
+		it->ms = (unsigned)v.ms;
+		it->vw = (unsigned short)v.w;
+		it->vh = (unsigned short)v.h;
+	}
+	fclose(f);
+}
+
+/* A recording cut short (album.h): gone, unless its zyrec still has it, as a
+ * game's goes on while the launcher starts again */
+static void part_drop(int dir, const char *name)
+{
+	const size_t n = strlen(name), e = sizeof RECP_PART - 1;
+	int fd;
+
+	if (n <= 1 + e + 4 || strcmp(name + n - e, RECP_PART) || strncasecmp(name + n - e - 4, ".mp4", 4)) return;
+	if ((fd = openat(dir, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW)) < 0) return;
+	if (flock(fd, LOCK_EX | LOCK_NB) == 0) unlinkat(dir, name, 0);
+	close(fd);
+}
+
 /* One folder of shots, `rel` from the card's root */
 static void scan_shots(const char *card, const char *rel, bool openbor, int owner, alb_list *l)
 {
@@ -124,7 +156,10 @@ static void scan_shots(const char *card, const char *rel, bool openbor, int owne
 		alb_item *it;
 		long when = 0;
 
-		if (card_hidden_name(e->d_name)) continue;
+		if (card_hidden_name(e->d_name)) {
+			part_drop(dirfd(d), e->d_name);
+			continue;
+		}
 		if (openbor) {
 			if (!shot_parse_openbor(e->d_name, game, sizeof game, NULL)) continue;
 			if (!l->count) {
@@ -142,6 +177,13 @@ static void scan_shots(const char *card, const char *rel, bool openbor, int owne
 		it->owner = (short)owner;
 		it->glen = (unsigned short)strlen(game);
 		it->kind = ALB_SHOT;
+		if (vidstill_named(e->d_name)) {
+			char p[1536];
+
+			it->kind = ALB_VIDEO;
+			snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
+			video_facts(p, it);
+		}
 	}
 	closedir(d);
 }
@@ -265,7 +307,7 @@ const char *alb_base(const alb_item *it)
 
 static bool same_game(const alb_album *a, const alb_item *it)
 {
-	return it->kind == ALB_SHOT && it->owner == a->owner && it->glen && strlen(a->game) == it->glen &&
+	return alb_of_game(it) && it->owner == a->owner && it->glen && strlen(a->game) == it->glen &&
 	       !memcmp(a->game, alb_base(it), it->glen);
 }
 
@@ -274,6 +316,7 @@ bool alb_in_album(const alb_album *a, const alb_item *it)
 	switch (a->kind) {
 	case ALB_A_FAV: return it->fav && !it->days;
 	case ALB_A_PICS: return it->kind == ALB_PIC && !it->days;
+	case ALB_A_VIDEOS: return it->kind == ALB_VIDEO && !it->days;
 	case ALB_A_GAME: return same_game(a, it) && !it->days;
 	case ALB_A_DELETED: return it->days > 0;
 	}
@@ -284,21 +327,22 @@ int alb_albums(const alb_item *it, int n, const alb_item *del, int ndel, alb_alb
 {
 	int na = 0, games;
 
-	if (cap < 3) return 0;
+	if (cap < 4) return 0;
 	memset(out, 0, (size_t)cap * sizeof *out);
 	out[na] = (alb_album){ .kind = ALB_A_FAV, .owner = -1, .first = -1 };
 	out[na + 1] = (alb_album){ .kind = ALB_A_PICS, .owner = -1, .first = -1 };
+	out[na + 2] = (alb_album){ .kind = ALB_A_VIDEOS, .owner = -1, .first = -1 };
 	for (int i = 0; i < n; i++)
-		for (int k = 0; k < 2; k++)
+		for (int k = 0; k < 3; k++)
 			if (alb_in_album(&out[na + k], &it[i])) {
 				if (!out[na + k].count++) out[na + k].first = i;
 			}
-	na += 2;
+	na += out[na + 2].count ? 3 : 2;
 	games = na;
 	for (int i = 0; i < n; i++) {
 		int k;
 
-		if (it[i].kind != ALB_SHOT || !it[i].glen || it[i].glen >= sizeof out->game) continue;
+		if (!alb_of_game(&it[i]) || !it[i].glen || it[i].glen >= sizeof out->game) continue;
 		for (k = games; k < na; k++)
 			if (same_game(&out[k], &it[i])) break;
 		if (k == na) {
@@ -382,7 +426,7 @@ typedef struct {
 } del_line;
 
 /* A path Album itself could have written: from the card's root, no part of
- * it ".." or empty, and a picture's name at its end */
+ * it ".." or empty, and a picture's or a recording's name at its end */
 static bool del_path_ok(const char *p)
 {
 	const char *s = p, *base = p;
@@ -397,7 +441,7 @@ static bool del_path_ok(const char *p)
 		if (!e) break;
 		s = e + 1;
 	}
-	return alb_listed(base);
+	return alb_listed(base) || (!card_hidden_name(base) && shot_parse(base, NULL, 0, NULL));
 }
 
 static void del_file_path(const char *card, const char *rel, char *out, size_t n)
@@ -673,6 +717,11 @@ int alb_deleted(const char *card, long today, alb_item **out)
 		if (shot_parse(alb_base(x), game, sizeof game, &when) || shot_parse_openbor(alb_base(x), game, sizeof game, NULL)) {
 			x->kind = ALB_SHOT;
 			x->glen = (unsigned short)strlen(game);
+			if (vidstill_named(x->path)) {
+				x->kind = ALB_VIDEO;
+				del_file_path(card, d->path, p, sizeof p);
+				video_facts(p, x);
+			}
 		} else {
 			x->kind = ALB_PIC;
 		}

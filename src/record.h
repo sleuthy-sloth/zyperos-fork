@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef ZYPEROS_RECORD_H
+#define ZYPEROS_RECORD_H
+
+/* A screen recording, the launcher's half (DESIGN.md 11.61): Diatom judges
+ * the hold and hands the game to zyrec (diatom/src/rec.h). The launcher says
+ * whether this handheld records this system (src/recsys.h) and where the
+ * encoder is, makes the pill's words, and says what came of it over the
+ * game. */
+#include "app.h"
+
+#include <SDL.h>
+#include <stdbool.h>
+#include <stddef.h>
+
+/* RUN's part of it for a game of `s`, onto `keys` (n bytes, its keys joined
+ * by tabs): rec=<the encoder>, rec=off where this handheld does not record
+ * that system, or nothing where it records none */
+void record_run_keys(const system_cfg *s, char *keys, size_t n);
+
+/* The words of the pill's first moments, "Hold MENU + L1 to stop", the keys
+ * as this handheld's glyphs, as an ARGB8888 surface on the pill's color in
+ * the theme that is on, a pixel a unit; the caller's to free. Drawn off the
+ * panel, so while a game has it too. */
+SDL_Surface *record_words(SDL_Renderer *r);
+
+/* The pill as Diatom draws it, `ms` into a recording, at the top right of
+ * the frame being drawn: for a shot */
+void record_pill_shot(SDL_Renderer *r, unsigned ms);
+
+/* What Diatom said over the game (main.c's on_hotkey): "rec" as one starts,
+ * its words sent; "norec", a hold in a system that is not recorded, whose
+ * screenshot comes next; "rec-saved" with the file, "rec-failed" with where
+ * it would have been. True when it was one of them. */
+bool record_said(app *a, const char *key, const char *path);
+/* Whether the screenshot just said was such a hold's: asked once */
+bool record_refused(void);
+
+#endif

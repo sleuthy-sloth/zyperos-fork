@@ -199,6 +199,7 @@
 #include "raqueue.h"
 #include "shelfbuild.h"
 #include "shelfdir.h"
+#include "record.h"
 #include "shots_screen.h"
 #include "esmedia.h"
 #include "gamern.h"
@@ -1890,8 +1891,13 @@ void book_keep(bool now)
 {
 	const mu_now *mn = mp4c_now();
 	const char *track;
-	bool ran_out = mp4c_take_ran_out();
+	bool ran_out;
 	int al;
+
+	/* A recording in Album's viewer: no place of it is kept, and MP4's own
+	 * was written before it began */
+	if (mp4c_aside_on()) return;
+	ran_out = mp4c_take_ran_out();
 
 	video_keep(now, ran_out);
 	resume_keep(now, ran_out);
@@ -3746,6 +3752,25 @@ void popup_say(const char *head, const char *body)
 	popup_now(head, body ? body : "");
 }
 
+void popup_picture(const char *head, const char *body, const char *path)
+{
+	char p[CFG_STR * 2], where[CFG_STR * 2];
+
+	if (!body) {
+		const char *folder = strstr(path, "/Screenshots/");
+		const char *end = folder ? strrchr(path, '/') : NULL;
+
+		/* "Screenshots/Nintendo 64", where the file is */
+		if (folder && end > folder) snprintf(where, sizeof where, "%.*s", (int)(end - folder - 1), folder + 1);
+		else snprintf(where, sizeof where, "%s", path);
+		body = where;
+	}
+	snprintf(p, sizeof p, "%s", NOTICE_FILE);
+	if (notice_render_ex(head, body, path, NOTICE_PICTURE, 0, 0, p, theme_index()))
+		plat_resident_line("OVERLAY\tpath=%s\tms=1500", p);
+	nq_hold(&g_nq, plat_now_ms(), 1500);
+}
+
 /* Called from inside plat_resident_wait when Diatom says the speed step
  * changed (SELECT+R2, SELECT+L2, Fast Forward), or that a game resumed fast:
  * in halves, 3 is 1.5x, and 0 is Max. The step, not the speed reached: on a
@@ -3778,8 +3803,9 @@ static void every_overlay(SDL_Renderer *r)
 
 static void on_hotkey(const char *key, const char *path)
 {
-	char p[CFG_STR * 2], body[CFG_STR * 2];
+	char body[CFG_STR * 2];
 
+	if (record_said(g_hotkey_app, key, path)) return;
 	if (!strcmp(key, "shot") && !path) {
 		const uis_cue c = uisound_shot(uisound_setting());
 
@@ -3796,16 +3822,10 @@ static void on_hotkey(const char *key, const char *path)
 		return;
 	}
 	if (!strcmp(key, "shot") && path) {
-		const char *folder = strstr(path, "/Screenshots/");
-		const char *end = folder ? strrchr(path, '/') : NULL;
-
-		/* "Screenshots/Nintendo 64", where the file is */
-		if (folder && end > folder) snprintf(body, sizeof body, "%.*s", (int)(end - folder - 1), folder + 1);
-		else snprintf(body, sizeof body, "%s", path);
-		snprintf(p, sizeof p, "%s", NOTICE_FILE);
-		if (notice_render_ex(T(S_HOTKEYS_SHOT_SAVED), body, path, NOTICE_PICTURE, 0, 0, p, theme_index()))
-			plat_resident_line("OVERLAY\tpath=%s\tms=1500", p);
-		nq_hold(&g_nq, plat_now_ms(), 1500);
+		/* A hold where the system is not recorded took the screenshot
+		 * instead (src/record.h): the pop-up says that first */
+		if (record_refused()) popup_picture(T(S_HOTKEYS_REC_NOT_ON), T(S_HOTKEYS_SHOT_SAVED), path);
+		else popup_picture(T(S_HOTKEYS_SHOT_SAVED), NULL, path);
 		/* and Album's group read again once the game ends */
 		shots_taken();
 		return;

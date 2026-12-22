@@ -32,7 +32,9 @@
 void shot_game_part(const char *name, char *out, size_t n);
 
 /* A file in a Screenshots/<System> folder read: true when it is a shot,
- * "<game> YYYY-MM-DD HH.MM.SS.png" (".PNG" too), with its game part into
+ * "<game> YYYY-MM-DD HH.MM.SS.png" (".PNG" too), or a recording of the game,
+ * the same name with ".mp4" (its time the one it began at; which of the two,
+ * src/vidstill.h's vidstill_named says), with its game part into
  * `game` (n bytes) and its time into *when (shot_secs). A name with no game
  * before the time, a time the calendar has not got, or any other file:
  * false. */

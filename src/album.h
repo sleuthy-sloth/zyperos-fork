@@ -16,7 +16,9 @@
 /* The player's own pictures, under P_CARD, to any depth */
 #define ALB_PICTURES_DIR "Pictures"
 
-typedef enum { ALB_SHOT, ALB_PIC } alb_kind;
+/* A screenshot, a recording of a game (the same folder and the same name,
+ * .mp4), and a file of the player's own */
+typedef enum { ALB_SHOT, ALB_PIC, ALB_VIDEO } alb_kind;
 
 /* One picture */
 typedef struct {
@@ -26,7 +28,17 @@ typedef struct {
 	unsigned short glen;   /* how much of the file's name is the game's part, 0 for none */
 	unsigned char kind, fav;
 	short days;            /* in Recently Deleted: the days it has left; else 0 */
+	/* A recording's: how long it is, and the size it is shown at, its
+	 * pixels' shape counted (src/vidstill.h); 0 for one that is no video */
+	unsigned ms;
+	unsigned short vw, vh;
 } alb_item;
+
+/* Whether it is of a game, by its name: a screenshot or a recording */
+static inline bool alb_of_game(const alb_item *it)
+{
+	return it->kind != ALB_PIC;
+}
 
 /* A file Album lists, by its name alone: a PNG or a JPEG whose name does
  * not start with a dot (a Mac leaves ._name.png beside each picture it
@@ -70,7 +82,13 @@ typedef struct { const char *folder; } alb_sys;
  * Pictures/ to a depth of ALB_PICTURES_DEPTH, a folder whose name starts
  * with a dot not entered. Names only, and a stat for those whose name has
  * no time (OpenBOR's, Pictures'): their time is the file's own, as a wall
- * clock. How many; 0 and *out NULL for none; -1 with no memory.
+ * clock. And a recording's few reads for its length. How many; 0 and *out
+ * NULL for none; -1 with no memory.
+ *
+ * A recording cut short by a power-off is no file of the player's: what
+ * zyrec left of it (src/recproto.h, RECP_PART), with no zyrec holding it any
+ * more, is taken off the card as its folder is read. The home counts the
+ * pictures as the launcher starts, so that is when.
  *
  * It takes as long as the card has pictures (10,000 in Pictures/ are half a
  * second on the Pixel 2), so the page runs it off the frame: `stop` (NULL
@@ -84,10 +102,10 @@ int alb_count(const char *card, const alb_sys *sys, int nsys, int openbor);
  * that place, or -1 with no memory and the list as it was */
 int alb_put_in(alb_item **it, int *n, const alb_item *x);
 
-/* The Albums tab: Favorites, Pictures, a game each (the game with the
- * newest picture first; one game on two systems is two), and Recently
- * Deleted last, always. */
-typedef enum { ALB_A_FAV, ALB_A_PICS, ALB_A_GAME, ALB_A_DELETED } alb_album_kind;
+/* The Albums tab: Favorites, Pictures, Videos once there is one, a game each
+ * (the game with the newest picture first; one game on two systems is two),
+ * and Recently Deleted last, always. */
+typedef enum { ALB_A_FAV, ALB_A_PICS, ALB_A_VIDEOS, ALB_A_GAME, ALB_A_DELETED } alb_album_kind;
 typedef struct {
 	alb_album_kind kind;
 	short owner;           /* a game's system, as alb_item's */

@@ -43,7 +43,8 @@ bool notice_render(const char *heading, const char *body, const char *path,
                           * not load, so the slab has the badge's shape
                           * whether the card has the art or not */
 #define NOTICE_ZYPER 2   /* Zyper at the right end, DESIGN.md 11.7 */
-#define NOTICE_PICTURE 4 /* `badge` is a picture, a screenshot: kept in its
+#define NOTICE_PICTURE 4 /* `badge` is a picture, a screenshot (or a
+                          * recording, its still: src/vidstill.h): kept in its
                           * own shape, as tall as the two lines, where a
                           * badge is made square (my pick in the Controls
                           * lab, 2026-11-19: the shot itself, small, beside

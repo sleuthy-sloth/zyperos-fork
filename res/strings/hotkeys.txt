@@ -525,3 +525,54 @@ it = Tieni %s e premi un tasto.
 vi = Giữ %s, rồi nhấn một nút.
 ko = %s와 함께 버튼을 누르세요.
 
+[hotkeys.rec_stop]
+note = The pill at the top right of the screen as a recording of a game begins, after a red dot and the time, for three seconds: %s is the chord (MENU + L1), drawn as two button glyphs with a + between; held, it ends the recording. As mp4.hold_unlock. Keep it short.
+en = Hold %s to stop
+zh-Hans = 按住 %s 停止
+es = Mantén %s para detener
+pt-BR = Segure %s para parar
+fr = Maintenez %s pour arrêter
+de = Halte %s zum Beenden
+ja = %s 長押しで停止
+it = Tieni premuto %s per fermare
+vi = Giữ %s để dừng
+ko = %s 길게 눌러 중지
+
+[hotkeys.rec_saved]
+note = The pop-up over the game as a recording of it is saved, first line, beside a frame of it, small; under it where it went (Screenshots/SNES, a folder's name, never translated). As hotkeys.shot_saved.
+en = Recording saved
+zh-Hans = 录像已保存
+es = Grabación guardada
+pt-BR = Gravação salva
+fr = Enregistrement sauvegardé
+de = Aufnahme gespeichert
+ja = 録画を保存しました
+it = Registrazione salvata
+vi = Đã lưu bản ghi
+ko = 녹화 저장됨
+
+[hotkeys.rec_failed]
+note = The pop-up over the game when a recording of it could not be kept, first line; under it the game's name. The card may be full or taken out.
+en = The recording was not saved
+zh-Hans = 录像未能保存
+es = No se guardó la grabación
+pt-BR = A gravação não foi salva
+fr = L'enregistrement n'a pas été sauvegardé
+de = Die Aufnahme wurde nicht gespeichert
+ja = 録画を保存できませんでした
+it = La registrazione non è stata salvata
+vi = Chưa lưu được bản ghi
+ko = 녹화가 저장되지 않았습니다
+
+[hotkeys.rec_not_on]
+note = The pop-up over the game when the screenshot's buttons are held to record a game of a system this handheld does not record: the first line, beside the screenshot the hold took instead, whose own words (hotkeys.shot_saved) are under it.
+en = Recording is not on for this system
+zh-Hans = 此主机不支持录像
+es = Este sistema no admite grabación
+pt-BR = Este sistema não permite gravação
+fr = Pas d'enregistrement pour ce système
+de = Aufnahme ist für dieses System nicht möglich
+ja = この機種は録画できません
+it = Registrazione non attiva per questo sistema
+vi = Hệ máy này chưa quay được
+ko = 이 기종은 녹화할 수 없습니다
