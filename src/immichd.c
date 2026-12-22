@@ -1412,6 +1412,11 @@ void immichd_shot(const char *kind)
 	else if (!strcmp(kind, "no-server")) g.st = IMMICHD_NO_SERVER, g.total = 18;
 	else if (!strcmp(kind, "battery")) g.st = IMMICHD_BATTERY, g.total = 4;
 	else if (!strcmp(kind, "card")) g.st = IMMICHD_CARD;
+	else if (!strcmp(kind, "one-wifi")) g.st = IMMICHD_NO_NETWORK, g.total = 1;
+	else if (!strcmp(kind, "one-server")) g.st = IMMICHD_NO_SERVER, g.total = 1;
+	else if (!strcmp(kind, "one-battery")) g.st = IMMICHD_BATTERY, g.total = 1;
+	else if (!strcmp(kind, "one-not-taken")) g.st = IMMICHD_NOT_TAKEN, g.total = 1;
+	else if (!strcmp(kind, "show-one")) g.photos = 1;
 	else if (!strcmp(kind, "backup-off")) g.backup = false;
 	else if (!strcmp(kind, "none")) g.show = IMMICHD_NONE;
 	else if (strstr(kind, "offline")) g.f.network = false;

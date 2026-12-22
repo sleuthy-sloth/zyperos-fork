@@ -34,7 +34,7 @@ void immich_status_words(char *out, size_t n, ui_glyph *mark);
 /* --immich KIND, for a shot: intro, looking, found, keyboard, signing,
  * show, pick, pick-none, connected, fail-<no-answer, wrong, old, lock,
  * not-immich, refused>, settings, settings-<a state of immichd_shot's>;
- * tab-... are Album's (src/album_immich.h); and row-<a state> is only the
+ * said-<a message or a pop-up of its>; tab-... are Album's (src/album_immich.h); and row-<a state> is only the
  * state, for MENU's row (--menu Immich) */
 extern const char *shot_immich;
 bool immich_shot(app *a, const char *kind);

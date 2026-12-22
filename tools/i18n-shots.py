@@ -1558,11 +1558,13 @@ for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "li
 # backup, and MENU's row; then Album with it: the backup's words and marks on
 # the Library, the third tab, All Photos, an album, with no network, and a
 # photo in the viewer and its menu.
-for _k in ("intro", "looking", "found", "keyboard", "signing", "show", "pick", "pick-none", "connected", "fail-no-answer", "fail-wrong",
+for _k in ("intro", "looking", "found", "keyboard", "signing", "show", "show-one", "pick", "pick-none", "connected", "fail-no-answer", "fail-wrong",
            "fail-old", "fail-lock", "fail-not-immich", "fail-refused", "settings"):
     EXTRA.setdefault("immich-" + _k, ("demo", "PS1", ["--immich", _k]))
-for _k in ("busy", "no-wifi", "sign-in", "other-card", "not-taken", "no-server", "battery", "card", "backup-off", "none"):
+for _k in ("one-wifi", "one-server", "one-battery", "one-not-taken", "busy", "no-wifi", "sign-in", "other-card", "not-taken", "no-server", "battery", "card", "backup-off", "none"):
     EXTRA.setdefault("immich-settings-" + _k, ("demo", "PS1", ["--immich", "settings-" + _k]))
+for _k in ("address", "not-taken", "no-server", "key-left", "not-saved", "disconnecting", "disconnected", "saved", "video"):
+    EXTRA.setdefault("immich-said-" + _k, ("demo", "PS1", ["--immich", "said-" + _k]))
 for _k in ("on", "off", "sign-in", "backup-off", "needs-wifi"):
     EXTRA.setdefault("immich-row-" + _k, ("demo", "PS1", ["--immich", "row-" + _k, "--menu", "Immich"]))
 # The pictures that were seen before, as src/immichcache.h keeps them: the
@@ -1577,7 +1579,7 @@ for _i in range(24):
 for _k in ("done", "busy", "no-wifi", "no-server", "other-card"):
     EXTRA.setdefault("immich-library-" + _k, ("demo", "PS1", ["--immich", "tab-library-" + _k, "--album", "library"]))
     SHOT_TEXT["immich-library-" + _k] = _ALBUM
-for _name, _arg, _album in (("tab", "tab-all", "immich"), ("tab-offline", "tab-offline", "immich"), ("all", "tab-all", "open-all"),
+for _name, _arg, _album in (("tab", "tab-all", "immich"), ("sheet-waits", "tab-library-busy", "sheet"), ("sheet-both", "tab-library-done", "sheet"), ("viewer-waits", "tab-library-busy", "viewer"), ("tab-offline", "tab-offline", "immich"), ("all", "tab-all", "open-all"),
                             ("album", "tab-album", "open-one"), ("all-offline", "tab-offline-all", "open-all"),
                             ("nothing", "tab-offline-nothing", "open-all"), ("all-silent", "tab-silent", "open-all"), ("viewer", "tab-all", "viewer"), ("sheet", "tab-all", "sheet")):
     EXTRA.setdefault("immich-" + _name, ("demo", "PS1", ["--immich", _arg, "--album", _album]))

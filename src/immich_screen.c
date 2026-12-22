@@ -17,6 +17,7 @@
 #include "link.h"
 #include "panel.h"
 #include "pixelart.h"
+#include "shelfbuild.h"
 #include "spritetex.h"
 #include "theme.h"
 #include "ui.h"
@@ -47,6 +48,9 @@ void immich_start(app *a)
 	for (int i = 0; i < a->sys.count && n < 128; i++)
 		if (a->sys.systems[i].folder[0]) sys[n++] = (immichd_system){ a->sys.systems[i].folder, a->sys.systems[i].name };
 	immichd_init(link_self_name(), sys, n);
+	/* The home was built before the account was known: Album is on it for
+	 * the server's photos alone, too */
+	if (immichd_on() && !shot_immich && !shelf_shots_have()) refresh_shots_shelf(a);
 	if (shot_immich) {
 		const char *k = shot_immich;
 
@@ -848,7 +852,7 @@ static menu_result set_key(app *a, void *ctx, in_button key, int sel)
 	return MENU_CHANGED;
 }
 
-void immich_row_open(app *a)
+static void row_open(app *a)
 {
 	static settings s;
 
@@ -866,19 +870,57 @@ void immich_row_open(app *a)
 	menu_run(a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(a), .sound = s.sound }, set_build, set_key, &s);
 }
 
+void immich_row_open(app *a)
+{
+	bool was = immichd_on() && immichd_shows() != IMMICHD_NONE;
+
+	row_open(a);
+	/* Album comes to the home with the server's photos, and goes with them
+	 * from a card that has no picture. Album's own page sees to it itself. */
+	if (!g_base_page && a->running && was != (immichd_on() && immichd_shows() != IMMICHD_NONE)) refresh_shots_shelf(a);
+}
+
 /* ---- shots ------------------------------------------------------------------------ */
 
 bool immich_shot(app *a, const char *k)
 {
 	static pages p;
 	static const struct { const char *kind; page_no page; immichd_job why; } PAGE[] = {
-		{ "intro", P_INTRO, 0 }, { "looking", P_FIND, 0 }, { "found", P_FIND, 0 }, { "keyboard", P_FIND, 0 }, { "signing", P_WAIT, 0 }, { "show", P_SHOW, 0 },
+		{ "intro", P_INTRO, 0 }, { "looking", P_FIND, 0 }, { "found", P_FIND, 0 }, { "keyboard", P_FIND, 0 }, { "signing", P_WAIT, 0 }, { "show", P_SHOW, 0 }, { "show-one", P_SHOW, 0 },
 		{ "pick", P_PICK, 0 }, { "pick-none", P_PICK, 0 }, { "connected", P_DONE, 0 }, { "fail-no-answer", P_FAIL, IMMICHD_J_NO_ANSWER },
 		{ "fail-wrong", P_FAIL, IMMICHD_J_WRONG }, { "fail-old", P_FAIL, IMMICHD_J_OLD }, { "fail-lock", P_FAIL, IMMICHD_J_BAD_LOCK },
 		{ "fail-not-immich", P_FAIL, IMMICHD_J_NOT_IMMICH }, { "fail-refused", P_FAIL, IMMICHD_J_REFUSED },
 	};
 
 	if (!strncmp(k, "row-", 4) || !strncmp(k, "tab-", 4)) return false;
+	/* What is said in a message, and in a pop-up */
+	if (!strncmp(k, "said-", 5)) {
+		static const struct { const char *kind; str_id id; bool pop; } S[] = {
+			{ "address", S_IMMICH_ADDRESS_BAD, false }, { "not-taken", S_IMMICH_WHY_NOT_TAKEN, false }, { "no-server", S_IMMICH_WHY_SERVER, false },
+			{ "key-left", S_IMMICH_KEY_LEFT, false }, { "not-saved", S_IMMICH_NOT_SAVED, false }, { "disconnecting", S_IMMICH_DISCONNECTING, false },
+			{ "disconnected", S_IMMICH_DISCONNECTED, true }, { "saved", S_IMMICH_SAVED, true }, { "video", S_IMMICH_VIDEO, true },
+		};
+
+		for (size_t i = 0; i < sizeof S / sizeof *S; i++) {
+			char key[160], said[400];
+
+			if (strcmp(k + 5, S[i].kind)) continue;
+			immichd_key_name(key, sizeof key);
+			snprintf(said, sizeof said, T(S[i].id), key);
+			draw_shelf(a);
+			if (S[i].pop) {
+				static bool once;
+
+				if (!once) ds_pop_say(-1, said, plat_now_ms() - 600);
+				once = true;
+				ds_pop_draw(a->r, plat_now_ms());
+			} else {
+				ui_scrim(a->r, 0);
+				result_preview(a, NAME, said);
+			}
+		}
+		return true;
+	}
 	if (!strncmp(k, "settings", 8)) {
 		static settings s;
 		menu_row rows[SET_ROWS];

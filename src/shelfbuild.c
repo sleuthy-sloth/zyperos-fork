@@ -21,6 +21,7 @@
 #include "shelf_draw.h"   /* no_games */
 #include "shelfdir.h"
 #include "album_read.h"
+#include "album_immich.h"
 #include "album_screen.h"
 #include "shotname.h"
 #include "sort.h"
@@ -860,7 +861,7 @@ void refresh_collections_shelf(app *a)
  * says what it knows (shelf_album_counted), and nothing is read. The
  * systems turned off the home too (app.parked), as Favorites. */
 
-/* Whether the card had a picture at the last scan, on the home or not: Home
+/* Whether Album had anything to show at the last scan, on the home or not: Home
  * Systems' row for it (src/homesys_screen.c); and how many */
 static bool g_shots_have;
 static int g_album_n;
@@ -906,7 +907,8 @@ static void build_shots_shelf(app *a)
 	} else {
 		n = album_count(a, &nd);
 	}
-	g_shots_have = n > 0 || nd > 0;
+	/* A server's photos are Album's too, on a card with no picture */
+	g_shots_have = n > 0 || nd > 0 || album_tabs() > ALBUM_TAB_IMMICH;
 	/* Off the home: whether there is one, for its row there */
 	if (!homesys_shown(HOMESYS_SHOT) || !g_shots_have) return;
 	if (sys_kept(a) >= CFG_MAX_SYSTEMS) {
