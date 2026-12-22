@@ -10859,7 +10859,7 @@ Host shots: `home-album` (and `home-album-one`), `album-library`,
 `album-viewer-zoom`, `album-viewer-photo`, `album-viewer-broken`, `album-sheet`,
 `album-sheet-deleted`, `album-slideshow`, `album-slideshow-fade`,
 `album-videos-library`, `album-videos-years`, `album-videos-albums`,
-`album-videos`, `album-video`, `album-video-playing`, `album-video-sheet` and
+`album-videos`, `album-video`, `album-video-playing`, `album-video-broken`, `album-video-sheet` and
 `homesys-page-shots` (tools/i18n-shots.py, the
 pictures made up as PNGs and the recordings as MP4s with no frame in them), by `--album <place>`. `check-album` holds the
 model on real folders: what is listed, the headings, the albums, favorites,

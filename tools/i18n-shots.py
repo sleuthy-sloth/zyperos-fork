@@ -1591,7 +1591,7 @@ _ALBUM_VIDEOS["Screenshots/PlayStation/Metal Gear Solid (USA) %s 18.10.00.mp4" %
     rec_mp4(scene_png(320, 240, (50, 70, 90), (60, 70, 60), (200, 220, 230)), 300000, 320, 240)
 for _name, _arg in (("album-videos-library", "library"), ("album-videos-years", "zoom-3"), ("album-videos-albums", "albums"),
                     ("album-videos", "videos"), ("album-video", "viewer-video"),
-                    ("album-video-playing", "viewer-video-playing"), ("album-video-sheet", "sheet-video")):
+                    ("album-video-playing", "viewer-video-playing"), ("album-video-broken", "viewer-video-broken"), ("album-video-sheet", "sheet-video")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM_VIDEOS
 # The pop-ups of a recording, and the pill over the game as it begins and

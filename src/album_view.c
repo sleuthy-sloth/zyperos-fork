@@ -893,6 +893,7 @@ void album_view_shot(album_state *st, const char *name)
 		album_focus(st, at);
 		v.bars_off = !strcmp(name, "viewer-bars-off");
 		if (!strcmp(name, "viewer-video-playing")) v.posed = .35f;
+		v.cannot = !strcmp(name, "viewer-video-broken");
 		/* Twice in, moved toward its corner */
 		if (!strcmp(name, "viewer-zoom")) {
 			want(&v);
