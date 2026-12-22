@@ -84,6 +84,9 @@ typedef struct {
 bool imm_login_read(const char *b, long len, imm_login *out);
 bool imm_key_body(const char *name, char *out, size_t n);
 bool imm_key_read(const char *b, long len, char *id, size_t idn, char *key, size_t keyn);
+/* The ids of the account's keys that have this name, `max` at most, asked
+ * with a sign-in's own session: a key has no right to it. -1 for no reply. */
+int  imm_keys_read(const char *b, long len, const char *name, char (*id)[IMM_ID_MAX], int max);
 /* How many pictures and videos the account has; -1 for no reply of its */
 long imm_stats_read(const char *b, long len);
 

@@ -722,10 +722,10 @@ static void pages_run(app *a, page_no at)
 		plat_present();
 		ui_frame_rest(16);
 	}
-	/* Left with a key made and nothing chosen (MENU, POWER): it goes again */
-	if (p->page == P_SHOW && !p->was_on) immichd_forget();
-	if (p->page == P_PICK && !p->was_on && !immichd_on()) immichd_forget();
-	if (p->page == P_WAIT) immichd_job_stop();
+	/* However it was left (B, MENU, POWER, a launcher that ends): a key made
+	 * and not kept goes again. Nothing where there is none, as when these
+	 * are the settings' pages of an account that is connected. */
+	immichd_forget();
 	mm_close(base, anim_now(), 0, g_menu_closing);
 	g_base_page = was_page;
 	g_base_ctx = was_ctx;

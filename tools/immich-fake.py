@@ -217,7 +217,7 @@ class H(BaseHTTPRequestHandler):
     # ---- what is asked ----------------------------------------------------------
 
     def handle_one(self, method):
-        self.cut = False
+        self.cut = self.gone = False
         url = urlparse(self.path)
         n = int(self.headers.get('Content-Length', '0') or 0)
         path = url.path
@@ -255,6 +255,8 @@ class H(BaseHTTPRequestHandler):
             time.sleep(1)
         elif how == 'cut':
             self.cut = True
+        elif how == 'cut-after':   # done, and not a word of it
+            self.gone = True
         elif how == 'redirect':
             return self.reply(302, b'', head=[('Location', f'http://{self.headers["Host"]}/elsewhere')])
         elif how == 'full':
@@ -277,6 +279,10 @@ class H(BaseHTTPRequestHandler):
             with lock:
                 W.asked[-1]['bad'] = e.message
             return self.reply(e.status, {'message': e.message})
+        if self.gone:
+            self.close_connection = True
+            self.connection.close()
+            return None
         return self.reply(*got)
 
     def answer(self, method, path, q):
@@ -312,6 +318,10 @@ class H(BaseHTTPRequestHandler):
             W.keys[secret] = k
             info = {'id': k['id'], 'name': k['name'], 'permissions': k['permissions'], 'createdAt': '2026-01-01T00:00:00.000Z', 'updatedAt': '2026-01-01T00:00:00.000Z'}
             return 201, dict(info if v[0] >= 4 else {}, secret=secret, apiKey=info)
+        if on == ('GET', 'api-keys'):
+            who = self.who('apiKey.read')
+            return 200, [{'id': k['id'], 'name': k['name'], 'permissions': k['permissions'], 'createdAt': '2026-01-01T00:00:00.000Z', 'updatedAt': '2026-01-01T00:00:00.000Z'}
+                         for k in W.keys.values() if k['user'] == who]
         if on[:2] == ('DELETE', 'api-keys') and len(p) == 2:
             who = self.who('apiKey.delete')
             for sec, k in list(W.keys.items()):

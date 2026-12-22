@@ -32,6 +32,8 @@
 #define ALBUMS_MAX (4L * 1024 * 1024)
 #define ALBUMS_N   1024
 #define ASK_S 30
+/* What ends a sign-in is never cut short, so it is not waited for long */
+#define END_S 8
 
 /* Where a file's words wait for curl: /tmp, RAM on the device. A check has a
  * folder of its own, to see every one go. */
@@ -88,6 +90,8 @@ static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
 #define LOCK() pthread_mutex_lock(&mu)
 #define UNLOCK() pthread_mutex_unlock(&mu)
+
+static void got_delete(void);
 
 /* Asked by a request ten times a second, from any thread */
 static atomic_bool g_halt, g_cut, g_job_stop, g_find_stop;
@@ -856,6 +860,8 @@ void immichd_quit(void)
 	if (th) pthread_join(g.th, NULL);
 	if (job) pthread_join(g.job_th, NULL);
 	if (find) pthread_join(g.find_th, NULL);
+	/* A sign-in done and not kept as the launcher ends */
+	got_delete();
 }
 
 /* ---- the account ------------------------------------------------------------ */
@@ -1048,7 +1054,9 @@ immichd_job immichd_job_now(void)
 
 void immichd_job_stop(void)
 {
+	LOCK();
 	atomic_store(&g_job_stop, true);
+	UNLOCK();
 }
 
 /* Why a request with no answer had none */
@@ -1075,6 +1083,41 @@ static void albums_read(const char *url, const char *head)
 	g.nalbums = n;
 	UNLOCK();
 	if (n < 0) free(all);
+}
+
+/* A key on its server that this handheld does not have: said by its name,
+ * which is what the player can look for there, and never by itself */
+static void key_left(void)
+{
+	char name[96];
+
+	immichd_key_name(name, sizeof name);
+	fprintf(stderr, "immich: a key named \"%s\" is still on the server, which did not answer\n", name);
+}
+
+/* A key was asked for and no answer to it came: the server can have made it
+ * all the same. The session can see the account's keys, so those with this
+ * handheld's name go, but for the one it has. */
+static void keys_lost(const char *url, const char *head, const char *name)
+{
+	char id[8][IMM_ID_MAX], own[IMM_ID_MAX], path[80];
+	net_reply r;
+	int n = -1;
+
+	ask(url, head, NET_GET, "/api-keys", NULL, SMALL_MAX * 4, END_S, NULL, NULL, &r);
+	if (r.body) n = imm_keys_read(r.body, r.len, name, id, 8);
+	free(r.body);
+	LOCK();
+	snprintf(own, sizeof own, "%s", g.on ? g.keyid : "");
+	UNLOCK();
+	for (int i = 0; i < n; i++) {
+		if (!strcmp(id[i], own)) continue;
+		snprintf(path, sizeof path, "/api-keys/%s", id[i]);
+		ask(url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, NULL, NULL, &r);
+		if (!r.http) n = -1;
+		free(r.body);
+	}
+	if (n < 0) key_left();
 }
 
 /* The sign-in itself, from the server's version on. What it made is in `g`
@@ -1116,9 +1159,14 @@ static immichd_job sign_in(job_arg *a)
 
 	immichd_key_name(name, sizeof name);
 	if (!job_stopped(NULL) && imm_key_body(name, body, sizeof body)) {
-		ask(a->url, head, NET_POST, "/api-keys", body, SMALL_MAX, ASK_S, job_stopped, NULL, &r);
+		/* Never cut short by B: a server asked for a key makes it, and
+		 * its answer is what says which one is to be taken back */
+		ask(a->url, head, NET_POST, "/api-keys", body, SMALL_MAX, END_S, NULL, NULL, &r);
 		if (r.body && imm_key_read(r.body, r.len, id, sizeof id, key, sizeof key)) end = IMMICHD_J_DONE;
-		else if (!r.http) end = silence(&r);
+		else {
+			if (!r.http) end = silence(&r);
+			keys_lost(a->url, head, name);
+		}
 		net_reply_wipe(&r);
 	}
 	if (end == IMMICHD_J_DONE) {
@@ -1131,10 +1179,11 @@ static immichd_job sign_in(job_arg *a)
 	 * nothing stops them, and neither is waited for long. */
 	if (id[0] && end != IMMICHD_J_DONE) {
 		snprintf(path, sizeof path, "/api-keys/%s", id);
-		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, 8, NULL, NULL, &r);
+		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, NULL, NULL, &r);
+		if (!r.http) key_left();
 		free(r.body);
 	}
-	ask(a->url, head, NET_POST, "/auth/logout", NULL, SMALL_MAX, 8, NULL, NULL, &r);
+	ask(a->url, head, NET_POST, "/auth/logout", NULL, SMALL_MAX, END_S, NULL, NULL, &r);
 	free(r.body);
 	wipe(head, sizeof head);
 	if (end == IMMICHD_J_DONE) {
@@ -1152,14 +1201,60 @@ static immichd_job sign_in(job_arg *a)
 	return end;
 }
 
+/* A key off its server by its own right to go, the id its own. True when the
+ * server says it is gone, or did not know it. */
+static bool key_delete(const immichd_account *a, const char *id)
+{
+	char path[80], head[IMM_KEY_MAX + 16];
+	net_reply r;
+
+	if (!a->key[0] || !imm_uuid(id)) return true;
+	snprintf(path, sizeof path, "/api-keys/%s", id);
+	snprintf(head, sizeof head, "x-api-key: %s", a->key);
+	ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, NULL, NULL, &r);
+	wipe(head, sizeof head);
+	free(r.body);
+	return (r.http >= 200 && r.http <= 299) || r.http == 401 || r.http == 400 || r.http == 404;
+}
+
+/* The key a sign-in made and nobody kept, off the server by its own right */
+static void got_delete(void)
+{
+	immichd_account a;
+	char id[IMM_ID_MAX];
+
+	LOCK();
+	a = g.got;
+	snprintf(id, sizeof id, "%s", g.got_keyid);
+	wipe(&g.got, sizeof g.got);
+	g.got_keyid[0] = '\0';
+	UNLOCK();
+	if (a.key[0] && !key_delete(&a, id)) key_left();
+	wipe(&a, sizeof a);
+}
+
 static void sign_in_job(void *arg)
 {
 	immichd_job end = sign_in(arg);
 	static const char *const WORD[] = { "", "", "signed in", "no answer", "its certificate is not trusted", "it is not Immich",
 	                                    "it is too old", "the email or the password", "it refused", "stopped" };
 
+	bool left;
+
+	/* Left as its last answer came: seen here or by immichd_forget, under
+	 * one lock, and never by neither */
+	LOCK();
+	left = job_stopped(NULL);
+	if (!left) {
+		g.job = end;
+		g.changed = true;
+	}
+	UNLOCK();
+	if (left) {
+		got_delete();
+		job_say(end = IMMICHD_J_STOPPED);
+	}
 	fprintf(stderr, "immich: sign-in: %s\n", WORD[end]);
-	job_say(end);
 }
 
 void immichd_sign_in(const char *url, const char *email, char *password)
@@ -1230,20 +1325,6 @@ void immichd_albums_ask(void)
 	job_start(a);
 }
 
-/* A key off its server by its own right to go, the id its own. True when the
- * server says it is gone, or did not know it. */
-static bool key_delete(const immichd_account *a, const char *id)
-{
-	char path[80];
-	net_reply r;
-
-	if (!a->key[0] || !imm_uuid(id)) return true;
-	snprintf(path, sizeof path, "/api-keys/%s", id);
-	immichd_ask(a, NET_DELETE, path, NULL, SMALL_MAX, NULL, NULL, &r);
-	free(r.body);
-	return (r.http >= 200 && r.http <= 299) || r.http == 401 || r.http == 400 || r.http == 404;
-}
-
 /* Signed in again: the key this handheld had before, taken away by the new
  * one, or it would stay there for nobody */
 static void old_key_job(void *arg)
@@ -1312,27 +1393,23 @@ bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 
 static void forget_job(void *arg)
 {
-	immichd_account a;
-	char id[IMM_ID_MAX];
-
 	(void)arg;
-	LOCK();
-	a = g.got;
-	snprintf(id, sizeof id, "%s", g.got_keyid);
-	wipe(&g.got, sizeof g.got);
-	g.got_keyid[0] = '\0';
-	UNLOCK();
-	key_delete(&a, id);
-	wipe(&a, sizeof a);
+	got_delete();
 	job_say(IMMICHD_J_NONE);
 }
 
 void immichd_forget(void)
 {
-	job_arg *a = calloc(1, sizeof *a);
+	job_arg *a = NULL;
+	bool pending;
 
-	if (g.shot) { free(a); return; }
-	if (a) a->fn = forget_job;
+	if (g.shot) return;
+	LOCK();
+	atomic_store(&g_job_stop, true);
+	pending = g.job != IMMICHD_J_WORKING && g.got.key[0];
+	UNLOCK();
+	if (!pending || !(a = calloc(1, sizeof *a))) return;
+	a->fn = forget_job;
 	job_start(a);
 }
 

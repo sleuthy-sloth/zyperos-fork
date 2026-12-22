@@ -204,6 +204,43 @@ def sign_in(b):
     check(len(b.state()['keys']) == 1, 'B after the sign-in takes the new key back, and leaves the old')
 
 
+def left(b):
+    """The player leaves, or the launcher ends, at each step of a sign-in: no key stays on the server that no handheld has"""
+    for how in ('leave-at', 'quit-at'):
+        for slow in ([], [{'on': 'POST /api-keys', 'how': 'slow'}]):
+            k = 1
+            while True:
+                b.set(reset=True, fail=[dict(f) for f in slow])
+                h = b.handheld()
+                out = h.run(how, k, 'signin', b.url, *SAM)
+                st = b.state()
+                check(st['keys'] == [] and not h.settings(), f'{how} {k}{" (slow)" if slow else ""}: {len(st["keys"])} keys are left: {out.splitlines()[0]}')
+                check(st['sessions'] == 0 or k < 7, f'{how} {k}: the session is out again')
+                if 'no such step' in out:
+                    break
+                k += 1
+            check(k > 12, f'{how}: a sign-in has {k - 1} steps')
+    # The key was made, and its answer never came
+    for how in ('cut', 'cut-after'):
+        b.set(reset=True, fail=[{'on': 'POST /api-keys', 'how': how}])
+        out = b.handheld().run('signin', b.url, *SAM)
+        check('signin: no-answer' in out and b.state()['keys'] == [], f'an answer that never came ({how}): the key it was about is off the server')
+    # Nobody there to take it back: said, and not which
+    b.set(reset=True, fail=[{'on': 'DELETE /api-keys/{id}', 'how': 'drop'}])
+    h = b.handheld()
+    h.run('signin', b.url, *SAM, 'drop')
+    key = b.state()['keys'][0]
+    check('"ZyperOS, Pixel 2 7F2A" is still on the server' in h.log and key['secret'] not in h.log, f'a key that could not be taken back is said in the log, by its name: {h.log[-200:]}')
+    # Signed in again and left: the account's own key stays
+    b.set(reset=True)
+    h = b.handheld()
+    h.run('signin', b.url, *SAM, 'connect', 'all')
+    own = b.state()['keys']
+    h.run('leave-at', 6, 'signin', b.url, *SAM)
+    h.run('signin', b.url, *SAM, 'drop')
+    check(b.state()['keys'] == own and h.settings()['immich.key'] == own[0]['secret'], 'a second sign-in left: the account\'s own key is as it was')
+
+
 def refusals(b):
     b.set(reset=True)
     old, now = b.handheld(), {}
@@ -499,7 +536,7 @@ def secrets_kept(b):
     check(not held, f'no key is in any file but the settings: {held}')
 
 
-PARTS = [never, sign_in, refusals, backup, oldest, cuts, other_card, signed_out, not_taken, broken, when_not, disconnect, photos, photos_oldest, bad_pictures]
+PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, signed_out, not_taken, broken, when_not, disconnect, photos, photos_oldest, bad_pictures]
 
 
 def main():

@@ -93,7 +93,8 @@ void immichd_job_stop(void);
 /* Signs in: the server's version, the sign-in, the key, how many photos the
  * account has, its albums, and out again. `password` is copied for the job
  * and wiped here; the job wipes its copy as it is sent. Nothing is kept yet:
- * immichd_connect keeps it, immichd_forget takes the key back. */
+ * immichd_connect keeps it, and whatever way the player leaves otherwise,
+ * immichd_forget takes it back. */
 void immichd_sign_in(const char *url, const char *email, char *password);
 void immichd_signed(char *name, size_t n, long *photos);
 /* The server's version, for a page that says it is too old */
@@ -103,6 +104,10 @@ void immichd_server_version(char *out, size_t n);
 int  immichd_albums(imm_album *out, int max);
 void immichd_albums_ask(void);         /* a job */
 bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n);
+/* The sign-in left, at any moment of it: under way, it ends, and takes what
+ * it made back; done and not kept, its key is deleted. With neither, nothing:
+ * the account's own key is never touched. A server that does not answer
+ * then has the key still, and the log says so, by its name. */
 void immichd_forget(void);
 /* Disconnect: the key taken off the server, if it answers, then everything
  * of it off the handheld. A job: DONE, or NO_ANSWER when the server still

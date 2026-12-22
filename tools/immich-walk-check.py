@@ -150,6 +150,26 @@ def main():
         check(type_words(w, dw, 'correct horse') and w.step('start', 'Immich Show', 'all'), 'the right one: What to Show Here')
         check(len(fake.W.keys) == 1 and not fake.W.sessions, 'one key is made, and the session is closed')
         check(not any('/assets' in a and 'statistics' not in a for a in asked()), 'nothing is sent before the choice')
+        # Left half way, by MENU, which closes every screen: the key goes
+        def to_page(first=True):
+            """MENU to What to Show Here, signed in"""
+            ok = w.step('menu', 'Connections', 'Immich') and w.step('a', 'Immich') if first else True
+            w.press('a')
+            ok = ok and waits(lambda: w.at('Immich Find', f'127.0.0.1:{port}')) and w.step('a', 'Email')
+            return ok and type_words(w, dw, 'sam@example.com') and w.step('start', 'Password') and \
+                type_words(w, dw, 'correct horse') and w.step('start', 'Immich Show')
+        check(w.step('menu', 'systems') and waits(lambda: not fake.W.keys), f'MENU at What to Show Here: its key is off the server: {len(fake.W.keys)}')
+        check(to_page() and w.step('right', 'Immich Show', 'some') and w.step('a', 'Immich Pick', 'Lisbon 2026') and w.step('menu', 'systems')
+              and waits(lambda: not fake.W.keys), f'MENU at Albums to Show: its key is off the server: {len(fake.W.keys)}')
+        check(to_page() and w.step('b', 'Immich') and waits(lambda: not fake.W.keys), 'B at What to Show Here: its key is off the server')
+        fake.W.fail = [{'on': 'POST /api-keys', 'how': 'slow'}]
+        w.press('a')
+        waits(lambda: w.at('Immich Find', f'127.0.0.1:{port}'))
+        check(w.step('a', 'Email') and type_words(w, dw, 'sam@example.com') and w.step('start', 'Password') and type_words(w, dw, 'correct horse')
+              and w.step('start', 'Immich Signing In') and waits(lambda: 'POST /api-keys' in asked()[-1:]) and w.step('menu', 'systems')
+              and waits(lambda: asked()[-1] == 'POST /auth/logout') and not fake.W.keys, f'MENU as the key is made: none is left: {len(fake.W.keys)}')
+        fake.W.fail = []
+        check(to_page(), 'signed in once more')
         check(w.step('right', 'Immich Show', 'some') and w.step('a', 'Immich Pick', 'Lisbon 2026'), 'Some Albums: the albums')
         w.press('a')
         check(w.step('start', 'Immich Connected'), 'one ticked: connected')
@@ -185,7 +205,10 @@ def main():
 
         check(w.step('menu', 'Album') and w.to('down', 'Immich', 'Album') and w.step('a', 'Immich', 'Account'), 'Album\'s menu has Immich')
         check(w.to('down', 'Photos Here', 'Immich') and w.step('a', 'Immich Show', 'some'), 'Photos Here: What to Show Here, on what is on')
+        kept = list(fake.W.keys)
+        check(w.step('a', 'Immich Pick') and w.step('b', 'Immich Show', 'some'), 'its albums, and B')
         check(w.step('left', 'Immich Show', 'all') and w.step('a', 'Immich', 'Photos Here'), 'All Photos')
+        check(list(fake.W.keys) == kept, 'and the account\'s own key is as it was')
         check(w.step('b', 'Album') and w.step('b', 'Album Immich', 'All Photos'), 'the tab has All Photos')
         newest = max((a for a in fake.W.assets.values()), key=lambda a: a['at'])
         check(w.step('a', 'Album All Photos') and waits(lambda: w.state().get('focus', '').startswith('immich/')), f'A opens it: {newest["name"]}')

@@ -9,6 +9,9 @@
  *
  * A word at a time:
  *   signin URL EMAIL PASSWORD    the sign-in, and what it said
+ *   leave-at K, quit-at K        before a sign-in: the player leaves its page,
+ *                                or the launcher ends, at the sign-in's Kth
+ *                                step, a request begun or one just answered
  *   connect all|none|some[:ID,ID]
  *   drop                         the sign-in taken back
  *   job                          until what connecting left to do is done
@@ -45,6 +48,19 @@ static void step(void)
 	if (g_cut_at && atomic_fetch_add(&g_step, 1) + 1 == g_cut_at) _exit(9);
 }
 
+/* The player leaves in the middle of a sign-in: at its Kth step the job
+ * waits here until the launcher's side has said so */
+static atomic_int g_in_job, g_reached;
+static int g_leave_at;
+static bool (*g_told)(void);
+
+static void step_left(void)
+{
+	if (!g_leave_at || atomic_fetch_add(&g_in_job, 1) + 1 != g_leave_at) return;
+	atomic_store(&g_reached, 1);
+	for (int i = 0; i < 3000 && !g_told(); i++) usleep(1000);
+}
+
 static ssize_t cut_pwrite(int fd, const void *b, size_t n, off_t at)
 {
 	if (g_cut_at && atomic_load(&g_step) + 1 == g_cut_at) {
@@ -77,8 +93,10 @@ static bool cut_request(const net_req *q, net_reply *r)
 	bool ok;
 
 	step();
+	step_left();
 	ok = net_request(q, r);
 	step();
+	step_left();
 	return ok;
 }
 
@@ -108,9 +126,27 @@ static immichd_facts g_facts = { .network = true, .battery = 80 };
 static const char *const JOB[] = { "none", "working", "done", "no-answer", "bad-lock", "not-immich", "old", "wrong", "refused", "stopped" };
 static const char *const STATE[] = { "off", "done", "busy", "no-network", "battery", "no-server", "sign-in", "other-card", "not-taken", "card" };
 
+static bool g_quits;
+
+static bool told(void)
+{
+	return atomic_load(&g_halt) || atomic_load(&g_job_stop);
+}
+
 static void wait_job(const char *what)
 {
-	while (immichd_job_now() == IMMICHD_J_WORKING) usleep(5000);
+	while (immichd_job_now() == IMMICHD_J_WORKING) {
+		usleep(1000);
+		if (!g_leave_at || !atomic_load(&g_reached)) continue;
+		g_leave_at = 0;
+		if (g_quits) immichd_quit();
+		else immichd_forget();
+	}
+	if (g_leave_at) {
+		printf("%s: no such step\n", what);
+		immichd_forget();
+	}
+	while (immichd_job_now() == IMMICHD_J_WORKING) usleep(1000);
 	printf("%s: %s\n", what, JOB[immichd_job_now()]);
 }
 
@@ -228,6 +264,11 @@ int main(int argc, char **argv)
 			printf("connect: %s\n", immichd_connect(!strcmp(v, "all") ? IMMICHD_ALL : !strncmp(v, "some", 4) ? IMMICHD_SOME : IMMICHD_NONE,
 			                                        (const char (*)[IMM_ID_MAX])ids, k) ? "kept" : "NOT KEPT");
 			immichd_tick(&g_facts, true);
+		} else if (!strcmp(w, "leave-at") || !strcmp(w, "quit-at")) {
+			i++;
+			g_told = told;
+			g_leave_at = atoi(v);
+			g_quits = *w == 'q';
 		} else if (!strcmp(w, "job")) {
 			wait_job("job");
 		} else if (!strcmp(w, "drop")) {

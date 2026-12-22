@@ -116,6 +116,12 @@ static void sign_in(void)
 	CHECK(imm_key_read(r, (long)strlen(r), id, sizeof id, key, sizeof key) && !strcmp(id, A) && !strcmp(key, "SECRET"), "a key made");
 	r = "{\"secret\":\"SEC\\r\\nRET\",\"apiKey\":{\"id\":\"" A "\"}}";
 	CHECK(!imm_key_read(r, (long)strlen(r), id, sizeof id, key, sizeof key), "a key with a line break in it is none");
+	{
+		char ids[2][IMM_ID_MAX];
+
+		r = "[{\"id\":\"" A "\",\"name\":\"ZyperOS, Pixel 2\"},{\"id\":\"" B "\",\"name\":\"ZyperOS, Brick\"},{\"id\":\"x\",\"name\":\"ZyperOS, Pixel 2\"}]";
+		CHECK(imm_keys_read(r, (long)strlen(r), "ZyperOS, Pixel 2", ids, 2) == 1 && !strcmp(ids[0], A) && imm_keys_read("{}", 2, "x", ids, 2) == -1, "the keys of one name");
+	}
 	CHECK(imm_stats_read("{\"images\":3,\"videos\":1,\"total\":4}", 34) == 4 && imm_stats_read("[]", 2) == -1, "how many photos");
 }
 

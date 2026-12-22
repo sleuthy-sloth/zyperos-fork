@@ -333,6 +333,20 @@ bool imm_key_read(const char *b, long len, char *id, size_t idn, char *key, size
 	return js_member(r, "apiKey", &k) && id_of(k, "id", id, idn);
 }
 
+int imm_keys_read(const char *b, long len, const char *name, char (*id)[IMM_ID_MAX], int max)
+{
+	jsv r = js_root(b, len > 0 ? (size_t)len : 0), it = { 0 }, e, v;
+	int n = 0;
+
+	if (r.b >= r.e || *r.b != '[') return -1;
+	while (n < max && js_next(r, &it, &e)) {
+		char s[160];
+
+		if (js_member(e, "name", &v) && js_str(v, s, sizeof s) && !strcmp(s, name) && id_of(e, "id", id[n], IMM_ID_MAX)) n++;
+	}
+	return n;
+}
+
 long imm_stats_read(const char *b, long len)
 {
 	jsv v;
