@@ -118,6 +118,10 @@
  * Its value is the state, never "On"; A opens its page. Only where the
  * image has Syncthing (no_sync); with no radio and no other network it stays
  * and says Needs Wi-Fi, and A says what it needs. */
+/* PM_IMMICH is the player's own photo server, under Sync (DESIGN.md 11.68;
+ * my pick in the Album lab, 2026-12-22). Its value is the state: Off, On,
+ * Backup off, Sign in again; with no radio and no other network it stays
+ * and says Needs Wi-Fi, as Sync's does. */
 /* PM_FNSWITCH is FN Switch, under Sticks and over Power Button, with the
  * rows about the handheld's own controls: what the switch does while it is
  * on (src/fnswitch.h, DESIGN.md 11.82), Mute, Fast Forward, Night Mode,
@@ -173,7 +177,7 @@ typedef enum {
 	/* Sound */
 	PM_AUDIO, PM_CHANNELS, PM_EQ, PM_SOUNDS, PM_MUSIC, PM_RUMBLE,
 	/* Connections: USB Device first, while a plug waits for its answer */
-	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_SYNC, PM_USB, PM_DEVELOPER, PM_SS, PM_RA,
+	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_SYNC, PM_IMMICH, PM_USB, PM_DEVELOPER, PM_SS, PM_RA,
 	/* System */
 	PM_CLOCK, PM_HOURS, PM_LANGUAGE, PM_HOTKEYS, PM_STICKS, PM_FNSWITCH, PM_POWER, PM_SLEEP, PM_CHARGE,
 	PM_LIGHTS,
@@ -568,6 +572,10 @@ typedef struct {
 	bool        no_sync;
 	const char *sync;
 	bool        sync_dead;
+	/* Immich (src/immich_screen.h): its value, NULL for Off, and dead
+	 * only with no way to a network */
+	const char *immich;
+	bool        immich_dead;
 	/* FN Switch: the job's name, fns_job_name's; NULL reads Nothing. And
 	 * no switch on the handheld (plat_has_fn_switch): no row */
 	const char *fnswitch;

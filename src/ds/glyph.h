@@ -38,7 +38,10 @@
  * one meridian and the equator. And the second card's two (11.12, "A second
  * card"): a card, filled, its top right corner cut and a notch in its right
  * side, for a game or a place on the second card; and its outline crossed
- * out, for the card when it is out of its slot. */
+ * out, for the card when it is out of its slot. And Immich's (11.68): the
+ * cloud with an arrow up in it, for what goes to the server or waits to,
+ * crossed out for what cannot go now, and with a tick for what is there; a
+ * picture, a hill and the sun; and a key. */
 typedef enum {
 	UI_GLYPH_REPEAT, UI_GLYPH_REPEAT_ONE, UI_GLYPH_SHUFFLE,
 	UI_GLYPH_CHARGE, UI_GLYPH_TRANSFER, UI_GLYPH_TERMINAL,
@@ -54,6 +57,7 @@ typedef enum {
 	UI_GLYPH_GLOBE,
 	UI_GLYPH_CARD, UI_GLYPH_CARD_OUT,
 	UI_GLYPH_EJECT,
+	UI_GLYPH_CLOUD_UP, UI_GLYPH_CLOUD_OFF, UI_GLYPH_CLOUD_OK, UI_GLYPH_PICTURE, UI_GLYPH_KEY,
 	UI_GLYPH_COUNT
 } ui_glyph;
 void ui_glyph_draw(SDL_Renderer *r, ui_glyph g, int cx, int cy, int size,

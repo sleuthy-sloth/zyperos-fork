@@ -54,6 +54,9 @@
 #include "stats.h"
 #include "sort.h"
 #include "sync_screen.h"
+#include "immich_screen.h"
+#include "immichd.h"
+#include "immichpics.h"
 #include "syncd.h"
 #include "coverflow.h"
 #include "library.h"
@@ -4296,6 +4299,11 @@ static void status_gather(status_marks *m, bool moving)
 
 		m->sync = sm == SYNCMARK_RING ? STATUS_SYNC_RING : sm == SYNCMARK_WARN ? STATUS_SYNC_WARN : STATUS_SYNC_NONE;
 		m->sync_pct = pct < 0 ? 0 : pct;
+		/* The same arrows while pictures go to Immich */
+		if (m->sync == STATUS_SYNC_NONE && immichd_moving(&pct)) {
+			m->sync = STATUS_SYNC_RING;
+			m->sync_pct = pct;
+		}
 	}
 	m->usb = g_usb_wait != 0;
 	m->tether = net_via_phone();
@@ -7373,6 +7381,10 @@ int main(int argc, char *argv[])
 		/* --sync KIND: Sync made up as KIND says (src/sync_screen.h), and
 		 * its page of that name over the shelf; value-* only the state,
 		 * for MENU's row */
+		else if (!strcmp(argv[i], "--immich") && i + 1 < argc) {
+			/* Immich made up as KIND says (src/immich_screen.h) */
+			shot_immich = argv[++i];
+		}
 		else if (!strcmp(argv[i], "--sync") && i + 1 < argc) {
 			sync_shot_set(argv[++i]);
 			if (strncmp(argv[i], "value-", 6)) shot_sync = argv[i];
@@ -9220,6 +9232,8 @@ int main(int argc, char *argv[])
 	/* Sync's engine told this handheld's name and the card's systems; it
 	 * starts on the home only if Sync is on (src/syncd.h) */
 	sync_start(&a);
+	/* Immich (src/immichd.h), which asks nothing until the player connects */
+	immich_start(&a);
 	home_reset(&a.home, a.sys_cursor, a.sys.count, plat_now_ms());
 	a.tint = a.sys.systems[a.sys_cursor].accent;
 	t_mark("restore place");
@@ -9821,6 +9835,8 @@ done:
 	/* Sync's Syncthing stops with the launcher, its database whole: a port
 	 * runs next, or the handheld goes off, and it never runs in a game */
 	syncd_quit();
+	imp_quit();
+	immichd_quit();
 	/* The downloads' requests with the launcher: the next run starts from
 	 * what is missing */
 	dlq_stop_all();

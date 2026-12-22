@@ -97,7 +97,7 @@ pm_tab sys_menu_tab_of(pm_row r)
 		return PT_DISPLAY;
 	case PM_AUDIO: case PM_CHANNELS: case PM_EQ: case PM_SOUNDS: case PM_MUSIC: case PM_RUMBLE:
 		return PT_SOUND;
-	case PM_USB_WAIT: case PM_WIFI: case PM_BT: case PM_XFER: case PM_SYNC: case PM_USB:
+	case PM_USB_WAIT: case PM_WIFI: case PM_BT: case PM_XFER: case PM_SYNC: case PM_IMMICH: case PM_USB:
 	case PM_DEVELOPER: case PM_SS: case PM_RA:
 		return PT_CONNECTIONS;
 	case PM_CLOCK: case PM_HOURS: case PM_LANGUAGE: case PM_HOTKEYS: case PM_STICKS:
@@ -756,6 +756,8 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* Saves, states and the chosen settings on the player's other devices
 	 * (src/sync_screen.h): the state as its value, Off until it is on */
 	full[PM_SYNC]         = (menu_row){ T(S_SYNC_ROW), u->sync ? u->sync : T(S_MENU_OFF_TITLE), !u->sync_dead };
+	/* The player's own photo server (src/immich_screen.h) */
+	full[PM_IMMICH]       = (menu_row){ "Immich", u->immich ? u->immich : T(S_MENU_OFF_TITLE), !u->immich_dead };
 	full[PM_STATS]        = (menu_row){ T(S_SYSMENU_PLAY_TIME),   NULL, true  };
 	/* A game from any system, picked and started (src/randgame.h) */
 	full[PM_RANDOM]       = (menu_row){ T(S_SYSMENU_RANDOM_GAME), NULL, true  };

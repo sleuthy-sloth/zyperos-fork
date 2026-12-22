@@ -2050,6 +2050,11 @@ check-storage-walk: native
 check-album-walk: native
 	@python3 tools/album-walk-check.py
 
+# Immich by its keys in the real launcher (tools/immich-walk-check.py), against
+# the stand-in for its server (tools/immich-fake.py)
+check-immich-walk: native
+	@python3 tools/immich-walk-check.py
+
 # MENU > System's rows as drawn are the rows its keys act on, with an FN
 # switch and without one (tools/fnswitch-walk-check.py): desk mode's dummy
 # window as the Brick, the Smart Pro, the Pixel 2 and the R36S
@@ -2638,8 +2643,10 @@ cjk-font:
 	python3 design/tools/cjkfont.py $(CJK_SRC)
 
 # The sprites of design/pixel/ that the launcher draws itself, in
-# src/pixelart.h: Album's own albums with no picture to show
-PIXELART_C := things/album-favorites things/album-pictures things/album-deleted
+# src/pixelart.h: Album's own albums with no picture to show, and the tiles
+# of Immich's pages
+PIXELART_C := things/album-favorites things/album-pictures things/album-deleted \
+              things/immich-photos-all things/immich-photos-some things/immich-photos-none things/immich-server things/immich-address
 
 design:
 	python3 design/tools/designdef.py
@@ -3433,6 +3440,7 @@ build-native/rahash-check: tools/rahash-check.c $(RAHASH_SRC) src/rahashjob.c sr
 	      -o $@ tools/rahash-check.c $(RAHASH_SRC) $(CARD2IO_SRC) -lz $(LZMA_LIBS) -lpthread
 
 .PHONY: check-noticeq check-badges check-badge-shots check-radl check-dlq check-dl-recent check-dl-look check-dl-empty check-cheatsdl check-cheats check-rasubmit check-lowbatt check-battempty check-powerhold check-homesys check-collect check-shotname check-album check-albumfit check-clockscene check-album-walk check-heat check-charging
+.PHONY: check-immich check-immich-server check-immich-walk
 
 # The pop-ups over a game, one after another (src/noticeq.h)
 check-noticeq: build-native/noticeq-check

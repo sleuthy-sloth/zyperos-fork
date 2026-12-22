@@ -75,4 +75,103 @@ static const char *const PIXEL_THINGS_ALBUM_DELETED[] = {
 	"..gggggggg..",
 };
 
+/* things/immich-photos-all: 24 x 19 cells */
+#define PIXEL_THINGS_IMMICH_PHOTOS_ALL_W 24
+#define PIXEL_THINGS_IMMICH_PHOTOS_ALL_H 19
+static const char *const PIXEL_THINGS_IMMICH_PHOTOS_ALL[] = {
+	"..........WWWWWWWWWWWWWW",
+	"..........WWWWWWWWWWWWWW",
+	".........kkkkkkkkkkkddWW",
+	".....WWWWWWWWWWWWWWkwdWW",
+	".....WWWWWWWWWWWWWWkwdWW",
+	".....WWddddddddddWWkddWW",
+	"....kkkkkkkkkkkydWWkgdWW",
+	"WWWWWWWWWWWWWWkydWWkggWW",
+	"WWWWWWWWWWWWWWkddWWkWWWW",
+	"WWssssssssssWWkgdWWkWWWW",
+	"WWsssssssyysWWkggWWkWWWW",
+	"WWsssssssyysWWkWWWWkWWWW",
+	"WWssllsssLssWWkWWWWk....",
+	"WWsllllsLLLsWWkWWWW.....",
+	"WWlllllLLLLLWWkWWWW.....",
+	"WWWWWWWWWWWWWWk.........",
+	"WWggggggWWWWWW..........",
+	"WWWWWWWWWWWWWW..........",
+	"WWWWWWWWWWWWWW..........",
+};
+
+/* things/immich-photos-some: 18 x 19 cells */
+#define PIXEL_THINGS_IMMICH_PHOTOS_SOME_W 18
+#define PIXEL_THINGS_IMMICH_PHOTOS_SOME_H 19
+static const char *const PIXEL_THINGS_IMMICH_PHOTOS_SOME[] = {
+	"BBBbbbbbbbbbbbbb..",
+	"BBBbbbbbbbbbbbbbW.",
+	"BBBbbbbbbbbbbbbbW.",
+	"BBBbbWWWWWWWWWbbW.",
+	"BBBbbWWWWWWWWWbbW.",
+	"BBBbbWggggggWWbbW.",
+	"BBBbbWWWWWWWWWbbW.",
+	"BBBbbWWWWWWWWWbbW.",
+	"BBBbbbbbbbbbbbbbW.",
+	"BBBbbbbbbbbbbbbbW.",
+	"BBBbbbbbbbbkkkkkk.",
+	"BBBbbbbbbbkklllllk",
+	"BBBbbbbbbbklllllsl",
+	"BBBbbbbbbbkllllsll",
+	"BBBbbbbbbbklslslll",
+	"BBBbbbbbbbkllsllll",
+	"BBBbbbbbbbklllllll",
+	"BBBbbbbbbbkklllllk",
+	"BBBbbbbbbbb.......",
+};
+
+/* things/immich-photos-none: 22 x 9 cells */
+#define PIXEL_THINGS_IMMICH_PHOTOS_NONE_W 22
+#define PIXEL_THINGS_IMMICH_PHOTOS_NONE_H 9
+static const char *const PIXEL_THINGS_IMMICH_PHOTOS_NONE[] = {
+	"........WWWWWW........",
+	"......WWWWWWWWWW......",
+	".....WWWWWLLWWWWW.....",
+	"..WWWWWWWLLLLWWWWWW...",
+	".WWWWWWWLLLLLLWWWWWWW.",
+	"WWWWWWWWWWLLWWWWWWWWWW",
+	"WWWWWWWWWWLLWWWWWWWWWW",
+	"WWWWWWWWWWLLWWWWWWWWWW",
+	".wwwwwwwwwwwwwwwwwwww.",
+};
+
+/* things/immich-server: 20 x 14 cells */
+#define PIXEL_THINGS_IMMICH_SERVER_W 20
+#define PIXEL_THINGS_IMMICH_SERVER_H 14
+static const char *const PIXEL_THINGS_IMMICH_SERVER[] = {
+	"dddddddddddddddddddd",
+	"dddddddddddddddddddd",
+	"ddlldddggggggggggddd",
+	"ddlldddddddddddddddd",
+	"dddddddggggggddddddd",
+	"dddddddddddddddddddd",
+	".kkkkkkkkkkkkkkkkkk.",
+	"dddddddddddddddddddd",
+	"dddddddddddddddddddd",
+	"ddlldddggggggggggddd",
+	"ddlldddddddddddddddd",
+	"dddddddggggggddddddd",
+	"dddddddddddddddddddd",
+	"..ddd..........ddd..",
+};
+
+/* things/immich-address: 22 x 8 cells */
+#define PIXEL_THINGS_IMMICH_ADDRESS_W 22
+#define PIXEL_THINGS_IMMICH_ADDRESS_H 8
+static const char *const PIXEL_THINGS_IMMICH_ADDRESS[] = {
+	"WWWWWWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWLWWWWWWW",
+	"WWgggWgggWgggWLWWWWWWW",
+	"WWgggWgggWgggWLWWWWWWW",
+	"WWWWWWWWWWWWWWLWWWWWWW",
+	"WWWWWWWWWWWWWWWWWWWWWW",
+	"wwwwwwwwwwwwwwwwwwwwww",
+};
+
 #endif /* ZYPEROS_PIXELART_H */

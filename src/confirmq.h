@@ -49,6 +49,8 @@ typedef enum {
 	CQ_COLLECT_DELETE,       /* Delete Collection */
 	CQ_ALBUM_SWAP,           /* a button another of Album's shortcuts has */
 	CQ_ALBUM_FOREVER,        /* Delete Forever, on a picture in Album's Recently Deleted */
+	CQ_IMMICH_DISCONNECT,    /* Immich's Disconnect */
+	CQ_IMMICH_CARD,          /* a card whose backup is another Immich account's */
 	CQ_MEDIA_VIDEO_DELETE,   /* a game's Video page, Delete */
 	CQ_SGDB_UNLINK,          /* SteamGridDB's Unlink */
 	CQ_SS_UNLINK,            /* ScreenScraper's Unlink */

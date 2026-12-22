@@ -473,6 +473,16 @@ LAYOUT = [
     ("album-strip-on",  78,  "...the one on the screen"),
     # The words of a recording's pill (DESIGN.md 11.61; src/record.c)
     ("rec-key-gap",     10,  "a recording's pill: its words to the keys in them"),
+    ("album-cloud",     30,  "Album: the cloud on a picture that waits for its backup, at its upper right, and before the words about the backup"),
+    # Immich's pages (src/immich_screen.c), on the page frame
+    ("immich-lines-y",  290, "the three lines about it: the first one's middle"),
+    ("immich-line-h",   76,  "...to the next one's"),
+    ("immich-line-mark", 44, "...the mark before each"),
+    ("immich-tiles-y",  262, "its tiles: their top"),
+    ("immich-tile-h",   270, "...their height"),
+    ("immich-tile-gap", 20,  "...between two"),
+    ("immich-art-h",    120, "...the room of a tile's picture, its top a padding under the tile's"),
+    ("immich-row-h",    60,  "the albums to tick: a row"),
 ]
 
 # ---- elevation -----------------------------------------------------------------

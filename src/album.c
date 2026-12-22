@@ -344,6 +344,7 @@ bool alb_in_album(const alb_album *a, const alb_item *it)
 	case ALB_A_VIDEOS: return it->kind == ALB_VIDEO && !it->days;
 	case ALB_A_GAME: return same_game(a, it) && !it->days;
 	case ALB_A_DELETED: return it->days > 0;
+	case ALB_A_IMMICH: return false;
 	}
 	return false;
 }

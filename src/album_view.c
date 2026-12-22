@@ -2,6 +2,7 @@
 /* Album's viewer. See src/album_view.h. */
 #include "album_view.h"
 
+#include "album_immich.h"
 #include "album_screen.h"
 #include "album_show.h"
 #include "aout_route.h"
@@ -38,7 +39,7 @@
 #define SLIDE 110
 #define RISE 90
 
-enum { ROW_PLAY, ROW_COVER, ROW_FAV, ROW_SHOW, ROW_DELETE, ROW_RESTORE, ROW_FOREVER };
+enum { ROW_PLAY, ROW_COVER, ROW_FAV, ROW_SHOW, ROW_DELETE, ROW_RESTORE, ROW_FOREVER, ROW_SAVE };
 
 typedef struct {
 	album_state *st;
@@ -98,7 +99,9 @@ static void want(viewer *v)
 	}
 	album_ask_again(st);
 	if (x->asked || x->failed || (x->t && (x->side >= side || !album_tex_cut(x)))) return;
-	album_path(album_at(st, v->i), path, sizeof path);
+	/* The server's: its larger copy, once it is here; the tile's until then */
+	if (st->list_imm && !album_imm_large(st, v->i, path, sizeof path)) return;
+	if (!st->list_imm) album_path(album_at(st, v->i), path, sizeof path);
 	st->view_side = side;
 	if (!texload_running()) {
 		if (x->t) SDL_DestroyTexture(x->t);
@@ -293,6 +296,10 @@ static void rows_for(viewer *v)
 	}
 	v->nrows = 0;
 	memset(v->dead, 0, sizeof v->dead);
+	if (st->list_imm) {
+		v->rows[v->nrows++] = ROW_SAVE;
+		return;
+	}
 	if (st->list_del) {
 		v->rows[v->nrows++] = ROW_RESTORE;
 		v->rows[v->nrows++] = ROW_FOREVER;
@@ -322,6 +329,7 @@ static const char *row_word(const viewer *v, int row)
 	case ROW_SHOW: return T(S_ALBUM_SHOW);
 	case ROW_DELETE: return T(S_GAMEMENU_DELETE_YES);
 	case ROW_RESTORE: return T(S_ALBUM_RESTORE);
+	case ROW_SAVE: return T(S_IMMICH_SAVE);
 	default: return T(S_ALBUM_FOREVER);
 	}
 }
@@ -346,11 +354,12 @@ static void draw_bars(viewer *v)
 	SDL_Color plate = ui_col(theme()->surface, 237);
 	char name[192], place[48], zoom[24];
 	key_hint hints[5];
+	ui_glyph cloud = album_backup_mark(it);
 
 	/* The card: the name, and under it the system and when */
 	ui_fit_text(title, v->name, name, sizeof name, W - 340);
 	nw = ui_text_width(title, name) + (it->fav && !st->list_del ? 38 : 0);
-	fw = ui_text_width(meta, v->facts);
+	fw = ui_text_width(meta, v->facts) + (cloud != UI_GLYPH_COUNT ? 40 : 0);
 	cw = (nw > fw ? nw : fw) + 2 * DS_ALBUM_NAME_PAD;
 	ui_round_rect(r, &(SDL_Rect){ in, in, cw, DS_ALBUM_NAME_H }, 18, plate);
 	x = in + DS_ALBUM_NAME_PAD;
@@ -360,8 +369,10 @@ static void draw_bars(viewer *v)
 	}
 	ui_text(r, title, name, x, ui_cap_y(title, in + DS_ALBUM_NAME_AT), -1, UI_TEXT);
 	ui_text(r, meta, v->facts, in + DS_ALBUM_NAME_PAD, ui_cap_y(meta, in + DS_ALBUM_FACTS_AT), -1, UI_TEXT_DIM);
+	if (cloud != UI_GLYPH_COUNT) ui_glyph_draw(r, cloud, 46 + fw - 14, 94, 28, UI_TEXT_DIM);
 	/* Its place among those in sight */
-	snprintf(place, sizeof place, "%d / %d", v->i + 1, st->nlist);
+	if (st->list_imm) album_imm_place(st, v->i, place, sizeof place);
+	else snprintf(place, sizeof place, "%d / %d", v->i + 1, st->nlist);
 	fw = ui_text_width(meta, place);
 	ui_round_rect(r, &(SDL_Rect){ W - in - fw - 40, in, fw + 40, DS_ALBUM_COUNT_H }, 18, plate);
 	ui_text(r, meta, place, W - in - 20, ui_cap_y(meta, in + DS_ALBUM_COUNT_H / 2), 1, UI_TEXT_DIM);
@@ -410,7 +421,7 @@ static void draw_bars(viewer *v)
 	} else {
 		snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
 		if (it->kind != ALB_VIDEO) hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
-		hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_FAV]), T(it->fav ? S_ALBUM_UNFAVORITE : S_ALBUM_FAVORITE) };
+		if (!st->list_imm) hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_FAV]), T(it->fav ? S_ALBUM_UNFAVORITE : S_ALBUM_FAVORITE) };
 	}
 	hints[nf++] = (key_hint){ "MENU", T(S_ALBUM_MORE) };
 	hints[nf++] = (key_hint){ "A", T(it->kind != ALB_VIDEO ? S_ALBUM_HIDE_BARS : video_moves(v) ? S_MP4_HINT_PAUSE : S_MP4_HINT_PLAY) };
@@ -437,7 +448,7 @@ static void draw_sheet(viewer *v, unsigned now)
 		snprintf(line, sizeof line, "%s", v->facts);
 	ui_text(r, meta, line, x + 40, ui_cap_y(meta, y + 26 + 46 + 19), -1, UI_TEXT_DIM);
 	if (st->list_del) snprintf(line, sizeof line, TN(S_ALBUM_IN_DELETED, it->days), it->days);
-	else snprintf(line, sizeof line, "%s", T(S_ALBUM_ON_CARD));
+	else snprintf(line, sizeof line, "%s", st->list_imm ? T(S_IMMICH_IN_IMMICH) : album_backup_where(it));
 	ui_text(r, meta, line, x + 40, ui_cap_y(meta, y + 26 + 46 + 38 + 19), -1, UI_TEXT_DIM);
 	ui_round_rect(r, &(SDL_Rect){ x + 40, y + 26 + 46 + 38 + 38 + 12, w - 80, 2 }, 0, ui_col(theme()->edge, 255));
 	for (int k = 0; k < v->nrows; k++) {
@@ -547,6 +558,15 @@ static void view_draw(viewer *v)
 		}
 	}
 	if (t >= 1 && !away && (!v->bars_off || v->sheet)) draw_bars(v);
+	/* A video of the server's: its mark in the middle, since A plays none */
+	if (t >= 1 && st->list_imm && album_imm_ms(st, v->i) && !v->sheet) ui_glyph_draw(r, UI_GLYPH_PLAY, W / 2, H / 2, 120, (SDL_Color){ 255, 255, 255, 220 });
+	/* Nothing of it here yet: its color, in a photo's shape */
+	if (!x && st->list_imm) ui_round_rect(r, &(SDL_Rect){ (W - H * 4 / 3) / 2, 0, H * 4 / 3, H }, 0, album_imm_color(st, v->i));
+	if (!x && st->list_imm && album_imm_pill(st)) {
+		TTF_Font *f = ui_font(UI_F_META);
+
+		ui_text(r, f, T(S_MENU_NEEDS_WIFI), W / 2, ui_cap_y(f, H / 2), 0, (SDL_Color){ 228, 226, 216, 255 });
+	}
 	if (v->sheet) {
 		rows_for(v);
 		draw_sheet(v, now);
@@ -607,6 +627,9 @@ static int act(viewer *v, int row)
 	int n = st->nlist;
 
 	switch (row) {
+	case ROW_SAVE:
+		if (album_imm_save(st, v->i)) v->sheet = false;
+		return 1;
 	case ROW_PLAY:
 		if (!v->has_game || v->shelf >= a->sys.count) { uisound_play(DS_SOUND_DENY); return 1; }
 		uisound_play(DS_SOUND_ACCEPT);
@@ -699,6 +722,11 @@ static int view_keys(viewer *v)
 			return 1;
 		}
 	}
+	if (in->pressed[IN_ACCEPT] && st->list_imm && album_imm_ms(st, v->i)) {
+		uisound_play(DS_SOUND_DENY);
+		ds_pop_say(-1, T(S_IMMICH_VIDEO), plat_now_ms());
+		return 1;
+	}
 	if (in->pressed[IN_ACCEPT]) {
 		uisound_play(DS_SOUND_ACCEPT);
 		v->bars_off = !v->bars_off;
@@ -779,6 +807,11 @@ static int view_keys(viewer *v)
 		}
 		if (j < 0 || j >= n || j == v->i) uisound_play(DS_SOUND_EDGE);
 		else step_to(v, j, after ? IN_R1 : IN_L1);
+		return 1;
+	}
+	/* Nothing there changes from here */
+	if (st->list_imm && (in->pressed[k->key[ABK_FAV]] || in->pressed[k->key[ABK_DELETE]])) {
+		uisound_play(DS_SOUND_DENY);
 		return 1;
 	}
 	if (in->pressed[k->key[ABK_FAV]]) return act(v, st->list_del ? ROW_RESTORE : ROW_FAV);

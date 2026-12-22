@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "sysmenu_screen.h"
+#include "immich_screen.h"
 #include "sync_screen.h"
 #include "signin_screen.h"
 #include "ss.h"
@@ -1240,6 +1241,8 @@ int menu_build(app *a, screen_id screen, int sys,
 	u.no_sync = !sync_row_here();
 	u.sync = sync_row_value();
 	u.sync_dead = !sync_row_live();
+	u.immich = immich_row_value();
+	u.immich_dead = !immich_row_live();
 	u.xfer_cable = xs_row_cable();
 	u.sticks = stickcal_row_value();
 	u.fnswitch = fns_job_name(fns_job_get());
@@ -3277,6 +3280,7 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		xfer_screen(a);
 		break;
 	case PM_SYNC:         sync_row_open(a); return MENU_CHANGED;
+	case PM_IMMICH:       immich_row_open(a); return MENU_CHANGED;
 	case PM_SS:           return ss_account_row(a);
 	case PM_RA:           return ra_screen(a);
 	case PM_LIGHTS:       lights_screen(a); break;

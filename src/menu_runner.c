@@ -774,7 +774,7 @@ static bool keyboard_idle(void *ctx)
 
 kb_result keyboard_prompt(app *a, const char *title, char *buf, int cap)
 {
-	kb_field f = { title, buf, cap };
+	kb_field f = { title, buf, cap, NULL };
 
 	return keyboard_prompt_fields(a, &f, 1);
 }

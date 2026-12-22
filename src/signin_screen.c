@@ -81,8 +81,8 @@ menu_result ra_signin_screen(app *a)
 		return MENU_FAILED;
 	}
 
-	f[0] = (kb_field){ T(S_CHEEVOS_RA_USER), user, (int)sizeof user };
-	f[1] = (kb_field){ T(S_PANEL_PASSWORD), pass, (int)sizeof pass };
+	f[0] = (kb_field){ T(S_CHEEVOS_RA_USER), user, (int)sizeof user, NULL };
+	f[1] = (kb_field){ T(S_PANEL_PASSWORD), pass, (int)sizeof pass, NULL };
 	kr = keyboard_prompt_fields(a, f, 2);
 	if (kr == KB_POWER) { memset(pass, 0, sizeof pass); power_off(a); return MENU_STAY; }
 	if (kr != KB_ACCEPT || !user[0] || !pass[0]) { memset(pass, 0, sizeof pass); return MENU_STAY; }
@@ -137,8 +137,8 @@ menu_result ss_signin_screen(app *a)
 		return MENU_FAILED;
 	}
 
-	f[0] = (kb_field){ T(S_SCRAPER_SS_USER), user, (int)sizeof user };
-	f[1] = (kb_field){ T(S_PANEL_PASSWORD), pass, (int)sizeof pass };
+	f[0] = (kb_field){ T(S_SCRAPER_SS_USER), user, (int)sizeof user, NULL };
+	f[1] = (kb_field){ T(S_PANEL_PASSWORD), pass, (int)sizeof pass, NULL };
 	kr = keyboard_prompt_fields(a, f, 2);
 	if (kr == KB_POWER) { memset(pass, 0, sizeof pass); power_off(a); return MENU_STAY; }
 	if (kr != KB_ACCEPT || !user[0] || !pass[0]) { memset(pass, 0, sizeof pass); return MENU_STAY; }

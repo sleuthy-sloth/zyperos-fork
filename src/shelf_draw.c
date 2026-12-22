@@ -2,6 +2,7 @@
 #include "ds/hover.h"
 #include "link_screen.h"
 #include "shelf_draw.h"
+#include "immich_screen.h"
 #include "sync_screen.h"
 #include "card2_shelf.h"
 #include "card2io.h"
@@ -326,6 +327,8 @@ bool tick_theme(app *a)
 	 * stopped as the battery, the heat and the network say, its events for
 	 * the top bar; another handheld's ask opens on the shelf's own pass */
 	sync_tick(a, g_ctl_shelf_pass);
+	/* Immich's (src/immichd.h): nothing until the player connects one */
+	immich_tick(a, g_ctl_shelf_pass);
 	if (!g_ctl_shelf_pass) ctl_poll(a, CTL_AT_SCREEN);
 	tick_update_trial();
 	/* A list's cursor showing a language, a zone, an accent or a theme that

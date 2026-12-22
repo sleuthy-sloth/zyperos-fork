@@ -105,7 +105,10 @@ int alb_put_in(alb_item **it, int *n, const alb_item *x);
 /* The Albums tab: Favorites, Pictures, Videos once there is one, a game each
  * (the game with the newest picture first; one game on two systems is two),
  * and Recently Deleted last, always. */
-typedef enum { ALB_A_FAV, ALB_A_PICS, ALB_A_VIDEOS, ALB_A_GAME, ALB_A_DELETED } alb_album_kind;
+typedef enum {
+	ALB_A_FAV, ALB_A_PICS, ALB_A_VIDEOS, ALB_A_GAME, ALB_A_DELETED,
+	ALB_A_IMMICH           /* one of the player's Immich server (src/album_immich.h): `game` says which */
+} alb_album_kind;
 typedef struct {
 	alb_album_kind kind;
 	short owner;           /* a game's system, as alb_item's */

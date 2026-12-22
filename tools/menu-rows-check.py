@@ -77,7 +77,7 @@ OWN_NO_STEP = {"Language"}
 STATUS = {"Home Systems", "Menu Music", "Wi-Fi", "Wi-Fi File Transfer", "ScreenScraper",
           "RetroAchievements", "Date & Time", "Sticks", "LED Lights", "Storage", "Games", "Cheats",
           "Achievements", "Delete All", "SteamGridDB", "On the Card", "Playing", "Shows", "Bluetooth",
-          "Sync", "System Update", "Core Settings", "Play Time", "Downloads"}
+          "Sync", "Immich", "System Update", "Core Settings", "Play Time", "Downloads"}
 # What every row with a table must have from its sound class: it steps on
 # Left and Right (rings round, stops at its ends, or plays its own)
 SND_STEPS = 1 | 2 | 4

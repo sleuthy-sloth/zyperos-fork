@@ -1414,6 +1414,7 @@ void immichd_shot(const char *kind)
 	else if (!strcmp(kind, "card")) g.st = IMMICHD_CARD;
 	else if (!strcmp(kind, "backup-off")) g.backup = false;
 	else if (!strcmp(kind, "none")) g.show = IMMICHD_NONE;
+	else if (strstr(kind, "offline")) g.f.network = false;
 	/* What waits on a shot's card is what no list says is there: all of it */
 	if (g.st == IMMICHD_BUSY || g.st == IMMICHD_NO_NETWORK) immup_read("/nonexistent", g.acc.user, &g.list);
 	UNLOCK();

@@ -802,11 +802,12 @@ CONFIRM_QUESTIONS = (
     "hotkeys-reset-game", "hotkeys-reset-system", "hotkeys-reset-every", "storage-unused-art",
     "storage-old-states", "storage-ds-copies", "storage-system-snaps", "storage-media-folder", "storage-media-file",
     "storage-orphan-port", "game-delete", "port-delete", "update-rollback", "collection-delete",
-    "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
+    "album-swap", "album-forever", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
     "link-gambatte", "update-test", "phone-net", "card2-ask", "game-delete-sync", "sync-stop",
-    "coreopts-reset", "report-metered", "report-wifi", "test-start", "test-done", "test-done-off")
+    "coreopts-reset", "report-metered", "report-wifi", "test-start", "test-done", "test-done-off",
+    "immich-disconnect", "immich-card")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
 # Sync (DESIGN.md 11.83, src/sync_screen.h): its page, Devices (one paired
@@ -1552,6 +1553,36 @@ for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "li
                     ("album-slideshow-fade", "slideshow-fade")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM
+# Immich (src/immich_screen.h, src/album_immich.h, DESIGN.md 11.68): the pages
+# that connect it, each way they can fail, its settings in each state of the
+# backup, and MENU's row; then Album with it: the backup's words and marks on
+# the Library, the third tab, All Photos, an album, with no network, and a
+# photo in the viewer and its menu.
+for _k in ("intro", "looking", "found", "keyboard", "signing", "show", "pick", "pick-none", "connected", "fail-no-answer", "fail-wrong",
+           "fail-old", "fail-lock", "fail-not-immich", "fail-refused", "settings"):
+    EXTRA.setdefault("immich-" + _k, ("demo", "PS1", ["--immich", _k]))
+for _k in ("busy", "no-wifi", "sign-in", "other-card", "not-taken", "no-server", "battery", "card", "backup-off", "none"):
+    EXTRA.setdefault("immich-settings-" + _k, ("demo", "PS1", ["--immich", "settings-" + _k]))
+for _k in ("on", "off", "sign-in", "backup-off", "needs-wifi"):
+    EXTRA.setdefault("immich-row-" + _k, ("demo", "PS1", ["--immich", "row-" + _k, "--menu", "Immich"]))
+# The pictures that were seen before, as src/immichcache.h keeps them: the
+# made-up ids of album_imm_shot's photos and immichd_shot's album covers
+_IMM = dict(_ALBUM)
+for _i in range(24):
+    _hue3 = [(40 + _i * a % 170, 60 + _i * b % 150, 70 + _i * c % 160) for a, b, c in ((37, 53, 71), (61, 23, 97), (83, 101, 29))]
+    _wh = (120, 90) if _i % 3 else (90, 120)
+    _IMM[f"userdata/album/immich/20000000-0000-4000-8000-{_i:012x}.jpg"] = scene_png(*_wh, *_hue3)
+    if _i < 5:
+        _IMM[f"userdata/album/immich/10000000-0000-4000-8000-{_i:012x}.jpg"] = scene_png(120, 90, *_hue3[::-1])
+for _k in ("done", "busy", "no-wifi", "no-server", "other-card"):
+    EXTRA.setdefault("immich-library-" + _k, ("demo", "PS1", ["--immich", "tab-library-" + _k, "--album", "library"]))
+    SHOT_TEXT["immich-library-" + _k] = _ALBUM
+for _name, _arg, _album in (("tab", "tab-all", "immich"), ("tab-offline", "tab-offline", "immich"), ("all", "tab-all", "open-all"),
+                            ("album", "tab-album", "open-one"), ("all-offline", "tab-offline-all", "open-all"),
+                            ("nothing", "tab-offline-nothing", "open-all"), ("all-silent", "tab-silent", "open-all"), ("viewer", "tab-all", "viewer"), ("sheet", "tab-all", "sheet")):
+    EXTRA.setdefault("immich-" + _name, ("demo", "PS1", ["--immich", _arg, "--album", _album]))
+    SHOT_TEXT["immich-" + _name] = _IMM
+
 # Its viewer (src/album_view.h): a screenshot on the whole screen with its
 # card and its band, with them away, a file of the player's own fitted, a
 # file that is no picture, and the picture's sheet, on the card and in

@@ -18,7 +18,8 @@
 /* Favorites, Pictures, the games and Recently Deleted, at most */
 #define ALBUM_ALBUMS 1024
 
-enum { ALBUM_TAB_LIBRARY, ALBUM_TAB_ALBUMS, ALBUM_TABS };
+/* The third is there only with an Immich server (album_tabs, src/album_immich.h) */
+enum { ALBUM_TAB_LIBRARY, ALBUM_TAB_ALBUMS, ALBUM_TAB_IMMICH, ALBUM_TABS };
 
 /* A picture as a texture: asked of the art workers, then here or not */
 typedef struct {
@@ -53,12 +54,14 @@ typedef struct album_state {
 	int *list;
 	int nlist;
 	bool list_del;
+	bool list_imm;                /* each a place in the server's list (src/album_immich.h) */
+	struct album_immich *im;      /* the Immich tab's own, NULL until it was opened */
 	alb_layout lay;
 	album_tex *tex;               /* one a cell of the layout */
 	int ntex;
 	unsigned asked_gen;           /* the workers' texload_gen the asked ones were asked under */
 	album_tex *cov;               /* the Albums tab: a game's cover for its album's corner, one an album */
-	SDL_Texture *art[3];          /* the pixel art of Favorites, Pictures and Recently Deleted, made when first drawn */
+	SDL_Texture *art[4];          /* the pixel art of Favorites, Pictures, Recently Deleted and All Photos, made when first drawn */
 	int win_first, win_last;      /* the cells that had a texture's turn last frame */
 	bool said_read;               /* "in sight read" was logged for this list */
 
@@ -94,8 +97,10 @@ typedef struct album_state {
 } album_state;
 
 /* The picture at place `i` of what is in sight */
+alb_item *album_imm_item(const album_state *st, int i);
 static inline alb_item *album_at(const album_state *st, int i)
 {
+	if (st->list_imm) return album_imm_item(st, st->list[i]);
 	return st->list_del ? &st->del[st->list[i]] : &st->it[st->list[i]];
 }
 
@@ -105,6 +110,13 @@ void album_path(const alb_item *it, char *out, size_t n);
 /* A picture read now, on this thread, no larger than `max_side`, or below 0
  * for a tile of that side (albumfit_tile): for a shot, where no worker runs. NULL when it cannot be read. */
 SDL_Texture *album_load_now(SDL_Renderer *r, const char *path, int max_side, int *w, int *h);
+
+/* How the headings of the list in sight group: the zoom's, but a month
+ * each for the server's photos as it ships (a library of years) */
+static inline alb_group album_group(const album_state *st)
+{
+	return st->tab == ALBUM_TAB_IMMICH && st->zoom == ALB_ZOOM_SHIPS ? ALB_G_MONTHS : (alb_group)st->zoom;
+}
 
 /* The page's own, for its viewer */
 bool pictures_in_sight(const album_state *st);

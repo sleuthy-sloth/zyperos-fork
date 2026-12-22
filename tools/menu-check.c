@@ -296,6 +296,35 @@ static void zyperos_menu_offline(void)
  * value the state (Off on a card that never turned it on); with no radio
  * and no other network it stays and says Needs Wi-Fi, dead (A says what it
  * needs); and no row where the image has no Syncthing */
+/* Immich's row (src/immich_screen.h), under Sync, or where Sync would be on
+ * an image without it: Off with no account, its state with one, and with no
+ * way to a network dead and saying so */
+static void immich_row(void)
+{
+	sys_ui u = { 0 };
+	menu_row rows[MENU_MAX_ROWS];
+	menu_bufs b;
+	const char *heading;
+	pm_row ids[PM_ROWS];
+	int n, i, sync = -1, at = -1;
+
+	printf("the Immich row:\n");
+	sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(rows[PM_IMMICH].label, "Immich") && !strcmp(val(&rows[PM_IMMICH]), "Off") && rows[PM_IMMICH].live,
+	   "Immich reads Off, live, on a handheld that never connected");
+	n = sys_menu_zyperos_rows(&u, ids);
+	for (i = 0; i < n; i++) {
+		if (ids[i] == PM_SYNC) sync = i;
+		if (ids[i] == PM_IMMICH) at = i;
+	}
+	ck(sync >= 0 && at == sync + 1 && sys_menu_tab_of(PM_IMMICH) == PT_CONNECTIONS, "under Sync, in Connections");
+	u.immich = "Needs Wi-Fi";
+	u.immich_dead = u.no_wifi = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	for (i = 0, at = -1; i < n; i++) at = rows[i].label && !strcmp(rows[i].label, "Immich") ? i : at;
+	ck(at >= 0 && !strcmp(val(&rows[at]), "Needs Wi-Fi") && !rows[at].live, "with no radio and no network it stays, dead, and says so");
+}
+
 static void sync_row(void)
 {
 	sys_ui u = { 0 };
@@ -4454,6 +4483,7 @@ int main(void)
 	respects_max();
 	zyperos_menu_offline();
 	sync_row();
+	immich_row();
 	look_rows();
 	clock_row();
 	zyperos_menu_online();

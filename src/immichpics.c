@@ -657,3 +657,11 @@ bool imp_offline(void)
 	UNLOCK();
 	return o;
 }
+
+void imp_shot(bool offline)
+{
+	LOCK();
+	g.shot = true;
+	g.shot_offline = offline;
+	UNLOCK();
+}

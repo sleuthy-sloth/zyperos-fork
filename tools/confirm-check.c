@@ -49,12 +49,14 @@ static const char *const LOSES[] = {
 	"pico8-reset", "game-reset", "hotkeys-reset-game", "hotkeys-reset-system", "hotkeys-reset-every",
 	"storage-unused-art", "storage-old-states", "storage-system-snaps", "storage-media-folder",
 	"storage-media-file", "storage-orphan-port", "game-delete", "port-delete", "collection-delete",
-	"screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
+	"album-forever", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
 	"reset-buttons-game", "reset-buttons-all", "dl-sign-out", "dl-delete-videos", "dl-delete-cheats",
 	"dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget", "storage-ds-copies",
 	"link-gambatte", "sticks-reset", "storage-both-cards", "storage-repair", "coreopts-reset",
 	/* Sync on, Delete Game still deletes the game (its saves stay) */
 	"game-delete-sync",
+	/* the sign-in is to do again */
+	"immich-disconnect",
 };
 static const char *const B_NONE[] = { "pico8-restart-buttons", "splore-wifi", "cheats-crash", "usb-offer" };
 
@@ -126,7 +128,7 @@ int main(void)
 	int q, l, loses = 0, bnone = 0;
 	char text[2048], what[256];
 
-	check(CQ_COUNT == 55, "55 questions with two answers", NULL);
+	check(CQ_COUNT == 58, "58 questions with two answers", NULL);
 	/* A second card not seen yet: its cursor on Add Its Games, the only
 	 * one that starts on the right; B is Not Now; its heading names the
 	 * slot as the handheld prints it */
@@ -179,7 +181,7 @@ int main(void)
 		loses += !!(d->flags & CQ_LOSES);
 		bnone += !!(d->flags & CQ_B_NONE);
 	}
-	check(loses == 40, "40 questions lose something", NULL);
+	check(loses == 41, "41 questions lose something", NULL);
 	check(bnone == 4, "4 questions where B gives no answer", NULL);
 	keys();
 
@@ -219,7 +221,7 @@ int main(void)
 		}
 	}
 	if (!fails)
-		printf("check-confirm: 55 questions, 40 marked as losing something, B the safe answer or "
+		printf("check-confirm: 58 questions, 41 marked as losing something, B the safe answer or "
 		       "none, the second card's, Report a Bug's and Test This Build's starting on their right answer, the keys, "
 		       "and the words in %d "
 		       "languages\n", LANG_COUNT);

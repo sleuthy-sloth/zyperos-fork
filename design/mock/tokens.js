@@ -306,7 +306,16 @@ window.ZYPER_TOKENS = {
     "album-slab-gap": 12,
     "album-strip": 56,
     "album-strip-on": 78,
-    "rec-key-gap": 10
+    "rec-key-gap": 10,
+    "album-cloud": 30,
+    "immich-lines-y": 290,
+    "immich-line-h": 76,
+    "immich-line-mark": 44,
+    "immich-tiles-y": 262,
+    "immich-tile-h": 270,
+    "immich-tile-gap": 20,
+    "immich-art-h": 120,
+    "immich-row-h": 60
   },
   "motion": {
     "press": {

@@ -728,10 +728,13 @@ static void kb_draw(SDL_Renderer *r, kb_state *k, const char *title, unsigned no
 		 * Data, not a password, so the shared text cache may have it. */
 		if (!k->len && k->hint[0]) {
 			char fit[sizeof k->hint];
+			/* A sentence wider than the field at its size: smaller */
+			bool small = ui_text_width(fk, k->hint) > room;
+			TTF_Font *fh = small ? ui_face_at(28, false) : fk;
 
-			ui_fit_text(fk, k->hint, fit, sizeof fit, room);
+			ui_fit_text(fh, k->hint, fit, sizeof fit, room);
 			SDL_RenderSetClipRect(r, &clip);
-			ui_text(r, fk, fit, f.x + FIELD_PAD, ty, -1, ui_col(t->text_dim, 255));
+			ui_text(r, fh, fit, f.x + FIELD_PAD, small ? ui_cap_y(fh, f.y + f.h / 2) : ty, -1, ui_col(t->text_dim, 255));
 			SDL_RenderSetClipRect(r, NULL);
 		}
 
@@ -1116,7 +1119,7 @@ kb_result kb_prompt(SDL_Renderer *r, in_state *in, const char *title,
                     char *buf, int cap, kb_panel panel, kb_idle idle,
                     void *ctx)
 {
-	kb_field f = { title, buf, cap };
+	kb_field f = { title, buf, cap, NULL };
 
 	return kb_prompt_fields(r, in, &f, 1, panel, idle, ctx);
 }
@@ -1141,6 +1144,7 @@ kb_result kb_prompt_fields(SDL_Renderer *r, in_state *in, const kb_field *fields
 	first = g_capital_next && k.len == 0;
 	g_capital_next = false;
 	note_take(&k);
+	if (fields[0].hint) snprintf(k.hint, sizeof k.hint, "%s", fields[0].hint);
 	if (first) k.layer = 1;
 	if (panel) panel(ctx, KB_PANEL_OPEN, false);
 
@@ -1261,7 +1265,8 @@ kb_result kb_prompt_fields(SDL_Renderer *r, in_state *in, const kb_field *fields
 			buf = fields[at].buf;
 			cap = fields[at].cap;
 			field_load(&k, buf);
-			k.note[0] = k.hint[0] = '\0';   /* the first field's words */
+			k.note[0] = '\0';   /* the first field's words */
+			snprintf(k.hint, sizeof k.hint, "%s", fields[at].hint ? fields[at].hint : "");
 			first = false;
 			done = false;
 		}
@@ -1278,6 +1283,11 @@ kb_result kb_prompt_fields(SDL_Renderer *r, in_state *in, const kb_field *fields
 			pressed = false; /* This press starts the leave; the next cuts it. */
 		}
 draw:
+#ifdef ZYPEROS_DESK
+		/* tools/desk's `state`: the field's title and the key under the
+		 * focus, by its row and column; never what was typed */
+		if (!closing) desk_note_focus(title, k.row * KB_COLS + k.col, "");
+#endif
 		if (panel) pose = panel(ctx, KB_PANEL_FRAME, pressed);
 		if (closing && !pose.moving) goto out;
 		kb_draw_pose(r, &k, title, plat_now_ms(), pose);

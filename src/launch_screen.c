@@ -2,6 +2,7 @@
 #include "launch_screen.h"
 #include "sync_screen.h"
 #include "syncd.h"
+#include "immichd.h"
 #include "loadstate.h"
 #include "lstick.h"
 #include "link_screen.h"
@@ -1502,6 +1503,7 @@ static void launch_on(app *a)
 		aout_before_launch();
 		/* Sync's engine stopped for the game: no CPU at all while it runs */
 		syncd_game_begin();
+		immichd_game_begin();
 		if (plat_resident_send(&(plat_game_run){
 		        .tag = s->tag, .core = core, .rom = rom,
 		        .resume = ds_fresh || core_fresh || bios_fresh || save_fresh || g_ctl_fresh ? "" : st,
@@ -1876,6 +1878,7 @@ static void launch_on(app *a)
 		 * ran beside a game started this way and could put another
 		 * handheld's save under it (syncd_game_end below goes on) */
 		syncd_game_begin();
+		immichd_game_begin();
 		plat_run_on_tick(fallback_tick);
 		fprintf(stderr, "diatom exited %d\n", plat_run(argv, NULL, P_ROOT));
 		plat_run_on_tick(NULL);
@@ -1918,6 +1921,8 @@ static void launch_on(app *a)
 	/* Sync's engine goes on, and the game's folders are scanned at once: its
 	 * save leaves as it ends (src/syncd.h) */
 	syncd_game_end(game_folder(s, &v->list.items[v->cursor]));
+	/* ...and what it took goes to Immich */
+	immichd_game_end();
 	/* The zipped DS games DSperate unpacked beside this one, kept under its
 	 * own frontend's cap, this game's copy kept (src/dscache.h) */
 	if (!strcmp(s->tag, "NDS") && !strcmp(s->core, "dsperate")) {
