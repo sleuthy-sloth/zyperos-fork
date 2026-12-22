@@ -60,7 +60,12 @@ static bool records_are(const char *dir)
 	       strcmp(game + 1, ".") && strcmp(game + 1, "..") && !strstr(dir, "/../");
 }
 
-void ps_work(const char *path, char *out, size_t n) { snprintf(out, n, "%s.work", path); }
+bool ps_work(char *out, size_t n)
+{
+	const char *key = getenv("DIATOM_STATE_KEY");
+
+	return key && key[0] && (size_t)snprintf(out, n, "%s.work", key) < n;
+}
 
 /* CRIU, run to its end: its exit code, or -1. Its own words go to `log` in
  * the work folder, and its errors on to Diatom's log when it fails. */

@@ -475,6 +475,12 @@ int main(int argc, char **argv)
 	setenv("ZYPEROS_SYNCTHING", fake, 1);
 	setenv("ZYPEROS_SYNC_PORT", port, 1);
 	setenv("ZYPEROS_SYNC_FAKE_LOG", logpath, 1);
+	{
+		char keep[700];
+
+		snprintf(keep, sizeof keep, "%s.keep", logpath);
+		setenv("ZYPEROS_SYNC_FAKE_KEEP", keep, 1);
+	}
 	setenv("ZYPEROS_SYNC_FAKE_WORLD", worldpath, 1);
 	setenv("ZYPEROS_SYNC_FAKE_SAVE_MS", saveenv, 1);
 	/* A config made before, its states' folder keeping Syncthing's 1% free,
@@ -1137,6 +1143,32 @@ int main(int argc, char **argv)
 	if (state_of(pid) != '?') kill((pid_t)pid, SIGKILL);
 
 #ifndef SYNCD_CHECK_OLD
+	/* Folders Syncthing had before this start, their ignore lines those of
+	 * an older ZyperOS: the states' sent again though no folder changed, and
+	 * nothing sent at a start with nothing new */
+	{
+		int old, sent, puts;
+
+		for (old = 1; old >= 0; old--) {
+			sent = log_count("POST /rest/db/ignores", NULL);
+			puts = log_count("PUT /rest/config/folders", NULL);
+			setenv("ZYPEROS_SYNC_FAKE_OLD", old ? "1" : "0", 1);
+			syncd_set_on(true);
+			for (i = 0; i < 200 && !syncd_ready(); i++) pass(&f, 50);
+			pass(&f, 2000);
+			CHECK(syncd_ready() && log_count("PUT /rest/config/folders", NULL) == puts,
+			      "the folders as they were at a start: none sent again (%d)",
+			      log_count("PUT /rest/config/folders", NULL) - puts);
+			CHECK(log_count("POST /rest/db/ignores", NULL) - sent == old,
+			      old ? "older ignore lines there: the states' alone sent again (%d)"
+			          : "the lines there already: none sent (%d)",
+			      log_count("POST /rest/db/ignores", NULL) - sent);
+			syncd_set_on(false);
+			for (i = 0; i < 100 && syncd_engine_pid(); i++) pass(&f, 50);
+		}
+		unsetenv("ZYPEROS_SYNC_FAKE_OLD");
+	}
+
 	/* A Syncthing that ends as it starts */
 	{
 		char v[96];

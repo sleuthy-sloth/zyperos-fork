@@ -103,6 +103,9 @@ bool syncfolders_json(const sync_folder *f, const char *self, const char *const 
  * {"ignore": [...]} into `out`; false for the BIOS folder, whose lines Sync
  * writes itself (src/syncbios.h) */
 bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n);
+/* Whether Syncthing has those lines already: `have` is its answer to a GET
+ * of the same */
+bool syncfolders_ignores_same(const char *want, const char *have);
 
 /* A JSON string's inside for `s`, quotes not included */
 bool syncfolders_json_str(const char *s, char *out, size_t n);

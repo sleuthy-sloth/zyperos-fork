@@ -656,8 +656,7 @@ bool diatom_state_save(diatom_core *c, const char *path)
 	if (ps_active(c)) {
 		char work[1100];
 
-		ps_work(path, work, sizeof work);
-		if (!ps_take(c, work)) return false;
+		if (!ps_work(work, sizeof work) || !ps_take(c, work)) return false;
 		t.core = now_us() - t0;
 		ok = proc_write(c, path, work, &core_n, &t);
 		if (ok) log_proc_saved(path, core_n, &t);
@@ -897,8 +896,7 @@ bool diatom_state_load(diatom_core *c, const char *path)
 	if (ps_active(c)) {
 		char work[1100];
 
-		ps_work(path, work, sizeof work);
-		if (!proc_read(path, work, &st, &e, &t)) return false;
+		if (!ps_work(work, sizeof work) || !proc_read(path, work, &st, &e, &t)) return false;
 		ok = state_apply(c, path, e, &st, work, &t);
 		pf_folder_drop(work);
 		return ok;
@@ -996,8 +994,7 @@ bool diatom_state_save_bg(diatom_core *c, const char *path, const char *pic_path
 	diatom_state_bg_poll(c, true, false, NULL, 0, NULL);
 	t0 = now_us();
 	g_bg.proc = ps_active(c) ? c : NULL;
-	if (path && g_bg.proc) ps_work(path, g_bg.work, sizeof g_bg.work);
-	if (!path || !(g_bg.proc ? ps_take(c, g_bg.work)
+	if (!path || !(g_bg.proc ? ps_work(g_bg.work, sizeof g_bg.work) && ps_take(c, g_bg.work)
 	                         : (buf = state_build(c, &len, &g_bg.core_n)) != NULL)) {
 		free(pic);
 		return false;
@@ -1019,9 +1016,9 @@ bool diatom_state_load_bg(diatom_core *c, const char *path)
 {
 	diatom_state_bg_poll(c, true, false, NULL, 0, NULL);
 	if (!c->unserialize || !path) return false;
-	g_bg.kind = DIATOM_BG_LOAD;
 	g_bg.proc = ps_active(c) ? c : NULL;
-	if (g_bg.proc) ps_work(path, g_bg.work, sizeof g_bg.work);
+	if (g_bg.proc && !ps_work(g_bg.work, sizeof g_bg.work)) return false;
+	g_bg.kind = DIATOM_BG_LOAD;
 	snprintf(g_bg.path, sizeof g_bg.path, "%s", path);
 	g_bg.pic_path[0] = '\0';
 	g_bg.data = g_bg.pic = NULL;

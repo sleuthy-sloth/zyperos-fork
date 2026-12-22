@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "rajson.h"
 #include "syncfolders.h"
 
 const char *const SYNCFOLDERS_CORE_DIRS[] = { "fbneo", "mame2003-plus", "reicast", "openbor", NULL };
@@ -171,10 +172,26 @@ bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n)
 		 * Play Time go apart, src/synclists.h); the undo slot is the state
 		 * before this handheld's last load, nobody else's; and a Java
 		 * game's states load only on the card that made them
-		 * (diatom/src/statekey.h) */
+		 * (diatom/src/statekey.h), known by the game's own ending,
+		 * whatever its Roms folder is called */
 		w = snprintf(out, n, "{\"ignore\":[\"/library.db\",\"/library.db-*\",\"*.undo.state\","
-		             "\"*.undo.bmp\",\"/J2ME\",\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
+		             "\"*.undo.bmp\",\"(?i)*.jar.*.state\",\"(?i)*.jar.*.bmp\","
+		             "\"(?i)*.kjx.*.state\",\"(?i)*.kjx.*.bmp\",\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
 	else
 		w = snprintf(out, n, "{\"ignore\":[\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
 	return w >= 0 && (size_t)w < n;
+}
+
+bool syncfolders_ignores_same(const char *want, const char *have)
+{
+	jsv a, b, ia = { 0 }, ib = { 0 }, x, y;
+	char s[256], t[256];
+
+	if (!want || !have || !js_member(js_root(want, strlen(want)), "ignore", &a) ||
+	    !js_member(js_root(have, strlen(have)), "ignore", &b))
+		return false;
+	while (js_next(a, &ia, &x))
+		if (!js_next(b, &ib, &y) || !js_str(x, s, sizeof s) || !js_str(y, t, sizeof t) || strcmp(s, t))
+			return false;
+	return !js_next(b, &ib, &y);
 }

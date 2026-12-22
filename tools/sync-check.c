@@ -622,8 +622,14 @@ static void check_folders(void)
 		      strstr(json, "\"ignorePerms\":true") && strstr(json, "\"modTimeWindowS\":2") &&
 		      strstr(json, "{\"deviceID\":\"P56IOI7"), "Staggered for 30 days, exFAT's rules, shared: %s", json);
 		CHECK(syncfolders_ignores_json(&f[0], json, sizeof json) && strstr(json, "\"/library.db\"") &&
-		      strstr(json, "\"*.undo.state\"") && strstr(json, "\"/J2ME\"") && strstr(json, SYNCFOLDERS_IGNORE_TMP),
+		      strstr(json, "\"*.undo.state\"") && strstr(json, "\"(?i)*.jar.*.state\"") && strstr(json, "\"(?i)*.kjx.*.state\"") && strstr(json, SYNCFOLDERS_IGNORE_TMP),
 		      "the states' ignores: %s", json);
+		CHECK(syncfolders_ignores_same(json, json) &&
+		      syncfolders_ignores_same("{\"ignore\":[\"a\",\"b\"]}", "{\"error\":null,\"expanded\":[],\"ignore\":[\"a\",\"b\"]}") &&
+		      !syncfolders_ignores_same(json, "{\"ignore\":[\"/library.db\"]}") &&
+		      !syncfolders_ignores_same("{\"ignore\":[\"a\"]}", "{\"ignore\":[\"a\",\"b\"]}") &&
+		      !syncfolders_ignores_same(json, "{\"ignore\":null}"),
+		      "ignores Syncthing has already told from older ones");
 	}
 	{
 		sync_folder q = { "zyperos-saves-x", "Saves \"A\"\\B", "/x", SG_SAVES };

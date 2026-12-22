@@ -1131,12 +1131,22 @@ static bool folders_apply(void)
 	if (change && !body.bad) ok = rdo("PUT", "/rest/config/folders", body.b);
 	else if (body.bad) ok = false;
 	/* Each changed folder's ignore lines: a file Syncthing writes in the
-	 * folder (.stignore), no change of its config */
+	 * folder (.stignore), no change of its config. And once a start those of
+	 * the ones as they were, when a newer ZyperOS has other lines for them */
 	for (i = 0; ok && i < n; i++) {
 		char path[256];
 
-		if (!changed[i] || !syncfolders_ignores_json(&plan[i], json, sizeof json)) continue;
-		if (rpath(path, sizeof path, "/rest/db/ignores?folder=", plan[i].id, NULL, NULL)) rdo("POST", path, json);
+		if ((!changed[i] && g.planned) || !syncfolders_ignores_json(&where[i], json, sizeof json) ||
+		    !rpath(path, sizeof path, "/rest/db/ignores?folder=", where[i].id, NULL, NULL))
+			continue;
+		if (!changed[i]) {
+			char *now = get(path);
+			bool same = !now || syncfolders_ignores_same(json, now);
+
+			free(now);
+			if (same) continue;
+		}
+		rdo("POST", path, json);
 	}
 	if (ok) {
 		bool bios = false;

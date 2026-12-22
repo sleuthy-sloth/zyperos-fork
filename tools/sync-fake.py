@@ -99,6 +99,16 @@ devices = {SELF: {"deviceID": SELF, "name": ""},
            OTHER: {"deviceID": OTHER, "name": "Not Confirmed"}}
 paused = set()
 folders = {}
+ignores = {}
+# The folders and their ignore lines from one start to the next, in the file
+# ZYPEROS_SYNC_FAKE_KEEP; with ZYPEROS_SYNC_FAKE_OLD=1 the states' lines are
+# read as an older ZyperOS left them, the undo slot's alone
+KEEP = os.environ.get("ZYPEROS_SYNC_FAKE_KEEP", "")
+if KEEP and os.path.exists(KEEP):
+    with open(KEEP) as kept:
+        folders, ignores = json.load(kept)
+    if os.environ.get("ZYPEROS_SYNC_FAKE_OLD") == "1":
+        ignores["zyperos-states"] = ["*.undo.state"]
 gone_pending = set()
 options = {"minHomeDiskFree": {"value": 1, "unit": "%"}}
 events = []
@@ -202,9 +212,16 @@ def world(part):
         return {}
 
 
+def keep():
+    if KEEP:
+        with open(KEEP, "w") as f:
+            json.dump([folders, ignores], f)
+
+
 def saved():
     """A config change: answered once it is on the card (the other requests
     answered meanwhile, as Syncthing's are)"""
+    keep()
     if SAVE_S:
         lock.release()
         try:
@@ -355,6 +372,12 @@ class Handler(BaseHTTPRequestHandler):
                 options.update(json.loads(body or "{}"))
             saved()
             return self.answer(200, options if method == "GET" else None)
+        if p == "/rest/db/ignores":
+            fid = (q.get("folder") or [""])[0]
+            if method == "POST":
+                ignores[fid] = json.loads(body)["ignore"]
+                keep()
+            return self.answer(200, {"error": None, "expanded": ignores.get(fid), "ignore": ignores.get(fid)})
         if p == "/rest/config/folders" and method == "GET":
             return self.answer(200, list(folders.values()))
         if p == "/rest/config/folders" and method == "PUT":

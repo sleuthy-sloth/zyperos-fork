@@ -3,7 +3,7 @@
  *
  * A save is taken between two frames: the app lets go of the sound device
  * and its log (the core's retro_freej2me_let_go), CRIU writes the process to
- * a work folder beside the state and leaves it stopped, the game's records
+ * a work folder and leaves it stopped, the game's records
  * are copied while it stands, and it goes on. What is slow, packing that
  * folder into the state (procfile.h), is any thread's. A load is the way
  * back: unpacked on any thread, and between two frames CRIU makes the
@@ -31,8 +31,10 @@ bool ps_active(const diatom_core *c);
  * DIATOM_STATE_KEY names, made there with the first */
 bool ps_key(uint8_t key[SK_KEY]);
 
-/* The work folder of the state at `path`: "<path>.work" */
-void ps_work(const char *path, char *out, size_t n);
+/* The work folder, one for every state, since one is saved or loaded at a
+ * time: beside the key and not beside the states, which Sync shares, so what
+ * was checked is what CRIU reads. False when there is no key's place. */
+bool ps_work(char *out, size_t n);
 
 /* The game as it stands into `work`. On the frame thread. */
 bool ps_take(diatom_core *c, const char *work);
