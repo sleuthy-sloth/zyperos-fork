@@ -3,7 +3,7 @@
  * check can run it. */
 #include <string.h>
 
-#include "sha1.h"
+#include "../sha1.h"
 #include "ws.h"
 
 #define GUID "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"

@@ -181,7 +181,7 @@ $(BUILD)/zyrec: $(ZYREC_SRC) $(wildcard src/zyrec/*.h) src/recproto.h
 # neither the game's thread nor the launcher's loop. SRC above does not
 # descend into src/p2d/; the launcher's httpd and captive.c are linked in
 # again, and zlib for the frames.
-P2D_SRC := $(wildcard src/p2d/*.c) src/httpd.c src/captive.c
+P2D_SRC := $(wildcard src/p2d/*.c) src/httpd.c src/captive.c src/sha1.c
 $(BUILD)/p2d: $(P2D_SRC) $(wildcard src/p2d/*.h) src/httpd.h src/captive.h src/p2share.h \
               src/monoclock.h src/xfer.h
 	mkdir -p $(BUILD)

@@ -1,0 +1,321 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* What of the card is in Immich. See src/immichup.h. */
+#include "immichup.h"
+
+#include "macfiles.h"
+#include "sha1.h"
+#include "shotname.h"
+#include "syncfile.h"
+
+#include <ctype.h>
+#include <dirent.h>
+#include <fcntl.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+#define HEAD "immich "
+
+/* ---- a set of names, by their hash --------------------------------------- */
+
+/* 64 bits a name, so ten thousand of them are 160 KB and not 3 MB; two
+ * names of one hash are one in a hundred billion cards */
+typedef struct { uint64_t *v; size_t cap, n; } hset;
+
+static uint64_t hash(const char *s)
+{
+	uint64_t h = 14695981039346656037ull;
+
+	for (; *s; s++) h = (h ^ (unsigned char)*s) * 1099511628211ull;
+	return h ? h : 1;
+}
+
+static bool hset_has(const hset *s, uint64_t h)
+{
+	if (!s->cap) return false;
+	for (size_t i = h & (s->cap - 1);; i = (i + 1) & (s->cap - 1)) {
+		if (!s->v[i]) return false;
+		if (s->v[i] == h) return true;
+	}
+}
+
+static bool hset_put(hset *s, uint64_t h)
+{
+	if (hset_has(s, h)) return true;
+	if ((s->n + 1) * 2 > s->cap) {
+		size_t cap = s->cap ? s->cap * 2 : 256;
+		uint64_t *v = calloc(cap, sizeof *v);
+
+		if (!v) return false;
+		for (size_t i = 0; i < s->cap; i++) {
+			size_t at;
+
+			if (!s->v[i]) continue;
+			for (at = s->v[i] & (cap - 1); v[at]; at = (at + 1) & (cap - 1)) ;
+			v[at] = s->v[i];
+		}
+		free(s->v);
+		s->v = v;
+		s->cap = cap;
+	}
+	for (size_t i = h & (s->cap - 1);; i = (i + 1) & (s->cap - 1))
+		if (!s->v[i]) { s->v[i] = h; s->n++; return true; }
+}
+
+/* ---- the list ------------------------------------------------------------ */
+
+struct immup_list { hset path, sha; };
+
+void immup_free(immup_list *l)
+{
+	if (!l) return;
+	free(l->path.v);
+	free(l->sha.v);
+	free(l);
+}
+
+static void list_path(const char *card, char *out, size_t n)
+{
+	snprintf(out, n, "%s/%s", card, IMMUP_LIST);
+}
+
+/* "<40 hex digits>\t<a path>", its end taken off already */
+static bool line_ok(const char *s)
+{
+	for (int i = 0; i < 40; i++)
+		if (!isxdigit((unsigned char)s[i])) return false;
+	return s[40] == '\t' && s[41];
+}
+
+immup_whose immup_read(const char *card, const char *user, immup_list **out)
+{
+	immup_list *l = calloc(1, sizeof *l);
+	immup_whose whose = IMMUP_NEW;
+	char p[1536], line[1024];
+	FILE *f;
+
+	*out = l;
+	list_path(card, p, sizeof p);
+	if (!l || !(f = fopen(p, "r"))) return IMMUP_NEW;
+	if (fgets(line, sizeof line, f) && !strncmp(line, HEAD, sizeof HEAD - 1) && strchr(line, '\n')) {
+		char *who = line + sizeof HEAD - 1;
+
+		who[strcspn(who, " \n")] = '\0';
+		whose = !strcasecmp(who, user) ? IMMUP_OURS : IMMUP_OTHER;
+	}
+	while (whose == IMMUP_OURS && fgets(line, sizeof line, f)) {
+		size_t n = strlen(line);
+
+		if (!n || line[n - 1] != '\n') continue;
+		line[n - 1] = '\0';
+		if (!line_ok(line)) continue;
+		line[40] = '\0';
+		if (!hset_put(&l->path, hash(line + 41)) || !hset_put(&l->sha, hash(line))) break;
+	}
+	fclose(f);
+	return whose;
+}
+
+bool immup_begin(const char *card, const char *user, const char *url)
+{
+	char p[1536], dir[1536], head[512];
+	int n = snprintf(head, sizeof head, HEAD "%s %s\n", user, url);
+
+	list_path(card, p, sizeof p);
+	snprintf(dir, sizeof dir, "%s", p);
+	*strrchr(dir, '/') = '\0';
+	return n > 0 && (size_t)n < sizeof head && syncfile_mkdirs(dir) && syncfile_write_if_changed(p, head, (size_t)n) >= 0;
+}
+
+bool immup_has(const immup_list *l, const char *path)
+{
+	return hset_has(&l->path, hash(path));
+}
+
+bool immup_has_sha(const immup_list *l, const char *sha)
+{
+	return hset_has(&l->sha, hash(sha));
+}
+
+/* Where the list's last whole line ends */
+static off_t whole_end(int fd)
+{
+	off_t end = lseek(fd, 0, SEEK_END);
+	char b[512];
+
+	while (end > 0) {
+		size_t want = end < (off_t)sizeof b ? (size_t)end : sizeof b;
+		ssize_t r = pread(fd, b, want, end - (off_t)want);
+
+		if (r != (ssize_t)want) return -1;
+		for (size_t i = want; i > 0; i--)
+			if (b[i - 1] == '\n') return end - (off_t)(want - i);
+		end -= (off_t)want;
+	}
+	return 0;
+}
+
+bool immup_add(const char *card, const immup_file *f, int n)
+{
+	char p[1536], *b;
+	size_t at = 0;
+	off_t end;
+	bool ok;
+	size_t cap = (size_t)n * 320;
+	int fd;
+
+	if (n <= 0) return true;
+	list_path(card, p, sizeof p);
+	/* The list is there, its first line written: one that is gone (the card
+	 * was cleaned under us) is begun again by the next run */
+	if (!(b = malloc(cap)) || (fd = open(p, O_RDWR | O_CLOEXEC)) < 0) { free(b); return false; }
+	for (int i = 0; i < n; i++) at += (size_t)snprintf(b + at, cap - at, "%s\t%s\n", f[i].sha, f[i].path);
+	end = whole_end(fd);
+	ok = end > 0 && ftruncate(fd, end) == 0 && pwrite(fd, b, at, end) == (ssize_t)at && fsync(fd) == 0;
+	close(fd);
+	free(b);
+	return ok;
+}
+
+void immup_note(immup_list *l, const immup_file *f)
+{
+	hset_put(&l->path, hash(f->path));
+	hset_put(&l->sha, hash(f->sha));
+}
+
+/* ---- the card's files ----------------------------------------------------- */
+
+/* A recording's name is a screenshot's with another ending */
+static bool name_takes(const char *name, char *game, size_t n, long *when)
+{
+	size_t l = strlen(name);
+	char png[256];
+
+	if (l > 4 && l < sizeof png && !strcasecmp(name + l - 4, ".mp4")) {
+		snprintf(png, sizeof png, "%.*s.png", (int)l - 4, name);
+		name = png;
+	}
+	return shot_parse(name, game, n, when);
+}
+
+bool immup_takes(const char *path, char *game, size_t n, long *when)
+{
+	size_t d = strlen(SHOT_DIR), o = strlen(SHOT_OPENBOR_DIR);
+	const char *s, *base;
+
+	if (!strncmp(path, SHOT_OPENBOR_DIR, o) && path[o] == '/' && !strchr(path + o + 1, '/')) {
+		if (when) *when = 0;
+		return !card_hidden_name(path + o + 1) && shot_parse_openbor(path + o + 1, game, n, NULL);
+	}
+	if (strncmp(path, SHOT_DIR, d) || path[d] != '/') return false;
+	s = path + d + 1;
+	if (*s == '.' || !(base = strchr(s, '/')) || strchr(base + 1, '/') || card_hidden_name(base + 1)) return false;
+	return name_takes(base + 1, game, n, when);
+}
+
+void immup_folder(const char *path, char *out, size_t n)
+{
+	const char *s = path + strlen(SHOT_DIR), *e;
+
+	*out = '\0';
+	if (strncmp(path, SHOT_DIR "/", strlen(SHOT_DIR) + 1) || !(e = strchr(s + 1, '/'))) return;
+	snprintf(out, n, "%.*s", (int)(e - s - 1), s + 1);
+}
+
+typedef struct { immup_file *v; int n, cap; bool full; } files;
+
+static void scan_dir(const char *card, const char *rel, bool openbor, const immup_list *l, files *o)
+{
+	char dir[1536];
+	struct dirent *e;
+	DIR *d;
+
+	snprintf(dir, sizeof dir, "%s/%s", card, rel);
+	if (!(d = opendir(dir))) return;
+	while (!o->full && (e = readdir(d))) {
+		char path[512], game[8];
+		struct stat st;
+		long when = 0;
+
+		if (snprintf(path, sizeof path, "%s/%s", rel, e->d_name) >= (int)sizeof o->v->path) continue;
+		if (!immup_takes(path, game, sizeof game, &when) || (l && immup_has(l, path))) continue;
+		/* A link is no file of this folder's, and one of no bytes was
+		 * never written */
+		if (fstatat(dirfd(d), e->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0 || !S_ISREG(st.st_mode) || !st.st_size) continue;
+		if (openbor) {
+			struct tm tm;
+
+			localtime_r(&st.st_mtime, &tm);
+			when = shot_secs(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+			if (when < 0) when = 0;
+		}
+		if (o->n == o->cap) {
+			int cap = o->cap ? o->cap * 2 : 64;
+			immup_file *g = realloc(o->v, (size_t)cap * sizeof *g);
+
+			if (!g) { o->full = true; break; }
+			o->v = g;
+			o->cap = cap;
+		}
+		memset(&o->v[o->n], 0, sizeof *o->v);
+		snprintf(o->v[o->n].path, sizeof o->v->path, "%s", path);
+		o->v[o->n++].when = when;
+	}
+	closedir(d);
+}
+
+static int oldest_first(const void *x, const void *y)
+{
+	const immup_file *a = x, *b = y;
+
+	return a->when != b->when ? (a->when < b->when ? -1 : 1) : strcmp(a->path, b->path);
+}
+
+int immup_waiting(const char *card, const immup_list *l, immup_file **out)
+{
+	files o = { 0 };
+	char dir[1536], rel[512];
+	struct dirent *e;
+	DIR *d;
+
+	*out = NULL;
+	snprintf(dir, sizeof dir, "%s/%s", card, SHOT_DIR);
+	if ((d = opendir(dir))) {
+		while (!o.full && (e = readdir(d))) {
+			if (e->d_name[0] == '.' || snprintf(rel, sizeof rel, "%s/%s", SHOT_DIR, e->d_name) >= (int)sizeof rel) continue;
+			scan_dir(card, rel, false, l, &o);
+		}
+		closedir(d);
+	}
+	scan_dir(card, SHOT_OPENBOR_DIR, true, l, &o);
+	if (o.full) { free(o.v); return -1; }
+	if (o.n) qsort(o.v, (size_t)o.n, sizeof *o.v, oldest_first);
+	*out = o.v;
+	return o.n;
+}
+
+bool immup_sha(const char *path, char out[41], bool (*stop)(void *), void *ctx)
+{
+	int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+	char *b = fd >= 0 ? malloc(65536) : NULL;
+	uint8_t d[20];
+	sha1_ctx c;
+	ssize_t r = -1;
+
+	if (b) {
+		sha1_begin(&c);
+		while ((r = read(fd, b, 65536)) > 0 && !(stop && stop(ctx))) sha1_add(&c, b, (size_t)r);
+		if (r == 0) {
+			sha1_end(&c, d);
+			sha1_hex(d, out);
+		}
+	}
+	free(b);
+	if (fd >= 0) close(fd);
+	return r == 0;
+}

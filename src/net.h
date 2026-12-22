@@ -203,4 +203,72 @@ void net_urlencode(const char *in, char *out, size_t outn);
  * into something the menu can explain. */
 bool net_online(void);
 
+/* ---- a whole request, from a worker ------------------------------------- */
+
+/* What an API that is more than GETs asks for (Immich, src/immichd.c): a
+ * method, several headers, a JSON body or a form with files in it. The rules
+ * are the file's: everything in the 0600 config and nothing in argv; web
+ * addresses only; and no redirect is ever followed, since every one of these
+ * carries a key or a password, or asks a server whether it is what it says.
+ *
+ * It waits for the whole of it, so it is a worker's, never a frame's. */
+typedef enum { NET_GET, NET_POST, NET_PUT, NET_DELETE } net_method;
+
+/* A field of a form: its words, or a file of the card's, sent byte for byte
+ * under the name `as`, never under its path */
+typedef struct {
+	const char *name;
+	const char *value;
+	const char *file, *as, *type;
+} net_part;
+
+#define NET_HEADERS 6
+typedef struct {
+	net_method  method;
+	const char *url;
+	const char *header[NET_HEADERS];   /* "Name: value"; NULL for none */
+	const char *json;                  /* the body, JSON; NULL for none */
+	const net_part *part;              /* or a form's fields */
+	int         nparts;
+	/* How long the whole of it may take. 0 for a form with a large file,
+	 * which has no such time: it ends when nothing has moved for
+	 * NET_STALL_S. */
+	int         timeout_s;
+	long        max;                   /* a reply longer than this is not taken */
+	/* Asked ten times a second: true, and the request ends there (a game
+	 * starts). NULL for never. */
+	bool      (*stop)(void *ctx);
+	void       *ctx;
+} net_req;
+#define NET_CONNECT_S 8
+#define NET_STALL_S   60
+
+typedef struct {
+	int   http;      /* the server's status, 0 for no answer */
+	int   exit;      /* curl's: with no answer, why (60, a certificate nobody vouches for) */
+	bool  stopped;   /* `stop` said so */
+	char *body;      /* the reply with a NUL after it, the caller's to free; NULL for none */
+	long  len;
+} net_reply;
+/* False when nothing answered; true for an answer, a refusal too: `http`
+ * says which. The body comes only with a 2xx that came whole. */
+bool net_request(const net_req *q, net_reply *out);
+/* A reply that carried a token, wiped before it is freed */
+void net_reply_wipe(net_reply *r);
+
+/* Several files from one server over one connection, one after another: the
+ * small pictures of an album. Each lands at its path once it is whole, and
+ * `done` is told as each ends, its place in `it`, the status (0 for no
+ * answer) and whether it is there; the next one comes meanwhile. A file over
+ * `max` ends the run there, whatever size the server said it had. How many
+ * were asked: fewer than `n` when it ended early. */
+typedef struct { const char *url, *path; } net_item;
+typedef void (*net_item_done)(void *ctx, int i, int http, bool there);
+int net_fetch(const net_item *it, int n, const char *const *header, int nheader, long max,
+              net_item_done done, bool (*stop)(void *ctx), void *ctx);
+
+/* The IPv4 addresses of this handheld, as the kernel keeps them, its own
+ * loopback not among them; how many */
+int net_addresses(unsigned *out, int max);
+
 #endif

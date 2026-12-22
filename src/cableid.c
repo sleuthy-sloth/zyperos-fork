@@ -42,7 +42,7 @@ static bool is_hex(char c)
 	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
 }
 
-/* SHA-256, FIPS 180-4: plain and small, as src/p2d/sha1.c is SHA-1; the
+/* SHA-256, FIPS 180-4: plain and small, as src/sha1.c is SHA-1; the
  * boot helper runs before anything else and links nothing but libc */
 static const uint32_t K256[64] = {
 	0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,

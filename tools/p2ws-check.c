@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../src/p2d/sha1.h"
+#include "../src/sha1.h"
 #include "../src/p2d/ws.h"
 
 static int fails;
@@ -26,6 +26,25 @@ static void sha1_vectors(void)
 	sha1("", 0, d);
 	hex(d, h);
 	CHECK(strcmp(h, "da39a3ee5e6b4b0d3255bfef95601890afd80709") == 0);
+	/* FIPS 180's two-block message, its length past a block's 56 */
+	sha1("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", 56, d);
+	sha1_hex(d, h);
+	CHECK(strcmp(h, "84983e441c3bd26ebaae4aa1f95129e5e54670f1") == 0);
+	/* A file read a piece at a time, whatever the pieces: the same */
+	for (size_t n = 0; n < 200; n++) {
+		uint8_t b[200], whole[20], parts[20];
+
+		for (size_t i = 0; i < n; i++) b[i] = (uint8_t)(i * 7 + n);
+		sha1(b, n, whole);
+		for (size_t step = 1; step < 130; step += 9) {
+			sha1_ctx c;
+
+			sha1_begin(&c);
+			for (size_t at = 0; at < n; at += step) sha1_add(&c, b + at, n - at < step ? n - at : step);
+			sha1_end(&c, parts);
+			CHECK(memcmp(whole, parts, 20) == 0);
+		}
+	}
 }
 
 static void accept_rfc_example(void)

@@ -43,6 +43,11 @@ bool shot_parse(const char *file, char *game, size_t n, long *when);
 /* A wall clock as shot_parse keeps it, from its parts; -1 when the calendar
  * has not got it (a 30 February, a 25th hour), or before 2000 */
 long shot_secs(int year, int mon, int day, int hour, int min, int sec);
+/* The same for a photo, which can be older than any screenshot: into *when,
+ * below 0 for one before 2000; false when the calendar has not got it */
+bool shot_secs_any(int year, int mon, int day, int hour, int min, int sec, long *when);
+/* The day a time is on, counted from 2000-01-01 */
+long shot_day(long when);
 /* And its parts back */
 void shot_parts(long when, int *year, int *mon, int *day, int *hour, int *min, int *sec);
 

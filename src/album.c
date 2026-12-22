@@ -40,11 +40,11 @@ void alb_head_of(long when, long now, alb_group g, alb_head *out)
 	int ny, h, mi, s;
 
 	if (ago < 0) { when = now; ago = 0; }
-	day = when / 86400;
+	day = shot_day(when);
 	shot_parts(when, &out->year, &out->mon, &out->day, &h, &mi, &s);
 	shot_parts(now, &ny, &h, &mi, &s, &h, &mi);
 	/* 2000-01-01, day 0, was a Saturday */
-	out->wday = (int)((day + 6) % 7);
+	out->wday = (int)(((day + 6) % 7 + 7) % 7);
 	out->dated = false;
 	if (g == ALB_G_YEARS) {
 		out->kind = ALB_H_YEAR;

@@ -586,6 +586,17 @@ build-native/album-check: tools/album-check.c src/album.c src/album.h src/albumg
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/album-check.c src/album.c src/albumgrid.c src/albumkeys.c src/albumshow.c \
 	      src/shotname.c src/vidstill.c src/atomic.c src/db.c -lsqlite3 -lm
 
+# Immich as words alone (tools/immich-check.c): its requests and replies
+# (src/immich.h), the card's list of what is there (src/immichup.h), and the
+# pictures kept (src/immichcache.h). No network.
+IMMICH_PURE := src/immich.c src/immichup.c src/immichcache.c src/rajson.c src/shotname.c src/sha1.c src/syncfile.c src/atomic.c
+check-immich: build-native/immich-check
+	@./build-native/immich-check
+
+build-native/immich-check: tools/immich-check.c $(IMMICH_PURE) src/immich.h src/immichup.h src/immichcache.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/immich-check.c $(IMMICH_PURE)
+
 # A picture made small for Album, off the frame (src/albumfit.h)
 check-albumfit: build-native/albumfit-check
 	@./build-native/albumfit-check
@@ -4127,10 +4138,10 @@ build-native/mp4lock-check: tools/mp4lock-check.c src/mp4lock.c src/mp4lock.h sr
 check-p2ws: build-native/p2ws-check
 	@./build-native/p2ws-check
 
-build-native/p2ws-check: tools/p2ws-check.c src/p2d/ws.c src/p2d/ws.h src/p2d/sha1.c src/p2d/sha1.h FORCE
+build-native/p2ws-check: tools/p2ws-check.c src/p2d/ws.c src/p2d/ws.h src/sha1.c src/sha1.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
-	      -o $@ tools/p2ws-check.c src/p2d/ws.c src/p2d/sha1.c
+	      -o $@ tools/p2ws-check.c src/p2d/ws.c src/sha1.c
 
 check-mp4frame: build-native/mp4frame-check
 	@./build-native/mp4frame-check
@@ -4211,7 +4222,7 @@ build-native/webtheme-check: tools/webtheme-check.c src/webtheme.c src/webtheme.
 # than FORCE, as is p2d-feed below: check-p2d and check-play both run them,
 # and two makes writing one binary at once under make check's parallel run
 # was a race. check-prep builds them first, so neither check builds them then.
-P2D_SRC = $(wildcard src/p2d/*.c) src/httpd.c src/captive.c
+P2D_SRC = $(wildcard src/p2d/*.c) src/httpd.c src/captive.c src/sha1.c
 build-native/p2d: $(P2D_SRC) $(wildcard src/p2d/*.h) src/httpd.h src/captive.h src/p2share.h \
                   src/monoclock.h src/xfer.h
 	@mkdir -p build-native
