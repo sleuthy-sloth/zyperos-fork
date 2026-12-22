@@ -38,12 +38,15 @@ static const dev_button pixel2_buttons[] = {
  * GPU's. Both slow their part at 70 and 85 C (src/heat.h). */
 static const char *const pixel2_zones[] = { "soc-thermal", "gpu-thermal", NULL };
 
-/* The systems it records (src/recsys.h). PROVISIONAL, waiting for the measure
- * of each on a real one: two minutes of a game recording against two minutes
- * not, its frames a second the same within their noise. Until then, the ones
- * drawn in 2D by a core on the CPU, whose frames are small and which leave
- * most of the RK3326 idle; none whose core draws with the GPU (each frame
- * would be read back), and none that is known to need all four cores. */
+/* The systems it records (src/recsys.h): the ones drawn in 2D by a core on
+ * the CPU, whose frames are small and which leave most of the RK3326 idle.
+ * Measured on one (2026-12-22), a game recording against the same not: the
+ * SNES, a game with its 3D chip too, and the Game Boy Advance, 60 frames a
+ * second and full speed both ways, no frame and no sound dropped in five
+ * recordings, the encoder a third of a core, 58% at most. The rest of the
+ * list draw no larger a picture at no higher a rate, and were not each
+ * measured. None whose core draws with the GPU (each frame would be read
+ * back), and none that is known to need all four cores. */
 static const char *const pixel2_rec[] = {
 	"NES", "SFC", "GB", "GBC", "GBA", "SMS", "GG", "MD", "SG1000", "PCE", "SEGACD",
 	"NEOGEO", "NEOCD", "NGP", "NGPC", "WS", "WSC", "A2600", "A5200", "A7800", "LYNX",

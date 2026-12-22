@@ -9796,9 +9796,13 @@ of two times.
 
 **Where it is on** is each handheld's own list of systems (`rec_systems` in
 its profile, src/recsys.h), and a system is on it once a game of it was
-measured to run as well with a recording as without. The Pixel 2 and the R36S
-have a provisional one, the systems drawn in 2D by a core on the CPU, until
-that is done. A system that is not on it: the hold takes the screenshot, and
+measured to run as well with a recording as without. The Pixel 2 has the
+systems drawn in 2D by a core on the CPU. Measured there (2026-12-22): the
+SNES, a game with its 3D chip too, and the Game Boy Advance, 60 frames a
+second and full speed with and without, no frame and no piece of sound
+dropped in five recordings, the encoder a third of a core, about 4 MB a
+minute; the lighter systems of the list were not each measured. The R36S,
+the same chip, has the same list, not measured on one itself. A system that is not on it: the hold takes the screenshot, and
 the pop-up says "Recording is not on for this system". A handheld with no list
 has no hold, and its screenshot is at the press, as it was. A file,
 `/tmp/zyperos_record_all`, turns every system on for a measurement, a GPU

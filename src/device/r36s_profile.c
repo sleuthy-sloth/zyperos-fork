@@ -28,12 +28,9 @@
 /* Its core options (src/device/r36s_coreopts.c), linked in its build alone */
 extern const dev_default dev_coreopts_r36s[];
 
-/* The systems it records (src/recsys.h). PROVISIONAL, waiting for the measure
- * of each on a real one: two minutes of a game recording against two minutes
- * not, its frames a second the same within their noise. Until then, the ones
- * drawn in 2D by a core on the CPU, whose frames are small and which leave
- * most of the RK3326 idle; none whose core draws with the GPU (each frame
- * would be read back), and none that is known to need all four cores. */
+/* The systems it records (src/recsys.h): the Pixel 2's, whose chip it has
+ * (src/device/pixel2_profile.c says what was measured there). Not measured
+ * on an R36S itself. */
 static const char *const r36s_rec[] = {
 	"NES", "SFC", "GB", "GBC", "GBA", "SMS", "GG", "MD", "SG1000", "PCE", "SEGACD",
 	"NEOGEO", "NEOCD", "NGP", "NGPC", "WS", "WSC", "A2600", "A5200", "A7800", "LYNX",
