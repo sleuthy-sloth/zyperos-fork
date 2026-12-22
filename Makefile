@@ -597,6 +597,18 @@ build-native/immich-check: tools/immich-check.c $(IMMICH_PURE) src/immich.h src/
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/immich-check.c $(IMMICH_PURE)
 
+# The launcher's side of Immich (src/immichd.h, src/immichpics.h) against a
+# strict stand-in for its server (tools/immich-fake.py), on 127.0.0.1
+IMMICHD_SRC := src/immich.c src/immichcache.c src/immichfind.c src/immichpics.c src/albumfit.c $(CARD2IO_SRC) src/rajson.c \
+               src/shotname.c src/sha1.c src/syncfile.c src/syncgroups.c src/atomic.c src/db.c
+check-immich-server: build-native/immichd-check
+	@python3 tools/immich-server-check.py
+
+build-native/immichd-check: tools/immichd-check.c src/immichd.c src/immichup.c src/net.c $(IMMICHD_SRC) $(wildcard src/immich*.h) src/net.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -DZYPEROS_VERSION='"check"' $$(pkg-config --cflags sdl2 SDL2_image) -Isrc \
+	      -o $@ tools/immichd-check.c $(IMMICHD_SRC) $$(pkg-config --libs sdl2 SDL2_image) -lsqlite3 -lpthread
+
 # A picture made small for Album, off the frame (src/albumfit.h)
 check-albumfit: build-native/albumfit-check
 	@./build-native/albumfit-check

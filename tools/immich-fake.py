@@ -37,7 +37,6 @@ Standard library and Pillow only."""
 import argparse
 import base64
 import datetime
-import email.parser
 import hashlib
 import io
 import json
@@ -244,7 +243,7 @@ class H(BaseHTTPRequestHandler):
                     how = f['how']
                     f['times'] = f.get('times', -1) - (f.get('times', -1) > 0)
                     break
-                if f['on'] == on:
+                if f['on'] == on and f.get('after', 0) > 0:
                     f['after'] -= 1
         if how == 'drop':
             self.close_connection = True
@@ -389,14 +388,17 @@ class H(BaseHTTPRequestHandler):
         kind = self.headers.get('Content-Type', '')
         if not kind.startswith('multipart/form-data'):
             raise Bad(400, 'no form')
-        msg = email.parser.BytesParser().parsebytes(b'Content-Type: ' + kind.encode() + b'\r\n\r\n' + self.raw)
+        edge = b'--' + kind.split('boundary=')[1].strip('"').encode()
+        if not self.raw.rstrip().endswith(edge + b'--'):
+            raise Bad(400, 'a form cut short')
         body, files = {}, {}
         old = {'deviceAssetId': s, 'deviceId': s} if v < (3, 0, 0) else {}
         may = {'duration', 'filename', 'isFavorite', 'livePhotoVideoId', 'metadata', 'visibility'}
-        for part in msg.get_payload():
-            name = part.get_param('name', header='content-disposition')
-            fn = part.get_filename()
-            data = part.get_payload(decode=True)
+        for part in self.raw.split(edge)[1:-1]:
+            head, data = part[2:-2].split(b'\r\n\r\n', 1)
+            # a name is UTF-8, as the server reads its bytes
+            said = re.search(r'content-disposition: form-data; name="((?:[^"\\]|\\.)*)"(?:; filename="((?:[^"\\]|\\.)*)")?', head.decode('utf-8'), re.I)
+            name, fn = said.group(1), said.group(2)
             if fn is None:
                 if name not in {'fileCreatedAt', 'fileModifiedAt'} | set(old) | may:
                     raise Bad(400, f'unknown field {name}')
@@ -504,7 +506,7 @@ class H(BaseHTTPRequestHandler):
                                         'users': W.users, 'version': W.version})
             b = json.loads(self.raw or b'{}')
             if b.get('reset'):
-                W = World(b.get('version', W.version))
+                W = World(b.get('version', '4.0.1'))
             for k in ('fail', 'version', 'webp', 'asked'):
                 if k in b:
                     setattr(W, k, b[k])

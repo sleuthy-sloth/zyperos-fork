@@ -3,7 +3,6 @@
 #include "immichd.h"
 
 #include "db.h"
-#include "i18n.h"
 #include "immichcache.h"
 #include "immichfind.h"
 #include "immichup.h"
@@ -33,6 +32,12 @@
 #define ALBUMS_MAX (4L * 1024 * 1024)
 #define ALBUMS_N   1024
 #define ASK_S 30
+
+/* Where a file's words wait for curl: /tmp, RAM on the device. A check has a
+ * folder of its own, to see every one go. */
+#ifndef IMMICHD_TMP
+#define IMMICHD_TMP "/tmp"
+#endif
 
 #define K(name) IMMICHD_KEY_PREFIX name
 
@@ -372,7 +377,7 @@ static bool sidecar(const char *path, long when, int off_min, char *out, size_t 
 
 	about(path, words, sizeof words);
 	if (!imm_sidecar(words, when, off_min, xmp, sizeof xmp)) return false;
-	snprintf(out, n, "/tmp/zyperos-immich-%ld-%u.xmp", (long)getpid(), (unsigned)atomic_fetch_add(&seq, 1));
+	snprintf(out, n, "%s/zyperos-immich-%ld-%u.xmp", IMMICHD_TMP, (long)getpid(), (unsigned)atomic_fetch_add(&seq, 1));
 	unlink(out);
 	if (!(f = fopen(out, "wx"))) return false;
 	ok = fputs(xmp, f) >= 0;
@@ -979,6 +984,7 @@ int immichd_found(char (*url)[IMM_URL_MAX], int max, bool *looking)
 typedef struct {
 	void (*fn)(void *);
 	char url[IMM_URL_MAX], email[256], password[256];
+	char id[IMM_ID_MAX];
 } job_arg;
 
 static void job_say(immichd_job j)
@@ -1076,7 +1082,7 @@ static void albums_read(const char *url, const char *head)
 static immichd_job sign_in(job_arg *a)
 {
 	immichd_job end = IMMICHD_J_REFUSED;
-	char body[1400], head[IMM_TOKEN_MAX + 32], name[96], id[IMM_ID_MAX] = "", key[IMM_KEY_MAX] = "", was[IMM_ID_MAX] = "", path[80];
+	char body[1400], head[IMM_TOKEN_MAX + 32], name[96], id[IMM_ID_MAX] = "", key[IMM_KEY_MAX] = "", path[80];
 	imm_version v;
 	imm_login in;
 	net_reply r;
@@ -1119,18 +1125,12 @@ static immichd_job sign_in(job_arg *a)
 		if (ask(a->url, head, NET_GET, "/assets/statistics", NULL, SMALL_MAX, ASK_S, job_stopped, NULL, &r) && r.body) photos = imm_stats_read(r.body, r.len);
 		free(r.body);
 		albums_read(a->url, head);
-		/* Signed in again: the key it had before is this handheld's own,
-		 * and would stay there for nobody */
-		LOCK();
-		if (g.on && !strcmp(g.acc.user, in.user)) snprintf(was, sizeof was, "%s", g.keyid);
-		UNLOCK();
 	}
 	if (job_stopped(NULL)) end = IMMICHD_J_STOPPED;
 	/* Stopped with a key made: that one goes. These two end the sign-in, so
 	 * nothing stops them, and neither is waited for long. */
-	if (id[0] && end != IMMICHD_J_DONE) snprintf(was, sizeof was, "%s", id);
-	if (was[0]) {
-		snprintf(path, sizeof path, "/api-keys/%s", was);
+	if (id[0] && end != IMMICHD_J_DONE) {
+		snprintf(path, sizeof path, "/api-keys/%s", id);
 		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, 8, NULL, NULL, &r);
 		free(r.body);
 	}
@@ -1230,9 +1230,34 @@ void immichd_albums_ask(void)
 	job_start(a);
 }
 
+/* A key off its server by its own right to go, the id its own. True when the
+ * server says it is gone, or did not know it. */
+static bool key_delete(const immichd_account *a, const char *id)
+{
+	char path[80];
+	net_reply r;
+
+	if (!a->key[0] || !imm_uuid(id)) return true;
+	snprintf(path, sizeof path, "/api-keys/%s", id);
+	immichd_ask(a, NET_DELETE, path, NULL, SMALL_MAX, NULL, NULL, &r);
+	free(r.body);
+	return (r.http >= 200 && r.http <= 299) || r.http == 401 || r.http == 400 || r.http == 404;
+}
+
+/* Signed in again: the key this handheld had before, taken away by the new
+ * one, or it would stay there for nobody */
+static void old_key_job(void *arg)
+{
+	immichd_account a;
+
+	if (immichd_account_now(&a)) key_delete(&a, ((job_arg *)arg)->id);
+	wipe(&a, sizeof a);
+	job_say(IMMICHD_J_NONE);
+}
+
 bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 {
-	char v[24], dir[1024];
+	char v[24], dir[1024], was[IMM_ID_MAX] = "";
 	bool same, ok;
 
 	LOCK();
@@ -1240,7 +1265,9 @@ bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 	run_close_locked();
 	g.closing = false;
 	same = g.on && !strcmp(g.acc.user, g.got.user);
-	if (!same) {
+	if (same) {
+		snprintf(was, sizeof was, "%s", g.keyid);
+	} else {
 		/* Another account's pictures are not this one's to show */
 		immichd_cache_dir(dir, sizeof dir);
 		imc_clear(dir);
@@ -1271,21 +1298,16 @@ bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 	look_locked();
 	g.changed = true;
 	UNLOCK();
+	if (was[0]) {
+		job_arg *a = calloc(1, sizeof *a);
+
+		if (a) {
+			a->fn = old_key_job;
+			snprintf(a->id, sizeof a->id, "%s", was);
+			job_start(a);
+		}
+	}
 	return ok;
-}
-
-/* A key off its server by its own right to go, the id its own. True when the
- * server says it is gone, or did not know it. */
-static bool key_delete(const immichd_account *a, const char *id)
-{
-	char path[80];
-	net_reply r;
-
-	if (!a->key[0] || !imm_uuid(id)) return true;
-	snprintf(path, sizeof path, "/api-keys/%s", id);
-	immichd_ask(a, NET_DELETE, path, NULL, SMALL_MAX, NULL, NULL, &r);
-	free(r.body);
-	return (r.http >= 200 && r.http <= 299) || r.http == 401 || r.http == 400 || r.http == 404;
 }
 
 static void forget_job(void *arg)

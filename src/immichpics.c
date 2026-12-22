@@ -234,6 +234,13 @@ static void page_get(const immichd_account *a, unsigned no)
 
 typedef struct { uint8_t id[IMP_BATCH][16]; char path[IMP_BATCH][1100]; bool told, down; } batch;
 
+static bool none_locked(const uint8_t id[16])
+{
+	for (int i = 0; i < g.nnone && i < NONE_MAX; i++)
+		if (!memcmp(g.none[i], id, 16)) return true;
+	return false;
+}
+
 static void none_add(const uint8_t id[16])
 {
 	LOCK();
@@ -312,11 +319,14 @@ static void pictures_get(const immichd_account *a)
 	if (!b) return;
 	LOCK();
 	if (g.want_large) memcpy(b->id[n++], g.large, 16);
+	/* The page's word is a frame old: one that landed since is not asked
+	 * for again */
 	for (int i = 0; i < g.nwant && n < IMP_BATCH; i++)
-		if (!n || memcmp(b->id[0], g.want[i], 16)) memcpy(b->id[n++], g.want[i], 16);
+		if ((!n || memcmp(b->id[0], g.want[i], 16)) && !imc_has(g.want[i], false) && !none_locked(g.want[i])) memcpy(b->id[n++], g.want[i], 16);
 	g.want_large = false;
 	g.nwant = 0;
 	UNLOCK();
+	if (!n) { free(b); return; }
 	for (int i = 0; i < n; i++) {
 		imm_id_text(b->id[i], t);
 		/* The picture as it was edited there, where a server knows of edits */
@@ -342,7 +352,7 @@ static void *worker(void *arg)
 
 	(void)arg;
 	LOCK();
-	while (!g.ending) {
+	while (!g.ending || g.keep) {
 		bool go;
 
 		if (g.keep) {
@@ -619,10 +629,10 @@ void imp_want_large(const uint8_t *id)
 
 bool imp_none(const uint8_t id[16])
 {
-	bool in = false;
+	bool in;
 
 	LOCK();
-	for (int i = 0; i < g.nnone && i < NONE_MAX && !in; i++) in = !memcmp(g.none[i], id, 16);
+	in = none_locked(id);
 	UNLOCK();
 	return in;
 }
