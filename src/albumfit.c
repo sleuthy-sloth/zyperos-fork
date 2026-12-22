@@ -7,24 +7,38 @@
 
 #include "card2io.h"
 
-bool albumfit_size(const char *path, int *w, int *h)
+/* What a size is read from, a file or bytes in memory: `n` bytes at `at`
+ * into `to`, and how many there were */
+typedef struct {
+	FILE *f;
+	const unsigned char *b;
+	size_t n;
+} source;
+
+static size_t get(const source *s, long at, void *to, size_t n)
+{
+	if (s->f) return fseek(s->f, at, SEEK_SET) == 0 ? fread(to, 1, n, s->f) : 0;
+	if (!s->b || at < 0 || (size_t)at >= s->n) return 0;
+	if (n > s->n - (size_t)at) n = s->n - (size_t)at;
+	memcpy(to, s->b + at, n);
+	return n;
+}
+
+/* albumfit.h's rule, once for both */
+static albumfit_kind size_of(const source *s, int *w, int *h)
 {
 	static const unsigned char PNG[8] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' };
 	unsigned char b[24];
-	FILE *f = path ? card2io_fopen(path, "rb") : NULL;
-	bool ok = false;
-	size_t n;
+	const size_t n = get(s, 0, b, sizeof b);
 
-	if (!f) return false;
-	n = fread(b, 1, sizeof b, f);
 	if (n == sizeof b && !memcmp(b, PNG, sizeof PNG) && !memcmp(b + 12, "IHDR", 4)) {
 		/* Over 2^31 - 1 a side is no PNG (its own rule), and no int */
-		if (!(b[16] & 0x80) && !(b[20] & 0x80)) {
-			*w = (int)((unsigned)b[16] << 24 | (unsigned)b[17] << 16 | (unsigned)b[18] << 8 | b[19]);
-			*h = (int)((unsigned)b[20] << 24 | (unsigned)b[21] << 16 | (unsigned)b[22] << 8 | b[23]);
-			ok = true;
-		}
-	} else if (n >= 4 && b[0] == 0xff && b[1] == 0xd8) {
+		if ((b[16] & 0x80) || (b[20] & 0x80)) return ALBUMFIT_NONE;
+		*w = (int)((unsigned)b[16] << 24 | (unsigned)b[17] << 16 | (unsigned)b[18] << 8 | b[19]);
+		*h = (int)((unsigned)b[20] << 24 | (unsigned)b[21] << 16 | (unsigned)b[22] << 8 | b[23]);
+		return ALBUMFIT_PNG;
+	}
+	if (n >= 4 && b[0] == 0xff && b[1] == 0xd8) {
 		/* A JPEG's parts, each a mark and its length, to the frame's (SOF0
 		 * to SOF15, but for the three of those numbers that are no frame).
 		 * Only the parts a JPEG has before its frame are stepped over, each
@@ -35,24 +49,39 @@ bool albumfit_size(const char *path, int *w, int *h)
 		 * a frame this did not see, so the file never reaches it. */
 		long at = 2;
 
-		for (int parts = 0; parts < 4096 && fseek(f, at, SEEK_SET) == 0 && fread(b, 1, 4, f) == 4; parts++) {
+		for (int parts = 0; parts < 4096 && get(s, at, b, 4) == 4; parts++) {
 			unsigned mark = b[1], len = (unsigned)b[2] << 8 | b[3];
 
 			if (b[0] != 0xff || len < 2) break;
 			if (mark >= 0xc0 && mark <= 0xcf && mark != 0xc4 && mark != 0xc8 && mark != 0xcc) {
-				if (fread(b, 1, 5, f) == 5) {
-					*h = (int)((unsigned)b[1] << 8 | b[2]);
-					*w = (int)((unsigned)b[3] << 8 | b[4]);
-					ok = true;
-				}
-				break;
+				if (get(s, at + 4, b, 5) != 5) break;
+				*h = (int)((unsigned)b[1] << 8 | b[2]);
+				*w = (int)((unsigned)b[3] << 8 | b[4]);
+				return ALBUMFIT_JPEG;
 			}
 			if (mark != 0xc4 && mark != 0xcc && mark != 0xdb && mark != 0xdd && mark != 0xfe && (mark < 0xe0 || mark > 0xef)) break;
 			at += 2 + (long)len;
 		}
 	}
-	fclose(f);
+	return ALBUMFIT_NONE;
+}
+
+bool albumfit_size(const char *path, int *w, int *h)
+{
+	source s = { .f = path ? card2io_fopen(path, "rb") : NULL };
+	bool ok;
+
+	if (!s.f) return false;
+	ok = size_of(&s, w, h) != ALBUMFIT_NONE;
+	fclose(s.f);
 	return ok;
+}
+
+albumfit_kind albumfit_size_mem(const void *bytes, size_t n, int *w, int *h)
+{
+	const source s = { .b = bytes, .n = bytes ? n : 0 };
+
+	return size_of(&s, w, h);
 }
 
 bool albumfit_reads_n(const char *path, long *pixels)

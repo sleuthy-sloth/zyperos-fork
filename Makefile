@@ -590,10 +590,11 @@ build-native/album-check: tools/album-check.c src/album.c src/album.h src/albumg
 check-albumfit: build-native/albumfit-check
 	@./build-native/albumfit-check
 
-build-native/albumfit-check: tools/albumfit-check.c src/albumfit.c src/albumfit.h $(CARD2IO_SRC) src/card2io.h FORCE
+build-native/albumfit-check: tools/albumfit-check.c src/albumfit.c src/albumfit.h src/vidstill.c src/vidstill.h src/vidstill_img.h \
+                             $(CARD2IO_SRC) src/card2io.h FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2) -o $@ tools/albumfit-check.c \
-	      src/albumfit.c $(CARD2IO_SRC) $$(pkg-config --libs sdl2)
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2 SDL2_image) \
+	      -o $@ tools/albumfit-check.c src/albumfit.c src/vidstill.c $(CARD2IO_SRC) $$(pkg-config --libs sdl2) -lm
 
 # The clock screensaver's picture, cell for cell (src/clockscene.h)
 check-clockscene: build-native/clockscene-check
@@ -646,6 +647,16 @@ build-native/zyrec-check: tools/zyrec-check.c src/recproto.h build-native/zyrec 
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags $(ZYREC_PKGS)) -o $@ \
 	      tools/zyrec-check.c $$(pkg-config --libs $(ZYREC_PKGS)) -lm
+
+# A video beside MP4's queue (src/mp4c.h, mp4c_aside), against a stand-in
+# for its daemon, on a socket in a folder of its own
+check-mp4aside: build-native/mp4aside-check
+	@./build-native/mp4aside-check "$$(mktemp -d /tmp/zyaside.XXXXXX)"
+
+build-native/mp4aside-check: tools/mp4aside-check.c src/mp4c.c src/mp4c.h src/mp4hand.c src/mp4hand.h src/mp4queue.c src/mp4queue.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2) -o $@ tools/mp4aside-check.c \
+	      src/mp4c.c src/mp4hand.c src/mp4queue.c -lm
 
 # Collections on the card (src/collect.h): the lists read in their every
 # form and kept as written, added to and taken from, made, renamed and

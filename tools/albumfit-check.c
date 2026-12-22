@@ -10,8 +10,12 @@
 
 #include <SDL.h>
 
+/* A still's decoder, here the check's own: it counts what reaches it */
+#define IMG_LoadTyped_RW decode_counted
+#define IMG_Load_RW      decode_counted_any
 #include "../src/albumfit.h"
 #include "../src/card2io.h"
+#include "../src/vidstill_img.h"
 
 static int checks, failures;
 
@@ -133,11 +137,129 @@ static void sizes(void)
 	}
 }
 
+/* ---- a recording's still (src/vidstill_img.h) ---- */
+
+static int g_decodes;
+static char g_type[8];
+
+SDL_Surface *decode_counted(SDL_RWops *rw, int freesrc, const char *type)
+{
+	g_decodes++;
+	snprintf(g_type, sizeof g_type, "%s", type ? type : "");
+	if (freesrc) SDL_RWclose(rw);
+	return make(16, 16);
+}
+
+SDL_Surface *decode_counted_any(SDL_RWops *rw, int freesrc) { return decode_counted(rw, freesrc, NULL); }
+
+static size_t box_open(unsigned char *b, size_t *n, const char *name)
+{
+	const size_t at = *n;
+
+	memset(b + at, 0, 4);
+	memcpy(b + at + 4, name, 4);
+	*n += 8;
+	return at;
+}
+
+static void box_shut(unsigned char *b, size_t *n, size_t at)
+{
+	const size_t v = *n - at;
+
+	b[at] = (unsigned char)(v >> 24), b[at + 1] = (unsigned char)(v >> 16), b[at + 2] = (unsigned char)(v >> 8), b[at + 3] = (unsigned char)v;
+}
+
+/* An MP4 of a second, 256 x 224, that carries the file at `still` as its cover */
+static const char *mp4(const char *name, const char *still)
+{
+	static unsigned char b[80000];
+	size_t n = 0, moov, k, u, m, i, c, d;
+	FILE *f;
+
+	moov = box_open(b, &n, "moov");
+	k = box_open(b, &n, "mvhd"); memset(b + n, 0, 100); b[n + 14] = 3, b[n + 15] = 232, b[n + 18] = 3, b[n + 19] = 232; n += 100; box_shut(b, &n, k);
+	u = box_open(b, &n, "trak");
+	k = box_open(b, &n, "tkhd"); memset(b + n, 0, 84); b[n + 76] = 1, b[n + 81] = 224; n += 84; box_shut(b, &n, k);
+	box_shut(b, &n, u);
+	u = box_open(b, &n, "udta"); m = box_open(b, &n, "meta"); memset(b + n, 0, 4); n += 4;
+	i = box_open(b, &n, "ilst"); c = box_open(b, &n, "covr"); d = box_open(b, &n, "data");
+	memset(b + n, 0, 8); n += 8;
+	if ((f = fopen(still, "rb"))) {
+		n += fread(b + n, 1, sizeof b - n, f);
+		fclose(f);
+	}
+	box_shut(b, &n, d); box_shut(b, &n, c); box_shut(b, &n, i); box_shut(b, &n, m); box_shut(b, &n, u);
+	box_shut(b, &n, moov);
+	return file(name, b, n);
+}
+
+/* What a file says it carries is anyone's word: the picture is decoded only
+ * when it is one of the two kinds a still is, of a video frame's size */
+static void stills(void)
+{
+	const struct { const char *what, *still; int ok; const char *type; } T[] = {
+		{ "a PNG of a game's frame is a still", strdup(png("s1.png", 256, 224)), 1, "PNG" },
+		{ "a JPEG too", strdup(jpeg("s2.jpg", 640, 480)), 1, "JPG" },
+		{ "one as large as a video's frame can be", strdup(png("s3.png", 1920, 1088)), 1, "PNG" },
+		{ "one row more is none", strdup(png("s4.png", 1920, 1089)), 0, "" },
+		{ "a PNG that says it is 30000 a side is none", strdup(png("s5.png", 30000, 30000)), 0, "" },
+		{ "nor one that says it is 60000 by 1, whose sides are no frame's", strdup(png("s6.png", 60000, 1)), 0, "" },
+		{ "nor a JPEG with a second, large frame in a part no JPEG has there", strdup(jpeg_two("s7.jpg", 0x02)), 0, "" },
+		{ "nor a BMP", strdup(file("s8.bmp", (const unsigned char *)"BM\x36\0\0\0\0\0\0\0\x36\0\0\0\x28\0\0\0\x10\0\0\0\x10\0\0\0\1\0\x18\0", 30)), 0, "" },
+		{ "nor a few bytes of nothing", strdup(file("s9", (const unsigned char *)"nothing", 7)), 0, "" },
+	};
+
+	for (size_t i = 0; i < sizeof T / sizeof *T; i++) {
+		SDL_Surface *s;
+
+		g_decodes = 0;
+		g_type[0] = '\0';
+		s = vidstill_load(mp4("rec.mp4", T[i].still));
+		ck(!!s == T[i].ok && g_decodes == T[i].ok && !strcmp(g_type, T[i].type), T[i].what);
+		SDL_FreeSurface(s);
+	}
+	g_decodes = 0;
+	ck(!vidstill_load("/nowhere/at/all.mp4") && !vidstill_load(png("no.mp4", 16, 16)) && !g_decodes, "a file with none decodes nothing");
+}
+
+/* The one reader, over bytes in memory: what it says of a file, it says of
+ * the file's bytes, and never reads past them */
+static void in_memory(void)
+{
+	static unsigned char b[70000];
+	const char *F[] = { strdup(png("m1.png", 4000, 3000)), strdup(jpeg("m2.jpg", 4032, 3024)), strdup(jpeg_two("m3.jpg", 0xfe)),
+	                    strdup(jpeg_two("m4.jpg", 0xd0)), strdup(file("m5", (const unsigned char *)"text", 4)) };
+
+	for (size_t i = 0; i < sizeof F / sizeof *F; i++) {
+		int w = 0, h = 0, mw = 0, mh = 0;
+		bool on, in;
+		FILE *f = fopen(F[i], "rb");
+		size_t n = f ? fread(b, 1, sizeof b, f) : 0;
+
+		if (f) fclose(f);
+		on = albumfit_size(F[i], &w, &h);
+		in = albumfit_size_mem(b, n, &mw, &mh);
+		ck(on == in && w == mw && h == mh, "a picture's size is the same from its file and from its bytes");
+		/* Cut short of its frame, in a block of just that many bytes */
+		for (size_t cut = 0; cut < n && cut < 40; cut++) {
+			unsigned char *c = malloc(cut ? cut : 1);
+
+			memcpy(c, b, cut);
+			if (cut < 24) ck(!albumfit_size_mem(c, cut, &mw, &mh), "and cut short of it there is none");
+			else albumfit_size_mem(c, cut, &mw, &mh);
+			free(c);
+		}
+	}
+	ck(!albumfit_size_mem(NULL, 0, &(int){ 0 }, &(int){ 0 }), "no bytes, no size");
+}
+
 int main(void)
 {
 	SDL_Surface *s, *o;
 
 	sizes();
+	in_memory();
+	stills();
 
 	s = make(4000, 3000);
 	o = albumfit_shrink(s, 256);

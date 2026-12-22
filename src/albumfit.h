@@ -14,6 +14,7 @@
  * is the draw's, by the nearest pixel. Only SDL's surfaces, no renderer:
  * tools/albumfit-check.c holds it (make check-albumfit). */
 #include <stdbool.h>
+#include <stddef.h>
 
 #include <SDL.h>
 
@@ -36,6 +37,10 @@ SDL_Surface *albumfit_tile(SDL_Surface *src, int side);
  * then find another frame than this did. Opened as the picture itself is
  * (src/card2io.h): on the second card never a link, a FIFO or a device. */
 bool albumfit_size(const char *path, int *w, int *h);
+/* The same of a picture in memory, by the same reader, and which of the two
+ * it is */
+typedef enum { ALBUMFIT_NONE, ALBUMFIT_PNG, ALBUMFIT_JPEG } albumfit_kind;
+albumfit_kind albumfit_size_mem(const void *bytes, size_t n, int *w, int *h);
 
 /* A decode holds the whole picture, three or four bytes a pixel, before it
  * is made small: 25 megapixels is 175 MB for a moment, and a handheld has

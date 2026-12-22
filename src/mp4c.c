@@ -633,45 +633,6 @@ void mp4c_play(const char *const *paths, int n, int start, double at, bool book,
 
 void mp4c_hold_next(void) { g_start_held = true; }
 
-/* The queue put by for a video beside it (mp4c_aside) */
-static bool    g_aside, g_aside_had;
-static mp4hand g_aside_queue;
-
-bool mp4c_aside_on(void) { return g_aside; }
-bool mp4c_waiting(void) { return g_pending || g_asked; }
-
-void mp4c_aside(const char *path)
-{
-	const muq_mode was = g_video_mode;
-
-	if (!g_aside) g_aside_had = mp4c_hand_out(&g_aside_queue);
-	g_aside = true;
-	g_video_mode = MUQ_IN_ORDER;
-	g_start_held = false;
-	mp4c_play_videos(&path, 1, 0, 0, "", "");
-	g_video_mode = was;
-}
-
-void mp4c_aside_end(void)
-{
-	const mp4hand *h = &g_aside_queue;
-
-	if (!g_aside) return;
-	g_aside = false;
-	mp4c_stop();
-	mp4c_hand_in(g_aside_had ? h : NULL);
-	if (!g_aside_had) return;
-	/* The daemon has no file of it any more: asked for again where it was,
-	 * where a queue handed over is one the daemon still plays */
-	g_adopt = 0;
-	if (h->state != MH_STOPPED && g_qn > 0) {
-		g_start_at = h->at;
-		g_start_held = h->state == MH_PAUSED;
-		play_current();
-	}
-	mp4hand_free(&g_aside_queue);
-}
-
 bool mp4c_hand_out(mp4hand *h)
 {
 	int i;
@@ -703,7 +664,9 @@ bool mp4c_hand_out(mp4hand *h)
 	return true;
 }
 
-void mp4c_hand_in(const mp4hand *h)
+/* The queue is `h`'s from here on, in place of the one there was; false for
+ * one with no tracks, or another card's, which leaves none */
+static bool queue_take(const mp4hand *h)
 {
 	int i, k = 0;
 
@@ -718,13 +681,7 @@ void mp4c_hand_in(const mp4hand *h)
 	g_skips = 0;
 	g_start_at = 0;
 	g_nch = 0;
-	/* A whole announcement from the daemon, which only a new connection
-	 * gets: mp4c_poll connects again, as there is a queue to look after */
-	drop("a queue handed over", 0);
-	if (!h || h->n <= 0 || strcmp(h->root, g_root)) {
-		g_now.state = MU_OFF;
-		return;
-	}
+	if (!h || h->n <= 0 || strcmp(h->root, g_root)) return false;
 	g_q = calloc((size_t)h->n, sizeof *g_q);
 	if (g_q && muq_init(&g_order, h->n, 0, (muq_mode)h->mode, h->seed))
 		for (k = 0; k < h->n && (g_q[k] = strdup(h->track[k])); k++) ;
@@ -733,7 +690,7 @@ void mp4c_hand_in(const mp4hand *h)
 		free(g_q);
 		g_q = NULL;
 		muq_free(&g_order);
-		return;
+		return false;
 	}
 	g_qn = h->n;
 	memcpy(g_order.order, h->order, (size_t)h->n * sizeof *h->order);
@@ -748,9 +705,59 @@ void mp4c_hand_in(const mp4hand *h)
 	g_start_at = h->at;
 	now_for(g_q[muq_current(&g_order)]);
 	g_start_at = 0;
+	return true;
+}
+
+void mp4c_hand_in(const mp4hand *h)
+{
+	/* A whole announcement from the daemon, which only a new connection
+	 * gets: mp4c_poll connects again, as there is a queue to look after */
+	drop("a queue handed over", 0);
+	if (!queue_take(h)) {
+		g_now.state = MU_OFF;
+		return;
+	}
 	g_now.state = h->state == MH_PLAYING ? MU_PLAYING : h->state == MH_PAUSED ? MU_PAUSED : MU_STOPPED;
 	g_at_ms = plat_now_ms();
 	if (h->state != MH_STOPPED) g_adopt = g_now.state;
+}
+
+/* The queue put by for a video beside it (mp4c_aside) */
+static bool    g_aside, g_aside_had;
+static mp4hand g_aside_queue;
+
+bool mp4c_aside_on(void) { return g_aside; }
+bool mp4c_waiting(void) { return g_pending || g_asked; }
+
+void mp4c_aside(const char *path)
+{
+	const muq_mode was = g_video_mode;
+
+	if (!g_aside) g_aside_had = mp4c_hand_out(&g_aside_queue);
+	g_aside = true;
+	g_video_mode = MUQ_IN_ORDER;
+	g_start_held = false;
+	mp4c_play_videos(&path, 1, 0, 0, "", "");
+	g_video_mode = was;
+}
+
+void mp4c_aside_end(void)
+{
+	const mp4hand *h = &g_aside_queue;
+
+	if (!g_aside) return;
+	g_aside = false;
+	/* What played goes on over it, or waits where it was: a PLAY takes the
+	 * place of what the daemon has, so there is no STOP before it whose
+	 * "stopped" would come after. Nothing to go back to, and it stops. */
+	if (!queue_take(g_aside_had ? h : NULL) || h->state == MH_STOPPED) {
+		mp4c_stop();
+	} else {
+		g_start_at = h->at;
+		g_start_held = h->state == MH_PAUSED;
+		play_current();
+	}
+	mp4hand_free(&g_aside_queue);
 }
 
 void mp4c_play_videos(const char *const *paths, int n, int start, double at,
