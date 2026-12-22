@@ -148,6 +148,13 @@ static const char *const DS_TONE_ID[DS_THEMES][DS_TONES] = {
 #define DS_BOOST_GAP 12
 #define DS_BOOST_CHARGE_W 36
 #define DS_BOOST_CHARGE_H 30
+#define DS_REC_PILL 48
+#define DS_REC_PILL_PAD 16
+#define DS_REC_PILL_DOT 16
+#define DS_REC_PILL_GAP 11
+#define DS_REC_PILL_AFTER 14
+#define DS_REC_PILL_UNDER 8
+#define DS_REC_WORDS 640
 #define DS_RADIUS_CARD 22
 #define DS_RADIUS_PANEL 28
 #define DS_RADIUS_ROW 14

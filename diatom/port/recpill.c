@@ -12,14 +12,14 @@
 #include "hudglyphs.h"
 
 /* The pill, in units */
-#define H      48.0f
-#define PAD    16.0f         /* its ends, to what is in it */
-#define DOT_R  8.0f
-#define GAP    11.0f         /* the dot, then the time */
-#define WGAP   14.0f         /* the time, then the words */
-#define RIM    2.0f
-#define EDGE   24.0f         /* from the screen's edges, On-Screen Stats' Normal */
-#define UNDER  8.0f
+#define H      ((float)DS_REC_PILL)
+#define PAD    ((float)DS_REC_PILL_PAD)
+#define DOT_R  (DS_REC_PILL_DOT / 2.0f)
+#define GAP    ((float)DS_REC_PILL_GAP)
+#define WGAP   ((float)DS_REC_PILL_AFTER)
+#define RIM    ((float)DS_RULE)
+#define EDGE   ((float)DS_INSET)       /* from the screen's edges, On-Screen Stats' Normal */
+#define UNDER  ((float)DS_REC_PILL_UNDER)
 /* The low-battery disc's left edge from the screen's right one, and a gap
  * (src/hud.c, DISC_IN and DISC_R) */
 #define DISC   (54.0f + 15.0f + 8.0f)

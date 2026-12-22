@@ -119,7 +119,14 @@ window.ZYPER_TOKENS = {
     "level-mark": 42,
     "boost-gap": 12,
     "boost-charge-w": 36,
-    "boost-charge-h": 30
+    "boost-charge-h": 30,
+    "rec-pill": 48,
+    "rec-pill-pad": 16,
+    "rec-pill-dot": 16,
+    "rec-pill-gap": 11,
+    "rec-pill-after": 14,
+    "rec-pill-under": 8,
+    "rec-words": 640
   },
   "shape": {
     "radius-card": 22,

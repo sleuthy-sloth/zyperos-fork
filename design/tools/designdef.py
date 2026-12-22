@@ -250,6 +250,14 @@ SPACE = [
     ("boost-gap",   12,  "the bar's gap at the top, its thin mark in the middle, before the boost cells"),
     ("boost-charge-w", 36, "the bar's charging cell before the boost opens, wide..."),
     ("boost-charge-h", 30, "...and tall: big, so its fill is easy to see"),
+    # A recording's pill (src/recpill.c, DESIGN.md 11.61), which Diatom draws
+    ("rec-pill",    48,  "a recording's pill, its height"),
+    ("rec-pill-pad", 16, "...its ends to what is in it"),
+    ("rec-pill-dot", 16, "...its dot"),
+    ("rec-pill-gap", 11, "...the dot to the time"),
+    ("rec-pill-after", 14, "...the time to the words"),
+    ("rec-pill-under", 8, "...under On-Screen Stats where they are in its corner"),
+    ("rec-words",   640, "the words of it, the widest they can be"),
 ]
 
 SHAPE = [

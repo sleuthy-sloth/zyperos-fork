@@ -25,9 +25,9 @@
 
 #include "design.h"
 
-/* The words' picture, at most, in its own pixels: a pixel a unit. What a
- * drawing's buffers hold, not a size of anything */
-enum { RECPILL_WORDS_W = 640, RECPILL_WORDS_H = 48 };
+/* The words' picture, at most, in its own pixels: a pixel a unit */
+#define RECPILL_WORDS_W DS_REC_WORDS
+#define RECPILL_WORDS_H DS_REC_PILL
 
 /* What it shows at a moment */
 typedef struct {
