@@ -177,10 +177,14 @@ bool record_said(app *a, const char *key, const char *path)
 		g_refused = true;
 		return true;
 	}
-	if (!strcmp(key, "rec-saved") && path) {
-		popup_picture(T(S_HOTKEYS_REC_SAVED), NULL, path);
+	if ((!strcmp(key, "rec-saved") || !strcmp(key, "rec-saved-full")) && path) {
+		popup_picture(T(S_HOTKEYS_REC_SAVED), key[9] ? T(S_HOTKEYS_REC_FULL) : NULL, path);
 		/* and Album's group read again once the game ends */
 		shots_taken();
+		return true;
+	}
+	if (!strcmp(key, "rec-failed-full")) {
+		popup_say(T(S_HOTKEYS_REC_FAILED), T(S_HOTKEYS_REC_FULL));
 		return true;
 	}
 	if (!strcmp(key, "rec-failed")) {

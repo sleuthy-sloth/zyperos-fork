@@ -765,10 +765,13 @@ static void recordings(void)
 	static const char V[] = "Screenshots/SNES/Super Metroid 2026-12-20 10.00.00.mp4";
 	static const char PART[] = "Screenshots/SNES/.Super Metroid 2026-12-20 10.00.00.mp4.part";
 	static const char PART2[] = "Screenshots/SNES/.Zelda 2026-12-20 11.00.00.mp4.part";
+	static const char PART3[] = "Screenshots/SNES/.Kirby 2026-12-20 12.00.00.mp4.part";
+	static const char WHOLE[] = "Screenshots/SNES/Kirby 2026-12-20 12.00.00.mp4";
 	alb_album al[8];
 	alb_item *it = NULL, *del = NULL;
 	const alb_item *v;
 	char p[1024], t[32];
+	struct stat st;
 	vidstill s;
 	size_t n, k;
 	void *still;
@@ -804,6 +807,21 @@ static void recordings(void)
 	ck(!strcmp(t, "0:34"), "0:34");
 	vidstill_time(300000, t, sizeof t);
 	ck(!strcmp(t, "5:00"), "5:00");
+
+	/* The power went between the file's end and its name: it is a whole
+	 * recording under the other name, and is kept */
+	n = mp4_make(b, 34200, 900, 0);
+	put_bytes(PART3, b, n);
+	alb_count(g_card, SYS, 3, 2);
+	ck(!on_card(PART3) && on_card(WHOLE), "a whole recording that had no name yet gets it");
+	put_bytes(PART3, b, n);
+	put_bytes(WHOLE, b, n / 2);
+	alb_count(g_card, SYS, 3, 2);
+	snprintf(p, sizeof p, "%s/%s", g_card, WHOLE);
+	ck(stat(p, &st) == 0 && (size_t)st.st_size == n / 2, "and never in place of a file that has the name");
+	unlink(p);
+	snprintf(p, sizeof p, "%s/%s", g_card, PART3);
+	unlink(p);
 
 	/* On the card */
 	put("Screenshots/SNES/Super Metroid 2026-12-21 10.00.00.png", 2026, 12, 21);

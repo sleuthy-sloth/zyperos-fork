@@ -5,8 +5,9 @@
 /* Which systems' games can be recorded on this handheld (DESIGN.md 11.61).
  *
  * A recording costs the handheld a second program that works as hard as the
- * game does, so it is on for a system only where a game of it was measured
- * to lose nothing by it. The list is the handheld's own, `rec_systems` in its
+ * game does, so it is on for a system only where a game of it, or of one that
+ * draws as much, was measured to lose nothing by it: each list says which
+ * were. The list is the handheld's own, `rec_systems` in its
  * src/device/<id>_profile.c; a handheld with none has no recording, and there
  * the screenshot's hold is its press.
  *

@@ -579,7 +579,9 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * words; held again it ends, as it does by itself after five
 		 * minutes, with the card nearly full, at a pause and at the game's
 		 * end, and REC path= says the file once it is whole, or ERROR
-		 * code=rec_failed that there is none. With rec=off a hold is HOTKEY
+		 * code=rec_failed that there is none. The card nearly full is said
+		 * too, REC end=room path= and room=0 in the ERROR, so the player
+		 * hears why. With rec=off a hold is HOTKEY
 		 * key=norec, before the screenshot's own two. Additive: an old
 		 * Diatom ignores it and the chord is its press; an old launcher
 		 * sends none, and nothing changes. */

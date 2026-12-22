@@ -129,16 +129,36 @@ static void video_facts(const char *path, alb_item *it)
 	fclose(f);
 }
 
-/* A recording cut short (album.h): gone, unless its zyrec still has it, as a
- * game's goes on while the launcher starts again */
-static void part_drop(int dir, const char *name)
+/* A recording its zyrec let go of before it had its name (album.h). Cut
+ * short, it is gone; whole, with the power gone just before the name was on
+ * the card, it gets it, and the next look lists it. One a zyrec still has is
+ * left alone, as a game's goes on while the launcher starts again. */
+static void part_end(int dir, const char *name)
 {
 	const size_t n = strlen(name), e = sizeof RECP_PART - 1;
-	int fd;
+	char to[256];
+	struct stat st;
+	vidstill v;
+	bool whole = false;
+	FILE *f;
+	int fd, d2;
 
 	if (n <= 1 + e + 4 || strcmp(name + n - e, RECP_PART) || strncasecmp(name + n - e - 4, ".mp4", 4)) return;
 	if ((fd = openat(dir, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW)) < 0) return;
-	if (flock(fd, LOCK_EX | LOCK_NB) == 0) unlinkat(dir, name, 0);
+	if (flock(fd, LOCK_EX | LOCK_NB) == 0) {
+		if ((d2 = dup(fd)) >= 0) {
+			if ((f = fdopen(d2, "rb"))) {
+				whole = vidstill_read(f, &v);
+				fclose(f);
+			} else {
+				close(d2);
+			}
+		}
+		snprintf(to, sizeof to, "%.*s", (int)(n - e - 1), name + 1);
+		/* Never over a file that has the name */
+		if (whole && fstatat(dir, to, &st, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT) (void)renameat(dir, name, dir, to);
+		else if (!whole) unlinkat(dir, name, 0);
+	}
 	close(fd);
 }
 
@@ -157,7 +177,7 @@ static void scan_shots(const char *card, const char *rel, bool openbor, int owne
 		long when = 0;
 
 		if (card_hidden_name(e->d_name)) {
-			part_drop(dirfd(d), e->d_name);
+			part_end(dirfd(d), e->d_name);
 			continue;
 		}
 		if (openbor) {

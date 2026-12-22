@@ -971,6 +971,7 @@ typedef enum {
 	S_HOTKEYS_REC_STOP,
 	S_HOTKEYS_REC_SAVED,
 	S_HOTKEYS_REC_FAILED,
+	S_HOTKEYS_REC_FULL,
 	S_HOTKEYS_REC_NOT_ON,
 	/* res/strings/hotpanel.txt */
 	S_HOTPANEL_SCAN,

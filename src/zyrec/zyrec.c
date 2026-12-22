@@ -474,6 +474,39 @@ static bool on_sound(const int16_t *s, int n, int64_t at)
 
 /* ---- the card ------------------------------------------------------------ */
 
+static bool too_full(const struct statvfs *v)
+{
+	return (unsigned long long)v->f_bavail * v->f_frsize < Z.min_free;
+}
+
+/* The folder the file goes in, open; -1 for none */
+static int folder(void)
+{
+	char d[sizeof Z.part];
+	char *slash;
+
+	snprintf(d, sizeof d, "%s", Z.part);
+	slash = strrchr(d, '/');
+	if (slash) slash[1] = '\0';
+	return open(slash ? d : ".", O_RDONLY | O_CLOEXEC);
+}
+
+/* Before there is a file: a card with no room for one gets none, not one of
+ * a single frame */
+static void look_first(void)
+{
+	struct statvfs v;
+	int fd;
+
+	make_dirs(Z.part);
+	if ((fd = folder()) < 0) return;     /* the file's open says why */
+	if (fstatvfs(fd, &v) == 0 && too_full(&v)) {
+		Z.full = true;
+		say("FULL");
+	}
+	close(fd);
+}
+
 static void look_at_card(int64_t now)
 {
 	struct statvfs v;
@@ -484,7 +517,7 @@ static void look_at_card(int64_t now)
 	/* What is written goes to the card as it comes, not all at the end */
 	sync_file_range(Z.lock, 0, 0, SYNC_FILE_RANGE_WRITE);
 #endif
-	if (fstatvfs(Z.lock, &v) == 0 && (unsigned long long)v.f_bavail * v.f_frsize < Z.min_free) {
+	if (fstatvfs(Z.lock, &v) == 0 && too_full(&v)) {
 		Z.full = true;
 		say("FULL");
 	}
@@ -536,10 +569,10 @@ static bool finish(void)
 {
 	const int64_t one = (int64_t)(TICKS / Z.fps + 0.5);
 	int64_t end;
-	int r;
+	int r, dir;
 
 	if (Z.failed) return false;
-	if (!Z.open) return fail("no picture came", 0);
+	if (!Z.open) return fail(Z.full ? "the card is nearly full" : "no picture came", 0);
 	/* Never shorter than its last picture stays */
 	if (ticks(Z.end) < Z.vpts + one) Z.end = (int64_t)ceil((double)(Z.vpts + one) * Z.rate / TICKS);
 	end = ticks(Z.end);
@@ -554,6 +587,12 @@ static bool finish(void)
 	r = avio_closep(&Z.fmt->pb);
 	if (r < 0) return fail("close", r);
 	if (fsync(Z.lock) != 0 || rename(Z.part, Z.out) != 0) return fail(strerror(errno), 0);
+	/* Its name on the card too, before SAVED says it is there. A file
+	 * system that syncs no folder is no failure. */
+	if ((dir = folder()) >= 0) {
+		(void)fsync(dir);
+		close(dir);
+	}
 	return true;
 }
 
@@ -657,6 +696,7 @@ int main(int argc, char **argv)
 	}
 	av_log_set_level(AV_LOG_ERROR);
 	if (!(Z.pkt = av_packet_alloc())) return 1;
+	look_first();
 	run();
 	said = Z.failed;
 	if (finish()) {

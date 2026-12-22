@@ -436,9 +436,8 @@ int main(int argc, char **argv)
 	start(&j, "full.mp4", 32000, 60, 1, "999999999999999999");
 	play(&j, 2, 160, 144, RECP_RGB565, NULL, 0, 0, 0);
 	r = stop(&j, 64000);
-	ck(r == 0 && !strncmp(j.said, "FULL\nSAVED\t", 11), "says so, and saves what it took", "exit %d, %s", r, j.said);
-	read_back(j.out, &g);
-	ck(g.ok && g.frames >= 1 && g.vlen < 0.2, "which is the first frame", "%d frames, %.3f", g.frames, g.vlen);
+	ck(r == 1 && !strncmp(j.said, "FULL\nFAILED\twhy=", 16), "says so, and there is no recording of one frame", "exit %d, %s", r, j.said);
+	ck(access(j.out, F_OK) != 0, "nor a file", "%s", j.out);
 
 	printf("no place to write, and nothing to\n");
 	r = in_folder();

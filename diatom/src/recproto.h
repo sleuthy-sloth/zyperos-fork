@@ -27,7 +27,9 @@
  * zyrec answers in lines, on the same socket:
  *
  *   FULL                          the card has less than --min-free left: it
- *                                 takes no more, and saves what it has
+ *                                 takes no more, and saves what it has. Said
+ *                                 before the first frame, there is no file,
+ *                                 and FAILED follows
  *   SAVED ms= frames= bytes= cpu_ms=   the file is in its place
  *   FAILED why=                   there is none
  *
@@ -58,8 +60,9 @@ typedef struct {
 /* A recording is written beside its place, under a name nothing lists: a dot
  * before the file's own and this after it ("Zelda 2026-12-22 21.40.05.mp4" is
  * ".Zelda 2026-12-22 21.40.05.mp4.part"), locked (flock) while zyrec writes
- * it. One that is not locked was cut short, by a power-off, and is no video:
- * the launcher takes it off the card as it starts (src/recclean.h). */
+ * it. One that is not locked was cut short, by a power-off: the launcher
+ * takes it off the card as it counts the pictures, or gives it its name where
+ * it is whole and only that was missing (src/album.c's part_end). */
 #define RECP_PART ".part"
 
 #endif

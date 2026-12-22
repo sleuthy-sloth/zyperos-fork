@@ -1776,8 +1776,8 @@ static void rec_said(const rec_result *r)
 		printf("diatom: recording failed %s: %s\n", r->path, r->why);
 	fflush(stdout);
 	if (!diatom_proto_connected()) return;
-	if (r->saved) diatom_proto_send("REC\tpath=%s", r->path);
-	else diatom_proto_send("ERROR\tcode=rec_failed\tmsg=%s", r->path);
+	if (r->saved) diatom_proto_send("REC\t%spath=%s", r->full ? "end=room\t" : "", r->path);
+	else diatom_proto_send("ERROR\tcode=rec_failed%s\tmsg=%s", r->full ? "\troom=0" : "", r->path);
 }
 
 /* Once a turn: one that ended by itself, and one that is closed */

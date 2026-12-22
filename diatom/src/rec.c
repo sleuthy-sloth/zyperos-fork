@@ -94,6 +94,7 @@ static void hear(int fd, char *line, size_t cap, size_t *have, bool wait)
 		while ((nl = strchr(line, '\n'))) {
 			*nl = '\0';
 			if (!strcmp(line, "FULL")) {
+				R.res.full = true;
 				atomic_store(&R.over, 1);
 			} else if (!strncmp(line, "FAILED\twhy=", 11)) {
 				snprintf(R.res.why, sizeof R.res.why, "%s", line + 11);

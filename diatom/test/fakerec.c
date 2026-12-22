@@ -57,6 +57,7 @@ int main(int argc, char **argv)
 	fprintf(f, "A");
 	for (int i = 1; i < argc; i++) fprintf(f, "\t%s", argv[i]);
 	fprintf(f, "\n");
+	if (!strcmp(mode, "noroom") && send(RECP_FD, "FULL\n", 5, 0) != 5) return 1;
 	while (take(&h, sizeof h) && h.bytes <= RECP_MAX_BYTES && take(b, h.bytes)) {
 		last = h.at;
 		if (h.kind == RECP_FRAME) {
@@ -80,6 +81,10 @@ int main(int argc, char **argv)
 	}
 	fprintf(f, "E\t%lld\n", end);
 	fclose(f);
+	if (!strcmp(mode, "noroom")) {
+		unlink(out);
+		return send(RECP_FD, "FAILED\twhy=the card is full\n", 29, 0) != 29;
+	}
 	snprintf(said, sizeof said, "SAVED\tms=%ld\tframes=%d\tbytes=1000\tcpu_ms=5\n", (long)((double)last * 1000 / rate), frames);
 	return send(RECP_FD, said, strlen(said), 0) < 0;
 }

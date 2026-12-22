@@ -9757,6 +9757,9 @@ It ends by itself after 5 minutes, when the card has under 200 MB free, when
 the game ends, and at any pause (the in-game menu, the lock): a pause would be
 a picture that stands still with no sound. The pop-up then comes once the
 game is back. One that could not be kept says "The recording was not saved".
+A card with under 200 MB free as it begins gets no file, and not one of a
+single frame. Either way the pop-up's second line says why: "The card is
+almost full".
 
 **What it records** is the core's own frame at its own size, and the core's
 own sound before the volume, the equalizer and Audio Channels: no shader, no
@@ -9782,7 +9785,8 @@ time the one it began at: MPEG-4 video and AAC sound in an MP4, its pixels'
 shape said (a Super Nintendo game's are 7:6), with one of its frames in it as
 its cover. It is written under a name that starts with a dot and ends in
 `.part`, locked, and gets its own as it is whole; one a power-off cut short
-is taken off the card as the home counts the pictures. A game that crashes
+is taken off the card as the home counts the pictures, and one that is whole
+and lacks only its name gets it there. A game that crashes
 keeps what was recorded.
 
 **Who makes it** is `zyrec` (src/zyrec/), a program beside mp4d that Diatom
@@ -9810,7 +9814,7 @@ core's too, each frame read back. Not over a port or your PICO-8, and not on
 the launcher's screens: there the hold is the press.
 
 Host shots: `rec-pill`, `rec-pill-closed`, `popup-rec-saved`,
-`popup-rec-failed`, `popup-rec-not-on`. `check-record` holds it from the hold
+`popup-rec-failed`, `popup-rec-full`, `popup-rec-not-on`. `check-record` holds it from the hold
 to the card in the real launcher; `check-diatom` (test/rec.py) every frame and
 all the sound handed over, the game's rate with an encoder that is slow or
 stuck, and each way it ends; `check-zyrec` the file, read back; `check-recpill`

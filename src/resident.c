@@ -1370,6 +1370,10 @@ static int diatom_wait(void)
 			else if (strncmp(l, "REC\tpath=", 9) == 0) {
 				if (d_on_hotkey) d_on_hotkey("rec-saved", l + 9);
 			}
+			/* ...and one the card had no more room for */
+			else if (strncmp(l, "REC\tend=room\tpath=", 18) == 0) {
+				if (d_on_hotkey) d_on_hotkey("rec-saved-full", l + 18);
+			}
 			else if (strncmp(l, "HOTKEY\tkey=shader", 18) == 0 || strncmp(l, "HOTKEY\tkey=display", 19) == 0) {
 				if (d_on_hotkey) d_on_hotkey(l + 11, NULL);
 			}
@@ -1458,7 +1462,7 @@ static int diatom_wait(void)
 				if (d_on_hotkey && d_got_running && strstr(l, "code=rec_failed")) {
 					const char *m = strstr(l, "\tmsg=");
 
-					d_on_hotkey("rec-failed", m ? m + 5 : NULL);
+					d_on_hotkey(strstr(l, "\troom=0\t") ? "rec-failed-full" : "rec-failed", m ? m + 5 : NULL);
 				}
 				if (d_on_quick && d_got_running) {
 					const char *m = strstr(l, "\tmsg=");

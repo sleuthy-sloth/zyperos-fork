@@ -1597,6 +1597,7 @@ for _name, _arg in (("album-videos-library", "library"), ("album-videos-years", 
 # The pop-ups of a recording, and the pill over the game as it begins and
 # once its words have closed (src/recpill.h)
 for _name, _kind in (("popup-rec-saved", "rec_saved"), ("popup-rec-failed", "rec_failed"), ("popup-rec-not-on", "rec_not_on"),
+                     ("popup-rec-full", "rec_full"),
                      ("rec-pill", "rec_pill"), ("rec-pill-closed", "rec_pill_closed")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--popup", _kind]))
 

@@ -564,6 +564,19 @@ it = La registrazione non è stata salvata
 vi = Chưa lưu được bản ghi
 ko = 녹화가 저장되지 않았습니다
 
+[hotkeys.rec_full]
+note = The second line of the pop-up over the game, under hotkeys.rec_saved or hotkeys.rec_failed: why the recording ended, or why there is none. The memory card has less than 200 MB free. Short.
+en = The card is almost full
+zh-Hans = 存储卡快满了
+es = La tarjeta está casi llena
+pt-BR = O cartão está quase cheio
+fr = La carte est presque pleine
+de = Die Karte ist fast voll
+ja = カードの空きがほとんどありません
+it = La scheda è quasi piena
+vi = Thẻ nhớ sắp đầy
+ko = 카드가 거의 가득 찼습니다
+
 [hotkeys.rec_not_on]
 note = The pop-up over the game when the screenshot's buttons are held to record a game of a system this handheld does not record: the first line, beside the screenshot the hold took instead, small; under it where that went (Screenshots/PlayStation), as hotkeys.shot_saved. No longer than English.
 en = Recording is not on for this system

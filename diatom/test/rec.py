@@ -264,7 +264,13 @@ if r:
           (g["end"] / RATE, r.log[-300:]))
 
 r = run("the card nearly full", f"40:{M};43:{ML};{43+HELD}:;", 200, fake="full", until=said("REC\t"))
-if r: check("it ends when the encoder says so, and is saved", len(r.recs) == 1 and "the card nearly full" in r.log, r.log[-300:])
+if r:
+    check("it ends when the encoder says so, and is saved", len(r.recs) == 1 and "the card nearly full" in r.log, r.log[-300:])
+    check("and the launcher hears why", len(lines(r, "REC\tend=room\tpath=")) == 1, r.got)
+
+r = run("a card with no room", f"40:{M};43:{ML};{43+HELD}:;", 200, fake="noroom", until=said("ERROR"))
+if r: check("ERROR code=rec_failed with room=0, and the game goes on",
+            len(lines(r, "ERROR\tcode=rec_failed\troom=0\tmsg=")) == 1 and r.polls >= 200, r.got)
 
 r = run("the menu", f"40:{M};43:{ML};{43+HELD}:;150:{M};153:;", 220, resume=0.3, until=said("REC\t"))
 if r:

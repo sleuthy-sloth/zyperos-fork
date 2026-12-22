@@ -61,6 +61,7 @@ typedef enum { REC_BY_HAND, REC_BY_LIMIT, REC_BY_ROOM, REC_BY_ERROR, REC_BY_PAUS
 
 typedef struct {
 	bool    saved;
+	bool    full;            /* the card had no room: for the rest of it, or for any */
 	char    path[1100];
 	char    why[160];        /* not saved: what the encoder said */
 	rec_end end;
