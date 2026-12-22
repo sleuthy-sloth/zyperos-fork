@@ -6286,15 +6286,19 @@ its own, on its system's color woven up into the surface, its top over the
 box's where it is the taller; then the system in **meta** **text-dim** over
 the name in **label** **text**. A name too long for one line goes on two at
 most, in the game's own title (37, SemiBold). A system with no still has its
-words alone. At the top right, as far in: **START**, a cap of nine cells with
-what the handheld prints on it, and **Play** (the games shelf's word), over
+words alone. At the top right, as far in: **START**'s glyph, the
+handheld's own (11.9), and **Play** (the games shelf's word), over
 "Any other button goes back" in **chrome** **text-dim**. The words are
-Lexend, as everywhere.
+Lexend, as everywhere. At the top left, as tall as the keys' box, **the
+time** in pixel digits 11 cells high (`design/pixel/glyphs/time-*`, the
+clock's own shapes at two cells a stroke), 12-hour or 24-hour as **MENU >
+Clock** says, its colon beating once a second. It stays while one clip fades
+into the next, and is not there on a handheld whose clock was never set.
 
 **With no snap on the card** it shows the games' covers instead, one at a
 time, each for 8 s, the cover in its own shape at most a third larger than it
 is, on the same ink, as large as it goes in the middle of the screen's
-width **without going under either box**, 12 clear of each (src/saver.h's
+width **without going under a box**, 12 clear of each (src/saver.h's
 `saver_art_place`: the band between the boxes, or the column between them
 when that is larger). A snap still plays over the whole screen, the boxes
 over it; only a cover keeps clear of them. *(2026-11-23: a tall cover ran

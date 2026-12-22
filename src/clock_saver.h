@@ -6,6 +6,7 @@
  * picture, each of its cells a whole number of the panel's pixels, and the
  * day in words under the time. A mode of the shelf's loop, as the other
  * screensavers are (src/saver_screen.c calls it). */
+#include <time.h>
 #include "app.h"
 
 /* Whether a frame is due at `now`: ten a second */
@@ -21,5 +22,9 @@ void clock_saver_small(SDL_Renderer *r, const SDL_Rect *in, unsigned now);
 extern const char *g_shot_clock;
 extern int g_shot_clock_ms;
 extern bool g_shot_clock_south;
+
+/* The time now, for a screen that tells it; false on a handheld whose clock
+ * was never set (a host shot's is 10:08) */
+bool clock_saver_time(struct tm *tm);
 
 #endif

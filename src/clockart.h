@@ -275,6 +275,193 @@ static const char *const PIXEL_GLYPHS_CLOCK_COLON[] = {
 	"...",
 };
 
+/* glyphs/time-0: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_0_W 7
+#define PIXEL_GLYPHS_TIME_0_H 11
+static const char *const PIXEL_GLYPHS_TIME_0[] = {
+	".XXXXX.",
+	"XXXXXXX",
+	"XX...XX",
+	"XX...XX",
+	"XX...XX",
+	"XX...XX",
+	"XX...XX",
+	"XX...XX",
+	"XX...XX",
+	"XXXXXXX",
+	".XXXXX.",
+};
+
+/* glyphs/time-1: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_1_W 7
+#define PIXEL_GLYPHS_TIME_1_H 11
+static const char *const PIXEL_GLYPHS_TIME_1[] = {
+	"..XX...",
+	".XXX...",
+	"XXXX...",
+	"XXXX...",
+	"..XX...",
+	"..XX...",
+	"..XX...",
+	"..XX...",
+	"..XX...",
+	"XXXXXX.",
+	"XXXXXX.",
+};
+
+/* glyphs/time-2: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_2_W 7
+#define PIXEL_GLYPHS_TIME_2_H 11
+static const char *const PIXEL_GLYPHS_TIME_2[] = {
+	"XXXXXX.",
+	"XXXXXXX",
+	".....XX",
+	".....XX",
+	".XXXXXX",
+	"XXXXXXX",
+	"XXXXXX.",
+	"XX.....",
+	"XX.....",
+	"XXXXXXX",
+	"XXXXXXX",
+};
+
+/* glyphs/time-3: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_3_W 7
+#define PIXEL_GLYPHS_TIME_3_H 11
+static const char *const PIXEL_GLYPHS_TIME_3[] = {
+	"XXXXXX.",
+	"XXXXXXX",
+	".....XX",
+	".....XX",
+	".XXXXX.",
+	".XXXXX.",
+	".XXXXXX",
+	".....XX",
+	".....XX",
+	"XXXXXXX",
+	"XXXXXX.",
+};
+
+/* glyphs/time-4: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_4_W 7
+#define PIXEL_GLYPHS_TIME_4_H 11
+static const char *const PIXEL_GLYPHS_TIME_4[] = {
+	"XX...XX",
+	"XX...XX",
+	"XX...XX",
+	"XX...XX",
+	"XXXXXXX",
+	"XXXXXXX",
+	".....XX",
+	".....XX",
+	".....XX",
+	".....XX",
+	".....XX",
+};
+
+/* glyphs/time-5: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_5_W 7
+#define PIXEL_GLYPHS_TIME_5_H 11
+static const char *const PIXEL_GLYPHS_TIME_5[] = {
+	"XXXXXXX",
+	"XXXXXXX",
+	"XX.....",
+	"XX.....",
+	"XXXXXX.",
+	"XXXXXXX",
+	"XXXXXXX",
+	".....XX",
+	".....XX",
+	"XXXXXXX",
+	"XXXXXX.",
+};
+
+/* glyphs/time-6: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_6_W 7
+#define PIXEL_GLYPHS_TIME_6_H 11
+static const char *const PIXEL_GLYPHS_TIME_6[] = {
+	".XXXXXX",
+	"XXXXXXX",
+	"XX.....",
+	"XX.....",
+	"XXXXXX.",
+	"XXXXXXX",
+	"XXXXXXX",
+	"XX...XX",
+	"XX...XX",
+	"XXXXXXX",
+	".XXXXX.",
+};
+
+/* glyphs/time-7: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_7_W 7
+#define PIXEL_GLYPHS_TIME_7_H 11
+static const char *const PIXEL_GLYPHS_TIME_7[] = {
+	"XXXXXXX",
+	"XXXXXXX",
+	".....XX",
+	".....XX",
+	"....XXX",
+	"...XXX.",
+	"...XX..",
+	"..XXX..",
+	"..XX...",
+	"..XX...",
+	"..XX...",
+};
+
+/* glyphs/time-8: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_8_W 7
+#define PIXEL_GLYPHS_TIME_8_H 11
+static const char *const PIXEL_GLYPHS_TIME_8[] = {
+	".XXXXX.",
+	"XXXXXXX",
+	"XX...XX",
+	"XX...XX",
+	"XXXXXXX",
+	".XXXXX.",
+	"XXXXXXX",
+	"XX...XX",
+	"XX...XX",
+	"XXXXXXX",
+	".XXXXX.",
+};
+
+/* glyphs/time-9: 7 x 11 cells */
+#define PIXEL_GLYPHS_TIME_9_W 7
+#define PIXEL_GLYPHS_TIME_9_H 11
+static const char *const PIXEL_GLYPHS_TIME_9[] = {
+	".XXXXX.",
+	"XXXXXXX",
+	"XX...XX",
+	"XX...XX",
+	"XXXXXXX",
+	"XXXXXXX",
+	".XXXXXX",
+	".....XX",
+	".....XX",
+	"XXXXXXX",
+	"XXXXXX.",
+};
+
+/* glyphs/time-colon: 2 x 11 cells */
+#define PIXEL_GLYPHS_TIME_COLON_W 2
+#define PIXEL_GLYPHS_TIME_COLON_H 11
+static const char *const PIXEL_GLYPHS_TIME_COLON[] = {
+	"..",
+	"..",
+	"..",
+	"XX",
+	"XX",
+	"..",
+	"XX",
+	"XX",
+	"..",
+	"..",
+	"..",
+};
+
 /* things/clock-cloud-a: 26 x 8 cells */
 #define PIXEL_THINGS_CLOCK_CLOUD_A_W 26
 #define PIXEL_THINGS_CLOCK_CLOUD_A_H 8

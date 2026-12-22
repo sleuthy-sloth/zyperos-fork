@@ -53,6 +53,18 @@ static void now_is(clockscene_now *n, unsigned ms)
 	}
 }
 
+bool clock_saver_time(struct tm *tm)
+{
+	const time_t t = time(NULL);
+
+	localtime_r(&t, tm);
+	if (g_shot_saver < 0) return clock_is_set(t);
+	tm->tm_hour = 10;
+	tm->tm_min = 8;
+	tm->tm_sec = 0;
+	return true;
+}
+
 /* A texture of w x h cells, drawn sharp; NULL with none to be had */
 static SDL_Texture *cells(SDL_Renderer *r, int w, int h)
 {

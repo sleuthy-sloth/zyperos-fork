@@ -9,7 +9,6 @@
 #include "clock.h"
 #include "clock_saver.h"
 #include "ctl_channel.h"
-#include "ds/button.h"
 #include "ds/focus.h"
 #include "esmedia.h"
 #include "mp4video.h"
@@ -81,7 +80,7 @@ static struct {
 	char         tag[CFG_STR], art_tag[CFG_STR];   /* its system's, and the one `art` is of */
 	SDL_Texture *art;
 	int          art_w, art_h;
-	pixelbox     game_box, keys_box, key_cap;
+	pixelbox     game_box, keys_box, time_box;
 } g_sv;
 
 static void saver_art_free(void)
@@ -91,7 +90,7 @@ static void saver_art_free(void)
 	g_sv.art_tag[0] = 0;
 	pixelbox_free(&g_sv.game_box);
 	pixelbox_free(&g_sv.keys_box);
-	pixelbox_free(&g_sv.key_cap);
+	pixelbox_free(&g_sv.time_box);
 }
 
 static void saver_pool_free(void)
@@ -373,13 +372,10 @@ static void saver_draw(app *a, float alpha)
 	/* The two boxes' places first: a cover goes where they are not
 	 * (saver_art_place) */
 	const char *back = T(S_SAVER_BACK), *play = T(S_GAMES_PLAY);
-	const ds_key start = ds_key_of("START");
 	const int line_m = ui_font_line(UI_F_META), line_l = ui_font_line(UI_F_LABEL);
-	const int cap_h = PIXELBOX_KEY_H;
-	const int cap_w = start.mark == DS_KEY_MARK_PLAY ? PIXELBOX_KEY_H : pixelbox_cells((float)ui_text_width(fc, start.text)) + 5;
-	const int hint_w = (int)((float)cap_w * u) + DS_HINT_GAP + ui_text_width(fc, play), back_w = ui_text_width(fc, back);
+	const int hint_w = page_hint_width("START", play, false), back_w = ui_text_width(fc, back);
 	const int kw = pixelbox_cells((float)(hint_w > back_w ? hint_w : back_w)) + 2 * pad;
-	const int kh = 2 * padv + cap_h + pixelbox_cells(DS_LINE_META);
+	const int keys_h = 2 * padv + pixelbox_cells(DS_HINT_GLYPH + DS_LINE_META), kh = keys_h < pixelbox_time_h() ? pixelbox_time_h() : keys_h;
 	SDL_FPoint art = { 0, 0 };
 	const bool has_art = saver_art(r, &art);
 	const int tile = has_art ? pixelbox_cells(art.x) + 2 : 0;
@@ -395,6 +391,10 @@ static void saver_draw(app *a, float alpha)
 	int tw, sw, gw;
 	char fit_s[CFG_STR];
 	SDL_FRect stand;
+	struct tm tm;
+	/* The time, at the top's left, as tall as the keys across from it */
+	const bool told = clock_saver_time(&tm);
+	const int tc = told ? pixelbox_time_w(&tm, g_clock24, pad) : 0;
 	SDL_Rect game_q, keys_q;
 
 	ui_fit_text(fm, g_sv.sysname, fit_s, sizeof fit_s, maxw);
@@ -444,6 +444,7 @@ static void saver_draw(app *a, float alpha)
 		saver_rect at = saver_art_place(ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H,
 		                                (saver_rect){ game_q.x, game_q.y, game_q.w, game_q.h },
 		                                (saver_rect){ keys_q.x, keys_q.y, keys_q.w, keys_q.h },
+		                                (saver_rect){ gx, ky, tc ? (float)(tc + 1) * u : 0, (float)(kh + 1) * u },
 		                                gap, g_sv.cw, g_sv.ch, 1.34f);
 
 		SDL_RenderCopyF(r, g_sv.cover, NULL, &(SDL_FRect){ at.x, at.y, at.w, at.h });
@@ -456,11 +457,11 @@ static void saver_draw(app *a, float alpha)
 	if (al > 0) {
 		const SDL_Color text = ui_fade(UI_TEXT, alpha), dim = ui_fade(UI_TEXT_DIM, alpha);
 		const float x = gx + (float)(tile + pad) * u, y = gy + (float)padv * u;
-		const float cx = kx + (float)pad * u, cy = ky + (float)padv * u, mid = cy + (float)(cap_h - 2) * u / 2;
+		const float cx = kx + (float)pad * u, cy = ky + (float)padv * u;
 
 		/* The game, at the foot: its console, and its system in the quiet
 		 * line over its name, as a notice says its heading over its body */
-		pixelbox_draw(r, &g_sv.game_box, gx, gy, gw, gh, tile, ui_sys_mark(g_sv.accent), false, al);
+		pixelbox_draw(r, &g_sv.game_box, gx, gy, gw, gh, tile, ui_sys_mark(g_sv.accent), al);
 		if (has_art) {
 			SDL_SetTextureAlphaMod(g_sv.art, al);
 			SDL_RenderCopyF(r, g_sv.art, NULL, &stand);
@@ -471,13 +472,12 @@ static void saver_draw(app *a, float alpha)
 			ui_text(r, ft, name[i], (int)x, ui_cap_y(ft, (int)y + line_m + gap + i * DS_LINE_META + DS_LINE_META / 2), -1, text);
 		/* The keys, at the top's right: START plays it, anything else goes
 		 * back */
-		pixelbox_draw(r, &g_sv.keys_box, kx, ky, kw, kh, 0, 0, false, al);
-		pixelbox_draw(r, &g_sv.key_cap, cx, cy, cap_w, cap_h, 0, 0, true, al);
-		if (start.mark == DS_KEY_MARK_PLAY) pixelbox_play(r, cx, cy, text);
-		else ui_text(r, fc, start.text, (int)lroundf(cx + (float)cap_w * u / 2), ui_cap_y(fc, (int)lroundf(mid)), 0, text);
-		ui_text(r, fc, play, (int)(cx + (float)cap_w * u) + DS_HINT_GAP, ui_cap_y(fc, (int)lroundf(mid)), -1, text);
+		pixelbox_draw(r, &g_sv.keys_box, kx, ky, kw, kh, 0, 0, al);
+		page_hint_fade(r, "START", play, (int)cx, (int)(cy + DS_HINT_GLYPH / 2.0f), false, false, al);
 		ui_text(r, fc, back, (int)cx, ui_cap_y(fc, (int)lroundf(ky + (float)(kh - padv) * u - DS_LINE_META / 3.0f)), -1, dim);
 	}
+	/* It stays while one clip fades out and the next one in */
+	if (told) pixelbox_time(r, &g_sv.time_box, gx, ky, kh, pad, &tm, g_clock24);
 	plat_draw_osd(r);
 	plat_present();
 }

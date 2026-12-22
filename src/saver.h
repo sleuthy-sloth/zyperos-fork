@@ -154,9 +154,9 @@ int saver_pick(int n, uint32_t r, const saver_recent *recent);
  *
  * A snap plays over the whole screen, as large as it takes it, the boxes
  * over it (saver_fit on the screen, at most 8 times its size). A cover never
- * goes under the two boxes, the game's at the foot and the keys' at the top:
+ * goes under the boxes, the game's at the foot, the keys' and the time's (none, 0 wide) at the top:
  * a tall one ran under "Play / Any other button goes back". Its place is in
- * the middle of the screen's width, as large as it fits clear of both boxes
+ * the middle of the screen's width, as large as it fits clear of them all
  * by `gap` (`game` and `keys`, on a `sw` by `sh` screen): in the band
  * between them, the whole width, in its middle; or in the column between
  * them, the whole height, when the boxes leave one there and it is larger.
@@ -168,7 +168,7 @@ typedef struct { float x, y, w, h; } saver_rect;
  * it; nothing (0 by 0) when either has no size */
 saver_rect saver_fit(saver_rect box, int w, int h, float most);
 
-saver_rect saver_art_place(float sw, float sh, saver_rect game, saver_rect keys, float gap,
+saver_rect saver_art_place(float sw, float sh, saver_rect game, saver_rect keys, saver_rect time, float gap,
                            int w, int h, float most);
 
 /* Whether two rectangles share any point of area */

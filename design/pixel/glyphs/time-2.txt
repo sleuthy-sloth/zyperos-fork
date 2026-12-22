@@ -1,0 +1,12 @@
+# The time's 2 over a game's video (DESIGN.md 11.37), two cells a stroke.
+XXXXXX.
+XXXXXXX
+.....XX
+.....XX
+.XXXXXX
+XXXXXXX
+XXXXXX.
+XX.....
+XX.....
+XXXXXXX
+XXXXXXX

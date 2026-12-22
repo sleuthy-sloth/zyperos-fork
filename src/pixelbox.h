@@ -8,6 +8,7 @@
  * cells are the clock's (src/clockscene.h), whole pixels of the panel. */
 #include <SDL.h>
 #include <stdbool.h>
+#include <time.h>
 
 /* A cell's side in units, and the cells that hold `units` */
 float pixelbox_cell(void);
@@ -17,19 +18,20 @@ typedef struct {
 	SDL_Texture *t;
 	int          w, h, tile, theme;
 	unsigned     tint;
-	bool         key;
+	int          told;    /* the time it tells, 0 for none */
 } pixelbox;
 
 /* Its picture in `b`, kept until what it is of changes: `w` by `h` cells,
  * outline and all, at (x, y) in units, at `alpha`. The first `tile` cells of
- * it stand on `tint`, woven up into the surface. `key` is a button's cap: raised,
- * its foot two cells deep, no shadow. */
-void pixelbox_draw(SDL_Renderer *r, pixelbox *b, float x, float y, int w, int h, int tile, unsigned tint, bool key, Uint8 alpha);
+ * it stand on `tint`, woven up into the surface. */
+void pixelbox_draw(SDL_Renderer *r, pixelbox *b, float x, float y, int w, int h, int tile, unsigned tint, Uint8 alpha);
 void pixelbox_free(pixelbox *b);
 
-/* A key's cap in cells, and as wide for START's play mark where the handheld
- * prints one: the mark on the cap at (x, y) in units */
-#define PIXELBOX_KEY_H 9
-void pixelbox_play(SDL_Renderer *r, float x, float y, SDL_Color c);
+/* A box `h` cells tall that tells the time in pixel digits, `pad` cells to each
+ * side of them, its colon beating once a second; how wide it is
+ * in cells, and the fewest it is tall */
+int  pixelbox_time_h(void);
+int  pixelbox_time_w(const struct tm *tm, bool h24, int pad);
+void pixelbox_time(SDL_Renderer *r, pixelbox *b, float x, float y, int h, int pad, const struct tm *tm, bool h24);
 
 #endif

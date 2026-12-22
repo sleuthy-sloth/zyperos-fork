@@ -8,7 +8,7 @@
  * it starts and what keeps it from starting (a button, music, a long task, a
  * low battery), when it ends on its own, how each clip fades and when the
  * next is asked for, which is picked, and where a cover (clear of both
- * slabs) and a snap (the whole screen) go. The launcher's half - the loop's
+ * boxes) and a snap (the whole screen) go. The launcher's half - the loop's
  * passes, the daemon, the drawing - is src/main.c's saver_*, looked at in the
  * host shots and the VM.
  *
@@ -277,10 +277,10 @@ int main(void)
 		}
 	}
 
-	/* Where a cover goes (saver_art_place): clear of both slabs by the gap,
+	/* Where a cover goes (saver_art_place): clear of the boxes by the gap,
 	 * on the screen, in its own shape, in the middle of the width, for a
 	 * tall, a wide and a square cover, the shapes of the snaps, a thin one of
-	 * each way, and a slab of each width */
+	 * each way, and a box of each width */
 	{
 		static const int shapes[][2] = { { 300, 420 }, { 420, 236 }, { 320, 320 }, { 640, 480 },
 		                                 { 640, 360 }, { 256, 384 }, { 1, 900 }, { 900, 1 } };
@@ -288,18 +288,20 @@ int main(void)
 
 		for (size_t s = 0; s < sizeof shapes / sizeof shapes[0]; s++)
 			for (size_t g = 0; g < 3; g++)
-				for (size_t k = 0; k < 3; k++) {
+				for (size_t k = 0; k < 6; k++) {
+					/* with the time at the top left, and without it */
+					saver_rect time = { 48, 48, k < 3 ? 0 : 300, 112 }, tt = { 36, 36, 324, 136 };
 					saver_rect game = { 48, 768 - 48 - 134, game_w[g], 134 };
-					saver_rect keys = { 1024 - 48 - keys_w[k], 48, keys_w[k], 112 };
+					saver_rect keys = { 1024 - 48 - keys_w[k % 3], 48, keys_w[k % 3], 112 };
 					saver_rect gg = { game.x - 12, game.y - 12, game.w + 24, game.h + 24 };
 					saver_rect kk = { keys.x - 12, keys.y - 12, keys.w + 24, keys.h + 24 };
-					saver_rect at = saver_art_place(1024, 768, game, keys, 12, shapes[s][0], shapes[s][1],
+					saver_rect at = saver_art_place(1024, 768, game, keys, time, 12, shapes[s][0], shapes[s][1],
 					                                1.34f);
 					float want = (float)shapes[s][0] / shapes[s][1];
 
 					CHECK(at.w > 0 && at.h > 0, "a %dx%d cover has a place", shapes[s][0], shapes[s][1]);
-					CHECK(!saver_rect_meet(at, gg) && !saver_rect_meet(at, kk),
-					      "a %dx%d cover clear of the slabs (%.0f,%.0f %.0fx%.0f)",
+					CHECK(!saver_rect_meet(at, gg) && !saver_rect_meet(at, kk) && (k < 3 || !saver_rect_meet(at, tt)),
+					      "a %dx%d cover clear of the boxes (%.0f,%.0f %.0fx%.0f)",
 					      shapes[s][0], shapes[s][1], at.x, at.y, at.w, at.h);
 					CHECK(at.x >= -0.01f && at.y >= -0.01f && at.x + at.w <= 1024.01f && at.y + at.h <= 768.01f,
 					      "a %dx%d cover on the screen", shapes[s][0], shapes[s][1]);
@@ -311,13 +313,13 @@ int main(void)
 		/* a cover is not blown up past a third more */
 		{
 			saver_rect game = { 48, 586, 400, 134 }, keys = { 650, 48, 326, 112 };
-			saver_rect c = saver_art_place(1024, 768, game, keys, 12, 64, 64, 1.34f);
+			saver_rect c = saver_art_place(1024, 768, game, keys, (saver_rect){ 0 }, 12, 64, 64, 1.34f);
 
 			CHECK(c.w <= 64 * 1.34f + 0.01f, "a small cover at most a third larger (%.1f)", c.w);
 		}
 	}
 
-	/* A snap over the whole screen (saver_fit), the slabs over it, as before
+	/* A snap over the whole screen (saver_fit), the boxes over it, as before
 	 * 2026-11-23: the full width or the full height, in its own shape, in the
 	 * middle both ways, on the 4:3 screen and the Smart Pro's wide one */
 	{

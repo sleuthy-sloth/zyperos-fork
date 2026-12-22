@@ -1,0 +1,12 @@
+# The time's 9 over a game's video (DESIGN.md 11.37), two cells a stroke.
+.XXXXX.
+XXXXXXX
+XX...XX
+XX...XX
+XXXXXXX
+XXXXXXX
+.XXXXXX
+.....XX
+.....XX
+XXXXXXX
+XXXXXX.

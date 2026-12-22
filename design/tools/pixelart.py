@@ -187,8 +187,8 @@ def clock_sky():
 
 
 def clock_header():
-    """src/clockart.h: the clock screensaver's digits, clouds and cabin, and its sky"""
-    names = [f"glyphs/clock-{n}" for n in (*range(10), "colon")] + [f"things/clock-{n}" for n in ("cloud-a", "cloud-b", "cloud-c", "cabin", "cathedral", "palm",
+    """src/clockart.h: the clock screensaver's digits and Game Videos', clouds and cabin, and its sky"""
+    names = [f"glyphs/{k}-{n}" for k in ("clock", "time") for n in (*range(10), "colon")] + [f"things/clock-{n}" for n in ("cloud-a", "cloud-b", "cloud-c", "cabin", "cathedral", "palm",
                                                                                                 "capybara-a", "capybara-b", "sheep-a", "sheep-b", "bone", "saucer", "dream")]
     guard = "ZYPEROS_CLOCKART_H"
     end = f"#endif /* {guard} */\n"
