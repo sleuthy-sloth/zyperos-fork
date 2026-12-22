@@ -178,8 +178,12 @@ if r:
     check("the file is named as a screenshot is, .mp4",
           len(r.names) == 1 and re.fullmatch(r"Game \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.mp4", r.names[0]), r.names)
     g = whole(r)
-    want = 160                              # frame to frame, from hold to hold
-    check("from the one hold to the other", abs(len(g["frames"]) - want) <= 4, len(g["frames"]))
+    # It begins with the first hold's two buttons down and ends with the
+    # second's. At which of their frames is the clock's to say (a hold is
+    # 600 ms, however many frames a busy computer gets into it), and that none
+    # between is lost is whole()'s
+    least, most = 203 - (T0 + 3 + HELD), 203 + HELD - (T0 + 3)
+    check("from the one hold to the other", least <= len(g["frames"]) <= most, (least, len(g["frames"]), most))
     check("the core's own frames, 256x224 RGB565, each another", all(f[1:4] == [256, 224, 0] and f[5] == 256 * 224 * 2 for f in g["frames"])
           and len({f[4] for f in g["frames"]}) >= 32, (g["frames"][:2], len({f[4] for f in g["frames"]})))
     a = g["argv"]
