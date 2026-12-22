@@ -3768,6 +3768,7 @@ void popup_picture(const char *head, const char *body, const char *path)
 	snprintf(p, sizeof p, "%s", NOTICE_FILE);
 	if (notice_render_ex(head, body, path, NOTICE_PICTURE, 0, 0, p, theme_index()))
 		plat_resident_line("OVERLAY\tpath=%s\tms=1500", p);
+	fprintf(stderr, "hotkey: said over the game: %s / %s\n", head, body);
 	nq_hold(&g_nq, plat_now_ms(), 1500);
 }
 
@@ -3824,7 +3825,7 @@ static void on_hotkey(const char *key, const char *path)
 	if (!strcmp(key, "shot") && path) {
 		/* A hold where the system is not recorded took the screenshot
 		 * instead (src/record.h): the pop-up says that first */
-		if (record_refused()) popup_picture(T(S_HOTKEYS_REC_NOT_ON), T(S_HOTKEYS_SHOT_SAVED), path);
+		if (record_refused()) popup_picture(T(S_HOTKEYS_REC_NOT_ON), NULL, path);
 		else popup_picture(T(S_HOTKEYS_SHOT_SAVED), NULL, path);
 		/* and Album's group read again once the game ends */
 		shots_taken();

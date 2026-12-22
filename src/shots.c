@@ -2820,7 +2820,7 @@ static void shot_compose_once(app *a)
 			const bool saved = shot_popup[4] == 's', failed = shot_popup[4] == 'f';
 
 			shot_notice_head = T(saved ? S_HOTKEYS_REC_SAVED : failed ? S_HOTKEYS_REC_FAILED : S_HOTKEYS_REC_NOT_ON);
-			snprintf(pbody, sizeof pbody, "%s", saved ? "Screenshots/SNES" : failed ? "Super Metroid (USA)" : T(S_HOTKEYS_SHOT_SAVED));
+			snprintf(pbody, sizeof pbody, "%s", failed ? "Super Metroid (USA)" : saved ? "Screenshots/SNES" : "Screenshots/PlayStation");
 			shot_popup_pic = failed ? NULL : "tools/fixtures/screenshot.png";
 		} else if (!strcmp(shot_popup, "rec_pill") || !strcmp(shot_popup, "rec_pill_closed")) {
 			/* The pill over a game being recorded, as Diatom draws it */
