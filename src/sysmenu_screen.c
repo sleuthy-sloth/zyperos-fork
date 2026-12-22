@@ -62,7 +62,7 @@
 #include "dlq.h"
 #include "rafetch.h"
 #include "saver.h"
-#include "clock_saver.h"
+#include "saver_pick.h"
 #include "screencard.h"
 #include "search_screen.h"
 #include "sgdb.h"
@@ -806,34 +806,9 @@ static const ds_hover SMM_SHOW_HOVER = { .show = show_kind_show, .undo = show_ki
  * told the cursor each pass) */
 static const ds_hover PM_RUMBLE_HOVER = { .at = pm_rumble_focus };
 
-/* Screensaver Shows' list's picture: the clock itself, telling the time, and
- * for the two that show what is on the card, their pixel art on the ink */
 static void saver_preview(void *app_, int k, int x, int y, int w, int h)
 {
-	static SDL_Texture *t[SAVER_SHOWS];
-	static int tw[SAVER_SHOWS], th[SAVER_SHOWS];
-	static bool asked[SAVER_SHOWS];
-	static const char *const ART[SAVER_SHOWS] = { "MP4", "SCREENSHOTS", NULL };
-	app *a = app_;
-	const SDL_Rect screen = { x, y, w, h }, in = ds_preview_screen_begin(a->r, &screen);
-
-	if (k == SAVER_SHOWS_CLOCK) {
-		clock_saver_small(a->r, &in, plat_now_ms());
-	} else if (k >= 0 && k < SAVER_SHOWS) {
-		char path[LIB_PATH * 2];
-		int side = in.h * 3 / 4;
-
-		/* Once: a card without the picture is not asked again every frame */
-		if (!asked[k]) {
-			asked[k] = true;
-			snprintf(path, sizeof path, "%s/system-icons/%s-still.png", P_ROOT, ART[k]);
-			t[k] = load_image(a->r, path, &tw[k], &th[k], NULL);
-		}
-		SDL_SetRenderDrawColor(a->r, 17, 19, 16, 255);
-		SDL_RenderFillRect(a->r, &in);
-		if (t[k]) SDL_RenderCopy(a->r, t[k], NULL, &(SDL_Rect){ in.x + (in.w - side) / 2, in.y + (in.h - side) / 2, side, side });
-	}
-	ds_preview_screen_end(a->r, &screen);
+	saver_pick_draw(((app *)app_)->r, k, &(SDL_Rect){ x, y, w, h });
 }
 
 static const ds_hover PM_SAVER_HOVER = { .draw = saver_preview };
@@ -3045,8 +3020,7 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		return g_saver_s != was ? MENU_CHANGED : MENU_STAY;
 	}
 	if (d && sel == PM_SAVER_SHOWS) {
-		g_saver_shows = (saver_shows)(((int)g_saver_shows + (d > 0 ? 1 : SAVER_SHOWS - 1)) % SAVER_SHOWS);
-		db_set_int(db_dev(), "saver.shows", (int)g_saver_shows);
+		saver_shows_set((saver_shows)(((int)g_saver_shows + (d > 0 ? 1 : SAVER_SHOWS - 1)) % SAVER_SHOWS));
 		return MENU_CHANGED;
 	}
 	/* System Order: the shelves read again in the other order, the cursor

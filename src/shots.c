@@ -63,6 +63,7 @@
 #include "powerscreens.h"
 #include "rabadge.h"
 #include "remapstore.h"
+#include "saver_pick.h"
 #include "saver_screen.h"
 #include "radl_screen.h"
 #include "scraper_screen.h"
@@ -3401,7 +3402,7 @@ static void shot_tour_sticks(void *ctx, SDL_Renderer *r, float x, float y, float
 static void shot_tour_draw(app *a)
 {
 	const uint32_t now = 1000000u;
-	const tour_hooks hk = { tour_zyper_draw, tour_poweroff_draw, a, P_ROOT, shot_tour_sticks };
+	const tour_hooks hk = { tour_zyper_draw, tour_poweroff_draw, a, P_ROOT, shot_tour_sticks, saver_pick_draw };
 	tour t;
 	int at[TOUR_CHOICES];
 

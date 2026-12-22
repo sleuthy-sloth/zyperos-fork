@@ -16,7 +16,10 @@ void clock_saver_end(void);
 /* The picture alone in a small screen of a list (Screensaver Shows) */
 void clock_saver_small(SDL_Renderer *r, const SDL_Rect *in, unsigned now);
 
-/* For a host shot: the time it tells, "HH:MM" (--saver-clock) */
+/* For a host shot (--saver clock HH:MM): the time it tells; the ms it is at,
+ * and the southern half of the world (--saver-at MS, --saver-south) */
 extern const char *g_shot_clock;
+extern int g_shot_clock_ms;
+extern bool g_shot_clock_south;
 
 #endif

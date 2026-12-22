@@ -105,7 +105,7 @@ The Pixel 2 has no radio of its own. A USB Wi-Fi adapter in its USB-C port gives
 
 The first time ZyperOS starts on a handheld, Zyper says hello in each of its ten languages in turn, each named in its own words: **UP** and **DOWN** look, the screen speaks the one you are on, and **A** keeps it (**MENU > Language** changes it later). Then he teaches the buttons, one step each: the D-pad's LEFT and RIGHT (or the left stick's), A, B, X, Y (a favorite, in the details), MENU, leaving a game (MENU, then X), locking the screen (MENU+L2) and unlocking it (SELECT and START held), SELECT, the volume, the brightness and POWER. The lock lessons lock only the picture on the screen, never the handheld. A small picture of the handheld, turned to show where each one is, shows what it does, and the step waits for you to press it. The shoulder keys come with two of them, lit beside the D-pad (L1/R1 jump the shelf, and do not count as a move) and SELECT (L2/R2 change the song). A press of another button gets Zyper's answer, which button that was and which to try. POWER does not turn the handheld off in its own step, so it can be tried, and the volume and brightness keys change the real levels.
 
-Then he asks four things, each shown as you look at it: the theme, the home screen, the button sounds (Wood, Glass, Bubble or Off) and, on a card with tracks, the menu music, which plays while On is chosen. **LEFT** and **RIGHT** look, **A** keeps it, and **START** skips the rest at any point but the unlock step, where it is half of the hold. The whole start takes about a minute. Each choice is a MENU row later, and **MENU > Show Tutorial** runs the tutorial again. A start straight back into a game skips it until the next start that comes to the shelf, and a handheld turned off before the power step starts it again. A handheld updated from a ZyperOS that had no tutorial shows it once too.
+Then he asks five things, each shown as you look at it: the theme, the home screen, the screensaver (Clock, Game Videos or Album), the button sounds (Wood, Glass, Bubble or Off) and, on a card with tracks, the menu music, which plays while On is chosen. **LEFT** and **RIGHT** look, **A** keeps it, and **START** skips the rest at any point but the unlock step, where it is half of the hold. The whole start takes about a minute. Each choice is a MENU row later, and **MENU > Show Tutorial** runs the tutorial again. A start straight back into a game skips it until the next start that comes to the shelf, and a handheld turned off before the power step starts it again. A handheld updated from a ZyperOS that had no tutorial shows it once too.
 
 <div align="center">
 
@@ -808,7 +808,8 @@ than any one console:
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a job runs in the background, and counts again from the start when the job ends: a download from **MENU > Downloads** (covers, videos, names and details, achievements, cheats), a System Update download or install, PortMaster's install or update, the library updating, the second card being read, checked or repaired, Storage measuring a card, files moving over File Transfer or a browser on its page, an SSH session, album covers coming in MP4, and music playing. In a game the downloads from **MENU > Downloads** wait, and so Auto Off does not wait for them there. On the charger it does not power down; on the shelf the screen goes off instead, the downloads going on in the dark, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
-| **Screensaver** | `Off`, `30s`, `1m`, `2m`, `5m` or `10m` with nothing pressed on the shelf before the video snaps of random games play over the whole screen, each with its game's name and system. START boots the game on screen; any other button goes back. `1m` on a new device. It never starts in a game, a menu, MP4 or File Transfer, while music plays or a long job runs, or under 20% on battery; on battery it ends by itself after 10 minutes, and Auto Off still powers the device off at its own time. With no video snaps on the card it shows covers instead, and with neither, nothing. **Screensaver Shows**, under it, can show your Album or a clock instead - see **Screensaver** below |
+| **Screensaver** | `Off`, `30s`, `1m`, `2m`, `5m` or `10m` with nothing pressed on the shelf before the screensaver comes on; any button goes back. `1m` on a new device. It never starts in a game, a menu, MP4 or File Transfer, while music plays or a long job runs, or under 20% on battery; on battery it ends by itself after 10 minutes, and Auto Off still powers the device off at its own time - see **Screensaver** below |
+| **Screensaver Shows** | `Clock`, `Game Videos` or `Album`. `Clock` on a new device |
 | **LED Lights** | the Pixel 2 and the TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S, whose LEDs also have **Color**, **Effect**, **Brightness** and a switch for each place (above), and the R36S (its one light has Charging Bar, Low Battery, Files and Covers and Achievements, and **Color**, `Red` or its other color (`Green`, `Blue`, or `Green or Blue` where the card does not say), its color when nothing else shows, [the R36S](#the-r36s)): a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **FN Switch** | in System, under Sticks, on the TrimUI handhelds: the FN switch's job while it is on, `Mute`, `Fast Forward`, `Night Mode`, `Lights Off`, `Wi-Fi Off` or `Nothing` - see **The FN switch** above. `Mute` on a new card, `Nothing` on the Smart Pro |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
@@ -1045,22 +1046,27 @@ An unlock shows its badge, its name and its points for a few seconds, with Zyper
 <img src="../res/readme/screensaver.png" width="640" alt="The screensaver: Metal Gear Solid's video snap over the whole screen, its system and name at the foot, and START's hint, Play, at the top right">
 </div>
 
-MENU > **Screensaver** plays the video snaps of random games over the whole
-screen after the delay you pick, `Off` or 30 seconds to 10 minutes, `1m` to
-start with, when nothing has been pressed on the shelf. Each clip shows for
-15 seconds with its game's name and system, then the next fades in.
+MENU > **Screensaver** comes on after the delay you pick, `Off` or 30 seconds
+to 10 minutes, `1m` to start with, when nothing has been pressed on the shelf.
+**Any button** goes back to the shelf as it was, and does nothing else. The
+volume and brightness buttons change their own setting and leave it be.
 
-- **START** boots the game on screen, as A on its card would.
-- **Any other button** goes back to the shelf as it was, and does nothing else.
-  The volume and brightness buttons change their own setting and leave it be.
-- **Screensaver Shows**, the row under it, picks what plays; A opens the list,
-  with a picture of each:
-  - **Game Videos**, as above.
-  - **Album**: your favorites, or every picture when you have none, one fading
-    into the next.
-  - **Clock**: the time and the day over a pixel-art valley that keeps the same
-    hour. The sun and the moon cross its sky, the cabin lights its window at
-    dusk, and Zyper sleeps at night.
+**Screensaver Shows**, the row under it, picks what plays. A opens the list,
+with a picture of each, and the tutorial asks for it too:
+
+- **Clock**, to start with: the time and the day over a pixel-art place that
+  keeps the same hour. The sun and the moon cross its sky, windows light up at
+  dusk, and Zyper sleeps at night. South of the equator the place is Maringá,
+  in Brazil, where Zyper is from; elsewhere it is a mountain valley. At night
+  its cathedral changes color, as the real one does. Watch it
+  for a while: Zyper gets up to things.
+- **Game Videos**: the video snaps of random games over the whole screen, 15
+  seconds each, with the game's name and system. **START** boots the game on
+  screen, as A on its card would. A handheld whose clock was never set shows
+  these in place of the clock.
+- **Album**: your favorites, or every picture when you have none, one fading
+  into the next.
+
 - It never starts in a game or over a menu, MP4 or File Transfer, while music
   plays, File Transfer is on or a long job (a fetch, an update, PortMaster's
   install) runs, or under 20% on battery.

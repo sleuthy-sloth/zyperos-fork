@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""check-saver-place: the screensaver's cover never goes under its two slabs,
+"""check-saver-place: the screensaver's cover never goes under its two boxes,
 and its snap plays over the whole screen (DESIGN.md 11.37, src/saver.h's
 saver_art_place and saver_fit), read off the real launcher's frames.
 
 2026-11-23: a tall cover ran under "Play / Any other button goes back" at
-the top right. A snap keeps the whole screen, the slabs over it, as it did.
+the top right. A snap keeps the whole screen, the boxes over it, as it did.
 
 Each picture is one flat color the launcher draws nowhere else. A cover
 nothing covers is a whole rectangle of it, so every pixel inside the box
 round that color's pixels (less a pixel at each edge, where scaling blends
-it) is that color; a slab over it leaves its own pixels in the box. A snap's
+it) is that color; a box over it leaves its own pixels in the box. A snap's
 box is the whole screen's width or height, in its own shape, in the middle,
 within a pixel. Tall, wide and square covers (as the screensaver picks one,
 from gamelist.xml's image) and 4:3, 16:9 and tall snaps (--saver-pic), on
 the Pixel 2, the Brick and the Smart Pro, in English; the tall cover and the
 4:3 snap in every language and both themes on each, with a long name in the
-game's slab. build-native/zyperos must be built (make native)."""
+game's box. build-native/zyperos must be built (make native)."""
 import os
 import subprocess
 import sys
@@ -147,10 +147,10 @@ def main():
                 fails.append(f'{what}: {why}')
                 print(f'  FAIL {what}: {why}')
     if fails:
-        print(f'check-saver-place: {len(fails)} of {n} frames with a cover under a slab '
+        print(f'check-saver-place: {len(fails)} of {n} frames with a cover under a box '
               'or a snap off the whole screen')
         return 1
-    print(f'ok: the screensaver\'s covers clear of both slabs and its snaps over the whole screen '
+    print(f'ok: the screensaver\'s covers clear of both boxes and its snaps over the whole screen '
           f'in {n} frames (tall, wide, square covers; 4:3, 16:9, tall snaps; {", ".join(DEVICES)}, '
           '8 languages, both themes)')
     return 0

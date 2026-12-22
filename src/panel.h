@@ -736,8 +736,9 @@ extern int g_shader_all;
 extern const int AUTO_OFF[6];
 extern int g_saver_s;
 /* Screensaver Shows (DESIGN.md 11.37), in its list's order */
-typedef enum { SAVER_SHOWS_GAMES, SAVER_SHOWS_ALBUM, SAVER_SHOWS_CLOCK, SAVER_SHOWS } saver_shows;
+typedef enum { SAVER_SHOWS_CLOCK, SAVER_SHOWS_GAMES, SAVER_SHOWS_ALBUM, SAVER_SHOWS } saver_shows;
 extern saver_shows g_saver_shows;
+void saver_shows_set(saver_shows s);   /* and saved */
 extern const int CHARGE_LIMITS[4];
 extern int g_charge_limit;
 extern bool g_usb_auto;

@@ -280,7 +280,7 @@ check-menukeys: native
 check-saver-art: native
 	@python3 tools/saver-art-check.py
 
-# The screensaver's cover clear of its slabs, its snap over the whole screen, off its frames
+# The screensaver's cover clear of its boxes, its snap over the whole screen, off its frames
 check-saver-place: native
 	@'$(PYIMG)' tools/saver-place-check.py
 
@@ -598,10 +598,11 @@ build-native/albumfit-check: tools/albumfit-check.c src/albumfit.c src/albumfit.
 check-clockscene: build-native/clockscene-check
 	@./build-native/clockscene-check
 
-build-native/clockscene-check: tools/clockscene-check.c src/clockscene.c src/clockscene.h src/clockart.h src/zyperbody.c src/zyperhead.c src/zyper.h FORCE
+build-native/clockscene-check: tools/clockscene-check.c src/clockscene.c src/clockscene.h src/clockscene_in.h src/clockplace.c src/clockzyper.c \
+                               src/hemisphere.c src/hemisphere.h src/clockart.h src/zyperbody.c src/zyperhead.c src/zyper.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -fsanitize=address,undefined -Isrc \
-	      -o $@ tools/clockscene-check.c src/clockscene.c src/zyperbody.c src/zyperhead.c -lm
+	      -o $@ tools/clockscene-check.c src/clockscene.c src/clockplace.c src/clockzyper.c src/hemisphere.c src/zyperbody.c src/zyperhead.c -lm
 
 # Collections on the card (src/collect.h): the lists read in their every
 # form and kept as written, added to and taken from, made, renamed and

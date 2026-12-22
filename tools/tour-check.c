@@ -45,7 +45,7 @@ static const tour_key RIGHT[TOUR_STEPS] = {
 	 * the tutorial; the unlock is a hold (walk holds it) */
 	[TOUR_QUIT] = TK_X, [TOUR_LOCK] = TK_LOCK, [TOUR_UNLOCK] = TK_KEYS,
 	[TOUR_VOL] = TK_VOL, [TOUR_BRIGHT] = TK_BRIGHT, [TOUR_POWER] = TK_POWER,
-	[TOUR_THEME] = TK_A, [TOUR_HOME] = TK_A, [TOUR_SOUNDS] = TK_A, [TOUR_MUSIC] = TK_A,
+	[TOUR_THEME] = TK_A, [TOUR_HOME] = TK_A, [TOUR_SAVER] = TK_A, [TOUR_SOUNDS] = TK_A, [TOUR_MUSIC] = TK_A,
 	[TOUR_FINISH] = TK_A,
 };
 
@@ -147,44 +147,47 @@ static void walk(bool fn, bool music, bool sticks)
 static void choices(void)
 {
 	tour t;
-	const int at[TOUR_CHOICES] = { 1, 0, 2, 7 };
+	const int at[TOUR_CHOICES] = { 1, 0, 2, 2, 7 };
 	int c;
 
 	printf("the choices:\n");
 	ck(tour_choice_count(TOUR_THEME) == 2 && tour_choice_count(TOUR_HOME) == 3 &&
-	   tour_choice_count(TOUR_SOUNDS) == 4 && tour_choice_count(TOUR_MUSIC) == 2 &&
-	   tour_choice_count(TOUR_POWER) == 0, "Theme 2, Home Screen 3, Sounds 4, Menu Music 2");
+	   tour_choice_count(TOUR_SAVER) == 3 && tour_choice_count(TOUR_SOUNDS) == 4 && tour_choice_count(TOUR_MUSIC) == 2 &&
+	   tour_choice_count(TOUR_POWER) == 0, "Theme 2, Home Screen 3, Screensaver 3, Sounds 4, Menu Music 2");
 	ck(!strcmp(tour_choice_name(TOUR_HOME, 2), "Grid"), "Home Screen's third is Grid");
 	ck(!strcmp(tour_choice_name(TOUR_THEME, 1), "Dark") &&
 	   !strcmp(tour_choice_name(TOUR_HOME, 1), "Gallery") &&
+	   !strcmp(tour_choice_name(TOUR_SAVER, 0), "Clock") &&
+	   !strcmp(tour_choice_name(TOUR_SAVER, 1), "Game Videos") &&
+	   !strcmp(tour_choice_name(TOUR_SAVER, 2), "Album") &&
 	   !strcmp(tour_choice_name(TOUR_SOUNDS, 3), "Off") &&
 	   !strcmp(tour_choice_name(TOUR_MUSIC, 0), "On") &&
 	   !strcmp(tour_choice_name(TOUR_SOUNDS, 4), ""), "named as MENU's rows name them");
 	ck(tour_choice_of(TOUR_POWER) < 0 && tour_choice_of(TOUR_FINISH) < 0 &&
-	   tour_choice_of(TOUR_THEME) == 0 && tour_choice_of(TOUR_MUSIC) == 3,
-	   "the four after the power step are the choices");
+	   tour_choice_of(TOUR_THEME) == 0 && tour_choice_of(TOUR_MUSIC) == 4,
+	   "the five after the power step are the choices");
 
 	tour_pose(&t, TOUR_THEME, T0, 2000, -1, DEV(false));
 	tour_choices_from(&t, at);
 	ck(t.pick[0] == 1 && t.kept[0] == 1, "a choice starts on the setting as it is");
-	ck(t.kept[3] == 0, "and one out of range is the first");
+	ck(t.kept[4] == 0, "and one out of range is the first");
 	tour_pose(&t, TOUR_SOUNDS, T0, 2000, -1, DEV(false));
 	tour_choices_from(&t, at);
-	t.pick[2] = t.kept[2];
+	t.pick[3] = t.kept[3];
 	t.pos = 2;
 	t.pos_from = 2.0f;
-	ck(tour_press(&t, TK_RIGHT, T0) == DS_SOUND_MOVE && t.pick[2] == 3, "RIGHT is the next");
+	ck(tour_press(&t, TK_RIGHT, T0) == DS_SOUND_MOVE && t.pick[3] == 3, "RIGHT is the next");
 	ck(near(tour_focus_pos(&t, T0), 2.0f) && near(tour_focus_pos(&t, T0 + DS_MS_MOVE), 3.0f),
 	   "the focus slides to it in move");
-	ck(tour_press(&t, TK_RIGHT, T0 + 50) == DS_SOUND_EDGE && t.pick[2] == 0,
+	ck(tour_press(&t, TK_RIGHT, T0 + 50) == DS_SOUND_EDGE && t.pick[3] == 0,
 	   "and past the last it comes round to the first, on edge");
-	ck(tour_press(&t, TK_LEFT, T0 + 100) == DS_SOUND_EDGE && t.pick[2] == 3,
+	ck(tour_press(&t, TK_LEFT, T0 + 100) == DS_SOUND_EDGE && t.pick[3] == 3,
 	   "LEFT past the first comes round to the last");
-	ck(t.kept[2] == 2 && !t.done, "looking keeps nothing");
+	ck(t.kept[3] == 2 && !t.done, "looking keeps nothing");
 	ck(tour_press(&t, TK_B, T0 + 150) == DS_SOUND_DENY && t.wrong &&
 	   !strcmp(t.hint, "That's B. Try LEFT, RIGHT or A."), "any other button is a wrong press");
 	ck(tour_press(&t, TK_UP, T0 + 200) == DS_SOUND_DENY, "UP too");
-	ck(tour_press(&t, TK_A, T0 + 250) == DS_SOUND_REWARD && t.done && t.kept[2] == 3,
+	ck(tour_press(&t, TK_A, T0 + 250) == DS_SOUND_REWARD && t.done && t.kept[3] == 3,
 	   "A keeps the one looked at, rewarded");
 	ck(tour_seen(&t), "a tour in its choices is seen");
 
@@ -197,10 +200,10 @@ static void choices(void)
 
 	tour_start(&t, T0, DEV(false));
 	ck(tour_segments(&t) == TOUR_LESSONS + TOUR_CHOICES - 1 && tour_segment(&t) == -1,
-	   "no menu music: 16 segments, and the welcome has none");
+	   "no menu music: 17 segments, and the welcome has none");
 	tour_set_music(&t, true);
-	ck(tour_segments(&t) == TOUR_LESSONS + TOUR_CHOICES && TOUR_LESSONS + TOUR_CHOICES == 17,
-	   "with it, 17");
+	ck(tour_segments(&t) == TOUR_LESSONS + TOUR_CHOICES && TOUR_LESSONS + TOUR_CHOICES == 18,
+	   "with it, 18");
 	for (c = TOUR_MOVE; c <= TOUR_MUSIC; c++) {
 		if (c == TOUR_STICKS) continue;
 		tour_pose(&t, (tour_step)c, T0, 2000, -1, DEV(false));
@@ -211,7 +214,7 @@ static void choices(void)
 		ck(tour_segment(&t) == c - TOUR_MOVE, "...counting the sticks step where it comes");
 	}
 	tour_set_sticks(&t, true);
-	ck(tour_segments(&t) == 18, "with the sticks step, 18");
+	ck(tour_segments(&t) == 19, "with the sticks step, 19");
 	tour_pose(&t, TOUR_SOUNDS, T0, 2000, 0, DEV(false));
 	tour_set_music(&t, true);
 	tour_tick(&t, T0 + DS_MS_TOUR_REWARD);

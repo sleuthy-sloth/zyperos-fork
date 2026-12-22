@@ -52,6 +52,9 @@ typedef struct {
 	 * screen) at `op`, clear of the TOUR_GLYPH_IN at its foot the step's
 	 * glyph stands in. NULL draws the stage empty. */
 	void (*sticks)(void *ctx, SDL_Renderer *r, float x, float y, float w, float h, float op, uint32_t now);
+	/* The screensaver step's picture of choice `i` (src/saver_pick.h) on the
+	 * small screen `screen`. NULL draws them as empty frames. */
+	void (*saver)(SDL_Renderer *r, int i, const SDL_Rect *screen);
 } tour_hooks;
 
 /* The whole screen for `t` at `now`: the welcome, a step, or the finish.

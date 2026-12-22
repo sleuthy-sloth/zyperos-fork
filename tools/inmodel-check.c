@@ -894,7 +894,7 @@ static void tutorial(const device_profile *p)
 	 * the language step nothing, the cursor where it was; nothing at the
 	 * finish, which takes A alone */
 	if (p->input.stick[DEV_STICK_R].present) {
-		static const tour_step judged[] = { TOUR_WELCOME, TOUR_THEME, TOUR_HOME, TOUR_SOUNDS, TOUR_MUSIC };
+		static const tour_step judged[] = { TOUR_WELCOME, TOUR_THEME, TOUR_HOME, TOUR_SAVER, TOUR_SOUNDS, TOUR_MUSIC };
 		size_t j;
 
 		for (j = 0; j < sizeof judged / sizeof judged[0]; j++)

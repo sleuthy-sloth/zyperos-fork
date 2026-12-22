@@ -3136,6 +3136,12 @@ void auto_off_save(int seconds)
 int g_saver_s = SAVER_DEFAULT_S;
 saver_shows g_saver_shows;
 
+void saver_shows_set(saver_shows s)
+{
+	g_saver_shows = s;
+	db_set_int(db_dev(), "saver.shows", (int)s);
+}
+
 static int saver_load(void)
 {
 	int v = db_get_int(db_dev(), "saver", -1);
@@ -6833,7 +6839,7 @@ const char *const TOUR_STEP_NAMES[TOUR_STEPS] = {
 	[TOUR_QUIT] = "quit", [TOUR_LOCK] = "lock", [TOUR_UNLOCK] = "unlock",
 	[TOUR_SELECT] = "select", [TOUR_VOL] = "vol", [TOUR_BRIGHT] = "bright",
 	[TOUR_POWER] = "power", [TOUR_STICKS] = "sticks", [TOUR_THEME] = "theme", [TOUR_HOME] = "home",
-	[TOUR_SOUNDS] = "sounds", [TOUR_MUSIC] = "music", [TOUR_FINISH] = "finish" };
+	[TOUR_SAVER] = "saver", [TOUR_SOUNDS] = "sounds", [TOUR_MUSIC] = "music", [TOUR_FINISH] = "finish" };
 
 /* The start's scan off the main thread (main says why): from the saved
  * library when there is one (src/savedlib.h), except for a shot, which shows
@@ -7928,6 +7934,10 @@ int main(int argc, char *argv[])
 			g_shot_saver = i + 1 < argc && !strcmp(argv[i + 1], "cover") ? (i++, 1) : 0;
 			/* --saver clock HH:MM */
 			if (i + 2 < argc && !strcmp(argv[i + 1], "clock")) g_shot_clock = argv[i += 2];
+		} else if (!strcmp(argv[i], "--saver-at") && i + 1 < argc) {
+			g_shot_clock_ms = atoi(argv[++i]);
+		} else if (!strcmp(argv[i], "--saver-south")) {
+			g_shot_clock_south = true;
 		}
 		else if (!strcmp(argv[i], "--saver-pic") && i + 1 < argc) {
 			g_shot_saver_pic = argv[++i];
@@ -8890,8 +8900,8 @@ int main(int argc, char *argv[])
 		 * device has no trust store of its own - res/ssl/README.md. */
 		a.auto_off = auto_off_load();
 		g_saver_s = saver_load();
-		g_saver_shows = (saver_shows)db_get_int(db_dev(), "saver.shows", SAVER_SHOWS_GAMES);
-		if ((unsigned)g_saver_shows >= SAVER_SHOWS) g_saver_shows = SAVER_SHOWS_GAMES;
+		g_saver_shows = (saver_shows)db_get_int(db_dev(), "saver.shows", SAVER_SHOWS_CLOCK);
+		if ((unsigned)g_saver_shows >= SAVER_SHOWS) g_saver_shows = SAVER_SHOWS_CLOCK;
 		g_charge_limit = charge_limit_load();
 		/* A full charge asked for ends with the cable out, here too */
 		if (!on_charger()) remove(CHG_FULL_ONCE);

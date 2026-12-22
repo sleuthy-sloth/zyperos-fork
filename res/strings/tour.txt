@@ -613,6 +613,31 @@ it = Puoi cambiarla in MENU > Schermata Home.
 vi = Có thể đổi sau trong MENU > Màn hình chính.
 ko = 나중에 MENU > 홈 화면에서 바꿀 수 있어요.
 
+[tour.saver.title]
+en = Your screensaver
+zh-Hans = 你的屏幕保护
+es = Tu protector de pantalla
+pt-BR = Seu protetor de tela
+fr = Votre écran de veille
+de = Dein Bildschirmschoner
+ja = スクリーンセーバー
+it = Il tuo salvaschermo
+vi = Bảo vệ màn hình của bạn
+ko = 나만의 화면 보호기
+
+[tour.saver.note]
+note = sysmenu.saver_shows is MENU's row name.
+en = Change it later in MENU > Screensaver Shows.
+zh-Hans = 之后可在 MENU > 屏幕保护显示 中更改。
+es = Cámbialo en MENU > Mostrar.
+pt-BR = Mude em MENU > Protetor mostra.
+fr = Plus tard\u00a0: MENU > La veille affiche.
+de = Änderbar in MENU > Schoner zeigt.
+ja = あとで MENU > 表示する内容 で変更できます。
+it = Puoi cambiarlo in MENU > Mostra.
+vi = Có thể đổi sau trong MENU > Màn hình chờ hiện.
+ko = 나중에 MENU > 화면 보호기 내용에서 바꿀 수 있어요.
+
 [tour.sounds.title]
 en = Button sounds
 zh-Hans = 按键音效

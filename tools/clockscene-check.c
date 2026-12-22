@@ -8,10 +8,15 @@
  *     beats once a second;
  *   - the day's words are read on the sky they are over, all day long;
  *   - Zyper is up by day and asleep by night;
+ *   - each thing he gets up to, every 50 ms of it, begins and ends where he
+ *     stands or sleeps, all of them before one comes again, and moves the
+ *     time's digits only in his flight;
+ *   - the south has its own place, moon and stars, by the time zone;
  *   - the moon is new and full on the days it was.
  *
  *     make check-clockscene */
 #include "clockscene.h"
+#include "hemisphere.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -35,12 +40,15 @@ static struct tm at(int h, int m, int s)
 	return (struct tm){ .tm_year = 126, .tm_mon = 11, .tm_mday = 22, .tm_wday = 2, .tm_hour = h, .tm_min = m, .tm_sec = s };
 }
 
+static bool g_south;
+
 static uint32_t *draw(int w, int h, struct tm tm, bool h24, uint32_t ms)
 {
+	const clockscene_now n = { .tm = tm, .h24 = h24, .south = g_south, .ms = ms };
 	uint32_t *px = calloc((size_t)w * (size_t)h, sizeof *px);
 
 	if (!px) exit(2);
-	clockscene_draw(px, w, h, &tm, h24, ms);
+	clockscene_draw(px, w, h, &n);
 	return px;
 }
 
@@ -62,9 +70,12 @@ int main(void)
 	static const int SIZE[][2] = { { 160, 120 }, { 214, 120 }, { 171, 128 }, { 120, 120 }, { 60, 120 }, { 1, 1 }, { 3, 200 }, { CLOCKSCENE_MOST, CLOCKSCENE_MOST } };
 	const int W = 160, H = 120;
 
-	for (size_t i = 0; i < sizeof SIZE / sizeof *SIZE; i++)
-		for (int h = 0; h < 24; h += SIZE[i][0] > 300 ? 6 : 1) {
-			const int w = SIZE[i][0], n = SIZE[i][1];
+	for (size_t i = 0; i < 2 * sizeof SIZE / sizeof *SIZE; i++)
+		for (int h = 0; h < 24; h += SIZE[i / 2][0] > 300 ? 6 : 1) {
+			const int w = SIZE[i / 2][0], n = SIZE[i / 2][1];
+
+			g_south = i & 1;
+
 			uint32_t *a = draw(w, n, at(h, h * 2 + 1, 0), h & 1, (uint32_t)h * 7919u), *b = draw(w, n, at(h, h * 2 + 1, 0), h & 1, (uint32_t)h * 7919u);
 			bool whole = true;
 
@@ -101,8 +112,11 @@ int main(void)
 
 	/* 3 to 1 is what words this large need (WCAG 1.4.3), with the shade
 	 * under them the sky they are over counts for */
-	for (int m = 0; m < 24 * 60; m += 10) {
-		struct tm tm = at(m / 60, m % 60, 0);
+	for (int m = 0; m < 2 * 24 * 60; m += 10) {
+		struct tm tm = at(m / 60 % 24, m % 60, 0);
+
+		g_south = m >= 24 * 60;
+
 		uint32_t *a = draw(W, H, tm, true, 0);
 		const double ink = lum(clockscene_words_ink(&tm)) + .05;
 		double worst = 99;
@@ -131,6 +145,88 @@ int main(void)
 		free(night);
 		free(night2);
 	}
+	/* What he gets up to */
+	for (int night = 0; night < 2; night++) {
+		const int n = night ? CLOCKSCENE_EGGS_NIGHT : CLOCKSCENE_EGGS_DAY;
+		const struct tm tm = night ? at(23, 10, 0) : at(12, 30, 0);
+		unsigned seen = 0;
+
+		for (int k = 0; k < n; k++) {
+			const uint32_t from = (uint32_t)k * CLOCKSCENE_TURN_MS + CLOCKSCENE_EGG_AT;
+			uint32_t t = 0, ms = 0;
+			int lifted = 0, feet = 0;
+			uint32_t foot[160];
+			const int which = clockscene_egg(&tm, from, &t);
+			uint32_t *was;
+
+			ok(which >= 0 && t == 0, "nothing on where one begins", night, k);
+			ok(clockscene_egg(&tm, from - 1, &t) < 0 && clockscene_frame_ms(&tm, from - 1) == 100 && clockscene_frame_ms(&tm, from) == 50, "one on before its time", night, k);
+			seen |= 1u << (which < 0 ? 31 : which);
+			g_south = k & 1;
+			was = draw(W, H, tm, true, from);
+			memcpy(foot, was + 45 * W, sizeof foot);
+			for (int x = 0; x < W; x++) feet += lum(foot[x]) > .8;
+			ok(night || feet > 30, "no foot of a digit where this looks", k, feet);
+			for (ms = 50; clockscene_egg(&tm, from + ms, &t) == which; ms += 50) {
+				uint32_t *is = draw(W, H, tm, true, from + ms);
+				int moved = 0;
+
+				/* From one frame to the next the whole picture never jumps:
+				 * he is a sixth of it at most, going one way */
+				for (int c = 0; c < W * H; c++) moved += is[c] != was[c];
+				ok(moved < W * H * 45 / 100, "a jump in the middle of one", night * 10 + k, (int)ms);
+				/* The digits' foot, in front of all that passes: gone from
+				 * its place only when the digit is */
+				for (int x = 0; x < W; x++) lifted += lum(foot[x]) > .8 && is[45 * W + x] != foot[x];
+				free(was);
+				was = is;
+			}
+			free(was);
+			ok(ms > 8000 && from + ms < (uint32_t)(k + 1) * CLOCKSCENE_TURN_MS - 10000, "one too short, or up to the next", night * 10 + k, (int)ms);
+			ok(night || (lifted > 0) == (which == 0), "the time moved, or not in his flight", which, lifted);
+		}
+		ok(seen == (1u << n) - 1, "one comes twice before all have", night, (int)seen);
+	}
+	{
+		uint32_t *a, *b;
+
+		g_south = false;
+		a = draw(W, H, at(10, 8, 0), true, 0);
+		g_south = true;
+		b = draw(W, H, at(10, 8, 0), true, 0);
+		ok(!same(a, b, W, 60, 100), "the south has the north's place", 10, 8);
+		/* Its cathedral's cone, three cells in the middle of it: the
+		 * floodlights' colors by night, the same concrete by day */
+		for (int k = 0; k < 6; k++) {
+			const uint32_t ms = (uint32_t)k * 10000u, cone = (uint32_t)(80 * W + W * 78 / 100);
+			uint32_t *n0 = draw(W, H, at(23, 10, 0), true, ms), *n1 = draw(W, H, at(23, 10, 0), true, ms + 10000u);
+			uint32_t *d0 = draw(W, H, at(12, 30, 0), true, ms), *d1 = draw(W, H, at(12, 30, 0), true, ms + 10000u);
+
+			ok(n0[cone] != n1[cone], "the cathedral keeps its color by night", k, 0);
+			ok(d0[cone] == d1[cone], "the cathedral changes color by day", k, 0);
+			free(n0);
+			free(n1);
+			free(d0);
+			free(d1);
+		}
+		ok(same(a, b, W, 12, 50), "the time is not the same in the south", 10, 8);
+		free(a);
+		free(b);
+	}
+	{
+		static const struct { const char *zone; bool south; } ZONE[] = {
+			{ "America/Sao_Paulo", true }, { "America/Argentina/Buenos_Aires", true }, { "America/Buenos_Aires", true }, { "Brazil/East", true },
+			{ "America/Bahia", true }, { "America/Santiago", true }, { "America/La_Paz", true }, { "Africa/Johannesburg", true },
+			{ "Australia/Sydney", true }, { "Australia/Adelaide", true }, { "Pacific/Auckland", true }, { "Asia/Jakarta", true }, { "NZ", true },
+			{ "America/Bahia_Banderas", false }, { "America/New_York", false }, { "America/Boa_Vista", false }, { "America/Bogota", false },
+			{ "Africa/Lagos", false }, { "Asia/Singapore", false }, { "Europe/London", false }, { "Pacific/Honolulu", false }, { "Asia/Tokyo", false },
+			{ "UTC", false }, { "Etc/GMT+3", false }, { "America/", false }, { "America", false }, { "", false }, { NULL, false }, { "America/Paulo", false },
+			{ "America/Rio_Branco Rosario", false },
+		};
+
+		for (size_t i = 0; i < sizeof ZONE / sizeof *ZONE; i++)
+			ok(zone_south(ZONE[i].zone) == ZONE[i].south, ZONE[i].zone ? ZONE[i].zone : "no zone", (int)i, ZONE[i].south);
+	}
 	{
 		static const struct { int y, m, d; float age; } MOON[] = {
 			{ 2000, 1, 6, 0 }, { 2000, 1, 21, .5f }, { 2024, 4, 8, 0 }, { 2024, 2, 24, .5f }, { 2026, 8, 12, 0 }, { 2026, 12, 24, .5f }, { 2027, 2, 28, .75f },
@@ -148,6 +244,6 @@ int main(void)
 		fprintf(stderr, "check-clockscene: %d wrong, %d right\n", failed, passed);
 		return 1;
 	}
-	printf("check-clockscene: %d right: every hour at every size, each minute's digits, the day's words on their sky, Zyper, the moon\n", passed);
+	printf("check-clockscene: %d right: every hour at every size, each minute's digits, the day's words on their sky, Zyper and all he gets up to, the two halves of the world, the moon\n", passed);
 	return 0;
 }

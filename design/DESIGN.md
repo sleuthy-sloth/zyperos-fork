@@ -2563,7 +2563,7 @@ of the player's own goes on from wherever the loop was.
   40 bits of confetti falling and turning, in **accent** and **accent-ink**
   only: lime is success (3.3). Its A is heard from 600 ms, so the A that ends
   the last reward does not skip it.
-- **Progress**: a 40 x 6 segment for each lesson and each choice (17, or 16 without menu music), at the top center, y 32: done
+- **Progress**: a 40 x 6 segment for each lesson and each choice (18, or 17 without menu music), at the top center, y 32: done
   **accent-ink**, current **text**, to come **track**. In the volume and
   brightness steps the real bar covers it while it shows.
 - **Stage**: 680 x 340 at (172, 84), **ground** mixed a third toward
@@ -2731,8 +2731,9 @@ of the player's own goes on from wherever the loop was.
     take one ring, as VOL's does. As tall as the Pixel 2: 2.6 units a
     millimetre facing front, 2.9 turned to a side, 2.45 at the back.
 - **The choices**: after the power step's reward and before the finish,
-  four steps make the handheld the player's - **Theme** (Appearance, Light
-  or Dark), **Home Screen** (Spotlight, Gallery or Grid), **Sounds** (UI Sounds:
+  five steps make the handheld the player's - **Theme** (Appearance, Light
+  or Dark), **Home Screen** (Spotlight, Gallery or Grid), **Screensaver**
+  (Screensaver Shows: Clock, Game Videos or Album), **Sounds** (UI Sounds:
   Wood, Glass, Bubble or Off) and **Menu Music** (On or Off), the last only
   on a card with menu music to play. *(Added on
   2026-11-06, so the first start asks for the theme, the display mode and
@@ -2740,13 +2741,13 @@ of the player's own goes on from wherever the loop was.
   side, the Home Screen as the display mode, Menu Music a step of its own,
   and the menu music playing in that step while it is on.)*
   - **Choosing**: a step starts on the setting as it is (at the first start
-    the defaults: Light, Spotlight, Wood, On). LEFT and RIGHT move the focus
+    the defaults: Light, Spotlight, Clock, Wood, On). LEFT and RIGHT move the focus
     round its choices, **move**, or **edge** on the wrap, and the focused
     choice is applied at once, to be seen and heard: the whole screen turns
     to the theme, the sounds play in the voice landed on (Off is silent),
     and the menu music plays while On is focused and fades out on Off. A
     keeps it, saved to the key MENU's row writes (`appearance`, `home`,
-    `uisounds`, `bgm`), with the lessons' reward ("Saved!" in Zyper's
+    `saver.shows`, `uisounds`, `bgm`), with the lessons' reward ("Saved!" in Zyper's
     bubble) and the next step after **tour-reward**. Any other button is a
     wrong press, "That's B. Try LEFT, RIGHT or A." START skips: a choice
     looked at and not kept goes back to what was saved, and a step not
@@ -2755,7 +2756,7 @@ of the player's own goes on from wherever the loop was.
     with its name under it, the title, the line "Press LEFT or RIGHT to look,
     A to keep it." and the note "Change it later in MENU > Appearance." (the
     row's own name) on 11.10's lines. Two choices are 380 x 285 previews at
-    y 96, 56 apart (x 104 and 540); three (Home Screen) 272 x 204, 32 apart,
+    y 96, 56 apart (x 104 and 540); three (Home Screen, Screensaver) 272 x 204, 32 apart,
     on the two's middle line; the four sounds are 180 x 180 tiles at y
     130, 32 apart. A name is **meta** 48 under its choice's bottom edge,
     **text-dim**, the focused one on an **accent** pill in **on-accent**.
@@ -2769,12 +2770,14 @@ of the player's own goes on from wherever the loop was.
     systems (Grid's twelve, so it reads as a grid) - stand-ins, as on the
     stage, never the player's library -
     shipped as `design/illustrations/tour/home-LAYOUT-THEME.png` (380 x 285) and made by
-    `make tour-previews`; a 3-unit **edge** frame at **radius.row**. Sounds
+    `make tour-previews`; a 3-unit **edge** frame at **radius.row**.
+    Screensaver's are MENU's list's (11.37): the clock, telling the time, and
+    the other two's pixel art. Sounds
     is a speaker and Menu Music a note, each drawn in **text-soft** on a
     **surface** tile with a 3-unit **edge** (Off crossed through), the
     speaker's waves pinging as its voice plays.
   - **Progress**: the strip has a segment for each choice after the
-    lessons' thirteen, 17 (16 without tracks), filled as theirs are. On the
+    lessons' thirteen, 18 (17 without tracks), filled as theirs are. On the
     Pixel 2 the choices are centered, as on the Brick: the handheld is for
     buttons, and these steps teach none.
   - Each step is a few texture copies and the words, at the panel's 60 fps:
@@ -6192,30 +6195,46 @@ back to the shelf as it was. *(2026-11-12: a screensaver of random games'
 videos from the collection, where Start on one boots that game.)* Host shot: `--saver [cover]`, with
 `--saver-pic FILE` and `--saver-alpha F`.
 
-**Screensaver Shows**, the row under it *(2026-12-22)*: **Game Videos**, as
-it ships, **Album** or **Clock**. A opens its list, each choice with its
+**Screensaver Shows**, the row under it *(2026-12-22)*: **Clock**, as it
+ships, **Game Videos** or **Album**. A opens its list, each choice with its
 picture beside it and what it does under that: the clock is the clock
-itself, telling the time. Album is the card's favorites, every picture when
-there are none, as Album's slideshow (11.68) in an order of its own each
-time. The card is read off the frame as it comes due, the shelf staying
-until it is; a card with no picture has the games' videos. Any button goes
-back. Kept on the handheld (`saver.shows`); dead while Screensaver is Off.
+itself, telling the time. The tutorial asks for it too (11.10). Album is the
+card's favorites, every picture when there are none, as Album's slideshow
+(11.68) in an order of its own each time. The card is read off the frame as
+it comes due, the shelf staying until it is; a card with no picture has the
+games' videos, and so has a handheld whose clock was never set, which has no
+time to tell. Any button goes back. Kept on the handheld (`saver.shows`);
+dead while Screensaver is Off.
 
 **Clock** is the time in large pixel digits over a place that keeps the same
-hour (src/clockscene.h): mountains, a cabin among pines, and Zyper on the
-grass. All of it is pixel art on one grid, about 120 cells high, each cell a
-whole number of the panel's pixels, so it is as sharp as the panel and fills
-any width.
+hour (src/clockscene.h), and Zyper lives there. All of it is pixel art on
+one grid, about 120 cells high, each cell a whole number of the panel's
+pixels, so it is as sharp as the panel and fills any width.
 
+- **Two places**, by the time zone (src/hemisphere.h). South of the equator
+  it is Maringa, in Parana, where Zyper is from: the cathedral's cone over its five
+  glass gables, the city's towers over the trees that line its streets,
+  flamboyants in flower, palms and green parakeets, under the Southern Cross
+  and the moon as the south sees it. Anywhere else it is a valley: mountains,
+  pines and a cabin.
 - The sky, the land and the light on every sprite go through the day by
   `design/pixel/clock-sky.txt`, one line an hour, the times between mixed;
   a gradient is two colors woven, never a blur.
 - The sun and the moon cross the sky, the moon in the phase it has that
   night. They go dim behind the digits, and stars keep off the day's words:
   the time is always the plainest thing there.
-- By day birds pass and Zyper stands, looks about and pants. From dusk the
-  cabin's window is lit; by night there are stars, fireflies and now and then
-  a shooting star, and from 21:30 to 6:36 Zyper sleeps.
+- From dusk the cabin's window, or the city's, is lit. The cathedral's
+  stained glass glows gold, its cross is white, and its floodlights go
+  slowly round six colors, blue, violet, rose, amber, green and sky blue, 10
+  seconds each, as the real one's do. There are stars, fireflies and now and
+  then a shooting star, and from 21:30 to 6:36 Zyper sleeps.
+- **What he gets up to** (src/clockzyper.c): once every 90 seconds, 9 to 19
+  seconds long, every one before one comes again. By day he puts his cape on
+  and flies once round the world, bumping each digit from behind; brings a
+  ball back; goes for a butterfly; says hello to a capybara, or a sheep in
+  the valley; runs round for no reason; digs up a bone. By night a saucer
+  takes him up for a look and puts him back asleep; he dreams of bones; a
+  firefly wakes him; he sings at the moon.
 - The digits are `design/pixel/glyphs/clock-*`, drawn at twice their size
   with their corners rounded at the grid's own cells. They follow **MENU >
   Clock**, 12-hour or 24-hour, and the colon beats once a second.
@@ -6224,10 +6243,10 @@ any width.
   and light on a night's, 3 to 1 or better at every hour
   (`check-clockscene`).
 
-It draws ten times a second and nothing else of the shelf's. It needs
-nothing on the card, so it always starts. The sprites, the digits and the
-sky reach the launcher as `src/clockart.h`, by `make design`. Host shot:
-`--saver clock HH:MM`.
+It draws ten times a second, twenty while he is up to something, and nothing
+of the shelf's. The sprites, the digits and the sky reach the launcher as
+`src/clockart.h`, by `make design`. Host shot: `--saver clock HH:MM`, with
+`--saver-at MS` (how far into it) and `--saver-south`.
 
 **When.** **MENU > Screensaver**, on Display after Battery Icon: **off**, 30s, 1m, 2m,
 5m or 10m with nothing pressed, Auto Off's ladder, stepped with Left and
@@ -6257,22 +6276,29 @@ whose first picture does not come in 4 s is skipped. It is muted always,
 whatever Video Snaps' Sound says for the shelf: the snap is asked of the
 daemon the shelf's own snap uses (11.19), and a muted one opens no sound.
 
-Two slabs in the notice's shape (11.7, **surface** at 85%, **radius.panel**),
-fading with the clip. At the foot, 48 from the left and the bottom: the
-game's system in **meta** **text-dim** behind a disc of its mark (as the
-rail's), over its name in **label** **text**, as a notice says its heading
-over its body, up to the screen's width less the margins, cut with an
-ellipsis. At the top right, 48 in: **START**'s hint with **Play** (the games
-shelf's word) over "Any other button goes back" in **chrome** **text-dim**.
+Two boxes of pixel art on the clock's own cells (src/pixelbox.h), fading with
+the clip *(2026-12-22; slabs in the notice's shape until then)*: **surface**
+in a one-cell outline of the dark theme's **ink**, corners stepped in by two,
+a light row along the top, a shaded one along the foot, and a hard shadow a
+cell down and right. At the foot, eight cells from the left and the bottom,
+the game: its console's still (6) at whole pixels of the panel for each of
+its own, on its system's color woven up into the surface, its top over the
+box's where it is the taller; then the system in **meta** **text-dim** over
+the name in **label** **text**. A name too long for one line goes on two at
+most, in the game's own title (37, SemiBold). A system with no still has its
+words alone. At the top right, as far in: **START**, a cap of nine cells with
+what the handheld prints on it, and **Play** (the games shelf's word), over
+"Any other button goes back" in **chrome** **text-dim**. The words are
+Lexend, as everywhere.
 
 **With no snap on the card** it shows the games' covers instead, one at a
 time, each for 8 s, the cover in its own shape at most a third larger than it
 is, on the same ink, as large as it goes in the middle of the screen's
-width **without going under either slab**, 12 clear of each (src/saver.h's
-`saver_art_place`: the band between the slabs, or the column between them
-when that is larger). A snap still plays over the whole screen, the slabs
+width **without going under either box**, 12 clear of each (src/saver.h's
+`saver_art_place`: the band between the boxes, or the column between them
+when that is larger). A snap still plays over the whole screen, the boxes
 over it; only a cover keeps clear of them. *(2026-11-23: a tall cover ran
-under the keys' slab; `check-saver-place` reads every frame's cover whole and
+under the keys' box; `check-saver-place` reads every frame's cover whole and
 every snap over the whole screen, three handhelds, eight languages, both
 themes.)* A game with no cover is not picked. With neither, **nothing**: it
 does not start, the shelf stays as it is, and it does not try again until a

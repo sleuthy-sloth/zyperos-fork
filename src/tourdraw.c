@@ -2016,6 +2016,21 @@ static void choice(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hook
 				rr(r, b.x, b.y, b.w, b.h, b.rad, col(rgb(th->surface), 1.0f));
 			}
 			ring(r, b.x, b.y, b.w, b.h, b.rad, DS_FRAME, col(rgb(th->edge), 1.0f));
+		} else if (t->step == TOUR_SAVER && hk->saver) {
+			const SDL_Rect at = { (int)lroundf(b.x + g_ox), (int)lroundf(b.y + g_oy), (int)b.w, (int)b.h };
+
+			hk->saver(r, i, &at);
+			/* It comes in with the rest: the ground over it, going */
+			if (g_op < 1.0f) {
+				const ds_rgb g = th->ground;
+
+				SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+				SDL_SetRenderDrawColor(r, g.r, g.g, g.b, (Uint8)lroundf(255.0f * (1.0f - clampf(g_op, 0.0f, 1.0f))));
+				SDL_RenderFillRect(r, &at);
+			}
+		} else if (t->step == TOUR_SAVER) {
+			rr(r, b.x, b.y, b.w, b.h, b.rad, col(rgb(th->surface), 1.0f));
+			ring(r, b.x, b.y, b.w, b.h, b.rad, DS_FRAME, col(rgb(th->edge), 1.0f));
 		} else if (t->step == TOUR_SOUNDS) {
 			const bool off = i == n - 1;
 			/* The focused voice's waves ping as it is heard */

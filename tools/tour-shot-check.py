@@ -629,7 +629,7 @@ def choice_box(n, i):
     return (104 + i * 436, 96, 380, 285)
 
 
-CHOICE_N = {"theme": 2, "home": 3, "sounds": 4, "music": 2}
+CHOICE_N = {"theme": 2, "home": 3, "saver": 3, "sounds": 4, "music": 2}
 
 
 def ring_px(img, b):

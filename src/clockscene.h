@@ -23,12 +23,32 @@
 #define CLOCKSCENE_ROWS 120
 #define CLOCKSCENE_MOST 480     /* cells a side, at most */
 
-/* `tm` the time to tell and `h24` how; `ms` any clock that only goes up,
- * for what moves. `px` is w * h of 0xFFRRGGBB. */
-void clockscene_draw(uint32_t *px, int w, int h, const struct tm *tm, bool h24, uint32_t ms);
+typedef struct {
+	struct tm tm;           /* the time to tell */
+	bool h24;               /* ...in 24 hours, or 12 */
+	bool south;             /* the player is in the southern half of the world (src/hemisphere.h): the
+	                         * place is Maringa in Parana, where Zyper is from, under the south's moon
+	                         * and the Cross; else a mountain valley */
+	uint32_t ms;            /* any clock that only goes up, for what moves */
+} clockscene_now;
 
-/* How long until something in it moves, at most: a frame each this many ms */
-#define CLOCKSCENE_FRAME_MS 100u
+/* `px` is w * h of 0xFFRRGGBB */
+void clockscene_draw(uint32_t *px, int w, int h, const clockscene_now *now);
+
+/* Now and then Zyper is up to something: one of CLOCKSCENE_EGGS_DAY while he
+ * is up, of CLOCKSCENE_EGGS_NIGHT while he sleeps, once every turn of
+ * CLOCKSCENE_TURN_MS, from CLOCKSCENE_EGG_AT into it, and all of them before
+ * one comes again. */
+#define CLOCKSCENE_TURN_MS    90000u
+#define CLOCKSCENE_EGG_AT     14000u
+#define CLOCKSCENE_EGGS_DAY   6
+#define CLOCKSCENE_EGGS_NIGHT 4
+/* Which one is on at `ms` for that time, or -1; `t` how far into it, ms */
+int clockscene_egg(const struct tm *tm, uint32_t ms, uint32_t *t);
+
+/* How long the picture at `ms` holds: a frame each this many ms, more often
+ * while he runs or flies */
+uint32_t clockscene_frame_ms(const struct tm *tm, uint32_t ms);
 
 /* The row under the digits, for the day in words, and its ink over the sky
  * there: 0xRRGGBB */

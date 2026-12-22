@@ -2343,7 +2343,7 @@ vi = Video trò chơi
 ko = 게임 영상
 
 [sysmenu.saver_clock]
-note = A value of sysmenu.saver_shows: the time in large pixel digits over a place that keeps the same hour. Short.
+note = A value of sysmenu.saver_shows: the time in large pixel digits over a place that keeps the same hour. Also a choice's name in the tutorial's screensaver step. Short.
 en = Clock
 zh-Hans = 时钟
 es = Reloj

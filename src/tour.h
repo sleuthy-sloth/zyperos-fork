@@ -34,9 +34,9 @@
  * broken stick never ends its spin), and with both skipped the step is left
  * with nothing kept. START skips, and a skip leaves the sticks as they were.
  *
- * Then four choices make the handheld the player's (2026-11-06, and
+ * Then five choices make the handheld the player's (2026-11-06, and
  * my picks in the onboarding lab): the theme, the home screen's layout, the
- * UI sounds and the menu music, each the choices of a MENU row side by side.
+ * screensaver (2026-12-22), the UI sounds and the menu music, each the choices of a MENU row side by side.
  * LEFT and RIGHT look at them, the caller applying the focused one at once
  * so it is seen and heard, and A keeps it, which the caller saves to MENU's
  * own setting. The menu music's step is left out on a card with no tracks.
@@ -77,7 +77,7 @@ typedef enum {
 	TOUR_MENU, TOUR_QUIT, TOUR_LOCK, TOUR_UNLOCK,
 	TOUR_SELECT, TOUR_VOL, TOUR_BRIGHT, TOUR_POWER,
 	TOUR_STICKS,
-	TOUR_THEME, TOUR_HOME, TOUR_SOUNDS, TOUR_MUSIC,
+	TOUR_THEME, TOUR_HOME, TOUR_SAVER, TOUR_SOUNDS, TOUR_MUSIC,
 	TOUR_FINISH,
 	TOUR_STEPS
 } tour_step;
@@ -100,8 +100,8 @@ typedef enum {
 #define TOUR_FIRST_LESSON TOUR_MOVE
 #define TOUR_LESSONS      (TOUR_POWER - TOUR_MOVE + 1)
 
-/* The four that ask, after them, and the sticks step between where the
- * handheld has it. The progress strip counts them all: 17, or 16 on a card
+/* The five that ask, after them, and the sticks step between where the
+ * handheld has it. The progress strip counts them all: 18, or 17 on a card
  * with no menu music, and one more with the sticks step. */
 #define TOUR_FIRST_CHOICE TOUR_THEME
 #define TOUR_CHOICES      (TOUR_MUSIC - TOUR_THEME + 1)
@@ -112,7 +112,8 @@ typedef enum {
 int tour_choice_of(tour_step s);
 /* How many choices a choice step offers, 0 for another; and each one's name
  * as it is drawn under it, which is MENU's row value: the theme 0 Light, 1
- * Dark; the home screen 0 Spotlight, 1 Gallery; the sounds 0 Wood, 1 Glass,
+ * Dark; the home screen 0 Spotlight, 1 Gallery, 2 Grid; the screensaver 0 Clock, 1
+ * Game Videos, 2 Album (src/panel.h's saver_shows); the sounds 0 Wood, 1 Glass,
  * 2 Bubble, 3 Off (uisound's setting order); the music 0 On, 1 Off. */
 int         tour_choice_count(tour_step s);
 const char *tour_choice_name(tour_step s, int i);

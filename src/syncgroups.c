@@ -67,6 +67,7 @@ static const struct { sync_group g; bool lib; const char *key; } SETTINGS[] = {
 	{ SG_LOOK, false, "names" },
 	{ SG_LOOK, false, "battery_icon" },
 	{ SG_LOOK, false, "saver" },
+	{ SG_LOOK, false, "saver.shows" },
 	{ SG_LOOK, false, "recents.picture" },
 	{ SG_LOOK, false, "sort." },
 	{ SG_LOOK, false, "view." },

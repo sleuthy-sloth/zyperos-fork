@@ -528,7 +528,7 @@ typedef struct {
 	int         auto_off;    /* seconds, 0 for off */
 	bool        power_hold;  /* Power Button is Hold; false, Press */
 	int         saver;       /* the screensaver's delay, seconds, 0 for off */
-	int         saver_shows; /* Screensaver Shows: 0 the games' videos, 1 Album, 2 the clock */
+	int         saver_shows; /* Screensaver Shows: 0 the clock, 1 the games' videos, 2 Album */
 	int         charge_limit;   /* percent, 0 for Off */
 	/* Side Lights: side_lights_value's, "All on", "3 on" or "Off". NULL
 	 * reads All on, the default. A label, for the reason appearance is one. */

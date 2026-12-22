@@ -2,11 +2,14 @@
 /* The clock screensaver on the screen. See src/clock_saver.h. */
 #include "clock_saver.h"
 
+#include "clock.h"
 #include "clockscene.h"
 #include "ds/focus.h"
 #include "ds/layout.h"
+#include "hemisphere.h"
 #include "i18n.h"
 #include "panel.h"
+#include "randgame.h"
 #include "ui.h"
 
 #include <math.h>
@@ -15,17 +18,32 @@
 #include <time.h>
 
 const char *g_shot_clock;
+int g_shot_clock_ms = 2000;
+bool g_shot_clock_south;
 
 static SDL_Texture *g_tex, *g_small;
 static uint32_t *g_px;
 static int g_w, g_h;
-static unsigned g_drawn;
+static unsigned g_drawn, g_from, g_turn;   /* when it began, and at which of his turns */
+static clockscene_now g_is;
 
-static void now_is(struct tm *tm)
+/* The time, and the place it is told over; `ms` for what moves */
+static void now_is(clockscene_now *n, unsigned ms)
 {
 	time_t t = time(NULL);
+	struct tm *tm = &n->tm;
 
+	*n = (clockscene_now){ .h24 = g_clock24, .south = zone_south(getenv("TZ")), .ms = ms };
 	localtime_r(&t, tm);
+	/* Never set, on the tutorial's step: any time but a wrong one */
+	if (!clock_is_set(t)) {
+		tm->tm_hour = 10;
+		tm->tm_min = 8;
+	}
+	if (g_shot_clock) {
+		n->ms = (uint32_t)g_shot_clock_ms;
+		n->south = g_shot_clock_south;
+	}
 	if (g_shot_clock && sscanf(g_shot_clock, "%d:%d", &tm->tm_hour, &tm->tm_min) == 2) {
 		tm->tm_sec = 0;
 		tm->tm_year = 126;
@@ -57,7 +75,7 @@ void clock_saver_end(void)
 
 bool clock_saver_step(unsigned now)
 {
-	return !g_drawn || now - g_drawn >= CLOCKSCENE_FRAME_MS;
+	return !g_drawn || now - g_drawn >= clockscene_frame_ms(&g_is.tm, g_is.ms);
 }
 
 /* "Tuesday, December 22", and before it AM or PM where the clock has twelve
@@ -80,7 +98,6 @@ void clock_saver_draw(app *a, unsigned now)
 	const float k = ds_focus_k();
 	const int pw = (int)lroundf((float)ZYPEROS_SCREEN_W * k), ph = (int)lroundf((float)ZYPEROS_SCREEN_H * k);
 	int px = (int)lroundf((float)ph / CLOCKSCENE_ROWS), w, h;
-	struct tm tm;
 
 	if (px < 1) px = 1;
 	/* A wall of a screen has larger cells, not more than the picture takes */
@@ -94,21 +111,27 @@ void clock_saver_draw(app *a, unsigned now)
 		g_w = w;
 		g_h = h;
 	}
-	now_is(&tm);
+	/* It begins a turn, so what he gets up to is seen from its start, and
+	 * another one each time */
+	if (!g_drawn) {
+		g_from = now;
+		g_turn = rg_random() % (CLOCKSCENE_EGGS_DAY * CLOCKSCENE_EGGS_NIGHT);
+	}
+	now_is(&g_is, g_turn * CLOCKSCENE_TURN_MS + (now - g_from));
 	SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
 	SDL_RenderClear(r);
 	if (g_px && g_tex) {
-		clockscene_draw(g_px, w, h, &tm, g_clock24, now);
+		clockscene_draw(g_px, w, h, &g_is);
 		SDL_UpdateTexture(g_tex, NULL, g_px, w * (int)sizeof *g_px);
 		SDL_RenderCopyF(r, g_tex, NULL, &(SDL_FRect){ 0, 0, (float)(w * px) / k, (float)(h * px) / k });
 	}
 	{
 		TTF_Font *f = ui_face_at(34, true);
-		const uint32_t ink = clockscene_words_ink(&tm);
+		const uint32_t ink = clockscene_words_ink(&g_is.tm);
 		const int y = (int)lroundf((float)(clockscene_words_row(h) * px) / k) + ui_font_line(UI_F_META) / 2;
 		char words[256], fit[256];
 
-		day_words(&tm, words, sizeof words);
+		day_words(&g_is.tm, words, sizeof words);
 		ui_fit_text(f, words, fit, sizeof fit, ZYPEROS_SCREEN_W - 2 * DS_ALBUM_SIDE);
 		/* Light words have their shade a cell down, as the digits do */
 		if ((ink & 255) > 127) ui_text(r, f, fit, ZYPEROS_SCREEN_W / 2, ui_cap_y(f, y) + (int)lroundf((float)px / k / 2), 0, (SDL_Color){ 8, 10, 22, 150 });
@@ -123,8 +146,8 @@ void clock_saver_small(SDL_Renderer *r, const SDL_Rect *in, unsigned now)
 	static uint32_t *px;
 	static int w;
 	static unsigned at;
+	static clockscene_now is;
 	const int h = CLOCKSCENE_ROWS, want = in->h > 0 ? in->w * h / in->h : h;
-	struct tm tm;
 
 	if (want < 60 || want > CLOCKSCENE_MOST) return;
 	if (w != want || !g_small) {
@@ -137,9 +160,9 @@ void clock_saver_small(SDL_Renderer *r, const SDL_Rect *in, unsigned now)
 		at = 0;
 	}
 	if (!px || !g_small) return;
-	if (!at || now - at >= CLOCKSCENE_FRAME_MS) {
-		now_is(&tm);
-		clockscene_draw(px, w, h, &tm, g_clock24, now);
+	if (!at || now - at >= clockscene_frame_ms(&is.tm, is.ms)) {
+		now_is(&is, now);
+		clockscene_draw(px, w, h, &is);
 		SDL_UpdateTexture(g_small, NULL, px, w * (int)sizeof *px);
 		at = now ? now : 1;
 	}

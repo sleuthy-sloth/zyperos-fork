@@ -533,6 +533,7 @@ EXTRA = {
     "tour-bright-wrong": ("demo", "PS1", ["--tour", "bright", "3000", "--tour-wrong", "volume", "420"]),
     "tour-power-wrong": ("demo", "PS1", ["--tour", "power", "3000", "--tour-wrong", "a", "420"]),
     "tour-theme-wrong": ("demo", "PS1", ["--tour", "theme", "3000", "--tour-wrong", "b", "420"]),
+    "tour-saver-wrong": ("demo", "PS1", ["--tour", "saver", "3000", "--tour-wrong", "b", "420"]),
     "tour-home-wrong": ("demo", "PS1", ["--tour", "home", "3000", "--tour-wrong", "b", "420"]),
     "tour-sounds-wrong": ("demo", "PS1", ["--tour", "sounds", "3000", "--tour-wrong", "b", "420"]),
     "tour-music-wrong": ("demo", "PS1", ["--tour", "music", "3000", "--tour-wrong", "b", "420", "--tour-music"]),
@@ -1615,11 +1616,15 @@ EXTRA.setdefault("menu-display-theme", ("demo", "PS1", ["--menu-tab", "1", "--me
 # Screensaver Shows (DESIGN.md 11.37), what the screensaver plays
 EXTRA.setdefault("menu-display-saver", ("demo", "PS1", ["--menu-tab", "1", "--menu", "Screensaver Shows"]))
 # ...its list, the cursor on each choice, its picture beside it
-for _k, _name in enumerate(("games", "album", "clock")):
+for _k, _name in enumerate(("clock", "games", "album")):
     EXTRA.setdefault("menu-saver-shows-" + _name, ("demo", "PS1", ["--menu-tab", "1", "--menu", "Screensaver Shows", "--press", "a", "--pick-at", str(_k)]))
 # ...and the clock, at four hours of a day
 for _name, _at in (("saver-clock-dawn", "06:25"), ("saver-clock", "10:08"), ("saver-clock-dusk", "18:20"), ("saver-clock-night", "22:40")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--saver", "clock", _at]))
+EXTRA.setdefault("saver-clock-south", ("demo", "PS1", ["--saver", "clock", "16:20", "--saver-south"]))
+EXTRA.setdefault("saver-clock-egg", ("demo", "PS1", ["--saver", "clock", "10:08", "--saver-south", "--saver-at", "20000"]))
+# ...and the tutorial's step that picks it
+EXTRA.setdefault("tour-saver", ("demo", "PS1", ["--tour", "saver", "2000", "--tour-music"]))
 # Game Names' two (DESIGN.md 11.71), each with its note and its example name
 # under the list, in every language: Short and File Name
 for _k in range(2):
