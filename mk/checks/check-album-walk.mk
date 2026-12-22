@@ -3,4 +3,5 @@ CHECKS += check-album-walk
 #| the Pixel 2: A on the home's Album opens its page on the newest picture; Right and A
 #| open the viewer; MENU its sheet; X deletes at once into .album/deleted with its line in the list;
 #| R1 the albums; Recently Deleted opened and Y restoring the file where it was; B back to the home
-#| (builds the host launcher)
+#| and a recording played by A in the viewer through a stand-in for MP4's daemon, paused, played again
+#| at its end, and stopped by Right and by B (builds the host launcher)

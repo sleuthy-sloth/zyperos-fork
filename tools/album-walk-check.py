@@ -33,6 +33,11 @@ to read: A opens the page, SELECT opens MP4 over it and B closes that, and
 MENU opens its menu, before they are in. The pictures in sight are all read
 while the menu is up, as they are with none.
 
+And a third, with a recording the newest of its pictures and a stand-in for
+MP4's daemon: A on it in the viewer plays it, by its file, A again pauses it
+and A goes on; the zoom's keys do nothing to it; at its end A plays it from
+the start; Right stops it as it goes to the next picture, and so does B.
+
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the screen and the focus desk's `state` says.
 
@@ -43,10 +48,12 @@ import argparse
 import importlib.machinery
 import importlib.util
 import os
+import socket
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import zlib
 from pathlib import Path
 
@@ -133,6 +140,110 @@ def under_menu(binary, desk, rs, dw, tmp):
             proc.kill()
         proc.wait()
         sock.unlink(missing_ok=True)
+    return log
+
+
+def mp4(ms, still):
+    """A recording as the launcher reads one (src/vidstill.h): a length, a shape and a still"""
+    def box(name, *parts):
+        body = b''.join(parts)
+        return struct.pack('>I', 8 + len(body)) + name + body
+    cover = box(b'udta', box(b'meta', bytes(4), box(b'ilst', box(b'covr', box(b'data', struct.pack('>II', 14, 0), still)))))
+    return (box(b'ftyp', b'isom', bytes(4)) + box(b'moov', box(b'mvhd', bytes(12), struct.pack('>II', 1000, ms), bytes(80)),
+            box(b'trak', box(b'tkhd', bytes(76), struct.pack('>II', 299 << 16, 224 << 16))), cover))
+
+
+class Daemon:
+    """A stand-in mp4d (src/mp4d/mp4d.c's protocol): what it is asked, in order"""
+    def __init__(self, path):
+        self.got, self.file, self.conn = [], '', None
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.bind(str(path))
+        self.sock.listen(2)
+        threading.Thread(target=self.serve, daemon=True).start()
+
+    def say(self, *lines):
+        try:
+            self.conn.sendall(''.join(l + '\n' for l in lines).encode())
+        except OSError:
+            pass
+
+    def state(self, word):
+        self.say(f'STATE\tstate={word}\tpath={self.file}', 'POS\tat=0.0\tlen=34.2')
+
+    def end(self):
+        self.say(f'END\tpath={self.file}')
+        self.state('stopped')
+
+    def serve(self):
+        while True:
+            try:
+                self.conn, _ = self.sock.accept()
+            except OSError:
+                return
+            self.say('READY\tproto=7')
+            self.state('stopped')
+            self.say('SINK\tdevice=default')
+            for line in self.conn.makefile():
+                verb, *rest = line.rstrip('\n').split('\t')
+                arg = dict(x.split('=', 1) for x in rest if '=' in x)
+                if verb == 'PLAY':
+                    self.file = arg['path']
+                if verb in ('PLAY', 'PAUSE', 'RESUME', 'STOP'):
+                    self.state({'PLAY': 'playing', 'PAUSE': 'paused', 'RESUME': 'playing', 'STOP': 'stopped'}[verb])
+                    self.got.append(verb if verb != 'PLAY' else 'PLAY ' + arg['path'])
+
+
+def recording(binary, desk, rs, dw, tmp):
+    """A recording in the viewer, played by MP4's daemon"""
+    card = tmp / 'card-video'
+    rs.demo_card(card, None, {'artwork': {}})
+    desk.card_sounds(card)
+    names = ['Screenshots/SNES/Super Metroid (USA) 2026-11-21 08.00.00.mp4'] + ['Screenshots/' + f for f in SHOTS[:2]]
+    for f in names:
+        (card / f).parent.mkdir(parents=True, exist_ok=True)
+        (card / f).write_bytes(mp4(34200, PNG) if f.endswith('.mp4') else PNG)
+    env = desk.card_env(card, None)
+    subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([str(binary), '--set', 'startup_system=Album'], env=env, check=True, stdout=subprocess.DEVNULL)
+    place = Path(tempfile.mkdtemp(prefix='zyv-', dir='/tmp'))
+    d = Daemon(place / 'mp4')
+    log = tmp / 'pixel2-video.log'
+    e = dict(env, ZYPEROS_DESK_SOCK=str(place / 'desk'), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+             ZYPEROS_DESK_FORCE='1', ZYPEROS_MP4_SOCKET=str(place / 'mp4'))
+    e.pop('ZYPEROS_HEADLESS', None)
+    proc = subprocess.Popen([str(binary), '--device', 'pixel2'], env=e, stdout=open(log, 'w'),
+                            stderr=subprocess.STDOUT)
+    w = dw.Walk(place / 'desk', proc, log)
+    asked = lambda want: dw.until(lambda: proc.poll() is not None or d.got == want) and d.got == want
+    play = 'PLAY ' + str(card / names[0])
+    try:
+        check(w.up('systems'), 'a recording: the home is up, on Album')
+        check(w.step('a', 'Album Library', names[0]), 'A opens its page, on the recording')
+        check(w.step('a', 'Album Viewer', names[0]) and not d.got, 'A opens it in the viewer, and it waits')
+        w.press('r2')
+        w.press('a')
+        check(asked([play]) and 'album: picture at' not in w.text(), 'A plays it, and R2 before it did nothing')
+        w.press('a')
+        check(asked([play, 'PAUSE']), 'A pauses it')
+        w.press('a')
+        check(asked([play, 'PAUSE', 'RESUME']), 'A goes on')
+        d.end()
+        check(dw.until(lambda: proc.poll() is not None or 'album: video ended' in w.text()) and len(d.got) == 3, 'it plays to its end, once')
+        d.got.clear()
+        w.press('a')
+        check(asked([play]), 'A: from the start')
+        check(w.step('right', 'Album Viewer', names[1]) and asked([play, 'STOP']), 'Right: the next picture, and it stops')
+        check(w.step('left', 'Album Viewer', names[0]), 'Left: the recording')
+        d.got.clear()
+        w.press('a')
+        check(asked([play]), 'A plays it')
+        check(w.step('b', 'Album Library', names[0]) and asked([play, 'STOP']), 'B: the page, and it stops')
+        check(w.step('b', 'systems'), 'B: the home')
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
     return log
 
 
@@ -245,11 +356,12 @@ def main():
         proc.wait()
         sock.unlink(missing_ok=True)
     log2 = under_menu(binary, desk, rs, dw, tmp)
+    log3 = recording(binary, desk, rs, dw, tmp)
     if fails:
-        print(f'check-album-walk: {len(fails)} failed (logs {log}, {log2})')
+        print(f'check-album-walk: {len(fails)} failed (logs {log}, {log2}, {log3})')
         return 1
     print('ok: Album by its keys: the Library, the viewer and its sheet, Delete into Recently Deleted, and Restore; '
-          'photos read under its menu')
+          'photos read under its menu; a recording played, paused and stopped')
     return 0
 
 

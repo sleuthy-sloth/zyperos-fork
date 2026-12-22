@@ -190,6 +190,7 @@ static void video_tick(viewer *v)
 	if (v->begun) v->ended = true;
 	else v->cannot = true;
 	v->press_at = anim_now();
+	fprintf(stderr, "album: video %s\n", v->ended ? "ended" : "cannot be played");
 }
 
 /* How far it is, 0 to 1 */
