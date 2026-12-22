@@ -22,7 +22,9 @@ the search looks on this computer's loopback, at the stand-in's port. Then:
   - a screenshot deleted on the card stays on the server;
   - with no network the pictures that were seen show, and the server is asked
     nothing;
-  - Disconnect: the key is off the server, and the tab is gone.
+  - Disconnect: the key is off the server, and the tab is gone;
+  - on a second card, a list that changes under the viewer, its menu and the
+    slideshow: shorter, then empty. No place is ever outside it.
 
 Every wait is for an event (tools/deskwalk.py), never a time.
 
@@ -31,8 +33,8 @@ Every wait is for an event (tools/deskwalk.py), never a time.
 import argparse
 import importlib.machinery
 import importlib.util
-import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -84,8 +86,97 @@ def type_words(w, dw, words):
     return True
 
 
+def under_viewer(binary, desk, rs, dw, fake, tmp):
+    """The server's list changed while a photo of it is on the whole screen:
+    a next page shorter than the last, then a list shorter than the place of
+    the photo, then an empty one, in the viewer, under its menu and in the
+    slideshow. A place outside the list stops the launcher (album_at)."""
+    fake.W.photos(40)
+    W = fake.W
+    sam = W.users[0]['id']
+    key = {'id': '11111111-1111-4111-8111-111111111111', 'name': 'x', 'user': sam,
+           'permissions': ['asset.read', 'asset.view', 'asset.upload', 'album.read', 'album.create', 'albumAsset.create', 'apiKey.delete']}
+    W.keys['made-for-the-check'] = key
+    al = next(a for a in W.albums.values() if a['name'] == 'Lisbon 2026')
+    whole = list(al['assets'])
+    card, net = tmp / 'card-viewer', tmp / 'net-viewer'
+    rs.demo_card(card, None, {'artwork': {}})
+    desk.card_sounds(card)
+    env = desk.card_env(card, None)
+    for s in ('tour.done=1', 'startup_system=Album'):
+        subprocess.run([str(binary), '--set', s], env=env, check=True, stdout=subprocess.DEVNULL)
+    # Connected already: the account as the launcher keeps it
+    with sqlite3.connect(card / 'userdata/zyperos.db') as db:
+        for k, v in (('url', f'http://127.0.0.1:{fake.PORT}'), ('key', 'made-for-the-check'), ('keyid', key['id']), ('user', sam), ('name', 'Sam'),
+                     ('version', '4.0.1'), ('show', 'some'), ('albums', al['id']), ('backup', '0')):
+            db.execute('insert or replace into settings (key, value) values (?, ?)', (f'immich.{k}', v))
+    sock = Path(tempfile.gettempdir()) / f'zyimmich-v-{os.getpid()}.sock'
+    sock.unlink(missing_ok=True)
+    log = tmp / 'pixel2-viewer.log'
+    e = dict(env, ZYPEROS_DESK_SOCK=str(sock), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', ZYPEROS_DESK_FORCE='1',
+             ZYPEROS_DESK_IMMICH_NET=str(net), ZYPEROS_DESK_IMMICH_PAGE='8')
+    e.pop('ZYPEROS_HEADLESS', None)
+    net.write_text('')
+    proc = subprocess.Popen([str(binary), '--device', 'pixel2'], env=e, stdout=open(log, 'w'), stderr=subprocess.STDOUT)
+    w = dw.Walk(sock, proc, log)
+    waits = lambda ok: dw.until(lambda: proc.poll() is not None or ok()) and proc.poll() is None
+    photo = lambda k: f'immich/{whole[k]}'
+    seen = lambda: w.text().count('album: in sight read')
+
+    def to_last(k, first):
+        return all(w.step('right', 'Album Lisbon 2026', photo(i)) for i in range(first + 1, k + 1))
+    try:
+        W.hold = True
+        W.fail = [{'on': 'POST /search/metadata', 'how': 'hold', 'after': 1, 'times': 1}]
+        check(w.up('systems') and w.step('a', 'Album Library') and w.step('l1', 'Album Immich', 'Lisbon 2026') and w.step('a', 'Album Lisbon 2026', photo(0)), 'viewer: the album, its first page of eight')
+        check(to_last(7, 0) and w.step('a', 'Album Viewer', photo(7)), 'its last photo in the viewer, the next page on its way')
+        al['assets'] = whole[:11]
+        W.hold = False
+        check(waits(lambda: (w.press('right'), w.at('Album Viewer', photo(8)))[1]), 'the next page is shorter, and goes on from there')
+        check(waits(lambda: (w.press('right'), w.at('Album Viewer', photo(10)))[1]), 'to its last')
+        check(w.step('b', 'Album Lisbon 2026', photo(10)) and waits(lambda: seen() > 0), 'B: the album, its pictures seen')
+        check(w.step('b', 'Album Immich') and w.step('b', 'systems'), 'the home')
+        for left, how in ((3, 'viewer'), (0, 'viewer'), (3, 'menu'), (0, 'menu'), (3, 'slideshow'), (0, 'slideshow')):
+            net.unlink()
+            al['assets'] = whole[:11]
+            ok = w.step('a', 'Album Library') and w.step('l1', 'Album Immich', 'Lisbon 2026') and w.step('a', 'Album Lisbon 2026', photo(0)) and to_last(9, 0) \
+                and w.step('a', 'Album Viewer', photo(9))
+            if how == 'menu':
+                ok = ok and w.step('menu', 'Album Sheet')
+            if how == 'slideshow':
+                ok = ok and w.step('start', 'Album Slideshow')
+            check(ok, f'{how}: with no network, on the tenth of those seen before')
+            al['assets'] = whole[:left]
+            n = len(W.asked)
+            net.write_text('')
+            if how == 'slideshow':
+                # It looks at the list it was given; after it, the page's news
+                check(waits(lambda: w.at('Album Slideshow')) and w.step('b', 'Album'), 'slideshow: it goes on, and ends on a press')
+            waits(lambda: any(a['on'] == 'POST /search/metadata' for a in W.asked[n:]))
+            if left:
+                check(waits(lambda: w.state().get('focus') in [photo(i) for i in range(left)]) and w.at('Album Viewer'), f'{how}: the list is {left} now, and the viewer is on one of them')
+                check(w.step('left', 'Album Viewer') and w.step('b', 'Album Lisbon 2026'), f'{how}: Left, B: the album')
+            else:
+                check(waits(lambda: w.at('Album Lisbon 2026', '')), f'{how}: the list is empty now, and so is the page')
+            check(w.step('b', 'Album Immich') and w.step('b', 'systems'), f'{how}: the home')
+            # What was seen is kept again for the next round
+            al['assets'] = whole[:11]
+            check(w.step('a', 'Album Library') and w.step('l1', 'Album Immich', 'Lisbon 2026') and w.step('a', 'Album Lisbon 2026', photo(0)) and to_last(10, 0)
+                  and w.step('b', 'Album Immich') and w.step('b', 'systems'), f'{how}: all eleven again')
+        check(proc.poll() is None, 'the launcher is up to the end')
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        sock.unlink(missing_ok=True)
+    said = log.read_text(errors='replace')
+    check('album: place' not in said, f'no place outside its list: {said[said.find("album: place"):][:60]}')
+    return log
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--viewer', action='store_true', help='the list that changes under the viewer alone')
     ap.add_argument('--binary', default=str(ROOT / 'build-native/zyperos'))
     args = ap.parse_args()
     binary = Path(args.binary)
@@ -98,10 +189,17 @@ def main():
     aw = module('album_walk', ROOT / 'tools/album-walk-check.py')
     fake = module('immich_fake', ROOT / 'tools/immich-fake.py')
     srv, port = fake.start()
+    fake.PORT = port
+    tmp = Path(tempfile.mkdtemp(prefix='zyperos-immich-walk-'))
+    if args.viewer:
+        log = under_viewer(binary, desk, rs, dw, fake, tmp)
+        print(f'check-immich-walk: {len(fails)} failed (log {log})')
+        return bool(fails)
+    # An account of few letters, each a walk of the d-pad
+    fake.W.users[0].update(email='s@x.io', password='dfgh')
     fake.W.photos(400)
     lisbon = next(a for a in fake.W.albums.values() if a['name'] == 'Lisbon 2026')
 
-    tmp = Path(tempfile.mkdtemp(prefix='zyperos-immich-walk-'))
     card, net = tmp / 'card', tmp / 'net'
     rs.demo_card(card, None, {'artwork': {}})
     desk.card_sounds(card)
@@ -143,11 +241,11 @@ def main():
         w.press('a')
         check(waits(lambda: w.at('Immich Find')) and w.at('Immich Find', f'127.0.0.1:{port}'), 'Connect finds the server')
         check(asked() == ['GET /server/ping'] and not fake.W.asked[0]['key'], f'by one greeting: {asked()}')
-        check(w.step('a', 'Email') and type_words(w, dw, 'sam@example.com') and w.step('start', 'Password'), 'A: its keyboard, the email, then the password')
-        check(type_words(w, dw, 'wrong') and w.step('start', 'Immich Failed'), 'a wrong password: said on a page')
+        check(w.step('a', 'Email') and type_words(w, dw, 's@x.io') and w.step('start', 'Password'), 'A: its keyboard, the email, then the password')
+        check(type_words(w, dw, 'gg') and w.step('start', 'Immich Failed'), 'a wrong password: said on a page')
         check(not fake.W.keys and 'immich: sign-in: the email or the password' in w.text(), 'no key was made')
         check(w.step('a', 'Email') and w.step('start', 'Password'), 'A: again, the email kept')
-        check(type_words(w, dw, 'correct horse') and w.step('start', 'Immich Show', 'all'), 'the right one: What to Show Here')
+        check(type_words(w, dw, 'dfgh') and w.step('start', 'Immich Show', 'all'), 'the right one: What to Show Here')
         check(len(fake.W.keys) == 1 and not fake.W.sessions, 'one key is made, and the session is closed')
         check(not any('/assets' in a and 'statistics' not in a for a in asked()), 'nothing is sent before the choice')
         # Left half way, by MENU, which closes every screen: the key goes
@@ -156,18 +254,21 @@ def main():
             ok = w.step('menu', 'Connections', 'Immich') and w.step('a', 'Immich') if first else True
             w.press('a')
             ok = ok and waits(lambda: w.at('Immich Find', f'127.0.0.1:{port}')) and w.step('a', 'Email')
-            return ok and type_words(w, dw, 'sam@example.com') and w.step('start', 'Password') and \
-                type_words(w, dw, 'correct horse') and w.step('start', 'Immich Show')
+            return ok and type_words(w, dw, 's@x.io') and w.step('start', 'Password') and \
+                type_words(w, dw, 'dfgh') and w.step('start', 'Immich Show')
         check(w.step('menu', 'systems') and waits(lambda: not fake.W.keys), f'MENU at What to Show Here: its key is off the server: {len(fake.W.keys)}')
         check(to_page() and w.step('right', 'Immich Show', 'some') and w.step('a', 'Immich Pick', 'Lisbon 2026') and w.step('menu', 'systems')
               and waits(lambda: not fake.W.keys), f'MENU at Albums to Show: its key is off the server: {len(fake.W.keys)}')
         check(to_page() and w.step('b', 'Immich') and waits(lambda: not fake.W.keys), 'B at What to Show Here: its key is off the server')
-        fake.W.fail = [{'on': 'POST /api-keys', 'how': 'slow'}]
+        W = fake.W
+        W.hold = True
+        W.fail = [{'on': 'POST /api-keys', 'how': 'hold'}]
         w.press('a')
-        waits(lambda: w.at('Immich Find', f'127.0.0.1:{port}'))
-        check(w.step('a', 'Email') and type_words(w, dw, 'sam@example.com') and w.step('start', 'Password') and type_words(w, dw, 'correct horse')
-              and w.step('start', 'Immich Signing In') and waits(lambda: 'POST /api-keys' in asked()[-1:]) and w.step('menu', 'systems')
-              and waits(lambda: asked()[-1] == 'POST /auth/logout') and not fake.W.keys, f'MENU as the key is made: none is left: {len(fake.W.keys)}')
+        # The email is there still: the page was not left
+        check(waits(lambda: w.at('Immich Find', f'127.0.0.1:{port}')) and w.step('a', 'Email') and w.step('start', 'Password') and type_words(w, dw, 'dfgh')
+              and w.step('start', 'Immich Signing In') and waits(lambda: asked()[-1] == 'POST /api-keys') and w.step('menu', 'systems'), 'MENU as the key is asked for')
+        W.hold = False
+        check(waits(lambda: asked()[-1] == 'POST /auth/logout') and not W.keys and not W.sessions, f'the one the server made is off it again: {len(W.keys)}')
         fake.W.fail = []
         check(to_page(), 'signed in once more')
         check(w.step('right', 'Immich Show', 'some') and w.step('a', 'Immich Pick', 'Lisbon 2026'), 'Some Albums: the albums')
@@ -244,10 +345,15 @@ def main():
         proc.wait()
         sock.unlink(missing_ok=True)
     said = log.read_text(errors='replace')
-    check('correct horse' not in said and not any(k in said for k in [*fake.W.keys]), 'the log has no password')
-    check(not any(a.get('bad') for a in fake.W.asked if 'login' not in a['on']), f'no request the server\'s schema does not have: {json.dumps([a for a in fake.W.asked if a.get("bad")])[:300]}')
+    check('dfgh' not in said and not any(k in said for k in [*fake.W.keys]), 'the log has no password')
+    bad = [(a['on'], a['bad']) for a in fake.W.asked if a.get('bad') and 'login' not in a['on']
+           # held for longer than the launcher waits, on a busy computer: its session is over by then
+           and (a['on'], a['bad']) != ('POST /api-keys', 'Invalid user token')]
+    check(not bad, f'no request the server\'s schema does not have, nor one with a key it does not know: {bad[:5]}')
+    fake.W = fake.World('4.0.1')
+    log2 = under_viewer(binary, desk, rs, dw, fake, tmp)
     if fails:
-        print(f'check-immich-walk: {len(fails)} failed (log {log})')
+        print(f'check-immich-walk: {len(fails)} failed (logs {log}, {log2})')
         return 1
     print('ok: Immich by its keys: found, signed in, backed up, looked at, and disconnected')
     return 0

@@ -1164,7 +1164,10 @@ static immichd_job sign_in(job_arg *a)
 		ask(a->url, head, NET_POST, "/api-keys", body, SMALL_MAX, END_S, NULL, NULL, &r);
 		if (r.body && imm_key_read(r.body, r.len, id, sizeof id, key, sizeof key)) end = IMMICHD_J_DONE;
 		else {
-			if (!r.http) end = silence(&r);
+			if (!r.http) {
+				end = silence(&r);
+				fprintf(stderr, "immich: no answer to the key asked for, \"%s\"\n", name);
+			}
 			keys_lost(a->url, head, name);
 		}
 		net_reply_wipe(&r);

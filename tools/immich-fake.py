@@ -236,7 +236,8 @@ class H(BaseHTTPRequestHandler):
         shape = re.sub(r'[0-9a-f]{8}-[0-9a-f-]{27}', '{id}', path)
         on = f'{method} {shape}'
         with lock:
-            W.asked.append({'on': on, 'key': bool(self.headers.get('x-api-key')), 'bearer': bool(self.headers.get('Authorization')), 'agent': self.headers.get('User-Agent', '')})
+            asked = {'on': on, 'key': bool(self.headers.get('x-api-key')), 'bearer': bool(self.headers.get('Authorization')), 'agent': self.headers.get('User-Agent', '')}
+            W.asked.append(asked)
             how = None
             for f in W.fail:
                 if f['on'] == on and f.get('times', -1) != 0 and f.get('after', 0) <= 0:
@@ -277,7 +278,7 @@ class H(BaseHTTPRequestHandler):
                 got = self.answer(method, path, parse_qs(url.query))
         except Bad as e:
             with lock:
-                W.asked[-1]['bad'] = e.message
+                asked['bad'] = e.message
             return self.reply(e.status, {'message': e.message})
         if self.gone:
             self.close_connection = True
