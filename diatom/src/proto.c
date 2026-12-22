@@ -255,6 +255,7 @@ static void parse_line(char *line, diatom_msg *out)
 	else if (!strcmp(field, "SETFFWD"))      out->kind = DIATOM_MSG_SETFFWD;
 	else if (!strcmp(field, "SETSCREEN"))    out->kind = DIATOM_MSG_SETSCREEN;
 	else if (!strcmp(field, "SETPOP"))       out->kind = DIATOM_MSG_SETPOP;
+	else if (!strcmp(field, "SETREC"))       out->kind = DIATOM_MSG_SETREC;
 	else {
 		log_(DIATOM_LOG_WARN, "proto: ignoring unknown verb '%s'", field);
 		out->kind = DIATOM_MSG_NONE;
@@ -355,6 +356,9 @@ static void parse_line(char *line, diatom_msg *out)
 			snprintf(out->ffspeed, sizeof out->ffspeed, "%s", v);
 		else if (!strcmp(field, "shots"))
 			snprintf(out->shots, sizeof out->shots, "%s", v);
+		else if (!strcmp(field, "rec"))
+			snprintf(out->rec, sizeof out->rec, "%s", v);
+		else if (!strcmp(field, "recgpu")) out->recgpu = (strcmp(v, "1") == 0);
 		else if (!strcmp(field, "menukeys"))
 			snprintf(out->menukeys, sizeof out->menukeys, "%s", v);
 		else if (!strcmp(field, "menu"))
@@ -568,6 +572,17 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * the game's while it is MENU's, and MENU then opens nothing.
 		 * Additive: an old Diatom ignores it and MENU's buttons stay the
 		 * game's; an old launcher sends none, and nothing changes. */
+		/* RUN rec= (later, with a screen recording, src/rec.h): menukeys='s
+		 * screenshot chord is then a press or a hold. A press says what it
+		 * did, as it is let go. A hold starts a recording and says HOTKEY
+		 * key=rec, which the launcher answers with SETREC path=, the pill's
+		 * words; held again it ends, as it does by itself after five
+		 * minutes, with the card nearly full, at a pause and at the game's
+		 * end, and REC path= says the file once it is whole, or ERROR
+		 * code=rec_failed that there is none. With rec=off a hold is HOTKEY
+		 * key=norec, before the screenshot's own two. Additive: an old
+		 * Diatom ignores it and the chord is its press; an old launcher
+		 * sends none, and nothing changes. */
 		/* RUN menu= (later, with the launcher's MENU Button): r3 or l3, that
 		 * stick's press is MENU and never the game's; select, SELECT alone
 		 * held a second is MENU (chord.h). Additive: an old Diatom ignores

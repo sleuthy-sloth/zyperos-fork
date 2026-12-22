@@ -781,6 +781,7 @@ static void backlight_write(int raw)
 
 /* ==================== GL ==================================================== */
 
+#include "rec_host.h"   /* the recording pill, drawn there */
 #include "gles_draw.h"
 
 /* ==================== KMS =================================================== */

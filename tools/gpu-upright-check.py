@@ -152,7 +152,7 @@ def run(cc, B):
         exe = B / ("upright-" + name)
         build = ("%s -std=gnu11 -O2 -Wall -Wextra -Wno-unused-parameter -D_GNU_SOURCE -D%s %s "
                  "-Idiatom/include -Idiatom/src -Idiatom/port $(pkg-config --cflags egl glesv2 sdl2) "
-                 "-o %s diatom/test/upright_test.c diatom/port/osdbar.c diatom/port/hud.c "
+                 "-o %s diatom/test/upright_test.c diatom/port/osdbar.c diatom/port/hud.c diatom/port/recpill.c diatom/port/themefile.c "
                  "$(pkg-config --libs egl glesv2 sdl2) -lm -lpthread"
                  % (cc, model, flag or "", exe))
         r = sh(build, cwd=ROOT)

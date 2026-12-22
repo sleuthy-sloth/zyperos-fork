@@ -2010,6 +2010,7 @@ static hud_style g_hud_style;
 #define HUD_ZONE_B       "gpu_thermal_zone"
 #define HUD_BATTERY_FILE "/sys/class/power_supply/axp2202-battery/capacity"
 #include "hud_host.h"
+#include "rec_host.h"   /* a recording's pill, on both paths */
 
 static void port_logf(diatom_log_level lvl, const char *fmt, ...)
 	__attribute__((format(printf, 2, 3)));
@@ -2451,11 +2452,12 @@ static void hud_cpu_update(void)
 	g_hudc_rect = (diatom_rect){ x, y, w, h };
 }
 
-static void hud_page(uint8_t *base, int page, diatom_rect dst)
+/* Pixels painted (straight alpha, r.w a row) onto a page at `r`, w 0 for
+ * none, and taken off it where they were; `was` is that page's place */
+static void px_page(uint8_t *base, diatom_rect dst, const uint32_t *px, diatom_rect r, diatom_rect *was)
 {
 	const unsigned ro = g_vinfo.red.offset, go = g_vinfo.green.offset;
 	const unsigned bo = g_vinfo.blue.offset;
-	diatom_rect *was = &g_hudc_painted[page], r = g_hudc_rect;
 	int yy, xx;
 
 	if (was->w > 0 && (r.w == 0 || memcmp(was, &r, sizeof r) != 0)) {
@@ -2466,7 +2468,7 @@ static void hud_page(uint8_t *base, int page, diatom_rect dst)
 	clear_overlay(base, r, dst);
 	for (yy = 0; yy < r.h; yy++) {
 		uint32_t *row = (uint32_t *)(base + (size_t)(r.y + yy) * g_finfo.line_length) + r.x;
-		const uint32_t *src = g_hudc_px + (size_t)yy * (size_t)r.w;
+		const uint32_t *src = px + (size_t)yy * (size_t)r.w;
 
 		for (xx = 0; xx < r.w; xx++) {
 			const uint32_t q = src[xx];
@@ -2485,6 +2487,33 @@ static void hud_page(uint8_t *base, int page, diatom_rect dst)
 		}
 	}
 	*was = r;
+}
+
+static void hud_page(uint8_t *base, int page, diatom_rect dst)
+{
+	px_page(base, dst, g_hudc_px, g_hudc_rect, &g_hudc_painted[page]);
+}
+
+/* A recording's pill on the CPU path, the same way (rec_host.h). Pages with
+ * none on them cost a flag and a width read. */
+static rec_drawn   g_recc;
+static diatom_rect g_recc_painted[FB_PAGES];
+
+static void rec_page(uint8_t *base, int page, diatom_rect dst)
+{
+	const float k = panel_unit_scale((int)g_vinfo.xres, (int)g_vinfo.yres);
+	diatom_rect r = { 0, 0, 0, 0 };
+	bool moved;
+
+	if (rec_paint(&g_recc, k, &moved)) {
+		const bool stats = g_hudc_rect.w > 0 && g_hudc_style.corner == HUD_TOP_RIGHT;
+
+		r.w = g_recc.w;
+		r.h = g_recc.h;
+		recpill_place(k, r.w, (int)g_vinfo.xres, stats ? g_hudc_rect.y + g_hudc_rect.h : 0, g_lowbat, &r.x, &r.y);
+		if (r.x < 0 || r.y < 0 || r.y + r.h > (int)g_vinfo.yres) r.w = 0;
+	}
+	if (r.w || g_recc_painted[page].w) px_page(base, dst, g_recc.px, r, &g_recc_painted[page]);
 }
 
 /* The planes and the strength are held for both paths: the CPU path reads
@@ -2667,11 +2696,13 @@ static void cpu_present(const void *src, int w, int h, size_t pitch,
 		g_bar_painted[page] = (diatom_rect){ 0, 0, 0, 0 };
 		g_dot_painted[page] = false;
 		g_hudc_painted[page] = (diatom_rect){ 0, 0, 0, 0 };
+		g_recc_painted[page] = (diatom_rect){ 0, 0, 0, 0 };
 		goto publish;
 	}
 	/* On-Screen Stats first, so the bar, the disc and a notice go over it */
 	hud_cpu_update();
 	hud_page(page_base(page), page, dst);
+	rec_page(page_base(page), page, dst);
 	/* Painted, or unpainted. A page keeps whatever was last written outside
 	 * dst, so the bar has to be taken off the same page it was put on - and
 	 * only here, where this page is the one being prepared and no one is

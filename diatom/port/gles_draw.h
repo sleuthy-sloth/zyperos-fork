@@ -274,6 +274,7 @@ static void draw_hud(bool repaint, const char *text, const hud_style *st,
 		if (!w || w > 1024 || h > 128) { w = h = 0; return; }
 		hud_render(px, w, h, w, s, text, st, colors, false);
 		hud_place(st, s, w, h, g_surface_w, g_surface_h, &x, &y);
+		g_rec_under = st->corner == HUD_TOP_RIGHT ? y + h : 0;
 		glBindTexture(GL_TEXTURE_2D, g_hud_tex);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
@@ -284,6 +285,28 @@ static void draw_hud(bool repaint, const char *text, const hud_style *st,
 	glUniform1i(uloc(g_prog_plain, "u_tex"), 0);
 	glUniform2f(uloc(g_prog_plain, "u_size"), (float)w, (float)h);
 	draw_quad((float)x, (float)y, (float)w, (float)h, (float)w, (float)h, turned);
+}
+
+/* A recording's pill (rec_host.h), at the top right: painted when its time,
+ * its dot or its words move, the level bar's way, and one quad a frame. No
+ * recording is one flag read. */
+static void draw_rec(bool hud, bool disc, bool turned)
+{
+	static rec_drawn d;
+	bool moved;
+	int x, y;
+
+	if (g_surface_w <= 0 || !rec_paint(&d, unit_scale(), &moved)) return;
+	glBindTexture(GL_TEXTURE_2D, g_rec_tex);
+	if (moved) {
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, d.w, d.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, d.px);
+	}
+	recpill_place(unit_scale(), d.w, g_surface_w, hud ? g_rec_under : 0, disc, &x, &y);
+	glUseProgram(g_prog_plain);
+	glUniform1i(uloc(g_prog_plain, "u_tex"), 0);
+	glUniform2f(uloc(g_prog_plain, "u_size"), (float)d.w, (float)d.h);
+	draw_quad((float)x, (float)y, (float)d.w, (float)d.h, (float)d.w, (float)d.h, turned);
 }
 
 /* The low-battery disc: the one the launcher drew on the shelf until its
@@ -445,6 +468,9 @@ static void draw_scene(const mailbox_frame *f, bool border, bool overlay_live, b
 	 * line in a bottom corner, the level bar and the disc are clear of it */
 	if (hud_live)
 		draw_hud(hud_repaint, hud_text_now, hud_st, hud_colors, turned);
+	/* Under a notice and the level bar, as the stats are: its words are as
+	 * wide as to reach under the bar for their first moments */
+	if (!f->plain) draw_rec(hud_live, __atomic_load_n(&g_lowbat, __ATOMIC_RELAXED), turned);
 	if (overlay_live) {
 		/* The launcher draws a notice in its canvas's units, as the level
 		 * bar is drawn (draw_level_bar), so it is scaled to the surface the

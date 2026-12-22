@@ -599,6 +599,18 @@ void diatom_port_panel(int lit_h_um);
  * these as no-ops and is correct. */
 void diatom_port_hud(bool on, double fps, double speed);
 
+/* A recording's pill over the game (ZyperOS's src/recpill.h), at the top
+ * right of the screen: a dot that blinks and the time, on the port's own
+ * clock from the first on=true, and `bgra` (w x h, straight alpha, at the
+ * launcher's scale as an overlay's is), the words that say how to stop it,
+ * for as long as that file says. The picture comes a moment after the pill:
+ * a second on=true with it leaves the clock as it is. Borrowed, as an
+ * overlay's: until the next call. on=false takes the pill off. Drawn over
+ * the game and never into the frame the host has: it is not in the
+ * recording. A port with no screen of its own implements this as a no-op and
+ * is correct. */
+void diatom_port_rec(bool on, const uint8_t *bgra, int w, int h);
+
 /* The screen's colors file (PANELGAMMA_COLOR_FILE, Screen Colors and Night
  * Mode as the launcher keeps them) changed while the game runs (SETSCREEN:
  * the launcher's FN switch turned Night Mode): read it again and load the

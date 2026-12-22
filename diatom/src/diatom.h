@@ -391,6 +391,10 @@ typedef enum {
 	 * Sounds Off). No answer; ERROR code=bad_pop for a file it cannot read,
 	 * and then none. */
 	DIATOM_MSG_SETPOP,
+	/* The recording pill's words (diatom_port_rec): `path`, a picture as
+	 * OVERLAY's is, sent as HOTKEY key=rec is heard. No answer; one that
+	 * cannot be read leaves the pill its dot and its time. */
+	DIATOM_MSG_SETREC,
 	/* The launcher went away - or was displaced by a newer one, which means
 	 * the same thing. The game keeps running. */
 	DIATOM_MSG_HANGUP
@@ -515,6 +519,15 @@ typedef struct {
 	 * name ("/mnt/SDCARD/Screenshots/NES/Zelda"), the time and ".png" added;
 	 * absent, no screenshot */
 	char shots[1024];
+	/* RUN rec=: what makes a screen recording's video of the game (ZyperOS's
+	 * zyrec, src/rec.h), a program's path: MENU's screenshot chord held
+	 * starts one and ends it. "off": this handheld records, and not this
+	 * system's games: the hold takes the screenshot and says so. Absent, no
+	 * hold at all: the chord is its press, as ever */
+	char rec[1024];
+	/* RUN recgpu=1: a core that draws with the GPU is recorded too, each
+	 * frame read back. Absent, its hold is as rec=off's */
+	int  recgpu;
 	char layout[16];       /* SETSCREENS: a name from scr_layout_names */
 	char swap[4];          /* SETSCREENS: "1" | "0"; empty leaves it */
 	int  console;          /* RUN / SETCHEEVOS */

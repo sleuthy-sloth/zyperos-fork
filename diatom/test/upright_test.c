@@ -84,6 +84,7 @@
 #include "diatom_port.h"
 #include "hud.h"
 #include "osdbar.h"
+#include "themefile.h"
 
 /* The Smart Pro runs the Brick's port (port/brick.c): its hooks, its
  * panel, and the Brick Pro the Brick's; the R36S the Pixel 2's (port/r36s.c
@@ -252,6 +253,7 @@ static void port_logf(diatom_log_level lvl, const char *fmt, ...)
 static void osd_look_now(osdbar_look *l) { osdbar_look_plain(l, OSDBAR_VOLUME, g_osd_level, g_osd_max); }
 static void hold_tick(uint64_t now) { (void)now; }
 
+#include "rec_host.h"
 #include "gles_draw.h"
 
 /* What the panel shows, in the order the display reads it: PANEL_W x

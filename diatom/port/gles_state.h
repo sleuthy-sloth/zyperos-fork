@@ -83,7 +83,7 @@ static bool   g_prog_failed[DIATOM_FILTER_COUNT];
  * so a frame at 100% draws with the program above and nothing more. */
 static GLuint g_prog_soft[DIATOM_FILTER_COUNT];
 static bool   g_soft_failed[DIATOM_FILTER_COUNT];
-static GLuint g_frame_tex, g_overlay_tex, g_osdbar_tex, g_hud_tex;
+static GLuint g_frame_tex, g_overlay_tex, g_osdbar_tex, g_hud_tex, g_rec_tex;
 /* The Border (diatom_port_border): the host's picture, copied, uploaded on
  * the presenting thread when it moved, drawn under the game while on. Under
  * g_mx, as the overlay is. */

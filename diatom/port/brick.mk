@@ -9,10 +9,11 @@ PKG_CONFIG ?= pkg-config
 # file the launcher writes for it to read (port/themefile.c), as on the Pixel 2;
 # the Screen Colors' table math, which port/panelgamma_sunxi.h puts on the
 # display (port/panelgamma.c); the FPS readout's drawing (port/hud.c), which
-# the GPU path's shared drawing links. The GPU path draws with the
+# the GPU path's shared drawing links, and a recording's pill's
+# (port/recpill.c). The GPU path draws with the
 # PowerVR's EGL and GLES, whose headers and pkg-config files plastron's
 # pvr-ge8300 package puts in the sysroot.
 BRICK_PKGS := sdl2 egl glesv2
-SRC += port/osdbar.c port/themefile.c port/panelgamma.c port/hud.c
+SRC += port/osdbar.c port/themefile.c port/panelgamma.c port/hud.c port/recpill.c
 CFLAGS  += $(shell $(PKG_CONFIG) --cflags $(BRICK_PKGS))
 LDFLAGS += $(shell $(PKG_CONFIG) --libs $(BRICK_PKGS)) -lm -ldl -lpthread

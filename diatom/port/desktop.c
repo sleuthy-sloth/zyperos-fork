@@ -1089,6 +1089,19 @@ void diatom_port_home_hold(bool on, unsigned ms, unsigned at)
 	fflush(stdout);
 }
 
+/* ...and a recording's pill */
+void diatom_port_rec(bool on, const uint8_t *bgra, int w, int h)
+{
+	static int log = -1;
+
+	(void)bgra;
+	if (log < 0) log = getenv("DIATOM_HOLD_LOG") != NULL;
+	if (!log) return;
+	if (on) printf("diatom: rec pill on words=%dx%d\n", w, h);
+	else printf("diatom: rec pill off\n");
+	fflush(stdout);
+}
+
 /* Nothing to drain: this port presents synchronously inside
  * diatom_port_present - SDL_RenderPresent has returned by the time it does,
  * so there is never a flip in flight to wait for. The definition exists

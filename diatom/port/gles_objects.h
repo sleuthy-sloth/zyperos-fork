@@ -13,6 +13,7 @@
 	glGenTextures(1, &g_overlay_tex);
 	glGenTextures(1, &g_osdbar_tex);
 	glGenTextures(1, &g_hud_tex);
+	glGenTextures(1, &g_rec_tex);
 	glGenTextures(1, &g_border_tex);
 	/* The Border: BGRA swizzled back, opaque whatever its alpha, smooth
 	 * both ways (the blur is 32x24 stretched to the panel) */
@@ -51,6 +52,14 @@
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
 	/* The FPS readout: the same, BGRA straight alpha (draw_hud) */
 	glBindTexture(GL_TEXTURE_2D, g_hud_tex);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_BLUE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+	/* A recording's pill: the same (draw_rec) */
+	glBindTexture(GL_TEXTURE_2D, g_rec_tex);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);

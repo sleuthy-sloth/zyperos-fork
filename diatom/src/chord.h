@@ -199,14 +199,27 @@ chord_out chord_turn(chord *c, uint32_t held, uint32_t was, uint64_t now_ms,
  * a held MENU counts too, as SELECT's do (chord_view). None until the
  * launcher says (an old launcher sends no menukeys=, and nothing changes).
  *
+ * Where a hold of the screenshot's chord is something of its own (a screen
+ * recording, src/rec.h; mchord_hold), its press says MCHORD_SHOT as ever,
+ * for the frame of that moment to be kept, and then one of two things:
+ * MCHORD_LET as either button is let go, a press, or MCHORD_HELD once both
+ * have been held that long, a hold. What the press was is known then and
+ * not before.
+ *
  * Judged at the core's polls, beside SELECT's rule, so no press of the
  * chord's button reaches the game first. Pure, as chord_turn. */
 typedef enum { MCHORD_SHOT, MCHORD_LOCK, MCHORD_ACTS } mchord_act;
+/* The two after MCHORD_SHOT, in the same `acts` */
+#define MCHORD_LET  (1u << MCHORD_ACTS)
+#define MCHORD_HELD (1u << (MCHORD_ACTS + 1))
 
 typedef struct {
 	int      key[MCHORD_ACTS];   /* DIATOM_BTN_*, -1 for none */
 	uint32_t was;                /* the pad at the last poll */
 	uint32_t hidden;             /* buttons a chord took, until let go */
+	unsigned hold_ms;            /* mchord_hold's; 0: a press is a press */
+	uint64_t down_ms;            /* when the chord that waits was made */
+	bool     waiting;            /* made, and neither let go nor held yet */
 } mchord;
 
 /* No keys, the pad as it is (a button held is no press) */
@@ -218,9 +231,13 @@ void mchord_restart(mchord *m, uint32_t pad);
  * bad pair, an act or a button named twice. */
 bool mchord_keys_parse(const char *spec, int key[MCHORD_ACTS]);
 void mchord_set_keys(mchord *m, const int key[MCHORD_ACTS]);
+/* The screenshot's chord held `ms` is a hold; 0 for never, as ever. Kept
+ * until said again; mchord_reset clears it */
+void mchord_hold(mchord *m, unsigned ms);
 /* One poll: `pad` as held, `pressed` what went down during it (taps
- * included, diatom_port_input_pressed). The acts it made go into `acts`
- * (1 << mchord_act); the buttons the core must not see are returned. */
-uint32_t mchord_poll(mchord *m, uint32_t pad, uint32_t pressed, unsigned *acts);
+ * included, diatom_port_input_pressed), `now_ms` a clock in milliseconds.
+ * The acts it made go into `acts` (1 << mchord_act, MCHORD_LET,
+ * MCHORD_HELD); the buttons the core must not see are returned. */
+uint32_t mchord_poll(mchord *m, uint32_t pad, uint32_t pressed, uint64_t now_ms, unsigned *acts);
 
 #endif

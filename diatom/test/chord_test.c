@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../port/design.h"
 #include "chord.h"
 
 static int g_fail, g_pass;
@@ -595,43 +596,131 @@ static void menu_chords(void)
 
 	/* none until the launcher says: MENU+L1 is the game's L1 */
 	mchord_reset(&m, 0);
-	mchord_poll(&m, MENU, 0, &a);
-	hide = mchord_poll(&m, MENU | L1, L1, &a);
+	mchord_poll(&m, MENU, 0, 0, &a);
+	hide = mchord_poll(&m, MENU | L1, L1, 0, &a);
 	ck(!a && !hide, "no keys: MENU+L1 is the game's");
 
 	mchord_keys_parse("shot:l1,lock:l2", key);
 	mchord_set_keys(&m, key);
 	mchord_restart(&m, 0);
 	a = 0;
-	mchord_poll(&m, MENU, MENU, &a);
-	hide = mchord_poll(&m, MENU | L1, L1, &a);
+	mchord_poll(&m, MENU, MENU, 0, &a);
+	hide = mchord_poll(&m, MENU | L1, L1, 0, &a);
 	ck(a == 1u << MCHORD_SHOT && hide == L1, "MENU held, then L1: the screenshot, L1 hidden");
 	a = 0;
-	hide = mchord_poll(&m, MENU | L1, 0, &a);
+	hide = mchord_poll(&m, MENU | L1, 0, 0, &a);
 	ck(!a && hide == L1, "held on: once, and still hidden");
-	hide = mchord_poll(&m, L1, 0, &a);
+	hide = mchord_poll(&m, L1, 0, 0, &a);
 	ck(!a && hide == L1, "MENU let go first: L1 stays hidden until it is let go");
-	hide = mchord_poll(&m, 0, 0, &a);
+	hide = mchord_poll(&m, 0, 0, 0, &a);
 	ck(!a && !hide, "let go: nothing hidden");
-	hide = mchord_poll(&m, L1, L1, &a);
+	hide = mchord_poll(&m, L1, L1, 0, &a);
 	ck(!a && !hide, "L1 alone: the game's");
-	mchord_poll(&m, 0, 0, &a);
-	hide = mchord_poll(&m, MENU | L2, MENU | L2, &a);
+	mchord_poll(&m, 0, 0, 0, &a);
+	hide = mchord_poll(&m, MENU | L2, MENU | L2, 0, &a);
 	ck(a == 1u << MCHORD_LOCK && hide == L2, "MENU and L2 down in one poll: the lock");
 	a = 0;
-	mchord_poll(&m, MENU, 0, &a);
-	hide = mchord_poll(&m, MENU, L1, &a);
+	mchord_poll(&m, MENU, 0, 0, &a);
+	hide = mchord_poll(&m, MENU, L1, 0, &a);
 	ck(a == 1u << MCHORD_SHOT && !hide, "L1 tapped between two polls under MENU: the screenshot once");
 	a = 0;
-	hide = mchord_poll(&m, MENU | R1 | A, R1 | A, &a);
+	hide = mchord_poll(&m, MENU | R1 | A, R1 | A, 0, &a);
 	ck(!a && !hide, "any other button under MENU is the game's");
-	mchord_poll(&m, 0, 0, &a);
-	mchord_poll(&m, L1, L1, &a);
-	hide = mchord_poll(&m, MENU | L1, MENU, &a);
+	mchord_poll(&m, 0, 0, 0, &a);
+	mchord_poll(&m, L1, L1, 0, &a);
+	hide = mchord_poll(&m, MENU | L1, MENU, 0, &a);
 	ck(!a && !hide, "L1 held before MENU is the game's, not a chord");
 	mchord_restart(&m, MENU | L1);
-	hide = mchord_poll(&m, MENU | L1, 0, &a);
+	hide = mchord_poll(&m, MENU | L1, 0, 0, &a);
 	ck(!a && !hide, "held across a resume: no press");
+}
+
+/* The screenshot's chord where a hold of it is a recording (mchord_hold):
+ * the press says so at once, for its frame, and what it was once it is known */
+static void menu_hold(void)
+{
+	const unsigned shot = 1u << MCHORD_SHOT;
+	const unsigned hold = DS_MS_HOLD_RECORD;
+	mchord m;
+	int key[MCHORD_ACTS];
+	unsigned a;
+	uint32_t hide;
+	uint64_t t;
+	int n;
+
+	mchord_keys_parse("shot:l1,lock:l2", key);
+	mchord_reset(&m, 0);
+	mchord_set_keys(&m, key);
+	mchord_hold(&m, hold);
+
+#define POLL(pad, went, at) (a = 0, hide = mchord_poll(&m, (pad), (went), (at), &a))
+	POLL(MENU, MENU, 1000);
+	POLL(MENU | L1, L1, 1016);
+	ck(a == shot && hide == L1, "record: the press says the screenshot, for its frame");
+	POLL(MENU | L1, 0, 1016 + hold - 1);
+	ck(!a, "record: a millisecond short of the hold, nothing yet");
+	POLL(MENU, 0, 1016 + hold - 1);
+	ck(a == MCHORD_LET && !hide, "record: let go before it, a press");
+	POLL(MENU, 0, 9000);
+	ck(!a, "record: and once");
+
+	POLL(MENU | L1, L1, 10000);
+	POLL(MENU | L1, 0, 10000 + hold);
+	ck(a == MCHORD_HELD && hide == L1, "record: held that long, a hold");
+	POLL(MENU | L1, 0, 20000);
+	ck(!a && hide == L1, "record: held on, once, and L1 never the game's");
+	POLL(0, 0, 20016);
+	ck(!a && !hide, "record: let go after a hold says nothing");
+
+	/* Again, for the recording's end: the same chord, from its press */
+	POLL(MENU | L1, MENU | L1, 21000);
+	POLL(MENU | L1, 0, 21000 + hold - 16);
+	ck(!a, "record: the next hold is counted from its own press");
+	POLL(MENU | L1, 0, 21000 + hold);
+	ck(a == MCHORD_HELD, "record: and is one");
+	POLL(0, 0, 22000);
+
+	POLL(MENU, MENU, 23000);
+	POLL(MENU | L1, L1, 23016);
+	POLL(L1, 0, 23100);
+	ck(a == MCHORD_LET && hide == L1, "record: MENU let go first is a press too, L1 still hidden");
+	POLL(L1, 0, 23016 + hold);
+	ck(!a, "record: L1 alone after it is no hold");
+	POLL(0, 0, 24000);
+
+	POLL(MENU, MENU, 25000);
+	POLL(MENU, L1, 25100);
+	ck(a == (shot | MCHORD_LET) && !hide, "record: a tap between two polls, a press in one");
+
+	/* A game at ten turns a second */
+	POLL(MENU | L1, L1, 30000);
+	for (t = 30100, n = 0; t < 32000 && !n; t += 100) {
+		POLL(MENU | L1, 0, t);
+		n = a == MCHORD_HELD ? (int)(t - 30000) : 0;
+	}
+	ck(n >= (int)hold && n < (int)hold + 100, "record: a slow game, the hold at the first turn past it");
+	POLL(0, 0, 33000);
+
+	POLL(MENU | L2, MENU | L2, 34000);
+	ck(a == 1u << MCHORD_LOCK, "record: the lock is its press's, at once");
+	POLL(MENU | L2, 0, 34000 + 2 * hold);
+	ck(!a, "record: and has no hold");
+	POLL(0, 0, 36000);
+
+	POLL(MENU | L1, MENU | L1, 37000);
+	mchord_restart(&m, MENU | L1);
+	POLL(MENU | L1, 0, 38000);
+	ck(!a, "record: a menu over the press forgets it");
+	POLL(0, 0, 38016);
+
+	mchord_hold(&m, 0);
+	POLL(MENU | L1, MENU | L1, 39000);
+	ck(a == shot, "no recording: the press");
+	POLL(MENU | L1, 0, 40000);
+	ck(!a, "no recording: held, nothing more");
+	POLL(0, 0, 40016);
+	ck(!a, "no recording: let go, nothing more");
+#undef POLL
 }
 
 /* SELECT held as the player's MENU Button (RUN menu=select, chord_menu_hold):
@@ -742,6 +831,7 @@ int main(void)
 {
 	select_menu();
 	menu_chords();
+	menu_hold();
 	tap();
 	chords();
 	game_select();
