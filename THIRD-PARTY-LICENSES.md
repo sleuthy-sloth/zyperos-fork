@@ -106,7 +106,7 @@ that rebuilds it to the same bytes.
 | `tic80_libretro.so` | TIC-80 | MIT | https://github.com/nesbox/TIC-80 at b3dbd59 (v1.4.1), its libretro core with its language runtimes, plus ZyperOS's `mk/patches/tic80-no-state.patch`; built by `mk/build-tic80.sh` |
 | `scummvm_libretro.so` | ScummVM | GPL-3.0-or-later | https://github.com/scummvm/scummvm at 7d2709d (v2026.4.0), its own libretro backend, without OpenGL; with https://github.com/libretro/libretro-deps at bab7d25 and https://github.com/libretro/libretro-common at 879c8d5, the backend's pins, its `libco/aarch64.c` replaced by libretro-common 52781c4's (`mk/patches/libco-aarch64-fpregs.patch`, public domain, as libco); built by `mk/build-scummvm.sh`, not the buildbot. Its engine data files and GUI themes (`ZyperOS/scummvm`, copied to `Bios/scummvm`) are ScummVM's, from the same tree |
 | `yabasanshiro_libretro.so` | Saturn | GPL-2.0-or-later | https://github.com/libretro/yabause at 39535a6 (its yabasanshiro branch; ROCKNIX's yabasanshiro-lr pin), for OpenGL ES 3 with its ARM64 dynarec, plus ZyperOS's `mk/patches/yabasanshiro-unload.patch`, `yabasanshiro-fastforward.patch`, `yabasanshiro-atlas.patch` and `yabasanshiro-chd-close.patch`; built by `mk/build-yabasanshiro.sh`, not the buildbot |
-| `freej2me_plus_libretro.so` | J2ME | GPL-3.0 | https://github.com/TASEmulators/freej2me-plus at bdd5edc, the core and its Java app (`freej2me_plus-lr.jar`, which bundles ObjectWeb ASM, BSD-3-Clause), plus ZyperOS's `mk/patches/freej2me-plus-rumble.patch`, `mk/patches/freej2me-plus-busybox-tar.patch` and `mk/patches/freej2me-plus-close-pipes.patch`; built by `mk/build-freej2me.sh` |
+| `freej2me_plus_libretro.so` | J2ME | GPL-3.0 | https://github.com/TASEmulators/freej2me-plus at bdd5edc, the core and its Java app (`freej2me_plus-lr.jar`, which bundles ObjectWeb ASM, BSD-3-Clause), plus ZyperOS's `mk/patches/freej2me-plus-rumble.patch`, `freej2me-plus-busybox-tar.patch`, `freej2me-plus-close-pipes.patch`, `freej2me-plus-key-repeat.patch`, `freej2me-plus-ended-sounds.patch` and `freej2me-plus-states.patch`; built by `mk/build-freej2me.sh` |
 
 ### The Java runtime J2ME games run on
 
@@ -323,6 +323,14 @@ as `Licenses/menu-music-CC-BY-4.0.txt`
   (`plastron/buildroot/package/syncthing`), with the Go modules that release
   vendors, each under its own license (listed in its `vendor/modules.txt`).
   A release's sources tar carries its source and license text.
+
+## Java games' save states
+
+- **CRIU** 4.3.1 (GPL-2.0), https://criu.org: Diatom runs it to save a Java
+  phone game's process and to load it again, on the handhelds whose kernel
+  can. Built from its source by plastron (`plastron/buildroot/package/criu`),
+  with the two patches there. A release's sources tar carries its source and
+  license text.
 
 ---
 

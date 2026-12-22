@@ -14,6 +14,7 @@
 #include "../src/homesys.h"
 #include "../src/game_menu.h"
 #include "../src/controls.h"
+#include "../src/procstates.h"
 #include "../src/ctltab.h"
 #include "../src/padglyph.h"
 #include "../src/sidelights.h"
@@ -2637,8 +2638,24 @@ static void ingame_rows(void)
 	   "no save states: no Quick Slot");
 
 	ck(ctl_has_states("SFC") && ctl_has_states("PS1") && ctl_has_states("N64") &&
-	   !ctl_has_states("SCUMMVM") && !ctl_has_states("J2ME"),
-	   "every Diatom system keeps states but ScummVM and J2ME");
+	   !ctl_has_states("SCUMMVM") && !ctl_has_states("TIC80"),
+	   "every Diatom system keeps states but ScummVM and TIC-80");
+	{
+		char d[] = "/tmp/procstates-XXXXXX", p[128], cmd[512];
+		bool none, some, all;
+
+		if (!mkdtemp(d)) { ck(false, "a folder to look in"); return; }
+		snprintf(cmd, sizeof cmd, "mkdir -p %s/self/ns && : > %s/self/ns/pid", d, d);
+		none = system(cmd) == 0 && procstates_at("/bin/sh", d);
+		snprintf(p, sizeof p, "%s/self/timers", d);
+		fclose(fopen(p, "w"));
+		some = procstates_at("/no/criu", d);
+		all = procstates_at("/bin/sh", d);
+		snprintf(cmd, sizeof cmd, "rm -r %s", d);
+		ck(system(cmd) == 0 && !none && !some && all,
+		   "a Java game's states need CRIU and the kernel's checkpoints, both");
+		ck(ctl_has_states("J2ME") == procstates_here(), "and J2ME has its rows where they are");
+	}
 	u.quick = 2;
 
 	/* Achievements says none when the game has no set, and is still a stop:

@@ -187,6 +187,18 @@ static bool bind_core(diatom_core *c)
 
 		if (p) memcpy(&c->link_pause, &p, sizeof p);
 	}
+	/* FreeJ2ME-Plus's, ZyperOS's patch too: all three or none */
+	{
+		void *l = dlsym(c->handle, "retro_freej2me_let_go");
+		void *g = dlsym(c->handle, "retro_freej2me_go_on");
+		void *t = dlsym(c->handle, "retro_freej2me_take_up");
+
+		if (l && g && t) {
+			memcpy(&c->proc_let_go, &l, sizeof l);
+			memcpy(&c->proc_go_on, &g, sizeof g);
+			memcpy(&c->proc_take_up, &t, sizeof t);
+		}
+	}
 
 	return true;
 }

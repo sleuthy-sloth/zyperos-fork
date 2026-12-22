@@ -3653,11 +3653,12 @@ static int run_session_inner(const diatom_session *sn)
 	else if (sn->state_load && diatom_hw_active())
 		printf("diatom: no usable state at %s; starting the game normally\n",
 		       sn->state_load);
-	/* A core that keeps no state (FreeJ2ME-Plus, ScummVM) has no quick save
+	/* A core that keeps no state (ScummVM, and FreeJ2ME-Plus on a kernel
+	 * that cannot save its process, procstate.h) has no quick save
 	 * or load, so under SELECT its R1 and L1 are its own. Asked after the
 	 * warmup, when a core whose machine runs on a thread (flycast2021) has a
 	 * state to size; once a game, since some cores size it by writing one. */
-	if (!g_core->serialize_size || !g_core->serialize_size()) {
+	if (!diatom_state_has(g_core)) {
 		g_sel_states = false;
 		sel_live_update();
 		printf("diatom: this core keeps no state; SELECT+R1 and SELECT+L1 are the game's\n");

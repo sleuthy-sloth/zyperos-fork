@@ -1,0 +1,1197 @@
+Lets a frontend save the Java app as a process (CRIU) and load it again,
+between two retro_run calls: the core's retro_freej2me_let_go, _go_on and
+_take_up, messages 16 and 17 to the app.
+
+At let go the game pauses and the app closes what a saved process cannot
+hold. The sound device: SoundRelay stands between Java Sound and the device
+as its default output, plays out and closes the real lines, and opens them
+again after, so no player has to know. Its log: the next start deletes the
+file, and a process that had it open would not load. At go on the game's
+clocks continue from where they were, whatever time went by, and so do its
+timers: java.util.Timer keeps to the time of day and ran every tick a
+fixed-rate task had missed at once, so games get MIDletTimer, which does the
+same on a clock that can stand still.
+
+take_up gives the core a loaded app in the place of the one that runs: its
+process and the two pipes to it. Keys held at the save are let go, once the
+game's pause is over, as a paused game gets no keys.
+
+The answer to let go names the folder of the game's records, which only the
+app knows, so a state can carry them.
+
+The app starts in a process number space of its own where the kernel has
+them, since a saved process has to come back with the numbers it had, and
+without the frontend's session and open files. When the frontend is gone it
+ends itself. A Java that cannot be started ends the child, which went on as
+a second frontend.
+
+Java's software synthesizer runs without its jitter correction, which renders
+on a thread of its own by the clock and, after a process stood still, would
+play late by that long. And Java runs with -XX:-UsePerfData, so no file in
+/tmp is mapped, which a restart empties.
+
+For ZyperOS, mk/build-freej2me.sh applies it; GPL-3.0 as the code it patches.
+
+diff --git a/META-INF/services/javax.sound.sampled.spi.MixerProvider b/META-INF/services/javax.sound.sampled.spi.MixerProvider
+new file mode 100644
+index 0000000..f8e68df
+--- /dev/null
++++ b/META-INF/services/javax.sound.sampled.spi.MixerProvider
+@@ -0,0 +1 @@
++org.recompile.mobile.SoundRelay
+diff --git a/src/libretro/freej2me_libretro.c b/src/libretro/freej2me_libretro.c
+index da38d0f..46b78ae 100644
+--- a/src/libretro/freej2me_libretro.c
++++ b/src/libretro/freej2me_libretro.c
+@@ -21,7 +21,15 @@
+ #include <stdarg.h>
+ #include <unistd.h>
+ #include <sys/wait.h>
++#include <poll.h>
++#include <time.h>
+ #include <signal.h>
++#if defined(__linux__)
++#include <sys/syscall.h>
++#ifndef CLONE_NEWPID
++#define CLONE_NEWPID 0x20000000
++#endif
++#endif
+ #elif _WIN32
+ #include <windows.h>
+ #include <tlhelp32.h>
+@@ -32,7 +40,7 @@
+ #include <file/file_path.h>
+ #include <retro_miscellaneous.h>
+ 
+-#define NUM_ARGUMENTS 7
++#define NUM_ARGUMENTS 8
+ 
+ const char *slash = path_default_slash();
+ 
+@@ -893,10 +901,13 @@ void retro_init(void)
+ 	}
+ 	params[1] = strdup("-jar");
+ 	params[2] = strdup(supported_encodings[characterEncoding]);
+-	params[3] = strdup(freej2meapp);
+-	params[4] = strdup(resArg[0]);
+-	params[5] = strdup(resArg[1]);
+-	params[6] = NULL; // Null-terminate the array
++	/* No statistics file mapped from /tmp: a saved process could not be
++	 * loaded after a restart, which empties /tmp */
++	params[3] = strdup("-XX:-UsePerfData");
++	params[4] = strdup(freej2meapp);
++	params[5] = strdup(resArg[0]);
++	params[6] = strdup(resArg[1]);
++	params[7] = NULL; // Null-terminate the array
+ 
+ 	log_fn(RETRO_LOG_INFO, "Preparing to open FreeJ2ME-Plus' Java app.\n");
+ 
+@@ -1558,6 +1569,91 @@ bool retro_load_game_special(unsigned game_type, const struct retro_game_info *i
+ void retro_set_controller_port_device(unsigned port, unsigned device) {  }
+ 
+ 
++/*
++ * For a frontend that saves the Java app as a process (CRIU) between two
++ * retro_run calls. let_go: the game pauses, and the app closes the sound
++ * device and its log and answers; true when it did, within timeout_ms, with
++ * nothing left in either pipe. records gets the folder with the game's
++ * records, files alone, which need not be there yet; "" when it has none. go_on: it opens them again, and the next
++ * retro_run runs the game on. After a let_go that failed, go_on puts the app
++ * back as it was.
++ */
++#if defined(__linux__) || defined(__APPLE__)
++RETRO_API bool retro_freej2me_let_go(int timeout_ms, int *pid, char *records, size_t records_n)
++{
++	static const unsigned char answer[16] = { 0xFD, 'L', 'E', 'T', ' ', 'G', 'O', 0, 0xFD, 'L', 'E', 'T', ' ', 'G', 'O', 0 };
++	unsigned char ask[5] = { 16, 0, 0, 0, 0 };
++	unsigned char last[16] = { 0 };
++	struct timespec t;
++	long long now, end;
++	size_t n = 0;
++	bool answered = false;
++	char c;
++
++	if (!isRunning() || !records_n) { return false; }
++	write_to_pipe(pWrite[1], ask, 5);
++	clock_gettime(CLOCK_MONOTONIC, &t);
++	end = t.tv_sec * 1000LL + t.tv_nsec / 1000000 + timeout_ms;
++
++	/* Past a frame that was on its way, and what the jar printed */
++	while (true)
++	{
++		struct pollfd p = { pRead[0], POLLIN, 0 };
++
++		clock_gettime(CLOCK_MONOTONIC, &t);
++		now = t.tv_sec * 1000LL + t.tv_nsec / 1000000;
++		if (now >= end || poll(&p, 1, (int)(end - now)) <= 0) { return false; }
++		if (read(pRead[0], &c, 1) != 1) { return false; }
++		if (answered)
++		{
++			if (n < records_n) { records[n++] = c; }
++			if (!c) { break; }
++			continue;
++		}
++		memmove(last, last + 1, sizeof(last) - 1);
++		last[sizeof(last) - 1] = (unsigned char)c;
++		answered = !memcmp(last, answer, sizeof(answer));
++	}
++	if (records[n - 1]) { return false; } /* longer than records */
++	frameRequested = false;
++	*pid = javaProcess;
++	return true;
++}
++
++RETRO_API void retro_freej2me_go_on(void)
++{
++	unsigned char go[5] = { 17, 0, 0, 0, 0 };
++
++	write_to_pipe(pWrite[1], go, 5);
++}
++
++/*
++ * The app is now the loaded process pid, a child of this one, with the other
++ * ends of to_app and from_app as its stdin and stdout. The one that ran is
++ * ended. It goes on by itself, no go_on.
++ */
++RETRO_API void retro_freej2me_take_up(int pid, int to_app, int from_app)
++{
++	unsigned char go[5] = { 17, 1, 0, 0, 0 };
++
++	if (isRunning())
++	{
++		kill(javaProcess, SIGKILL);
++		waitpid(javaProcess, NULL, 0);
++	}
++	close(pWrite[1]);
++	close(pRead[0]);
++	pWrite[1] = to_app;
++	pRead[0] = from_app;
++	javaProcess = pid;
++	stoppedRunning = false;
++	frameRequested = false;
++	framesDropped = 0;
++	memset(joypad, 0, sizeof(joypad));
++	write_to_pipe(pWrite[1], go, 5);
++}
++#endif
++
+ /* Java Process */
+ bool javaOpen(char *cmd, char **params)
+ {
+@@ -1584,7 +1680,13 @@ bool javaOpen(char *cmd, char **params)
+ 	pipe(pRead); /* 0: pRead, 1: pWrite */
+ 	pipe(pWrite);
+ 
+-	pid = fork();
++	/* In a process number space of its own, where the kernel has them: a
++	 * saved app has to come back with the numbers it had */
++	pid = -1;
++#if defined(__linux__) && defined(SYS_clone)
++	pid = (int)syscall(SYS_clone, CLONE_NEWPID | SIGCHLD, 0, 0, 0, 0);
++#endif
++	if(pid<0) { pid = fork(); }
+ 
+ 	if(pid==0) /* child */
+ 	{
+@@ -1592,15 +1694,17 @@ bool javaOpen(char *cmd, char **params)
+ 		dup2(pWrite[0], fd_stdin);  /* read from parent pWrite */
+ 		dup2(pRead[1], fd_stdout);  /* write to parent pRead */
+ 
+-		close(pWrite[1]);
+-		close(pRead[0]);
++		/* And with nothing of the frontend's: not its session, nor its open
++		 * files, among them the GPU's and the sound device's */
++		setsid();
++		for (int fd = 3; fd < 1024; fd++) { close(fd); }
+ 
+ 		chdir(systemPath);
+ 
+ 		execvp(cmd, params);
+ 
+-		/* execvp failure! */
+-		retro_deinit();
++		/* execvp failure! Not back into a second frontend */
++		_exit(127);
+ 	}
+ 
+ 	if(pid>0) /* parent */
+diff --git a/src/org/recompile/freej2me/Libretro.java b/src/org/recompile/freej2me/Libretro.java
+index dccb3c2..2a1964c 100644
+--- a/src/org/recompile/freej2me/Libretro.java
++++ b/src/org/recompile/freej2me/Libretro.java
+@@ -16,8 +16,11 @@
+ */
+ package org.recompile.freej2me;
+ 
++import org.recompile.mobile.MIDletEnhancements;
++import org.recompile.mobile.MIDletTimer;
+ import org.recompile.mobile.Mobile;
+ import org.recompile.mobile.MobilePlatform;
++import org.recompile.mobile.SoundRelay;
+ 
+ import java.io.File;
+ import java.net.URLDecoder;
+@@ -28,6 +31,7 @@ public class Libretro
+ 	private volatile int[] lcdData;
+ 
+ 	private static volatile boolean canPause = false;
++	private boolean loaded = false;
+ 
+ 	// Key press delay before becoming a key repeat
+ 	private final int REPEAT_START_DELAY = 350;
+@@ -50,11 +54,17 @@ public class Libretro
+ 	 */
+ 	String[] cfgtokens;
+ 
++	/* The answer to message 16, which the core waits for: whatever a jar
++	 * printed before it, nothing follows it until message 17 but the folder
++	 * of the game's records and a 0 */
++	private static final byte[] LET_GO = { (byte)0xFD, 'L', 'E', 'T', ' ', 'G', 'O', 0, (byte)0xFD, 'L', 'E', 'T', ' ', 'G', 'O', 0 };
++
+ 	LibretroIO lio;
+ 
+ 	public static void main(String args[])
+ 	{
+ 		Mobile.clearOldLog();
++		SoundRelay.install();
+ 		Libretro app = new Libretro(args);
+ 	}
+ 
+@@ -125,7 +135,9 @@ public class Libretro
+ 				while(true)
+ 				{
+ 					bin = System.in.read(); // Blocks until there's data available
+-					if(bin==-1) { return; }
++					// The frontend is gone, and the app with it. On its own, in a
++					// session of its own, nothing else would end it
++					if(bin==-1) { Runtime.getRuntime().halt(0); }
+ 
+ 					din[count] = (int)(bin & 0xFF);
+ 					count++;
+@@ -321,6 +333,30 @@ public class Libretro
+ 								Mobile.getPlatform().runJar();
+ 							break;
+ 
++							case 16: // Let go of what a saved process cannot hold: the sound device and the log
++								canPause = false;
++								MIDletEnhancements.currentTimeMillis(); // The time until here counts, from here on it does not
++								MIDletEnhancements.nanoTime();
++								if(!Mobile.isPaused) { MobilePlatform.pauseResumeApp(); }
++								MIDletTimer.hold(true);
++								SoundRelay.letGo();
++								Mobile.holdLog(true);
++								System.gc(); // Less to save
++								System.out.write(LET_GO, 0, LET_GO.length);
++								byte[] records = recordsFolder();
++								System.out.write(records, 0, records.length);
++								System.out.write(0);
++								System.out.flush();
++							break;
++
++							case 17: // Go on, in the same process or the loaded one. The next frame request ends the pause
++								Mobile.holdLog(false);
++								SoundRelay.goOn();
++								MIDletEnhancements.clocksFromHere();
++								MIDletTimer.hold(false);
++								if(din[1] == 1) { loaded = true; }
++							break;
++
+ 							case 15: // Libretro core requested a new frame.
+ 
+ 								// Fire repeats for the last key to be held on
+@@ -351,6 +387,11 @@ public class Libretro
+ 									{
+ 										MobilePlatform.pauseResumeApp();
+ 									}
++									if(loaded) // The keys held at the save are not held now. Only here: a paused game gets no key
++									{
++										loaded = false;
++										releaseAllKeys();
++									}
+ 								}
+ 
+ 								// Check if the frontend is fast-forwarding
+@@ -432,6 +473,32 @@ public class Libretro
+ 	}
+ 
+ 
++	/* Where RecordStore keeps this game's, as the file system has the name;
++	 * empty before the game has one */
++	private static byte[] recordsFolder()
++	{
++		try
++		{
++			String suite = Mobile.getPlatform().loader.suitename;
++			if (suite == null || suite.isEmpty()) { return new byte[0]; }
++
++			String folder = new String((Mobile.getPlatform().dataPath + "./rms/" + suite).getBytes(System.getProperty("file.encoding")), System.getProperty("file.encoding").equals(Mobile.supportedEncodings[Mobile.ISO_8859_1]) ? "UTF-8" : Mobile.textEncoding);
++			return folder.getBytes(System.getProperty("sun.jnu.encoding", "UTF-8"));
++		}
++		catch (Exception e) { return new byte[0]; }
++	}
++
++	private void releaseAllKeys()
++	{
++		for (int i = 0; i < MobilePlatform.pressedKeys.length; i++)
++		{
++			if (i == 20 || !MobilePlatform.pressedKeys[i]) { continue; } // 20 is fast-forward, which every frame request sets
++			MobilePlatform.pressedKeys[i] = false;
++			MobilePlatform.keyReleased(Mobile.getMobileKey(i));
++		}
++		lastPressedKey = -1;
++	}
++
+ 	private static void updatePauseTimer()
+ 	{
+ 		// Only start counting this after libretro has finished processing the last sent frame
+diff --git a/src/org/recompile/mobile/MIDletEnhancements.java b/src/org/recompile/mobile/MIDletEnhancements.java
+index 597b17f..2a5842a 100644
+--- a/src/org/recompile/mobile/MIDletEnhancements.java
++++ b/src/org/recompile/mobile/MIDletEnhancements.java
+@@ -100,6 +100,15 @@ public class MIDletEnhancements
+ 		return startNanoTime + curNanoTime.get();
+ 	}
+ 
++	/* The game's clocks go on from where they are, whatever time went by. For
++	 * a paused game about to go on: nothing may have asked for the time while
++	 * it was paused, and a saved one may have been off for days. */
++	public static void clocksFromHere()
++	{
++		lastMillisTime = System.currentTimeMillis();
++		lastNanoTime = System.nanoTime();
++	}
++
+ 	/* Helps with jars that spam GC calls, causing cpu usage spikes */
+ 	public static void noGC() { }
+ 
+diff --git a/src/org/recompile/mobile/MIDletLoader.java b/src/org/recompile/mobile/MIDletLoader.java
+index 1fd7a8a..d21d5ea 100644
+--- a/src/org/recompile/mobile/MIDletLoader.java
++++ b/src/org/recompile/mobile/MIDletLoader.java
+@@ -1089,6 +1089,10 @@ public class MIDletLoader extends URLClassLoader
+ 		{
+ 			if (internalName == null) return null;
+ 
++			// Java's timer keeps to the time of day, which a saved game's does not
++			if (internalName.equals("java/util/Timer")) { return "org/recompile/mobile/MIDletTimer"; }
++			if (internalName.equals("java/util/TimerTask")) { return "org/recompile/mobile/MIDletTimerTask"; }
++
+ 			if (internalName.startsWith("com/jblend/graphics/j3d/") ||
+ 				internalName.startsWith("com/vodafone/v10/graphics/j3d/") ||
+ 				internalName.startsWith("com/motorola/graphics/j3d/") ||
+@@ -1114,7 +1118,7 @@ public class MIDletLoader extends URLClassLoader
+ 		{
+ 			if (desc == null) return null;
+ 
+-			String rewritten = desc;
++			String rewritten = desc.replace("Ljava/util/Timer;", "Lorg/recompile/mobile/MIDletTimer;").replace("Ljava/util/TimerTask;", "Lorg/recompile/mobile/MIDletTimerTask;");
+ 			for (String vendor : new String[]{"com/jblend/graphics/j3d", "com/vodafone/v10/graphics/j3d", "com/motorola/graphics/j3d", "com/nec/mascotcapsule/v3", "com/j_phone/amuse/j3d"})
+ 			{
+ 				if (rewritten.contains(vendor) && !rewritten.contains(vendor + "/Graphics3D"))
+diff --git a/src/org/recompile/mobile/MIDletTimer.java b/src/org/recompile/mobile/MIDletTimer.java
+new file mode 100644
+index 0000000..323c635
+--- /dev/null
++++ b/src/org/recompile/mobile/MIDletTimer.java
+@@ -0,0 +1,216 @@
++/*
++	This file is part of FreeJ2ME.
++
++	FreeJ2ME is free software: you can redistribute it and/or modify
++	it under the terms of the GNU General Public License as published by
++	the Free Software Foundation, either version 3 of the License, or
++	(at your option) any later version.
++
++	FreeJ2ME is distributed in the hope that it will be useful,
++	but WITHOUT ANY WARRANTY; without even the implied warranty of
++	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++	GNU General Public License for more details.
++
++	You should have received a copy of the GNU General Public License
++	along with FreeJ2ME.  If not, see http://www.gnu.org/licenses/
++*/
++package org.recompile.mobile;
++
++import java.util.ArrayList;
++import java.util.Date;
++
++/*
++ * The java.util.Timer a game gets (MIDletLoader renames it). Java's own keeps
++ * to the time of day: a game loaded as a process hours after it was saved ran
++ * every tick of a fixed-rate task it had missed, at once. This one's clock
++ * stands still from hold(true) to hold(false), and no task starts between
++ * them; in all else it does what java.util.Timer does.
++ */
++public class MIDletTimer
++{
++	private static final Object clockLock = new Object();
++	private static boolean held = false;
++	private static long heldAt = 0;
++	private static long skipped = 0;
++	private static int names = 0;
++
++	/* What the thread holds on to: not the timer, so one the game dropped
++	 * ends when its tasks are done, by finalize() */
++	private static final class Queue extends ArrayList<MIDletTimerTask>
++	{
++		boolean open = true;
++	}
++
++	private static final class Loop implements Runnable
++	{
++		private final Queue tasks;
++
++		Loop(Queue tasks) { this.tasks = tasks; }
++
++		@Override
++		public void run()
++		{
++			try { loop(tasks); }
++			finally { synchronized (tasks) { tasks.open = false; tasks.clear(); } } // A task threw: no timer any more
++		}
++	}
++
++	private final Queue queue = new Queue();
++
++	static long clock()
++	{
++		synchronized (clockLock) { return (held ? heldAt : System.nanoTime() / 1000000) - skipped; }
++	}
++
++	public static void hold(boolean hold)
++	{
++		synchronized (clockLock)
++		{
++			long now = System.nanoTime() / 1000000;
++
++			if (hold == held) { return; }
++			if (hold) { heldAt = now; }
++			else { skipped += now - heldAt; }
++			held = hold;
++			clockLock.notifyAll();
++		}
++	}
++
++	private static void awaitClock() throws InterruptedException
++	{
++		synchronized (clockLock) { while (held) { clockLock.wait(); } }
++	}
++
++	private static synchronized String name() { return "Timer-" + names++; }
++
++	public MIDletTimer() { this(name(), false); }
++	public MIDletTimer(boolean isDaemon) { this(name(), isDaemon); }
++	public MIDletTimer(String name) { this(name, false); }
++
++	public MIDletTimer(String name, boolean isDaemon)
++	{
++		Thread thread = new Thread(new Loop(queue), name);
++
++		thread.setDaemon(isDaemon);
++		thread.start();
++	}
++
++	private static void loop(Queue tasks)
++	{
++		while (true)
++		{
++			try
++			{
++				MIDletTimerTask task = null;
++				boolean due = false;
++
++				awaitClock();
++				synchronized (tasks)
++				{
++					while (tasks.isEmpty() && tasks.open) { tasks.wait(); }
++					if (tasks.isEmpty()) { return; }
++
++					for (int i = 0; i < tasks.size(); i++)
++					{
++						if (task == null || tasks.get(i).next < task.next) { task = tasks.get(i); }
++					}
++					synchronized (task)
++					{
++						if (task.state == MIDletTimerTask.CANCELLED) { tasks.remove(task); continue; }
++
++						long now = clock(), at = task.next;
++						due = at <= now;
++						if (due)
++						{
++							if (task.period == 0) { tasks.remove(task); task.state = MIDletTimerTask.DONE; }
++							else { task.next = task.period < 0 ? now - task.period : at + task.period; }
++						}
++					}
++					if (!due)
++					{
++						long wait = task.next - clock();
++						if (wait > 0) { tasks.wait(wait); }
++					}
++				}
++				if (due)
++				{
++					awaitClock();
++					task.run();
++				}
++			}
++			catch (InterruptedException e) { }
++		}
++	}
++
++	private void add(MIDletTimerTask task, long delay, long period)
++	{
++		synchronized (queue)
++		{
++			if (!queue.open) { throw new IllegalStateException("Timer already cancelled."); }
++			synchronized (task)
++			{
++				if (task.state != MIDletTimerTask.NEW) { throw new IllegalStateException("Task already scheduled or cancelled"); }
++				task.next = clock() + delay;
++				task.period = period;
++				task.state = MIDletTimerTask.SCHEDULED;
++			}
++			queue.add(task);
++			queue.notify();
++		}
++	}
++
++	private static long checked(long delay, long period)
++	{
++		if (delay < 0) { throw new IllegalArgumentException("Negative delay."); }
++		if (period <= 0) { throw new IllegalArgumentException("Non-positive period."); }
++		return delay;
++	}
++
++	// A date in the past is now, as far back as it is for a fixed rate
++	private static long until(Date time)
++	{
++		if (time.getTime() < 0) { throw new IllegalArgumentException("Illegal execution time."); }
++		return time.getTime() - MIDletEnhancements.currentTimeMillis();
++	}
++
++	public void schedule(MIDletTimerTask task, long delay) { add(task, checked(delay, 1), 0); }
++	public void schedule(MIDletTimerTask task, Date time) { add(task, until(time), 0); }
++	public void schedule(MIDletTimerTask task, long delay, long period) { add(task, checked(delay, period), -period); }
++	public void schedule(MIDletTimerTask task, Date first, long period) { checked(0, period); add(task, until(first), -period); }
++	public void scheduleAtFixedRate(MIDletTimerTask task, long delay, long period) { add(task, checked(delay, period), period); }
++	public void scheduleAtFixedRate(MIDletTimerTask task, Date first, long period) { checked(0, period); add(task, until(first), period); }
++
++	public void cancel()
++	{
++		synchronized (queue)
++		{
++			queue.open = false;
++			queue.clear();
++			queue.notify();
++		}
++	}
++
++	public int purge()
++	{
++		int gone = 0;
++
++		synchronized (queue)
++		{
++			for (int i = queue.size() - 1; i >= 0; i--)
++			{
++				if (queue.get(i).state == MIDletTimerTask.CANCELLED) { queue.remove(i); gone++; }
++			}
++		}
++		return gone;
++	}
++
++	@Override
++	protected void finalize()
++	{
++		synchronized (queue)
++		{
++			queue.open = false;
++			queue.notify();
++		}
++	}
++}
+diff --git a/src/org/recompile/mobile/MIDletTimerTask.java b/src/org/recompile/mobile/MIDletTimerTask.java
+new file mode 100644
+index 0000000..43fad24
+--- /dev/null
++++ b/src/org/recompile/mobile/MIDletTimerTask.java
+@@ -0,0 +1,46 @@
++/*
++	This file is part of FreeJ2ME.
++
++	FreeJ2ME is free software: you can redistribute it and/or modify
++	it under the terms of the GNU General Public License as published by
++	the Free Software Foundation, either version 3 of the License, or
++	(at your option) any later version.
++
++	FreeJ2ME is distributed in the hope that it will be useful,
++	but WITHOUT ANY WARRANTY; without even the implied warranty of
++	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++	GNU General Public License for more details.
++
++	You should have received a copy of the GNU General Public License
++	along with FreeJ2ME.  If not, see http://www.gnu.org/licenses/
++*/
++package org.recompile.mobile;
++
++/* The java.util.TimerTask a game's tasks extend (MIDletLoader renames it),
++ * for MIDletTimer */
++public abstract class MIDletTimerTask implements Runnable
++{
++	static final int NEW = 0, SCHEDULED = 1, DONE = 2, CANCELLED = 3;
++
++	int state = NEW;
++	long next;       // on MIDletTimer's clock, in ms
++	long period = 0; // above 0 at a fixed rate, below 0 with a fixed delay, 0 once
++
++	protected MIDletTimerTask() { }
++
++	public abstract void run();
++
++	public synchronized boolean cancel()
++	{
++		boolean was = state == SCHEDULED;
++
++		state = CANCELLED;
++		return was;
++	}
++
++	/* On the game's own clock, which it compares this with */
++	public synchronized long scheduledExecutionTime()
++	{
++		return MIDletEnhancements.currentTimeMillis() + (period < 0 ? next + period : next - period) - MIDletTimer.clock();
++	}
++}
+diff --git a/src/org/recompile/mobile/Mobile.java b/src/org/recompile/mobile/Mobile.java
+index 3f30d2b..1b8a204 100644
+--- a/src/org/recompile/mobile/Mobile.java
++++ b/src/org/recompile/mobile/Mobile.java
+@@ -53,6 +53,7 @@ public class Mobile
+ 	// Logging
+ 	public static File logFile;
+ 	private static BufferedWriter logWriter;
++	private static boolean logHeld = false;
+ 	private static final Queue<Runnable> pendingLogs = new LinkedList<Runnable>();
+ 
+ 	public static final String[] supportedEncodings = new String[] {"ISO_8859_1", "Shift_JIS", "EUC_KR"};
+@@ -985,6 +986,24 @@ public class Mobile
+ 		}
+ 	}
+ 
++	/* No open log file while the app is saved as a process: the next start
++	 * deletes the file, and a saved process that had it open would not load.
++	 * What is logged meanwhile waits. */
++	public static final void holdLog(boolean hold)
++	{
++		synchronized (pendingLogs)
++		{
++			try
++			{
++				if (hold && logWriter != null) { logWriter.close(); }
++				else if (!hold && logHeld) { logWriter = new BufferedWriter(new FileWriter(logFile, true)); }
++			}
++			catch (IOException e) { }
++			logHeld = hold;
++			pendingLogs.notify();
++		}
++	}
++
+ 	/* Clears old log file at boot. */
+ 	public static final void clearOldLog()
+ 	{
+@@ -1009,7 +1028,7 @@ public class Mobile
+ 		{
+ 			synchronized (pendingLogs)
+ 			{
+-				while(pendingLogs.isEmpty()) // If we have no serial events to process, and no current displayable change, wait.
++				while(pendingLogs.isEmpty() || logHeld) // If we have no serial events to process, and no current displayable change, wait.
+ 				{
+ 					try { pendingLogs.wait(); }
+ 					catch (Exception e) { }
+diff --git a/src/org/recompile/mobile/SoundRelay.java b/src/org/recompile/mobile/SoundRelay.java
+new file mode 100644
+index 0000000..3135f85
+--- /dev/null
++++ b/src/org/recompile/mobile/SoundRelay.java
+@@ -0,0 +1,481 @@
++/*
++	This file is part of FreeJ2ME.
++
++	FreeJ2ME is free software: you can redistribute it and/or modify
++	it under the terms of the GNU General Public License as published by
++	the Free Software Foundation, either version 3 of the License, or
++	(at your option) any later version.
++
++	FreeJ2ME is distributed in the hope that it will be useful,
++	but WITHOUT ANY WARRANTY; without even the implied warranty of
++	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++	GNU General Public License for more details.
++
++	You should have received a copy of the GNU General Public License
++	along with FreeJ2ME.  If not, see http://www.gnu.org/licenses/
++*/
++package org.recompile.mobile;
++
++import java.io.ByteArrayOutputStream;
++import java.io.IOException;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.prefs.Preferences;
++
++import javax.sound.sampled.AudioFormat;
++import javax.sound.sampled.AudioInputStream;
++import javax.sound.sampled.AudioSystem;
++import javax.sound.sampled.Clip;
++import javax.sound.sampled.Control;
++import javax.sound.sampled.DataLine;
++import javax.sound.sampled.FloatControl;
++import javax.sound.sampled.Line;
++import javax.sound.sampled.LineEvent;
++import javax.sound.sampled.LineListener;
++import javax.sound.sampled.LineUnavailableException;
++import javax.sound.sampled.Mixer;
++import javax.sound.sampled.SourceDataLine;
++import javax.sound.sampled.spi.MixerProvider;
++
++/*
++ * Between everything here that plays (the synthesizers, WAV clips, MP3s) and
++ * the sound device, so the device can be let go of while a game is saved as a
++ * process, and taken up again after, or in the loaded process.
++ *
++ * install() makes it Java Sound's default for output lines. A line it gives
++ * out keeps the real line behind it. letGo() plays out what the real lines
++ * hold and closes them; who writes meanwhile waits in write(), so a
++ * synthesizer stops where it is with all its state. goOn() opens them again,
++ * with the same format, position and volume, and the writers go on with the
++ * next byte. No player knows about any of it.
++ */
++public final class SoundRelay extends MixerProvider
++{
++	private static final Mixer.Info INFO = new Mixer.Info("FreeJ2ME-Plus Sound Relay", "FreeJ2ME-Plus", "Lets go of the sound device for a save", "1") { };
++
++	// Guards held, and every line's real line
++	private static final Object lock = new Object();
++	private static final List<Relayed> open = new ArrayList<Relayed>();
++	private static boolean held = false;
++
++	public static void install()
++	{
++		System.setProperty("javax.sound.sampled.SourceDataLine", SoundRelay.class.getName());
++		System.setProperty("javax.sound.sampled.Clip", SoundRelay.class.getName());
++
++		// Java's synthesizer renders ahead on a thread that keeps to the clock,
++		// into a queue nobody empties while the line is let go of: it filled
++		// with silence, and after a process stood still for a save it would
++		// play late by that long. Without it, it renders as the line takes the
++		// sound, through the line's own 120 ms buffer.
++		try { Preferences.userRoot().node("/com/sun/media/sound/softsynthesizer").put("jitter correction", "false"); }
++		catch (Exception e) { Mobile.log(Mobile.LOG_WARNING, SoundRelay.class.getName() + ": no preferences: " + e.getMessage()); }
++	}
++
++	/* Every real line played out and closed. Stop the players first: a clip
++	 * that plays on is closed where it is. */
++	public static void letGo()
++	{
++		synchronized (lock)
++		{
++			if (held) { return; }
++			held = true;
++			for (int i = 0; i < open.size(); i++) { open.get(i).detach(); }
++		}
++	}
++
++	/* The lines open again. One the device no longer gives stays silent, as a
++	 * sound that failed to open does: its writers are let go on. */
++	public static void goOn()
++	{
++		synchronized (lock)
++		{
++			if (!held) { return; }
++			for (int i = 0; i < open.size(); i++) { open.get(i).attach(); }
++			held = false;
++			lock.notifyAll();
++		}
++	}
++
++	// Under lock: until goOn(), for what would open or change a real line
++	private static void awaitGoOn()
++	{
++		boolean interrupted = false;
++
++		while (held)
++		{
++			try { lock.wait(); }
++			catch (InterruptedException e) { interrupted = true; }
++		}
++		if (interrupted) { Thread.currentThread().interrupt(); }
++	}
++
++	/* The mixer that would have been asked without this one */
++	private static Mixer realMixer(Line.Info info)
++	{
++		Mixer.Info[] all = AudioSystem.getMixerInfo();
++
++		for (int i = 0; i < all.length; i++)
++		{
++			if (all[i] == INFO) { continue; }
++			Mixer mixer = AudioSystem.getMixer(all[i]);
++			if (mixer.isLineSupported(info)) { return mixer; }
++		}
++		return null;
++	}
++
++	@Override
++	public Mixer.Info[] getMixerInfo() { return new Mixer.Info[] { INFO }; }
++
++	@Override
++	public Mixer getMixer(Mixer.Info info)
++	{
++		if (info != INFO) { throw new IllegalArgumentException("Not the relay: " + info); }
++		return new RelayMixer();
++	}
++
++	private static final class RelayMixer implements Mixer
++	{
++		public Mixer.Info getMixerInfo() { return INFO; }
++		public Line.Info[] getSourceLineInfo() { return new Line.Info[0]; }
++		public Line.Info[] getTargetLineInfo() { return new Line.Info[0]; }
++		public Line.Info[] getSourceLineInfo(Line.Info info) { return new Line.Info[0]; }
++		public Line.Info[] getTargetLineInfo(Line.Info info) { return new Line.Info[0]; }
++
++		public boolean isLineSupported(Line.Info info)
++		{
++			return (info.getLineClass() == SourceDataLine.class || info.getLineClass() == Clip.class) && realMixer(info) != null;
++		}
++
++		public Line getLine(Line.Info info) throws LineUnavailableException
++		{
++			synchronized (lock)
++			{
++				awaitGoOn();
++				if (info.getLineClass() == Clip.class) { return new RelayedClip(info); }
++				if (info.getLineClass() == SourceDataLine.class) { return new RelayedOut(info); }
++			}
++			throw new IllegalArgumentException("Line unsupported: " + info);
++		}
++
++		public int getMaxLines(Line.Info info) { return AudioSystem.NOT_SPECIFIED; }
++		public Line[] getSourceLines() { return new Line[0]; }
++		public Line[] getTargetLines() { return new Line[0]; }
++		public void synchronize(Line[] lines, boolean maintainSync) { throw new IllegalArgumentException("Not supported"); }
++		public void unsynchronize(Line[] lines) { throw new IllegalArgumentException("Not supported"); }
++		public boolean isSynchronizationSupported(Line[] lines, boolean maintainSync) { return false; }
++		public Line.Info getLineInfo() { return new Line.Info(Mixer.class); }
++		public void open() { }
++		public void close() { }
++		public boolean isOpen() { return true; }
++		public Control[] getControls() { return new Control[0]; }
++		public boolean isControlSupported(Control.Type control) { return false; }
++		public Control getControl(Control.Type control) { throw new IllegalArgumentException("Unsupported: " + control); }
++		public void addLineListener(LineListener listener) { }
++		public void removeLineListener(LineListener listener) { }
++	}
++
++	private static abstract class Relayed implements DataLine
++	{
++		protected final Line.Info info;
++		protected volatile DataLine real;
++		private final List<LineListener> listeners = new ArrayList<LineListener>();
++		private LineListener forward;
++
++		// What a line closed by detach() is opened with again
++		protected AudioFormat format;
++		protected boolean wasStarted = false;
++		protected boolean lost = false; // the device did not come back
++		private float gain;
++		private boolean hadGain = false;
++
++		Relayed(Line.Info info) throws LineUnavailableException
++		{
++			this.info = info;
++			take();
++		}
++
++		private void take() throws LineUnavailableException
++		{
++			Mixer mixer = realMixer(info);
++
++			if (mixer == null) { throw new LineUnavailableException("No sound device for " + info); }
++			final DataLine line = (DataLine) mixer.getLine(info);
++			forward = new LineListener()
++			{
++				public void update(LineEvent event)
++				{
++					LineListener[] all;
++
++					// Not the end of a line closed for a save
++					if (real != line) { return; }
++					synchronized (listeners) { all = listeners.toArray(new LineListener[listeners.size()]); }
++					LineEvent ours = new LineEvent(Relayed.this, event.getType(), event.getFramePosition());
++					for (int i = 0; i < all.length; i++) { all[i].update(ours); }
++				}
++			};
++			line.addLineListener(forward);
++			real = line;
++		}
++
++		// Under lock. The real line is open already
++		protected void opened() { if (!open.contains(this)) { open.add(this); } }
++
++		protected abstract void keepPosition(DataLine line);
++		protected abstract void openAgain(DataLine line) throws LineUnavailableException;
++
++		void detach()
++		{
++			DataLine line = real;
++
++			// A stream's is what the app asked for: started, with nothing left
++			// to play, is still started. A clip that came to its end is not.
++			wasStarted = line instanceof Clip ? line.isRunning() : started;
++			hadGain = line.isControlSupported(FloatControl.Type.MASTER_GAIN);
++			if (hadGain) { gain = ((FloatControl) line.getControl(FloatControl.Type.MASTER_GAIN)).getValue(); }
++			line.removeLineListener(forward);
++			if (started && line instanceof SourceDataLine) { line.drain(); }
++			else { line.stop(); }
++			keepPosition(line);
++			line.close();
++		}
++
++		void attach()
++		{
++			try
++			{
++				lost = true;
++				take();
++				openAgain(real);
++				lost = false;
++				if (hadGain && real.isControlSupported(FloatControl.Type.MASTER_GAIN))
++				{
++					((FloatControl) real.getControl(FloatControl.Type.MASTER_GAIN)).setValue(gain);
++				}
++				if (wasStarted) { real.start(); }
++			}
++			catch (Exception e)
++			{
++				Mobile.log(Mobile.LOG_ERROR, SoundRelay.class.getName() + ": the sound device did not come back: " + e.getMessage());
++			}
++		}
++
++		protected boolean started = false;
++
++		public void start() { synchronized (lock) { awaitGoOn(); started = true; real.start(); } }
++
++		public void stop() { synchronized (lock) { awaitGoOn(); started = false; real.stop(); } }
++
++		public void flush() { synchronized (lock) { awaitGoOn(); real.flush(); } }
++
++		public void drain()
++		{
++			DataLine line;
++
++			synchronized (lock) { awaitGoOn(); line = real; }
++			line.drain();
++		}
++
++		public void close() { synchronized (lock) { awaitGoOn(); started = false; open.remove(this); real.close(); } }
++
++		public void open() throws LineUnavailableException { synchronized (lock) { awaitGoOn(); real.open(); opened(); } }
++
++		public boolean isOpen() { synchronized (lock) { return held ? open.contains(this) : real.isOpen(); } }
++		public boolean isRunning() { synchronized (lock) { return held ? wasStarted && open.contains(this) : real.isRunning(); } }
++		public boolean isActive() { synchronized (lock) { return held ? wasStarted && open.contains(this) : real.isActive(); } }
++		public AudioFormat getFormat() { return format != null ? format : real.getFormat(); }
++		public int getBufferSize() { return real.getBufferSize(); }
++		public int available() { synchronized (lock) { return held ? 0 : real.available(); } }
++		public float getLevel() { return real.getLevel(); }
++		public Line.Info getLineInfo() { return info; }
++
++		public Control[] getControls() { synchronized (lock) { awaitGoOn(); return real.getControls(); } }
++		public boolean isControlSupported(Control.Type control) { synchronized (lock) { awaitGoOn(); return real.isControlSupported(control); } }
++		public Control getControl(Control.Type control) { synchronized (lock) { awaitGoOn(); return real.getControl(control); } }
++
++		public void addLineListener(LineListener listener) { synchronized (listeners) { if (!listeners.contains(listener)) { listeners.add(listener); } } }
++		public void removeLineListener(LineListener listener) { synchronized (listeners) { listeners.remove(listener); } }
++
++		protected long microseconds(long frames) { return (long) (frames * 1000000.0 / getFormat().getFrameRate()); }
++
++		public int getFramePosition() { return (int) getLongFramePosition(); }
++		public long getMicrosecondPosition() { return microseconds(getLongFramePosition()); }
++	}
++
++	private static final class RelayedOut extends Relayed implements SourceDataLine
++	{
++		private int bufferSize = AudioSystem.NOT_SPECIFIED;
++		private long before = 0; // frames played on the real lines before this one
++
++		RelayedOut(Line.Info info) throws LineUnavailableException { super(info); }
++
++		@Override
++		public void open() throws LineUnavailableException
++		{
++			synchronized (lock)
++			{
++				awaitGoOn();
++				real.open();
++				format = real.getFormat();
++				bufferSize = real.getBufferSize();
++				before = 0;
++				opened();
++			}
++		}
++
++		public void open(AudioFormat format) throws LineUnavailableException { open(format, AudioSystem.NOT_SPECIFIED); }
++
++		public void open(AudioFormat format, int bufferSize) throws LineUnavailableException
++		{
++			synchronized (lock)
++			{
++				awaitGoOn();
++				((SourceDataLine) real).open(format, bufferSize);
++				this.format = format;
++				this.bufferSize = bufferSize;
++				before = 0;
++				opened();
++			}
++		}
++
++		@Override
++		protected void keepPosition(DataLine line) { before += line.getLongFramePosition(); }
++
++		@Override
++		protected void openAgain(DataLine line) throws LineUnavailableException { ((SourceDataLine) line).open(format, bufferSize); }
++
++		public long getLongFramePosition() { synchronized (lock) { return held ? before : before + real.getLongFramePosition(); } }
++
++		public int write(byte[] b, int off, int len)
++		{
++			int done = 0;
++
++			while (done < len)
++			{
++				SourceDataLine line;
++
++				synchronized (lock)
++				{
++					awaitGoOn();
++					line = (SourceDataLine) real;
++					if (lost) { line = null; }
++				}
++				// Nowhere to play: as long as it would have played, so its
++				// writer keeps its pace
++				if (line == null)
++				{
++					try { Thread.sleep(microseconds((len - done) / Math.max(1, format.getFrameSize())) / 1000); }
++					catch (InterruptedException e) { Thread.currentThread().interrupt(); }
++					return len;
++				}
++				done += line.write(b, off + done, len - done);
++				// A short write is a line stopped, flushed or closed, and the
++				// writer's to know, unless it was closed for a save
++				if (done < len)
++				{
++					synchronized (lock) { if (!held && line == real) { return done; } }
++				}
++			}
++			return done;
++		}
++	}
++
++	private static final class RelayedClip extends Relayed implements Clip
++	{
++		private byte[] data;
++		private int position = 0;
++		private int loopStart = 0, loopEnd = -1, loops = 0;
++
++		RelayedClip(Line.Info info) throws LineUnavailableException { super(info); }
++
++		private Clip clip() { return (Clip) real; }
++
++		public void open(AudioFormat format, byte[] data, int offset, int bufferSize) throws LineUnavailableException
++		{
++			byte[] copy = new byte[bufferSize];
++
++			System.arraycopy(data, offset, copy, 0, bufferSize);
++			synchronized (lock)
++			{
++				awaitGoOn();
++				clip().open(format, copy, 0, copy.length);
++				this.format = format;
++				this.data = copy;
++				loopStart = 0;
++				loopEnd = -1;
++				loops = 0;
++				opened();
++			}
++		}
++
++		public void open(AudioInputStream stream) throws LineUnavailableException, IOException
++		{
++			ByteArrayOutputStream all = new ByteArrayOutputStream();
++			byte[] part = new byte[16384];
++			int n;
++
++			while ((n = stream.read(part)) > 0) { all.write(part, 0, n); }
++			// Whole frames only, as a clip takes them
++			n = all.size() - all.size() % Math.max(1, stream.getFormat().getFrameSize());
++			open(stream.getFormat(), all.toByteArray(), 0, n);
++		}
++
++		@Override
++		protected void keepPosition(DataLine line)
++		{
++			int length = ((Clip) line).getFrameLength();
++
++			position = line.getFramePosition();
++			// Past the end after a loop: the place in the clip
++			if (loops != 0 && length > 0) { position %= length; }
++		}
++
++		@Override
++		protected void openAgain(DataLine line) throws LineUnavailableException
++		{
++			Clip clip = (Clip) line;
++
++			clip.open(format, data, 0, data.length);
++			clip.setFramePosition(position);
++			if (loops != 0) { clip.setLoopPoints(loopStart, loopEnd); }
++		}
++
++		@Override
++		void attach()
++		{
++			super.attach();
++			if (loops != 0 && wasStarted && !lost) { clip().loop(loops); }
++		}
++
++		@Override
++		public void stop() { synchronized (lock) { loops = 0; super.stop(); } }
++
++		public long getLongFramePosition() { synchronized (lock) { return held ? position : real.getLongFramePosition(); } }
++		public int getFrameLength() { return clip().getFrameLength(); }
++		public long getMicrosecondLength() { return clip().getMicrosecondLength(); }
++		public void setFramePosition(int frames) { synchronized (lock) { awaitGoOn(); clip().setFramePosition(frames); } }
++		public void setMicrosecondPosition(long microseconds) { synchronized (lock) { awaitGoOn(); clip().setMicrosecondPosition(microseconds); } }
++
++		public void setLoopPoints(int start, int end)
++		{
++			synchronized (lock)
++			{
++				awaitGoOn();
++				clip().setLoopPoints(start, end);
++				loopStart = start;
++				loopEnd = end;
++			}
++		}
++
++		public void loop(int count)
++		{
++			synchronized (lock)
++			{
++				awaitGoOn();
++				loops = count;
++				started = true;
++				clip().loop(count);
++			}
++		}
++	}
++}

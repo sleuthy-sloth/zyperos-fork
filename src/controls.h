@@ -198,8 +198,8 @@ bool ctl_game_known(const char *tag);
 
 /* Whether a system's core keeps save states, so its in-game menu has a quick
  * slot and SELECT+R1 and SELECT+L1 save and load it: every system Diatom
- * runs but ScummVM and J2ME, whose cores keep none (FreeJ2ME-Plus's
- * retro_serialize_size is 0, read 2026-11-07). Diatom asks the core too, and
+ * runs but ScummVM and TIC-80, whose cores keep none, and J2ME's on a
+ * handheld that cannot save its process (src/procstates.h). Diatom asks too, and
  * under SELECT gives a core with none its R1 and L1 (diatom/src/chord.h). */
 bool ctl_has_states(const char *tag);
 

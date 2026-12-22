@@ -106,6 +106,13 @@ typedef struct {
 	 * this game paused (true) or going on (false), said to the other
 	 * handheld's core. NULL for every other core. */
 	void   (*link_pause)(bool);
+	/* FreeJ2ME-Plus's own (mk/patches/freej2me-plus-states.patch), whose game
+	 * is another process: it lets go of what a saved process cannot hold,
+	 * goes on, and is given a loaded one (procstate.h). NULL for every other
+	 * core. */
+	bool   (*proc_let_go)(int timeout_ms, int *pid, char *records, size_t n);
+	void   (*proc_go_on)(void);
+	void   (*proc_take_up)(int pid, int to_app, int from_app);
 } diatom_core;
 
 /* zip.c - launcher libraries arrive zipped, one ROM per archive */
@@ -676,6 +683,8 @@ bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path
 void diatom_save_tick(void);       /* once per frame; may schedule a write */
 void diatom_save_flush(void);      /* synchronous; exit and signal paths */
 void diatom_save_shutdown(void);
+/* Whether this core's game can be saved at all, now that it runs */
+bool diatom_state_has(const diatom_core *c);
 bool diatom_state_save(diatom_core *c, const char *path);
 bool diatom_state_load(diatom_core *c, const char *path);
 

@@ -1,0 +1,26 @@
+A kernel without user namespaces has no binfmt_misc of a namespace's own
+
+CRIU 4.3 looks at its start whether each user namespace can have a
+binfmt_misc of its own (Linux 6.7), in a child it puts in a new one. On a
+kernel with BINFMT_MISC and without USER_NS, as plastron's are, that
+unshare() is EINVAL, which CRIU took for a failure of the look and not for
+"no", so every command stopped there: "kerndat_has_binfmt_misc_sandboxing
+failed when initializing kerndat". No user namespaces means no.
+
+For ZyperOS, package/criu; GPL-2.0 as the code it changes.
+
+--- a/criu/kerndat.c
++++ b/criu/kerndat.c
+@@ -1938,6 +1938,12 @@
+ 	int ret, mnt_fd;
+ 	struct stat st;
+ 	struct has_binfmt_misc_arg arg;
++
++	/* No user namespaces in this kernel, so none has a binfmt_misc of its own */
++	if (access("/proc/self/ns/user", F_OK)) {
++		arg.has = false;
++		goto out;
++	}
+ 
+ 	ret = __mount_and_stat_detached_binfmt_misc(&st, &mnt_fd);
+ 	if (ret < 0) {

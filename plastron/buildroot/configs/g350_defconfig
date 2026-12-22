@@ -141,6 +141,10 @@ BR2_PACKAGE_WPA_SUPPLICANT_WPA3=y
 # Sync's engine (MENU > Connections > Sync, src/syncd.h): Syncthing, which
 # the launcher runs only while Sync is on and never during a game
 BR2_PACKAGE_SYNCTHING=y
+# A Java phone game's save states (diatom/src/procstate.h): its game is a
+# process of its own, which CRIU writes to files and makes again from them,
+# on the kernel options board/px2/linux-px2.config has for it
+BR2_PACKAGE_CRIU=y
 BR2_PACKAGE_WIRELESS_REGDB=y
 BR2_PACKAGE_USB_MODESWITCH_DATA=y
 BR2_PACKAGE_AIC8800=y

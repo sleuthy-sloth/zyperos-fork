@@ -37,6 +37,8 @@
 #include "cheevos.h"
 #include "diatom.h"
 #include "gbclock.h"
+#include "procfile.h"
+#include "procstate.h"
 #include "statefile.h"
 
 /* Long enough that a churning game is not writing constantly, short enough
@@ -161,9 +163,23 @@ static void card_path(const char *path, char *out, size_t n)
  * lose the new save but can never corrupt the old one. fsync measured free on
  * this filesystem, so there is no argument for skipping it. Renamed onto the
  * name the file has on the card (card_path). */
+/* `tmp`, whole on the card, to `path`'s place */
+static bool put_in_place(const char *tmp, const char *path)
+{
+	char real[1024];
+
+	card_path(path, real, sizeof real);
+	if (rename(tmp, real) != 0) {
+		logf_(DIATOM_LOG_ERROR, "save: rename %s: %s", path, strerror(errno));
+		unlink(tmp);
+		return false;
+	}
+	return true;
+}
+
 static bool write_atomic(const char *path, const void *data, size_t n)
 {
-	char tmp[1088], real[1024];
+	char tmp[1088];
 	int  fd;
 
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
@@ -180,13 +196,7 @@ static bool write_atomic(const char *path, const void *data, size_t n)
 	}
 	fsync(fd);
 	close(fd);
-	card_path(path, real, sizeof real);
-	if (rename(tmp, real) != 0) {
-		logf_(DIATOM_LOG_ERROR, "save: rename %s: %s", path, strerror(errno));
-		unlink(tmp);
-		return false;
-	}
-	return true;
+	return put_in_place(tmp, path);
 }
 
 bool diatom_write_atomic(const char *path, const void *data, size_t n)
@@ -580,6 +590,56 @@ static uint8_t *state_pack(uint8_t *buf, size_t *len, state_cost *t)
 	return buf;
 }
 
+/* ---- a game that is a process of its own (procstate.h) ----
+ *
+ * The same two halves: `core` is the game standing still, `pack` the file's
+ * writing or reading, packed as it goes, so there is no `card` apart. */
+static bool proc_write(diatom_core *c, const char *path, const char *work, size_t *raw, state_cost *t)
+{
+	struct retro_system_info si;
+	uint8_t  mark[SF_SAVEMARK];
+	char     tmp[1088];
+	uint64_t t0 = now_us();
+	bool     ok;
+
+	c->get_system_info(&si);
+	save_mark(mark);
+	snprintf(tmp, sizeof tmp, "%s.tmp", path);
+	ok = pf_write(tmp, work, si.library_name, si.library_version, mark, raw) &&
+	     put_in_place(tmp, path);
+	pf_folder_drop(work);
+	t->pack = now_us() - t0;
+	return ok;
+}
+
+static bool proc_read(const char *path, const char *work, sf_state *st, sf_error *e, state_cost *t)
+{
+	uint64_t t0 = now_us();
+	struct stat sb;
+
+	memset(st, 0, sizeof *st);
+	/* Absent is not an error, and is not said */
+	if (stat(path, &sb)) return false;
+	st->file_n = (size_t)sb.st_size;
+	*e = pf_folder_new(work) ? pf_read(path, work, st->core_name, st->core_version) : SF_NO_MEMORY;
+	t->pack = now_us() - t0;
+	return true;
+}
+
+static void log_proc_saved(const char *path, size_t raw, const state_cost *t)
+{
+	struct stat st;
+
+	logf_(DIATOM_LOG_INFO, "state: wrote %lld bytes to %s (%zu of the game's process; stood "
+	      "%.1f ms, pack and write %.1f ms)", stat(path, &st) ? 0LL : (long long)st.st_size,
+	      path, raw, ms(t->core), ms(t->pack));
+}
+
+bool diatom_state_has(const diatom_core *c)
+{
+	return ps_active(c) || (c->serialize_size && c->serialize_size());
+}
+
 bool diatom_state_save(diatom_core *c, const char *path)
 {
 	state_cost t = { 0 };
@@ -591,6 +651,16 @@ bool diatom_state_save(diatom_core *c, const char *path)
 	if (!path) return false;
 	diatom_state_bg_poll(c, true, false, NULL, 0, NULL);
 	t0 = now_us();
+	if (ps_active(c)) {
+		char work[1100];
+
+		ps_work(path, work, sizeof work);
+		if (!ps_take(c, work)) return false;
+		t.core = now_us() - t0;
+		ok = proc_write(c, path, work, &core_n, &t);
+		if (ok) log_proc_saved(path, core_n, &t);
+		return ok;
+	}
 	if (!(buf = state_build(c, &len, &core_n))) return false;
 	t.core = now_us() - t0;
 	buf = state_pack(buf, &len, &t);
@@ -706,7 +776,7 @@ static bool state_reads(const char *core, const char *have, const char *want)
 /* A state read back (sf_unpack), handed to the core: on the frame thread, as a
  * load always was. False, said, when the file was no state for it. */
 static bool state_apply(diatom_core *c, const char *path, sf_error e, const sf_state *st,
-                        state_cost *t)
+                        const char *work, state_cost *t)
 {
 	struct retro_system_info si;
 	uint64_t t0;
@@ -737,6 +807,16 @@ static bool state_apply(diatom_core *c, const char *path, sf_error e, const sf_s
 		if (strcmp(st->core_version, ver) != 0)
 			logf_(DIATOM_LOG_INFO, "state: %s was written by %s %s, which %s reads",
 			      path, st->core_name, st->core_version, ver);
+	}
+
+	if (work) {
+		t0 = now_us();
+		ok = ps_put(c, work);
+		t->core = now_us() - t0;
+		logf_(DIATOM_LOG_INFO, "state: %s %s (%zu bytes; read and unpack %.1f ms, "
+		      "stood %.1f ms)", ok ? "restored" : "REFUSED:", path, st->file_n,
+		      ms(t->pack), ms(t->core));
+		return ok;
 	}
 
 	/* The core gets the bytes it serialized, every one: a state that was
@@ -812,9 +892,18 @@ bool diatom_state_load(diatom_core *c, const char *path)
 	if (!c->unserialize || !path) return false;
 	/* A state still being written to this path is the one asked for */
 	diatom_state_bg_poll(c, true, false, NULL, 0, NULL);
+	if (ps_active(c)) {
+		char work[1100];
+
+		ps_work(path, work, sizeof work);
+		if (!proc_read(path, work, &st, &e, &t)) return false;
+		ok = state_apply(c, path, e, &st, work, &t);
+		pf_folder_drop(work);
+		return ok;
+	}
 	e = state_read(path, &buf, &st, &t);
 	/* Absent is not an error, and is not said */
-	ok = buf && state_apply(c, path, e, &st, &t);
+	ok = buf && state_apply(c, path, e, &st, NULL, &t);
 	sf_state_free(&st);
 	free(buf);
 	return ok;
@@ -846,6 +935,8 @@ static struct {
 	state_cost    cost;
 	bool          ok;
 	bool          threaded;        /* run on a thread, which is joined */
+	diatom_core  *proc;            /* the core, when its game is a process, or NULL */
+	char          work[1100];      /* and that one's work folder */
 } g_bg;
 /* Raised by the job as its last act: the frame thread may join without
  * waiting. Atomic, because it is the one thing both threads read. */
@@ -862,14 +953,20 @@ static void *bg_run(void *arg)
 	if (g_bg.kind == DIATOM_BG_SAVE) {
 		uint64_t t0;
 
-		g_bg.data = state_pack(g_bg.data, &g_bg.n, &g_bg.cost);
-		t0 = now_us();
-		g_bg.ok = write_atomic(g_bg.path, g_bg.data, g_bg.n);
-		g_bg.cost.card = now_us() - t0;
+		if (g_bg.proc) {
+			g_bg.ok = proc_write(g_bg.proc, g_bg.path, g_bg.work, &g_bg.core_n, &g_bg.cost);
+		} else {
+			g_bg.data = state_pack(g_bg.data, &g_bg.n, &g_bg.cost);
+			t0 = now_us();
+			g_bg.ok = write_atomic(g_bg.path, g_bg.data, g_bg.n);
+			g_bg.cost.card = now_us() - t0;
+		}
 		/* The picture after the state, so a slot that has one has a game
 		 * behind it */
 		if (g_bg.ok && g_bg.pic && g_bg.pic_path[0])
 			write_atomic(g_bg.pic_path, g_bg.pic, g_bg.pic_n);
+	} else if (g_bg.proc) {
+		g_bg.ok = proc_read(g_bg.path, g_bg.work, &g_bg.st, &g_bg.err, &g_bg.cost);
 	} else {
 		g_bg.err = state_read(g_bg.path, &g_bg.data, &g_bg.st, &g_bg.cost);
 		g_bg.ok = g_bg.data != NULL;
@@ -890,13 +987,19 @@ static void bg_start(void)
 bool diatom_state_save_bg(diatom_core *c, const char *path, const char *pic_path,
                           uint8_t *pic, size_t pic_n)
 {
-	uint8_t *buf;
-	size_t   len;
+	uint8_t *buf = NULL;
+	size_t   len = 0;
 	uint64_t t0;
 
 	diatom_state_bg_poll(c, true, false, NULL, 0, NULL);
 	t0 = now_us();
-	if (!path || !(buf = state_build(c, &len, &g_bg.core_n))) { free(pic); return false; }
+	g_bg.proc = ps_active(c) ? c : NULL;
+	if (path && g_bg.proc) ps_work(path, g_bg.work, sizeof g_bg.work);
+	if (!path || !(g_bg.proc ? ps_take(c, g_bg.work)
+	                         : (buf = state_build(c, &len, &g_bg.core_n)) != NULL)) {
+		free(pic);
+		return false;
+	}
 	memset(&g_bg.cost, 0, sizeof g_bg.cost);
 	g_bg.cost.core = now_us() - t0;
 	g_bg.kind = DIATOM_BG_SAVE;
@@ -915,6 +1018,8 @@ bool diatom_state_load_bg(diatom_core *c, const char *path)
 	diatom_state_bg_poll(c, true, false, NULL, 0, NULL);
 	if (!c->unserialize || !path) return false;
 	g_bg.kind = DIATOM_BG_LOAD;
+	g_bg.proc = ps_active(c) ? c : NULL;
+	if (g_bg.proc) ps_work(path, g_bg.work, sizeof g_bg.work);
 	snprintf(g_bg.path, sizeof g_bg.path, "%s", path);
 	g_bg.pic_path[0] = '\0';
 	g_bg.data = g_bg.pic = NULL;
@@ -940,11 +1045,14 @@ diatom_bg_kind diatom_state_bg_poll(diatom_core *c, bool wait, bool apply,
 	k = g_bg.kind;
 	good = g_bg.ok;
 	if (k == DIATOM_BG_SAVE) {
-		if (good) log_saved(g_bg.path, g_bg.n, g_bg.core_n, &g_bg.cost);
+		if (good && g_bg.proc) log_proc_saved(g_bg.path, g_bg.core_n, &g_bg.cost);
+		else if (good) log_saved(g_bg.path, g_bg.n, g_bg.core_n, &g_bg.cost);
 		else logf_(DIATOM_LOG_ERROR, "state: could not write %s", g_bg.path);
 	} else if (good) {
-		good = apply && state_apply(c, g_bg.path, g_bg.err, &g_bg.st, &g_bg.cost);
+		good = apply && state_apply(c, g_bg.path, g_bg.err, &g_bg.st,
+		                            g_bg.proc ? g_bg.work : NULL, &g_bg.cost);
 	}
+	if (k == DIATOM_BG_LOAD && g_bg.proc) pf_folder_drop(g_bg.work);
 	sf_state_free(&g_bg.st);
 	free(g_bg.data);
 	free(g_bg.pic);

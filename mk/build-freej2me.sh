@@ -19,7 +19,7 @@
 # classes for Java 8, here Adoptium's aarch64 JDK and Apache Ant, both by
 # sha256, on the same image.
 #
-# Six changes of ZyperOS's own. The core gets mk/patches/freej2me-plus-
+# Seven changes of ZyperOS's own. The core gets mk/patches/freej2me-plus-
 # rumble.patch: it stopped a rumble every frame through a function a
 # frontend without a motor never gave it, and crashed (the Brick has none).
 # It gets mk/patches/freej2me-plus-busybox-tar.patch: it unpacked its
@@ -31,7 +31,10 @@
 # keyRepeated twice a frame from the first, so a d-pad tap moved a game
 # 12 steps; mk/freej2me-repeat-check.sh holds the build to it. It gets
 # mk/patches/freej2me-plus-ended-sounds.patch: after a pause, sounds that had
-# ended played again, and an MP3 near its end started over. And the
+# ended played again, and an MP3 near its end started over. Both get
+# mk/patches/freej2me-plus-states.patch: Diatom can save the app as a process
+# and load it again, a Java game's save state (diatom/src/procstate.h);
+# mk/freej2me-states-check.sh holds the build to the app's half. And the
 # runtime gets a font: Java draws a game's text with its
 # own font system, which on Linux asks fontconfig for its fonts, and
 # plastron has no fontconfig; the app died at its first text ("Fontconfig
@@ -94,7 +97,8 @@ tar -xzf "$WORK/freej2me-plus-$PIN.tar.gz" -C "$WORK"
 	&& git apply "$ROOT/mk/patches/freej2me-plus-busybox-tar.patch" \
 	&& git apply "$ROOT/mk/patches/freej2me-plus-close-pipes.patch" \
 	&& git apply "$ROOT/mk/patches/freej2me-plus-key-repeat.patch" \
-	&& git apply "$ROOT/mk/patches/freej2me-plus-ended-sounds.patch" )
+	&& git apply "$ROOT/mk/patches/freej2me-plus-ended-sounds.patch" \
+	&& git apply "$ROOT/mk/patches/freej2me-plus-states.patch" )
 # The font and its license, and the file Java reads for fonts when it finds
 # no fontconfig: every logical font is DejaVu Sans, from the runtime's own
 # lib/fonts ($JRE_LIB_FONTS)
@@ -166,6 +170,8 @@ fi
 [ -z "$(find "$WORK/check/rt" -type l)" ] || { echo "!! the runtime holds links" >&2; exit 1; }
 # A held key repeats as upstream has it, in the core and the app as built
 WORK="$WORK" sh "$ROOT/mk/freej2me-repeat-check.sh" "$SO" "$JAR" "$RT"
+# And the app can be saved as a process
+WORK="$WORK" sh "$ROOT/mk/freej2me-states-check.sh" "$SO" "$JAR" "$RT"
 mkdir -p "$ROOT/vendor/cores" "$ROOT/vendor/freej2me"
 cp "$SO" "$ROOT/vendor/cores/freej2me_plus_libretro.so"
 cp "$JAR" "$RT" "$ROOT/vendor/freej2me/"

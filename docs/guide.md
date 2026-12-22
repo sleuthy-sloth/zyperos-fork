@@ -381,6 +381,8 @@ ScummVM games are folders: copy each game's folder, as it came, into `Roms/Scumm
 
 J2ME games are the `.jar` files of the Java phones. They run on FreeJ2ME-Plus, which brings its own Java: the first J2ME game you start unpacks it into `Bios/` (about 60 MB), which takes a little while once. A phone's keys are on the pad: the d-pad is its arrows, **A** its OK key, **SELECT** and **START** the left and right soft keys, **X** 0, **B** 7, **Y** 9, **L1** 1, **R1** 3, **L2** `*` and **R2** `#`.
 
+On the GKD Pixel 2, the R36S, the Powkiddy RGB20S and the BatleXP G350, J2ME games have save states like the other systems': the six slots of Save and Load, quick save and quick load, and the resume when you come back. The game stands still for about a second while one is taken. A state holds the game's own records too, so loading one puts them back as they were then; **Undo Load** brings back the ones you had. A state is made for the ZyperOS it was saved on, and a later version may not read it: before an update, save in the game itself as well. On the other handhelds a J2ME game keeps its own saves and has no states.
+
 ### OpenBOR
 
 <img align="right" width="320" src="../res/readme/openbor.png" alt="The in-game menu over a paused OpenBOR game: the Game tab, with Continue and Quit">
@@ -1427,8 +1429,8 @@ saved into the in-game menu's **Quick Slot**, and loaded back from it, with a
 pop-up that names the slot. The game keeps running while the state is
 written. Quick Slot is one of the six slots of Save and Load, slot 1 until you
 pick another, and each system remembers its own. A system whose emulator keeps
-no states (ScummVM, J2ME) has no Quick Slot, and there R1 and L1 under SELECT
-are the game's.
+no states (ScummVM, TIC-80, and [J2ME](#j2me) on some handhelds) has no Quick
+Slot, and there R1 and L1 under SELECT are the game's.
 
 **On-Screen Stats.** The last row of the in-game menu's Display tab draws a
 small line over the game, for every game until you turn it off. Left and
