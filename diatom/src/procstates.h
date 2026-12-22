@@ -18,7 +18,7 @@
  * Diatom, before it takes such a state, and the launcher (src/controls.c,
  * ctl_has_states), for the rows and hotkeys it shows. */
 
-/* The program: package/criu's, or another one a test names */
+/* The program: package/zyperos-criu's, or another one a test names */
 static inline const char *procstates_criu(void)
 {
 	const char *p = getenv("DIATOM_CRIU");

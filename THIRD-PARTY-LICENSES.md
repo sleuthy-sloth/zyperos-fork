@@ -328,9 +328,9 @@ as `Licenses/menu-music-CC-BY-4.0.txt`
 
 - **CRIU** 4.3.1 (GPL-2.0), https://criu.org: Diatom runs it to save a Java
   phone game's process and to load it again, on the handhelds whose kernel
-  can. Built from its source by plastron (`plastron/buildroot/package/criu`),
-  with the two patches there. A release's sources tar carries its source and
-  license text.
+  can. Built from its source by plastron
+  (`plastron/buildroot/package/zyperos-criu`), with the two patches there. A
+  release's sources tar carries its source and license text.
 
 ---
 

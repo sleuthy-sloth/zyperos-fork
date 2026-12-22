@@ -177,7 +177,7 @@ BR2_PACKAGE_SYNCTHING=y
 # A Java phone game's save states (diatom/src/procstate.h): its game is a
 # process of its own, which CRIU writes to files and makes again from them,
 # on the kernel options board/px2/linux-px2.config has for it
-BR2_PACKAGE_CRIU=y
+BR2_PACKAGE_ZYPEROS_CRIU=y
 # And the wireless regulatory database, so the adapter follows the country's
 # rules rather than the kernel's conservative world ones (the kernel takes it
 # unsigned: linux-px2.config)

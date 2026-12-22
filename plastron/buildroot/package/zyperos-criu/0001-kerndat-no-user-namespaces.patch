@@ -7,7 +7,7 @@ unshare() is EINVAL, which CRIU took for a failure of the look and not for
 "no", so every command stopped there: "kerndat_has_binfmt_misc_sandboxing
 failed when initializing kerndat". No user namespaces means no.
 
-For ZyperOS, package/criu; GPL-2.0 as the code it changes.
+For ZyperOS, package/zyperos-criu; GPL-2.0 as the code it changes.
 
 --- a/criu/kerndat.c
 +++ b/criu/kerndat.c

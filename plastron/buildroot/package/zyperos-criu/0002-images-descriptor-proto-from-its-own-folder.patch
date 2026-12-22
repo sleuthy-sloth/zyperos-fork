@@ -5,7 +5,7 @@ gives protoc /usr/include as its root whatever the answer was. Built with
 Buildroot's own protobuf, in $(HOST_DIR), protoc refuses the file: it is
 under no root it was given.
 
-For ZyperOS, package/criu; GPL-2.0 as the code it changes.
+For ZyperOS, package/zyperos-criu; GPL-2.0 as the code it changes.
 
 --- a/images/Makefile
 +++ b/images/Makefile
