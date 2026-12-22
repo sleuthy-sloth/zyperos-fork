@@ -461,6 +461,18 @@ window.ZYPER_TOKENS = {
       "ms": 40,
       "curve": "-"
     },
+    "hold-record": {
+      "ms": 600,
+      "curve": "-"
+    },
+    "hold-rec-words": {
+      "ms": 3000,
+      "curve": "-"
+    },
+    "rec-blink": {
+      "ms": 1000,
+      "curve": "-"
+    },
     "hold-boost": {
       "ms": 1000,
       "curve": "-"

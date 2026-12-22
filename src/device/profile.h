@@ -236,6 +236,11 @@ typedef struct device_profile {
 	 * given at run time under the player's own (src/coreopts.h); ends in
 	 * { NULL, NULL }, or NULL for none */
 	const dev_default *coreopts;
+	/* The systems whose games can be recorded on it (src/recsys.h), by
+	 * their tags (config/systems.cfg), NULL-ended: those measured to run as
+	 * well with a recording as without. NULL where none was: a handheld
+	 * with no recording */
+	const char *const *rec_systems;
 	/* The GPIO lines its device tree names (src/device/devgpio.h, one table
 	 * a device in src/device/<id>_gpio.h), for Developer Tools' GPIO page;
 	 * NULL and 0 where none is stated (the host's desktop) */

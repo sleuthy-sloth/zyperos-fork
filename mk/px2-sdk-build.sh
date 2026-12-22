@@ -89,7 +89,7 @@ if [ -n "${PROGRAMS_ONLY:-}" ]; then
 	P=$B/programs/ZyperOS
 	rm -rf "$B/programs"
 	mkdir -p "$P"
-	for f in zyperos.elf mp4d portkeys zyperos-update zyhome p2d; do
+	for f in zyperos.elf mp4d zyrec portkeys zyperos-update zyhome p2d; do
 		[ -f "$B/$f" ] && strip_as_image -o "$P/$f" "$B/$f" && chmod +x "$P/$f"
 	done
 	strip_as_image -o "$P/diatom" "diatom/build/$PORT/diatom"
@@ -102,7 +102,7 @@ if [ -n "${PROGRAMS_ONLY:-}" ]; then
 fi
 
 DEVICE=pixel2 OUT=/zyperos/$B/payload VERSION="$VERSION" \
-	ZYPEROS_ELF=$B/zyperos.elf MP4D_ELF=$B/mp4d PORTKEYS_ELF=$B/portkeys ZYHOME_ELF=$B/zyhome \
+	ZYPEROS_ELF=$B/zyperos.elf MP4D_ELF=$B/mp4d ZYREC_ELF=$B/zyrec PORTKEYS_ELF=$B/portkeys ZYHOME_ELF=$B/zyhome \
 	UPDATE_ELF=$B/zyperos-update P2D_ELF=$B/p2d P8FX_SO=$B/p8fx.so DIATOM_ELF="diatom/build/$PORT/diatom" \
 	VENDOR_DIR=/zyperos-vendor sh mk/payload.sh
 # The image's tools for SSH (plastron's zyperos.mk builds them for /usr/bin),
@@ -113,7 +113,7 @@ for t in px2-shot px2-input px2-perf; do
 	strip_as_image "$B/$t"
 done
 # Stripped, as plastron's image strips every program it carries
-for f in zyperos.elf mp4d portkeys zyperos-update zyhome p2d diatom; do
+for f in zyperos.elf mp4d zyrec portkeys zyperos-update zyhome p2d diatom; do
 	strip_as_image "$B/payload/ZyperOS/$f"
 done
 strip_as_image --strip-unneeded "$B/payload/ZyperOS/pico8/p8fx.so"

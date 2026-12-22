@@ -604,6 +604,48 @@ build-native/clockscene-check: tools/clockscene-check.c src/clockscene.c src/clo
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -fsanitize=address,undefined -Isrc \
 	      -o $@ tools/clockscene-check.c src/clockscene.c src/clockplace.c src/clockzyper.c src/hemisphere.c src/zyperbody.c src/zyperhead.c -lm
 
+# Which systems a handheld records (src/recsys.h), by its own profile's list
+check-recsys: build-native/recsys-check
+	@./build-native/recsys-check config/systems.cfg
+
+build-native/recsys-check: tools/recsys-check.c src/recsys.c src/recsys.h src/profile.c src/device/profile.h \
+                           $(DEVICE_PROFILES) FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc $$(pkg-config --cflags sdl2) \
+	      -DZYPEROS_PROFILE=device_profile_desktop -DZYPEROS_PROFILES_ALL \
+	      -o $@ tools/recsys-check.c src/recsys.c src/profile.c $(DEVICE_PROFILES)
+
+# The recording pill (src/recpill.h) at both scales it is drawn at
+check-recpill: build-native/recpill-check
+	@./build-native/recpill-check
+
+build-native/recpill-check: tools/recpill-check.c src/recpill.c src/recpill.h src/hudglyphs.h src/design.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/recpill-check.c src/recpill.c -lm
+
+# zyrec, a recording's encoder (src/zyrec/), on this computer's FFmpeg: made
+# frames and a tone in, the file read back; then a game's, Diatom's own
+# recording of the stub core through it (diatom/test/rec.py). Skipped where
+# there is no FFmpeg to build it with: no handheld's program is without it.
+ZYREC_PKGS := libavformat libavcodec libswresample libavutil
+check-zyrec:
+	@if pkg-config --exists $(ZYREC_PKGS) zlib 2> /dev/null; then \
+		$(MAKE) -s build-native/zyrec-check && rm -rf build-native/zyrec-files && mkdir -p build-native/zyrec-files && \
+		./build-native/zyrec-check ./build-native/zyrec build-native/zyrec-files 2> build-native/zyrec.log && \
+		$(MAKE) -s -C diatom PORT=desktop all stub build/desktop/fakerec && \
+		ZYREC=$(CURDIR)/build-native/zyrec ZYREC_READ=$(CURDIR)/build-native/zyrec-check python3 diatom/test/rec.py -k zyrec; \
+	else echo "check-zyrec: skipped, no FFmpeg libraries (pkg-config $(ZYREC_PKGS))"; fi
+
+build-native/zyrec: $(wildcard src/zyrec/*.c) $(wildcard src/zyrec/*.h) src/recproto.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O2 -g $$(pkg-config --cflags $(ZYREC_PKGS)) -o $@ \
+	      $(wildcard src/zyrec/*.c) $$(pkg-config --libs $(ZYREC_PKGS)) -lm
+
+build-native/zyrec-check: tools/zyrec-check.c src/recproto.h build-native/zyrec FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags $(ZYREC_PKGS)) -o $@ \
+	      tools/zyrec-check.c $$(pkg-config --libs $(ZYREC_PKGS)) -lm
+
 # Collections on the card (src/collect.h): the lists read in their every
 # form and kept as written, added to and taken from, made, renamed and
 # deleted, and a game's rename and delete followed into every list.

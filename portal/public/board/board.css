@@ -98,6 +98,9 @@
 	--t-hold-unlock: 2000ms;
 	--t-hold-power: 1000ms;
 	--t-arm-tap: 40ms;
+	--t-hold-record: 600ms;
+	--t-hold-rec-words: 3000ms;
+	--t-rec-blink: 1000ms;
 	--t-hold-boost: 1000ms;
 	--t-tap-gap: 1000ms;
 	--t-boost-open: 240ms;

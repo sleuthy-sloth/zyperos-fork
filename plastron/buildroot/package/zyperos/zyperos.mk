@@ -61,7 +61,7 @@ define ZYPEROS_BUILD_CMDS
 		device-programs
 endef
 #
-# device-programs is the launcher, MP4, cableid (every device's, below) and
+# device-programs is the launcher, MP4, zyrec (its recordings), cableid (every device's, below) and
 # the device's helpers
 # (mk/cross.mk, config/device/<id>.mk's ZYDEV_HELPERS): on the Brick btplayer
 # (tools/btplayer.c, a headset's keys and volume for MP4), zyhome
@@ -94,6 +94,7 @@ define ZYPEROS_INSTALL_TARGET_CMDS
 	DEVICE=$(ZYPEROS_DEVICE) OUT=$(ZYPEROS_CARD) VERSION="$(ZYPEROS_VERSION_NUMBER)" \
 		ZYPEROS_ELF=$(@D)/$(ZYPEROS_BUILD_DIR)/zyperos.elf \
 		MP4D_ELF=$(@D)/$(ZYPEROS_BUILD_DIR)/mp4d \
+		ZYREC_ELF=$(@D)/$(ZYPEROS_BUILD_DIR)/zyrec \
 		$(foreach h,$(ZYDEV_HELPERS),$(ZYPEROS_HELPER_ENV_$(h))) \
 		DIATOM_ELF=$(DIATOM_DIR)/build/$(ZYDEV_DIATOM_PORT)/diatom \
 		VENDOR_DIR=/zyperos-vendor \

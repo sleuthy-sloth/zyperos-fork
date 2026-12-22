@@ -164,6 +164,18 @@ $(BUILD)/mp4d: $(MP4D_SRC) $(wildcard src/mp4d/*.h) src/mp4frame.h src/monoclock
 	      -D_GNU_SOURCE -I$(SYSROOT)/usr/include $(LDFLAGS) -o $@ $(MP4D_SRC) \
 	      -lavformat -lavcodec -lavfilter -lswscale -lswresample -lavutil -lasound -lpthread -lm
 
+# zyrec, a screen recording's encoder (src/zyrec/zyrec.c): a program of its
+# own beside mp4d, which Diatom starts for the length of one (the path is the
+# launcher's word, RUN rec=). The same FFmpeg, its encoders this time.
+# src/recproto.h is what it and Diatom say to each other. -O3 for the frame's
+# conversion (src/zyrec/picture.c), which the compiler makes vectors of.
+ZYREC_SRC := $(wildcard src/zyrec/*.c)
+$(BUILD)/zyrec: $(ZYREC_SRC) $(wildcard src/zyrec/*.h) src/recproto.h
+	mkdir -p $(BUILD)
+	$(CC) -O3 $(MCPU) -Wall -Wextra -std=gnu11 \
+	      -D_GNU_SOURCE -I$(SYSROOT)/usr/include $(LDFLAGS) -o $@ $(ZYREC_SRC) \
+	      -lavformat -lavcodec -lswresample -lavutil -lm
+
 # p2d, NES player 2's server (src/p2d/main.c): a program of its own beside
 # the launcher, started by it for a game with a guest, so the network is on
 # neither the game's thread nor the launcher's loop. SRC above does not
@@ -319,7 +331,7 @@ $(BUILD)/zyperos-update: $(UPDATE_SRC) update/update.h
 	      -DZYPEROS_VERSION='"$(VERSION)"' -I$(SYSROOT)/usr/include \
 	      $(LDFLAGS) -o $@ $(UPDATE_SRC) -lcurl -lcrypto -lz
 
-# The device's programs: the launcher, MP4, cableid, and its helpers'
+# The device's programs: the launcher, MP4, zyrec, cableid, and its helpers'
 # (ZYDEV_HELPERS; Bluetooth sound is files, no program; p8fx is a library;
 # ports' program, portroot, goes into the image, the rest of ports are files)
 HELPER_ELF_portkeys := $(BUILD)/portkeys
@@ -331,4 +343,4 @@ HELPER_ELF_p8fx := $(BUILD)/p8fx.so
 HELPER_ELF_sppad := $(BUILD)/sppad
 HELPER_ELF_ports := $(BUILD)/portroot
 .PHONY: device-programs
-device-programs: $(BUILD)/zyperos.elf $(BUILD)/mp4d $(BUILD)/cableid $(foreach h,$(ZYDEV_HELPERS),$(HELPER_ELF_$(h)))
+device-programs: $(BUILD)/zyperos.elf $(BUILD)/mp4d $(BUILD)/zyrec $(BUILD)/cableid $(foreach h,$(ZYDEV_HELPERS),$(HELPER_ELF_$(h)))

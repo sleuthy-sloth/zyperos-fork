@@ -383,7 +383,7 @@ plan() {
 		diatom | cores/*) diatom=1 launcher=1 ;;
 		mp4d) mp4d=1 ;;
 		p2d) p2d=1 ;;
-		eq-port.sh | portkeys | zyperos-update | bt-alsa.sh | pico8/* | openbor/* | portmaster/* | .files) later="$later $p" ;;
+		eq-port.sh | portkeys | zyperos-update | zyrec | bt-alsa.sh | pico8/* | openbor/* | portmaster/* | .files) later="$later $p" ;;
 		/etc/asound.conf) diatom=1 mp4d=1 launcher=1 ;;
 		/usr/sbin/gauge) gauge=1 ;;
 		/*) later="$later $p" ;;

@@ -1,0 +1,479 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* zyrec (src/zyrec/zyrec.c) from the one end to the other: frames and a tone
+ * made here go in as Diatom sends them (src/recproto.h), and the file that
+ * comes out is read back with FFmpeg's own reader and decoders and held to
+ * them. make check-zyrec builds it where FFmpeg's libraries are.
+ *
+ *     zyrec-check ZYREC FOLDER
+ *     zyrec-check --read FILE     what a file is, in one line (diatom/test/rec.py) */
+#include "../src/recproto.h"
+
+#include <dirent.h>
+#include <fcntl.h>
+#include <math.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/file.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libswresample/swresample.h>
+
+extern char **environ;
+
+static int fails;
+
+static void ck(bool ok, const char *name, const char *fmt, ...)
+{
+	va_list ap;
+
+	printf("  %s %s", ok ? "ok  " : "FAIL", name);
+	if (!ok) {
+		printf(": ");
+		va_start(ap, fmt);
+		vprintf(fmt, ap);
+		va_end(ap);
+		fails++;
+	}
+	printf("\n");
+}
+
+/* ---- the way in ---------------------------------------------------------- */
+
+static const char *g_zyrec, *g_dir;
+
+typedef struct {
+	int    fd;
+	pid_t  pid;
+	double rate, fps;
+	char   out[512], said[2048];
+} job;
+
+static void start(job *j, const char *name, double rate, double fps, double aspect, const char *min_free)
+{
+	char r[32], f[32], a[32];
+	posix_spawn_file_actions_t fa;
+	int sv[2];
+
+	memset(j, 0, sizeof *j);
+	j->rate = rate;
+	j->fps = fps;
+	snprintf(j->out, sizeof j->out, "%s/%s", g_dir, name);
+	snprintf(r, sizeof r, "%.6f", rate);
+	snprintf(f, sizeof f, "%.6f", fps);
+	snprintf(a, sizeof a, "%.6f", aspect);
+	socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+	fcntl(sv[0], F_SETFD, FD_CLOEXEC);
+	posix_spawn_file_actions_init(&fa);
+	if (sv[1] != RECP_FD) posix_spawn_file_actions_adddup2(&fa, sv[1], RECP_FD);
+	{
+		char *argv[] = { (char *)g_zyrec, "--out", j->out, "--rate", r, "--fps", f, "--aspect", a,
+		                 "--min-free", (char *)(min_free ? min_free : "0"), NULL };
+
+		if (posix_spawn(&j->pid, g_zyrec, &fa, NULL, argv, environ) != 0) { perror(g_zyrec); exit(1); }
+	}
+	posix_spawn_file_actions_destroy(&fa);
+	close(sv[1]);
+	j->fd = sv[0];
+}
+
+static void put(job *j, const void *p, size_t n)
+{
+	const char *s = p;
+
+	while (n) {
+		ssize_t k = write(j->fd, s, n);
+
+		if (k <= 0) return;
+		s += k;
+		n -= (size_t)k;
+	}
+}
+
+static void message(job *j, uint32_t kind, int64_t at, const void *a, size_t an, const void *b, size_t bn)
+{
+	const recp_head h = { kind, (uint32_t)(an + bn), at };
+
+	put(j, &h, sizeof h);
+	if (an) put(j, a, an);
+	if (bn) put(j, b, bn);
+}
+
+/* What the picture at `t` is: gray that steps with time, and white for a
+ * tenth of a second from each whole second but the first, where the sound
+ * has its tone: what one has to be at the other's place */
+static bool flash(double t) { return t >= 1 && t - floor(t) < 0.1; }
+
+static unsigned rgb_at(double t)
+{
+	return flash(t) ? 0xffffff : t < 0.5 ? 0x204060 : 0x406020;
+}
+
+static void frame(job *j, double t, int w, int h, int fmt)
+{
+	const unsigned c = rgb_at(t);
+	const recp_frame f = { (uint32_t)w, (uint32_t)h, (uint32_t)fmt, 0 };
+	const size_t n = (size_t)w * (size_t)h * (fmt == RECP_RGB565 ? 2 : 4);
+	uint8_t *px = malloc(n);
+
+	for (int i = 0; i < w * h; i++) {
+		if (fmt == RECP_RGB565)
+			((uint16_t *)px)[i] = (uint16_t)((c >> 8 & 0xf800) | (c >> 5 & 0x07e0) | (c >> 3 & 0x1f));
+		else
+			((uint32_t *)px)[i] = c | 0x5a000000;   /* the top byte is nobody's */
+	}
+	message(j, RECP_FRAME, (int64_t)(t * j->rate + 0.5), &f, sizeof f, px, n);
+	free(px);
+}
+
+/* `n` frames of sound from place `at`: 440 Hz, loud in a flash */
+static void sound(job *j, int64_t at, int n)
+{
+	int16_t *s = malloc((size_t)n * 4);
+
+	for (int i = 0; i < n; i++) {
+		const double t = (double)(at + i) / j->rate;
+
+		s[i * 2] = s[i * 2 + 1] = (int16_t)((flash(t) ? 12000 : 600) * sin(2 * M_PI * 440 * t));
+	}
+	message(j, RECP_SOUND, at, s, (size_t)n * 4, NULL, 0);
+	free(s);
+}
+
+/* The end, and what zyrec said until it closed */
+static int stop(job *j, int64_t at)
+{
+	size_t have = 0;
+	ssize_t k;
+	int st = 0;
+
+	if (at >= 0) message(j, RECP_END, at, NULL, 0, NULL, 0);
+	shutdown(j->fd, SHUT_WR);
+	while (have + 1 < sizeof j->said && (k = read(j->fd, j->said + have, sizeof j->said - 1 - have)) > 0) have += (size_t)k;
+	j->said[have] = '\0';
+	close(j->fd);
+	waitpid(j->pid, &st, 0);
+	return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+/* `s` seconds as a core at 1x makes them, but for the frames `drop` says no to
+ * and the sound in [quiet0, quiet1) that never came */
+static void play(job *j, double s, int w, int h, int fmt, bool (*drop)(int), double quiet0, double quiet1, double big_at)
+{
+	const int n = (int)(s * j->fps + 0.5);
+	int64_t at = 0;
+
+	for (int i = 0; i < n; i++) {
+		const double t = i / j->fps;
+		const int64_t next = (int64_t)((i + 1) * j->rate / j->fps);
+		const bool big = big_at > 0 && t >= big_at;
+
+		if (!drop || !drop(i)) frame(j, t, big ? w * 2 : w, big ? h * 2 : h, fmt);
+		if (!(t >= quiet0 && t < quiet1)) sound(j, at, (int)(next - at));
+		at = next;
+	}
+}
+
+/* ---- the way out --------------------------------------------------------- */
+
+typedef struct {
+	bool    ok;
+	int     w, h, sar_n, sar_d, frames, rate;
+	double  vlen, alen;          /* where each ends, seconds */
+	double  flash_v[16], flash_a[16];
+	int     nfv, nfa;            /* the starts of the flashes seen, and heard */
+	double  hz;                  /* the tone's, from its crossings of zero in the flashes */
+	double  long_v;              /* the longest a picture stays */
+	int     cw, ch;              /* the cover's, 0 for none */
+	unsigned crgb;               /* and its middle pixel */
+	unsigned y0, u0, v0;         /* the first picture's middle */
+} got;
+
+static void read_back(const char *path, got *g)
+{
+	AVFormatContext *f = NULL;
+	AVCodecContext *vc = NULL, *ac = NULL;
+	AVPacket *p = av_packet_alloc();
+	AVFrame *fr = av_frame_alloc();
+	int vi = -1, ai = -1, ci = -1;
+	bool white = false, loud = false;
+	double last_v = -1, prev = 0, lit_from = 0;
+	long cross = 0;
+	double lit_s = 0;
+
+	memset(g, 0, sizeof *g);
+	if (avformat_open_input(&f, path, NULL, NULL) < 0 || avformat_find_stream_info(f, NULL) < 0) goto out;
+	for (unsigned i = 0; i < f->nb_streams; i++) {
+		AVCodecParameters *cp = f->streams[i]->codecpar;
+
+		if (f->streams[i]->disposition & AV_DISPOSITION_ATTACHED_PIC) ci = (int)i;
+		else if (cp->codec_type == AVMEDIA_TYPE_VIDEO) vi = (int)i;
+		else if (cp->codec_type == AVMEDIA_TYPE_AUDIO) ai = (int)i;
+	}
+	if (vi < 0 || ai < 0) goto out;
+	for (int k = 0; k < 2; k++) {
+		AVStream *s = f->streams[k ? ai : vi];
+		const AVCodec *c = avcodec_find_decoder(s->codecpar->codec_id);
+		AVCodecContext *x = avcodec_alloc_context3(c);
+
+		avcodec_parameters_to_context(x, s->codecpar);
+		x->pkt_timebase = s->time_base;
+		if (avcodec_open2(x, c, NULL) < 0) goto out;
+		*(k ? &ac : &vc) = x;
+	}
+	g->w = f->streams[vi]->codecpar->width;
+	g->h = f->streams[vi]->codecpar->height;
+	g->sar_n = f->streams[vi]->sample_aspect_ratio.num;
+	g->sar_d = f->streams[vi]->sample_aspect_ratio.den;
+	g->rate = f->streams[ai]->codecpar->sample_rate;
+	g->vlen = f->streams[vi]->duration * av_q2d(f->streams[vi]->time_base);
+	g->alen = f->streams[ai]->duration * av_q2d(f->streams[ai]->time_base);
+	if (ci >= 0) {
+		const AVCodec *c = avcodec_find_decoder(f->streams[ci]->codecpar->codec_id);
+		AVCodecContext *x = avcodec_alloc_context3(c);
+
+		if (f->streams[ci]->codecpar->codec_id == AV_CODEC_ID_PNG && avcodec_open2(x, c, NULL) == 0 &&
+		    avcodec_send_packet(x, &f->streams[ci]->attached_pic) == 0 && avcodec_send_packet(x, NULL) == 0 &&
+		    avcodec_receive_frame(x, fr) == 0) {
+			const uint8_t *d = fr->data[0] + (fr->height / 2) * fr->linesize[0] + (fr->width / 2) * 3;
+
+			g->cw = fr->width;
+			g->ch = fr->height;
+			g->crgb = (unsigned)d[0] << 16 | (unsigned)d[1] << 8 | d[2];
+		}
+		avcodec_free_context(&x);
+	}
+	for (bool more = true; more;) {
+		AVCodecContext *x = NULL;
+
+		more = av_read_frame(f, p) >= 0;
+		for (int k = 0; k < 2; k++) {
+			const int si = k ? ai : vi;
+
+			x = k ? ac : vc;
+			if (more && p->stream_index != si) continue;
+			avcodec_send_packet(x, more ? p : NULL);
+			while (avcodec_receive_frame(x, fr) == 0) {
+				const double t = fr->best_effort_timestamp * av_q2d(f->streams[si]->time_base);
+
+				if (!k) {
+					const int y = fr->data[0][(fr->height / 2) * fr->linesize[0] + fr->width / 2];
+
+					if (!g->frames++) {
+						g->y0 = (unsigned)y;
+						g->u0 = fr->data[1][(fr->height / 4) * fr->linesize[1] + fr->width / 4];
+						g->v0 = fr->data[2][(fr->height / 4) * fr->linesize[2] + fr->width / 4];
+					}
+					if (last_v >= 0 && t - last_v > g->long_v) g->long_v = t - last_v;
+					last_v = t;
+					if (y > 180 && !white && g->nfv < 16) g->flash_v[g->nfv++] = t;
+					white = y > 180;
+				} else {
+					const float *s = (const float *)fr->data[0];
+
+					for (int i = 0; i < fr->nb_samples; i++) {
+						const double at = t + (double)i / fr->sample_rate;
+
+						if (fabsf(s[i]) > 0.1f) {
+							if (!loud && g->nfa < 16) { g->flash_a[g->nfa++] = at; lit_from = at; }
+							loud = true;
+						} else if (loud && at - lit_from > 0.12) {
+							loud = false;
+						}
+						if (loud && at - lit_from < 0.09) {
+							if ((prev < 0) != (s[i] < 0)) cross++;
+							lit_s += 1.0 / fr->sample_rate;
+						}
+						prev = s[i];
+					}
+				}
+			}
+		}
+		av_packet_unref(p);
+	}
+	g->hz = lit_s > 0 ? (double)cross / 2 / lit_s : 0;
+	g->ok = true;
+out:
+	avcodec_free_context(&vc);
+	avcodec_free_context(&ac);
+	av_packet_free(&p);
+	av_frame_free(&fr);
+	avformat_close_input(&f);
+}
+
+static bool near(double a, double b, double by) { return fabs(a - b) <= by; }
+
+/* Each flash seen where it is heard, `n` of them, at 1, 2, 3 ... seconds */
+static void together(const got *g, int n, double fps)
+{
+	double worst = 0;
+
+	ck(g->nfv == n && g->nfa == n, "every flash is there, seen and heard", "%d seen, %d heard of %d", g->nfv, g->nfa, n);
+	for (int i = 0; i < n && i < g->nfv && i < g->nfa; i++) {
+		const double off = g->flash_v[i] - g->flash_a[i], at = g->flash_v[i] - (i + 1);
+
+		if (fabs(off) > fabs(worst)) worst = off;
+		if (fabs(at) > 1.0 / fps + 0.002) ck(false, "each at its second", "the flash at %d s is at %.3f", i + 1, g->flash_v[i]);
+	}
+	ck(fabs(worst) < 1.0 / fps + 0.005, "the picture is with its sound", "%.1f ms off", worst * 1000);
+}
+
+static bool exists(const char *p) { return access(p, F_OK) == 0; }
+
+static int in_folder(void)
+{
+	DIR *d = opendir(g_dir);
+	struct dirent *e;
+	int n = 0;
+
+	while (d && (e = readdir(d))) n += strcmp(e->d_name, ".") && strcmp(e->d_name, "..");
+	if (d) closedir(d);
+	return n;
+}
+
+static bool one_in_three(int i) { return i % 3 == 1; }
+static bool all_but_first(int i) { return i > 0; }
+
+int main(int argc, char **argv)
+{
+	char part[600];
+	struct stat st;
+	double ms = -1;
+	job j;
+	got g;
+	int r;
+
+	if (argc != 3) return 2;
+	if (!strcmp(argv[1], "--read")) {
+		av_log_set_level(AV_LOG_ERROR);
+		read_back(argv[2], &g);
+		if (!g.ok) return 1;
+		printf("w=%d h=%d sar=%d:%d frames=%d v=%.4f a=%.4f rate=%d longest=%.4f cover=%dx%d\n", g.w, g.h, g.sar_n, g.sar_d,
+		       g.frames, g.vlen, g.alen, g.rate, g.long_v, g.cw, g.ch);
+		return 0;
+	}
+	g_zyrec = argv[1];
+	g_dir = argv[2];
+	signal(SIGPIPE, SIG_IGN);
+	av_log_set_level(AV_LOG_ERROR);
+
+	printf("a Super Nintendo game's: 256x224 RGB565 at 60.0988, sound at 32040.5, shown 4:3\n");
+	start(&j, "snes.mp4", 32040.5, 60.0988, 4.0 / 3, NULL);
+	play(&j, 5, 256, 224, RECP_RGB565, NULL, 0, 0, 0);
+	snprintf(part, sizeof part, "%s/.snes.mp4.part", g_dir);
+	for (int i = 0; i < 100 && !exists(part); i++) usleep(20000);
+	ck(exists(part) && !exists(j.out), "written under a name nothing lists", "%d %d", exists(part), exists(j.out));
+	{
+		const int fd = open(part, O_RDONLY);
+
+		ck(fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) != 0, "and locked while it is", "not locked");
+		close(fd);
+	}
+	r = stop(&j, (int64_t)(5 * j.rate));
+	sscanf(j.said, "SAVED\tms=%lf", &ms);
+	ck(r == 0 && near(ms, 5000, 2), "saved, and says how long it is", "exit %d, %s", r, j.said);
+	ck(exists(j.out) && !exists(part), "in its place, the other name gone", "%d %d", exists(j.out), exists(part));
+	read_back(j.out, &g);
+	ck(g.ok && g.w == 256 && g.h == 224, "the game's own size", "%dx%d", g.w, g.h);
+	ck(near((double)g.w * g.sar_n / g.sar_d / g.h, 4.0 / 3, 0.01), "in the shape the screen shows it at", "%d:%d", g.sar_n, g.sar_d);
+	ck(g.frames == (int)(5 * 60.0988 + 0.5), "every frame", "%d", g.frames);
+	ck(near(g.vlen, 5, 0.02) && near(g.alen, 5, 0.03) && near(g.vlen, g.alen, 0.05), "five seconds of both, within 50 ms",
+	   "picture %.3f, sound %.3f", g.vlen, g.alen);
+	ck(near(g.hz, 440, 6), "the tone is the tone", "%.1f Hz", g.hz);
+	together(&g, 4, 60.0988);
+	/* 0x204060 in BT.601 at studio range: 71, 147, 108 */
+	ck(near(g.y0, 71, 4) && near(g.u0, 147, 4) && near(g.v0, 108, 4), "the colors are the colors", "%u %u %u", g.y0, g.u0, g.v0);
+	/* Of 1, 2 and 4 seconds the last two are kept, and the older of them is
+	 * the cover: the flash at 2 s */
+	ck(g.cw == 256 && g.ch == 224 && g.crgb == 0xffffff, "a cover, the frame at 2 s at the game's size", "%dx%d %06x", g.cw, g.ch, g.crgb);
+
+	printf("frames that never came, and a third of a second of sound\n");
+	start(&j, "dropped.mp4", 44100, 60, 4.0 / 3, NULL);
+	play(&j, 4, 320, 240, RECP_RGB565, one_in_three, 1.3, 1.65, 0);
+	r = stop(&j, 4 * 44100);
+	read_back(j.out, &g);
+	/* One more than came: the last picture said again at the end, where it
+	 * was one of the dropped */
+	ck(r == 0 && (g.frames == 160 || g.frames == 161), "the others are there", "exit %d, %d", r, g.frames);
+	ck(near(g.vlen, 4, 0.02) && near(g.vlen, g.alen, 0.05), "and as long as it was", "%.3f %.3f", g.vlen, g.alen);
+	together(&g, 3, 60);
+
+	printf("a frame twice the size from the middle on, and pixels of 4 bytes\n");
+	start(&j, "size.mp4", 48000, 50, 4.0 / 3, NULL);
+	play(&j, 4, 256, 224, RECP_XRGB8888, NULL, 0, 0, 1.5);
+	r = stop(&j, 4 * 48000);
+	read_back(j.out, &g);
+	ck(r == 0 && g.w == 256 && g.h == 224 && g.frames == 200, "one file of the first size, every frame in it", "exit %d %dx%d, %d", r, g.w, g.h, g.frames);
+	together(&g, 3, 50);
+
+	printf("odd sides, and a picture that stands still\n");
+	start(&j, "odd.mp4", 22050, 59.94, 4.0 / 3, NULL);
+	play(&j, 3, 257, 243, RECP_RGB565, all_but_first, 0, 0, 0);
+	r = stop(&j, 3 * 22050);
+	read_back(j.out, &g);
+	ck(r == 0 && g.w == 258 && g.h == 244, "made even", "exit %d %dx%d", r, g.w, g.h);
+	ck(g.cw == 257 && g.ch == 243 && g.crgb == 0x204062, "its cover the frame itself", "%dx%d %06x", g.cw, g.ch, g.crgb);
+	ck(g.frames == 2 && near(g.vlen, 3, 0.02) && near(g.vlen, g.alen, 0.05), "the one frame is there to the end",
+	   "%d frames, %.3f %.3f", g.frames, g.vlen, g.alen);
+
+	printf("Diatom gone with no word\n");
+	start(&j, "gone.mp4", 32000, 60, 1, NULL);
+	play(&j, 2, 160, 144, RECP_RGB565, NULL, 0, 0, 0);
+	r = stop(&j, -1);
+	read_back(j.out, &g);
+	ck(r == 0 && g.ok && near(g.vlen, 2, 0.02) && near(g.alen, 2, 0.05), "what came is a whole file", "exit %d, %.3f %.3f", r, g.vlen, g.alen);
+	ck(near((double)g.w * g.sar_n / (g.sar_d ? g.sar_d : 1) / g.h, 1, 0.01), "a square one", "%d:%d", g.sar_n, g.sar_d);
+
+	printf("a card with no room left\n");
+	start(&j, "full.mp4", 32000, 60, 1, "999999999999999999");
+	play(&j, 2, 160, 144, RECP_RGB565, NULL, 0, 0, 0);
+	r = stop(&j, 64000);
+	ck(r == 0 && !strncmp(j.said, "FULL\nSAVED\t", 11), "says so, and saves what it took", "exit %d, %s", r, j.said);
+	read_back(j.out, &g);
+	ck(g.ok && g.frames >= 1 && g.vlen < 0.2, "which is the first frame", "%d frames, %.3f", g.frames, g.vlen);
+
+	printf("no place to write, and nothing to\n");
+	r = in_folder();
+	{
+		char blocked[600];
+		int fd;
+
+		snprintf(blocked, sizeof blocked, "%s/blocked", g_dir);
+		if ((fd = open(blocked, O_CREAT | O_WRONLY, 0644)) >= 0) close(fd);
+		start(&j, "blocked/x.mp4", 32000, 60, 1, NULL);
+		play(&j, 0.2, 160, 144, RECP_RGB565, NULL, 0, 0, 0);
+		ck(stop(&j, 6400) == 1 && !strncmp(j.said, "FAILED\twhy=", 11), "says so", "%s", j.said);
+		unlink(blocked);
+	}
+	start(&j, "none.mp4", 32000, 60, 1, NULL);
+	ck(stop(&j, 0) == 1 && !strncmp(j.said, "FAILED\twhy=", 11), "a recording of no frame is none", "%s", j.said);
+	ck(in_folder() == r, "and leaves nothing", "%d files, not %d", in_folder(), r);
+
+	printf("a game that will not press small: noise, 20 s\n");
+	start(&j, "noise.mp4", 32000, 60, 1, NULL);
+	{
+		static uint16_t px[256 * 224];
+		const recp_frame f = { 256, 224, RECP_RGB565, 0 };
+		unsigned s = 1;
+
+		for (int i = 0; i < 20 * 60; i++) {
+			for (int k = 0; k < 256 * 224; k++) px[k] = (uint16_t)((s = s * 1103515245u + 12345u) >> 16);
+			message(&j, RECP_FRAME, (int64_t)(i * 32000.0 / 60), &f, sizeof f, px, sizeof px);
+		}
+	}
+	r = stop(&j, 20 * 32000);
+	stat(j.out, &st);
+	printf("       %.1f MB a minute, %s", (double)st.st_size * 3 / 1e6, strstr(j.said, "SAVED"));
+	ck(r == 0 && st.st_size > 0, "is still a file", "exit %d", r);
+
+	printf(fails ? "zyrec: %d FAILED\n" : "zyrec: ok\n", fails);
+	return fails ? 1 : 0;
+}
