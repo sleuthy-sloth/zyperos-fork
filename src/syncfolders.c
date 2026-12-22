@@ -169,9 +169,11 @@ bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n)
 	if (f->group == SG_STATES)
 		/* The library is a live database of this card's (Favorites and
 		 * Play Time go apart, src/synclists.h); the undo slot is the state
-		 * before this handheld's last load, nobody else's */
+		 * before this handheld's last load, nobody else's; and a Java
+		 * game's states load only on the card that made them
+		 * (diatom/src/statekey.h) */
 		w = snprintf(out, n, "{\"ignore\":[\"/library.db\",\"/library.db-*\",\"*.undo.state\","
-		             "\"*.undo.bmp\",\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
+		             "\"*.undo.bmp\",\"/J2ME\",\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
 	else
 		w = snprintf(out, n, "{\"ignore\":[\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
 	return w >= 0 && (size_t)w < n;

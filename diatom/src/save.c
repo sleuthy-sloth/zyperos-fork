@@ -597,7 +597,7 @@ static uint8_t *state_pack(uint8_t *buf, size_t *len, state_cost *t)
 static bool proc_write(diatom_core *c, const char *path, const char *work, size_t *raw, state_cost *t)
 {
 	struct retro_system_info si;
-	uint8_t  mark[SF_SAVEMARK];
+	uint8_t  mark[SF_SAVEMARK], key[SK_KEY];
 	char     tmp[1088];
 	uint64_t t0 = now_us();
 	bool     ok;
@@ -605,7 +605,7 @@ static bool proc_write(diatom_core *c, const char *path, const char *work, size_
 	c->get_system_info(&si);
 	save_mark(mark);
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
-	ok = pf_write(tmp, work, si.library_name, si.library_version, mark, raw) &&
+	ok = ps_key(key) && pf_write(tmp, work, si.library_name, si.library_version, mark, key, raw) &&
 	     put_in_place(tmp, path);
 	pf_folder_drop(work);
 	t->pack = now_us() - t0;
@@ -615,13 +615,15 @@ static bool proc_write(diatom_core *c, const char *path, const char *work, size_
 static bool proc_read(const char *path, const char *work, sf_state *st, sf_error *e, state_cost *t)
 {
 	uint64_t t0 = now_us();
+	uint8_t  key[SK_KEY];
 	struct stat sb;
 
 	memset(st, 0, sizeof *st);
 	/* Absent is not an error, and is not said */
 	if (stat(path, &sb)) return false;
 	st->file_n = (size_t)sb.st_size;
-	*e = pf_folder_new(work) ? pf_read(path, work, st->core_name, st->core_version) : SF_NO_MEMORY;
+	*e = !ps_key(key) ? SF_FOREIGN : !pf_folder_new(work) ? SF_NO_MEMORY :
+	     pf_read(path, work, key, st->core_name, st->core_version);
 	t->pack = now_us() - t0;
 	return true;
 }

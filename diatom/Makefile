@@ -39,7 +39,7 @@ LDFLAGS += $(LZMA_LIBS)
 # Objects live under build/$(PORT)/ so host and cross builds cannot collide:
 # a leftover x86 main.o in a device link fails late and confusingly.
 BUILD := build/$(PORT)
-SRC   := src/main.c src/cheevos.c src/cheats.c src/core.c src/env.c src/scale.c src/audio.c src/save.c src/proto.c src/options.c src/zip.c src/levels.c src/screens.c src/chord.c src/stick.c src/hw.c src/now.c src/emumeter.c src/corefail.c src/player2.c src/statefile.c src/procfile.c src/procstate.c src/pace.c src/flipwatch.c src/fdsdisk.c src/sgb.c src/gbclock.c src/border.c src/loadpic.c src/loading.c src/thname.c src/mic.c port/$(PORT).c
+SRC   := src/main.c src/cheevos.c src/cheats.c src/core.c src/env.c src/scale.c src/audio.c src/save.c src/proto.c src/options.c src/zip.c src/levels.c src/screens.c src/chord.c src/stick.c src/hw.c src/now.c src/emumeter.c src/corefail.c src/player2.c src/statefile.c src/procfile.c src/procstate.c src/statekey.c src/pace.c src/flipwatch.c src/fdsdisk.c src/sgb.c src/gbclock.c src/border.c src/loadpic.c src/loading.c src/thname.c src/mic.c port/$(PORT).c
 # Expanded where it is used, not here: a port's block below adds its own files
 # to SRC (the Pixel 2's bar, port/osdbar.c), and := took the list before they
 # were in it, so they were never built and the link failed.
@@ -492,10 +492,10 @@ PROCFILE_TEST := $(BUILD)/procfile-test
 check-procfile: $(PROCFILE_TEST)
 	@ASAN_OPTIONS=detect_leaks=0 ./$(PROCFILE_TEST)
 
-$(PROCFILE_TEST): test/procfile_test.c src/procfile.c src/procfile.h src/statefile.c src/statefile.h $(LZ4_DIR)/lz4.c $(LZ4_DIR)/lz4.h
+$(PROCFILE_TEST): test/procfile_test.c src/procfile.c src/procfile.h src/statekey.c src/statekey.h src/statefile.c src/statefile.h $(LZ4_DIR)/lz4.c $(LZ4_DIR)/lz4.h
 	@mkdir -p $(BUILD)
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 -g $(BOUNDS_SAN) \
-	      -Isrc -I$(LZ4_DIR) -o $@ test/procfile_test.c src/procfile.c src/statefile.c $(LZ4_DIR)/lz4.c
+	      -Isrc -I$(LZ4_DIR) -o $@ test/procfile_test.c src/procfile.c src/statekey.c src/statefile.c $(LZ4_DIR)/lz4.c
 
 # Deliberately NOT part of `check`. It needs a build and it runs in real time -
 # Diatom paces to the core's frame rate, so 300 frames costs five seconds of

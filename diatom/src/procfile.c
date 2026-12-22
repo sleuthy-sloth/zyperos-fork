@@ -79,8 +79,22 @@ bool pf_copy(const char *from, const char *to, bool sync)
 	return n == 0;
 }
 
+/* Bytes of the state, signed as they go by */
+static bool put_bytes(FILE *f, sk_mac *m, const void *p, size_t n)
+{
+	sk_mac_add(m, p, n);
+	return !n || fwrite(p, n, 1, f) == 1;
+}
+
+static bool get_bytes(FILE *f, sk_mac *m, void *p, size_t n)
+{
+	if (n && fread(p, n, 1, f) != 1) return false;
+	sk_mac_add(m, p, n);
+	return true;
+}
+
 /* One file's pieces; `raw` and `packed` are a piece's and its bound's */
-static bool write_pieces(FILE *f, FILE *in, uint8_t *raw, uint8_t *packed, int bound, size_t *total)
+static bool write_pieces(FILE *f, sk_mac *m, FILE *in, uint8_t *raw, uint8_t *packed, int bound, size_t *total)
 {
 	uint8_t h[8];
 	size_t  n;
@@ -91,29 +105,31 @@ static bool write_pieces(FILE *f, FILE *in, uint8_t *raw, uint8_t *packed, int b
 
 		put32(h, (uint32_t)n);
 		put32(h + 4, small ? (uint32_t)k : (uint32_t)n);
-		if (fwrite(h, sizeof h, 1, f) != 1 ||
-		    fwrite(small ? packed : raw, small ? (size_t)k : n, 1, f) != 1)
+		if (!put_bytes(f, m, h, sizeof h) || !put_bytes(f, m, small ? packed : raw, small ? (size_t)k : n))
 			return false;
 		*total += n;
 	}
 	memset(h, 0, sizeof h);
-	return !ferror(in) && fwrite(h, sizeof h, 1, f) == 1;
+	return !ferror(in) && put_bytes(f, m, h, sizeof h);
 }
 
 bool pf_write(const char *path, const char *work, const char *core_name,
-              const char *core_version, const uint8_t mark[SF_SAVEMARK], size_t *raw_n)
+              const char *core_version, const uint8_t mark[SF_SAVEMARK], const uint8_t key[SK_KEY],
+              size_t *raw_n)
 {
 	int      bound = LZ4_compressBound((int)PIECE);
-	uint8_t *raw = malloc(PIECE), *packed = malloc((size_t)bound), head[SF_HEADER];
+	uint8_t *raw = malloc(PIECE), *packed = malloc((size_t)bound), head[SF_HEADER], end = PF_END, tag[SK_TAG];
+	sk_mac   m;
 	FILE    *f = fopen(path, "wbe");
 	DIR     *d = opendir(work);
 	bool     ok = raw && packed && f && d;
 	struct dirent *e;
 
 	*raw_n = 0;
+	sk_mac_start(&m, key);
 	sf_header(head, core_name, core_version, 0);
 	put32(head + 8, PF_VERSION);
-	ok = ok && fwrite(head, sizeof head, 1, f) == 1;
+	ok = ok && put_bytes(f, &m, head, sizeof head);
 	while (ok && (e = readdir(d))) {
 		char    from[2048];
 		bool    rec = !strncmp(e->d_name, PF_RECORD_PREFIX, strlen(PF_RECORD_PREFIX));
@@ -124,12 +140,15 @@ bool pf_write(const char *path, const char *work, const char *core_name,
 
 		if (!plain(work, e->d_name, from, sizeof from)) continue;
 		if (n == 0 || n > 255 || !(in = fopen(from, "rbe"))) { ok = false; break; }
-		ok = fwrite(h, 2, 1, f) == 1 && fwrite(name, n, 1, f) == 1 &&
-		     write_pieces(f, in, raw, packed, bound, raw_n);
+		ok = put_bytes(f, &m, h, 2) && put_bytes(f, &m, name, n) &&
+		     write_pieces(f, &m, in, raw, packed, bound, raw_n);
 		fclose(in);
 	}
 	if (ok) {
-		ok = fputc(PF_END, f) != EOF && fwrite(mark, SF_SAVEMARK, 1, f) == 1 &&
+		ok = put_bytes(f, &m, &end, 1);
+		sk_mac_add(&m, mark, SF_SAVEMARK);
+		sk_mac_end(&m, tag);
+		ok = ok && fwrite(tag, sizeof tag, 1, f) == 1 && fwrite(mark, SF_SAVEMARK, 1, f) == 1 &&
 		     fflush(f) == 0 && fsync(fileno(f)) == 0;
 	}
 	if (f && fclose(f) != 0) ok = false;
@@ -140,19 +159,19 @@ bool pf_write(const char *path, const char *work, const char *core_name,
 	return ok;
 }
 
-static sf_error read_pieces(FILE *f, FILE *out, uint8_t *raw, uint8_t *packed)
+static sf_error read_pieces(FILE *f, sk_mac *m, FILE *out, uint8_t *raw, uint8_t *packed)
 {
 	uint8_t h[8];
 
 	for (;;) {
 		uint32_t n, k;
 
-		if (fread(h, sizeof h, 1, f) != 1) return SF_TRUNCATED;
+		if (!get_bytes(f, m, h, sizeof h)) return SF_TRUNCATED;
 		n = get32(h);
 		k = get32(h + 4);
 		if (n == 0) return k ? SF_DAMAGED : SF_OK;
 		if (n > PIECE || k == 0 || k > n) return SF_DAMAGED;
-		if (fread(k < n ? packed : raw, k, 1, f) != 1) return SF_TRUNCATED;
+		if (!get_bytes(f, m, k < n ? packed : raw, k)) return SF_TRUNCATED;
 		if (k < n && LZ4_decompress_safe((const char *)packed, (char *)raw, (int)k,
 		                                 (int)PIECE) != (int)n)
 			return SF_DAMAGED;
@@ -160,14 +179,18 @@ static sf_error read_pieces(FILE *f, FILE *out, uint8_t *raw, uint8_t *packed)
 	}
 }
 
-sf_error pf_read(const char *path, const char *work, char core_name[64], char core_version[32])
+sf_error pf_read(const char *path, const char *work, const uint8_t key[SK_KEY],
+                 char core_name[64], char core_version[32])
 {
 	uint8_t *raw = malloc(PIECE), *packed = malloc(PIECE), h[SF_HEADER], mark[SF_SAVEMARK];
+	uint8_t  tag[SK_TAG], want[SK_TAG];
+	sk_mac   m;
 	FILE    *f = fopen(path, "rbe");
 	sf_error e = SF_OK;
 
+	sk_mac_start(&m, key);
 	if (!raw || !packed) e = SF_NO_MEMORY;
-	else if (!f || fread(h, sizeof h, 1, f) != 1 || memcmp(h, "DIATOMST", 8) ||
+	else if (!f || !get_bytes(f, &m, h, sizeof h) || memcmp(h, "DIATOMST", 8) ||
 	         get32(h + 8) != PF_VERSION)
 		e = SF_NOT_STATE;
 	if (e == SF_OK) {
@@ -177,21 +200,25 @@ sf_error pf_read(const char *path, const char *work, char core_name[64], char co
 		core_version[31] = '\0';
 	}
 	while (e == SF_OK) {
-		int   kind = fgetc(f), n;
+		uint8_t kind, n;
 		char  name[256], to[2048];
 		FILE *out;
 
+		if (!get_bytes(f, &m, &kind, 1)) { e = SF_TRUNCATED; break; }
 		if (kind == PF_END) {
-			/* The save mark is the launcher's; here it says the file is whole */
-			if (fread(mark, sizeof mark, 1, f) != 1) e = SF_TRUNCATED;
+			if (fread(tag, sizeof tag, 1, f) != 1 || !get_bytes(f, &m, mark, sizeof mark)) {
+				e = SF_TRUNCATED;
+				break;
+			}
+			sk_mac_end(&m, want);
+			if (!sk_same(tag, want)) e = SF_FOREIGN;
 			break;
 		}
-		if (kind == EOF) { e = SF_TRUNCATED; break; }
 		if (kind != PF_IMAGE && kind != PF_RECORD) { e = SF_DAMAGED; break; }
-		if ((n = fgetc(f)) == EOF || (n && fread(name, (size_t)n, 1, f) != 1)) { e = SF_TRUNCATED; break; }
+		if (!get_bytes(f, &m, &n, 1) || !get_bytes(f, &m, name, n)) { e = SF_TRUNCATED; break; }
 		name[n] = '\0';
 		/* A name stays in the folder, whoever wrote the file */
-		if (n == 0 || strlen(name) != (size_t)n || strchr(name, '/') || !strcmp(name, ".") ||
+		if (n == 0 || strlen(name) != n || strchr(name, '/') || !strcmp(name, ".") ||
 		    !strcmp(name, "..") ||
 		    (kind == PF_IMAGE && !strncmp(name, PF_RECORD_PREFIX, strlen(PF_RECORD_PREFIX)))) {
 			e = SF_DAMAGED;
@@ -200,7 +227,7 @@ sf_error pf_read(const char *path, const char *work, char core_name[64], char co
 		if ((size_t)snprintf(to, sizeof to, "%s/%s%s", work,
 		                     kind == PF_RECORD ? PF_RECORD_PREFIX : "", name) >= sizeof to ||
 		    !(out = fopen(to, "wbe"))) { e = SF_NO_MEMORY; break; }
-		e = read_pieces(f, out, raw, packed);
+		e = read_pieces(f, &m, out, raw, packed);
 		if (fclose(out) != 0 && e == SF_OK) e = SF_NO_MEMORY;
 	}
 	if (f) fclose(f);

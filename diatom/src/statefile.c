@@ -153,6 +153,7 @@ const char *sf_error_text(sf_error e)
 	case SF_TRUNCATED: return "is truncated";
 	case SF_DAMAGED:   return "is damaged";
 	case SF_NO_MEMORY: return "is more than there is memory for";
+	case SF_FOREIGN:   return "was not made on this card";
 	}
 	return "?";
 }

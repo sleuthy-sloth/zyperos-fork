@@ -622,7 +622,7 @@ static void check_folders(void)
 		      strstr(json, "\"ignorePerms\":true") && strstr(json, "\"modTimeWindowS\":2") &&
 		      strstr(json, "{\"deviceID\":\"P56IOI7"), "Staggered for 30 days, exFAT's rules, shared: %s", json);
 		CHECK(syncfolders_ignores_json(&f[0], json, sizeof json) && strstr(json, "\"/library.db\"") &&
-		      strstr(json, "\"*.undo.state\"") && strstr(json, SYNCFOLDERS_IGNORE_TMP),
+		      strstr(json, "\"*.undo.state\"") && strstr(json, "\"/J2ME\"") && strstr(json, SYNCFOLDERS_IGNORE_TMP),
 		      "the states' ignores: %s", json);
 	}
 	{

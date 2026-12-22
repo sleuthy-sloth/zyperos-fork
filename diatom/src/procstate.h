@@ -21,10 +21,15 @@
 
 #include "diatom.h"
 #include "statefile.h"
+#include "statekey.h"
 
 /* This core's games are saved here: it can let go of its process, and this
  * system has CRIU and a kernel for it */
 bool ps_active(const diatom_core *c);
+
+/* This card's key for its states (statekey.h), in the file the launcher's
+ * DIATOM_STATE_KEY names, made there with the first */
+bool ps_key(uint8_t key[SK_KEY]);
 
 /* The work folder of the state at `path`: "<path>.work" */
 void ps_work(const char *path, char *out, size_t n);

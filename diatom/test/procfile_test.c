@@ -66,6 +66,44 @@ static bool same(const char *a, const char *b)
 	return ok;
 }
 
+static const uint8_t KEY[SK_KEY] = "one card's key, thirty-two bytes";
+static const uint8_t OTHER[SK_KEY] = "another card's, thirty-two bytes";
+
+static bool hex_is(const uint8_t d[32], const char *want)
+{
+	char s[65];
+	int i;
+
+	for (i = 0; i < 32; i++) snprintf(s + 2 * i, 3, "%02x", d[i]);
+	return !strcmp(s, want);
+}
+
+/* FIPS 180-4's and RFC 4231's own examples, and the bytes given in parts */
+static void hashes(void)
+{
+	static const char *const LONG = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+	uint8_t d[32], a[1000], k[SK_KEY] = { 0 };
+	sk_sha256 s;
+	sk_mac m;
+	int i;
+
+	sk_sha256_start(&s); sk_sha256_add(&s, "abc", 3); sk_sha256_end(&s, d);
+	CHECK(hex_is(d, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"), "SHA-256 of abc");
+	sk_sha256_start(&s);
+	for (i = 0; i < 56; i++) sk_sha256_add(&s, LONG + i, 1);
+	sk_sha256_end(&s, d);
+	CHECK(hex_is(d, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"),
+	      "and of the two-block example, a byte at a time");
+	memset(a, 'a', sizeof a);
+	sk_sha256_start(&s);
+	for (i = 0; i < 1000; i++) sk_sha256_add(&s, a, 1000);
+	sk_sha256_end(&s, d);
+	CHECK(hex_is(d, "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"), "and of a million a");
+	memset(k, 0x0b, 20);   /* RFC 4231's first: a short key is padded with zeros */
+	sk_mac_start(&m, k); sk_mac_add(&m, "Hi There", 8); sk_mac_end(&m, d);
+	CHECK(hex_is(d, "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"), "HMAC-SHA256 of Hi There");
+}
+
 int main(void)
 {
 	static const char *const NAMES[] = { "core-1.img", "pages-1.img", "empty.img", "links",
@@ -79,6 +117,7 @@ int main(void)
 	bool ok = true;
 
 	if (!mkdtemp(dir) || !big) return 1;
+	hashes();
 	snprintf(a, sizeof a, "%s/a", dir);
 	snprintf(b, sizeof b, "%s/b", dir);
 	snprintf(st, sizeof st, "%s/s", dir);
@@ -95,7 +134,7 @@ int main(void)
 	snprintf(p, sizeof p, "%s/old.img", b);
 	put(p, big, 10);
 
-	CHECK(pf_write(st, a, "Test Core", "1.2.3", mark, &raw) && raw == want, "written, every byte counted");
+	CHECK(pf_write(st, a, "Test Core", "1.2.3", mark, KEY, &raw) && raw == want, "written, every byte counted");
 	f = get(st, &len);
 	CHECK(f && len > SF_HEADER && !memcmp(f, "DIATOMST\3\0\0\0", 12) && !strcmp((char *)f + 16, "Test Core"),
 	      "version 3, the core named where it always was");
@@ -107,7 +146,7 @@ int main(void)
 		CHECK(sf_unpack(f, len, &s) == SF_NOT_STATE, "no state to a reader of versions 1 and 2");
 	}
 	CHECK(pf_folder_new(b) && count(b) == 0, "a folder with files in it made empty");
-	CHECK(pf_read(st, b, name, version) == SF_OK && !strcmp(name, "Test Core") && !strcmp(version, "1.2.3"),
+	CHECK(pf_read(st, b, KEY, name, version) == SF_OK && !strcmp(name, "Test Core") && !strcmp(version, "1.2.3"),
 	      "read back, its core and version with it");
 	for (i = 0; i < NFILES; i++) {
 		snprintf(p, sizeof p, "%s/%s", a, NAMES[i]);
@@ -116,24 +155,34 @@ int main(void)
 	}
 	CHECK(ok && count(b) == NFILES, "every file byte for byte, and no other");
 
+	pf_folder_new(b);
+	CHECK(pf_read(st, b, OTHER, name, version) == SF_FOREIGN, "one signed with another card's key is refused");
+
 	/* Cut short: 60 lengths over the file, its last bytes among them */
 	for (ok = true, i = 0; i < 60; i++) {
 		put(bad, f, i < 30 ? len - 1 - i : (len - 40) * (i - 30) / 30);
 		pf_folder_new(b);
-		if (pf_read(bad, b, name, version) == SF_OK) ok = false;
+		if (pf_read(bad, b, KEY, name, version) == SF_OK) ok = false;
 	}
 	CHECK(ok, "one cut short is refused, wherever it was cut");
-	/* Damaged: read or refused, never past a buffer */
-	for (i = 0; i < 60; i++) {
+	/* Damaged */
+	for (ok = true, i = 0; i < 60; i++) {
 		uint8_t was = f[SF_HEADER + i];
 
 		f[SF_HEADER + i] = rnd();
 		put(bad, f, len);
 		pf_folder_new(b);
-		pf_read(bad, b, name, version);
+		if (f[SF_HEADER + i] != was && pf_read(bad, b, KEY, name, version) == SF_OK) ok = false;
 		f[SF_HEADER + i] = was;
 	}
-	CHECK(true, "sixty damaged ones read or refused");
+	for (i = 1; i <= SF_SAVEMARK + SK_TAG; i++) {
+		f[len - i] ^= 1;
+		put(bad, f, len);
+		pf_folder_new(b);
+		if (pf_read(bad, b, KEY, name, version) != SF_FOREIGN) ok = false;
+		f[len - i] ^= 1;
+	}
+	CHECK(ok, "one with a byte changed is refused, its end's too");
 	free(f);
 	/* Names that leave the folder */
 	{
@@ -152,14 +201,25 @@ int main(void)
 			fputs(EVIL[i], o);
 			fwrite(zero, 8, 1, o);
 			fputc(PF_END, o);
+			fwrite(OTHER, SK_TAG, 1, o);
 			fwrite(mark, SF_SAVEMARK, 1, o);
 			fclose(o);
-			if (pf_read(bad, b, name, version) != SF_DAMAGED) ok = false;
+			if (pf_read(bad, b, KEY, name, version) != SF_DAMAGED) ok = false;
 		}
 		CHECK(ok, "a name that is a path is refused");
 	}
 	snprintf(w, sizeof w, "%s/none/s", dir);
-	CHECK(!pf_write(w, a, "x", "1", mark, &raw), "a place that cannot be written says so");
+	CHECK(!pf_write(w, a, "x", "1", mark, KEY, &raw), "a place that cannot be written says so");
+	{
+		uint8_t k1[SK_KEY], k2[SK_KEY];
+
+		snprintf(p, sizeof p, "%s/key", dir);
+		CHECK(sk_key(p, k1) && sk_key(p, k2) && !memcmp(k1, k2, SK_KEY), "a card's key is made once and kept");
+		put(p, k1, 5);
+		CHECK(sk_key(p, k2) && memcmp(k1, k2, SK_KEY), "one that is not whole is made again");
+		unlink(p);
+		CHECK(!sk_key(w, k1) && !sk_key(NULL, k1), "no place for one, no key");
+	}
 	pf_folder_drop(a);
 	pf_folder_drop(b);
 	unlink(st);

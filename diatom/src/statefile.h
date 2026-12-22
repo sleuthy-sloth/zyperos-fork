@@ -64,6 +64,7 @@ typedef enum {
 	SF_TRUNCATED,                /* shorter than its header says */
 	SF_DAMAGED,                  /* the packed bytes do not unpack to the size */
 	SF_NO_MEMORY,
+	SF_FOREIGN,                  /* not signed with this card's key (statekey.h) */
 } sf_error;
 
 /* A state read back: the core's bytes, ready for unserialize, and the

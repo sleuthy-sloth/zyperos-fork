@@ -80,6 +80,10 @@ export SHARED_USERDATA_PATH=$SDCARD/.userdata/shared
 export LOGS_PATH=$USERDATA_PATH/logs
 export HOME=$USERDATA_PATH
 export ZYPEROS_DIATOM_SOCKET=/tmp/diatom.sock
+# What signs this card's states of Java games, which are a program's memory:
+# Diatom makes it with the first and loads none signed otherwise
+# (diatom/src/statekey.h)
+export DIATOM_STATE_KEY=$USERDATA_PATH/state.key
 
 # Everything up to the launcher is on the boot's critical path, so it is done
 # with the shell's own built-ins wherever one will do: every helper program

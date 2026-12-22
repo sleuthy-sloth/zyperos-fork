@@ -14,7 +14,8 @@
  *                    bytes here, an LZ4 block when that is fewer; a size of
  *                    0 ends the file
  *
- * and the save mark's 24 bytes last (statefile.h). In pieces, since the images
+ * then 32 bytes that sign all the rest with this card's key (statekey.h), and
+ * the save mark's 24 bytes last (statefile.h). In pieces, since the images
  * are about 100 MB and a handheld has 1 GB: 2 MB is what it holds at once.
  * Little-endian. Plain C, no core and no CRIU: test/procfile_test.c. */
 #ifndef DIATOM_PROCFILE_H
@@ -25,6 +26,7 @@
 #include <stdint.h>
 
 #include "statefile.h"
+#include "statekey.h"
 
 #define PF_VERSION 3u
 #define PF_IMAGE   'I'
@@ -40,11 +42,14 @@
  * caller puts it in its place. False, and nothing at `path`, when it could
  * not. *raw is the files' bytes. */
 bool pf_write(const char *path, const char *work, const char *core_name,
-              const char *core_version, const uint8_t mark[SF_SAVEMARK], size_t *raw);
+              const char *core_version, const uint8_t mark[SF_SAVEMARK], const uint8_t key[SK_KEY],
+              size_t *raw);
 
 /* The state at `path` into `work`, a folder made empty for it. SF_OK, or why
- * not, with whatever was unpacked left in `work`. */
-sf_error pf_read(const char *path, const char *work, char core_name[64], char core_version[32]);
+ * not, with whatever was unpacked left in `work`, which is then not to be
+ * used: SF_FOREIGN is known only at the file's end. */
+sf_error pf_read(const char *path, const char *work, const uint8_t key[SK_KEY],
+                 char core_name[64], char core_version[32]);
 
 /* The folder made, with no file in it; and gone, with its files */
 bool pf_folder_new(const char *dir);
