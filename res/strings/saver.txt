@@ -15,3 +15,16 @@ ja = 他のボタンで戻る
 it = Altro tasto: indietro
 vi = Nút khác để quay lại
 ko = 다른 버튼을 누르면 돌아갑니다
+
+[saver.clock_day]
+note = The clock screensaver's line under the time: %1$s is the weekday (album.wday_*), %2$s the day (album.day, December 22). In the order the language says a date in.
+en = %1$s, %2$s
+zh-Hans = %2$s %1$s
+es = %1$s, %2$s
+pt-BR = %1$s, %2$s
+fr = %1$s %2$s
+de = %1$s, %2$s
+ja = %2$s %1$s
+it = %1$s %2$s
+vi = %1$s, %2$s
+ko = %2$s %1$s

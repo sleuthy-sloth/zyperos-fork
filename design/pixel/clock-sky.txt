@@ -1,0 +1,17 @@
+# The clock screensaver's colors through a day (DESIGN.md 11.37): a line an
+# hour, the ones between two hours mixed from both. The sky's top, middle and
+# foot; the far mountains, the near ones, the hill and the grass; the light
+# that tints every sprite; and how much of the stars shows, in a hundred.
+#
+# time  top     middle  foot    far     near    hill    grass   light   stars
+00:00   0B1026  141B3D  27305C  1D264C  151C3A  11182F  0F1629  6C7AB8  100
+04:40   0D1330  1A2148  343764  20284F  171E3D  121932  10172B  7480BA  95
+05:40   1E2758  55478A  C8707A  40396A  2F2E54  222846  1C2540  9C92C4  40
+06:30   4A6FB0  EFA07C  FFD79E  7F6A94  5C5880  3E5A5A  3F5F48  FFDCC0  0
+08:00   3F8FDB  7FBDEB  D5ECF3  82A5C1  5F908E  4C9658  5BAE4B  FFFBF2  0
+12:00   2F86DE  6BB6EE  BDE3F6  88ADC9  609A94  4EA35B  62B94E  FFFFFF  0
+16:00   3D88D4  86BDE2  E8EBD0  8CA8BE  66938A  559C54  6BB34A  FFF8E6  0
+17:40   587DC0  F2B27C  FFDF9A  9A7E9A  706B88  5E7B54  6F8D48  FFE2B8  0
+18:40   3A3F80  C65F7C  FF9C64  604878  453862  303854  2D3C4A  F0AFA8  10
+19:40   171C46  3E366E  8E527C  2E2C58  232448  191E3C  161D34  8E86BC  65
+21:00   0B1026  141B3D  27305C  1D264C  151C3A  11182F  0F1629  6C7AB8  100

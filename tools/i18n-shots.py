@@ -1614,6 +1614,12 @@ for _tab in range(6):
 EXTRA.setdefault("menu-display-theme", ("demo", "PS1", ["--menu-tab", "1", "--menu", "Theme"]))
 # Screensaver Shows (DESIGN.md 11.37), what the screensaver plays
 EXTRA.setdefault("menu-display-saver", ("demo", "PS1", ["--menu-tab", "1", "--menu", "Screensaver Shows"]))
+# ...its list, the cursor on each choice, its picture beside it
+for _k, _name in enumerate(("games", "album", "clock")):
+    EXTRA.setdefault("menu-saver-shows-" + _name, ("demo", "PS1", ["--menu-tab", "1", "--menu", "Screensaver Shows", "--press", "a", "--pick-at", str(_k)]))
+# ...and the clock, at four hours of a day
+for _name, _at in (("saver-clock-dawn", "06:25"), ("saver-clock", "10:08"), ("saver-clock-dusk", "18:20"), ("saver-clock-night", "22:40")):
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--saver", "clock", _at]))
 # Game Names' two (DESIGN.md 11.71), each with its note and its example name
 # under the list, in every language: Short and File Name
 for _k in range(2):

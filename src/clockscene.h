@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef ZYPEROS_CLOCKSCENE_H
+#define ZYPEROS_CLOCKSCENE_H
+
+/* The clock screensaver's picture (DESIGN.md 11.37): the time in large
+ * digits over a place that keeps the same hour. The sky goes through the
+ * day's colors, the sun and the moon cross it, the moon in the phase it has
+ * tonight; clouds and birds pass by day, stars, fireflies and a shooting
+ * star by night, when the cabin's window is lit and Zyper sleeps.
+ *
+ * Pixel art on cells, one pixel of `px` each, for whoever shows it to scale
+ * by a whole number of the panel's. Its sprites and its colors are
+ * design/pixel/'s (src/clockart.h, by make design); the rest is drawn here
+ * by rule, so it fills any width. No SDL and no clock of its own: the same
+ * time and the same `ms` are the same picture, cell for cell
+ * (tools/clockscene-check.c). */
+#include <stdbool.h>
+#include <stdint.h>
+#include <time.h>
+
+/* About how many cells high it is: the scale is the whole number of panel
+ * pixels nearest to that */
+#define CLOCKSCENE_ROWS 120
+#define CLOCKSCENE_MOST 480     /* cells a side, at most */
+
+/* `tm` the time to tell and `h24` how; `ms` any clock that only goes up,
+ * for what moves. `px` is w * h of 0xFFRRGGBB. */
+void clockscene_draw(uint32_t *px, int w, int h, const struct tm *tm, bool h24, uint32_t ms);
+
+/* How long until something in it moves, at most: a frame each this many ms */
+#define CLOCKSCENE_FRAME_MS 100u
+
+/* The row under the digits, for the day in words, and its ink over the sky
+ * there: 0xRRGGBB */
+int clockscene_words_row(int h);
+uint32_t clockscene_words_ink(const struct tm *tm);
+
+/* The moon's age that day, 0 new to 0.5 full to 1 */
+float clockscene_moon(const struct tm *tm);
+
+#endif

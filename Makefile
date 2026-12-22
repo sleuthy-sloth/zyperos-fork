@@ -594,6 +594,15 @@ build-native/albumfit-check: tools/albumfit-check.c src/albumfit.c src/albumfit.
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2) -o $@ tools/albumfit-check.c \
 	      src/albumfit.c $(CARD2IO_SRC) $$(pkg-config --libs sdl2)
 
+# The clock screensaver's picture, cell for cell (src/clockscene.h)
+check-clockscene: build-native/clockscene-check
+	@./build-native/clockscene-check
+
+build-native/clockscene-check: tools/clockscene-check.c src/clockscene.c src/clockscene.h src/clockart.h src/zyperbody.c src/zyperhead.c src/zyper.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -fsanitize=address,undefined -Isrc \
+	      -o $@ tools/clockscene-check.c src/clockscene.c src/zyperbody.c src/zyperhead.c -lm
+
 # Collections on the card (src/collect.h): the lists read in their every
 # form and kept as written, added to and taken from, made, renamed and
 # deleted, and a game's rename and delete followed into every list.
@@ -2347,6 +2356,8 @@ check-design:
 	@python3 design/tools/designdef.py --check
 	@python3 design/tools/pixelart.py c $(PIXELART_C) | cmp -s - src/pixelart.h || \
 		{ echo "check-design: src/pixelart.h is not what design/pixel/ makes now; run make design" >&2; exit 1; }
+	@python3 design/tools/pixelart.py clock | cmp -s - src/clockart.h || \
+		{ echo "check-design: src/clockart.h is not what design/pixel/ makes now; run make design" >&2; exit 1; }
 
 # The ZyperOS Board (portal/), its Worker's tests in workerd. It needs Node 22
 # or newer and portal/node_modules (cd portal && npm install); without them it
@@ -2555,6 +2566,7 @@ PIXELART_C := things/album-favorites things/album-pictures things/album-deleted
 design:
 	python3 design/tools/designdef.py
 	python3 design/tools/pixelart.py c $(PIXELART_C) > src/pixelart.h
+	python3 design/tools/pixelart.py clock > src/clockart.h
 	@py='$(PYART)'; [ -n "$$py" ] || { echo "design: Pillow 9.1+ is required for design/export; set PYART" >&2; exit 1; }; \
 	"$$py" -B design/tools/export.py
 
@@ -3342,7 +3354,7 @@ build-native/rahash-check: tools/rahash-check.c $(RAHASH_SRC) src/rahashjob.c sr
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(LZMA_CFLAGS) \
 	      -o $@ tools/rahash-check.c $(RAHASH_SRC) $(CARD2IO_SRC) -lz $(LZMA_LIBS) -lpthread
 
-.PHONY: check-noticeq check-badges check-badge-shots check-radl check-dlq check-dl-recent check-dl-look check-dl-empty check-cheatsdl check-cheats check-rasubmit check-lowbatt check-battempty check-powerhold check-homesys check-collect check-shotname check-album check-albumfit check-album-walk check-heat check-charging
+.PHONY: check-noticeq check-badges check-badge-shots check-radl check-dlq check-dl-recent check-dl-look check-dl-empty check-cheatsdl check-cheats check-rasubmit check-lowbatt check-battempty check-powerhold check-homesys check-collect check-shotname check-album check-albumfit check-clockscene check-album-walk check-heat check-charging
 
 # The pop-ups over a game, one after another (src/noticeq.h)
 check-noticeq: build-native/noticeq-check

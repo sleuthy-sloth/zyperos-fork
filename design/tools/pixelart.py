@@ -12,6 +12,7 @@ module reads a sprite and its palette and writes it out for each of them:
 
     python3 design/tools/pixelart.py c glyphs/bug things/laptop > src/foo.h
     python3 design/tools/pixelart.py svg things/laptop --outline > laptop.svg
+    python3 design/tools/pixelart.py clock > src/clockart.h
 
 Colors named in capitals in palette.txt are Zyper's own (design/tools/zyperdef.py),
 so his head and the things beside him stay one palette. Python's standard
@@ -168,7 +169,35 @@ def c_header(names, guard="ZYPEROS_PIXELART_H"):
     return "\n".join(out) + "\n"
 
 
+def clock_sky():
+    """design/pixel/clock-sky.txt as C: a row an hour, its colors as 0xRRGGBB"""
+    out = ["/* The clock screensaver's colors through a day (design/pixel/clock-sky.txt) */",
+           "static const struct { short minute; unsigned top, mid, low, far, near, hill, grass, light; short stars; } PIXEL_CLOCK_SKY[] = {"]
+    was = -1
+    for line in (PIXEL / "clock-sky.txt").read_text().splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        at, *colors, stars = line.split()
+        minute = int(at[:2]) * 60 + int(at[3:])
+        if len(colors) != 8 or minute <= was or any(not re.fullmatch(r"[0-9A-F]{6}", c) for c in colors):
+            raise SystemExit(f"pixelart: clock-sky.txt: {line}")
+        was = minute
+        out.append("\t{ %d, %s, %d }," % (minute, ", ".join("0x" + c for c in colors), int(stars)))
+    return "\n".join(out + ["};", ""])
+
+
+def clock_header():
+    """src/clockart.h: the clock screensaver's digits, clouds and cabin, and its sky"""
+    names = [f"glyphs/clock-{n}" for n in (*range(10), "colon")] + [f"things/clock-{n}" for n in ("cloud-a", "cloud-b", "cloud-c", "cabin")]
+    guard = "ZYPEROS_CLOCKART_H"
+    end = f"#endif /* {guard} */\n"
+    return c_header(names, guard)[:-len(end)] + clock_sky() + "\n" + end
+
+
 def main(argv):
+    if argv[1:] == ["clock"]:
+        sys.stdout.write(clock_header())
+        return
     if len(argv) < 3 or argv[1] not in ("c", "svg"):
         raise SystemExit(__doc__)
     if argv[1] == "c":

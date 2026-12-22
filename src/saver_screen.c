@@ -6,6 +6,7 @@
 #include "card2_shelf.h"
 #include "card2io.h"
 #include "cartlabel.h"
+#include "clock_saver.h"
 #include "ctl_channel.h"
 #include "esmedia.h"
 #include "mp4video.h"
@@ -59,6 +60,7 @@ static struct {
 	bool         on;
 	bool         video;              /* the pool is of snaps; else of covers */
 	bool         album, waits;       /* Album's slideshow in place of them; the card being read for it */
+	bool         clock;              /* the clock in place of them */
 	unsigned     started, last_draw;
 	saver_beat   beat;               /* its passes' ends: another had the screen */
 	saver_start  st;                 /* when it starts: lives while it is off too */
@@ -268,7 +270,8 @@ void saver_stop(app *a, const char *why)
 	/* The daemon stops that same frame, and the picture is let go */
 	snap_off();
 	if (g_sv.album) album_saver_end();
-	g_sv.album = false;
+	if (g_sv.clock) clock_saver_end();
+	g_sv.album = g_sv.clock = false;
 	if (g_sv.cover) { SDL_DestroyTexture(g_sv.cover); g_sv.cover = NULL; }
 	saver_pool_free();
 	fprintf(stderr, "saver: ended, %s (%u s)\n", why, (plat_now_ms() - g_sv.started) / 1000);
@@ -409,6 +412,10 @@ static void saver_draw(app *a, float alpha)
  * the card has none (there is no daemon to play a snap) */
 void saver_shot(app *a)
 {
+	if (g_shot_clock) {
+		clock_saver_draw(a, 12600);
+		return;
+	}
 	int i, j = 0;
 
 	/* The game the shelf is on, else the first game on the first shelf */
@@ -496,7 +503,14 @@ static bool saver_pass_once(app *a)
 			return false;
 		/* Screensaver Shows on Album: its slideshow, once the card is
 		 * read; the games' videos where it has no picture */
-		if (g_saver_album) {
+		if (g_saver_shows == SAVER_SHOWS_CLOCK) {
+			snap_off();
+			g_sv.on = g_sv.clock = true;
+			g_sv.video = false;
+			g_sv.started = now;
+			g_sv.last_draw = 0;
+			fprintf(stderr, "saver: starts, the clock\n");
+		} else if (g_saver_shows == SAVER_SHOWS_ALBUM) {
 			album_saver_is is = album_saver_begin(a);
 
 			g_sv.waits = is == ALBUM_SAVER_WAIT;
@@ -537,7 +551,7 @@ static bool saver_pass_once(app *a)
 		    b != IN_BRIGHTDN)
 			press = true;
 	if (press) {
-		bool boot = !g_sv.album && a->in.pressed[IN_START] && g_sv.at >= 0 && g_sv.at < g_sv.n;
+		bool boot = !g_sv.album && !g_sv.clock && a->in.pressed[IN_START] && g_sv.at >= 0 && g_sv.at < g_sv.n;
 		int shelf = boot ? g_sv.shelf[g_sv.at] : -1, game = boot ? g_sv.game[g_sv.at] : -1;
 
 		saver_stop(a, boot ? "START" : "a button");
@@ -553,7 +567,10 @@ static bool saver_pass_once(app *a)
 		return true;
 	}
 
-	if (g_sv.album) {
+	if (g_sv.clock) {
+		newpic = clock_saver_step(now);
+		ready = true;
+	} else if (g_sv.album) {
 		newpic = album_saver_step(a, now);
 		ready = true;
 	} else if (g_sv.video) {
@@ -562,7 +579,7 @@ static bool saver_pass_once(app *a)
 	} else {
 		ready = g_sv.cover != NULL;
 	}
-	if (!g_sv.album && saver_show_step(&g_sv.show, now, ready, &alpha)) {
+	if (!g_sv.album && !g_sv.clock && saver_show_step(&g_sv.show, now, ready, &alpha)) {
 		if (!saver_next(a, now)) {
 			saver_spend(&g_sv.st);
 			saver_stop(a, "nothing more to show");
@@ -573,7 +590,7 @@ static bool saver_pass_once(app *a)
 	/* A frame when the daemon put out a new picture, while a fade moves, a
 	 * moment after the volume bar, and once a second regardless (the
 	 * heartbeat the shelf has): a cover or a held picture is one drawn frame */
-	draw = newpic || (!g_sv.album && saver_show_moving(&g_sv.show)) || now - g_sv.last_draw >= 1000 ||
+	draw = newpic || (!g_sv.album && !g_sv.clock && saver_show_moving(&g_sv.show)) || now - g_sv.last_draw >= 1000 ||
 	       plat_osd_until() != UINT32_MAX;
 	/* The housekeeping every pass of the shelf's loop does through
 	 * tick_theme - a File Transfer behind the shelf, the update's daily look,
@@ -582,7 +599,11 @@ static bool saver_pass_once(app *a)
 	if (tick_theme(a)) draw = true;
 	g_ctl_shelf_pass = false;
 	if (draw) {
-		if (g_sv.album) album_saver_draw(a, now);
+		if (g_sv.clock) {
+			clock_saver_draw(a, now);
+			plat_draw_osd(a->r);
+			plat_present();
+		} else if (g_sv.album) album_saver_draw(a, now);
 		else saver_draw(a, alpha);
 		g_sv.last_draw = now;
 	} else {

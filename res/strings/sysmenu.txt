@@ -2341,3 +2341,55 @@ ja = ゲームの動画
 it = Video dei giochi
 vi = Video trò chơi
 ko = 게임 영상
+
+[sysmenu.saver_clock]
+note = A value of sysmenu.saver_shows: the time in large pixel digits over a place that keeps the same hour. Short.
+en = Clock
+zh-Hans = 时钟
+es = Reloj
+pt-BR = Relógio
+fr = Horloge
+de = Uhr
+ja = 時計
+it = Orologio
+vi = Đồng hồ
+ko = 시계
+
+[sysmenu.saver_videos_note]
+note = Under the list of sysmenu.saver_shows while sysmenu.saver_videos is under the cursor: what it does. One or two lines.
+en = Your games' videos, one after another. START plays the one on screen.
+zh-Hans = 依次播放游戏视频。按 START 开始屏幕上的游戏。
+es = Los videos de tus juegos, uno tras otro. START abre el que se ve.
+pt-BR = Os vídeos dos seus jogos, um após o outro. START abre o da tela.
+fr = Les vidéos de tes jeux, l'une après l'autre. START lance celui à l'écran.
+de = Die Videos deiner Spiele, eins nach dem anderen. START spielt das gezeigte.
+ja = ゲームの動画を次々に表示。START で表示中のゲームを開始。
+it = I video dei tuoi giochi, uno dopo l'altro. START avvia quello sullo schermo.
+vi = Video các trò chơi, lần lượt. START mở trò đang hiện.
+ko = 게임 영상을 차례로 보여 줘요. START로 화면의 게임을 시작해요.
+
+[sysmenu.saver_album_note]
+note = Under the list of sysmenu.saver_shows while Album (album.name) is under the cursor: what it does. One or two lines.
+en = Your favorite pictures, or all of them when you have no favorites.
+zh-Hans = 你收藏的图片；没有收藏时显示全部图片。
+es = Tus imágenes favoritas, o todas si no tienes favoritas.
+pt-BR = Suas imagens favoritas, ou todas se você não tiver favoritas.
+fr = Tes images favorites, ou toutes si tu n'en as pas.
+de = Deine Lieblingsbilder, oder alle, wenn du keine hast.
+ja = お気に入りの画像。なければすべての画像。
+it = Le tue immagini preferite, o tutte se non ne hai.
+vi = Ảnh yêu thích của bạn, hoặc tất cả nếu chưa có.
+ko = 즐겨찾기한 사진, 없으면 모든 사진을 보여 줘요.
+
+[sysmenu.saver_clock_note]
+note = Under the list of sysmenu.saver_shows while sysmenu.saver_clock is under the cursor: what it does. Zyper is the mascot's name, never translated. One or two lines.
+en = The time, over a sky that follows the hour. Zyper sleeps at night.
+zh-Hans = 显示时间，天空随时刻变化。Zyper 晚上会睡觉。
+es = La hora, bajo un cielo que sigue el día. Zyper duerme de noche.
+pt-BR = A hora, sob um céu que acompanha o dia. O Zyper dorme à noite.
+fr = L'heure, sous un ciel qui suit le jour. Zyper dort la nuit.
+de = Die Zeit unter einem Himmel, der dem Tag folgt. Zyper schläft nachts.
+ja = 時刻と、それに合わせて変わる空。夜は Zyper が眠ります。
+it = L'ora, sotto un cielo che segue il giorno. Zyper di notte dorme.
+vi = Giờ hiện tại dưới bầu trời đổi theo ngày. Ban đêm Zyper ngủ.
+ko = 시간에 따라 바뀌는 하늘과 시계. 밤에는 Zyper가 자요.

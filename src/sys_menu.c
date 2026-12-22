@@ -796,7 +796,7 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	sys_menu_saver_label(u->saver, b->sv, sizeof b->sv);
 	full[PM_SAVER]        = (menu_row){ T(S_SYSMENU_SCREENSAVER), b->sv, true };
 	/* What it shows; nothing to choose while it is off */
-	full[PM_SAVER_SHOWS]  = (menu_row){ T(S_SYSMENU_SAVER_SHOWS), T(u->saver_album ? S_ALBUM_NAME : S_SYSMENU_SAVER_VIDEOS), u->saver > 0 };
+	full[PM_SAVER_SHOWS]  = (menu_row){ T(S_SYSMENU_SAVER_SHOWS), T(u->saver_shows == 2 ? S_SYSMENU_SAVER_CLOCK : u->saver_shows == 1 ? S_ALBUM_NAME : S_SYSMENU_SAVER_VIDEOS), u->saver > 0 };
 	full[PM_HOME] = (menu_row){ T(S_SYSMENU_HOME_SCREEN), u->home ? u->home : T(S_HOME_SPOTLIGHT), true };
 	/* The systems' order on the home, A to Z or by release date, stepped
 	 * round like Home Screen (the controls lab, 2026-11-06) */

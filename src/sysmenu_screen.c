@@ -62,6 +62,7 @@
 #include "dlq.h"
 #include "rafetch.h"
 #include "saver.h"
+#include "clock_saver.h"
 #include "screencard.h"
 #include "search_screen.h"
 #include "sgdb.h"
@@ -805,6 +806,38 @@ static const ds_hover SMM_SHOW_HOVER = { .show = show_kind_show, .undo = show_ki
  * told the cursor each pass) */
 static const ds_hover PM_RUMBLE_HOVER = { .at = pm_rumble_focus };
 
+/* Screensaver Shows' list's picture: the clock itself, telling the time, and
+ * for the two that show what is on the card, their pixel art on the ink */
+static void saver_preview(void *app_, int k, int x, int y, int w, int h)
+{
+	static SDL_Texture *t[SAVER_SHOWS];
+	static int tw[SAVER_SHOWS], th[SAVER_SHOWS];
+	static bool asked[SAVER_SHOWS];
+	static const char *const ART[SAVER_SHOWS] = { "MP4", "SCREENSHOTS", NULL };
+	app *a = app_;
+	const SDL_Rect screen = { x, y, w, h }, in = ds_preview_screen_begin(a->r, &screen);
+
+	if (k == SAVER_SHOWS_CLOCK) {
+		clock_saver_small(a->r, &in, plat_now_ms());
+	} else if (k >= 0 && k < SAVER_SHOWS) {
+		char path[LIB_PATH * 2];
+		int side = in.h * 3 / 4;
+
+		/* Once: a card without the picture is not asked again every frame */
+		if (!asked[k]) {
+			asked[k] = true;
+			snprintf(path, sizeof path, "%s/system-icons/%s-still.png", P_ROOT, ART[k]);
+			t[k] = load_image(a->r, path, &tw[k], &th[k], NULL);
+		}
+		SDL_SetRenderDrawColor(a->r, 17, 19, 16, 255);
+		SDL_RenderFillRect(a->r, &in);
+		if (t[k]) SDL_RenderCopy(a->r, t[k], NULL, &(SDL_Rect){ in.x + (in.w - side) / 2, in.y + (in.h - side) / 2, side, side });
+	}
+	ds_preview_screen_end(a->r, &screen);
+}
+
+static const ds_hover PM_SAVER_HOVER = { .draw = saver_preview };
+
 /* The pictures beside the shelf's lists, as hovers */
 static const ds_hover SM_PIC_HOVER = { .draw = sm_pic_preview };
 static const ds_hover SM_SGB_HOVER = { .draw = sm_sgb_preview };
@@ -1124,11 +1157,16 @@ static void menu_choices(app *a, int sys, bool games)
 		g_pm_choice[PM_SAVER] = ch_make(&P[8], n, cur, false);
 	}
 	{
-		static const char *shows[2];
+		static const char *shows[SAVER_SHOWS], *notes[SAVER_SHOWS];
 
-		shows[0] = T(S_SYSMENU_SAVER_VIDEOS);
-		shows[1] = T(S_ALBUM_NAME);
-		g_pm_choice[PM_SAVER_SHOWS] = (menu_choice){ .n = 2, .cur = g_saver_album, .labels = shows };
+		shows[SAVER_SHOWS_GAMES] = T(S_SYSMENU_SAVER_VIDEOS);
+		shows[SAVER_SHOWS_ALBUM] = T(S_ALBUM_NAME);
+		shows[SAVER_SHOWS_CLOCK] = T(S_SYSMENU_SAVER_CLOCK);
+		notes[SAVER_SHOWS_GAMES] = T(S_SYSMENU_SAVER_VIDEOS_NOTE);
+		notes[SAVER_SHOWS_ALBUM] = T(S_SYSMENU_SAVER_ALBUM_NOTE);
+		notes[SAVER_SHOWS_CLOCK] = T(S_SYSMENU_SAVER_CLOCK_NOTE);
+		g_pm_choice[PM_SAVER_SHOWS] = (menu_choice){ .n = SAVER_SHOWS, .cur = (unsigned char)g_saver_shows, .labels = shows, .notes = notes,
+		                                             .hover = &PM_SAVER_HOVER, .list = true };
 	}
 	{
 		/* Game Names' two, Short first as it ships, each with what it
@@ -1354,7 +1392,7 @@ int menu_build(app *a, screen_id screen, int sys,
 		u.auto_off  = a->auto_off;
 		u.power_hold = powerhold_mode();
 		u.saver     = g_saver_s;
-		u.saver_album = g_saver_album;
+		u.saver_shows = (int)g_saver_shows;
 		{
 			static char lv[16];
 			u.lights = u.no_lights ? NULL : side_lights_value(plat_side_lights(), plat_side_light_parts(), lv, sizeof lv);
@@ -3007,8 +3045,8 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		return g_saver_s != was ? MENU_CHANGED : MENU_STAY;
 	}
 	if (d && sel == PM_SAVER_SHOWS) {
-		g_saver_album = !g_saver_album;
-		db_set_int(db_dev(), "saver.album", g_saver_album);
+		g_saver_shows = (saver_shows)(((int)g_saver_shows + (d > 0 ? 1 : SAVER_SHOWS - 1)) % SAVER_SHOWS);
+		db_set_int(db_dev(), "saver.shows", (int)g_saver_shows);
 		return MENU_CHANGED;
 	}
 	/* System Order: the shelves read again in the other order, the cursor

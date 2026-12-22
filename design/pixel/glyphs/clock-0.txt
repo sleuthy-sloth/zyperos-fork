@@ -1,0 +1,18 @@
+# The clock screensaver's 0 (DESIGN.md 11.37), three cells a stroke.
+..XXXXXXX..
+.XXXXXXXXX.
+XXXXXXXXXXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXX.....XXX
+XXXXXXXXXXX
+.XXXXXXXXX.
+..XXXXXXX..

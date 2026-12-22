@@ -6193,11 +6193,41 @@ videos from the collection, where Start on one boots that game.)* Host shot: `--
 `--saver-pic FILE` and `--saver-alpha F`.
 
 **Screensaver Shows**, the row under it *(2026-12-22)*: **Game Videos**, as
-it ships, or **Album**: the card's favorites, every picture when there are
-none, as Album's slideshow (11.68) in an order of its own each time. The
-card is read off the frame as it comes due, the shelf staying until it is;
-a card with no picture has the games' videos. Any button goes back. Kept on
-the handheld (`saver.album`); dead while Screensaver is Off.
+it ships, **Album** or **Clock**. A opens its list, each choice with its
+picture beside it and what it does under that: the clock is the clock
+itself, telling the time. Album is the card's favorites, every picture when
+there are none, as Album's slideshow (11.68) in an order of its own each
+time. The card is read off the frame as it comes due, the shelf staying
+until it is; a card with no picture has the games' videos. Any button goes
+back. Kept on the handheld (`saver.shows`); dead while Screensaver is Off.
+
+**Clock** is the time in large pixel digits over a place that keeps the same
+hour (src/clockscene.h): mountains, a cabin among pines, and Zyper on the
+grass. All of it is pixel art on one grid, about 120 cells high, each cell a
+whole number of the panel's pixels, so it is as sharp as the panel and fills
+any width.
+
+- The sky, the land and the light on every sprite go through the day by
+  `design/pixel/clock-sky.txt`, one line an hour, the times between mixed;
+  a gradient is two colors woven, never a blur.
+- The sun and the moon cross the sky, the moon in the phase it has that
+  night. They go dim behind the digits, and stars keep off the day's words:
+  the time is always the plainest thing there.
+- By day birds pass and Zyper stands, looks about and pants. From dusk the
+  cabin's window is lit; by night there are stars, fireflies and now and then
+  a shooting star, and from 21:30 to 6:36 Zyper sleeps.
+- The digits are `design/pixel/glyphs/clock-*`, drawn at twice their size
+  with their corners rounded at the grid's own cells. They follow **MENU >
+  Clock**, 12-hour or 24-hour, and the colon beats once a second.
+- The day in words is under them in Lexend (**meta**'s size), in the
+  language's own order, AM or PM before it in 12 hours; dark on a day's sky
+  and light on a night's, 3 to 1 or better at every hour
+  (`check-clockscene`).
+
+It draws ten times a second and nothing else of the shelf's. It needs
+nothing on the card, so it always starts. The sprites, the digits and the
+sky reach the launcher as `src/clockart.h`, by `make design`. Host shot:
+`--saver clock HH:MM`.
 
 **When.** **MENU > Screensaver**, on Display after Battery Icon: **off**, 30s, 1m, 2m,
 5m or 10m with nothing pressed, Auto Off's ladder, stepped with Left and
