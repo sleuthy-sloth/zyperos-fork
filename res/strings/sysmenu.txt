@@ -368,6 +368,32 @@ it = Luci LED
 vi = Đèn LED
 ko = LED 조명
 
+[sysmenu.slow_down_at]
+note = A MENU row in System, on the handhelds whose kernel slows the chip down when it gets hot: the temperature at which that starts, its value "85°C", "90°C" or "95°C". Read with its value: "Slow Down At 90°C". Short: a row's label and its value share the panel
+en = Slow Down At
+zh-Hans = 降速温度
+es = Ralentizar a
+pt-BR = Desacelerar a
+fr = Ralentir à
+de = Drosseln ab
+ja = 減速する温度
+it = Rallenta a
+vi = Nhiệt độ giảm tốc
+ko = 감속 온도
+
+[sysmenu.slow_down_note]
+note = Under Slow Down At's list of temperatures (sysmenu.slow_down_at), the same under each: a higher temperature keeps the chip at full speed for longer, and the handheld gets hotter. Two lines at most, no more: the list's note has two, and a third is not drawn. Keep it as short as English's
+en = Higher keeps games fast longer, but runs hotter.
+zh-Hans = 越高，游戏全速越久，但设备更热。
+es = Más alto mantiene la velocidad, pero calienta más.
+pt-BR = Mais alto mantém a velocidade, mas esquenta mais.
+fr = Plus haut garde la vitesse, mais chauffe plus.
+de = Höher hält das Tempo länger, wird aber wärmer.
+ja = 高いほど速さが長く続き、本体は熱くなります。
+it = Più alto mantiene la velocità, ma scalda di più.
+vi = Cao hơn giữ tốc độ lâu hơn, nhưng máy nóng hơn.
+ko = 높을수록 빠른 속도가 오래가지만 기기가 더 뜨거워집니다.
+
 [sysmenu.home_screen]
 note = A MENU row: the home's layout, Spotlight or Gallery
 en = Home Screen
@@ -956,6 +982,19 @@ ja = リセット
 it = Ripristina
 vi = Đặt lại
 ko = 초기화
+
+[sysmenu.core_settings_start]
+note = Said first in the question the shelf asks when a game ended before its first frame while its core had settings the player changed, joined before sysmenu.core_settings_reset_q. Only what happened: a missing BIOS or a damaged game stops a start too, so it must not say the settings did it.
+en = The game stopped before it started.
+zh-Hans = 游戏在启动前就停止了。
+es = El juego se detuvo antes de empezar.
+pt-BR = O jogo parou antes de começar.
+fr = Le jeu s'est arrêté avant de démarrer.
+de = Das Spiel hat sich vor dem Start beendet.
+ja = ゲームが始まる前に止まりました。
+it = Il gioco si è fermato prima di partire.
+vi = Trò chơi đã dừng trước khi bắt đầu.
+ko = 게임이 시작되기 전에 멈췄어요.
 
 [sysmenu.dslang]
 note = A system menu row, on the Nintendo DS shelf: the language its games speak, whatever the firmware.bin on the card was dumped from

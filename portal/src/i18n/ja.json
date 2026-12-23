@@ -1223,8 +1223,8 @@
  "Free": "空き",
  "Free disk": "ディスク空き容量",
  "From a player's report to a release, and back.": "プレイヤーの報告からリリースまで、そしてまた最初へ。",
- "From contributors, wait for a review": "コントリビューター分、レビュー待ち",
- "From contributors, waiting for a review: {outside}. In conflict with main: {conflicts}.": "コントリビューター分でレビュー待ち：{outside}。main とコンフリクト：{conflicts}。",
+ "From contributors, wait for us": "コントリビューター分、こちらの対応待ち",
+ "From contributors, waiting for us: {outside}. In conflict with main: {conflicts}.": "コントリビューター分でこちらの対応待ち：{outside}。main とコンフリクト：{conflicts}。",
  "Gates fail": "ゲートが失敗",
  "Gates failed in a row": "ゲートの連続失敗",
  "Gates passed, of the last {n}": "直近 {n} 回のゲート通過数",
@@ -1421,5 +1421,46 @@
  "Note by {tool}": "{tool} のメモ",
  "Priority": "優先",
  "Taken by {tool}": "{tool} が対応中",
- "session {id}": "セッション {id}"
+ "session {id}": "セッション {id}",
+ "A job's label is wrong": "ジョブの種類が正しくない",
+ "a review": "レビュー",
+ "a run to approve": "実行の承認",
+ "an answer": "返信",
+ "Build": "ビルド",
+ "Checks": "チェック",
+ "Everything else": "その他すべて",
+ "Item #{n}": "項目 #{n}",
+ "Its work goes first in the build queue. Only maintainers see this.": "この項目の作業はビルド待ちの先頭になります。メンテナーにだけ表示されます。",
+ "marked it urgent: {why}": "緊急にしました：{why}",
+ "took Urgent off": "緊急を外しました",
+ "only maintainers see this": "メンテナーにだけ表示",
+ "Urgent": "緊急",
+ "Not urgent any more": "緊急を外す",
+ "Say why, in 1 to 300 characters.": "理由を1〜300文字で書いてください。",
+ "Merge trains": "マージトレイン",
+ "No job waits.": "待機中のジョブはありません。",
+ "Other declared work": "種類のわかるその他の作業",
+ "Preflight": "プリフライト",
+ "Release build": "リリースビルド",
+ "Release builds": "リリースビルド",
+ "Runs to approve: {runs}. Reviews: {reviews}. Answers: {answers}. The oldest waits {age}.": "承認待ちの実行：{runs}。レビュー：{reviews}。返信：{answers}。最長の待ち時間：{age}。",
+ "Study": "調査",
+ "Test kit": "テストキット",
+ "the longest {age}": "最長 {age}",
+ "Waiting, by class": "待機中（区分別）",
+ "waits for: {what}, {age}": "待っているもの：{what}、{age}",
+ "Work that goes first": "優先する作業",
+ "{n} jobs of session {id}": {
+  "other": "セッション {id} のジョブ {n} 件"
+ },
+ "{n} more jobs wait that the report does not list": {
+  "other": "レポートの一覧にないジョブがあと {n} 件待機中"
+ },
+ "On hold": "保留中",
+ "until {time}": "{time} まで",
+ "Work has no version": "バージョン未定の作業あり",
+ "In progress with no version": "対応中でバージョン未定",
+ "{n} items in progress": {
+  "other": "対応中の項目 {n} 件"
+ }
 }

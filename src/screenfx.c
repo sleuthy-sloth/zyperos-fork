@@ -42,7 +42,7 @@ void screenfx_warp(float x, float y, float *u, float *v)
 	*v = (qy * my + 1.0f) * 0.5f;
 }
 
-static float crt_lines(float posy, float vin);
+static float crt_lines(float posy, float inv, float vin);
 static void crt_finish(float l, float vin, int x, float strength, unsigned char *px);
 
 /* CRT Curved's tables, made once a mask: the two scanlines' light by where
@@ -59,12 +59,12 @@ static unsigned char g_light_lut[3][LIGHT_STEPS][4];
 #define COLS_MAX 2048
 static float g_col_q[COLS_MAX], g_col_q2[COLS_MAX];
 
-static void curved_tables(float strength)
+static void curved_tables(float inv, float strength)
 {
 	int i, g;
 
 	for (i = 0; i <= LINE_STEPS; i++)
-		g_line_lut[i] = crt_lines(0.5f + (float)i / (float)LINE_STEPS, 1.0f);
+		g_line_lut[i] = crt_lines(0.5f + (float)i / (float)LINE_STEPS, inv, 1.0f);
 	for (g = 0; g < 3; g++)
 		for (i = 0; i < LIGHT_STEPS; i++)
 			crt_finish((float)i / (float)(LIGHT_STEPS - 1), 1.0f, g, strength, g_light_lut[g][i]);
@@ -87,15 +87,17 @@ static float grid_axis(int i, float s, float ratio, float opacity, float strengt
 }
 
 /* The CRT's light at one pixel for a white picture, before the grille and
- * the tone: its two scanlines' windows at `posy` (in lines), times the
- * curve's dark edge `vin` */
-static float crt_lines(float posy, float vin)
+ * the tone: its two scanlines' windows at `posy` (in lines), for a row
+ * `inv` lines tall (0: the light at `posy` alone), times the curve's dark
+ * edge `vin` */
+static float crt_lines(float posy, float inv, float vin)
 {
 	const float THIN = 0.75f;
 	float y0 = floorf(posy - 0.5f) + 0.5f;
 	float off = posy - y0;
-	float sa = cosf(fminf(0.5f, off * THIN) * 6.2831853f) * 0.5f + 0.5f;
-	float sb = cosf(fminf(0.5f, (1.0f - off) * THIN) * 6.2831853f) * 0.5f + 0.5f;
+	float low = 1.0f / sqrtf(1.0f + 1.4348f * inv * inv), thin = THIN * low;
+	float sa = (cosf(fminf(0.5f, off * thin) * 6.2831853f) * 0.5f + 0.5f) * low;
+	float sb = (cosf(fminf(0.5f, (1.0f - off) * thin) * 6.2831853f) * 0.5f + 0.5f) * low;
 
 	return (sa + sb) * vin;
 }
@@ -125,7 +127,7 @@ static void crt_finish(float l, float vin, int x, float strength, unsigned char 
 }
 
 void screenfx_mask_grid(screenfx_kind k, int strength, int w, int h,
-                        float cols, float lines, float phase, unsigned char *rgba)
+                        float cols, float lines, float phase, float row_h, unsigned char *rgba)
 {
 	const float s = (float)(strength < 10 ? 10 : strength > 100 ? 100 : strength) / 100.0f;
 	const float sx = (float)w / cols, sy = (float)h / lines;
@@ -134,7 +136,7 @@ void screenfx_mask_grid(screenfx_kind k, int strength, int w, int h,
 	if (k == SFX_OFF || k >= SFX_KINDS || w <= 0 || h <= 0) return;
 	if (k == SFX_CRT_CURVED) {
 		if (w > COLS_MAX) return;
-		curved_tables(s);
+		curved_tables(row_h, s);
 		for (x = 0; x < w; x++) {
 			g_col_q[x] = ((float)x + 0.5f) / (cols * sx) * 2.0f - 1.0f;
 			g_col_q2[x] = g_col_q[x] * g_col_q[x];
@@ -168,7 +170,7 @@ void screenfx_mask_grid(screenfx_kind k, int strength, int w, int h,
 			/* Flat glass: a row's light is one value, and the grille
 			 * repeats every three columns */
 			unsigned char three[3][4];
-			float l = crt_lines(py / sy + phase, 1.0f);
+			float l = crt_lines(py / sy + phase, row_h, 1.0f);
 
 			for (x = 0; x < 3 && x < w; x++) crt_finish(l, 1.0f, x, s, three[x]);
 			for (x = 0; x < w; x++) memcpy(row + x * 4, three[x % 3], 4);
@@ -194,7 +196,7 @@ void screenfx_mask_grid(screenfx_kind k, int strength, int w, int h,
 				posy = (qy + 1.0f) * 0.5f * lines + phase;
 				if (vin < 1.0f) {
 					/* The edge's soft line, worked out whole */
-					crt_finish(crt_lines(posy, vin), vin, x, s, row + x * 4);
+					crt_finish(crt_lines(posy, row_h, vin), vin, x, s, row + x * 4);
 					continue;
 				}
 				y0 = floorf(posy - 0.5f) + 0.5f;
@@ -212,5 +214,5 @@ void screenfx_mask(screenfx_kind k, int strength, int w, int h, unsigned char *r
 	float sy = (float)h / (float)SCREENFX_LINES;
 
 	screenfx_mask_grid(k, strength, w, h, (float)SCREENFX_COLS, (float)SCREENFX_LINES,
-	                   0.5f - 0.5f / sy, rgba);
+	                   0.5f - 0.5f / sy, 0.0f, rgba);
 }

@@ -22,6 +22,11 @@ import { alarmsForReport } from "./control-room.js";
 export const SILENT_MS = 5 * 60000;
 export const LIMITS = { lanes: 8, rows: 100, prs: 30, text: 200, gates: 20, flaky: 5, session: 80, bytes: 65536, machines: 5, slots: 64, count: 100000 };
 const KINDS = ["build", "train", "device", "other"];
+// What a job says it is, and its class in the build queue: 1 a release build,
+// 2 a merge train, 3 work that goes first, 5 other declared work. A job that
+// declared nothing has no class and comes after them all
+export const JOB_KINDS = ["release", "train", "preflight", "checks", "build", "kit", "study"];
+export const JOB_CLASSES = [1, 2, 3, 5];
 // The machine's owner is a maintainer now, not blocked and not gone: a lost
 // role ends its reports too
 const OWNER_IS_MAINT = `EXISTS (SELECT 1 FROM identities i JOIN role_cache rc ON rc.github_id = i.provider_id JOIN people o ON o.id = i.person_id
@@ -40,6 +45,17 @@ function owner(r, name) {
   if (r.folder != null && !text(r.folder)) return { error: `${name} "folder" is a text of at most ${LIMITS.text} characters` };
   const folder = (r.folder || "").trim();
   return { owner: { ...(r.session ? { session: r.session } : {}), ...(folder ? { folder } : {}) } };
+}
+// What a job declared: its kind, the pull request and the item it serves, its
+// class, and a kind that failed the queue's own check of its command. Until
+// when a hold keeps it from its start is an ISO time in UTC
+const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/;
+function declared(r) {
+  for (const k of ["kind", "kind_refused"]) if (r[k] != null && r[k] !== "" && !JOB_KINDS.includes(r[k])) return { error: `a row's "${k}" is one of ${JOB_KINDS.join(", ")}, or empty` };
+  for (const k of ["pr", "item"]) if (r[k] != null && !(whole(r[k]) && r[k] > 0)) return { error: `a row's "${k}" is a number, 1 to ${LIMITS.count}` };
+  if (r.class != null && !JOB_CLASSES.includes(r.class)) return { error: `a row's "class" is one of ${JOB_CLASSES.join(", ")}` };
+  if (r.held_until != null && r.held_until !== "" && !(typeof r.held_until === "string" && ISO.test(r.held_until) && Number.isFinite(Date.parse(r.held_until)))) return { error: 'a row\'s "held_until" is an ISO time in UTC, or empty' };
+  return { said: Object.fromEntries(["kind", "pr", "item", "class", "kind_refused", "held_until"].filter(k => r[k]).map(k => [k, r[k]])) };
 }
 // What holds a train that waits: the job at the head of the queue
 function holder(h, t) {
@@ -63,9 +79,9 @@ function row(r, t) {
   if (r.prs != null && !(Array.isArray(r.prs) && r.prs.length <= LIMITS.prs && r.prs.every(n => whole(n) && n > 0))) return { error: `a row's "prs" is at most ${LIMITS.prs} pull request numbers` };
   if (r.lane != null && r.lane !== "" && r.lane !== "first") return { error: 'a row\'s "lane" is "first" or empty' };
   if (r.place != null && !(whole(r.place) && r.place >= 1)) return { error: `a row's "place" is 1 to ${LIMITS.count}` };
-  const o = owner(r, "a row's"), h = r.held_by != null ? holder(r.held_by, t) : {};
-  if (o.error || h.error) return { error: o.error || h.error };
-  return { row: { what: r.what.trim(), who: (r.who || "").trim(), since: r.since, slots: r.slots || 1, ...o.owner, ...(r.lane ? { lane: r.lane } : {}), ...(r.place ? { place: r.place } : {}),
+  const o = owner(r, "a row's"), h = r.held_by != null ? holder(r.held_by, t) : {}, d = declared(r);
+  if (o.error || h.error || d.error) return { error: o.error || h.error || d.error };
+  return { row: { what: r.what.trim(), who: (r.who || "").trim(), since: r.since, slots: r.slots || 1, ...o.owner, ...(r.lane ? { lane: r.lane } : {}), ...(r.place ? { place: r.place } : {}), ...d.said,
     ...(r.prs && r.prs.length ? { prs: [...new Set(r.prs)] } : {}), ...(h.held ? { held_by: h.held } : {}) } };
 }
 function rows(list, t) {
@@ -185,11 +201,12 @@ export async function machineReport(req, env) {
   const c = checkPayload(x, now());
   if (c.error) return json({ error: c.error }, 400);
   await env.DB.prepare("UPDATE machines SET state = ?, seen_at = ? WHERE id = ?").bind(JSON.stringify(c.state), now(), m.id).run();
-  // The answer says which alarms are on, as of 5 minutes ago at most, so a
-  // watcher on the machine asks for nothing more. The report is kept already: a fault
-  // here is the Board's, and does not refuse it
-  const alarms = await alarmsForReport(env).catch(e => { console.error("alarms", e && e.message || e); return null; });
-  return json({ ok: true, ...(alarms ? { alarms } : {}) });
+  // The answer says which alarms are on and which work goes first, as of 5
+  // minutes ago at most, so a watcher and the build queue on the machine ask
+  // for nothing more. The report is kept already: a fault here is the Board's,
+  // and does not refuse it
+  const { alarms, queue } = await alarmsForReport(env).catch(e => { console.error("alarms", e && e.message || e); return {}; });
+  return json({ ok: true, ...(alarms ? { alarms } : {}), ...(queue ? { queue } : {}) });
 }
 
 // Every maintainer's machine with its last report, oldest machine first

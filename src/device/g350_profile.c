@@ -136,6 +136,7 @@ const device_profile device_profile_g350 = {
 	 * (as on the Pixel 2 and R36S) */
 	.wifi = DEV_WIFI_ADAPTER,
 	.thermal_zones = g350_zones,
+	.throttle = DEV_THROTTLE_PX30(85),
 	/* None until a real G350's battery cutoff is measured under load */
 	.batt_empty_mv = 0,
 	.gpio = G350_GPIO,

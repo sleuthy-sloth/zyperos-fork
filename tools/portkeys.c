@@ -154,6 +154,7 @@ struct dma_buf_sync { __u64 flags; };
 
 #include "battempty.h"
 #include "heat.h"
+#include "throttle.h"
 #include "hud.h"
 #include "hudmenu.h"
 #include "idle.h"
@@ -4288,8 +4289,17 @@ int main(int argc, char **argv)
 		night_looked = time(NULL);
 	}
 	lift_start();
-	/* The heat notice the launcher left, in both themes (heat_check) */
+	/* The heat notice the launcher left, in both themes (heat_check), said at
+	 * the degrees MENU > System > Slow Down At gave the kernel, as the
+	 * launcher says it (src/throttle.h): the profile's default with none saved */
 	heat_init(&H);
+	if (plat_profile()->throttle.tree_c > 0) {
+		char tc[8] = "";
+
+		pkset_text(db, THROTTLE_KEY, tc, sizeof tc);
+		heat_set_trip(&H, (unsigned)throttle_valid(plat_profile()->throttle.tree_c,
+		                                           plat_profile()->throttle.def_c, atoi(tc)) * 1000u);
+	}
 	notice_load(DS_LIGHT, PORT_HEAT_LIGHT);
 	notice_load(DS_DARK, PORT_HEAT_DARK);
 	/* ...and the battery's, the same way (batt_save_up) */

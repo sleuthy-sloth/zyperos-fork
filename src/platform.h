@@ -398,6 +398,11 @@ bool plat_resident_started(void);   /* shared: resident.c */
  * Taken once: false when the last start gave no such error, or when it was
  * taken already. */
 bool plat_resident_start_error(plat_start_error *out);   /* shared: resident.c */
+/* The code of the ERROR before RUNNING that refused the game last sent
+ * ("crash" for a core that died as it loaded, "rom_unreadable",
+ * "bios_missing"...), "" when it said RUNNING or no such ERROR came. Read as
+ * often as asked, until the next game is sent. */
+const char *plat_resident_error(void);   /* shared: resident.c */
 
 /* Called from inside plat_resident_wait when Diatom reports an achievement
  * unlocked. A callback rather than a queue because the wait blocks: anything
@@ -582,6 +587,9 @@ void plat_resident_map(const char *map);   /* shared: resident.c */
  * so over them): a choice the player made for one game, as the N64's Pak
  * (src/main.c, pak_*). Like the map, for the next plat_resident_send only. */
 void plat_resident_opt(const char *key, const char *value);   /* shared: resident.c */
+/* The state the running game was to go on from, which its core refused
+ * (Diatom's REFUSED): its path once, then false until the next */
+bool plat_resident_refused(char *out, size_t n);              /* shared: resident.c */
 /* The stylus of a game with two screens, as Diatom last said (STYLUS on=):
  * R2 turns it in the game, where this process cannot see. Off at every RUN.
  * _note records what the menu just asked for, so the row says it at once. */
@@ -877,6 +885,14 @@ const char *plat_battery_info_path(void);   /* optional: NULL */
  * game runs, and gone at power-off. A few small sysfs reads; asked every few
  * seconds. */
 bool plat_chip_temp(int *mc);   /* optional: false, no reading */
+
+/* MENU > System > Slow Down At (src/throttle.h): the kernel's slow-down trip,
+ * the profile's throttle.trip of each of its thermal_zones, set to `c`
+ * degrees C, written only where it holds another (so the tree's own, at a
+ * start, is left as the boot left it), and a line in the log for each write.
+ * True when every one of those zones holds it after; false where there are
+ * none or one refused. Never the critical trip. */
+bool plat_throttle_set(int c);   /* optional: false, nothing written */
 
 /* What the charging screen shows (src/charging.h): the charge, the current and
  * voltage, the charge in mAh, the cable and what it is plugged into, and

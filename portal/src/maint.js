@@ -5,6 +5,7 @@ import { editRow } from "./history.js";
 import { context } from "./ctx.js";
 import { findSimilar } from "./meaning.js";
 import { planField } from "./plans.js";
+import { urgentField } from "./urgent.js";
 import { award, giveToy, revokeAll } from "./bones.js";
 import { problemAccepted, waitingReports } from "./runs.js";
 import { html, redirect, done } from "./http.js";
@@ -429,5 +430,6 @@ export function manageItems(r, p, choices = []) {
 ${r.kind === "bug" && !r.crash ? html`<form method="post" action="${`/board/${r.id}/crash`}"><button class="mi" title="${tr("Its reporter finds a secret toy")}">${tr("It was a crash")}</button></form>` : ""}
 <form method="post" action="${`/board/${r.id}/area`}" class="row2"><label for="area">${tr("Area")}</label><select id="area" name="area">${[["firmware", tk("Firmware")], ["site", tk("Site")], ["discord", "Discord"]].map(([v, t]) => html`<option value="${v}"${r.area === v ? " selected" : ""}>${tr(t)}</option>`)}</select><button class="btn">${tr("Set")}</button></form>
 ${planField(r, choices)}
+${urgentField(r)}
 <hr>${moderate}`;
 }
