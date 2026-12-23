@@ -30,13 +30,15 @@ void private_mark(void);
 /* `name`, or its cover while a capture runs. NULL and "" as they are. */
 const char *private_name(const char *name);
 
-/* A capture of the system started or ended: whoever starts one says so
- * (src/capsay.h's socket is there by then). Hidden from the start until
- * frames without a mark have been shown. False: no capture took it. */
+/* Joins the capture, hidden until frames without a mark have been shown.
+ * With no capture there it is false at once, says nothing in the log and
+ * changes nothing here, so the launcher's loop can ask a few times a second.
+ * After a true one the loop draws a frame (redraw_now). */
 bool private_begin(const char *program);
 bool private_begin_on(int fd, const char *program);     /* the checks' */
 void private_end(void);
-/* A capture runs and names are covered */
+/* A capture runs and names are covered. It looks at the connection: false as
+ * soon as the capture ended, and all here is then as private_end leaves it. */
 bool private_on(void);
 /* Another number each time a capture starts or ends: text kept from before
  * (a menu's snapshot) may hold names as they are */
@@ -50,5 +52,9 @@ bool private_may_show(void);
 /* The frame is presented. `landed` waits up to `ms` for it to be on the
  * panel and says whether it is. */
 void private_shown(bool (*landed)(int ms));
+/* Another frame is wanted soon, with nothing new in it: the capture waits
+ * for the ones that say the secret has gone, or the secret for its answer. A
+ * still screen draws once a second otherwise. */
+bool private_wants_frame(void);
 
 #endif

@@ -19,14 +19,19 @@
  * pictures, so a tenth of a second is three of them at 30 a second */
 #define CAPSAY_WAIT_MS 100
 
-/* Connects as the program `name`, hidden. False with no capture there, or
- * one that did not take it: the capture then stays hidden. */
+/* Connects as the program `name`, hidden. False with no capture there, at
+ * once and with nothing in the log, so it can be asked again and again; false
+ * too with one that did not take it within CAPSAY_WAIT_MS, which is logged
+ * once: the capture then stays hidden. */
 bool capsay_open(const char *name);
 /* The same on a socket already connected, which is this module's from now on
  * (the checks' own capture) */
 bool capsay_take(int fd, const char *name);
 void capsay_close(void);
 bool capsay_on(void);
+/* Reads what the capture sent and never waits: capsay_on is false after it
+ * when the capture has ended. For a program that has nothing to say. */
+void capsay_look(void);
 
 /* CAPSAY_HIDDEN: nothing drawn from now on is read. CAPSAY_WAITS: no answer
  * in `ms`, so do not draw the secret; ask again at the next frame.

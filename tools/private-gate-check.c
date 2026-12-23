@@ -64,13 +64,8 @@ static void *capture(void *arg)
 static bool start(void)
 {
 	int p[2];
-#ifdef __APPLE__
-	const int type = SOCK_DGRAM;    /* no SOCK_SEQPACKET there; whole messages all the same */
-#else
-	const int type = SOCK_SEQPACKET;
-#endif
 
-	if (socketpair(AF_UNIX, type, 0, p) != 0) { perror("socketpair"); return false; }
+	if (socketpair(AF_UNIX, CAP_SOCK_KIND, 0, p) != 0) { perror("socketpair"); return false; }
 	g_end = p[1];
 	g_answers = 1;
 	g_hidden = 1;
@@ -81,10 +76,14 @@ static bool start(void)
 
 static void stop(void)
 {
-	const cap_say end = { 99 };     /* a datagram pair tells no one that it closed */
-
 	private_end();
-	(void)!send(g_end, &end, sizeof end, 0);
+	pthread_join(g_th, NULL);       /* it reads the end of the connection */
+	close(g_end);
+}
+
+/* The capture ends by itself, as with its last reader gone */
+static void die(void)
+{
 	shutdown(g_end, SHUT_RDWR);
 	pthread_join(g_th, NULL);
 	close(g_end);
@@ -159,7 +158,7 @@ static long ms_now(void)
 
 int main(void)
 {
-	unsigned epoch = private_epoch();
+	unsigned epoch = private_epoch(), at;
 	const char *name = "Home";
 	long t;
 	int i;
@@ -169,6 +168,14 @@ int main(void)
 	for (i = 0; i < 1000; i++) CHECK(frame(i & 1, "no recording"), "no recording: a frame is held back");
 	CHECK(g_landings == 0, "no recording: the display is asked %d times", g_landings);
 	CHECK(private_name(name) == name && !private_on(), "no recording: a name is covered");
+
+	/* Asked again and again with none there: at once, and nothing changes */
+	t = ms_now();
+	for (i = 0; i < 1000; i++) CHECK(!private_begin("check"), "no recording: joined one");
+	private_end();
+	CHECK(ms_now() - t < 200, "no recording: asking 1000 times takes %ld ms", ms_now() - t);
+	CHECK(private_epoch() == epoch, "no recording: asking makes every copy old");
+	CHECK(!private_wants_frame(), "no recording: a still screen is kept drawing");
 
 	/* A recording begins on a screen with a secret: hidden, and it stays so */
 	CHECK(start(), "the capture did not take it");
@@ -180,8 +187,16 @@ int main(void)
 	seen("first");
 	CHECK(g_hidden && !g_clears && !g_hides, "the first secret: the capture was told to look");
 
-	/* The secret leaves: it looks again, after the last one is gone */
-	for (i = 0; i < 8 && !g_clears; i++) { frame(false, "leaves"); seen("leaves"); }
+	CHECK(!private_wants_frame(), "first: a still secret keeps the screen drawing");
+
+	/* The secret leaves: it looks again, after the last one is gone, and a
+	 * still screen is asked for the frames that takes and no more */
+	for (i = 0; i < 8 && !g_clears; i++) {
+		CHECK(!i || private_wants_frame(), "leaves: a still screen stops short of telling the capture");
+		frame(false, "leaves");
+		seen("leaves");
+	}
+	CHECK(!private_wants_frame(), "leaves: a still screen is kept drawing");
 	CHECK(!g_hidden && g_clears == 1, "a secret left and the capture stays hidden");
 	CHECK(i >= 2, "the capture looks after %d frames", i);
 	for (i = 0; i < 50; i++) frame(false, "plain");
@@ -199,6 +214,7 @@ int main(void)
 	g_lands = false;
 	for (i = 0; i < 20; i++) frame(false, "no landing");
 	settle();
+	CHECK(!private_wants_frame(), "no landing: a display that says nothing keeps the screen drawing");
 	CHECK(g_hidden, "no landing: the capture looks, and nobody knows what is on the panel");
 	g_lands = true;
 	for (i = 0; i < 5; i++) frame(false, "landing");
@@ -212,6 +228,7 @@ int main(void)
 	CHECK(!frame(true, "no answer"), "no answer: the secret goes up");
 	t = ms_now() - t;
 	CHECK(t >= CAPSAY_WAIT_MS - 10 && t < CAPSAY_WAIT_MS * 4, "no answer: waited %ld ms", t);
+	CHECK(private_wants_frame(), "no answer: a still screen does not ask again");
 	t = ms_now();
 	for (i = 0; i < 20; i++) CHECK(!frame(true, "still none"), "still none: the secret goes up");
 	CHECK(ms_now() - t < CAPSAY_WAIT_MS, "still none: every frame waits");
@@ -235,20 +252,24 @@ int main(void)
 	CHECK(private_name(name) == name && !private_on(), "ended: a name is covered");
 	CHECK(frame(true, "ended") && frame(false, "ended"), "ended: a frame is held back");
 
-	/* It dies with a secret on its way: nothing captures, and it goes up */
+	/* It ends by itself on a plain screen: seen with no word said to it */
 	CHECK(start(), "the second capture did not take it");
 	for (i = 0; i < 5; i++) frame(false, "second");
-	settle();
-	{
-		const cap_say end = { 99 };
+	at = private_epoch();
+	CHECK(private_on(), "second: not on");
+	die();
+	CHECK(!private_on(), "the capture ended and nobody noticed");
+	CHECK(private_name(name) == name, "the capture ended and names stay covered");
+	CHECK(private_epoch() != at, "the capture ended and copies with covers are not told apart");
+	at = private_epoch();
+	private_end();
+	CHECK(private_epoch() == at, "private_end after it ended by itself changes something");
 
-		g_answers = 0;
-		(void)!send(g_end, &end, sizeof end, 0);
-		shutdown(g_end, SHUT_RDWR);
-		close(g_end);
-		pthread_cancel(g_th);
-		pthread_join(g_th, NULL);
-	}
+	/* And with a secret on its way: nothing captures, and it goes up */
+	CHECK(start(), "the third capture did not take it");
+	for (i = 0; i < 5; i++) frame(false, "third");
+	settle();
+	die();
 	private_mark();
 	CHECK(private_may_show(), "the capture died and the secret is held back");
 	CHECK(!private_on(), "the capture died and names stay covered");

@@ -840,7 +840,8 @@ void plat_osd_forget(void);   /* shared: platform.c */
  * UINT32_MAX while none is showing: the coming frame while it slides in or
  * fades out (src/osdbar.h has its timing), the start of the fade while it
  * holds. A launcher that only redraws when something changes asks this, or
- * the bar would freeze half faded until the next unrelated redraw. */
+ * the bar would freeze half faded until the next unrelated redraw. The coming
+ * frame too while a capture of the system waits for one (src/private.h). */
 Uint32 plat_osd_until(void);   /* shared: platform.c */
 
 /* POWER, a press or a hold (src/powerhold.h), for every loop that reads the

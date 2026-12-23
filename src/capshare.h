@@ -2,21 +2,34 @@
 #ifndef ZYPEROS_CAPSHARE_H
 #define ZYPEROS_CAPSHARE_H
 
-/* DRAFT 1. What the handheld shows and plays, from the one program that captures it to the programs
- * that use it: a file (zyrec), a live stream. INTERFACE.md beside this has the rules.
+/* What the handheld shows and plays, from the one program that captures it (src/zycap/zycap.c) to the
+ * programs that use it: a recording (src/zyrec), a live stream.
  *
  * A reader connects to CAP_SOCK (SOCK_SEQPACKET, root's alone), sends a cap_hello and is sent back a
  * cap_welcome with one descriptor: CAP_SIZE bytes to map, read only. From then on it is sent a
- * cap_note as there is something new. The capture never waits for a reader. */
+ * cap_note as there is something new. The capture never waits for a reader, and with none it reads
+ * nothing.
+ *
+ * HIDDEN IS THE START. A picture is shown to the readers only while the program that draws says it may
+ * be (cap_say): one that crashed, or says nothing, hides. While hidden the capture itself puts a card in
+ * the picture and silence in the sound, so a reader has no secret it could let out. */
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <sys/socket.h>
 
 #define CAP_SOCK    "/run/zyperos/capture.sock"
 #define CAP_MAGIC   0x5041435Au          /* "ZCAP" */
 #define CAP_VERSION 1u
+
+/* A Mac has no such socket: the check there takes a stream, every message being of one size */
+#ifdef __linux__
+#define CAP_SOCK_KIND SOCK_SEQPACKET
+#else
+#define CAP_SOCK_KIND SOCK_STREAM
+#endif
 
 #define CAP_MAX_W   1280u
 #define CAP_MAX_H   960u
@@ -86,6 +99,21 @@ typedef struct { uint32_t what, fps, size; } cap_note;   /* the last two with CA
  * secret has left the panel. */
 enum { CAP_CLEAR = 1, CAP_HIDE = 2 };
 typedef struct { uint32_t say; } cap_say;
+
+/* The place in the sound that is heard at `ns` of CLOCK_MONOTONIC */
+static inline int64_t cap_at(const void *base, int64_t ns)
+{
+	const cap_head *h = base;
+
+	for (;;) {
+		const uint32_t seq = __atomic_load_n(&h->tick_seq, __ATOMIC_ACQUIRE);
+		const int64_t at = __atomic_load_n(&h->tick_at, __ATOMIC_RELAXED), t = __atomic_load_n(&h->tick_ns, __ATOMIC_RELAXED);
+
+		__atomic_thread_fence(__ATOMIC_ACQUIRE);
+		if (!(seq & 1u) && __atomic_load_n(&h->tick_seq, __ATOMIC_RELAXED) == seq)
+			return at + (int64_t)((double)(ns - t) * h->rate / 1e9);
+	}
+}
 
 static inline const uint8_t *cap_pixels(const void *base, uint32_t s)
 {

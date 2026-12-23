@@ -20,11 +20,11 @@ static bool     g_mark;         /* the frame being drawn */
 static bool     g_last;         /* the frame presented last */
 static bool     g_clear;        /* the capture was told it may look */
 static bool     g_waits;        /* told to hide, and has not answered */
+static bool     g_late;         /* the last frame was not seen to land */
 static int      g_without;      /* frames without a mark since the last with one */
 static unsigned g_epoch;
 
 void private_mark(void) { g_mark = true; }
-bool private_on(void) { return capsay_on(); }
 unsigned private_epoch(void) { return g_epoch; }
 
 const char *private_name(const char *name)
@@ -35,30 +35,40 @@ const char *private_name(const char *name)
 static void fresh(void)
 {
 	g_epoch++;
-	g_clear = g_waits = false;
+	g_clear = g_waits = g_late = false;
 	g_without = 0;
+}
+
+bool private_on(void)
+{
+	if (!capsay_on()) return false;
+	capsay_look();
+	if (!capsay_on()) fresh();      /* it ended: names are shown again */
+	return capsay_on();
 }
 
 bool private_begin_on(int fd, const char *program)
 {
-	const bool ok = capsay_take(fd, program);
+	const bool was = capsay_on(), ok = capsay_take(fd, program);
 
-	fresh();
+	if (ok || was) fresh();
 	return ok;
 }
 
 bool private_begin(const char *program)
 {
-	const bool ok = capsay_open(program);
+	const bool was = capsay_on(), ok = capsay_open(program);
 
-	fresh();
+	if (ok || was) fresh();
 	return ok;
 }
 
 void private_end(void)
 {
+	const bool was = capsay_on();
+
 	capsay_close();
-	fresh();
+	if (was) fresh();
 }
 
 bool private_may_show(void)
@@ -88,8 +98,17 @@ bool private_may_show(void)
 
 void private_shown(bool (*landed)(int ms))
 {
-	if (g_last || g_clear || !capsay_on()) return;
-	if (!landed(LAND_MS) || ++g_without < FRAMES) return;
+	if (!private_on() || g_last || g_clear) return;
+	g_late = !landed(LAND_MS);
+	if (g_late || ++g_without < FRAMES) return;
 	g_clear = capsay_clear();
 	if (g_clear) g_waits = false;
+}
+
+/* Not after a frame that was not seen to land: those come at the screen's own
+ * pace, so a display that says nothing does not keep a still screen drawing */
+bool private_wants_frame(void)
+{
+	if (!capsay_on()) return false;
+	return g_last ? g_waits : !g_clear && !g_late;
 }

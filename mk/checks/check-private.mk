@@ -4,6 +4,7 @@ CHECKS += check-private
 #| no mark fails, and so does each known mark when it is taken out (tools/private-check.py, source
 #| only); and a frame with a secret goes up only once a capture says it is hidden, which looks again
 #| once the last one has left the panel, against captures that answer, are slow, say nothing and end
+#| by themselves; with none there asking costs nothing, and a still screen draws the frames it takes
 #| (tools/private-gate-check.c, no window)
 .PHONY: check-private
 check-private: build-native/private-gate-check

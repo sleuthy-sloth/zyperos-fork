@@ -20,6 +20,7 @@
 static int      g_fd = -1;
 static uint32_t g_said;         /* the last one sent */
 static unsigned g_owed;         /* sent and not answered yet, in their order */
+static bool     g_told;         /* why it could not be joined, once in the log */
 
 bool capsay_on(void) { return g_fd >= 0; }
 
@@ -33,7 +34,7 @@ void capsay_close(void)
 
 static void gone(const char *why)
 {
-	fprintf(stderr, "capture: gone (%s)\n", why);
+	if (!g_told) fprintf(stderr, "capture: gone (%s)\n", why);
 	capsay_close();
 }
 
@@ -93,30 +94,57 @@ bool capsay_take(int fd, const char *name)
 	snprintf(h.name, sizeof h.name, "%s", name ? name : "");
 	if (send(fd, &h, sizeof h, MSG_DONTWAIT | MSG_NOSIGNAL) != (ssize_t)sizeof h) {
 		gone("did not take the hello");
+		g_told = true;
 		return false;
 	}
 	got = message(&w, sizeof w, now_ms() + CAPSAY_WAIT_MS);
-	if (got < 0) return false;
+	if (got < 0) { g_told = true; return false; }
 	if (got != (int)sizeof w || w.magic != CAP_MAGIC || w.version != CAP_VERSION || !w.ok) {
 		gone(got ? "another version, or refused" : "no welcome");
+		g_told = true;
 		return false;
 	}
+	g_told = false;
 	return true;
 }
 
 bool capsay_open(const char *name)
 {
 	struct sockaddr_un a = { .sun_family = AF_UNIX };
-	const int fd = socket(AF_UNIX, SOCK_SEQPACKET, 0);
+	const int fd = socket(AF_UNIX, CAP_SOCK_KIND, 0);
 
 	if (fd < 0) return false;
+	/* A capture too busy to take one more fails this, and is not waited on */
+	fcntl(fd, F_SETFL, O_NONBLOCK);
 	snprintf(a.sun_path, sizeof a.sun_path, "%s", CAP_SOCK);
 	if (connect(fd, (const struct sockaddr *)&a, sizeof a) != 0) {
-		if (errno != ENOENT) fprintf(stderr, "capture: %s: %s\n", CAP_SOCK, strerror(errno));
+		/* No capture: no socket, or the one of a capture that ended */
+		if (errno != ENOENT && errno != ECONNREFUSED && !g_told) {
+			fprintf(stderr, "capture: %s: %s\n", CAP_SOCK, strerror(errno));
+			g_told = true;
+		}
 		close(fd);
 		return false;
 	}
 	return capsay_take(fd, name);
+}
+
+/* One answer: 1 for one read, 0 for none by `until`, -1 when it is gone */
+static int answer(long until)
+{
+	cap_say m;
+	const int got = message(&m, sizeof m, until);
+
+	if (got <= 0) return got;
+	if (got == (int)sizeof m && (m.say == CAP_HIDE || m.say == CAP_CLEAR) && g_owed) g_owed--;
+	return 1;
+}
+
+void capsay_look(void)
+{
+	const long now = g_fd >= 0 ? now_ms() : 0;
+
+	while (g_fd >= 0 && answer(now) > 0) { }
 }
 
 /* The answers come in the order the words were said, each the same word, so
@@ -128,12 +156,10 @@ capsay_said capsay_hide(int ms)
 	if (g_fd < 0) return CAPSAY_GONE;
 	if (g_said != CAP_HIDE && !say(CAP_HIDE)) return g_fd < 0 ? CAPSAY_GONE : CAPSAY_WAITS;
 	while (g_owed) {
-		cap_say m;
-		const int got = message(&m, sizeof m, until);
+		const int got = answer(until);
 
 		if (got < 0) return CAPSAY_GONE;
 		if (!got) return CAPSAY_WAITS;
-		if (got == (int)sizeof m && (m.say == CAP_HIDE || m.say == CAP_CLEAR)) g_owed--;
 	}
 	return CAPSAY_HIDDEN;
 }

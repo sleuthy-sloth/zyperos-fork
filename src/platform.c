@@ -1100,6 +1100,10 @@ Uint32 plat_osd_until(void)
 	Uint32 now = SDL_GetTicks();
 	float a, rise;
 
+	/* A capture of the system waits for frames with no secret in them, or a
+	 * secret waits for it (src/private.h): every loop asks here when to draw
+	 * again, and a still screen would take a second for each */
+	if (private_wants_frame()) return now;
 	if (!osd_kind || !osdbar_envelope(now - osd_shown_at, now - osd_changed_at, &a, &rise))
 		return UINT32_MAX;
 	/* The boost charging, opening or folding, and the mark following the
