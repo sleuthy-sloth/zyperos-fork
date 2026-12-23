@@ -601,6 +601,19 @@ its own says why beside it.
 | **confirm-glyph** | 40 | B's glyph in the answer B gives |
 | **confirm-glyph-gap** | 14 | between that glyph and the answer's word |
 | **confirm-press** | 94 | a pressed answer's slab, percent of its size |
+| **bottom-side** | 64 | the bottom menu's panel from the screen's sides, as a shelf's row |
+| **bottom-pad** | 40 | ...its title, its lines, its rule and its rows' words from the panel's sides |
+| **bottom-top** | 26 | ...its title's line from the panel's top |
+| **bottom-title** | 46 | ...the title's line |
+| **bottom-title-size** | 37 | ...its size, semibold |
+| **bottom-line** | 38 | ...a line under it, in meta |
+| **bottom-rule-at** | 12 | ...the rule, under the last of them |
+| **bottom-rows-at** | 26 | ...the first row, under the last of them |
+| **bottom-row** | 60 | ...a row |
+| **bottom-row-size** | 37 | ...its words' size |
+| **bottom-fill-in** | 26 | ...the focus fill from the panel's sides |
+| **bottom-foot** | 18 | ...the room under the last row |
+| **bottom-rise** | 90 | ...how far under its place it starts as it opens |
 | **badge** | 40 | a disc with a mark on a cover: its source, a video |
 | **badge-small** | 30 | the same on a small cover |
 | **badge-ring** | 2 | the edge round a badge, and a switch mark's ring |
@@ -1688,6 +1701,29 @@ It is one drawer and one run: `src/ds/confirm.h` lays it out and draws it,
 its words (`cq_text`). `check-confirm` holds the table, the keys and every
 question in every language on the Pixel 2 and the Brick; `--ask NAME` shoots
 any of them (check-i18n-shots' `ask-*`).
+
+
+**The bottom menu.** What can be done with the thing on the screen - a
+picture in Album's viewer - without leaving it: **X** (Details) raises a panel
+from the screen's foot, over the thing itself. It is one drawer,
+`src/ds/bottom_menu.h`, for every page that has one.
+
+- **The panel** is **bottom-side** from the screen's sides, as a shelf's row,
+  and its foot is the screen's, so its lower corners are never seen. It is
+  as high as what it holds. **scrim** is over the page.
+- **Words.** A title of one line, 37 semibold, then up to three lines of
+  facts in **meta** **text-dim**, then a rule and the rows, 37 and
+  **bottom-row** apart, all on **bottom-pad**. A title too long is cut with an
+  ellipsis: the thing itself is on the screen over it.
+- **Rows.** The one under the cursor has the **accent** fill,
+  **bottom-fill-in** from the panel's sides. One that does nothing here is
+  **text-dim** and the cursor still stops on it.
+- **Motion.** It rises **bottom-rise** in **move**.
+- **The page under it** is the page's own, drawn first each frame: what moves
+  on it goes on moving.
+
+`check-bottom-menu` holds its places: the foot on the screen's, nothing
+over anything else, and the most a page may give it on the lowest canvas.
 
 
 **MENU's tabs.** MENU is in six tabs, **Games**, **Display**, **Sound**,
@@ -7854,6 +7890,7 @@ the tiles' style is read off a name.
 | Tiles and the list | `src/ds/tiles.c`, `tiles.h` | `ds_tiles_draw`: `DS_TILES_ROW`, `DS_TILES_GRID`, `DS_TILES_LIST`. In `src/main.c`, `tiles_show` takes the style as the panel's kind (`PANEL_TILES`, `PANEL_TILES_GRID`, `PANEL_LIST`) and each tile's mark. |
 | The grid | `src/gamegrid.c`, `gamegrid.h`; the rule `src/gridrule.c`, `gridrule.h` | 11.47: the shape from the art, the cells, the covers in them, the band; `check-gridrule` |
 | The focus | `src/ds/focus.c`, `focus.h`; its pixels `src/focusgeo.c`, `focusgeo.h` | 3.5's Highlight on the home and the shelves: `ds_focus_marks_of` (what a choice draws for a cover or a still), `ds_focus_tile` (the focused item grown on whole pixels, or on its way), `ds_focus_ring`, `ds_focus_ring_in`, `ds_focus_bar`, `ds_focus_hairline`, `ds_focus_dim`, `ds_focus_sheen`, `ds_round_ring`, the glide's weights (`ds_focus_weights`); `ui_lift_focus` in `src/ui.c`. `check-focusgeo` holds the pixels to the Pixel 2's filter. |
+| The bottom menu | `src/ds/bottom_menu.c`, `bottom_menu.h` | 11.3: `ds_bottom_menu_layout`, `ds_bottom_menu_draw` (the scrim, the panel risen from the foot, the title, its lines, the rule, the rows and the fill). The cursor and what a row does are the page's. `check-bottom-menu` |
 | Panel | `src/ds/panel.c`, `panel.h` | `ds_panel_open` / `ds_panel_close` (the slab and its lift, at rest or posed through the caller's `ds_pass`), `ds_panel_slab`, `ds_panel_rule`, `ds_panel_legend`: the menus, the tiles, the list, Player 2's panel, the hotspot |
 | Marks | `src/ds/mark.c`, `mark.h` | `ds_badge`, `ds_switch` (a switch as a mark), `ds_play_disc` (a cover's video snap), `ds_more` (more rows above or below, `DS_MORE_W` by `DS_MORE_H`, 24 by 12), `ds_bar` and `ds_bar_in` (a bar of any size and colors; one rule for a small fill: never shorter than its own round end) |
 | Distances | `src/ds/sdf.h` | the segment, polygon and rounded-box distances the distance-field marks share: the status corner, the cover badges |
