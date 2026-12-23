@@ -973,6 +973,8 @@ For every handheld, whatever it has: its column comes by itself once it is in `c
 - **LED Lights.** Add the profile's `side_lights`; plastron's `gauge` in its image, and its board's gauge file. Check: `make check-sidelights`, `make check-gauge`.
 - **LED Lights' Color.** Add `rgb_lights` and `light_zones`, or `one_light`; `FRAME_LEVELS` and `FRAME_ZONES` in its board's gauge file. Check: `make check-rgb-lights`, `make check-devices`.
 - **Hardware watchdog.** Add `hwdog` in its image, its inittab lines, the kernel's watchdog driver and the tree's node (step 4). Check: `make check-hwdog-devices`.
+- **How long POWER is held to turn it on.** Add the profile's `pwron`, its power chip from `src/device/pwron_chips.h`. Check: `make check-pwron`, `make check-power-walk`.
+- **Safe power off from a freeze.** Add `-p` on hwdog's two inittab lines, under the time its power chip cuts the power at. Check: `make check-hwdog`.
 - **Temperature.** Add the profile's `thermal_zones`, by its device tree's names. Check: `make check-devices`.
 - **Slow Down At.** Add the profile's `throttle`, by its device tree's cooling maps (an RK3326's is `DEV_THROTTLE_PX30`). Check: `make check-devices`.
 - **Closing the lid.** Add its lid's switch, where it has a lid, once the shared hook is there (Known gaps).

@@ -300,6 +300,7 @@ READER = r"""
 #include <string.h>
 #include "device/profile.h"
 #include "device/build.h"
+#include "pwron.h"
 
 static void head(const char *w, const char *f, char t) { printf("%s\t%s\t%c\t", w, f, t); }
 static void pb(const char *w, const char *f, const void *p, size_t n)
@@ -333,6 +334,8 @@ def compiled(fields, ids, images):
         lines += [f'\tP("p.{hid}", "{f}", {p}.{f});\n' for f in fields]
         lines.append(f'\t{{ int n = 0; for (z = {p}.light_zones; z && z->word; z++) n++; '
                      f'P("p.{hid}", "(zones)", *(const int *)&n); }}\n')
+        lines.append(f'\tif ({p}.pwron) {{ int a = {p}.pwron->times[0].ms, b = {p}.pwron->times[{p}.pwron->n - 1].ms; '
+                     f'P("p.{hid}", "(pwron_min)", *(const int *)&a); P("p.{hid}", "(pwron_max)", *(const int *)&b); }}\n')
         lines += [f'\tif ({p}.panel_twin) P("p.{hid}", "(twin).{f}", {p}.panel_twin->{f});\n'
                   for f in fields if f.startswith("screen.")]
     members = struct_members(typedef_struct((DEV / "build.h").read_text(), "dev_build"))
@@ -461,6 +464,17 @@ class Image:
                 m = re.search(r"^ROLE=(\w+)", path.read_text(), re.M)
                 role = m.group(1) if m else ""
         return role is not None and role != "device"
+
+    def power_hold(self):
+        """How long POWER is held, in ms, before its hwdog saves the card and
+        turns it off: -p in the inittab, the last overlay's; 0 for none"""
+        ms = 0
+        for o in self.overlays:
+            path = o / "etc" / "inittab"
+            if path.exists():
+                found = re.findall(r"^[^#\n]*/hwdog\b.*? -p (\d+)", path.read_text(), re.M)
+                ms = int(found[-1]) if found else 0
+        return ms
 
     def kernel_patches(self):
         """The patches its kernel is built with: BR2_LINUX_KERNEL_PATCH, or
@@ -620,6 +634,20 @@ def installer_rows():
             words.add(x)
     walk({k: v for k, v in data.items() if k != "handhelds"})
     return rows, words
+
+
+def own_page(h):
+    """The head of its page in site/handhelds/, {} where it has none: the one
+    with its id as `device:`, or with its name as `name:`"""
+    for p in sorted((ROOT / "site" / "handhelds").glob("*.html")):
+        head = dict(re.findall(r"^(\w+):[ \t]*(.*)$", p.read_text().split("\n---", 1)[0], re.M))
+        if head.get("device") == h.id or head.get("name") == h.name:
+            return head
+    return {}
+
+
+def version_key(v):
+    return [int(n) for n in v.split(".")]
 
 
 def released_ids():
@@ -800,7 +828,7 @@ def gpu_frames(h):
 
 
 def speakers(h):
-    return yes("One" if h.v("speaker_mono") else "Two")
+    return yes("Mono" if h.v("speaker_mono") else "Stereo")
 
 
 def boost(h):
@@ -858,6 +886,17 @@ def light_color(h):
 
 def watchdog(h):
     return yes() if h.img.on("BR2_PACKAGE_HWDOG") else no(h.img.why_off("BR2_PACKAGE_HWDOG", "hwdog"))
+
+
+def turn_on(h):
+    if not h.v("pwron"):
+        return no("its profile names no power chip that keeps the time (`pwron`)")
+    return yes(f"{h.v('(pwron_min)') / 1000:.1f} to {h.v('(pwron_max)') / 1000:.1f} s")
+
+
+def power_hold(h):
+    ms = h.img.power_hold()
+    return yes(f"Held {ms / 1000:g} s") if ms else no("its inittab gives `hwdog` no `-p`")
 
 
 def temperature(h):
@@ -964,6 +1003,11 @@ def installer(h):
 
 def release(h):
     if (h.image_id if h.carried else h.id) in released_ids():
+        # Its image is in a release: its page says since which
+        since = own_page(h).get("since")
+        latest = json.loads((ROOT / "site" / "release.json").read_text())["latest"]
+        if since and version_key(since) > version_key(latest):
+            return no(f"it comes with {since}, and {latest} is the newest release (`site/release.json`)", "In testing")
         return yes()
     return no("`config/devices` does not list it yet: it joins at its first release", "In testing")
 
@@ -982,10 +1026,8 @@ def site(h):
     entries = site_entries()
     if h.id in entries:
         return yes("Yes, In testing" if entries[h.id].get("test") else "Yes")
-    # One with no place in the site's picker has a page all the same: its name in the page's head
-    for p in sorted((ROOT / "site" / "handhelds").glob("*.html")):
-        if re.search(rf"^name: {re.escape(h.name)}$", p.read_text(), re.M):
-            return yes()
+    if own_page(h):   # one with no place in the site's picker has a page all the same
+        return yes()
     return no("no entry in `site/devices.json`, and no page in `site/handhelds/`")
 
 
@@ -1155,7 +1197,8 @@ ROWS = [
         add="the profile's `gpu_frames`", check="`make check-gpuframes`"),
 
     row("Sound", "Speakers",
-        "One where the profile's `speaker_mono` is true, else two",
+        "Mono where the profile's `speaker_mono` is true, else stereo; a mono case can have two speakers on the "
+        "one path",
         speakers, ["speaker_mono"],
         add="the profile's `speaker_mono`", check="`make check-audioout`"),
     row("Sound", "Volume boost",
@@ -1203,6 +1246,17 @@ ROWS = [
         add="`hwdog` in its image, its inittab lines, the kernel's watchdog driver and the tree's node "
             "(step 4)",
         check="`make check-hwdog-devices`"),
+    row("Power and lights", "How long POWER is held to turn it on",
+        "The times of the power chip the profile's `pwron` names: MENU > Power Button > Turn On",
+        turn_on, ["pwron"],
+        add="the profile's `pwron`, its power chip from `src/device/pwron_chips.h`",
+        check="`make check-pwron`, `make check-power-walk`"),
+    row("Power and lights", "Safe power off from a freeze",
+        "Yes where its inittab gives hwdog `-p`: POWER held that long saves the card and turns it off, before "
+        "the power chip cuts the power itself",
+        power_hold, ["pkg:HWDOG"],
+        add="`-p` on hwdog's two inittab lines, under the time its power chip cuts the power at",
+        check="`make check-hwdog`"),
     row("Power and lights", "Temperature",
         "Yes where the profile names its `thermal_zones`",
         temperature, ["thermal_zones"],
@@ -1326,7 +1380,6 @@ FACTS = {
     "chords.menu_on_release": "how MENU is read, not something it has",
     "chords.lr2_taps": "how L2 and R2 are read: the Battery on the lights row's half",
     "chords.stick_dpad": "what the pages say beside the d-pad",
-    "joypad_fn": "the same handheld on a board with an Fn key: how MENU is reached",
     "input": "its key codes and sticks (check-inmodel)",
     "sdl_pad": "its pad as SDL knows it, for PICO-8",
     "buttons": "its controls as printed (check-inmodel, check-devtools)",
@@ -1350,6 +1403,7 @@ PLUMBING = {
     "jackswitch": "the headphones' switch on the RK817 boards' sound",
     "libpulse": "libraries PortMaster's ports load",
     "libudev-zero": "a library PortMaster's ports load",
+    "libxml2-compat": "a library PortMaster's ports load",
     "mali-g57": "the Smart Pro S's GPU libraries",
     "mesa3d-px2": "the Rockchip images' GPU driver",
     "powerkey": "the power key",
