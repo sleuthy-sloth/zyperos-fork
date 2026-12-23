@@ -685,6 +685,9 @@ void diatom_save_flush(void);      /* synchronous; exit and signal paths */
 void diatom_save_shutdown(void);
 /* Whether this core's game can be saved at all, now that it runs */
 bool diatom_state_has(const diatom_core *c);
+/* Whether its states hold the game's records too, so a load puts older ones
+ * over the newer (procstate.h) */
+bool diatom_state_has_records(const diatom_core *c);
 bool diatom_state_save(diatom_core *c, const char *path);
 bool diatom_state_load(diatom_core *c, const char *path);
 

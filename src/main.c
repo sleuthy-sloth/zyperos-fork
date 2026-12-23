@@ -3887,7 +3887,21 @@ static void on_quick(int what, const char *path)
 			                   g_quick.stem, n);
 		return;
 	}
-	/* An answer to what the hotkeys asked; the menu's own are not said */
+	/* An answer to what the hotkeys asked; of the menu's own only a load that
+	 * failed is said, since the game goes on as if none had been asked */
+	if (what == PLAT_QUICK_LOAD_FAILED && path && !g_quick.asked) {
+		size_t k = strlen(g_quick.stem);
+		int n;
+
+		if (k && !strncmp(path, g_quick.stem, k) && sscanf(path + k, ".%d.state", &n) == 1)
+			snprintf(slot, sizeof slot, T(S_SLOTS_SLOT), n);
+		else if (k && !strncmp(path, g_quick.stem, k) && !strcmp(path + k, ".undo.state"))
+			snprintf(slot, sizeof slot, "%s", T(S_GAMEMENU_UNDO));
+		else
+			return;
+		popup_now(T(S_POPUP_LOAD_FAILED), slot);
+		return;
+	}
 	if (!g_quick.asked || !path || strcmp(path, g_quick.path)) return;
 	snprintf(slot, sizeof slot, T(S_SLOTS_SLOT), g_quick.asked);
 	g_quick.asked = 0;

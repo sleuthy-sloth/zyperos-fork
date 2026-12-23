@@ -2692,6 +2692,20 @@ static bool state_plane_msg(const diatom_msg *m)
  * answer is SAVED or LOADED, or the ERROR the menu's would get. g_paused is
  * the menu's being open (menu_pause). */
 
+/* Undo Load's state, asked for just before a load, was not written. A game
+ * whose records go back with its state (procstate.h) then keeps what it has:
+ * the load would put older records over the only copy of the newer ones. */
+static bool g_undo_lost;
+
+static void say_saved(const char *path, bool ok)
+{
+	static const char undo[] = ".undo.state";
+	size_t n = strlen(path), k = sizeof undo - 1;
+
+	if (n > k && !strcmp(path + n - k, undo)) g_undo_lost = !ok;
+	diatom_proto_send(ok ? "SAVED\tpath=%s" : "ERROR\tcode=save_failed\tmsg=%s", path);
+}
+
 /* A job that ended, said: `wait` for one in flight, and `apply` a load to the
  * game - not to one that is ending, which takes no state. */
 static void bg_report(bool wait, bool apply)
@@ -2701,7 +2715,7 @@ static void bg_report(bool wait, bool apply)
 
 	switch (diatom_state_bg_poll(g_core, wait, apply, path, sizeof path, &ok)) {
 	case DIATOM_BG_SAVE:
-		diatom_proto_send(ok ? "SAVED\tpath=%s" : "ERROR\tcode=save_failed\tmsg=%s", path);
+		say_saved(path, ok);
 		break;
 	case DIATOM_BG_LOAD:
 		if (apply && ok) diatom_rumble_forget();
@@ -2730,18 +2744,25 @@ static bool game_msg(const diatom_msg *m)
 			uint8_t *pic = m->preview[0] ? preview_encode(&n) : NULL;
 
 			if (!diatom_state_save_bg(g_core, m->path, m->preview, pic, n))
-				diatom_proto_send("ERROR\tcode=save_failed\tmsg=%s", m->path);
+				say_saved(m->path, false);
 			return true;
 		}
 		if (diatom_state_save(g_core, m->path)) {
 			if (m->preview[0]) write_preview(m->preview);
-			diatom_proto_send("SAVED\tpath=%s", m->path);
+			say_saved(m->path, true);
 		} else {
-			diatom_proto_send("ERROR\tcode=save_failed\tmsg=%s", m->path);
+			say_saved(m->path, false);
 		}
 		return true;
 	case DIATOM_MSG_LOAD:
 		bg_report(true, true);
+		if (g_undo_lost && diatom_state_has_records(g_core)) {
+			g_undo_lost = false;
+			fprintf(stderr, "diatom: state: no load of %s, Undo Load's state was not written\n", m->path);
+			diatom_proto_send("ERROR\tcode=state_rejected\tmsg=%s", m->path);
+			return true;
+		}
+		g_undo_lost = false;
 		if (!g_paused) {
 			if (!diatom_state_load_bg(g_core, m->path))
 				diatom_proto_send("ERROR\tcode=state_rejected\tmsg=%s", m->path);

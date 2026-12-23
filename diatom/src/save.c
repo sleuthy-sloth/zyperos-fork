@@ -594,6 +594,20 @@ static uint8_t *state_pack(uint8_t *buf, size_t *len, state_cost *t)
  *
  * The same two halves: `core` is the game standing still, `pack` the file's
  * writing or reading, packed as it goes, so there is no `card` apart. */
+/* A load puts older records over the game's, and Undo Load's state is then
+ * the only place that has the newer ones: its name is on the card too before
+ * the save is answered */
+static bool folder_sync(const char *path)
+{
+	char  dir[1024];
+	char *cut;
+
+	snprintf(dir, sizeof dir, "%s", path);
+	if (!(cut = strrchr(dir, '/'))) return pf_dir_sync(".");
+	*cut = '\0';
+	return pf_dir_sync(dir);
+}
+
 static bool proc_write(diatom_core *c, const char *path, const char *work, size_t *raw, state_cost *t)
 {
 	struct retro_system_info si;
@@ -606,7 +620,7 @@ static bool proc_write(diatom_core *c, const char *path, const char *work, size_
 	save_mark(mark);
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	ok = ps_key(key) && pf_write(tmp, work, si.library_name, si.library_version, mark, key, raw) &&
-	     put_in_place(tmp, path);
+	     put_in_place(tmp, path) && folder_sync(path);
 	pf_folder_drop(work);
 	t->pack = now_us() - t0;
 	return ok;
@@ -635,6 +649,11 @@ static void log_proc_saved(const char *path, size_t raw, const state_cost *t)
 	logf_(DIATOM_LOG_INFO, "state: wrote %lld bytes to %s (%zu of the game's process; stood "
 	      "%.1f ms, pack and write %.1f ms)", stat(path, &st) ? 0LL : (long long)st.st_size,
 	      path, raw, ms(t->core), ms(t->pack));
+}
+
+bool diatom_state_has_records(const diatom_core *c)
+{
+	return ps_active(c);
 }
 
 bool diatom_state_has(const diatom_core *c)

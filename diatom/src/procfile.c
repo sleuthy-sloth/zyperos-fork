@@ -60,6 +60,16 @@ void pf_folder_drop(const char *dir)
 	rmdir(dir);
 }
 
+bool pf_dir_sync(const char *dir)
+{
+	int  fd = open(dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+	/* A filesystem with no sync of folders says EINVAL: nothing to wait for */
+	bool ok = fd >= 0 && (fsync(fd) == 0 || errno == EINVAL);
+
+	if (fd >= 0) close(fd);
+	return ok;
+}
+
 bool pf_copy(const char *from, const char *to, bool sync)
 {
 	char    buf[32768];

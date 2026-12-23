@@ -55,6 +55,9 @@ sf_error pf_read(const char *path, const char *work, const uint8_t key[SK_KEY],
 bool pf_folder_new(const char *dir);
 void pf_folder_drop(const char *dir);
 
+/* `dir`'s names on the card: a rename there outlasts a power cut from here */
+bool pf_dir_sync(const char *dir);
+
 /* One file to another's place, whole */
 bool pf_copy(const char *from, const char *to, bool sync);
 

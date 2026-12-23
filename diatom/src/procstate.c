@@ -221,7 +221,7 @@ static bool put_records(const char *work, const char *dir)
 		if (rename(a, b) != 0) ok = false;
 	}
 	closedir(d);
-	return ok;
+	return pf_dir_sync(dir) && ok;
 }
 
 /* CRIU makes the process again, on new pipes: its number here, 0 when it
