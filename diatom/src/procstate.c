@@ -20,6 +20,10 @@
  * this long is not going to */
 #define LET_GO_MS 4000
 
+/* The cgroup a game runs in is the system's that runs it now, never the
+ * one it was saved in: a load leaves it where Diatom is */
+#define NO_GROUPS "--manage-cgroups=ignore"
+
 /* In the work folder beside CRIU's images: what the process's stdin, stdout
  * and stderr were, a line each, for the new ones to go in their places */
 #define LINKS "links"
@@ -165,7 +169,7 @@ bool ps_take(diatom_core *c, const char *work)
 		snprintf(pid_s, sizeof pid_s, "%d", pid);
 		/* Left stopped, so the records are those of the moment in the images */
 		ok = run_criu((char *[]){ (char *)procstates_criu(), "dump", "-t", pid_s, "-D", (char *)work,
-		                          "-o", "dump.log", "--leave-stopped", NULL }, work, "dump.log") == 0;
+		                          "-o", "dump.log", "--leave-stopped", NO_GROUPS, NULL }, work, "dump.log") == 0;
 		if (ok && records[0] && !copy_files(records, "", work, PF_RECORD_PREFIX, false)) {
 			say(DIATOM_LOG_ERROR, "state: the game's records could not be copied");
 			ok = false;
@@ -256,7 +260,7 @@ static int restore(const char *work, int *to_app, int *from_app)
 	if (run_criu((char *[]){ (char *)procstates_criu(), "restore", "-D", (char *)work, "-o", "restore.log",
 	                         "--restore-detached", "--restore-sibling", "--pidfile", path,
 	                         "--inherit-fd", arg[0], "--inherit-fd", arg[1],
-	                         "--inherit-fd", arg[2], NULL }, work, "restore.log") == 0 &&
+	                         "--inherit-fd", arg[2], NO_GROUPS, NULL }, work, "restore.log") == 0 &&
 	    (f = fopen(path, "re"))) {
 		if (fscanf(f, "%d", &pid) != 1) pid = 0;
 		fclose(f);
