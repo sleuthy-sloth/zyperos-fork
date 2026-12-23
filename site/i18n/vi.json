@@ -12,7 +12,6 @@
  "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>": "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>",
  "<a href=\"/#tour\" data-site-link=\"Explore\" aria-current=\"location\">Explore</a>": "<a href=\"/#tour\" data-site-link=\"Explore\" aria-current=\"location\">Khám phá</a>",
  "<a href=\"/blog/zyperos-guide/\" data-site-link=\"Guide\">Guide</a>": "<a href=\"/blog/zyperos-guide/\" data-site-link=\"Guide\">Hướng dẫn</a>",
- "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Handhelds</a>": "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Máy cầm tay</a>",
  "<a href=\"/blog/\" data-site-link=\"Blog\">Blog</a>": "<a href=\"/blog/\" data-site-link=\"Blog\">Blog</a>",
  "<a href=\"/board\" data-site-link=\"Board\">Board</a>": "<a href=\"/board\" data-site-link=\"Board\">Board</a>",
  "<a href=\"/tip/\" data-site-link=\"Support\">Support</a>": "<a href=\"/tip/\" data-site-link=\"Support\">Ủng hộ</a>",
@@ -336,7 +335,6 @@
  "Free and open source, GPL-3.0. Made in memory of Zyper.": "Miễn phí và mã nguồn mở, GPL-3.0. Làm để tưởng nhớ Zyper.",
  "Footer": "Chân trang",
  "Download": "Tải về",
- "Handhelds": "Máy cầm tay",
  "Guide": "Hướng dẫn",
  "Blog": "Blog",
  "Community": "Cộng đồng",
@@ -415,5 +413,7 @@
  "Loading preview…": "Đang tải bản nghe thử…",
  "Close": "Đóng",
  "Menu": "Menu",
- "Your tip arrived. Show your name?": "Đã nhận khoản ủng hộ của bạn. Hiển thị tên bạn chứ?"
+ "Your tip arrived. Show your name?": "Đã nhận khoản ủng hộ của bạn. Hiển thị tên bạn chứ?",
+ "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Devices</a>": "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Thiết bị</a>",
+ "Devices": "Thiết bị"
 }

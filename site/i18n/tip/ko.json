@@ -12,7 +12,6 @@
   "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>": "<span data-site-menu-label>메뉴</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>",
   "Explore": "둘러보기",
   "Guide": "가이드",
-  "Handhelds": "지원 기종",
   "Blog": "블로그",
   "Board": "Board",
   "Support": "후원",
@@ -104,5 +103,6 @@
   "Menu": "메뉴",
   "Your tip arrived. Show your name?": "후원이 도착했습니다. 이름을 표시할까요?",
   "Anonymous": "익명",
-  "{count} tips so far.": "지금까지 후원 {count}건."
+  "{count} tips so far.": "지금까지 후원 {count}건.",
+  "Devices": "기기"
 }

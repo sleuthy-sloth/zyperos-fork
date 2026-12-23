@@ -106,7 +106,7 @@ def board_print(name):
     return name.split(" · ")[0]
 
 
-def entries(shown, feats, latest_boards):
+def entries(shown, feats, I):
     """The search's list, in the page as JSON: no words of the page's own"""
     names = {b["id"]: b["name"] for b in feats["boards"]}
     group = {b["id"]: b["group"] for b in feats["boards"]}
@@ -137,10 +137,10 @@ def entries(shown, feats, latest_boards):
             if e["of"] != "-":
                 x["i"] = int(e["of"])
             if e.get("why"):
-                x["w"] = e["why"]
+                x["w"] = I.tr(e["why"])
             out.append(x)
         elif e["kind"] == "same":
-            out.append({"k": "same", "a": e["names"], "w": e["why"]})
+            out.append({"k": "same", "a": e["names"], "w": I.tr(e["why"])})
     return out
 
 
@@ -194,6 +194,10 @@ def render(pages, feats, I, art, families, shelf):
                                 else "<i>%s</i><small>%s</small>" % (esc(p["short"]), esc(I.tr("No picture of its board yet"))),
                                 esc(p["short"]), esc(I.tr("New in {version}", version=p["since"]) if p["since"] == ver
                                                      else I.tr("Since {version}", version=p["since"]))) for p in boards)))
+    # A handheld with a page that the release does not run on yet: named, with its page, as work
+    later = [p for p in pages if vkey(p["since"]) > vkey(ver)]
+    soon = ('<p class="dv-soon">%s %s</p>' % (esc(I.tr("In work, and not in ZyperOS {version}:", version=ver)), I.tr(", ").join(
+        '<a href="/handhelds/%s/">%s</a>' % (p["slug"], esc(p["name"])) for p in later))) if later else ""
     cols = [p for p in shown if p["own"]]
     head = '<th scope="col" class="dv-corner"><span class="dv-vh">%s</span></th>' % esc(I.tr("Feature")) + "".join(
         '<th scope="col" data-h="%s"><a href="/handhelds/%s/">%s</a></th>' % (p["own"], p["slug"], esc(p["short"])) for p in cols)
@@ -205,7 +209,9 @@ def render(pages, feats, I, art, families, shelf):
         tds = []
         for p in cols:
             c = r["cells"][p["own"]]
-            tds.append('<td class="dv-%s dv-val" data-h="%s">%s</td>' % (c[0], p["own"], esc(I.tr(c[1]))) if len(c) > 1 else
+            # A size is the same in every language
+            tds.append('<td class="dv-%s dv-val" data-h="%s">%s</td>'
+                       % (c[0], p["own"], esc(c[1] if re.fullmatch(r"[\dx .]+", c[1]) else I.tr(c[1]))) if len(c) > 1 else
                        '<td class="dv-%s" data-h="%s"><span class="dv-w">%s</span></td>' % (c[0], p["own"], esc(say[c[0]])))
         body.append('<tr><th scope="row">%s</th>%s</tr>' % (esc(I.tr(r["name"])), "".join(tds)))
     opts = "".join('<option value="%s">%s</option>' % (p["own"], esc(p["name"])) for p in cols)
@@ -258,9 +264,9 @@ def render(pages, feats, I, art, families, shelf):
         ("y3506", I.tr("Under the speaker"))))
     drawings = "".join('<template id="dv-board-%s">%s</template>' % (k, board_art.svg(k)) for k in board_art.KINDS)
     examples = "".join('<li><button type="button" data-find="%s">%s</button></li>' % (esc(x), esc(x)) for x in EXAMPLES(shown, prints))
-    listing = json.dumps(entries(shown, feats, None), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    listing = json.dumps(entries(shown, feats, I), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return TEMPLATE.format(board=BOARD, chips=chips, cards="".join(cards), clones=clones, filters=filters, legend=legend,
-                           head=head, body="".join(body), picks=picks, listing=listing, examples=examples, where=where, drawings=drawings,
+                           soon=soon, head=head, body="".join(body), picks=picks, listing=listing, examples=examples, where=where, drawings=drawings,
                            shelf='<img src="%s" width="%d" height="%d" alt="%s">' % (shelf + (words["shelf_alt"],)), **words)
 
 
@@ -298,6 +304,7 @@ TEMPLATE = """<main class="dv">
   <p class="dv-legend">{legend}</p>
   <ul class="dv-cards">{cards}</ul>
   {clones}
+  {soon}
   </div>
 </section>
 <section class="in dv-compare" id="compare" aria-labelledby="dv-c"><h2 id="dv-c">{cmp}</h2><p class="soft">{cmp_soft}</p>

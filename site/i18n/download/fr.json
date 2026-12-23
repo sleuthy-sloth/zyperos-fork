@@ -11,7 +11,6 @@
  "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>": "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>",
  "Explore": "Explorer",
  "Guide": "Guide",
- "Handhelds": "Consoles",
  "Blog": "Blog",
  "Board": "Board",
  "Support": "Soutenir",
@@ -63,5 +62,6 @@
  "Could not check for a newer release. These buttons still download {version}.": "Impossible de chercher une version plus récente. Ces boutons téléchargent toujours la {version}.",
  "Close": "Fermer",
  "Menu": "Menu",
- "Your tip arrived. Show your name?": "Votre soutien est arrivé. Afficher votre nom ?"
+ "Your tip arrived. Show your name?": "Votre soutien est arrivé. Afficher votre nom ?",
+ "Devices": "Appareils"
 }

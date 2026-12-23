@@ -11,7 +11,6 @@
  "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>": "<span data-site-menu-label>メニュー</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>",
  "Explore": "見どころ",
  "Guide": "ガイド",
- "Handhelds": "対応機種",
  "Blog": "ブログ",
  "Board": "Board",
  "Support": "応援",
@@ -63,5 +62,6 @@
  "Could not check for a newer release. These buttons still download {version}.": "新しいリリースを確認できませんでした。これらのボタンは引き続き {version} をダウンロードします。",
  "Close": "閉じる",
  "Menu": "メニュー",
- "Your tip arrived. Show your name?": "応援が届きました。名前を表示しますか？"
+ "Your tip arrived. Show your name?": "応援が届きました。名前を表示しますか？",
+ "Devices": "対応機種"
 }

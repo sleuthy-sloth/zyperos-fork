@@ -135,6 +135,9 @@
 .dv-clones a > span:last-child { padding-inline: 6px; font-size: 14px; color: var(--text-dim); }
 .dv-clones a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
+.dv-soon { margin-top: 22px; font-size: 16px; color: var(--text-soft); }
+.dv-soon a { color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--edge); }
+
 /* Side by side: each column under its handheld's picture and picker */
 .dv-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 24px; }
 .dv-check { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 16px; cursor: pointer; }

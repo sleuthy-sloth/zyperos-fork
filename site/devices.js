@@ -88,7 +88,8 @@
     }
     f.prepend(stage);
     for (const p of f.querySelectorAll('[data-pick]')) p.textContent = e.pick;
-    f.querySelector('[data-page]').href = '/handhelds/' + e.s + '/';
+    // Its page in the visitor's language: the address the page's own link to it has
+    f.querySelector('[data-page]').href = document.querySelector(`.dv a[href$="/handhelds/${e.s}/"]`)?.getAttribute('href') || '/handhelds/' + e.s + '/';
     // The rows the typed print names, by the longest of it a row has; every row for a name
     const k = key(typed), number = /^\d{4}$/.test(k);
     const fits = r => number ? 4 * r.n.includes(k) : k === 'r36s' ? 0 : Math.max(...r.n.split(' · ')[0].split(' or ').map(key).map(y => y.startsWith(k) ? k.length : y.length > 4 && k.startsWith(y) ? y.length : 0));

@@ -230,4 +230,27 @@
 # Rules with a :name or a * stay last: Cloudflare counts every rule after the
 # first of them as one, and drops all past 100.
 /og.png /og/en/home.jpg 301
+# The Devices page's short link, to share: zyperos.com/devices. The page keeps
+# its address, /handhelds/, in every language.
+/devices /handhelds/ 301
+/devices/ /handhelds/ 301
+/zh-hans/devices /zh-hans/handhelds/ 301
+/zh-hans/devices/ /zh-hans/handhelds/ 301
+/es/devices /es/handhelds/ 301
+/es/devices/ /es/handhelds/ 301
+/pt-br/devices /pt-br/handhelds/ 301
+/pt-br/devices/ /pt-br/handhelds/ 301
+/fr/devices /fr/handhelds/ 301
+/fr/devices/ /fr/handhelds/ 301
+/de/devices /de/handhelds/ 301
+/de/devices/ /de/handhelds/ 301
+/ja/devices /ja/handhelds/ 301
+/ja/devices/ /ja/handhelds/ 301
+/it/devices /it/handhelds/ 301
+/it/devices/ /it/handhelds/ 301
+/vi/devices /vi/handhelds/ 301
+/vi/devices/ /vi/handhelds/ 301
+/ko/devices /ko/handhelds/ 301
+/ko/devices/ /ko/handhelds/ 301
+
 /og/:page.png /og/en/:page.jpg 301

@@ -12,7 +12,6 @@
  "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>": "<span data-site-menu-label>菜单</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>",
  "<a href=\"/#tour\" data-site-link=\"Explore\" aria-current=\"location\">Explore</a>": "<a href=\"/#tour\" data-site-link=\"Explore\" aria-current=\"location\">探索</a>",
  "<a href=\"/blog/zyperos-guide/\" data-site-link=\"Guide\">Guide</a>": "<a href=\"/blog/zyperos-guide/\" data-site-link=\"Guide\">指南</a>",
- "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Handhelds</a>": "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">掌机</a>",
  "<a href=\"/blog/\" data-site-link=\"Blog\">Blog</a>": "<a href=\"/blog/\" data-site-link=\"Blog\">博客</a>",
  "<a href=\"/board\" data-site-link=\"Board\">Board</a>": "<a href=\"/board\" data-site-link=\"Board\">Board</a>",
  "<a href=\"/tip/\" data-site-link=\"Support\">Support</a>": "<a href=\"/tip/\" data-site-link=\"Support\">赞助</a>",
@@ -336,7 +335,6 @@
  "Free and open source, GPL-3.0. Made in memory of Zyper.": "免费开源，GPL-3.0。谨以此纪念 Zyper。",
  "Footer": "页脚",
  "Download": "下载",
- "Handhelds": "掌机",
  "Guide": "指南",
  "Blog": "博客",
  "Community": "社区",
@@ -415,5 +413,7 @@
  "Loading preview…": "正在加载试听…",
  "Close": "关闭",
  "Menu": "菜单",
- "Your tip arrived. Show your name?": "你的赞助已收到。要显示你的名字吗？"
+ "Your tip arrived. Show your name?": "你的赞助已收到。要显示你的名字吗？",
+ "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Devices</a>": "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">设备</a>",
+ "Devices": "设备"
 }

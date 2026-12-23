@@ -12,7 +12,6 @@
   "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>": "<span data-site-menu-label>菜单</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>",
   "Explore": "探索",
   "Guide": "指南",
-  "Handhelds": "掌机",
   "Blog": "博客",
   "Board": "Board",
   "Support": "赞助",
@@ -104,5 +103,6 @@
   "Menu": "菜单",
   "Your tip arrived. Show your name?": "你的赞助已收到。要显示你的名字吗？",
   "Anonymous": "匿名",
-  "{count} tips so far.": "目前共 {count} 笔赞助。"
+  "{count} tips so far.": "目前共 {count} 笔赞助。",
+  "Devices": "设备"
 }

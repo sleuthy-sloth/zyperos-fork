@@ -12,7 +12,6 @@
  "<span data-site-menu-label>Menu</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>": "<span data-site-menu-label>Menú</span><span class=\"zy-site-header__menu-icon\" aria-hidden=\"true\"></span>",
  "<a href=\"/#tour\" data-site-link=\"Explore\" aria-current=\"location\">Explore</a>": "<a href=\"/#tour\" data-site-link=\"Explore\" aria-current=\"location\">Explorar</a>",
  "<a href=\"/blog/zyperos-guide/\" data-site-link=\"Guide\">Guide</a>": "<a href=\"/blog/zyperos-guide/\" data-site-link=\"Guide\">Guía</a>",
- "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Handhelds</a>": "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Consolas</a>",
  "<a href=\"/blog/\" data-site-link=\"Blog\">Blog</a>": "<a href=\"/blog/\" data-site-link=\"Blog\">Blog</a>",
  "<a href=\"/board\" data-site-link=\"Board\">Board</a>": "<a href=\"/board\" data-site-link=\"Board\">Board</a>",
  "<a href=\"/tip/\" data-site-link=\"Support\">Support</a>": "<a href=\"/tip/\" data-site-link=\"Support\">Apoyar</a>",
@@ -336,7 +335,6 @@
  "Free and open source, GPL-3.0. Made in memory of Zyper.": "Gratis y de código abierto, GPL-3.0. Hecho en memoria de Zyper.",
  "Footer": "Pie de página",
  "Download": "Descargar",
- "Handhelds": "Consolas",
  "Guide": "Guía",
  "Blog": "Blog",
  "Community": "Comunidad",
@@ -415,5 +413,7 @@
  "Loading preview…": "Cargando vista previa…",
  "Close": "Cerrar",
  "Menu": "Menú",
- "Your tip arrived. Show your name?": "Tu aporte llegó. ¿Mostramos tu nombre?"
+ "Your tip arrived. Show your name?": "Tu aporte llegó. ¿Mostramos tu nombre?",
+ "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Devices</a>": "<a href=\"/handhelds/\" data-site-link=\"Handhelds\">Dispositivos</a>",
+ "Devices": "Dispositivos"
 }
