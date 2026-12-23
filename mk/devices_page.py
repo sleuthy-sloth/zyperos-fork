@@ -361,7 +361,7 @@ def render(pages, feats, I, art, families, shelf):
         cmp=I.tr("Side by side"),
         cmp_soft=I.tr("Pick two or three handhelds."),
         diff=I.tr("Only what differs"), whole=I.tr("Show every handheld"), few=I.tr("Back to my pick"),
-        add=I.tr("Add a handheld"), all_same=I.tr("They do the same."),
+        add=I.tr("Add a handheld"), all_same=I.tr("They do the same."), sep=esc(I.tr(", ")),
         yes=I.tr("Yes, it runs on the {name}.", name="<b data-n></b>"),
         two=I.tr("Yes. Which of these is yours?"),
         step_1=I.tr("Download ZyperOS Installer."), step_1_go=I.tr("Download"),
@@ -435,7 +435,7 @@ TEMPLATE = """<main class="dv">
   <button type="button" class="dv-plus" id="dv-plus">{add}</button>
   <button type="button" class="dv-whole" id="dv-whole" data-few="{few}">{whole}</button></div>
   <p class="dv-legend dv-legend-table">{legend}</p>
-  <div class="dv-table"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>
+  <div class="dv-table" data-sep="{sep}"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>
   <p class="dv-same" id="dv-same" hidden>{all_same}</p>
 </section>
 <template id="dv-t-runs"><h2>{yes}</h2><i data-does></i>

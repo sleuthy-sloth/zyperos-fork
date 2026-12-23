@@ -6,7 +6,7 @@
 # docs/building.md says how to work on a device.
 
 .PHONY: all clean native desk desk-brick desk-r36s desk-g350 handhelds px2-payload vendor boot system-art check yuvtarget \
-        landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc \
+        landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices check-devices-table building-doc \
         installer-data preflight check-handhelds diatom-copies feature-matrix
 
 all: check
@@ -198,6 +198,13 @@ check-blog:
 # every pick followed. Needs Google Chrome; --shots DIR keeps the heroes.
 check-site-devices:
 	@python3 tools/check-site-devices.py
+
+# The Devices page's table under a pointer, the keyboard and a finger, in
+# headless Chrome with real input: a cell marks its own row and its own
+# handheld's name, the label stays in the table and off the cell's row, no row
+# moves, and the handhelds' names stay on screen. Needs Google Chrome.
+check-devices-table:
+	@python3 tools/check-devices-table.py
 
 # The release notes as tools/release.sh posts them in the Discord's #releases:
 # within Discord's limits, with What's new and the release's link

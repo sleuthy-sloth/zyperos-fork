@@ -188,6 +188,8 @@
     for (const tr of table.tBodies[0].rows) if (tr.classList.contains('dv-group')) { close(); group = tr; any = false; } else any = any || !tr.hidden;
     close();
     $('dv-same').hidden = ![...table.tBodies[0].rows].every(r => r.hidden);
+    hide(); fit();
+    if (!tab || !seen(tab)) rove([...table.querySelectorAll('tbody td')].find(seen));
   }
   picks.forEach((s, i) => s.addEventListener('change', () => {
     const was = chosen[i], twin = chosen.indexOf(s.value);
@@ -199,6 +201,70 @@
   diff.addEventListener('change', draw);
   entire.addEventListener('click', () => { every = !every; draw(); });
   document.querySelector('.dv-picks').hidden = false;
+
+  // ---- a cell pointed at: its row and its column light up to their names, and
+  // a label says the three in words. By the pointer, by the keyboard (one cell
+  // takes Tab, the arrows move from it) and by a tap, which a second tap or a
+  // tap elsewhere takes back
+  const frame = table.parentNode, tip = document.createElement('div'), band = document.createElement('i');
+  const full = new Map([...picks[0].options].map(o => [o.value, o.textContent]));
+  tip.className = 'dv-tip'; tip.id = 'dv-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
+  tip.append(document.createElement('b'), document.createElement('span'));
+  band.className = 'dv-band'; band.hidden = true;
+  frame.append(band, tip);
+  table.style.setProperty('--dv-n', known.length);
+  for (const c of table.querySelectorAll('tbody td')) c.tabIndex = -1;
+  let at = null, lit = [], tab = null, was = null, touch = false;
+  const cellOf = t => (t && t.closest ? t.closest('.dv-table tbody td') : null);
+  const seen = c => !c.hidden && !c.parentNode.hidden;
+  const rove = c => { if (tab) tab.tabIndex = -1; tab = c || null; if (c) c.tabIndex = 0; };
+  // The names stay at the top only in a table that fits its frame: one that scrolls sideways cannot
+  const fit = () => frame.classList.toggle('dv-fits', table.offsetWidth <= frame.clientWidth);
+  function place() { // over the cell, or under it where the names or the screen's top are too near; never out of the frame
+    if (!at) return;
+    const c = at.getBoundingClientRect(), f = frame.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const top = Math.max(0, heads.get(at.dataset.h).getBoundingClientRect().bottom);
+    const x = Math.max(8, Math.min(c.left + c.width / 2 - w / 2 - f.left - frame.clientLeft, frame.clientWidth - w - 8));
+    tip.style.left = x + frame.scrollLeft + 'px';
+    tip.style.top = (c.top - h - 8 >= top ? c.top - h - 8 : c.bottom + 8) - f.top - frame.clientTop + 'px';
+  }
+  function hide() {
+    if (!at) return;
+    for (const x of lit) x.classList.remove('dv-row', 'dv-col', 'dv-at');
+    at.removeAttribute('aria-describedby'); at = null; lit = []; tip.hidden = band.hidden = true;
+  }
+  function show(c) {
+    if (c === at) return;
+    hide();
+    const row = c.parentNode, head = heads.get(c.dataset.h), body = table.tBodies[0];
+    tip.firstChild.textContent = full.get(c.dataset.h) + frame.dataset.sep + row.cells[0].textContent;
+    tip.lastChild.className = c.className; tip.lastChild.textContent = c.textContent;
+    at = c; lit = [row, head, c];
+    row.classList.add('dv-row'); head.classList.add('dv-col'); c.classList.add('dv-at');
+    // The column's band is one piece from its name to the table's end, under the groups' titles too
+    band.style.cssText = `left:${table.offsetLeft + c.offsetLeft}px;width:${c.offsetWidth}px;top:${table.offsetTop + body.offsetTop}px;height:${body.offsetHeight}px`;
+    c.setAttribute('aria-describedby', 'dv-tip'); tip.hidden = band.hidden = false; place();
+  }
+  table.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') { const c = cellOf(e.target); if (c) show(c); else hide(); } });
+  table.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+  table.addEventListener('focusin', e => { const c = cellOf(e.target); if (c) { rove(c); show(c); } });
+  table.addEventListener('focusout', e => { if (cellOf(e.target) && !cellOf(e.relatedTarget)) hide(); });
+  table.addEventListener('keydown', e => {
+    const c = cellOf(e.target), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Home: [-99, 0], End: [99, 0] }[e.key];
+    if (!c || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') return hide();
+    if (!d) return;
+    const rows = [...table.tBodies[0].rows].filter(r => !r.hidden && !r.classList.contains('dv-group')), line = r => [...r.cells].filter(x => x.tagName === 'TD' && !x.hidden);
+    const to = line(rows[Math.max(0, Math.min(rows.indexOf(c.parentNode) + d[1], rows.length - 1))]);
+    e.preventDefault();
+    to[Math.max(0, Math.min(line(c.parentNode).indexOf(c) + d[0], to.length - 1))].focus();
+  });
+  addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; was = at; if (touch && !table.contains(e.target)) hide(); }, true);
+  table.addEventListener('click', e => { if (!touch) return; const c = cellOf(e.target); if (c && c !== was) show(c); else hide(); });
+  const stick = () => { frame.classList.toggle('dv-stuck', table.tHead.rows[0].cells[0].getBoundingClientRect().top > table.getBoundingClientRect().top + 1); place(); };
+  addEventListener('scroll', stick, { passive: true });
+  addEventListener('resize', () => { fit(); stick(); });
+  frame.addEventListener('scroll', place, { passive: true });
   draw();
   if (url.searchParams.get('q')) { q.value = url.searchParams.get('q').slice(0, 60); find(q.value, true); }
 })();

@@ -151,7 +151,7 @@
 .dv-table table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.35; table-layout: fixed; }
 .dv-table th, .dv-table td { padding: 13px 18px; text-align: left; vertical-align: top; font-weight: 400; }
 .dv-table tbody tr + tr > * { border-top: 2px solid var(--ground); }
-.dv-table thead th { padding: 22px 18px 18px; font-weight: 600; font-size: 18px; vertical-align: bottom; }
+.dv-table thead th { padding: 22px 18px 18px; font-weight: 600; font-size: 18px; vertical-align: top; }
 .dv-table thead img { display: block; width: 100%; height: 150px; margin-bottom: 14px; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 8px 12px rgb(17 19 16 / .16)); }
 .dv-table thead a { text-decoration: none; } .dv-table thead a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dv-table thead th:has(select:not([hidden])) a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -164,15 +164,49 @@
 .dv-table td.dv-works { color: var(--text); font-weight: 600; }
 .dv-table td::before { margin-right: 10px; }
 .dv-table td.dv-cant::before { margin: 0 13px 0 3px; }
-.dv-table table.dv-every { width: max-content; min-width: 100%; table-layout: auto; font-size: 15px; }
-.dv-every th[scope="row"], .dv-every .dv-corner { position: sticky; left: 0; z-index: 1; width: 250px; min-width: 250px; background: var(--surface); }
-.dv-every td, .dv-every thead [data-h] { width: 78px; min-width: 78px; padding-inline: 6px; text-align: center; }
-.dv-every td.dv-val { font-size: 13px; line-height: 1.25; }
+.dv-table table.dv-every { min-width: calc(220px + var(--dv-n, 12) * 64px); font-size: 15px; }
+.dv-every th[scope="row"], .dv-every .dv-corner { position: sticky; left: 0; z-index: 1; width: 220px; background: var(--surface); }
+.dv-table .dv-every td, .dv-table .dv-every thead [data-h] { padding-inline: 2px; text-align: center; }
+.dv-every td.dv-val { font-size: 12.5px; line-height: 1.25; }
 .dv-every td::before, .dv-every td.dv-cant::before { margin-right: 0; margin-left: 0; }
 .dv-every .dv-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dv-every thead th { font-size: 14px; line-height: 1.2; }
 .dv-every thead img { height: 56px; margin-bottom: 8px; object-position: center bottom; }
 .dv-same { margin-top: 18px; }
+
+/* A cell pointed at, by the pointer, the keyboard or a tap (devices.js): its
+ * row and its column in a band that meets at the cell, its feature's and its
+ * handheld's name bright, and the site's tooltip saying the three in words */
+.dv-table { position: relative; --dv-band: var(--ground); }
+@supports (color: color-mix(in srgb, red, blue)) { .dv-table { --dv-band: color-mix(in srgb, var(--text) 8%, var(--surface)); } }
+.dv-table table { position: relative; z-index: 1; }
+.dv-band { position: absolute; z-index: 0; background: var(--dv-band); pointer-events: none; }
+.dv-table tr.dv-row > *, .dv-table .dv-col { background: var(--dv-band); }
+.dv-table tr.dv-row > th { color: var(--text); box-shadow: inset 3px 0 0 var(--accent-ink); }
+.dv-table thead .dv-col { box-shadow: inset 0 -3px 0 var(--accent-ink); }
+.dv-table thead .dv-col select { background-color: var(--surface); }
+.dv-table td.dv-at, .dv-table td:focus-visible { position: relative; outline: 0; }
+.dv-table td.dv-at::after, .dv-table td:focus-visible::after { content: ""; position: absolute; inset: 3px; border-radius: 8px; box-shadow: 0 0 0 2px var(--accent-ink); pointer-events: none; }
+.dv-table td:focus-visible::after { box-shadow: 0 0 0 3px var(--accent-ink); }
+.dv-tip { position: absolute; z-index: 4; left: 0; top: 0; display: grid; gap: 1px; width: max-content; max-width: min(320px, calc(100% - 16px)); padding: 8px 12px; border-radius: 12px; background: var(--text); color: var(--ground); font-size: 14px; line-height: 1.4; pointer-events: none; }
+.dv-tip[hidden] { display: none; }
+.dv-tip b { font-weight: 600; }
+.dv-tip span::before { width: 15px; height: 15px; margin-right: 7px; background-size: 15px; opacity: 1; }
+.dv-tip .dv-not::before { box-shadow: inset 0 0 0 2px currentColor; }
+.dv-tip .dv-cant::before { width: 11px; height: 3px; margin: 0 9px 0 2px; background: currentColor; }
+
+/* The handhelds' names stay at the screen's top while the table passes under
+ * them: their pictures go, the names and the pickers stay. Only in a table
+ * that fits its frame (devices.js says so); one that scrolls sideways cannot */
+.dv-table table { --dv-lift: 176px; }
+.dv-table table.dv-every { --dv-lift: 76px; }
+.dv-fits { overflow: clip; }
+.dv-fits thead th { position: sticky; top: calc(0px - var(--dv-lift)); z-index: 2; background: var(--surface); }
+.dv-fits thead .dv-col { background: var(--dv-band); }
+.dv-fits.dv-stuck thead th { box-shadow: 0 2px 0 var(--edge); }
+.dv-fits.dv-stuck thead img { visibility: hidden; }
+.dv-fits.dv-stuck thead .dv-col { box-shadow: inset 0 -3px 0 var(--accent-ink), 0 2px 0 var(--edge); }
+.dv-fits td { scroll-margin: 100px 0 16px; }
 
 @media (prefers-color-scheme: dark) {
   .dv-field input, .dv-field input:focus { --lift-field: 0 0 0 0 transparent; }
@@ -224,10 +258,9 @@
   .dv-picks { gap: 4px 18px; }
   .dv-table { margin-inline: -8px; }
   .dv-table table { font-size: 15px; } .dv-table th, .dv-table td { padding: 11px 10px; }
-  .dv-table thead th { padding: 14px 8px 14px; } .dv-table thead img { height: 92px; margin-bottom: 10px; }
+  .dv-table thead th { padding: 14px 8px 14px; } .dv-table thead img { height: 92px; margin-bottom: 10px; } .dv-table table { --dv-lift: 108px; }
   .dv-table table:not(.dv-every) tbody th { width: 34%; } .dv-table table:not(.dv-every) .dv-corner { width: 34%; }
   .dv-table select { height: 44px; padding: 0 26px 0 10px; font-size: 14px; background-position: right 9px center; }
   .dv-table td::before { margin-right: 7px; } .dv-table td.dv-cant::before { margin: 0 10px 0 3px; }
-  .dv-every th[scope="row"], .dv-every .dv-corner { width: 136px; min-width: 136px; }
-  .dv-every td, .dv-every thead [data-h] { width: 66px; min-width: 66px; }
+  .dv-table table.dv-every { min-width: calc(136px + var(--dv-n, 12) * 66px); } .dv-every th[scope="row"], .dv-every .dv-corner { width: 136px; }
 }
