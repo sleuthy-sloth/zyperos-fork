@@ -1713,8 +1713,28 @@
         "--saver-pic",
         "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
       ],
-      "sha256": "feaea3697f5dbea0c6bb59c2021780143aa4b1367457c53b853b9c85312ff9db",
-      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+      "sha256": "8289b8c18092481a7bd77d45116e796eb509335d1308a0614e6f0dae3d2d5b79"
+    },
+    {
+      "file": "light/screensaver-clock.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "pixel2",
+        "--saver",
+        "clock",
+        "21:40",
+        "--saver-south"
+      ],
+      "sha256": "2fb7f9168d52e17e23b5901193940f6a5db831b355c8203a0c8266378bb3e895"
     },
     {
       "file": "light/es-shelf.png",

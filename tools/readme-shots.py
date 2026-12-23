@@ -237,6 +237,8 @@ SHOTS={
     'update':('demo','PS1',['--update']),
     # The screensaver (DESIGN.md 11.37) over the focused game's screenshot,
     # which is the picture its video snap would be
+    # The clock, at night over Maringá, and Game Videos below
+    'screensaver-clock':('demo','PS1',['--saver','clock','21:40','--saver-south']),
     'screensaver':('demo','PS1',['--saver','--saver-pic','{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png']),
     'ports':('ports','PRT',['--screen','games']),
     # The in-game menu over a port, and the first of its Controls pages: what
