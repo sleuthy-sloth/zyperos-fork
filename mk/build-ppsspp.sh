@@ -154,9 +154,9 @@ WORK=${1:-/tmp/zyperos-ppsspp}
 PIN=fa50bb1976065c4f8b1b47af227d367fe9771555   # hrydgard/ppsspp v1.20.4
 EPOCH=1778934711                               # v1.20.4's commit time
 # The core's sha256 for each CPU's build
-SHA_A35=fd4814e73cb5886d3dab9d748b086693eb7152cae8128bee5dec1ef851eba4fa
-SHA_A53=46dd0933d2026bcb796261110e205497e29abbdd73bf47ca4fc52346ad5cfb91
-SHA_A55=7c20d11efac76ddd769c40521f956b24985599e5907ac73a73207eb967053b11
+SHA_A35=d0caea5e0e8937a0d78b2ad82292074ff15b8163338378b573b1c3fd44fccac9
+SHA_A53=7e24b0c7619b0339e23798a54e72411546b471bb00771803da415fb156b2732b
+SHA_A55=06d4d8cfe9535f76436b4d6ce23f836147db2c5f2d7767917b38602af1db0ab0
 DATA_SHA=28710ec72df453e824376c055b49d33197bb91bf4245c7c2fda6b59b287f4b30
 # What the libretro core builds from (OpenXR's SDK and miniupnp for their
 # headers alone: Common/VR and Core/Util/PortManager.h include them on every
