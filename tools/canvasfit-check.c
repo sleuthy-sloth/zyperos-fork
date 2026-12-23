@@ -48,8 +48,8 @@ static bool near(float a, float b) { return fabsf(a - b) < 1e-6f; }
  * makes a taller one, so its unit is no larger than the R36S's: the Smart
  * Pro's and the Smart Pro S's 61.8 mm (1368 x 768 at 0.9375 until then,
  * every letter 1.18 times the R36S's), the R36S Plus's 71.8 (1024 x 1024 at
- * 0.703), the Brick Pro's 60.2 (1024 x 768 at 1) and the R46H's 61.0 (1024 x
- * 768 at 1) */
+ * 0.703), the Brick Pro's 60.2 (1024 x 768 at 1), the R46H's 61.0 (1024 x 768
+ * at 1) and the R36H Pro Max's 64.0 (the same) */
 static const struct { const char *id; int w, h; float unit; } IS[] = {
 	{ "pixel2", 1024, 768, 0.625f }, { "brick", 1024, 768, 1.0f },
 	{ "smartpro", 1624, 912, 720.0f / 912.0f }, { "r36s", 1024, 768, 0.625f },
@@ -57,7 +57,7 @@ static const struct { const char *id; int w, h; float unit; } IS[] = {
 	{ "g350", 1024, 768, 0.625f }, { "smartpros", 1624, 912, 720.0f / 912.0f },
 	{ "r36splus", 1056, 1056, 720.0f / 1056.0f }, { "r36h", 1024, 768, 0.625f },
 	{ "rgb20s", 1024, 768, 0.625f }, { "brickpro", 1184, 888, 768.0f / 888.0f },
-	{ "r46h", 1192, 896, 768.0f / 896.0f },
+	{ "r46h", 1192, 896, 768.0f / 896.0f }, { "r36hpromax", 1256, 944, 768.0f / 944.0f },
 	{ "desktop", 1024, 768, 1.0f },
 };
 

@@ -170,7 +170,7 @@ static void refresh(const ctlscr_game *g)
 	m->held = ct_held_of(g->s->tag);
 	m->stick_offered = rms_stick_offered(g->s);
 	m->stick_on = rms_stick_get(g->s, file);
-	m->stick_default = rms_stick_default(g->s);
+	m->stick_default = rms_stick_default(g->s, file);
 	/* Left Stick as D-pad for the scope shown, on a system whose
 	 * controllers had no stick and a handheld with a left stick: the
 	 * system's under Applies To's system, else the game's; each falls back
@@ -1055,8 +1055,8 @@ static void reset(app *a, const ctlscr_game *g)
 	ctlscr_question(g, q, sizeof q);
 	if (!confirm_ask_over(a, ctlscr_question_id(g), q, &st, &c)) return;
 	rms_reset(g->s, scope_all(g) ? NULL : g->file);
-	if (!scope_all(g) && rms_stick_offered(g->s) && rms_stick_get(g->s, g->file) != rms_stick_default(g->s)) {
-		rms_stick_put(g->s, g->file, rms_stick_default(g->s));
+	if (!scope_all(g) && rms_stick_offered(g->s) && rms_stick_get(g->s, g->file) != rms_stick_default(g->s, g->file)) {
+		rms_stick_put(g->s, g->file, rms_stick_default(g->s, g->file));
 	}
 	send_all(g);
 	g_cs.stale = true;

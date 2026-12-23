@@ -743,6 +743,76 @@ static void r46h(void)
 			ck(!HANDHELDS[i].p->panel_twin, "a panel_twin is the R46H's alone so far: a new one gets a row here");
 }
 
+/* The R36H Pro Max: the R36S's board (HL-R45H-V22) in a landscape case with
+ * a 4.2 in screen, an FN key on its top edge and Wi-Fi inside, which the
+ * R36S's image carries (config/handhelds). Its keys and codes are the
+ * R36S's, FN's too, its volume keys two pills; its chip, sound, power,
+ * light, USB and sensors the R36S's. Its GPIO lines are the R36S's but
+ * FN's pin, and its motor's line beside them, which its board's overlay
+ * names (board-r45hv22.dts); no vibration has been felt on one, so no
+ * rumble. */
+static void r36hpromax(void)
+{
+	const device_profile *p = &device_profile_r36hpromax, *r = &device_profile_r36s;
+	bool keys = p->n_buttons == r->n_buttons && p->input.n_keys == r->input.n_keys, lines = p->n_gpio == r->n_gpio + 1;
+	int i, j, fn = 0, motor = 0;
+
+	ck(!strcmp(p->id, "r36hpromax") && !strcmp(p->name, "R36H Pro Max") && !strcmp(p->short_name, "R36H Pro Max"),
+	   "r36hpromax: its id and names");
+	ck(p->screen.panel_w == 1024 && p->screen.panel_h == 768 && p->screen.turn == 0 &&
+	   p->screen.aspect_w == 4 && p->screen.aspect_h == 3 && !p->panel_twin,
+	   "r36hpromax: board HL-R45H-V22's panel, 1024x768 landscape at 4:3");
+	ck(p->model == &td_model_r36hpromax && !p->model_borrowed, "r36hpromax: its own 3D drawing, a landscape one");
+	ck(!strcmp(p->kernel, r->kernel) &&
+	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
+	   "r36hpromax: the R36S's kernel, card folder and boot label: the R36S's image");
+	for (i = 0; keys && i < r->n_buttons; i++) {
+		const dev_button *b = dev_button_of(p, r->buttons[i].id);
+
+		keys = b && !strcmp(b->label, r->buttons[i].label) && b->icon == r->buttons[i].icon;
+	}
+	for (i = 0; keys && i < r->input.n_keys; i++) keys = !memcmp(&p->input.keys[i], &r->input.keys[i], sizeof p->input.keys[i]);
+	ck(keys && !memcmp(p->input.stick, r->input.stick, sizeof p->input.stick) &&
+	   !memcmp(&p->chords, &r->chords, sizeof p->chords) && !strcmp(p->sdl_pad.guid, r->sdl_pad.guid) &&
+	   !strcmp(p->sdl_pad.name, r->sdl_pad.name),
+	   "r36hpromax: the R36S's keys and codes, FN's too, sticks, chords and pad");
+	ck(dev_button_of(p, IN_MENU)->cap == DEV_CAP_ROUND && dev_button_of(p, IN_VOLUP)->cap == DEV_CAP_PILL &&
+	   dev_button_of(p, IN_VOLDN)->cap == DEV_CAP_PILL, "r36hpromax: FN round, VOL- and VOL+ two pills, not a rocker");
+	for (j = 0; p->thermal_zones[j] && r->thermal_zones[j]; j++)
+		if (strcmp(p->thermal_zones[j], r->thermal_zones[j])) break;
+	ck(!p->thermal_zones[j] && !r->thermal_zones[j] && p->coreopts == r->coreopts &&
+	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
+	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job && p->stick_gains == r->stick_gains &&
+	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
+	   p->usb_shared_port == r->usb_shared_port && !memcmp(&p->usb_port, &r->usb_port, sizeof p->usb_port) &&
+	   p->throttle.trip == r->throttle.trip && p->throttle.tree_c == r->throttle.tree_c &&
+	   p->no_charge_limit == r->no_charge_limit && p->screen_colors == r->screen_colors &&
+	   p->side_lights == r->side_lights && p->one_light == r->one_light && p->batt_empty_mv == r->batt_empty_mv &&
+	   p->card_slots == r->card_slots && !strcmp(p->slot2_name, r->slot2_name) && !strcmp(p->usb_5v, r->usb_5v),
+	   "r36hpromax: the R36S's chip, sound, power, light, USB, sensors and card slots: the same board");
+	ck(p->wifi == DEV_WIFI_BUILTIN && !p->bluetooth, "r36hpromax: Wi-Fi inside, no Bluetooth");
+	ck(!p->rumble, "r36hpromax: no rumble until a motor is felt on one");
+	for (i = 0; lines && i < p->n_gpio; i++) {
+		const dev_gpio *g = &p->gpio[i];
+
+		if (g->key == IN_MENU) {
+			fn++;
+			lines = g->number == 13 && g->active_low;
+			continue;
+		}
+		if (g->number == 85) {
+			motor++;
+			lines = g->group == DEV_GPIO_POWER && g->key == IN_NONE;
+			continue;
+		}
+		for (j = 0; j < r->n_gpio; j++)
+			if (r->gpio[j].number == g->number && r->gpio[j].key == g->key && !strcmp(r->gpio[j].name, g->name)) break;
+		lines = j < r->n_gpio;
+	}
+	ck(lines && fn == 1 && motor == 1, "r36hpromax: the R36S's GPIO lines, but FN on GPIO0_B5 and the motor's GPIO2_C5");
+}
+
 /* Every handheld's drawing has a MENU key where its buttons have one, and
  * none where they have none (the R36H: no FN on its case), so nothing
  * draws a key the hand cannot find, or leaves one out */
@@ -1772,7 +1842,7 @@ static void size_ceiling(void)
 static const struct { const char *id; void (*facts)(void); } FACTS[] = {
 	{ "pixel2", pixel2 }, { "brick", brick }, { "smartpro", smartpro }, { "r36s", r36s }, { "rg35xxsp", rg35xxsp }, { "g350", g350 },
 	{ "smartpros", smartpros }, { "r36splus", r36splus }, { "r36h", r36h }, { "rgb20s", rgb20s }, { "brickpro", brickpro },
-	{ "r46h", r46h },
+	{ "r46h", r46h }, { "r36hpromax", r36hpromax },
 };
 
 /* HANDHELDS' builds: the image's whose id is the handheld's, else the one

@@ -97,10 +97,10 @@ public class BootLinesTest {
             BootLines.checkBoard(fat, r, r.board("hl-r45h-v22"));
             String text = read(fat, "r36s-boot.txt");
             assertEquals("r45hv22", R36sBoot.panelIn(text));
-            assertEquals("r46h", R36sBoot.handheldIn(text));
+            assertEquals("r36hpromax", R36sBoot.handheldIn(text));
             assertEquals("r45hv22", R36sBoot.partsIn(text));
             for (String id : new String[]{null, "hl-r45h-v22"}) {
-                R36sBoot.CardLines card = new R36sBoot.CardLines("r45hv22", null, "r46h", "r45hv22", null, id);
+                R36sBoot.CardLines card = new R36sBoot.CardLines("r45hv22", null, "r36hpromax", "r45hv22", null, id);
                 BootLines.keepBoard(fat, r, card);
                 fat.flush();
                 BootLines.checkKeptBoard(fat, r, card);
@@ -114,7 +114,7 @@ public class BootLinesTest {
                 CoreException e = assertThrows(CoreException.class, () -> BootLines.board(fat, r, r.board("hl-r45h-v22")));
                 assertEquals(CoreException.Kind.NO_OVERLAY, e.kind);
                 assertArrayEquals(before, fat.read("r36s-boot.txt"));
-                R36sBoot.CardLines card = new R36sBoot.CardLines("r45hv22", null, "r46h", "r45hv22", null, "hl-r45h-v22");
+                R36sBoot.CardLines card = new R36sBoot.CardLines("r45hv22", null, "r36hpromax", "r45hv22", null, "hl-r45h-v22");
                 CoreException update = assertThrows(CoreException.class, () -> BootLines.keepBoard(fat, r, card));
                 assertEquals(CoreException.Kind.KEPT_OLDER, update.kind);
                 assertArrayEquals(before, fat.read("r36s-boot.txt"));

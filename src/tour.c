@@ -892,6 +892,16 @@ void tour_set_music(tour *t, bool has)
 	t->music = has;
 }
 
+void tour_set_empty(tour *t, bool empty)
+{
+	t->empty = empty;
+}
+
+const char *tour_finish_go(const tour *t)
+{
+	return T(t->empty ? S_TOUR_FINISH_GO_EMPTY : S_TOUR_FINISH_GO);
+}
+
 void tour_set_sticks(tour *t, bool has)
 {
 	t->sticks = has;

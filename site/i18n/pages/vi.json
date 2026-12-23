@@ -79,5 +79,8 @@
  "ZyperOS {latest}, the latest release, runs on it already, as the page's install steps say.": "ZyperOS {latest}, bản mới nhất, đã chạy được trên máy này, như các bước cài đặt của trang nói.",
  "<strong>ZyperOS {version} is in testing.</strong> {runs} Until {version} is out, its release candidate is on <a href=\"{releases}\">the releases page</a>: there, download ZyperOS Installer and the {image} card image, and choose that image at the installer's <strong>Which ZyperOS?</strong> step. A handheld on ZyperOS already gets it from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; Update Channel</strong> on Test.": "<strong>ZyperOS {version} đang được thử nghiệm.</strong> {runs} Khi {version} chưa phát hành, bản release candidate nằm ở <a href=\"{releases}\">trang releases</a>: tải ZyperOS Installer và ảnh thẻ {image} ở đó, rồi chọn ảnh đó ở bước <strong>Which ZyperOS?</strong> của trình cài đặt. Máy đã chạy ZyperOS thì nhận bản này từ <strong>MENU &gt; Cập nhật</strong>, với <strong>MENU &gt; Hệ thống &gt; Kênh cập nhật</strong> đặt là Thử nghiệm.",
  "Free and open source, for your {short}.": "Miễn phí và mã nguồn mở, cho {short} của bạn.",
- "Download": "Tải về"
+ "Download": "Tải về",
+ "<strong>ZyperOS {version} is not out yet.</strong> {runs}": "<strong>ZyperOS {version} chưa phát hành.</strong> {runs}",
+ "For ZyperOS {version}": "Cho ZyperOS {version}",
+ "ZyperOS {latest}, the latest release, runs on every handheld below but the ones new in {next}, which is not out yet. Pick yours for how to install it, what works on it and its guides.": "ZyperOS {latest}, bản mới nhất, chạy trên mọi máy bên dưới, trừ những máy mới của bản {next} chưa phát hành. Chọn máy của bạn để xem cách cài, những gì chạy được và các hướng dẫn."
 }

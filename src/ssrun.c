@@ -12,6 +12,7 @@
 
 #include "ssrun.h"
 #include "card2io.h"
+#include "wipe.h"
 
 #include "artscrape.h"
 #include "artshrink.h"
@@ -95,7 +96,7 @@ static bool start_ask(uint32_t crc)
 		return false;
 	remove(SS_TMP);
 	ok = net_get_async(url, SS_TMP, SS_WAIT_S);
-	memset(url, 0, sizeof url);          /* it carried both credentials */
+	wipe(url, sizeof url);          /* it carried both credentials */
 	return ok;
 }
 

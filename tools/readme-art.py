@@ -40,7 +40,7 @@ OUT = ROOT / "res/readme"
 # The counts the README states: systems (config/systems.cfg's shelves, as the
 # README's Supported systems lists them), handhelds (each model a card can
 # run, the R36S family's included) and languages (res/strings)
-COUNTS = {"systems": 45, "handhelds": 13, "languages": 10}
+COUNTS = {"systems": 45, "handhelds": 14, "languages": 10}
 
 # kind -> (width, height)
 PICTURES = {"hero": (1280, 600), "numbers": (1280, 230),

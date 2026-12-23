@@ -228,12 +228,40 @@
         "controls-tab": "The in-game Controls tab with button remapping and a BatleXP G350 drawing that highlights the selected buttons."
       },
       "hidden_systems": [],
-      "missing": {
-        "player2": "not tried on one yet"
-      },
+      "missing": {},
       "lines": {
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter on its USB-C port, turned on in MENU > Connections > USB Accessories.",
         "wifi-faq": "For Wi-Fi, yes: the BatleXP G350 has none built in, and takes a USB Wi-Fi adapter on its USB-C port (MENU > Connections > USB Accessories). File Transfer also works over a USB-A to USB-C cable from your computer."
+      }
+    },
+    {
+      "id": "r36hpromax",
+      "page": "r36h-pro-max",
+      "name": "R36H Pro Max",
+      "short": "R36H Pro Max",
+      "test": true,
+      "home": {"title": "R36H Pro Max", "line": "A 4.2 in screen · Wi-Fi built in", "order": 10},
+      "size_mm": [172, 80],
+      "color": { "hex": "#ececf0", "of": "white", "source": "the white R36H Pro Max with red keys of the maker's six straight views (tools/build-r36hpromax-model.py)" },
+      "model": {
+        "glb": "models/r36hpromax.glb",
+        "poster": "models/r36hpromax-poster.webp",
+        "thumb": "models/r36hpromax-thumb.png",
+        "music": "models/r36hpromax-music.png",
+        "poster_px": [1720, 880],
+        "frame_mm": 99.92,
+        "label": "White R36H Pro Max",
+        "studio": { "env": 0.97, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
+      },
+      "captures": "r36hpromax",
+      "alts": {
+        "controls-tab": "The in-game Controls tab with button remapping and an R36H Pro Max drawing that highlights the selected buttons."
+      },
+      "hidden_systems": [],
+      "missing": {},
+      "lines": {
+        "p2-adapter": "Phone play uses the R36H Pro Max's own Wi-Fi.",
+        "wifi-faq": "No: the R36H Pro Max has Wi-Fi built in."
       }
     },
     {

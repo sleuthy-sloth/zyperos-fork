@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] Internet sockets without Android's group. ANDROID_PARANOID_NETWORK, on
+ unless a config says no, gives an internet socket only to a process in
+ Android's group 3003 or with CAP_NET_RAW, and any other "Permission denied".
+ Android puts an app that asked for the internet in that group. Here an app's
+ box (ZyperOS's zyrun) has no capability and no group, so an app the player
+ gave the internet got no socket. Linux itself has no such rule, nor have the
+ other handhelds' kernels. An app without the internet still gets none: the
+ box's own filter refuses the call. All else here runs as root, which the
+ rule let through
+
+---
+diff --git a/arch/arm64/configs/brick_defconfig b/arch/arm64/configs/brick_defconfig
+index eb15ca4..b826973 100644
+--- a/arch/arm64/configs/brick_defconfig
++++ b/arch/arm64/configs/brick_defconfig
+@@ -80,6 +80,7 @@ CONFIG_TCP_CONG_ADVANCED=y
+ # CONFIG_TCP_CONG_WESTWOOD is not set
+ # CONFIG_TCP_CONG_HTCP is not set
+ # CONFIG_IPV6 is not set
++# CONFIG_ANDROID_PARANOID_NETWORK is not set
+ CONFIG_BT=m
+ CONFIG_BT_RFCOMM=m
+ CONFIG_BT_RFCOMM_TTY=y

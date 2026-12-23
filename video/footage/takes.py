@@ -173,7 +173,7 @@ live('fast-shelf', ('PS1', 'Castlevania - Symphony of the Night (USA).chd'),
      [400, 'b', 500, 'right', 300, 'right', 600, 'a', 700] + ['right'] * 3 + [600], gap=260)
 # The Scraper fetching covers: its states (src/main.c, --scraper)
 shots('scraper', [(PS1, ['--scraper', str(k)], 600) for k in range(6)] +
-      [(PS1, ['--art', 'Super Metroid (USA)'], 1400)])
+      [(PS1, [], 1400)])
 # SELECT+R1: the quick save's pop-up over the game, and the load
 shots('quicksave', [(GEN, ['--screen', 'games', '--popup', 'saved', '--backdrop', SONIC_SNAP], 1400),
                     (GEN, ['--screen', 'games', '--popup', 'loaded', '--backdrop', SONIC_SNAP], 1400)])

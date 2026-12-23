@@ -79,5 +79,8 @@
  "ZyperOS {latest}, the latest release, runs on it already, as the page's install steps say.": "O ZyperOS {latest}, a última versão, já roda nele, como dizem os passos de instalação da página.",
  "<strong>ZyperOS {version} is in testing.</strong> {runs} Until {version} is out, its release candidate is on <a href=\"{releases}\">the releases page</a>: there, download ZyperOS Installer and the {image} card image, and choose that image at the installer's <strong>Which ZyperOS?</strong> step. A handheld on ZyperOS already gets it from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; Update Channel</strong> on Test.": "<strong>O ZyperOS {version} está em teste.</strong> {runs} Até a {version} sair, a versão candidata fica na <a href=\"{releases}\">página de lançamentos</a>: baixe lá o ZyperOS Installer e a imagem de cartão do {image}, e escolha essa imagem no passo <strong>Which ZyperOS?</strong> do instalador. Um portátil que já tem o ZyperOS recebe a versão em <strong>MENU &gt; Atualização</strong>, com <strong>MENU &gt; Sistema &gt; Canal de atualização</strong> em Teste.",
  "Free and open source, for your {short}.": "Grátis e de código aberto, para o seu {short}.",
- "Download": "Baixar"
+ "Download": "Baixar",
+ "<strong>ZyperOS {version} is not out yet.</strong> {runs}": "<strong>O ZyperOS {version} ainda não saiu.</strong> {runs}",
+ "For ZyperOS {version}": "Para o ZyperOS {version}",
+ "ZyperOS {latest}, the latest release, runs on every handheld below but the ones new in {next}, which is not out yet. Pick yours for how to install it, what works on it and its guides.": "O ZyperOS {latest}, a última versão, roda em todos os portáteis abaixo, menos nos novos da {next}, que ainda não saiu. Escolha o seu para ver como instalar, o que funciona e os guias."
 }

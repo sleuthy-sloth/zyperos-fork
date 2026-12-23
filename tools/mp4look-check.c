@@ -413,6 +413,7 @@ int main(void)
 			{ &device_profile_r36s, 8, 5 }, { &device_profile_rg35xxsp, 8, 5 }, { &device_profile_g350, 8, 5 }, { &device_profile_r36splus, 0, 0 },
 			{ &device_profile_r36h, 8, 5 }, { &device_profile_rgb20s, 8, 5 }, { &device_profile_brickpro, 0, 0 },
 			{ &device_profile_r46h, 0, 0 }, { &device_profile_smartpros, 0, 0 },
+			{ &device_profile_r36hpromax, 0, 0 },
 		};
 		unsigned k;
 

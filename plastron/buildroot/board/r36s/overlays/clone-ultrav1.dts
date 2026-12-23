@@ -125,6 +125,25 @@
 	};
 };
 
+/* Its blue light, on a line of its own beside the red one */
+&red_status_led {
+	led-high-color = "red";
+	led-low-color = "blue";
+};
+
+&leds {
+	blue_status_led: led-3 {
+		color = <3>;	/* LED_COLOR_ID_BLUE */
+		function = "status";
+		gpios = <&gpio0 0 0>;	/* gpio0 PA0, active high */
+		default-state = "on";
+	};
+};
+
+&led_pins {
+	rockchip,pins = <0 17 0 &pcfg_pull_none>, <0 0 0 &pcfg_pull_none>;	/* gpio0 PC1 and gpio0 PA0, GPIOs */
+};
+
 /* Its battery and charging */
 &battery {
 	charge-full-design-microamp-hours = <2832000>;

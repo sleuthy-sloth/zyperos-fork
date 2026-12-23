@@ -12,7 +12,9 @@
 # sunxi_wdt starts it at its probe and the kernel never pets it, as on the
 # A133, so right after the mounts. No note: this kernel has no NVMEM
 # provider for the RTC's general-purpose words yet (the A133's patch 0058)
-::sysinit:/usr/sbin/hwdog -b
+# POWER held 6 s (-p): the card written and read-only, and the handheld off,
+# ahead of its power chip's own cut at 10 s (pmu_powkey_off_time), as the Brick's
+::sysinit:/usr/sbin/hwdog -b -p 6000
 ::sysinit:/etc/init.d/smartpros start
 ::sysinit:/etc/init.d/datapart start
 # The start before's report, as soon as the card is there (the Pixel 2's
@@ -37,7 +39,7 @@ null::sysinit:/bin/ln -sf /proc/self/fd/1 /dev/stdout
 null::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr
 ::sysinit:/bin/hostname -F /etc/hostname
 ::sysinit:/etc/init.d/usbgadget start
-::respawn:/usr/sbin/hwdog
+::respawn:/usr/sbin/hwdog -p 6000
 # The gadget's link: its one owner, which follows the cable's power whatever
 # else runs (package/usbrole, this board's /etc/default/usbrole). After
 # usbgadget's sysinit line, which makes the gadget and says Developer Mode.

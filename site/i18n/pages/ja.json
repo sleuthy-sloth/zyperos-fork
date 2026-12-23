@@ -79,5 +79,8 @@
  "ZyperOS {latest}, the latest release, runs on it already, as the page's install steps say.": "最新リリースの ZyperOS {latest} は、このページのインストール手順のとおり、すでに動きます。",
  "<strong>ZyperOS {version} is in testing.</strong> {runs} Until {version} is out, its release candidate is on <a href=\"{releases}\">the releases page</a>: there, download ZyperOS Installer and the {image} card image, and choose that image at the installer's <strong>Which ZyperOS?</strong> step. A handheld on ZyperOS already gets it from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; Update Channel</strong> on Test.": "<strong>ZyperOS {version} はテスト中です。</strong>{runs}{version} が出るまでは、リリース候補版を<a href=\"{releases}\">リリースページ</a>で公開しています。そこで ZyperOS Installer と {image} のカードイメージをダウンロードし、インストーラーの <strong>Which ZyperOS?</strong> のステップでそのイメージを選んでください。すでに ZyperOS が入っている機種では、<strong>MENU &gt; システム &gt; アップデートチャンネル</strong>を「テスト版」にすると、<strong>MENU &gt; アップデート</strong>で受け取れます。",
  "Free and open source, for your {short}.": "{short} 向けの、無料のオープンソースです。",
- "Download": "ダウンロード"
+ "Download": "ダウンロード",
+ "<strong>ZyperOS {version} is not out yet.</strong> {runs}": "<strong>ZyperOS {version} はまだリリースされていません。</strong> {runs}",
+ "For ZyperOS {version}": "ZyperOS {version} 向け",
+ "ZyperOS {latest}, the latest release, runs on every handheld below but the ones new in {next}, which is not out yet. Pick yours for how to install it, what works on it and its guides.": "最新リリースの ZyperOS {latest} は、下の機種で動きます。ただし、まだリリースされていない {next} で加わる機種は除きます。お持ちの機種を選ぶと、インストール方法、使える機能、ガイドが見られます。"
 }

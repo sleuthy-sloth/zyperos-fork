@@ -2,7 +2,9 @@
 /dts-v1/;
 /plugin/;
 
-/* Board settings carried by the R45H-V22 test image. */
+/* The R36H Pro Max's board, HL-R45H-V22: its backlight's PWM, its FN key,
+ * its motor's line, its CPU without the top step and its Wi-Fi's power.
+ * zy_handheld=r36hpromax names the handheld (r36s-boot.txt). */
 &backlight {
 	pwms = <&pwm1 0 40000 0>;
 };
@@ -24,10 +26,6 @@
 		gpios = <&gpio0 13 1>;
 		linux,code = <0x13c>; /* BTN_MODE */
 	};
-};
-
-&{/chosen} {
-	zyperos,joypad-fn;
 };
 
 &{/opp-table-0/opp-1416000000} {

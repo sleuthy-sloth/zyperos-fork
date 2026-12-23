@@ -1,0 +1,18 @@
+config BR2_PACKAGE_LIBXML2_COMPAT
+	bool "libxml2-compat"
+	depends on !BR2_STATIC_LIBS
+	help
+	  libxml2.so.2, from libxml2 2.13, the last series with that
+	  soname (2.14 made it libxml2.so.16, and Buildroot's libxml2
+	  is that). For the programs built against a Debian or Ubuntu
+	  that still has it: some of PortMaster's ports (Armagetron
+	  Advanced, X-Moto, mReader) take it from the system.
+
+	  The library alone goes into the image: no header, no
+	  xml2-config, nothing in staging, so no package built here
+	  finds it, and it can sit beside Buildroot's own libxml2.
+
+	  https://gitlab.gnome.org/GNOME/libxml2
+
+comment "libxml2-compat needs a toolchain w/ dynamic library"
+	depends on BR2_STATIC_LIBS

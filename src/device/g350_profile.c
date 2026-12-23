@@ -15,6 +15,7 @@
  * screens, its right stick does nothing there, and in a game Diatom gives the
  * core both sticks, both clicks, and the rumble motor. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "g350_input.h"
 #include "g350_gpio.h"
@@ -135,6 +136,7 @@ const device_profile device_profile_g350 = {
 	/* No built-in radio; takes a USB Wi-Fi adapter on the top USB-C port
 	 * (as on the Pixel 2 and R36S) */
 	.wifi = DEV_WIFI_ADAPTER,
+	.pwron = &PWRON_RK817,
 	.thermal_zones = g350_zones,
 	.throttle = DEV_THROTTLE_PX30(85),
 	/* None until a real G350's battery cutoff is measured under load */

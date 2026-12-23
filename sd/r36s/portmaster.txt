@@ -16,13 +16,13 @@ PM_PARAM_DEVICE="r36s"
 # R36S and its clones, or one its card names. Each has the R36S's board,
 # keys, sticks and pad (its profile, src/device/<id>_profile.c); what is its
 # own is its name, and the R36S Plus's screen, a 720 x 720 panel that scans
-# as it is seen, and the R46H's, 1024 x 768 on its V20 board and 640 x 480 on
-# its V22, the one its panel came up at as the launcher wears it (its
-# profile's panel_twin, plat_profile_panel): the display's mode, which DRM
-# gives in the panel connector's modes. PM_BOARD is PortMaster's own name
+# as it is seen, the R36H Pro Max's, 1024 x 768, and the R46H's, 1024 x 768
+# on its V20 board and 640 x 480 on its V22, the one its panel came up at as
+# the launcher wears it (its profile's panel_twin, plat_profile_panel): the
+# display's mode, which DRM gives in the panel connector's modes. PM_BOARD is PortMaster's own name
 # for the handheld, from its device list (harbourmaster/hardware.py): r36s
-# and rgb20s, 640 x 480 with two sticks. Its list has no R36S Plus, no R36H
-# and no R46H.
+# and rgb20s, 640 x 480 with two sticks. Its list has no R36S Plus, no R36H,
+# no R46H and no R36H Pro Max.
 PM_WIDTH=640
 PM_HEIGHT=480
 PM_ASPECT_X=4
@@ -59,6 +59,12 @@ r46h)
   unset pm_mode pm_modes
   PM_BOARD=""
   ;;
+r36hpromax)
+  PM_NAME="R36H Pro Max"
+  PM_WIDTH=1024
+  PM_HEIGHT=768
+  PM_BOARD=""
+  ;;
 *)
   PM_NAME="R36S"
   PM_BOARD="r36s"
@@ -82,10 +88,14 @@ PM_ANALOG_STICKS=2
 # menu over the port (portkeys).
 PM_SDL_LINE="19003982010000008811000088010000,r36s_Gamepad,a:b1,b:b0,x:b2,y:b3,back:b8,start:b9,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,crc:8239,platform:Linux,"
 
+# Its GPU driver, Mesa, has desktop OpenGL (docs/porting.md, "OpenGL for
+# ports"): the ports libgl_ZyperOS.txt names use it in place of gl4es
+PM_DESKTOP_GL=1
+
 # SDL 2.32 passes over a display it can't become DRM master of, and
 # PortMaster's own window starts SDL while PortMaster's splash (a LOVE
 # program) still holds the display (sd/pixel2/portmaster.txt says how it was
-# found). SDL takes master itself when it makes its window.
+# found). SDL takes master itself as its window's first frame goes up.
 export SDL_KMSDRM_REQUIRE_DRM_MASTER=0
 
 # PortMaster's Westonpack (weston_pkg_0.2, its westonwrap.sh), as the

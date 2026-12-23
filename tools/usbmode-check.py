@@ -411,7 +411,7 @@ def main():
         # port, so the same walk (their profiles once said nothing of the
         # port, and File Transfer never held it for a computer)
         for device, label in (('r36s', 'the R36S'), ('r36splus', 'the R36S Plus'), ('r36h', 'the R36H'),
-                              ('rgb20s', 'the Powkiddy RGB20S'), ('r46h', 'the R46H')):
+                              ('rgb20s', 'the Powkiddy RGB20S'), ('r46h', 'the R46H'), ('r36hpromax', 'the R36H Pro Max')):
             base_dev = tmp / f'base-{device}'
             desk.make_card(base_dev, device, False)
             r36s_walk(binary, tmp, base_dev, device, label)

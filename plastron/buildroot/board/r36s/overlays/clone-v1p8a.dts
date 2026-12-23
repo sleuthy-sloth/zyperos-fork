@@ -70,7 +70,7 @@
 	invert-absy;
 };
 
-/* Its speaker on an amplifier of its own, from the headphone output */
+/* Its speaker on the RK817's class D (SPKO), its amplifier line up with it */
 &spk_amp {
 	status = "okay";
 	enable-gpios = <&gpio3 7 0>;	/* gpio3 PA7, active high */
@@ -80,7 +80,7 @@
 	rockchip,pins = <3 7 0 &pcfg_pull_none>;	/* gpio3 PA7, a GPIO */
 };
 
-&{/rk817-sound-amplified} {
+&{/rk817-sound-classd-amp} {
 	status = "okay";
 };
 

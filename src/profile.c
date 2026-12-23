@@ -95,11 +95,6 @@ bool plat_profile_boot(void)
 	if (!f) return false;
 	if (fgets(line, sizeof line, f)) worn = plat_profile_from_cmdline(line);
 	fclose(f);
-	if (worn && active->joypad_fn &&
-	    access("/proc/device-tree/chosen/zyperos,joypad-fn", F_OK) == 0) {
-		active = active->joypad_fn;
-		fprintf(stderr, "profile: %s has a physical Fn key\n", active->id);
-	}
 	return worn;
 }
 

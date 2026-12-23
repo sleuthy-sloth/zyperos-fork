@@ -1,0 +1,61 @@
+title: R36H Pro Max Custom Firmware: ZyperOS on the HL-R45H-V22
+description: ZyperOS 1.1.3 runs on the R36H Pro Max, board HL-R45H-V22: its 4.2 in 1024x768 screen, its own Wi-Fi, how to install it, and what works.
+summary: The R36H Pro Max on the R36S's card: its 1024x768 screen and its own Wi-Fi.
+card: The R36S's card, its own Wi-Fi and a 4.2 in screen. From 1.1.3.
+device: r36hpromax
+crumb: R36H Pro Max
+weight: 13
+family: R36S
+since: 1.1.3
+version: 1.1.3
+published: 2026-12-23
+updated: 2026-12-23
+image: R36S
+guides: zyperos-systems-and-folders, zyperos-controls-and-saves, zyperos-guide
+---
+<p>The R36H Pro Max is a landscape handheld with the R36S's chip, a 4.2 in 1024x768 screen, two sticks, an FN key and Wi-Fi built in. From 1.1.3 the R36S's card runs it as a handheld of its own: MENU &gt; About says R36H Pro Max, the tutorial and the Controls tab draw it, and FN is MENU. In ZyperOS Installer pick R36S, then <strong>HL-R45H-V22</strong> at the Board step.</p>
+
+<div class="table-wrap">
+<table>
+  <tbody>
+    <tr><th scope="row">First release</th><td>ZyperOS 1.1.3</td></tr>
+    <tr><th scope="row">Board</th><td>HL-R45H-V22, with Rockchip's RK3326, as the R36S</td></tr>
+    <tr><th scope="row">Screen</th><td>4.2 in, 1024x768</td></tr>
+    <tr><th scope="row">Install</th><td>ZyperOS Installer: R36S, then Board &gt; HL-R45H-V22</td></tr>
+    <tr><th scope="row">MENU</th><td>FN</td></tr>
+    <tr><th scope="row">Closed files</th><td>None</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>What works on the R36H Pro Max</h2>
+<p>It was ported by gustavost3 on GitHub, who ran it on a real R36H Pro Max. What the table marks as working worked on that one unit.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">Part</th><th scope="col">In ZyperOS 1.1.3</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Screen and brightness</th><td>[yes] The start animation, every screen at 1024x768, and every brightness step</td></tr>
+    <tr><th scope="row">Keys and sticks</th><td>[yes] The buttons the tutorial asks for, both sticks, and FN for MENU, in the launcher and in a game</td></tr>
+    <tr><th scope="row">Speaker and headphones</th><td>[yes] Both, and the change from one to the other at the jack</td></tr>
+    <tr><th scope="row">Wi-Fi</th><td>[yes: Built in] Its own chip joins a network, for File Transfer and System Update</td></tr>
+    <tr><th scope="row">Rumble</th><td>[unk] Its board has a line for a motor, but nothing shook on that unit</td></tr>
+    <tr><th scope="row">USB and the battery's level</th><td>[unk] Not tried on it yet</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Install ZyperOS on the R36H Pro Max</h2>
+<ol class="steps">
+  <li>Read the board's name under the back cover: HL-R45H-V22.</li>
+  <li>Open ZyperOS Installer on your computer with a microSD card in it, pick R36S, then the card, and choose Erase and install.</li>
+  <li>At the Board step, pick HL-R45H-V22: it writes the R36H Pro Max's panel, board and handheld lines.</li>
+  <li>Put the card in the TF1-OS slot, turn the R36H Pro Max on, and follow the tutorial.</li>
+</ol>
+
+<h2 id="questions">Questions</h2>
+<h3>Does ZyperOS run on the R36H Pro Max?</h3>
+<p>Yes, from ZyperOS 1.1.3, on the R36S's card, with the HL-R45H-V22 row in ZyperOS Installer.</p>
+<h3>Does the R36H Pro Max have Wi-Fi?</h3>
+<p>Yes, built in, so it needs no USB adapter. ZyperOS turns its chip on with the HL-R45H-V22 row.</p>
+<h3>Is it the same as the R36H?</h3>
+<p>No. The <a href="/handhelds/r36h/">R36H</a> has a smaller 640x480 screen, no FN key and no Wi-Fi of its own, and its board has a row of its own in ZyperOS Installer.</p>

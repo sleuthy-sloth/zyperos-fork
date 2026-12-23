@@ -44,6 +44,9 @@ int look_build(void *ctx, menu_row *rows, int max, const char **heading);
  * list with the chart as the list's picture */
 #define SC_SIDE_W DS_SC_SIDE
 int sc_build(void *ctx, menu_row *rows, int max, const char **heading);
+/* MENU > System > Power Button's page as it opens: Turn On (where the power
+ * chip has a time to set) and Turn Off */
+int power_page_rows(menu_row *rows, int max, const char **heading);
 void sc_side(app *a, const menu_side *at);
 void sc_look_choice(menu_choice *out);
 /* The page itself: from MENU > Display over the shelf (all NULL), and from

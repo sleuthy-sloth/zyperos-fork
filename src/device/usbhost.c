@@ -93,6 +93,28 @@ static pid_t phone_dhcp_running(void)
 	return pid > 0 && kill(pid, 0) == 0 ? pid : 0;
 }
 
+/* The phone's network is gone: its client ended, and its name server taken
+ * out of /etc/resolv.conf, which the client, ended by SIGTERM or stopped by
+ * the interface going, leaves there (gone-links says what that did). Asked
+ * for a phone that went under a port or a game too, whose launcher is
+ * another one now, so the files say whether there is anything to do. */
+static void phone_gone(void)
+{
+	char resolv[1024];
+	pid_t pid = phone_dhcp_running();
+
+	if (pid) {
+		kill(pid, SIGTERM);
+		unlink(PHONE_DHCP_PID);
+		fprintf(stderr, "usb: the phone's network went\n");
+	}
+	if (usbhost_read("/etc/resolv.conf", resolv, sizeof resolv) && phonelink_left(resolv)) {
+		char *argv[] = { "/bin/sh", PHONELINK_GONE, "deconfig", NULL };
+
+		fprintf(stderr, "usb: the phone's name server taken out (%d)\n", spawn_capture(argv, NULL, 0, 3));
+	}
+}
+
 static void phone_dhcp_start(const char *ifname)
 {
 	pid_t pid = fork();
@@ -150,13 +172,7 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 	}
 	if (d) closedir(d);
 	if ((k = phonelink_pick(np, dp, count)) < 0) {
-		pid_t pid = act ? phone_dhcp_running() : 0;
-
-		if (pid) {
-			kill(pid, SIGTERM);
-			unlink(PHONE_DHCP_PID);
-			fprintf(stderr, "usb: the phone's network went\n");
-		}
+		if (act) phone_gone();
 		return false;
 	}
 	snprintf(name, sizeof name, "%s", names[k]);

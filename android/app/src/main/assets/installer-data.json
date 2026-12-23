@@ -156,6 +156,7 @@
       "g80p9",
       "eep1",
       "k36p1",
+      "eep4",
       "k36p4",
       "ultrav1",
       "ultrav2",
@@ -168,7 +169,8 @@
     ],
     "handhelds": [
       "r36h",
-      "r46h"
+      "r46h",
+      "r36hpromax"
     ],
     "board_parts": [
       "rgb20s",
@@ -323,7 +325,7 @@
         "panel": "r45hv22",
         "clone": null,
         "tested": false,
-        "handheld": "r46h",
+        "handheld": "r36hpromax",
         "parts": "r45hv22",
         "light": null
       },
@@ -487,6 +489,17 @@
         "group": "clone",
         "panel": null,
         "clone": "k36p1",
+        "tested": false,
+        "handheld": null,
+        "parts": null,
+        "light": null
+      },
+      {
+        "id": "eep4",
+        "name": "R36S EE clone · Panel 4",
+        "group": "clone",
+        "panel": null,
+        "clone": "eep4",
         "tested": false,
         "handheld": null,
         "parts": null,

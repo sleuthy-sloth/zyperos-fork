@@ -619,8 +619,10 @@ def render_feed(posts, I):
 #     install    optional: its install guide's slug, for the side box
 #
 # site/release.json says which release is out (latest, and its day once it
-# is known) and which is in testing (candidate, or null). A page about a
-# release candidate says so under its lead, with where it is.
+# is known), which is in testing (candidate, or null), and which is being made
+# with no release candidate yet (next, or null). A page about a release
+# candidate says so under its lead, with where it is; one about the next
+# release says that it is not out yet.
 #
 # In the article: the first paragraph is the lead; the <ol class="steps">
 # under an <h2> is that heading's HowTo, its steps; and <h2 id="questions">
@@ -646,12 +648,14 @@ def vkey(v):
 
 
 def release():
-    """site/release.json: the release that is out, its day, and the one in testing."""
+    """site/release.json: the release that is out, its day, the one in testing, and the next."""
     r = json.loads((ROOT / "site" / "release.json").read_text(encoding="utf-8"))
     if not re.fullmatch(r"\d+\.\d+\.\d+", r["latest"]) or (r.get("day") and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", r["day"])):
         raise Fail("site/release.json: latest is X.Y.Z and day YYYY-MM-DD or null")
     if r.get("candidate") and vkey(r["candidate"]) <= vkey(r["latest"]):
         raise Fail("site/release.json: the candidate is not newer than the latest release")
+    if r.get("next") and vkey(r["next"]) <= vkey(r.get("candidate") or r["latest"]):
+        raise Fail("site/release.json: next is not newer than the latest release and the candidate")
     return r
 
 
@@ -671,8 +675,8 @@ def load_handhelds(posts):
         for key in ("since", "version"):
             if not re.fullmatch(r"\d+\.\d+\.\d+", page[key]):
                 raise Fail("%s: %s is X.Y.Z" % (path.name, key))
-        if vkey(page["version"]) > vkey(rel["latest"]) and page["version"] != rel.get("candidate"):
-            raise Fail("%s: version %s is neither the latest release nor the one in testing" % (path.name, page["version"]))
+        if vkey(page["version"]) > vkey(rel["latest"]) and page["version"] not in (rel.get("candidate"), rel.get("next")):
+            raise Fail("%s: version %s is not the latest release, the one in testing or the next" % (path.name, page["version"]))
         if page["family"] not in dict(FAMILIES):
             raise Fail("%s: family is one of %s" % (path.name, ", ".join(dict(FAMILIES))))
         if page.get("device"):
@@ -693,6 +697,7 @@ def load_handhelds(posts):
                 raise Fail("%s: %s is not a post" % (path.name, s))
         page["url"] = "%s/handhelds/%s/" % (SITE, page["slug"])
         page["out"] = vkey(page["version"]) <= vkey(rel["latest"])
+        page["next"] = not page["out"] and page["version"] != rel.get("candidate")
         page["new"] = vkey(page["since"]) > vkey(rel["latest"])
         pages.append(page)
     if len({p["device"] for p in pages if p.get("device")}) != len([p for p in pages if p.get("device")]):
@@ -746,9 +751,9 @@ def questions(body, page):
 
 
 def testing_note(page, I):
-    """The page's top note while the release it describes is in testing. Its
-    words are asked of every language even while no release is in testing,
-    so they are there when one is."""
+    """The page's top note while the release it describes is in testing, or
+    not out yet. Its words are asked of every language even while there is no
+    such release, so they are there when one is."""
     rel = release()
     runs = {"new": I.tr("ZyperOS {latest}, the latest release, does not run on the {short} yet.", latest=rel["latest"], short=page["short"]),
             "old": I.tr("ZyperOS {latest}, the latest release, runs on it already, as the page's install steps say.", latest=rel["latest"])}
@@ -759,7 +764,9 @@ def testing_note(page, I):
         'already gets it from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; '
         'Update Channel</strong> on Test.', version=page["version"], runs=runs["new" if page["new"] else "old"],
         releases=RELEASES, image=esc(page["image"]))
-    return "" if page["out"] else note
+    soon = '<p class="note">%s</p>' % I.tr("<strong>ZyperOS {version} is not out yet.</strong> {runs}", version=page["version"],
+                                          runs=runs["new" if page["new"] else "old"])
+    return "" if page["out"] else soon if page["next"] else note
 
 
 def render_handheld(page, pages, posts, assets, used, I):
@@ -909,14 +916,16 @@ def render_hub(pages, assets, I):
              for i, p in enumerate(sorted(pages, key=lambda p: HUB_ORDER.index(p["family"])))]}},
         crumb_graph([("ZyperOS", I.url("/")), (I.tr("Handhelds"), url)]),
     ]
-    # Both intros asked of every language, so the one for a release in testing is there when one is
+    # Every intro asked of every language, so the one for a release in testing is there when one is
     testing = I.tr("Each page is about ZyperOS {candidate}, in testing now: until it is out, its release candidate is on "
                    '<a href="{releases}">the releases page</a>. ZyperOS {latest}, the latest release, runs on the GKD Pixel 2, the TrimUI '
                    "Brick, the TrimUI Smart Pro and the R36S. Pick yours for how to install it, what works on it and its "
                    "guides.", candidate=rel.get("candidate") or "", releases=RELEASES, latest=rel["latest"])
-    intro = testing if rel.get("candidate") else I.tr(
-        "ZyperOS {latest}, the latest release, runs on every handheld below. Pick yours for how to install it, "
-        "what works on it and its guides.", latest=rel["latest"])
+    every = I.tr("ZyperOS {latest}, the latest release, runs on every handheld below. Pick yours for how to install it, "
+                 "what works on it and its guides.", latest=rel["latest"])
+    most = I.tr("ZyperOS {latest}, the latest release, runs on every handheld below but the ones new in {next}, which is not out "
+                "yet. Pick yours for how to install it, what works on it and its guides.", latest=rel["latest"], next=rel.get("next") or "")
+    intro = testing if rel.get("candidate") else most if any(p["next"] and p["new"] for p in pages) else every
     out = head(I.tr(HUB_TITLE), I.tr(HUB_DESC), url, "website", graph, assets, I, "/handhelds/")
     out += nav("Handhelds")
     out += """<main class="in">
@@ -938,6 +947,8 @@ def handheld_text(page, posts):
     rel = release()
     if page["out"]:
         state = "for ZyperOS %s" % page["version"] + (", released %s" % long_day(rel["day"]) if rel.get("day") and page["version"] == rel["latest"] else "")
+    elif page["next"]:
+        state = "for ZyperOS %s, not out yet" % page["version"]
     else:
         state = "for ZyperOS %s, in testing (release candidates on %s)" % (page["version"], RELEASES)
     guides = "\n".join("- [%s](%s)" % (by_slug[s]["title"], by_slug[s]["url"]) for s in page["guides"])

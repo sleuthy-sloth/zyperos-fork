@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
-import { wipe, call, request, person } from "./helpers.js";
+import { wipe, call, signedIn, request, person } from "./helpers.js";
 import { parseLinks } from "../src/github.js";
 
 const SECRET = "hooksecret";
@@ -117,6 +117,18 @@ describe("the webhook", () => {
     await hook("pull_request", pr(5, `Fixes zyperos.com/board/${id}`, { action: "closed", merged: true, sha: "aaa" }));
     expect(await one("SELECT status, released_in FROM requests WHERE id = ?", id)).toEqual({ status: "released", released_in: null });
     expect(await told(fan)).toEqual(["Released: it is live now."]);
+  });
+  it("merged under Firmware, then moved to Site: released, told once; with a fix still open it waits", async () => {
+    const [id, fan] = await followedRequest(), [held] = await followedRequest();
+    const [m] = await signedIn("tarik", { github: "tarikbc", maint: true });
+    const area = (n, a) => call(`/board/${n}/area`, { method: "POST", cookie: m, form: { area: a } });
+    await hook("pull_request", pr(5, `Fixes zyperos.com/board/${id}\nFixes zyperos.com/board/${held}`, { action: "closed", merged: true, sha: "aaa" }));
+    await hook("pull_request", pr(6, `Fixes zyperos.com/board/${held}`));
+    expect(await one("SELECT status FROM requests WHERE id = ?", id)).toEqual({ status: "progress" });
+    for (const n of [id, held]) { await area(n, "site"); await area(n, "site"); }
+    expect(await one("SELECT status, area, released_in FROM requests WHERE id = ?", id)).toEqual({ status: "released", area: "site", released_in: null });
+    expect(await told(fan)).toEqual(["Released: it is live now."]);
+    expect(await one("SELECT status, area FROM requests WHERE id = ?", held)).toEqual({ status: "progress", area: "site" });
   });
   it("an rc that has the fix: ready to test; the final: released", async () => {
     const [id, fan] = await followedRequest();

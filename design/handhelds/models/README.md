@@ -325,6 +325,41 @@ with `res/readme/rgb20s/systems.png` on its screen (or `RGB20S_SCREEN`), and
 the R36S's (the same 640x480 screen, keys and words) but `controls-tab.png`,
 which shows its own drawing.
 
+## R36H Pro Max
+
+`r36hpromax.glb`, `r36hpromax-poster.webp`, `r36hpromax-thumb.png` and
+`r36hpromax-music.png` are the R36H Pro Max, built by
+`tools/build-r36hpromax-model.py` from its listings (172 mm across, a 4.2 in
+4:3 screen) and the places `src/device/r36hpromax_measures.h` gives the
+launcher's own drawing of it, which the script reads from there: the maker's
+six straight views at that width, 3.552 px a millimetre. The pictures are
+reference only: nothing is traced from them, and no maker's mark is on the
+model. It is a visual reconstruction, not CAD: every number the script marks
+GUESS was not measured, and a caliper's number replaces it.
+
+It is the white one with red keys: a white shell with a wide curve at each
+top corner and a rounder one at the bottom, the sides bowed between them, and
+two grips behind it with a knurl on their outer side; the glass in the
+middle, SELECT and START round beside its top corners, the d-pad and A B X Y
+(each letter in its own colour) level with each other, a stick in a pale well
+under each, five leaning slots under each stick, and the light beside the
+glass. L1 and L2, R1 and R2 are bands round the top corners, one behind the
+other, their names moulded in; POWER, the reset key, VOL-, VOL+ and the round
+FN each sit in a shallow bed on the top edge; DC, TF1-OS, the jack, TF2-GAME
+and OTG are on a plate on the bottom edge. The back has the row of vents, the
+lattice of grooves and four screws.
+
+```sh
+R36HPROMAX_SCREEN=SHOT.png blender -t 4 --background --python-exit-code 1 --python tools/build-r36hpromax-model.py -- --render
+```
+
+The poster uses the Smart Pro's pose, studio and scale, 1720 x 880
+(`frame_mm = 99.92`), with `res/readme/r36hpromax/systems.png` on its screen
+(or `R36HPROMAX_SCREEN`), and `res/readme/r36hpromax/nowplaying-cassette.png`
+for `r36hpromax-music.png`. The posters' AgX view washes a bright red toward
+pink, so the keys are `9a0a10` in the model and come out near the picture's
+red (`R36HPROMAX_KEYS` and `R36HPROMAX_SHELL` set others).
+
 ## TrimUI Brick Pro
 
 `brickpro.glb`, `brickpro-poster.webp`, `brickpro-thumb.png` and

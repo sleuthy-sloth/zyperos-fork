@@ -1,7 +1,8 @@
 #!/bin/sh
 # One named ALSA PCM per bonded headset: bt_pcm_name and bt_write_asoundrc.
 # And the loop that keeps a remembered headset connected and says where the
-# sound goes: bt_a2dp_ready and bt_reconnect, below.
+# sound goes: bt_a2dp_ready and bt_reconnect, below. And a port's sound on
+# the headset: bt_port_sound.
 #
 # Sourced, never run. The Brick's device.sh sources it at boot, and launch.sh
 # calls bt_write_asoundrc before the emulator starts (device_resident); the
@@ -67,6 +68,27 @@ bt_write_asoundrc() {
 bt_a2dp_ready() {
 	bluealsa-aplay -l 2> /dev/null |
 		awk -v m="$1" '/^hci/ { on = index($0, m) > 0 } on && /A2DP/ { f = 1 } END { exit !f }'
+}
+
+# A port's sound on a headset (launch.sh's run_port): $1 the headset's PCM as
+# the launcher named it (bt_pcm_name), $2 the file for the port's
+# ALSA_CONFIG_PATH. A port opens ALSA's default, which is the codec's mix and
+# never a headset (above), so this makes the headset the default of that port
+# alone, through a plug for whatever rate and channels it asks. Loaded by
+# eq-port.sh's hook, after /etc/asound.conf, whose default would replace it
+# otherwise. Fails, and the port plays on the codec, when the headset has no
+# PCM in .asoundrc or no stream now: a default that cannot open is a port
+# with no sound at all.
+bt_port_sound() {
+	grep -q "^pcm\.$1 " "$USERDATA_PATH/.asoundrc" 2> /dev/null || return 1
+	bt_a2dp_ready "$(echo "${1#bt_}" | tr '_' ':')" || return 1
+	cat > /tmp/zyperos_port_bt.conf <<-EOF || return 1
+	pcm.!default {
+	    type plug
+	    slave.pcm "$1"
+	}
+	EOF
+	sh "$ZYPEROS_DIR/eq-port.sh" --after /tmp/zyperos_port_bt.conf > "$2"
 }
 
 # Keep a remembered headset connected, so powering it on reconnects it wherever

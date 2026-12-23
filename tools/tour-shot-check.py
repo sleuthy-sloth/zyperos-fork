@@ -39,7 +39,9 @@ first start forgets the tutorial. So this shoots the host build headless
     its taller canvas; on the Smart Pro (--device smartpro) its own in the
     column a 16:9 canvas widens; on the R36H (--device r36h) its own
     landscape one, each lesson's keys lit where the drawing puts them and
-    no other key, its MENU the MENU Button's R3; on the TrimUI Brick Pro
+    no other key, its MENU the MENU Button's R3; on the R36H Pro Max
+    (--device r36hpromax) its own landscape one, its MENU the FN key on its
+    top edge; on the TrimUI Brick Pro
     (--device brickpro) its own the same way, its shoulders from the back;
     and a handheld in config/handhelds with a model of its own and no row
     in HANDHELD fails;
@@ -764,6 +766,20 @@ def r46h():
     lit_keys("r46h", R36H_LIT)
 
 
+# The R36H Pro Max (--device r36hpromax, src/device/r36hpromax_model.c), its
+# own landscape handheld: the R46H's front, and on its top edge L2 and R2
+# behind L1 and R1, the volume keys and FN, its MENU.
+R36HPROMAX_LIT = {**R36H_LIT, "menu": ("menu",), "quit": ("x", "menu"), "lock": ("l2", "menu"),
+                  "bright": ("voldn", "volup", "menu")}
+
+
+def r36hpromax():
+    print("on the R36H Pro Max: its own handheld beside each lesson, each lesson's keys lit where the "
+          "drawing puts them, and no other")
+    handheld_box("--device", "r36hpromax")
+    lit_keys("r36hpromax", R36HPROMAX_LIT)
+
+
 # The TrimUI Brick Pro (--device brickpro, src/device/brickpro_model.c), its
 # own handheld on the Brick's slab: the Brick's face (the d-pad, A B X Y, F1
 # and F2, MENU, SELECT and START), the left stick below the d-pad moving as
@@ -806,7 +822,7 @@ def smartpros():
 
 HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
             "g350": g350, "r36splus": r36splus, "r36h": r36h, "rgb20s": rgb20s, "brickpro": brickpro, "smartpros": smartpros,
-            "r46h": r46h, "rg35xxsp": rg35xxsp}
+            "r46h": r46h, "r36hpromax": r36hpromax, "rg35xxsp": rg35xxsp}
 
 
 def has_model(dev):

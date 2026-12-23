@@ -79,5 +79,8 @@
  "ZyperOS {latest}, the latest release, runs on it already, as the page's install steps say.": "最新正式版 ZyperOS {latest} 已经能在它上面运行，安装步骤见本页。",
  "<strong>ZyperOS {version} is in testing.</strong> {runs} Until {version} is out, its release candidate is on <a href=\"{releases}\">the releases page</a>: there, download ZyperOS Installer and the {image} card image, and choose that image at the installer's <strong>Which ZyperOS?</strong> step. A handheld on ZyperOS already gets it from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; Update Channel</strong> on Test.": "<strong>ZyperOS {version} 正在测试。</strong>{runs} {version} 发布前，它的候选版本放在<a href=\"{releases}\">发布页面</a>：在那里下载 ZyperOS Installer 和 {image} 存储卡镜像，然后在安装器的 <strong>Which ZyperOS?</strong> 步骤选择这个镜像。已经运行 ZyperOS 的掌机，把 <strong>MENU &gt; 系统 &gt; 更新渠道</strong> 设为测试版，再到 <strong>MENU &gt; 系统更新</strong> 获取。",
  "Free and open source, for your {short}.": "免费开源，适用于你的 {short}。",
- "Download": "下载"
+ "Download": "下载",
+ "<strong>ZyperOS {version} is not out yet.</strong> {runs}": "<strong>ZyperOS {version} 尚未发布。</strong> {runs}",
+ "For ZyperOS {version}": "适用于 ZyperOS {version}",
+ "ZyperOS {latest}, the latest release, runs on every handheld below but the ones new in {next}, which is not out yet. Pick yours for how to install it, what works on it and its guides.": "最新正式版 ZyperOS {latest} 可在下面的所有掌机上运行，尚未发布的 {next} 新增的机型除外。选择你的掌机，查看安装方法、支持情况和相关指南。"
 }

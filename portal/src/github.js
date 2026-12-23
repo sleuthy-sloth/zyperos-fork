@@ -152,9 +152,10 @@ async function advance(env, ctx, id, rels, cache) {
   }
 }
 
-// After a Fixes PR merges or closes: a site or Discord request is live at
-// once; a firmware one waits for the release that has it
-async function settle(env, ctx, id, state) {
+// After a Fixes PR merges or closes, or a request's area changes: a site or
+// Discord request is live at once; a firmware one waits for the release that
+// has it
+export async function settle(env, ctx, id, state = { rels: null, cache: {} }) {
   const db = env.DB;
   if (!(await fixes(db, id))) return;
   const r = await db.prepare("SELECT area FROM requests WHERE id = ?").bind(id).first();

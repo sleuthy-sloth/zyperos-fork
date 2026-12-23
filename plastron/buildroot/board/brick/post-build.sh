@@ -45,6 +45,9 @@ install -D -m 0755 "$BR2_EXTERNAL_PX2_PATH/board/px2/rootfs-overlay/usr/sbin/cra
 # wlan0's DHCP client and its one owner, wpa_cli's action script, the Pixel
 # 2's script itself as well (init.d/wpa_supplicant starts and stops it)
 install -D -m 0755 "$BR2_EXTERNAL_PX2_PATH/board/px2/rootfs-overlay/usr/lib/zyperos/wifi-dhcp" "$TARGET_DIR/usr/lib/zyperos/wifi-dhcp"
+# And the DHCP script's step that takes out a gone network's name servers
+install -D -m 0755 "$BR2_EXTERNAL_PX2_PATH/board/px2/rootfs-overlay/usr/share/udhcpc/default.script.d/gone-links" \
+	"$TARGET_DIR/usr/share/udhcpc/default.script.d/gone-links"
 
 # Finder leaves .DS_Store files in the overlay folders on a Mac
 find "$TARGET_DIR" -name .DS_Store -delete

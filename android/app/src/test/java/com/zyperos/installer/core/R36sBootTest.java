@@ -133,7 +133,7 @@ public class R36sBootTest {
         String cards = Repo.text("plastron/buildroot/board/r36s/" + r.bootTxt);
         String text = R36sBoot.forBoard(r, cards, r.board("hl-r45h-v22"));
         assertEquals("r45hv22", R36sBoot.panelIn(text));
-        assertEquals("r46h", R36sBoot.handheldIn(text));
+        assertEquals("r36hpromax", R36sBoot.handheldIn(text));
         assertEquals("r45hv22", R36sBoot.partsIn(text));
         assertNull(R36sBoot.boardIdIn(text)); // Android selection does not write a desktop board id.
         String other = R36sBoot.forBoard(r, text, r.board("v12-panel4"));
