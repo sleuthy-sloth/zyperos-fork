@@ -102,7 +102,7 @@ static void saver_art_free(void)
  * he is down behind the box until it has faded in. (x, top) is where his picture's corner is when he is up. */
 #define SAVER_HEAD_ROWS 9
 #define SAVER_HEAD_COLS 28   /* his picture's cells before his head begins */
-#define SAVER_HEAD_TOP  16   /* ...and over its top */
+#define SAVER_HEAD_FIRST 16   /* ...and the rows of it over his head's top */
 
 static void saver_head(SDL_Renderer *r, float x, float box_top, float u, float up, Uint8 al, unsigned now)
 {
@@ -128,7 +128,7 @@ static void saver_head(SDL_Renderer *r, float x, float box_top, float u, float u
 	SDL_UpdateTexture(g_sv.head, NULL, px, ZY_BODY_COLS * (int)sizeof *px);
 	SDL_SetTextureAlphaMod(g_sv.head, al);
 	SDL_RenderSetClipRect(r, &over);
-	SDL_RenderCopyF(r, g_sv.head, NULL, &(SDL_FRect){ x, box_top - (float)(SAVER_HEAD_TOP + SAVER_HEAD_ROWS) * u + down, (float)ZY_BODY_COLS * u, (float)ZY_BODY_ROWS * u });
+	SDL_RenderCopyF(r, g_sv.head, NULL, &(SDL_FRect){ x, box_top - (float)(SAVER_HEAD_FIRST + SAVER_HEAD_ROWS) * u + down, (float)ZY_BODY_COLS * u, (float)ZY_BODY_ROWS * u });
 	SDL_RenderSetClipRect(r, NULL);
 }
 
