@@ -9,6 +9,7 @@
  * v2.0.0, and as a server that lies or breaks would send them. */
 #include "../src/immich.h"
 #include "../src/immichcache.h"
+#include "../src/recproto.h"
 #include "../src/immichup.h"
 #include "../src/shotname.h"
 #include "../src/syncfile.h"
@@ -39,10 +40,18 @@ static void addresses(void)
 	static const struct { const char *typed, *url; } OK[] = {
 		{ "192.168.1.20:2283", "http://192.168.1.20:2283" }, { "192.168.1.20", "http://192.168.1.20:2283" },
 		{ "photos.example.com", "https://photos.example.com" }, { " Photos.Example.com/ ", "https://photos.example.com" },
-		{ "https://photos.example.com/photos?at=1", "https://photos.example.com" }, { "photos.example.com:2283", "http://photos.example.com:2283" },
+		{ "https://photos.example.com/photos?at=1", "https://photos.example.com" }, { "photos.example.com:2283", "https://photos.example.com:2283" },
 		{ "photos.example.com:8443", "https://photos.example.com:8443" }, { "http://10.0.0.4:3000/api", "http://10.0.0.4:3000" },
 		{ "nas.local", "http://nas.local:2283" }, { "nas", "http://nas:2283" }, { "8.8.8.8", "https://8.8.8.8" },
-		{ "http://photos.example.com", "http://photos.example.com" }, { "HTTPS://x.org", "https://x.org" },
+		/* No http but at home, whatever is typed */
+		{ "http://photos.example.com", "https://photos.example.com" }, { "HTTPS://x.org", "https://x.org" },
+		{ "http://photos.example.com:2283/", "https://photos.example.com:2283" }, { "http://8.8.8.8:2283", "https://8.8.8.8:2283" },
+		{ "172.32.0.1:2283", "https://172.32.0.1:2283" }, { "100.63.0.1:2283", "https://100.63.0.1:2283" }, { "100.128.0.1", "https://100.128.0.1" },
+		{ "local.example.com:2283", "https://local.example.com:2283" }, { "nas.local.example.com", "https://nas.local.example.com" },
+		{ "10.0.0.4.example.com:2283", "https://10.0.0.4.example.com:2283" }, { "xlan:2283", "http://xlan:2283" },
+		/* The private networks, and home names */
+		{ "100.64.0.1", "http://100.64.0.1:2283" }, { "100.127.255.254:2283", "http://100.127.255.254:2283" }, { "169.254.7.7", "http://169.254.7.7:2283" },
+		{ "nas.lan:2283", "http://nas.lan:2283" }, { "immich.home.arpa", "http://immich.home.arpa:2283" }, { "https://nas.lan", "https://nas.lan" },
 	};
 	static const char *const NO[] = { "", " ", "/", "https://", "me@x.org", "two words", "x.org:", "x.org:99999", "x.org:80a", "a\"b", "x..org", ".org",
 	                                  "ftp://x.org", "x\nurl = y", "-K", "http://user:pw@x.org" };
@@ -357,6 +366,65 @@ static void id_n(int i, uint8_t id[16])
 	id[15] = (uint8_t)i;
 }
 
+/* A card with this much free but for what is in the folder; under 0, one that
+ * does not say */
+static long long g_card_has;
+static long long card_of(const char *dir)
+{
+	long long left = g_card_has;
+	DIR *d = left < 0 ? NULL : opendir(dir);
+	struct dirent *e;
+	struct stat st;
+
+	if (!d) return left;
+	while ((e = readdir(d)))
+		if (fstatat(dirfd(d), e->d_name, &st, 0) == 0 && S_ISREG(st.st_mode)) left -= st.st_size;
+	closedir(d);
+	return left;
+}
+
+static void cache_room(const char *root)
+{
+	const long long floor = (long long)RECP_MIN_FREE;
+	char dir[1100], p[1300];
+	uint8_t id[16];
+	time_t now = time(NULL);
+	imm_photo one = { .when = 5 };
+	int n = 0;
+
+	snprintf(dir, sizeof dir, "%s/room", root);
+	imc_card(card_of, 1000);
+	g_card_has = floor + 100000;
+	CHECK(imc_open(dir, 10000, 4000), "the folder made");
+	for (int i = 0; i < 90; i++) {
+		id_n(i, id);
+		imc_path(id, false, p, sizeof p);
+		of_size(p, 100, now - (200 - i) * 86400);
+	}
+	imc_close();
+	CHECK(imc_open(dir, 10000, 4000) && imc_room() && imc_bytes(&n) == 9000 && n == 90, "a card with room keeps them all: %d", n);
+	/* The player's own files came: what is over goes, the oldest first */
+	g_card_has = floor + 5000;
+	CHECK(imc_room() && imc_bytes(&n) <= 5000 && n >= 40, "less room, fewer pictures: %d of them, %lld", n, imc_bytes(NULL));
+	id_n(89, id);
+	CHECK(imc_has(id, false), "the one seen last is there");
+	id_n(0, id);
+	CHECK(!imc_has(id, false), "and the one seen longest ago is not");
+	n = (int)imc_bytes(NULL);
+	CHECK(imc_room() && imc_bytes(NULL) == n, "asked again with nothing changed, nothing goes");
+	/* Under the least there are none, and it stays so */
+	g_card_has = floor + 900;
+	CHECK(!imc_room() && imc_bytes(&n) == 0 && !n && !imc_room(), "no room: none is kept, and none is to be asked for");
+	CHECK(!imc_list_save("all", &one, 1), "nor a list");
+	g_card_has = floor - 5000;
+	CHECK(!imc_room(), "nor under the player's room");
+	g_card_has = -1;
+	CHECK(imc_room(), "a card that does not say is not refused");
+	imc_clear(dir);
+	imc_close();
+	imc_card(NULL, 0);
+}
+
 static void cache(const char *root)
 {
 	char dir[512], p[1100], q[1100];
@@ -464,6 +532,7 @@ int main(void)
 	words();
 	the_list(root);
 	cache(root);
+	cache_room(root);
 	snprintf(cmd, sizeof cmd, "rm -rf %s", root);
 	if (system(cmd) != 0) printf("  note: %s is left\n", root);
 	printf("immich-check: %d ok, %d failed\n", oks, fails);

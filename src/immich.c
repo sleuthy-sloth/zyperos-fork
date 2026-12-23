@@ -30,14 +30,25 @@ static bool ipv4(const char *h, int *a, int *b)
 }
 
 /* A host of a home network, which nobody outside it can reach and which no
- * certificate is given for */
+ * certificate is given for: the private addresses, the ones two computers on
+ * one cable give themselves, the ones a private network such as Tailscale
+ * gives (100.64.0.0/10), a name with no dot, and the endings that are no
+ * site's on the Internet */
 static bool at_home(const char *h)
 {
-	size_t l = strlen(h);
+	static const char *const END[] = { ".local", ".lan", ".home", ".internal", ".localdomain", ".home.arpa" };
+	const size_t l = strlen(h);
 	int a, b;
 
-	if (ipv4(h, &a, &b)) return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31);
-	return !strchr(h, '.') || (l > 6 && !strcasecmp(h + l - 6, ".local"));
+	if (ipv4(h, &a, &b))
+		return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31) || (a == 169 && b == 254) ||
+		       (a == 100 && b >= 64 && b <= 127);
+	for (size_t i = 0; i < sizeof END / sizeof *END; i++) {
+		const size_t e = strlen(END[i]);
+
+		if (l > e && !strcasecmp(h + l - e, END[i])) return true;
+	}
+	return !strchr(h, '.');
 }
 
 bool imm_url(const char *typed, char *out, size_t n)
@@ -68,8 +79,12 @@ bool imm_url(const char *typed, char *out, size_t n)
 		if (*end || port < 1 || port > 65535) return false;
 	}
 	if (!host[0] || host[0] == '.' || host[0] == '-' || strstr(host, "..")) return false;
-	if (!scheme) {
-		if (!port && at_home(host)) port = IMM_PORT;
+	/* Anywhere but home the password and the key would cross the Internet for
+	 * all to read: https there, whatever was typed */
+	if (!at_home(host)) {
+		scheme = "https";
+	} else if (!scheme) {
+		if (!port) port = IMM_PORT;
 		scheme = port == IMM_PORT ? "http" : "https";
 	}
 	if (port) k = snprintf(out, n, "%s://%s:%ld", scheme, host, port);

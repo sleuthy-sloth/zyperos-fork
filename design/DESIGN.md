@@ -11102,9 +11102,14 @@ accepted from **2.0.0**, the first whose API its makers call stable.
    Immich's port 2283, for Immich's greeting (`GET /api/server/ping`), 32 at
    a time 60 ms apart, 3.5 s at most (src/immichfind.h). A tile for each that
    answers, two at most, and **Another Address**, the keyboard; none found,
-   the keyboard at once. An address typed with no scheme is `https://`, but
-   `http://` on port 2283 and for a bare address of a home network, which
-   gets that port.
+   the keyboard at once. `http://` is only ever for a home network
+   *(2026-12-23)*: a private address (a private network's 100.64.0.0/10 too), a
+   name with no dot or one that ends in .local, .lan, .home, .internal or
+   .home.arpa. There it is what an address with no scheme gets, with port 2283.
+   Any other host is asked by `https://`, on port 2283 and where `http://` was
+   typed too: its password and its key would cross the Internet for all to read.
+   A home server needs a Wi-Fi with a name to be used on (below); with none the
+   page says "Needs Wi-Fi" and asks for no password.
 3. The email, then the password, one keyboard. At an `http://` address the
    empty Password field says "This server has no lock. Use it at home only."
    The name of the Wi-Fi it is signed in on is kept, and such a server is
@@ -11191,7 +11196,11 @@ largest zoom, so its larger ones are asked for, 1440 pixels at most, and the
 small ones made of them (384 a side). A server set to make the larger ones WebP
 is read too: each is made a JPEG as it comes, so what is kept, and what Save to
 Handheld copies, is one kind that opens anywhere. Both are kept in the handheld's
-userdata, `album/immich/`, 200 MB at most, the least recently seen first out,
+userdata, `album/immich/`, 200 MB at most, the least recently seen first out.
+The card keeps its own room *(2026-12-23)*: the 200 MB a recording leaves free
+(src/recproto.h) are the player's, so the pictures get what is over them, and
+with under 16 MB over none is asked for or kept: the tiles stay their colors,
+under "The card is almost full". They are
 named by the server's id, which is checked to be one
 (src/immichcache.h). With no network, or no answer, the photos seen before
 show, under "No Wi-Fi: saved pictures only".

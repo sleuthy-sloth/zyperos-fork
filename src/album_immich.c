@@ -378,7 +378,7 @@ void album_imm_asked(album_state *st)
 	struct album_immich *im = st->im;
 
 	if (!im) return;
-	if (im->nwant && !im->shot && imc_ready() && !imp_offline()) imp_want((const uint8_t (*)[16])im->want, im->nwant);
+	if (im->nwant && !im->shot && imc_ready() && !imp_offline() && !imp_full()) imp_want((const uint8_t (*)[16])im->want, im->nwant);
 	im->nwant = 0;
 }
 
@@ -400,7 +400,7 @@ bool album_imm_large(album_state *st, int i, char *path, size_t n)
 		imc_path(id, true, path, n);
 		return true;
 	}
-	if (!imp_none(id) && !imp_offline()) imp_want_large(id);
+	if (!imp_none(id) && !imp_offline() && !imp_full()) imp_want_large(id);
 	return false;
 }
 
@@ -411,8 +411,9 @@ bool album_imm_show(album_state *st, int i, char *path, size_t n, bool *none)
 	*none = !id || album_imm_ms(st, i) || imp_none(id);
 	if (*none) return false;
 	if (album_imm_large(st, i, path, n)) return true;
-	/* With no way to the server, the small one that was kept */
-	if (!imp_offline() && !st->im->shot) return false;
+	/* With no way to the server, or no room for another, the small one that
+	 * was kept */
+	if (!imp_offline() && !imp_full() && !st->im->shot) return false;
 	if (!imc_has(id, false)) { *none = true; return false; }
 	imc_path(id, false, path, n);
 	return true;
@@ -488,7 +489,9 @@ const char *album_imm_nothing(const album_state *st)
 
 const char *album_imm_pill(const album_state *st)
 {
-	if (st->tab != ALBUM_TAB_IMMICH || !imp_offline()) return NULL;
+	if (st->tab != ALBUM_TAB_IMMICH) return NULL;
+	/* Why the tiles stay their colors */
+	if (!imp_offline()) return imp_full() ? T(S_HOTKEYS_REC_FULL) : NULL;
 	return T(immichd_network() ? S_IMMICH_SILENT : immichd_away() ? S_IMMICH_HOME_ONLY : S_IMMICH_SAVED_ONLY);
 }
 

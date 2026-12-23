@@ -564,6 +564,8 @@ def when_not(b):
     check('status: no-network 30' in out and not b.state()['asked'], 'no network: it waits')
     out = h.run('backup', 0, 'net', 1, 'look', 'wait')
     check('status: off' in out and not b.state()['asked'], 'Back Up Screenshots off: nothing')
+    out = h.run('net', 1, 'backup', 1, 'off-at', 3)
+    check('ring: on\nstatus: off' in out and out.rstrip().endswith('ring: off'), f'turned off in the middle: it stops, and so does the ring: {out}')
     out = h.run('battery', 9, 'charging', 1, 'backup', 1, 'game', 5, 'wait')
     st = b.state()
     check('game: nothing ran' in out and 'status: done 0' in out, f'a game stops it, and it goes on after: {out}')
@@ -597,6 +599,31 @@ def disconnect_open(b):
     h = b.handheld()
     out = h.run('signin', b.url, *SAM, 'connect', 'all', 'photos', 'all', 5, 'pictures', 5, 'disconnect', 'leave', 'pause', 300)
     check('disconnect: done' in out and not (h.user / 'album/immich').exists(), 'Disconnect with the tab open: nothing of it comes back')
+
+
+def no_room(b):
+    """A card with no more free than what is the player's: Album keeps no picture"""
+    b.set(reset=True, photos=100)
+    h = b.handheld()
+    kept = lambda: len(list((h.user / 'album/immich').glob('*.jpg')))
+    h.run('signin', b.url, *SAM, 'connect', 'all', 'photos', 'all', 20, 'pictures', 20, 'leave')
+    check(kept() == 40, f'with room, twenty are kept, small and larger: {kept()}')
+    b.set(asked=[])
+    out = h.run('card', 150_000_000, 'net', 1, 'photos', 'all', 20, 'pictures', 20)
+    check('photos: here' in out and 'pictures: 0 here, 0 none, 0 bytes, no room' in out, f'a card almost full: the list comes, and no picture: {out}')
+    check(not any(a['on'].endswith('/thumbnail') for a in b.state()['asked']) and kept() == 0, 'none is asked for, and those that were there make room')
+    out = h.run('net', 1, 'photos', 'all', 20, 'pictures', 20)
+    check('pictures: 20 here' in out, f'with room again they come: {out}')
+
+
+def tab_cut(b):
+    """The network gone as the albums come: the page does not read for ever"""
+    b.set(reset=True, photos=20)
+    h = b.handheld()
+    h.run('signin', b.url, *SAM, 'connect', 'all')
+    b.set(fail=[{'on': 'GET /albums', 'how': 'slow'}])
+    out = h.run('net', 1, 'tab-cut')
+    check('tab: nothing' in out, f'with no albums kept it says so: {out}')
 
 
 def photos(b, version='4.0.1'):
@@ -683,7 +710,7 @@ def secrets_kept(b):
     check(not held, f'no key is in any file but the settings: {held}')
 
 
-PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, same_name, signed_out, home_only, home_moved, silent, not_taken, broken, when_not, disconnect, disconnect_open, photos, photos_oldest, bad_pictures]
+PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, same_name, signed_out, home_only, home_moved, silent, not_taken, broken, when_not, disconnect, disconnect_open, no_room, tab_cut, photos, photos_oldest, bad_pictures]
 
 
 def main():

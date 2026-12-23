@@ -2,6 +2,7 @@
 /* Immich's pictures kept on the handheld. See src/immichcache.h. */
 #include "immichcache.h"
 
+#include "recproto.h"
 #include "syncfile.h"
 
 #include <dirent.h>
@@ -12,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -146,26 +148,65 @@ static void drop_file(pic *p, bool large)
 	else p->small = 0;
 }
 
-/* Over a cap: the least recently seen go, down to nine tenths of it, so it
- * is not done again for each picture that comes */
-static void make_room(void)
+static long long card_left(const char *dir)
 {
+	struct statvfs v;
+
+	return statvfs(dir, &v) == 0 ? (long long)v.f_bavail * (long long)v.f_frsize : -1;
+}
+
+static long long (*g_left)(const char *dir) = card_left;
+static long long g_least = IMC_LEAST;
+
+/* What the pictures may take now: the cap, or what the card would have over
+ * the player's room were none of them there, which does not change as they
+ * come and go. 0 for nothing. A card that does not say is not refused. */
+static long long cap_now(void)
+{
+	const long long left = g_left(g.root), room = left + g.bytes - (long long)RECP_MIN_FREE;
+
+	if (left < 0 || room >= g.cap) return g.cap;
+	return room < g_least ? 0 : room;
+}
+
+/* Over a cap: the least recently seen go, down to nine tenths of it, so it
+ * is not done again for each picture that comes. False when none may stay. */
+static bool make_room(void)
+{
+	const long long cap = cap_now(), large_cap = cap / 3 < g.large_cap && cap < g.cap ? cap / 3 : g.large_cap;
 	int keep = 0;
 
-	if (g.bytes <= g.cap && g.larges <= g.large_cap) return;
+	if (g.bytes <= cap && g.larges <= large_cap) return cap > 0;
 	qsort(g.v, (size_t)g.n, sizeof *g.v, least_seen);
-	if (g.larges > g.large_cap)
-		for (int i = 0; i < g.n && g.larges > g.large_cap / 10 * 9; i++)
+	if (g.larges > large_cap)
+		for (int i = 0; i < g.n && g.larges > large_cap / 10 * 9; i++)
 			if (g.v[i].large) drop_file(&g.v[i], true);
-	if (g.bytes > g.cap)
-		for (int i = 0; i < g.n && g.bytes > g.cap / 10 * 9; i++) {
+	if (g.bytes > cap)
+		for (int i = 0; i < g.n && g.bytes > cap / 10 * 9; i++) {
 			if (g.v[i].large) drop_file(&g.v[i], true);
 			if (g.v[i].small) drop_file(&g.v[i], false);
 		}
 	for (int i = 0; i < g.n; i++)
 		if (g.v[i].small || g.v[i].large) g.v[keep++] = g.v[i];
 	g.n = keep;
-	index_make(g.nix);
+	if (g.nix) index_make(g.nix);
+	return cap > 0;
+}
+
+bool imc_room(void)
+{
+	bool ok;
+
+	LOCK();
+	ok = g.ready && make_room();
+	UNLOCK();
+	return ok;
+}
+
+void imc_card(long long (*left)(const char *dir), long long least)
+{
+	g_left = left ? left : card_left;
+	g_least = left ? least : IMC_LEAST;
 }
 
 /* ---- open and close ------------------------------------------------------- */
@@ -363,7 +404,7 @@ static bool save(const char *name, const char *mark, const void *v, size_t size,
 	UNLOCK();
 	snprintf(h.mark, sizeof h.mark, "%s", mark);
 	snprintf(tmp, sizeof tmp, "%s.part", p);
-	if (!ready || !name_ok(name) || n < 0 || !(f = fopen(tmp, "wb"))) return false;
+	if (!ready || !name_ok(name) || n < 0 || !imc_room() || !(f = fopen(tmp, "wb"))) return false;
 	ok = fwrite(&h, sizeof h, 1, f) == 1 && (!n || fwrite(v, size, (size_t)n, f) == (size_t)n);
 	if (fclose(f) != 0) ok = false;
 	if (ok && rename(tmp, p) != 0) ok = false;

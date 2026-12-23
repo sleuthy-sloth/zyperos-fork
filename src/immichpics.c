@@ -55,6 +55,7 @@ static struct {
 	uint8_t none[NONE_MAX][16];
 	int nnone;
 	bool landed;
+	bool full;                    /* the card has no room for one */
 	bool down;                    /* the last request had no answer: nothing more is asked till imp_again */
 } g;
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
@@ -135,7 +136,8 @@ static void albums_get(const immichd_account *a)
 		g.gen++;
 		g.alb_st = IMP_HERE;
 		all = NULL;
-	} else if (!cut(NULL)) {
+	} else if (!stopped(NULL)) {
+		/* No answer, or the network went before it came */
 		g.alb_st = g.alb ? IMP_SAVED : IMP_NOTHING;
 	}
 	UNLOCK();
@@ -358,6 +360,17 @@ static void pictures_get(const immichd_account *a)
 	int n = 0, went;
 
 	if (!b) return;
+	/* Before anything is on its way: a file is written as it comes */
+	if (!imc_room()) {
+		LOCK();
+		if (!g.full) fprintf(stderr, "immich: the card has no room for its pictures\n");
+		g.full = true;
+		g.want_large = false;
+		g.nwant = 0;
+		UNLOCK();
+		free(b);
+		return;
+	}
 	LOCK();
 	if (g.want_large) memcpy(b->id[n++], g.large, 16);
 	/* The page's word is a frame old: one that landed since is not asked
@@ -505,7 +518,7 @@ void imp_open(void)
 	if (!g.open) {
 		g.open = true;
 		g.close_asked = false;
-		g.down = false;
+		g.down = g.full = false;
 		g.nnone = 0;
 		g.alb_ask = true;
 		g.alb_st = IMP_LOADING;
@@ -601,7 +614,7 @@ void imp_list(imm_list kind, const char *album, bool oldest)
 	g.list_st = IMP_LOADING;
 	g.list_no++;
 	g.nwant = 0;
-	g.want_large = false;
+	g.want_large = g.full = false;
 	atomic_store(&g_drop, true);
 	wake_locked();
 	UNLOCK();
@@ -633,6 +646,16 @@ imp_state imp_list_state(bool *more)
 	*more = g.more;
 	UNLOCK();
 	return st;
+}
+
+bool imp_full(void)
+{
+	bool f;
+
+	LOCK();
+	f = g.full;
+	UNLOCK();
+	return f;
 }
 
 void imp_more(void)

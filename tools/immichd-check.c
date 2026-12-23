@@ -21,6 +21,10 @@
  *   game N                       a game begins once N files are up, and ends
  *                                after half a second with nothing asked
  *   backup 0|1, disconnect, dump
+ *   card BYTES                   how much the card has free from here on
+ *   tab-cut                      Album's tab, the network gone as its albums come
+ *   off-at N                     Back Up Screenshots off once N files are up, and
+ *                                whether the top bar's ring still turns
  *   signin-only URL EMAIL PASSWORD, disconnect-only    begun, not waited for
  *   pause MS, quit               the launcher ends, and how long that took
  *   wifi NAME, moved NAME        another network: now, or under a run
@@ -223,6 +227,10 @@ static void photos(const char *what, int upto)
 	imp_keep(kind, what, g_photo, g_nphoto);
 }
 
+/* A card with this much free, whatever it holds */
+static long long g_card_free;
+static long long card_of(const char *dir) { (void)dir; return g_card_free; }
+
 static void pictures(int n)
 {
 	static uint8_t want[IMP_WANT][16];
@@ -238,11 +246,11 @@ static void pictures(int n)
 			else if (imp_none(g_photo[i].id)) none++;
 			else if (k < IMP_WANT) memcpy(want[k++], g_photo[i].id, 16);
 		}
-		if (!k || imp_offline()) break;
+		if (!k || imp_offline() || imp_full()) break;
 		imp_want((const uint8_t (*)[16])want, k);
 		usleep(5000);
 	}
-	printf("pictures: %d here, %d none, %lld bytes\n", here, none, imc_bytes(NULL));
+	printf("pictures: %d here, %d none, %lld bytes%s\n", here, none, imc_bytes(NULL), imp_full() ? ", no room" : "");
 }
 
 int main(int argc, char **argv)
@@ -339,6 +347,34 @@ int main(int argc, char **argv)
 			printf("game: %s\n", g.running ? "SOMETHING RAN" : "nothing ran");
 			immichd_game_end();
 			immichd_tick(&g_facts, true);
+		} else if (!strcmp(w, "off-at")) {
+			int done = 0, total = 0, pct = 0;
+
+			i++;
+			for (int ms = 0; ms < 10000 && (immichd_status(&done, &total) != IMMICHD_BUSY || done < atoi(v)); ms++) usleep(1000);
+			printf("ring: %s\n", immichd_moving(&pct) ? "on" : "off");
+			immichd_set_backup(false);
+			printf("ring: %s\n", immichd_moving(&pct) ? "on" : "off");
+			wait_run();
+			printf("ring: %s\n", immichd_moving(&pct) ? "on" : "off");
+		} else if (!strcmp(w, "card")) {
+			i++;
+			g_card_free = atoll(v);
+			imc_card(card_of, IMC_LEAST);
+		} else if (!strcmp(w, "tab-cut")) {
+			/* Album's tab opened, and the network gone with the albums on
+			 * their way */
+			static imm_album one[1];
+			imp_state st = IMP_LOADING;
+			unsigned gen;
+			int k;
+
+			imp_open();
+			usleep(300000);
+			g_facts.network = false;
+			immichd_tick(&g_facts, true);
+			for (int ms = 0; ms < 5000 && (st = imp_albums(one, 1, &k, &gen)) == IMP_LOADING; ms++) usleep(1000);
+			printf("tab: %s\n", (const char *const[]){ "loading", "here", "saved", "nothing" }[st]);
 		} else if (!strcmp(w, "backup")) {
 			i++;
 			immichd_set_backup(atoi(v));
