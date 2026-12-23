@@ -6404,8 +6404,9 @@ box's where it is the taller; then the system in **meta** **text-dim** over
 the name in **label** **text**. A name too long for one line goes on two at
 most, in the game's own title (37, SemiBold). A system with no still has its
 words alone. **Zyper looks over the box** from behind it, at its right end:
-he stands there on the box's own cells, and the nine cells of his head that
-are over its top show, his eyes shutting now and then. A new clip and he is
+he stands there on the box's own cells with his head up, and the eleven
+cells of it that are over the box's top show, his ears, his eyes and his
+nose, his eyes shutting now and then. A new clip and he is
 down behind the box until it has faded in. A cover keeps clear of him as it
 does of the box, and a box too narrow to keep him clear of the console has
 no Zyper. *(My pick in the screensaver scenes lab, 2026-12-23.)* At the top

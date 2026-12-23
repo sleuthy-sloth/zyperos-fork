@@ -97,20 +97,21 @@ static void saver_art_free(void)
 	g_sv.head = NULL;
 }
 
-/* Zyper looks over the game's box (DESIGN.md 11.37): he stands behind it, on its own cells, and only the
- * SAVER_HEAD_ROWS of his head that are over its top show. `up` is how far he is up, 0 to 1: a new clip and
- * he is down behind the box until it has faded in. (x, top) is where his picture's corner is when he is up. */
-#define SAVER_HEAD_ROWS 9
-#define SAVER_HEAD_COLS 28   /* his picture's cells before his head begins */
-#define SAVER_HEAD_FIRST 16   /* ...and the rows of it over his head's top */
+/* Zyper looks over the game's box (DESIGN.md 11.37): he stands behind it, on its own cells, his head up,
+ * and only the SAVER_HEAD_ROWS of his head that are over its top show: his ears, his eyes and his nose.
+ * `up` is how far he is up, 0 to 1: a new clip and he is down behind the box until it has faded in.
+ * (x, top) is where his picture's corner is when he is up. */
+#define SAVER_HEAD_ROWS 11
+#define SAVER_HEAD_COLS 27   /* his picture's cells before his head begins: his tail's tip stays behind the box */
+#define SAVER_HEAD_FIRST 14   /* ...and the rows of it over his head's top, his head up */
 
 static void saver_head(SDL_Renderer *r, float x, float box_top, float u, float up, Uint8 al, unsigned now)
 {
 	uint8_t cells[ZY_BODY_ROWS][ZY_BODY_COLS];
 	uint32_t px[ZY_BODY_ROWS * ZY_BODY_COLS];
-	const zy_body_pose pose = { .squash = 1, .shut = now % 4300u < 130 };
+	const zy_body_pose pose = { .squash = 1, .pitch = .8f, .shut = now % 4300u < 130 };
 	const float down = (1 - up * up * (3 - 2 * up)) * (float)(SAVER_HEAD_ROWS + 1) * u;
-	const SDL_Rect over = { 0, 0, ZYPEROS_SCREEN_W, (int)box_top };
+	const SDL_Rect over = { (int)(x + (float)SAVER_HEAD_COLS * u), 0, ZYPEROS_SCREEN_W, (int)box_top };
 
 	if (!g_sv.head) {
 		g_sv.head = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, ZY_BODY_COLS, ZY_BODY_ROWS);
