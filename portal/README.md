@@ -65,7 +65,9 @@ npx wrangler dev -c wrangler.dev.toml --var ORIGIN:http://127.0.0.1:8787
 7. **Webhook:** this repository's Settings > Webhooks: payload URL
    `https://zyperos.com/board/hooks/github`, content type JSON, a secret, and
    the events Pull requests and Releases. The secret goes in
-   `GITHUB_WEBHOOK_SECRET`.
+   `GITHUB_WEBHOOK_SECRET`. For a live Control Room, these too: Pull request
+   reviews, Pull request review comments, Issue comments, Pushes, Check suites,
+   Check runs and Workflow runs. With them off it still works, a minute behind.
 8. **Import token:** a long random string in `IMPORT_TOKEN`, for
    `tools/import.mjs` at the launch.
 9. **Google sign-in:** Google Cloud Console, a project, APIs & Services >
@@ -282,9 +284,9 @@ to a release, as eleven stations (Reports, Triage, Backlog, Work, Pull
 requests, Build slots, Merge train, main, Test builds, Testers, Release). Each
 has a number against a limit, a lamp, and a mode: Auto (it runs alone), Assist
 (a tool does it and a person says yes) or Manual (a person does it). Under the
-line are fourteen alarms, the machines and a log. The page only reads; each
-action on it is a link to the page that does it today. It reads again each
-minute. The rules (limits, lamps, alarms, an item's stage) are
+line are seventeen alarms, the machines and a log. The page only reads; each
+action on it is a link to the page that does it today. An open page follows the
+Board within seconds (Live, below). The rules (limits, lamps, alarms, an item's stage) are
 `src/control-room.js`; the words and the page are `src/pages/control-room.js`.
 
 Three sources, each with its age on the page:
@@ -350,8 +352,8 @@ with its longest wait, and the holds in force with their end. The script takes
 the places and the holds from the queue's own order script when its config names
 one (`slots.order`). Limits: 8 lanes, 100
 rows a lane (`waiting_total` says how many wait when the list is cut), 30 pull
-requests a row, 200 characters a text, 20 gates, 5 checks, 64 KB, 6 reports a
-minute. A report past a limit is refused whole, with the reason, and the kept
+requests a row, 200 characters a text, 20 gates, 5 checks, 60 sessions, 8 uses a
+handheld, 6 rows of `usage`, 256 KB, 10 reports a minute. A report past a limit is refused whole, with the reason, and the kept
 one stays. Its texts are data: shown escaped. A person has 5 machines at most.
 Only a maintainer's machine is heard: its owner's role is asked of GitHub
 again once a day, as on their own visits, and a blocked or deleted owner's
@@ -361,6 +363,51 @@ Of a job's command the script sends only the safe words: the program, a
 script's name, make's targets and listed settings, the pull requests after
 `--merge`. A command line can carry a secret, so every other word stays on
 the machine.
+
+**Live.** An open page asks `GET /board/control-room/stamp` each 15 seconds while
+its tab shows: a short string that changes when what the page shows can have
+changed (`stamp` in `src/control-room.js`: the count of changes in the Board's
+tables, the newest alarm, each machine's last report; no page is drawn and GitHub
+is not asked). When it is not the
+page's own, the page is read again at once; each minute it is read anyway. What
+comes from elsewhere is told, not waited for:
+
+- **GitHub** tells the webhook of a change (Setup, step 7, has the events). The kept
+  read of GitHub is still a minute old at least before a new one, so a burst of
+  checks is one read. For a change that can move an alarm, the alarms' kept answer
+  is read again after a minute, not 5.
+- **A machine** sends its report each minute, and at once with
+  `board-report.py --kick`, which does nothing within 10 seconds of the last
+  report or while one is sent. `tools/session-state.py` calls it when a session
+  begins to wait for a person; a build queue's script can call it when a job
+  starts or ends, in the background, so the job does not wait for it.
+
+**Rows read.** D1's free plan gives 5 million rows read a day for the whole Board,
+and past that every read fails until midnight UTC. So what the line takes from the
+Board's own tables is kept as one value (`keptBoard` in `src/control-room.js`,
+`settings.control_room_board`): the tables are read again only after a write to one
+of them, which triggers count in `changes` (`migrations/0038_reads.sql`; a new table
+that the line reads needs its three triggers). What depends on the time now is not
+in it. `test/budget.test.js` has a budget of rows for each page and call on a Board
+of the real one's size (`test/rows.js` counts them as D1 does): a change that reads
+more than its budget fails there.
+
+A visitor's list, item and Pack are kept until something changes, 5 minutes at most
+(`cacheKey` in `src/index.js`, `PAGE_CACHE_SECONDS`): the same count is in their key,
+with the pages' version for what it does not count, such as a comment. A kept page
+costs 2 rows, a miss about 3,500 for the list and 60 for an item. What is left to
+save, with what it costs on that Board (216 open items, 13 new posts):
+
+- **Kept counts for the list.** Its query reads 3,352 rows for 216 items, because
+  each item counts its votes with their people, its comments and who is interested.
+  With those counts kept on the item (by triggers, as `changes` is), it would read
+  300 to 500. It is the largest read left, for signed-in people above all, whose
+  pages are never kept. A vote that begins to count as an account grows old enough
+  needs the daily job to count it.
+- **To review's word search.** Each new post there searches every item's words for
+  one like it, about 1,760 rows a post: 15,867 of the page's 16,617. The search by
+  meaning runs beside it. It could run for one post when somebody asks, or its
+  result be kept with the post.
 
 **What goes first.** The answer to a report has the work that goes first in the
 build queue, `queue.first`, a list of `{ pr, item, why }`: every open pull
@@ -397,12 +444,124 @@ version, so no release counts it and no version's page has it. The open Work
 station lists those items, and `control_room` gives them with the alarm
 (`items`: `{ id, title, kind }`), the lowest numbers first, 50 at most.
 
-The fourteen alarms are kept over time (`src/alarms.js`, tables `alarms` and
+**A session waits for you** is on when a session has waited for a person for 15
+minutes, and red after 2 hours. A session that stopped after auto mode refused one
+of its steps waits too, though it asks nothing (`kind` is `refused`, else `asks`).
+**A session is gone** is on for a day when a
+session's process stopped while it worked or waited, with no end said. Both name
+their sessions in `control_room` (`sessions`: `{ title, since }`).
+
+**Two sessions on one handheld** is on when two sessions used one handheld in
+the last 10 minutes. It names the handheld and both.
+
+### Handhelds in use, and the processor
+
+The Machines panel says who uses each handheld on a maintainer's cables: a lock
+folder says so only when somebody takes the lock, and work goes over plain `ssh`
+and `scp`. So ssh itself writes a line for each call, and the report reads them.
+
+1. Copy `tools/device-use` to a path with no space in it, and make it runnable:
+   `install -m 755 tools/device-use ~/.config/zyperos/device-use`.
+2. At the end of `~/.ssh/config`:
+
+   ```
+   Match host 10.42.* exec "~/.config/zyperos/device-use %h"
+   ```
+
+   It starts no program but `date`, says nothing and always ends well, so a call
+   is not held up. A session that passes `-F none` to ssh is not seen.
+3. In `board-report.json`, the key that opens the handhelds, and what to call each
+   by its hostname:
+
+   ```json
+   "devices": { "key": "~/.ssh/handheld", "names": { "px2": "GKD Pixel 2", "r36s": "R36S" } }
+   ```
+
+A handheld is the other end of a USB cable's `/30` in `10.42.`. The script reads
+its hostname once with that key, and again only after its address went away. A
+lane of a handheld has `connected`, `uses` (the last 10 minutes, a session each:
+`{ session, host, folder, n, last }`) and `last_use` (the last day: `{ session,
+host, folder, at }`); a use with no session is a person's own terminal. No address
+is sent.
+
+`usage` is who uses the processor now, the 6 largest: `{ session, host, cpu,
+mem_mb }`, a session with all that it started, or `{ name, cpu, mem_mb }`, a
+program by its name. `cpu` is in percent of one core; `gauges.cores` and
+`gauges.load1` say how many there are and how long their queue is. These names go
+to the Board, for maintainers only.
+
+### Sessions
+
+The Sessions panel shows each Claude Code session that works on ZyperOS on a
+maintainer's machine: what it does, its branch and pull request, its last status
+text, its jobs in the build queue, and, for one that waits, its question. No
+model is asked anything: Claude Code's hooks write one small file for each
+session, and the machine's report carries them. A question is answered in the
+session itself.
+
+1. Copy `tools/session-state.py` to a place that a branch change does not move,
+   for example `~/Library/Application Support/ZyperOS/session-state.py`.
+2. Name the folders that count in `~/.config/zyperos/session-state.json`. A
+   session anywhere else is not reported, and with no file none is:
+
+   ```json
+   { "roots": ["~/src/ZyperOS"] }
+   ```
+3. Add its hooks to `~/.claude/settings.json`, with the copy's full path. Each is
+   `async`, so a session never waits for it, but the last, which must run before
+   the session closes:
+
+   ```json
+   { "hooks": {
+     "SessionStart": [ { "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "async": true, "timeout": 10 } ] } ],
+     "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "async": true, "timeout": 10 } ] } ],
+     "PreToolUse": [ { "matcher": "AskUserQuestion|mcp__ccd_turn__wrap_up", "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "async": true, "timeout": 10 } ] } ],
+     "PostToolBatch": [ { "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "async": true, "timeout": 10 } ] } ],
+     "PermissionDenied": [ { "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "async": true, "timeout": 10 } ] } ],
+     "Notification": [ { "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "async": true, "timeout": 10 } ] } ],
+     "Stop": [ { "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "async": true, "timeout": 10 } ] } ],
+     "StopFailure": [ { "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "async": true, "timeout": 10 } ] } ],
+     "SessionEnd": [ { "hooks": [ { "type": "command", "command": "/usr/bin/python3", "args": ["/path/to/session-state.py"], "timeout": 5 } ] } ]
+   } }
+   ```
+4. The report reads the files with no more setup. `sessions` in
+   `board-report.json` names another folder (`dir`), and which app runs a session
+   by the path of its program (`apps`, a list of `{ match, name }`).
+
+What a person types is never in a file. A session's own words are: its title,
+its status text (its first sentence only, when a turn ends with none of its own)
+and its question go to the Board, for maintainers only. What may be a secret is
+left out as "…", by the hook before it stores a text and by the report again
+before it sends one (`redact`, the same in both scripts): known keys, what
+follows `Bearer`, `Basic` or a label such as `password:`, a URL's user, UUIDs,
+private keys, and long tokens that read as noise. A secret in plain words, with
+no label, cannot be told from other words. The home folder is `~`. In a report,
+`sessions` is a list of at most 60:
+
+```json
+{ "session": "0123abcd-1", "host": "local_6d69abcd", "folder": "my-fix", "branch": "fix/lamp",
+  "title": "Mend the lamp", "model": "a-model", "app": "Claude",
+  "state": "waits", "why": "answer", "since": "2026-12-22T20:00:00Z", "seen": "2026-12-22T20:00:00Z",
+  "started": "2026-12-22T18:00:00Z", "turns": 3, "recap": "The fix is in. Nothing is pushed.",
+  "ask": "Push it?", "answers": ["Push it", "Not now"], "blocked": true, "background": 0,
+  "refused": 1, "refused_what": "Bash: [Irreversible Local Destruction]" }
+```
+
+`state` is `working`, `waits`, `idle`, `ended` or `gone` (its process stopped with
+no end said; `why` is then the state it had). `host` is the app's id of the
+session, the same as a job's `session`. `refused` is how many steps auto mode
+refused in the turn, until the next prompt, and `refused_what` the last one: the
+tool and the reason, never what the tool was given. A title and a branch have 120 characters
+at most, a folder 200, `refused_what` 120, `recap` 400, `ask` 200, a model 60, an app 40, and there
+are 4 answers of 40 at most.
+
+The seventeen alarms are kept over time (`src/alarms.js`, tables `alarms` and
 `alarm_notes`): when each went on and off, who handles it and what they wrote.
 Which alarm is on is only the line's rule in `src/control-room.js`;
 `recordAlarms` there writes the changes: on the Board's timer, before
 `take_alarm`, and from the machines' reports at most once in 5 minutes for the
-whole Board, because it reads the whole line (`alarmsForReport`). An alarm has
+whole Board, because it reads the whole line (`alarmsForReport`), or after a
+minute when GitHub told of a change that can move one. An alarm has
 one open row at most. One that comes on again within 15 minutes goes on in its
 row, with its start, holder and notes; later it is a new row. "Review waits" counts the viewer's own drafts, so its row is open
 when it is on for any maintainer. A lit tile says since when, who took it and
@@ -416,7 +575,8 @@ first. It is the last answer kept in
 `~/Library/Caches/ZyperOS/alarms.json` (beside its cache), so a watcher on the
 machine reads a file and asks the Board nothing. The keys: `queue`, `held`,
 `gates`, `checks`, `conflicts`, `contributors`, `review`, `flaky`, `bot`,
-`reporter`, `disk`, `machine`, `label`, `unplanned`.
+`reporter`, `disk`, `machine`, `label`, `unplanned`,
+`asks`, `lost`, `device`.
 
 The same line is the MCP's `control_room` tool, for a maintainer's coding tool:
 each job with its `session`, `folder`, `lane`, `kind`, `pr`, `item` and `class`,

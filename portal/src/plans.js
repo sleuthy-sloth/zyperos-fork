@@ -61,8 +61,9 @@ export function planField(r, choices) {
 }
 
 // The versions the board's filter offers: those with something planned
+// (+status: found by their plan, not by every item of those steps)
 export async function plannedVersions(db) {
-  return (await db.prepare("SELECT DISTINCT planned_for AS v FROM requests WHERE planned_for IS NOT NULL AND status IN ('accepted', 'progress', 'ready', 'released')").all())
+  return (await db.prepare("SELECT DISTINCT planned_for AS v FROM requests WHERE planned_for IS NOT NULL AND +status IN ('accepted', 'progress', 'ready', 'released')").all())
     .results.map(r => r.v).sort(cmpVersion);
 }
 
