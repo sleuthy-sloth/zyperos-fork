@@ -164,7 +164,15 @@ def main():
                   if r[0] == "lights"]
         if not any(r[1] == "Color" for r in lights):
             fails.append("lights: the Smart Pro's LED Lights page has no Color row")
-        reports = report(binary, demo, "PS1", R.FOCUS + ".chd", tmp) + report(binary, media, "MP4", "", tmp) + lights
+        # And MENU > System > Slow Down At as the Pixel 2 has it (the host's
+        # chip has no slow-down trip): its three degrees, the one on what the
+        # row says
+        throttle = [r for r in report(binary, demo, "PS1", R.FOCUS + ".chd", tmp, device="pixel2")
+                    if r[1] == "Slow Down At"]
+        if not throttle:
+            fails.append("menu: the Pixel 2's MENU has no Slow Down At row")
+        reports = (report(binary, demo, "PS1", R.FOCUS + ".chd", tmp) + report(binary, media, "MP4", "", tmp)
+                   + lights + throttle)
         capitals("en", reports, fails)
         for lang in LANGS:
             capitals(lang, report(binary, demo, "PS1", R.FOCUS + ".chd", tmp, lang)

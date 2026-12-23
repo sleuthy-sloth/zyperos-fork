@@ -1471,6 +1471,11 @@ pre.welcome { white-space: pre-wrap; font: inherit; font-size: 14px; background:
 /* A job's session, the priority lane's mark, and what holds a train */
 .cr .ses { font: 400 11.5px/1.4 "IBM Plex Mono", ui-monospace, monospace; white-space: nowrap; }
 .cr .lane { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--light); font-size: 11.5px; font-weight: 600; line-height: 1.5; color: var(--text-soft); }
+/* What a job is and the pull request or item it serves; the jobs that wait, by class */
+.cr .tags { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 3px; font-size: 12.5px; font-weight: 400; line-height: 1.4; color: var(--text-soft); }
+.cr .qc + .qc { margin-top: 12px; }
+.cr .qc p { margin: 0 0 5px; font-size: 13px; line-height: 1.4; color: var(--text-dim); }
+.cr .qc p b { margin-right: 4px; font-size: 14px; color: var(--text); }
 .cr .heldby { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--text-soft); }
 .cr .mach + .mach { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--edge); }
 .cr .mh { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }

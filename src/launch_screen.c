@@ -14,6 +14,7 @@
 #include "bgm.h"
 #include "biosfile.h"
 #include "gamefile.h"
+#include "gbabios.h"
 #include "ctl.h"
 #include "hkstore.h"
 #include "ctl_channel.h"
@@ -57,6 +58,7 @@
 #include "record.h"
 #include "shotname.h"
 #include "startfail.h"
+#include "coreopts_page.h"
 #include "stats.h"
 #include "strength.h"
 #include "ui.h"
@@ -322,7 +324,7 @@ static void launch_port(app *a, const system_cfg *s, const char *file)
 static void launch_port_core(app *a, const system_cfg *s, const char *file, const char *core,
                              const char *roms, const char *folder)
 {
-	char path[LIB_PATH * 2], missing[CFG_STR];
+	char path[LIB_PATH * 2], missing[CFG_STR], pm_ports[LIB_PATH] = "";
 	const char *dmode = DMODES[0].name;
 	FILE *f;
 	bool ok;
@@ -362,7 +364,15 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 	}
 	snprintf(path, sizeof path, "%s/%s/%s", roms, folder, file);
 	/* PortMaster itself: its cached lists and settings as it can start on */
-	if (!strcmp(s->core, PORT_CORE) && !strcasecmp(file, PM_SCRIPT)) pm_heal_config(s->folder);
+	if (!strcmp(s->core, PORT_CORE) && !strcasecmp(file, PM_SCRIPT)) {
+		card2_state c2;
+
+		pm_heal_config(s->folder);
+		/* ...and the second card's Ports folder where it keeps its ports
+		 * there (card2_pm), of the card in the slot now */
+		if (card2_offered() && card2_read(card2_state_path(), &c2))
+			card2_pm_dir(db_dev(), &c2, card2_mount_path(), pm_ports, sizeof pm_ports);
+	}
 	/* Written whole, then renamed into place: launch.sh reads it the moment
 	 * this process is gone, and half a path would run nothing. (In
 	 * ZYPEROS_FLAG_DIR on a computer, plat_flag, where a check reads it.) */
@@ -373,13 +383,15 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 	 * gets the game as its argument, the second field; a port's script is
 	 * the game, and its second field is empty (port_menu_for). The fifth,
 	 * "mp4", is for a program MP4 plays on over (port_keeps_mp4: your
-	 * PICO-8): launch.sh stops MP4 for every other */
+	 * PICO-8): launch.sh stops MP4 for every other. The sixth, PortMaster's
+	 * alone, is the second card's folder it installs ports in */
 	if (!strncmp(core, RUN_PREFIX, strlen(RUN_PREFIX)))
 		ok = f && fprintf(f, "%s/%s\t%s\t%s\t%s%s%s\n", P_CARD, core + strlen(RUN_PREFIX), path,
 		                  port_menu_for(core) ? s->tag : "", dmode,
 		                  port_keeps_mp4(core) ? "\t" : "", port_keeps_mp4(core) ? PORT_KEEPS_MP4 : "") > 0;
 	else
-		ok = f && fprintf(f, "%s\t\t%s\t%s\n", path, port_menu_for(core) ? s->tag : "", dmode) > 0;
+		ok = f && fprintf(f, "%s\t\t%s\t%s%s%s\n", path, port_menu_for(core) ? s->tag : "", dmode,
+		                  pm_ports[0] ? "\t\t" : "", pm_ports) > 0;
 	if (f && fclose(f) != 0) ok = false;
 	if (!ok || rename(plat_flag(PORT_REQUEST ".tmp"), plat_flag(PORT_REQUEST)) != 0) {
 		fprintf(stderr, "port: couldn't write %s\n", PORT_REQUEST);
@@ -967,7 +979,7 @@ void launch(app *a)
  * Into the older copies of the states' folder, where Two Saves keeps the
  * one not picked (src/syncconfl.h): its root .stversions, which Syncthing
  * does not sync and keeps 30 days. */
-static void keep_refused_resume(const char *st)
+void keep_refused_resume(const char *st)
 {
 	char dir[1024], vdir[1200], bmp[600];
 	const char *slash = strrchr(st, '/'), *z = strstr(st, "/.zyperos/");
@@ -1014,6 +1026,15 @@ static void launch_on(app *a)
 	 * have dropped every option rather than failing loudly. */
 	char *argv[35 + 2 * 32];
 	bool resident = false, want_menu, link_open = false;
+	/* The game ended before its first frame, not by the player's hand: its
+	 * resident Diatom refused it or died with it before RUNNING, and the
+	 * standalone Diatom run after did not play it either. Then, with picks
+	 * of the player's for its core, the shelf asks once whether to put them
+	 * back (coreopts_start_failed, DESIGN.md 11.65). `refused`: the
+	 * resident's ERROR before RUNNING, its code in `refused_code`, for the
+	 * standalone run's answer */
+	bool start_failed = false, refused = false;
+	char refused_code[24] = "";
 	/* Diatom said its core would not load (src/startfail.h): the shelf says
 	 * so, and a second Diatom that would fail the same way is not started */
 	bool core_said = false;
@@ -1026,6 +1047,10 @@ static void launch_on(app *a)
 	 * state was made with (ds_bios_fresh), with the device that made it */
 	bool core_fresh = false, bios_fresh = false;
 	char bios_from[64] = "";
+	/* A Game Boy Advance resume's Use BIOS (gba_bios_fresh): the BIOS mGBA
+	 * runs for it when that is not the player's own, as key=value for the
+	 * command line ("" for none) */
+	char gba_use[4] = "", gba_kv[sizeof GBB_USE_BIOS_KEY + 8] = "";
 	/* And by its battery save (save_fresh, src/resumesave.h): the folder
 	 * that save is in, as RUN's saves= names it */
 	bool save_fresh = false;
@@ -1347,6 +1372,11 @@ static void launch_on(app *a)
 	/* Nor one made with another BIOS than DSperate has here (src/dsbios.h):
 	 * the game from its own save, and where the resume was made said */
 	bios_fresh = !ds_fresh && !core_fresh && ds_bios_fresh(s, romfile, st);
+	/* Nor, for a Game Boy Advance game on mGBA, one made with the official
+	 * BIOS this card has not (src/gbabios.h); one made with another BIOS it
+	 * has goes on with that one */
+	if (!ds_fresh && !core_fresh && !bios_fresh)
+		bios_fresh = gba_bios_fresh(s, romfile, st, gba_use, sizeof gba_use);
 	if (bios_fresh) sync_state_from(a, a->sys_cursor, v->cursor, bios_from, sizeof bios_from);
 	/* Nor one made with another battery save than the card has now
 	 * (src/resumesave.h): one put in after it, the game from that save */
@@ -1362,6 +1392,16 @@ static void launch_on(app *a)
 			        "was made with: starting it from the save\n", romfile);
 	}
 	if (ds_fresh || core_fresh || bios_fresh || save_fresh) keep_refused_resume(st);
+	/* mGBA's Use BIOS on every start on it, after the system's options: the
+	 * one this resume was made with where it is not the player's, the
+	 * player's own otherwise. Diatom keeps an option from one game to the
+	 * next, so a resume's would stay on for the next start from the
+	 * beginning. Not for a start without the resume. */
+	if (save_fresh || g_ctl_fresh) gba_use[0] = '\0';
+	if (!strcmp(s->core, "mgba")) {
+		plat_resident_opt(GBB_USE_BIOS_KEY, gba_use[0] ? gba_use : gba_use_bios(s));
+		if (gba_use[0]) snprintf(gba_kv, sizeof gba_kv, "%s=%s", GBB_USE_BIOS_KEY, gba_use);
+	}
 	ds_had = ds_lang[0] && stat(st, &ds_before) == 0;
 	quick_bind(a, o, &v->list.items[v->cursor]);
 	/* The scratch, not the Auto card - see pause_preview_path. The card is
@@ -1664,6 +1704,9 @@ static void launch_on(app *a)
 			g_ctl_game.on = false;
 			screen_shader_apply();
 			resident = (r == RES_EXIT);
+			start_failed = resident && plat_resident_crashed() && !plat_resident_started();
+			refused = !resident && !plat_resident_started();
+			snprintf(refused_code, sizeof refused_code, "%s", plat_resident_error());
 			/* A game that stopped by itself with cheats on asks at its next
 			 * start whether to start without them */
 			cheats_game_end(resident && plat_resident_crashed());
@@ -1854,6 +1897,11 @@ static void launch_on(app *a)
 				argv[n++] = (char *)"--core-option";
 				argv[n++] = (char *)plat_coreopt(s->tag, ci);
 			}
+			/* and a Game Boy Advance resume's BIOS, after them (gba_kv) */
+			if (gba_kv[0] && n < (int)(sizeof argv / sizeof argv[0]) - 3) {
+				argv[n++] = (char *)"--core-option";
+				argv[n++] = gba_kv;
+			}
 		}
 		argv[n] = NULL;
 		/* px2-open's status and quit while it runs, as over a resident's
@@ -1877,7 +1925,19 @@ static void launch_on(app *a)
 		 * handheld's save under it (syncd_game_end below goes on) */
 		syncd_game_begin();
 		plat_run_on_tick(fallback_tick);
-		fprintf(stderr, "diatom exited %d\n", plat_run(argv, NULL, P_ROOT));
+		{
+			int rc = plat_run(argv, NULL, P_ROOT);
+
+			fprintf(stderr, "diatom exited %d\n", rc);
+			/* Diatom's own words for a start it refused: 3 a core that would
+			 * not load, 4 a game or its BIOS refused (diatom/src/main.c's
+			 * run_session). A signal after a resident that died as the game
+			 * loaded (its ERROR code=crash before RUNNING) is the same death
+			 * again; after any other refusal it is no answer, as the game
+			 * may have run. 0: it played */
+			if (refused)
+				start_failed = rc == 3 || rc == 4 || (rc != 0 && !strcmp(refused_code, "crash"));
+		}
 		plat_run_on_tick(NULL);
 		stats_end(NULL, (unsigned)stats_mono_ms());
 		g_ctl_game.on = false;
@@ -1998,6 +2058,14 @@ static void launch_on(app *a)
 	 * (DESIGN.md 11.68): read again only after a game that took one */
 	if (shots_take_new()) refresh_shots_shelf(a);
 
+	/* Its core's picks of the player's, asked about over the shelf once
+	 * a start ended before its first frame (DESIGN.md 11.65): the question
+	 * says what happened, never why */
+	if (start_failed) {
+		tick_theme(a);
+		render(a);
+		coreopts_start_failed(a, s);
+	}
 	/* The shelf's first frame, not a screen over it: px2-open's commands
 	 * wait for the shelf's own turn (ctl_shelf_turn) a moment later, as on
 	 * every pass of the shelf's loop. Asked here as a screen's, they had

@@ -240,6 +240,33 @@ int main(void)
 			card2_use_set(d, "FF5F-F49F", true);
 			ck(card2_use_changes() == was + 2, "...an answer kept is not");
 			ck(card2_use(d, "") == CARD2_USE_UNASKED && !card2_use_set(d, "", true), "no serial, no answer kept");
+			/* Use for PortMaster, and the folder it is started on */
+			{
+				card2_state st = { .state = CARD2_MOUNTED, .serial = "FF5F-F49F" };
+				char c[600], want[700];
+
+				snprintf(c, sizeof c, "%s/pm", top);
+				mkdir(c, 0755);
+				snprintf(want, sizeof want, "%s/roms", c);
+				mkdir(want, 0755);
+				ck(!card2_pm(d, st.serial) && !card2_pm_dir(d, &st, c, got, sizeof got) && !got[0],
+				   "PortMaster's ports on the system card until it is turned on");
+				ck(card2_pm_set(d, st.serial, true) && card2_pm(d, st.serial) && !card2_pm(d, "1234-5678"),
+				   "Use for PortMaster: this card's alone");
+				snprintf(want, sizeof want, "%s/roms/ports", c);
+				ck(card2_pm_dir(d, &st, c, got, sizeof got) && !strcmp(got, want), "a card with none yet: ports");
+				ck(!symlink(top, want) && !card2_pm_dir(d, &st, c, got, sizeof got) && !got[0],
+				   "a link named ports is never it");
+				unlink(want);
+				snprintf(want, sizeof want, "%s/roms/Ports", c);
+				mkdir(want, 0755);
+				ck(card2_pm_dir(d, &st, c, got, sizeof got) && !strcmp(got, want), "Ports, as the card spells it");
+				card2_use_set(d, st.serial, false);
+				ck(!card2_pm_dir(d, &st, c, got, sizeof got), "Use for Games off: the system card's");
+				card2_use_set(d, st.serial, true);
+				st.state = CARD2_EJECTED;
+				ck(!card2_pm_dir(d, &st, c, got, sizeof got), "the card ejected: the system card's");
+			}
 			db_close(d);
 		}
 	}
