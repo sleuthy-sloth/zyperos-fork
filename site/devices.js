@@ -61,7 +61,7 @@
     const w = f.querySelector('[data-w]'); if (w) w.textContent = e.w || '';
     const item = f.querySelector('[data-item]'); if (item) item.href = 'https://zyperos.com/board/' + e.i;
     const stage = document.createElement('div'); stage.className = 'dv-stage';
-    if (e.k !== 'runs') { stage.classList.add('dv-free'); f.prepend(stage); return f; } // its place, still free
+    if (e.k !== 'runs') return f;
     // The handheld beside its answer, so an owner sees it is theirs; a board shows its print
     const card = cardOf(e.s) || (e.b.length ? cardOf('r36s') : null);
     if (card) {

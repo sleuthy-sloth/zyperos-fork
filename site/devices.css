@@ -37,12 +37,11 @@
 /* The answer: the words on the left, the handheld itself on the right */
 .dv-answer { position: relative; margin-top: 28px; min-height: 348px; padding: 34px 330px 34px 36px; border-radius: 28px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--edge); }
 .dv-answer[data-k="runs"] { box-shadow: inset 0 0 0 3px var(--accent); }
-.dv-answer:not([data-k="runs"]) { min-height: 0; padding-right: 230px; }
+.dv-answer:not([data-k="runs"]) { min-height: 0; padding-right: 36px; max-width: 760px; }
 .dv-answer[data-k="typing"] { padding: 14px; }
 .dv-stage { position: absolute; top: 28px; right: 28px; width: 274px; height: 292px; display: grid; place-items: center; padding: 22px; border-radius: 18px; background: var(--raised); }
 .dv-stage img { display: block; width: 100%; height: 248px; object-fit: contain; filter: drop-shadow(0 12px 18px rgb(17 19 16 / .2)); }
 .dv-stage b { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 9px 14px; border-radius: 8px; background: var(--pcb); box-shadow: inset 0 0 0 2px var(--pcb-edge), 0 8px 18px rgb(0 0 0 / .28); color: var(--silk); font: 600 17px/1.15 var(--font); letter-spacing: .02em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dv-stage.dv-free { width: 150px; height: 178px; background: none; border: 3px dashed var(--edge); }
 .dv-answer > h2 { font-size: 40px; line-height: 1.1; letter-spacing: -.015em; overflow-wrap: anywhere; max-width: 17ch; }
 .dv-answer > h2 b { font-weight: 600; }
 .dv-answer > p { margin-top: 14px; max-width: 54ch; color: var(--text-soft); }
@@ -189,7 +188,6 @@
   .dv-stage { position: static; float: right; width: 118px; height: 142px; margin: 0 0 12px 14px; padding: 10px; border-radius: 14px; }
   .dv-stage img { height: 118px; }
   .dv-stage b { position: absolute; left: auto; right: 14px; top: 124px; bottom: auto; transform: none; max-width: 142px; padding: 7px 10px; font-size: 14px; }
-  .dv-stage.dv-free { width: 76px; height: 92px; }
   .dv-answer > h2 { font-size: 29px; max-width: none; }
   .dv-does { clear: both; padding-top: 4px; font-size: 16px; } .dv-does li::before { margin-top: 2px; } .dv-does .dv-cant::before { margin-top: 10px; }
   .dv-steps { clear: both; margin-top: 22px; padding-top: 20px; }
