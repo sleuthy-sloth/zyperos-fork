@@ -1835,7 +1835,7 @@ It is another thing only where its reason stands:
 |---|---|---|
 | A game, and the tutorial | every button is its own | the game reads the pad, and a lesson takes the button it teaches |
 | The keyboard (11.5) | X shift, Y the symbols, START Done | the pad types |
-| A menu in a game (11.28) | X is **Quit**, from any row and any page of it | leaving a game is the most used thing there |
+| A menu in a game (11.28), and MP4's MENU | X is **Quit**, from any row and any page of it: Cheats, Core Settings, Player 2, Link Cable | leaving is the most used thing there |
 | MP4's player | X locks the screen, Y is the play mode or the speed, L1/R1 the track | a player's transport |
 | Buttons, a choice another button has (11.43) | Y takes it for both | the second answer of a question |
 

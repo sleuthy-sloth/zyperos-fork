@@ -17,25 +17,35 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # What X and Y may be. The rule's own, then each exception of DESIGN.md's
-# second table with the files it holds for.
+# second table with the functions it holds for, by name: a new one is a change
+# to the rule, made here and in that table together.
 RULE = {
     "X": {"more", "close", "nothing"},
     "Y": {"second", "nothing"},
 }
 EXCEPT = {
     # The pad types, and a digit pad has no layers to turn
-    "types": {"src/keyboard.c"},
+    "types": {"src/keyboard.c:kb_prompt_digits", "src/keyboard.c:kb_prompt_fields"},
     # A lesson takes the button it teaches
-    "lesson": {"src/tour.c", "src/tour_screen.c"},
+    "lesson": {"src/tour.c:tour_key_of", "src/tour.c:tour_part_of", "src/tour_screen.c:sticks_frame"},
     # Quit, from any row and page of the menu over a game, and MP4's MENU
-    "quit": {"src/ingame_screen.c", "src/coreopts_page.c", "src/cheats_screen.c", "src/link_screen.c",
-             "src/player2_screen.c", "src/sysmenu_screen.c"},
+    "quit": {
+        "src/ingame_screen.c:gm_key",           # the in-game menu, every tab
+        "src/cheats_screen.c:on_key",           # its Cheats
+        "src/coreopts_page.c:cop_key",          # its Core Settings
+        "src/player2_screen.c:player2_page",    # its Player 2
+        "src/link_screen.c:link_page",          # its Link Cable
+        "src/link_screen.c:link_held",          # the game held for the other handheld
+        "src/link_screen.c:link_lost_ask",      # the link lost
+        "src/sysmenu_screen.c:sysmenu_key",     # MP4's MENU
+    },
     # A player's transport: lock, the play mode, the speed
-    "player": {"src/nowplaying_screen.c"},
+    "player": {"src/nowplaying_screen.c:mp4_keys", "src/nowplaying_screen.c:mp4_now_screen_run"},
     # No key of a screen's: the pad's own table, a walk's or a shot's key by name
-    "names": {"src/ctltab_screen.c", "src/dl_screen.c", "src/main.c", "src/scraper_screen.c", "src/shots_screen.c"},
+    "names": {"src/ctltab_screen.c:a table", "src/dl_screen.c:dl_test", "src/main.c:main",
+              "src/scraper_screen.c:scp_test", "src/shots_screen.c:shots_hints"},
     # The second answer of a question: both buttons give it
-    "both": {"src/ctltab_screen.c"},
+    "both": {"src/ctltab_screen.c:pick_key"},
 }
 
 READS = {
@@ -50,7 +60,7 @@ READS = {
     "src/dl_screen.c:dl_test": {"X": "names", "Y": "names"},
     "src/dl_screen.c:hub_keys": {"Y": "second"},                              # Systems
     "src/dl_screen.c:kind_keys": {"X": "owed", "Y": "second"},                # Systems
-    "src/dl_screen.c:systems_keys": {"X": "owed", "Y": "second"},             # the system's games
+    "src/dl_screen.c:systems_keys": {"X": "more", "Y": "second"},             # the system's games
     "src/gameinfo_screen.c:info_key": {"X": "close"},
     "src/ingame_screen.c:gm_key": {"X": "quit"},
     "src/ingame_screen.c:synopsis_screen": {"X": "close"},
@@ -90,7 +100,6 @@ READS = {
 # Not the rule yet, each with why. No new ones.
 OWED = {
     "src/dl_screen.c:kind_keys X": "Videos For, which goes to START Settings",
-    "src/dl_screen.c:systems_keys X": "deletes a system's videos or sets, which goes into More",
     "src/scraper_screen.c:scp_page X": "Videos For on a page nothing opens",
     "src/shots_screen.c:shots_keys X": "deletes the screenshot, until the Album takes this shelf's place",
 }
@@ -168,7 +177,7 @@ def hold(files, table=READS, owed=OWED):
                         if "%s %s" % (at, k) not in owed:
                             bad.append("%s: %s is owed with no reason in OWED" % (at, k))
                     elif what in EXCEPT:
-                        if path not in EXCEPT[what]:
+                        if at not in EXCEPT[what]:
                             bad.append('%s: %s is "%s", which is only for %s'
                                        % (at, k, what, ", ".join(sorted(EXCEPT[what]))))
                     elif what not in RULE[k]:
@@ -184,6 +193,10 @@ def hold(files, table=READS, owed=OWED):
         for k in sorted(keys):
             if (at, k) not in seen:
                 bad.append("%s no longer reads %s: take it out of READS" % (at, k))
+    for what, places in sorted(EXCEPT.items()):
+        for at in sorted(places):
+            if what not in table.get(at, {}).values():
+                bad.append('%s is not "%s" any more: take it out of EXCEPT' % (at, what))
     for o in sorted(owed):
         at, k = o.rsplit(" ", 1)
         if table.get(at, {}).get(k) != "owed":
@@ -198,9 +211,11 @@ def self_test(files):
         return hold(dict(files, **{path: files[path].replace(old, new, 1)}))
 
     new = dict(files, **{"src/zz_screen.c": "static void zz_keys(app *a)\n{\n\tif (a->in.pressed[IN_X]) fav();\n}\n"})
+    second = dict(READS, **{"src/zz_screen.c:zz_keys": {"X": "quit"}})
     said = dict(files, **{"src/zz_screen.c": 'static void f(void)\n{\n\th[0] = (key_hint){ "Y", T(S_CONTROLS_FAVORITE) };\n}\n'})
     return [
         ("a new screen that reads X", any("zz_keys reads X" in b for b in hold(new))),
+        ("a second screen where X quits", any('zz_keys: X is "quit"' in b for b in hold(new, second))),
         ("a hint that makes Favorite a button", any("S_CONTROLS_FAVORITE" in b for b in hold(said))),
         ("Y on the details page", any("info_key reads Y" in b for b in broken(
             "src/gameinfo_screen.c", "key == IN_ACCEPT && sel < n", "key == IN_Y && sel < n"))),
