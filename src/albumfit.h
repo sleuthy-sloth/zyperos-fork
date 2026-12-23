@@ -30,17 +30,20 @@ SDL_Surface *albumfit_shrink(SDL_Surface *src, int max_side);
 SDL_Surface *albumfit_tile(SDL_Surface *src, int side);
 
 /* A picture's width and height, read from the file's first bytes with no
- * decode: a PNG's header, or a JPEG's frame part past its EXIF. By what the
- * file is, whatever its name says. False for a file that is neither, that
+ * decode: a PNG's header, a JPEG's frame part past its EXIF, or a WebP's
+ * first part (a still one's: one that moves is no picture here). By what the
+ * file is, whatever its name says. False for a file that is none of them, that
  * is cut short of them, or that is not there; and for a JPEG with anything
  * before its frame that a JPEG does not have there, since its decoder could
  * then find another frame than this did. Opened as the picture itself is
  * (src/card2io.h): on the second card never a link, a FIFO or a device. */
 bool albumfit_size(const char *path, int *w, int *h);
-/* The same of a picture in memory, by the same reader, and which of the two
- * it is */
-typedef enum { ALBUMFIT_NONE, ALBUMFIT_PNG, ALBUMFIT_JPEG } albumfit_kind;
+/* The same of a picture in memory, by the same reader, and which of them it
+ * is */
+typedef enum { ALBUMFIT_NONE, ALBUMFIT_PNG, ALBUMFIT_JPEG, ALBUMFIT_WEBP } albumfit_kind;
 albumfit_kind albumfit_size_mem(const void *bytes, size_t n, int *w, int *h);
+/* Which of them a file is */
+albumfit_kind albumfit_kind_of(const char *path);
 
 /* A decode holds the whole picture, three or four bytes a pixel, before it
  * is made small: 25 megapixels is 175 MB for a moment, and a handheld has

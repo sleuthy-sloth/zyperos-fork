@@ -24,20 +24,52 @@ static size_t get(const source *s, long at, void *to, size_t n)
 	return n;
 }
 
+/* A WebP's size, from its first 30 bytes: its first part is the picture (VP8,
+ * or VP8L with nothing lost), or says what the parts after it are (VP8X),
+ * whose size a decoder holds the picture's own to. */
+static bool webp_size(const unsigned char *b, size_t n, int *w, int *h)
+{
+	const unsigned char *p = b + 20;
+
+	if (n < 30 || memcmp(b, "RIFF", 4) || memcmp(b + 8, "WEBP", 4)) return false;
+	if (!memcmp(b + 12, "VP8 ", 4)) {
+		/* A frame that stands alone, its mark, then 14 bits a side */
+		if ((p[0] & 1) || p[3] != 0x9d || p[4] != 0x01 || p[5] != 0x2a) return false;
+		*w = (p[7] & 0x3f) << 8 | p[6];
+		*h = (p[9] & 0x3f) << 8 | p[8];
+		return true;
+	}
+	if (!memcmp(b + 12, "VP8L", 4)) {
+		if (p[0] != 0x2f) return false;
+		*w = ((p[2] & 0x3f) << 8 | p[1]) + 1;
+		*h = ((p[4] & 0x0f) << 10 | p[3] << 2 | p[2] >> 6) + 1;
+		return true;
+	}
+	if (!memcmp(b + 12, "VP8X", 4)) {
+		/* One that moves has a frame's size of its own for each */
+		if (p[0] & 0x02) return false;
+		*w = (p[6] << 16 | p[5] << 8 | p[4]) + 1;
+		*h = (p[9] << 16 | p[8] << 8 | p[7]) + 1;
+		return true;
+	}
+	return false;
+}
+
 /* albumfit.h's rule, once for both */
 static albumfit_kind size_of(const source *s, int *w, int *h)
 {
 	static const unsigned char PNG[8] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' };
-	unsigned char b[24];
+	unsigned char b[30];
 	const size_t n = get(s, 0, b, sizeof b);
 
-	if (n == sizeof b && !memcmp(b, PNG, sizeof PNG) && !memcmp(b + 12, "IHDR", 4)) {
+	if (n >= 24 && !memcmp(b, PNG, sizeof PNG) && !memcmp(b + 12, "IHDR", 4)) {
 		/* Over 2^31 - 1 a side is no PNG (its own rule), and no int */
 		if ((b[16] & 0x80) || (b[20] & 0x80)) return ALBUMFIT_NONE;
 		*w = (int)((unsigned)b[16] << 24 | (unsigned)b[17] << 16 | (unsigned)b[18] << 8 | b[19]);
 		*h = (int)((unsigned)b[20] << 24 | (unsigned)b[21] << 16 | (unsigned)b[22] << 8 | b[23]);
 		return ALBUMFIT_PNG;
 	}
+	if (webp_size(b, n, w, h)) return ALBUMFIT_WEBP;
 	if (n >= 4 && b[0] == 0xff && b[1] == 0xd8) {
 		/* A JPEG's parts, each a mark and its length, to the frame's (SOF0
 		 * to SOF15, but for the three of those numbers that are no frame).
@@ -66,15 +98,27 @@ static albumfit_kind size_of(const source *s, int *w, int *h)
 	return ALBUMFIT_NONE;
 }
 
-bool albumfit_size(const char *path, int *w, int *h)
+static albumfit_kind file_size(const char *path, int *w, int *h)
 {
 	source s = { .f = path ? card2io_fopen(path, "rb") : NULL };
-	bool ok;
+	albumfit_kind kind;
 
-	if (!s.f) return false;
-	ok = size_of(&s, w, h) != ALBUMFIT_NONE;
+	if (!s.f) return ALBUMFIT_NONE;
+	kind = size_of(&s, w, h);
 	fclose(s.f);
-	return ok;
+	return kind;
+}
+
+bool albumfit_size(const char *path, int *w, int *h)
+{
+	return file_size(path, w, h) != ALBUMFIT_NONE;
+}
+
+albumfit_kind albumfit_kind_of(const char *path)
+{
+	int w, h;
+
+	return file_size(path, &w, &h);
 }
 
 albumfit_kind albumfit_size_mem(const void *bytes, size_t n, int *w, int *h)

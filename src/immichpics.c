@@ -21,6 +21,8 @@
 /* The ids the server has no picture of, remembered while the tab is open */
 #define NONE_MAX 512
 #define SMALL_JPEG 82
+/* A larger one the server made as WebP, made a JPEG */
+#define LARGE_JPEG 92
 
 static struct {
 	pthread_t th;
@@ -272,6 +274,23 @@ static void none_add(const uint8_t id[16])
 	UNLOCK();
 }
 
+/* A larger one that came as WebP made a JPEG, in its place. True for one that
+ * is a JPEG already; false with the file as it was where that failed. */
+static bool large_jpeg(const char *large)
+{
+	SDL_Surface *s;
+	char tmp[1120];
+	bool ok;
+
+	if (albumfit_kind_of(large) != ALBUMFIT_WEBP) return true;
+	if (!albumfit_reads(large) || !(s = card2_img_load(large))) return false;
+	snprintf(tmp, sizeof tmp, "%s.part", large);
+	ok = IMG_SaveJPG(s, tmp, LARGE_JPEG) == 0 && rename(tmp, large) == 0;
+	if (!ok) unlink(tmp);
+	SDL_FreeSurface(s);
+	return ok;
+}
+
 /* The tile's picture made from the larger one: its shorter side no less
  * than two thirds of IMC_SMALL, since a tile is a square cut from it */
 static bool small_make(const uint8_t id[16], const char *large)
@@ -302,11 +321,10 @@ static void got_one(void *ctx, int i, int http, bool here)
 	batch *b = ctx;
 
 	if (here) {
-		if (imc_has(b->id[i], false) || small_make(b->id[i], b->path[i])) {
+		if (large_jpeg(b->path[i]) && (imc_has(b->id[i], false) || small_make(b->id[i], b->path[i]))) {
 			imc_put(b->id[i], true);
 		} else {
-			/* Not a picture this can read (a server that makes WebP, or
-			 * no picture at all) */
+			/* Not a picture this can read, or no picture at all */
 			unlink(b->path[i]);
 			none_add(b->id[i]);
 			if (!b->told) fprintf(stderr, "immich: a picture this cannot read\n");
