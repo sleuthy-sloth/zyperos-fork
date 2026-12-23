@@ -807,7 +807,7 @@ static menu_result wifi_key(app *a, void *ctx, in_button key, int sel)
 	int k = sel - 1;                    /* row 0 is the switch */
 	bool net_row = sel >= 1 && sel <= w->n;
 
-	/* Y scans, with the radio on; X is More, on a network that was joined.
+	/* Y scans, with the radio on; X is Details, on a network that was joined.
 	 * Anywhere else they can do nothing, and say so. */
 	if (key == IN_Y) uisound_play(w->on ? DS_SOUND_ACCEPT : DS_SOUND_DENY);
 	if (key == IN_X)
@@ -815,7 +815,7 @@ static menu_result wifi_key(app *a, void *ctx, in_button key, int sel)
 		                                                  : DS_SOUND_DENY);
 	if (key == IN_Y && w->on) { wifi_begin_scan(w); return MENU_STAY; }
 
-	/* More, on a saved network: Connect, as A does, and Forget. Only saved
+	/* Details, on a saved network: Connect, as A does, and Forget. Only saved
 	 * rows have it - there is nothing to forget about one the device has never
 	 * joined.
 	 *

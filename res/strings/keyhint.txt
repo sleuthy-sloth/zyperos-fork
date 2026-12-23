@@ -200,19 +200,6 @@ it = Cerca di nuovo
 vi = Quét lại
 ko = 다시 검색
 
-[keyhint.more]
-note = A button hint's word, beside its button's glyph (src/keyhints.h): X opens More on every list, what can be done with the item under the cursor (Favorite, Forget, Delete). Short, as each language writes a hint's word (a capital first, Title Case in English: DESIGN.md 11.4).
-en = More
-zh-Hans = 更多
-es = Más
-pt-BR = Mais
-fr = Plus
-de = Mehr
-ja = その他
-it = Altro
-vi = Thêm
-ko = 더 보기
-
 [keyhint.go]
 note = A button hint's word, beside its button's glyph (src/keyhints.h): Play Time: A goes to the game or the system. Short, as each language writes a hint's word (a capital first, Title Case in English: DESIGN.md 11.4).
 en = Go

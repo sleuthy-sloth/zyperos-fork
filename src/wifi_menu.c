@@ -134,7 +134,7 @@ int wifi_build(void *ctx, menu_row *rows, int max, const char **heading)
 	              ? MENU_NOTE(T(S_WIFIMENU_SCANNING))
 	              : MENU_NOTE(any_saved
 	                          ? keyhints_legend((key_hint[]){ { "Y", T(S_KEYHINT_RESCAN) },
-	                                                          { "X", T(S_KEYHINT_MORE) } }, 2)
+	                                                          { "X", T(S_GAMES_DETAILS) } }, 2)
 	                          : keyhints_legend((key_hint[]){ { "Y", T(S_KEYHINT_RESCAN) } }, 1));
 	return nrows;
 }

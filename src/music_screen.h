@@ -17,7 +17,7 @@ mp4_exit music_album_page(app *a, int al);
 /* Up Next, under Now Playing's tape (Down there): the songs that will
  * play, to jump in and to take out of */
 mp4_exit music_up_next(app *a);
-/* The More list of the song playing, over what `under` draws (X on Now
+/* The details of the song playing, over what `under` draws (X on Now
  * Playing) */
 mp4_exit music_more_now(app *a, void (*under)(app *a, void *ctx), void *ctx);
 

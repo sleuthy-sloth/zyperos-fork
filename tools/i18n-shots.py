@@ -659,7 +659,7 @@ EXTRA = {
     "downloads-videos": ("demo", "PS1", ["--downloads", "9"]),
     "downloads-names": ("demo", "PS1", ["--downloads", "10"]),
     "downloads-systems": ("demo", "PS1", ["--downloads", "11"]),
-    # X on a cell whose files can go: its More, Delete with what it frees
+    # X on a cell whose files can go: its details, Delete with what it frees
     "downloads-systems-more": ("demo", "PS1", ["--downloads", "44"]),
     "downloads-games": ("demo", "PS1", ["--downloads", "12"]),
     "downloads-game": ("demo", "PS1", ["--downloads", "13"]),
@@ -953,7 +953,7 @@ EXTRA.setdefault("music-page-none", ("demo", "PS1", ["--music-page", "foot"]))
 # Library with its cursor on each row that says a fact of its own, and with a
 # song playing; the artists, an artist, an album, every song; the playlists
 # with one of the card's own and Menu Music's row; a list ZyperOS keeps, empty
-# and with songs; Up Next and Lyrics on the song that plays; a song's More on
+# and with songs; Up Next and Lyrics on the song that plays; a song's details on
 # a page, on Now Playing in each mode and with each kind of Sleep Timer, and
 # on a playlist's page with the song a favorite; what each key says in its
 # pill; and what Search found
@@ -1000,7 +1000,7 @@ for _name, _args, _files in (
     EXTRA.setdefault(_name, ("media", "MP4", _args))
     if _files:
         SHOT_FILES[_name] = _files
-# ...Now Playing's More: the mode and the Sleep Timer's kind turned together (TURN = mode + 4 x kind)
+# ...Now Playing's details: the mode and the Sleep Timer's kind turned together (TURN = mode + 4 x kind)
 for _turn in (0, 5, 10, 15, 16):
     EXTRA.setdefault("music-more-now-%d" % _turn, ("media", "MP4", ["--music", "more", "1", str(_turn)] + _NOW))
 for _k in range(8):

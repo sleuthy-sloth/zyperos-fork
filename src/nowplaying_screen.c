@@ -361,7 +361,7 @@ void mp4_input_reset(void)
 }
 
 /* X where a screen has nothing of a row's to offer but the lock (a book's Now
- * Playing, an album's old track list, MP4's cover shelves): its More, as X is
+ * Playing, an album's old track list, MP4's cover shelves): its details, as X is
  * everywhere, with Lock Screen as its row. Over `under`'s picture, or the
  * screen the launcher is on with none. */
 typedef struct {
@@ -431,7 +431,7 @@ bool mp4_keys(app *a)
 	return keys_more(a, NULL);
 }
 
-/* The same on a video, where X is still the lock itself: a video's More
+/* The same on a video, where X is still the lock itself: a video's details
  * comes with its own pages */
 static bool keys_lock(app *a)
 {
@@ -448,7 +448,7 @@ static bool keys_lock(app *a)
 static void np_under(app *a, void *ctx);
 
 /* The same on a screen where X is the screen's own (MP4's music pages, where
- * X is a song's More, DESIGN.md 11.92): SELECT with START still locks, and
+ * X is a song's details, DESIGN.md 11.92): SELECT with START still locks, and
  * so does a short press on POWER */
 bool mp4_keys_chord(app *a)
 {
@@ -851,9 +851,9 @@ int np_hint_list(key_hint *h, bool playing, int kind, int count, bool video)
 
 	h[n].key = "A";  h[n++].label = playing ? T(S_MP4_HINT_PAUSE) : T(S_MP4_HINT_PLAY);
 	h[n].key = "B";  h[n++].label = T(S_CONTROLS_BACK);
-	/* X is More (DESIGN.md 11.92): a song's, or a book's, where the lock
+	/* X is Details (DESIGN.md 11.92): a song's, or a book's, where the lock
 	 * is its row. A video keeps the lock on it until it has its own */
-	h[n].key = "X";  h[n++].label = T(video ? S_MP4_HINT_LOCK : S_KEYHINT_MORE);
+	h[n].key = "X";  h[n++].label = T(video ? S_MP4_HINT_LOCK : S_GAMES_DETAILS);
 	if (video) {
 		h[n].key = "Y"; h[n++].label = T(S_SYSMENU_MP4_REPEAT);
 		if (count > 1) { h[n].key = "L1/R1"; h[n++].label = T(S_MP4_HINT_VIDEO); }
@@ -1173,7 +1173,7 @@ static void tape_click(ds_sound s, bool video)
 /* MP4_CLOSE for SELECT and the power button, which leave MP4 altogether;
  * MP4_BACK for B, which is the album's tracks underneath; MP4_REBUILT when
  * MENU's Rescan Folder replaced the library. MENU otherwise comes back here. */
-/* Now Playing as what is under a panel (the song's More) */
+/* Now Playing as what is under a panel (the song's details) */
 static void np_under(app *a, void *ctx)
 {
 	char next[128];
@@ -1253,7 +1253,7 @@ static mp4_exit mp4_now_screen_run(app *a)
 		 * mode says, its speed; on a video, Repeat: Off, One, All and round,
 		 * as MP4's MENU > Repeat turns it, kept, its mark beside the time as
 		 * the controls come up (2026-11-19: Y changes it) */
-		/* A song's favorite is a row of its More, as everything that is
+		/* A song's favorite is a row of its details, as everything that is
 		 * done to a row is (X); Y is how it plays */
 		if (a->in.pressed[IN_Y]) {
 			uisound_play(DS_SOUND_ACCEPT);
@@ -1276,7 +1276,7 @@ static mp4_exit mp4_now_screen_run(app *a)
 		}
 		/* A song's pages (DESIGN.md 11.92, my picks in the Music Player lab,
 		 * 2026-12-22): Lyrics are over the tape, Up from it, Up Next is
-		 * under it, Down from it, and X is the song's More. Up and Down stepped the tape's style here (the
+		 * under it, Down from it, and X is the song's details. Up and Down stepped the tape's style here (the
 		 * Tape Styles lab, 2026-11-23); the style is MENU's Tape Style row
 		 * alone now. A book and a video have neither page. */
 		if (music && (a->in.pressed[IN_UP] || a->in.pressed[IN_DOWN] || a->in.pressed[IN_X])) {
@@ -1296,7 +1296,7 @@ static mp4_exit mp4_now_screen_run(app *a)
 		if (in_repeat(&a->in, IN_R1))       { moved_sound(a, IN_R1); tape_click(DS_SOUND_TAPE_WIND, video); mp4c_next(); }
 		if (in_repeat(&a->in, IN_LEFT))     { moved_sound(a, IN_LEFT); mp4c_seek_by(-seek_step(&a->in, IN_LEFT)); }
 		if (in_repeat(&a->in, IN_RIGHT))    { moved_sound(a, IN_RIGHT); mp4c_seek_by(+seek_step(&a->in, IN_RIGHT)); }
-		/* X: a song's More above; a book's More, with the lock in it; on a
+		/* X: a song's details above; a book's details, with the lock in it; on a
 		 * video the lock itself */
 		if (music ? mp4_keys_chord(a) : video ? keys_lock(a) : keys_more(a, np_under)) {
 			g_mp4_keys_panel = false;

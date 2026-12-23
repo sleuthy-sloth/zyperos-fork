@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* More: what X opens on a list, everywhere the same (DESIGN.md 11.4). The
+/* Details: what X opens on a list, everywhere the same (DESIGN.md 11.4). The
  * item under the cursor by its name, and what can be done with it as rows:
  * Favorite, Forget, Delete. X again closes it, as B does, so nothing is
  * marked, forgotten or deleted by the press that opened it. */

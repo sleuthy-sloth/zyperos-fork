@@ -195,7 +195,7 @@ static void gi_gather(app *a, int owner, const game_entry *g, game_info *gi)
 
 /* One game, and the two things you can do to it from here.
  *
- * X on the shelf, as X is More on every list (DESIGN.md 11.4): Favorite and
+ * X on the shelf, as X is Details on every list (DESIGN.md 11.4): Favorite and
  * Delete Game are rows here. Nothing here is reachable during a game: the
  * in-game menu is about the session, this is about the file.
  *

@@ -141,7 +141,7 @@ void bt_screen(app *a)
 			note_until = 0;
 		}
 
-		/* X is More on a paired headset, its name over Connect (or
+		/* X is Details on a paired headset, its name over Connect (or
 		 * Disconnect), as A does, and Forget; any other row has nothing
 		 * more */
 		accept = a->in.pressed[IN_ACCEPT];
@@ -169,7 +169,7 @@ void bt_screen(app *a)
 		if (accept) {
 			char err[64];
 
-			/* More's row was heard there */
+			/* Details' row was heard there */
 			if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_ACCEPT);
 			if (u.cursor < 0) {
 				bool want = u.state != BT_READY;

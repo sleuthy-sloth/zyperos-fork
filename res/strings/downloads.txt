@@ -360,7 +360,7 @@ vi = Quay lại
 ko = 뒤로
 
 [downloads.key_delete]
-note = The row of More (X) on a cell of Systems whose files can be deleted, and the yes of the questions that delete them.
+note = The row of Details (X) on a cell of Systems whose files can be deleted, and the yes of the questions that delete them.
 en = Delete
 zh-Hans = 删除
 es = Borrar

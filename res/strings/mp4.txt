@@ -587,7 +587,7 @@ vi = A đến Z
 ko = 가나다
 
 [mp4.more_next]
-note = A row of a song's More list: the song plays right after the one playing. Title Case
+note = A row of a song's details: the song plays right after the one playing. Title Case
 en = Play Next
 zh-Hans = 下一首播放
 es = Reproducir a continuación
@@ -600,7 +600,7 @@ vi = Phát tiếp theo
 ko = 다음에 재생
 
 [mp4.more_add]
-note = A row of a song's More list: the song goes to the end of the list of songs that will play (Up Next). Title Case
+note = A row of a song's details: the song goes to the end of the list of songs that will play (Up Next). Title Case
 en = Add to Up Next
 zh-Hans = 添加到待播
 es = Añadir a la cola
@@ -626,7 +626,7 @@ vi = Tiếp theo
 ko = 다음 곡
 
 [mp4.more_artist]
-note = A row of a song's More list: opens the page of the song's artist. Title Case
+note = A row of a song's details: opens the page of the song's artist. Title Case
 en = Go to Artist
 zh-Hans = 前往艺人
 es = Ir al artista
@@ -639,7 +639,7 @@ vi = Đến nghệ sĩ
 ko = 아티스트로 이동
 
 [mp4.more_album]
-note = A row of a song's More list: opens the page of the song's album. Title Case
+note = A row of a song's details: opens the page of the song's album. Title Case
 en = Go to Album
 zh-Hans = 前往专辑
 es = Ir al álbum
@@ -652,7 +652,7 @@ vi = Đến album
 ko = 앨범으로 이동
 
 [mp4.more_unqueue]
-note = The first row of a song's More list on Up Next, the page of the songs that will play: takes the song out of that list; the song stays on the card. "Up Next" is mp4.up_next's words. Title Case
+note = The first row of a song's details on Up Next, the page of the songs that will play: takes the song out of that list; the song stays on the card. "Up Next" is mp4.up_next's words. Title Case
 en = Remove from Up Next
 zh-Hans = 从待播中移除
 es = Quitar de A continuación
@@ -716,7 +716,7 @@ it = Libreria
 vi = Thư viện
 ko = 보관함
 
-# MP4's playlists, favorites and the play mode in More (src/music_screen.c, DESIGN.md 11.92)
+# MP4's playlists, favorites and the play mode in Details (src/music_screen.c, DESIGN.md 11.92)
 
 [mp4.lib_playlists]
 note = A row of the Library, and the heading of the page it opens: the card's playlists. Title Case
@@ -849,7 +849,7 @@ vi = Chưa có bài hát
 ko = 아직 노래가 없습니다
 
 [mp4.more_addto]
-note = A row of a song's More list: opens the list of playlists to add the song to. Title Case
+note = A row of a song's details: opens the list of playlists to add the song to. Title Case
 en = Add to Playlist
 zh-Hans = 添加到播放列表
 es = Añadir a una lista
@@ -862,7 +862,7 @@ vi = Thêm vào danh sách phát
 ko = 재생목록에 추가
 
 [mp4.more_fav]
-note = A row of a song's More list, and the word by Y on the foot of a list of songs and of Now Playing: marks the song as a favorite. One word
+note = A row of a song's details, and the word by Y on the foot of a list of songs and of Now Playing: marks the song as a favorite. One word
 en = Favorite
 zh-Hans = 收藏
 es = Favorito
@@ -875,7 +875,7 @@ vi = Yêu thích
 ko = 즐겨찾기
 
 [mp4.more_unfav]
-note = A row of a song's More list, for a song that is a favorite. Title Case
+note = A row of a song's details, for a song that is a favorite. Title Case
 en = Remove Favorite
 zh-Hans = 取消收藏
 es = Quitar de favoritos
@@ -888,7 +888,7 @@ vi = Bỏ yêu thích
 ko = 즐겨찾기 해제
 
 [mp4.more_unlist]
-note = A row of a song's More list on a playlist's page: takes the song out of that playlist. Title Case
+note = A row of a song's details on a playlist's page: takes the song out of that playlist. Title Case
 en = Remove from Playlist
 zh-Hans = 从播放列表移除
 es = Quitar de la lista
@@ -966,7 +966,7 @@ vi = Đã xóa khỏi %s
 ko = %s에서 제거됨
 
 [mp4.mode_order]
-note = The play mode's value in More's Mode row: the songs play in their order, once. Title Case
+note = The play mode's value in Details' Mode row: the songs play in their order, once. Title Case
 en = In Order
 zh-Hans = 顺序播放
 es = En orden
@@ -979,7 +979,7 @@ vi = Theo thứ tự
 ko = 순서대로
 
 [mp4.mode_all]
-note = The play mode's value in More's Mode row: all the songs, round again. Title Case
+note = The play mode's value in Details' Mode row: all the songs, round again. Title Case
 en = Repeat All
 zh-Hans = 全部循环
 es = Repetir todo
@@ -992,7 +992,7 @@ vi = Lặp lại tất cả
 ko = 전체 반복
 
 [mp4.mode_one]
-note = The play mode's value in More's Mode row: the same song again and again. Title Case
+note = The play mode's value in Details' Mode row: the same song again and again. Title Case
 en = Repeat One
 zh-Hans = 单曲循环
 es = Repetir una
@@ -1005,7 +1005,7 @@ vi = Lặp lại một bài
 ko = 한 곡 반복
 
 [mp4.mode_shuffle]
-note = The play mode's value in More's Mode row: a random order. One word
+note = The play mode's value in Details' Mode row: a random order. One word
 en = Shuffle
 zh-Hans = 随机播放
 es = Aleatorio
@@ -1083,7 +1083,7 @@ vi = MENU > Tải lời bài hát sẽ tìm qua Wi-Fi
 ko = MENU > 가사 가져오기로 Wi-Fi에서 찾을 수 있습니다
 
 [mp4.sleep]
-note = A row of MP4's menu and of Now Playing's More list: the music pauses by itself after a time. Its value is Off, minutes left ("15 min") or "End of Song". tight: a menu row beside its value. Title Case
+note = A row of MP4's menu and of Now Playing's details: the music pauses by itself after a time. Its value is Off, minutes left ("15 min") or "End of Song". tight: a menu row beside its value. Title Case
 en = Sleep Timer
 zh-Hans = 睡眠定时
 es = Temporizador
@@ -1187,7 +1187,7 @@ vi = Xóa %s? Bài hát vẫn còn trên thẻ nhớ.
 ko = %s 재생목록을 삭제할까요? 노래는 카드에 남습니다.
 
 [mp4.more_up]
-note = A row of a song's More list on a playlist's page: move the song one place up in that playlist. Title Case
+note = A row of a song's details on a playlist's page: move the song one place up in that playlist. Title Case
 en = Move Up
 zh-Hans = 上移
 es = Subir
@@ -1200,7 +1200,7 @@ vi = Chuyển lên
 ko = 위로 이동
 
 [mp4.more_down]
-note = A row of a song's More list on a playlist's page: move the song one place down in that playlist. Title Case
+note = A row of a song's details on a playlist's page: move the song one place down in that playlist. Title Case
 en = Move Down
 zh-Hans = 下移
 es = Bajar

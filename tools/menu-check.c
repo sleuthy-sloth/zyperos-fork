@@ -142,7 +142,7 @@ static void scanned_state(void)
 	w.nets[0].known = true;
 	wifi_label(&w);
 	n = wifi_build(&w, rows, 64, &heading);
-	ck(!strcmp(legend_text(rows[3].label), "Y: Rescan   X: More"), "More offered once saved");
+	ck(!strcmp(legend_text(rows[3].label), "Y: Rescan   X: Details"), "Details offered once saved");
 	ck(!strcmp(rows[1].value, "Strong - saved"), "a saved network in range shows both");
 }
 

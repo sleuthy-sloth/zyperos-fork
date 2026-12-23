@@ -93,7 +93,7 @@ vi = Chơi từ đầu
 ko = 처음부터
 
 [games.details]
-note = The hint by X: the game's info screen
+note = The word by X on every page: what is known of the item under the cursor and what can be done with it, a game's info screen or a list of rows (Favorite, Forget, Delete). One short word, a capital first; the same word everywhere (DESIGN.md 11.4)
 en = Details
 zh-Hans = 详情
 es = Detalles

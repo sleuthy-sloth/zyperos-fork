@@ -878,7 +878,7 @@ behind it.
 | **Download** | first, so **A**, **A** from MENU gets everything: every kind that is in it, the servers at the same time. Its value says how much and how long (`186 MB · about 12 min`), `Nothing to fetch`, `Needs Wi-Fi`, or how far a download has got (`Downloading · 41%`); over the keys, what it adds and what the card has (`186 MB to fetch · 11.2 GB free`), in red when the card would keep less than 200 MB, and then **A** says `Not enough room on the card` |
 | **Covers**, **Videos**, **Names and Details**, **Achievements**, **Cheats** | each kind with its mark and what is still missing (`41 missing`, `63 to fetch`, `199 to look up`, `150 to download`, `640 to check`), `Complete`, `Ready offline`, `Off` or `Link your account`. **LEFT** and **RIGHT** take a kind in or out of **Download**, and its size and time change at once. Over the keys, where it comes from and its room on the card. **A** opens the kind's own page, below |
 | **Music** | on a card with music, the last row, one down from Cheats (the rows scroll): album covers and lyrics for the songs in MP4. **Download** gets them with everything else; **Left/Right** turns that off. Its value says how many albums and songs there are to look up. **A** opens **Album Art** and **Get Lyrics** to run one by itself (see MP4) |
-| **Y** Systems | a table: a row per system, a column per kind. A cell says what is missing, a tick when nothing is, or a dash when it is off for that system. **A** switches the cell, **X** opens More, where **Delete** deletes its videos or achievement sets (after a question), **Y** opens the system's games |
+| **Y** Systems | a table: a row per system, a column per kind. A cell says what is missing, a tick when nothing is, or a dash when it is off for that system. **A** switches the cell, **X** opens Details, where **Delete** deletes its videos or achievement sets (after a question), **Y** opens the system's games |
 | **START** Settings | **SteamGridDB**'s key; **Video Snaps**; **Videos For**, which games get a video: **All Games**, **Favorites** or **Played**, for every system with videos on, each with how many and how much; **Names and Details** (`On` or `Off`, the same as its row); and **On the Card**, each kind's room, where **A** deletes every video snap or every achievement set, after a question. The ScreenScraper and RetroAchievements accounts are rows of **MENU > Connections** |
 
 Every kind is in **Download** to start, but each system's videos stay off
@@ -1174,7 +1174,7 @@ bottom: how many times it has been launched, its longest single session, when
 it was last played, and how many of those sessions ended in a flat battery or
 a crash rather than a quit. That last number only appears when it is not zero.
 
-On the Wi-Fi screen, **Y** rescans and **X** opens More on a saved network:
+On the Wi-Fi screen, **Y** rescans and **X** opens Details on a saved network:
 **Connect** and **Forget**, which asks first. Forgetting the one you are connected through is
 allowed - refusing would leave a row that is visibly saved and visibly
 un-forgettable, which is worse to explain than the consequence.
@@ -2670,7 +2670,7 @@ row for them, and one with no music at all opens on their shelf as before).
   (**Recently Added**, **Recently Played**, **Most Played**, fifty songs
   each), your own playlists, and **New Playlist**, which asks for a name.
   **X** on one of your own playlists renames or deletes it (its songs stay
-  on the card), and on a playlist's page a song's More has **Move Up** and
+  on the card), and on a playlist's page a song's details have **Move Up** and
   **Move Down**.
   With songs in the card's **Menu Music** folder, a **Menu Music** row plays
   them here too, so they need not be on the card twice.
@@ -2686,7 +2686,7 @@ row for them, and one with no music at all opens on their shelf as before).
   playing it just opens Now Playing.
 
 In the lists by name (Artists, Songs) L1 and R1 jump to the next letter.
-**X on a song opens More**: **Play Next** puts it right after the song that
+**X on a song opens Details**: **Play Next** puts it right after the song that
 plays, **Add to Up Next** puts it last, **Add to Playlist** adds it to one of
 your playlists or to a new one, **Favorite** marks it, and **Go to Artist**
 and **Go to Album** open its artist's and its album's pages. **Favorite**
@@ -2806,7 +2806,7 @@ The Pixel 2 has no hardware video decoder that its Linux can use, so its four co
 **Repeat**, in MP4's menu on Videos and All only, is how videos play on: `Off`, each once and in order; `One`, the video playing again and again; or `All`, its folder round again. It is `Off` on a new card, changes a video already playing, and leaves music's play mode as it is. With `One` or `All` the controls show its mark before the time left, and the screen stays on while the video plays.
 
 **Lock Screen**, for a pocket: press **SELECT + START** together on
-any MP4 screen while something plays (on a video, **X** too), pick Lock Screen in MP4's menu or in **X**'s More on a book and on the cover shelves, or press
+any MP4 screen while something plays (on a video, **X** too), pick Lock Screen in MP4's menu or in **X**'s details on a book and on the cover shelves, or press
 **MENU+L2** there as on any screen: the same lock, over the same picture. With
 music, a book or a video playing, a press of **POWER** locks it too, anywhere, whatever
 **MENU > Power Button** says; the video does not pause. With
@@ -2844,21 +2844,21 @@ sound.
 | **Left/Right** | back or ahead ten seconds; held, a minute a step after a second and five minutes after three |
 | **Y** | the play mode, for a song: In Order, Repeat All, Repeat One, Shuffle; the speed for a book, 1x to 2x and 0.75x, kept for each book |
 | **Up** | Lyrics, for a song: its words, the line that is sung in the middle when they have times. Down, B or SELECT go back |
-| **Down** | Up Next, for a song: the songs that will play. A plays one now, X opens its More, where **Remove from Up Next** takes it out, and Up on the first row, B or SELECT go back |
-| **X** | More. For a song: Add to Playlist, Favorite, Go to Artist, Go to Album, Mode and Sleep Timer. For a book: Lock Screen. On a video, the lock itself |
+| **Down** | Up Next, for a song: the songs that will play. A plays one now, X opens its details, where **Remove from Up Next** takes it out, and Up on the first row, B or SELECT go back |
+| **X** | Details. For a song: Add to Playlist, Favorite, Go to Artist, Go to Album, Mode and Sleep Timer. For a book: Lock Screen. On a video, the lock itself |
 | **B** | the page it was opened from |
 | **MENU** | MP4's menu |
 | **SELECT + START** | lock the screen |
 | **SELECT** | close Now Playing |
 
 The foot of Now Playing shows the keys as the shelves do, a button and a word:
-A pause or play, B back, X More (the lock on a video), Y the play mode
+A pause or play, B back, X Details (the lock on a video), Y the play mode
 or the speed, L1/R1 the track, and the d-pad's sides seek. A video's two views
 show the same row, with Y changing the view and L1/R1 the video. The row is
 one row in every language: where the words do not fit it, B's Back is left
 out.
 
-**More's Mode row changes the play mode** (X on Now Playing, then A on
+**Details' Mode row changes the play mode** (X on Now Playing, then A on
 Mode): in order, then repeat all, then repeat one, then shuffle, and round
 again. Its mark sits
 beside the track count on that screen, which is the one place a mode is shown -
@@ -2886,10 +2886,10 @@ little over two songs a second, so a large library takes a few minutes.
 
 **Search**, in the Library, finds a song by its title, its artist or its
 album: type a few letters and press START. The songs it finds are a list
-like any other, so A plays, X is More and Y is the favorite.
+like any other, so A plays, X is Details and Y is the favorite.
 
 **Sleep Timer** pauses the music by itself: after 15, 30 or 60 minutes, or
-at the end of the song that plays. It is in MENU in MP4, and in More (X) on
+at the end of the song that plays. It is in MENU in MP4, and in Details (X) on
 Now Playing, where A turns it. Its row shows the minutes left. The music is
 paused, not stopped, so it is where you left it the next day, and Auto Off
 turns the handheld off after it as usual.

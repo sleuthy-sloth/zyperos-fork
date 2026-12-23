@@ -1954,7 +1954,7 @@ void storage_screen(app *a)
 			if (b != IN_NONE) v->pg.sel = list_step_heard(a, b, v->nrows, v->pg.sel);
 			if (a->in.pressed[IN_ACCEPT]) store_act(v);
 			/* Y: the list's next order, the cursor kept on its row; a value
-			 * stepping round, heard as move (DESIGN.md 9). X is More on every
+			 * stepping round, heard as move (DESIGN.md 9). X is Details on every
 			 * list (11.4) and never a list's order */
 			else if (a->in.pressed[IN_Y]) {
 				step_sound(a, IN_Y, 0, 1);

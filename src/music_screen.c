@@ -141,7 +141,7 @@ struct mpage {
 	bool (*accept)(app *a, mpage *p, mp4_exit *how);
 	/* The name row i is filed under, for L1 and R1; NULL: they page */
 	const char *(*letter_of)(void *ctx, int i);
-	/* X on the focused row (a song's More, Up Next's Remove). True to
+	/* X on the focused row (a song's details, Up Next's Remove). True to
 	 * leave the page, `how` said. NULL: X does nothing here. */
 	bool (*x_key)(app *a, mpage *p, mp4_exit *how);
 	/* Y on the focused row (a song's favorite), heard by itself. NULL: Y
@@ -226,8 +226,8 @@ static void page_draw(app *a, mpage *p, uint32_t now, uint32_t *wait)
 	if (ds_pop_up(now)) *wait = 0;
 }
 
-/* A page as what is under a panel (a song's More) */
-/* A page drawn under a panel of its own (MENU, More, the keyboard, a run's
+/* A page as what is under a panel (a song's details) */
+/* A page drawn under a panel of its own (MENU, Details, the keyboard, a run's
  * count): the panel's loop reads the card's index and may read the library
  * again (mp4_poll), so the page counts its rows afresh before it draws
  * them, and a page of a library that is gone draws the ground alone - its
@@ -286,7 +286,7 @@ static int letter_jump(mpage *p, int dir)
 	return i;
 }
 
-/* The page under a panel opened from it (g_base_page): MENU, a song's More,
+/* The page under a panel opened from it (g_base_page): MENU, a song's details,
  * the keyboard and a run's count are over the page they came from, not over
  * MP4's shelf */
 static void page_base(app *a, void *ctx)
@@ -631,18 +631,18 @@ static int song_at(const ms_lib *m, const char *path)
 	return -1;
 }
 
-/* ---- a song's More (DESIGN.md 11.92): what can be done with it, on X ------------ */
+/* ---- a song's details (DESIGN.md 11.92): what can be done with it, on X ------------ */
 
 static mp4_exit artist_page(app *a, int artist);
 
 typedef enum { MORE_UNQUEUE, MORE_NEXT, MORE_ADD, MORE_ADDTO, MORE_FAV, MORE_UNLIST, MORE_UP, MORE_DOWN, MORE_ARTIST, MORE_ALBUM,
                MORE_MODE, MORE_SLEEP, MORE_IDS } more_id;
 
-/* A song moved in its playlist by its More (Move Up, Move Down): how many
+/* A song moved in its playlist by its details (Move Up, Move Down): how many
  * places, for the page's cursor to go with it */
 static int g_more_moved;
 
-/* The play modes' names, in muq_mode's order (More's Mode row) */
+/* The play modes' names, in muq_mode's order (Details' Mode row) */
 static const str_id MODE_NAME[MUQ_MODES] = { S_MP4_MODE_ORDER, S_MP4_MODE_ALL, S_MP4_MODE_ONE, S_MP4_MODE_SHUFFLE };
 
 /* The song by its path and its title, the list's own copies: the library
@@ -757,7 +757,7 @@ static int artist_of_song(const ms_lib *m, int song)
 	return artist;
 }
 
-/* The More list of the song at `path`, over what `under` draws. `now`: the
+/* The details of the song at `path`, over what `under` draws. `now`: the
  * song is the one playing, on Now Playing, so the rows that put it in the
  * queue are left out. How the page under it goes on. */
 /* A new playlist, its name asked: true with the name in `out` (PL_NAME),
@@ -894,7 +894,7 @@ static mp4_exit more_run(app *a, const char *path, bool now, const char *in_list
 	return MP4_BACK;
 }
 
-/* X on a page's song: its More, and how the page goes on */
+/* X on a page's song: its details, and how the page goes on */
 static bool more_on_page(app *a, mpage *p, const char *path, const char *in_list, mp4_exit *how)
 {
 	mp4_exit got;
@@ -1095,7 +1095,7 @@ static int album_hints(mpage *p, key_hint *h)
 	(void)p;
 	h[0] = (key_hint){ "A", T(S_MP4_HINT_PLAY) };
 	h[1] = (key_hint){ "B", T(S_CONTROLS_BACK) };
-	h[2] = (key_hint){ "X", T(S_KEYHINT_MORE) };
+	h[2] = (key_hint){ "X", T(S_GAMES_DETAILS) };
 	return 3;
 }
 
@@ -1379,7 +1379,7 @@ static int play_hints(mpage *p, key_hint *h)
 
 	h[n++] = (key_hint){ "A", T(S_MP4_HINT_PLAY) };
 	h[n++] = (key_hint){ "B", T(S_CONTROLS_BACK) };
-	h[n++] = (key_hint){ "X", T(S_KEYHINT_MORE) };
+	h[n++] = (key_hint){ "X", T(S_GAMES_DETAILS) };
 	if (p->letter_of) h[n++] = (key_hint){ "L1/R1", T(S_MP4_HINT_LETTER) };
 	return n;
 }
@@ -1624,7 +1624,7 @@ static int lists_hints(mpage *p, key_hint *h)
 {
 	int n = open_hints(p, h);
 
-	if (lists_own(p)) h[n++] = (key_hint){ "X", T(S_KEYHINT_MORE) };
+	if (lists_own(p)) h[n++] = (key_hint){ "X", T(S_GAMES_DETAILS) };
 	return n;
 }
 
@@ -1755,7 +1755,7 @@ static int queue_hints(mpage *p, key_hint *h)
 
 	h[n++] = (key_hint){ "A", T(p->cursor == 0 && mp4c_now()->state == MU_PLAYING ? S_MP4_HINT_PAUSE : S_MP4_HINT_PLAY) };
 	h[n++] = (key_hint){ "B", T(S_CONTROLS_BACK) };
-	h[n++] = (key_hint){ "X", T(S_KEYHINT_MORE) };
+	h[n++] = (key_hint){ "X", T(S_GAMES_DETAILS) };
 	return n;
 }
 
@@ -1769,7 +1769,7 @@ static bool queue_accept(app *a, mpage *p, mp4_exit *how)
 	return false;
 }
 
-/* X on Up Next: the song's More, as on every list of songs. The song that
+/* X on Up Next: the song's details, as on every list of songs. The song that
  * plays has Now Playing's; one that waits has Remove from Up Next first. */
 static bool queue_x(app *a, mpage *p, mp4_exit *how)
 {
@@ -2272,7 +2272,7 @@ typedef enum { LIB_NOW, LIB_LISTS, LIB_ARTISTS, LIB_ALBUMS, LIB_SONGS, LIB_BOOKS
 
 /* Search: a song by its title, its artist or its album, typed on the
  * keyboard (src/search.h: every word typed, accents and case aside), then
- * what it found as a list of songs, best first, that plays, has More and
+ * what it found as a list of songs, best first, that plays, has details and
  * takes a favorite as every list of songs does. B on the list is the
  * keyboard again with the words still in it; B there is the Library. */
 static mp4_exit lib_search(app *a)
@@ -2583,7 +2583,7 @@ static void shot_playing(muq_mode mode)
 	free(paths);
 }
 
-/* A song's More over the first album's page: `kind` 0 a page's (the song
+/* A song's details over the first album's page: `kind` 0 a page's (the song
  * under the cursor), 1 Now Playing's (the song that plays, its Mode
  * `turn` % 4 and its Sleep Timer `turn` / 4), 2 a playlist page's */
 static void more_shot(app *a, int kind, int turn)

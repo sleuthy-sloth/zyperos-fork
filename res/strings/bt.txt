@@ -185,7 +185,7 @@ vi = Hủy ghép nối %s? Muốn dùng lại thì phải ghép nối lại.
 ko = %s 등록을 해제할까요? 다시 쓰려면 페어링해야 합니다.
 
 [bt.forget]
-note = The row in More (X) on a paired headset, and the yes of bt.forget_ask: the headset is unpaired, as bt.forgetting says it. A button, short.
+note = The row in Details (X) on a paired headset, and the yes of bt.forget_ask: the headset is unpaired, as bt.forgetting says it. A button, short.
 en = Forget
 zh-Hans = 忘记
 es = Olvidar

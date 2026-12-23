@@ -210,7 +210,7 @@ static void rows_are_shaped_like_the_others(void)
 	ck(!strcmp(legend_text(bt_menu_footer(&u)), "A: Turn Off   Y: Search"),
 	   "on the toggle it offers the toggle, without repeating the word");
 	u.cursor = 0;
-	ck(!strcmp(legend_text(bt_menu_footer(&u)), "A: Connect   Y: Search   X: More"),
+	ck(!strcmp(legend_text(bt_menu_footer(&u)), "A: Connect   Y: Search   X: Details"),
 	   "on a bonded device, connect and forget");
 	u.cursor = 1;
 	ck(!strcmp(legend_text(bt_menu_footer(&u)), "A: Pair   Y: Search"),

@@ -8,9 +8,9 @@ SELECT opens MP4 on its Library; Artists opens the artists, an artist its
 page (All Songs, then its albums), an album its songs. A on a song plays the
 album from it and opens Now Playing; Up there opens Lyrics, the song's words
 from the .lrc file beside it, and Down goes back; B goes back to the album. X on another
-song opens its More, and Play Next puts it after the song playing: SELECT
+song opens its details, and Play Next puts it after the song playing: SELECT
 opens Now Playing from the page, R1 there plays the song put next, and R1
-again the song that was next before. X there opens the song's More, whose
+again the song that was next before. X there opens the song's details, whose
 Sleep Timer A turns from Off to End of Song. Down on Now Playing opens Up Next;
 SELECT there, and on Now Playing, closes that screen alone
 (back to the album's page, not out of MP4). Search in the Library takes words on
@@ -19,7 +19,7 @@ whatever system SELECT was pressed on. Y on a song makes it a favorite,
 written to Music/Playlists/Favorites.m3u8 as a line a computer's player
 reads, and Playlists lists the favorites with that song. B from page to page
 leaves MP4 to the home. Playlists has Menu Music where the card's Menu Music
-folder has songs, and A on it plays them. A song's More on a playlist's page moves it up, and X on one
+folder has songs, and A on it plays them. A song's details on a playlist's page moves it up, and X on one
 of the card's own playlists deletes it after a question.
 
 Every wait is for an event, never a time: a string drawn (src/ui.c's "fit:
@@ -176,14 +176,14 @@ def run(desk, tmp, card):
                 key('down')
                 key('down')
                 key('x')
-                ok = waited(lambda: drawn('Play Next'), 'X on a song: its More')
+                ok = waited(lambda: drawn('Play Next'), 'X on a song: its details')
             if ok:
                 key('a')
                 ok = waited(lambda: drawn('Plays next'), 'Play Next: said in the pill')
-            check(ok and len(plays()) == 1, 'X opens a song\'s More, and Play Next plays nothing by itself')
+            check(ok and len(plays()) == 1, 'X opens a song\'s details, and Play Next plays nothing by itself')
             keep('said-next')
             if ok:
-                ok = waited(foot_of('album'), 'the album\'s page under the More list again')
+                ok = waited(foot_of('album'), 'the album\'s page under its details again')
             if ok:
                 key('select')
                 # Now Playing draws when it changes: its foot is not the album's
@@ -198,9 +198,9 @@ def run(desk, tmp, card):
                 ok = waited(played(3, '02 Open Road.mp3'), 'R1 again: the song that was next before')
             check(ok, 'then the album goes on from where it was')
             if ok:
-                # X on Now Playing: the song's More, the Sleep Timer its last row, which A turns
+                # X on Now Playing: the song's details, the Sleep Timer its last row, which A turns
                 key('x')
-                ok = waited(lambda: drawn('Sleep Timer'), 'X on Now Playing: More, with the Sleep Timer')
+                ok = waited(lambda: drawn('Sleep Timer'), 'X on Now Playing: Details, with the Sleep Timer')
             if ok:
                 key('up')              # round from the top to the last row
                 key('a')
@@ -210,7 +210,7 @@ def run(desk, tmp, card):
                     key('a')
                 ok = waited(lambda: drawn('End of Song'), 'A three times more: End of Song')
             check(ok and drawn('30 min') and drawn('60 min'),
-                  'the Sleep Timer in Now Playing\'s More turns from Off through 15, 30 and 60 minutes to End of Song')
+                  'the Sleep Timer in Now Playing\'s details turns from Off through 15, 30 and 60 minutes to End of Song')
             keep('sleep')
             if ok:
                 key('a')               # Off again
@@ -222,14 +222,14 @@ def run(desk, tmp, card):
             check(ok, 'Down on Now Playing opens Up Next')
             keep('up-next')
             if ok:
-                # X on a song that waits: its More, Remove from Up Next its first row
+                # X on a song that waits: its details, Remove from Up Next its first row
                 key('down')
                 key('x')
-                ok = waited(lambda: drawn('Remove from Up Next'), 'X on Up Next: the song\'s More')
+                ok = waited(lambda: drawn('Remove from Up Next'), 'X on Up Next: the song\'s details')
             if ok:
                 key('a')
                 ok = waited(lambda: drawn('Removed from Up Next'), 'A on its first row: said so')
-            check(ok, 'X on Up Next opens the song\'s More, and Remove from Up Next takes it out')
+            check(ok, 'X on Up Next opens the song\'s details, and Remove from Up Next takes it out')
             if ok:
                 key('select')      # Up Next closes, back to the tape
                 key('select')      # Now Playing closes, back to the album's page
@@ -243,10 +243,10 @@ def run(desk, tmp, card):
                     key('down')
                 key('a')
                 fav = card / 'Music/Playlists/Favorites.m3u8'
-                ok = (waited(lambda: drawn('Added to Favorites'), 'Favorite in a song\'s More: said in the pill') and
+                ok = (waited(lambda: drawn('Added to Favorites'), 'Favorite in a song\'s details: said in the pill') and
                       waited(lambda: fav.is_file() and '../Demo Library/' in fav.read_text() and
                              '03 Home Again.mp3' in fav.read_text(), 'the favorite written to Favorites.m3u8'))
-            check(ok, 'Favorite in a song\'s More makes it one, a line of Music/Playlists/Favorites.m3u8')
+            check(ok, 'Favorite in a song\'s details makes it one, a line of Music/Playlists/Favorites.m3u8')
             if ok:
                 for _ in range(3):     # the album, the artist, the artists: the Library
                     key('b')
@@ -280,7 +280,7 @@ def run(desk, tmp, card):
                 ok = waited(foot_of('lists'), 'SELECT: the playlists again')
             if ok:
                 # Road Trip, one of the card's own, the row over Menu Music: its second song moved
-                # up by its More, then the playlist deleted by X on its row, its songs untouched
+                # up by its details, then the playlist deleted by X on its row, its songs untouched
                 road = card / 'Music/Playlists/Road Trip.m3u8'
                 key('up')
                 key('a')
@@ -288,7 +288,7 @@ def run(desk, tmp, card):
             if ok:
                 key('down')
                 key('x')
-                ok = waited(lambda: drawn('Move Up'), 'X on its second song: More, with Move Up')
+                ok = waited(lambda: drawn('Move Up'), 'X on its second song: Details, with Move Up')
                 check(ok and not drawn('Move Down'), 'a playlist\'s last song can move up, and not down')
             if ok:
                 for _ in range(5):     # Play Next, Add to Up Next, Add to Playlist, Favorite, Remove: Move Up
@@ -296,10 +296,10 @@ def run(desk, tmp, card):
                 key('a')
                 ok = waited(lambda: road.read_text().split('\n')[1].endswith('02 Open Road.mp3'),
                             'Move Up: the song first in the playlist\'s file')
-            check(ok, 'Move Up in a song\'s More moves it a place up in its playlist')
+            check(ok, 'Move Up in a song\'s details moves it a place up in its playlist')
             if ok:
                 key('b')
-                # Its foot has X More here, the row being one of the card's own
+                # Its foot has X Details here, the row being one of the card's own
                 ok = waited(on_screen('lists-own'), 'B: the playlists again')
             if ok:
                 key('x')
