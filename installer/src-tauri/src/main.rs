@@ -427,6 +427,9 @@ fn find(card_id: &str, size: u64) -> Result<cards::Card, String> {
     if card.flash_drive {
         return Err(cards::flash_drive_refused());
     }
+    if card.fixed {
+        return Err(cards::FIXED_REFUSED.into());
+    }
     if card.locked {
         return Err("This card is locked: slide the lock switch on its side up, put it back in, and try again.".into());
     }

@@ -318,10 +318,10 @@ function cardDevice(c) {
 const channel = (h) => (h.test ? "Test" : "Stable");
 const driveKey = (h) => h.device + " " + channel(h);
 
-// A card that can be chosen: not locked, and no handheld's Flash Drive but
-// one that can take an update
+// A card that can be chosen: not locked, not a fixed disk, and no handheld's
+// Flash Drive but one that can take an update
 function choosable(c) {
-	return !c.locked && (!c.flash_drive || updatable(c));
+	return !c.locked && !c.fixed && (!c.flash_drive || updatable(c));
 }
 
 // One line for a card's row: what is on it, and the reader it is in
@@ -332,6 +332,7 @@ function describe(c) {
 	if (c.flash_drive)
 		return ["ZyperOS " + c.handheld.version + " for " + DEVICE[c.handheld.device] + " · its Flash Drive · "
 			+ channel(c.handheld) + " channel", false];
+	if (c.fixed) return ["Says it is a fixed disk, as a hard drive is, so it is never written. If it is your card, try another card reader.", true];
 	if (c.locked) return ["Locked: slide the switch on its side up", true];
 	if (c.device) {
 		const os = c.os || "ZyperOS";
@@ -584,7 +585,7 @@ function problem(step, card) {
 		return state.device ? null : { text: "Choose the handheld." };
 	case "card":
 		if (!card && state.cardId) return { text: "The card isn't there anymore. Put it back in, or choose another.", warn: true };
-		if (!state.cards.length) return { text: state.listed ? "Put a card in this computer." : "Looking for cards." };
+		if (state.cards.every((c) => c.fixed)) return { text: state.listed ? "Put a card in this computer." : "Looking for cards." };
 		// A handheld's Flash Drive and no card that can be chosen: the card
 		// itself has to go in a reader
 		if (!card && !state.cards.some(choosable) && state.cards.some((c) => c.flash_drive))
@@ -1349,11 +1350,13 @@ async function refresh() {
 	if (state.screen !== "main") return;
 	const before = state.cardId;
 	state.cards = cards;
-	// Up to the Card step, the only card is chosen; with several, none until
-	// one is clicked. Past it, the card chosen stays chosen while it is out,
+	const [only, more] = cards.filter((c) => !c.fixed);
+	// Up to the Card step, the only card is chosen, unless it is a large disk
+	// with no ZyperOS on it, which may be no card; with several, none until one
+	// is clicked. Past it, the card chosen stays chosen while it is out,
 	// and nothing else is chosen in its place
 	if (!cards.some((c) => c.id === state.cardId) && FLOW.indexOf(state.step) <= FLOW.indexOf("card"))
-		state.cardId = cards.length === 1 && choosable(cards[0]) ? cards[0].id : null;
+		state.cardId = only && choosable(only) && (only.device || only.size_bytes <= LARGE) && !more ? only.id : null;
 	if (state.cardId !== before) cardChanged(); else render();
 }
 
