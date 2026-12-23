@@ -1,0 +1,134 @@
+ZyperOS: a Vulkan start that fails comes back as a failure.
+
+PPSSPP's libretro Vulkan backend goes on whatever its calls answer. With no
+device it makes its memory allocator on a null one; with no memory for a
+swapchain image it asserts, which a release build leaves out, and draws into
+nothing; with no swapchain it calls CreatePresets on the drawing context it
+did not make. Each ends in a crash inside the core, or in sound with no
+picture, and the frontend never hears of it.
+
+ZyperOS draws the PSP with Vulkan by default on the RK3326 handhelds, so a
+failure has to leave the game playable: Diatom puts the game down and loads
+it again on OpenGL ES (diatom/src/core.c, diatom_core_start). For that the
+core only has to say so and be left whole:
+- no device: create_device answers false, with its own context let go;
+- shared images not made, not exported or not taken by the frontend: the
+  swapchain's making ends with an error and frees what it had made;
+- no swapchain: ContextReset returns with no drawing context, and Diatom,
+  which was given no images, ends the start.
+
+With a frontend that shares no images the swapchain is made as upstream.
+
+diff --git a/Common/GPU/Vulkan/VulkanContext.cpp b/Common/GPU/Vulkan/VulkanContext.cpp
+--- a/Common/GPU/Vulkan/VulkanContext.cpp
++++ b/Common/GPU/Vulkan/VulkanContext.cpp
+@@ -810,6 +810,8 @@
+ 	if (res != VK_SUCCESS) {
+ 		init_error_ = "Unable to create Vulkan device";
+ 		ERROR_LOG(Log::G3D, "%s", init_error_.c_str());
++		// ZyperOS: the allocator below would be made on no device
++		return res;
+ 	} else {
+ 		VulkanLoadDeviceFunctions(device_, extensionsLookup_, vulkanDeviceApiVersion_);
+ 	}
+diff --git a/libretro/LibretroVulkanContext.cpp b/libretro/LibretroVulkanContext.cpp
+--- a/libretro/LibretroVulkanContext.cpp
++++ b/libretro/LibretroVulkanContext.cpp
+@@ -51,7 +51,18 @@
+ 		physical_device = vk->GetBestPhysicalDevice();
+ 	}
+ 
+-	vk->CreateDevice(physical_device);
++	// ZyperOS: no device, no game on Vulkan. The frontend is told, and nothing
++	// is left for Shutdown to end on a device that was never made.
++	if (vk->CreateDevice(physical_device) != VK_SUCCESS) {
++		ERROR_LOG(Log::G3D, "Vulkan: no device (%s)", vk->InitError().c_str());
++		vk->DestroyInstance();
++		delete vk;
++		vk = nullptr;
++		finalize_glslang();
++		glslang::DetachProcess();
++		vk_libretro_shutdown();
++		return false;
++	}
+ #ifdef _WIN32
+ 	vk->InitSurface(WINDOWSYSTEM_WIN32, nullptr, nullptr);
+ #elif defined(__ANDROID__)
+@@ -120,6 +131,19 @@
+    }
+    vk_libretro_set_hwrender_interface(vulkan);
+ 
++   // ZyperOS: with no swapchain there is nothing to draw with, and the reset
++   // below would use the context that was not made. The frontend, which has
++   // been given no images, puts the game down.
++   if (!draw_) {
++      CreateDrawContext();
++      if (!draw_) {
++         ERROR_LOG(Log::G3D, "Vulkan: no swapchain, no drawing context");
++         return;
++      }
++      bool success = draw_->CreatePresets();
++      _assert_(success);
++   }
++
+    LibretroHWRenderContext::ContextReset();
+ }
+ 
+diff --git a/libretro/libretro_vulkan.cpp b/libretro/libretro_vulkan.cpp
+--- a/libretro/libretro_vulkan.cpp
++++ b/libretro/libretro_vulkan.cpp
+@@ -222,6 +222,17 @@
+ 	return false;
+ }
+ 
++static VKAPI_ATTR void VKAPI_CALL vkDestroySwapchainKHR_libretro(VkDevice device, VkSwapchainKHR swapchain, const VkAllocationCallbacks *pAllocator);
++
++// ZyperOS: shared images that cannot be made or handed over end the
++// swapchain's making with an error, where upstream asserts (compiled out in a
++// release) and draws on with what it has: sound, and no picture.
++static VkResult shared_images_failed(VkDevice device, const VkAllocationCallbacks *pAllocator, const char *what) {
++	ERROR_LOG(Log::G3D, "Vulkan: the swapchain's images: %s", what);
++	vkDestroySwapchainKHR_libretro(device, VK_NULL_HANDLE, pAllocator);
++	return VK_ERROR_INITIALIZATION_FAILED;
++}
++
+ static VKAPI_ATTR VkResult VKAPI_CALL vkCreateSwapchainKHR_libretro(VkDevice device, const VkSwapchainCreateInfoKHR *pCreateInfo, const VkAllocationCallbacks *pAllocator, VkSwapchainKHR *pSwapchain) {
+ 	uint32_t swapchain_mask = vulkan->get_sync_index_mask(vulkan->handle);
+ 
+@@ -260,8 +271,11 @@
+ 				info.tiling = VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT;
+ 			}
+ 
+-			if (vkCreateImage(device, &info, pAllocator, &chain.images[i].handle) != VK_SUCCESS)
++			if (vkCreateImage(device, &info, pAllocator, &chain.images[i].handle) != VK_SUCCESS) {
+ 				ERROR_LOG(Log::G3D, "Vulkan: swapchain image %u not made%s", i, share_images ? " (shared, LINEAR)" : "");
++				if (share_images)
++					return shared_images_failed(device, pAllocator, "one not made");
++			}
+ 		}
+ 
+ 		VkMemoryRequirements memreq;
+@@ -284,6 +298,8 @@
+ 
+ 		MemoryTypeFromProperties(memreq.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &alloc.memoryTypeIndex);
+ 		VkResult res = vkAllocateMemory(device, &alloc, pAllocator, &chain.images[i].memory);
++		if (res != VK_SUCCESS && share_images)
++			return shared_images_failed(device, pAllocator, "no memory for one");
+ 		assert(res == VK_SUCCESS);
+ 		res = vkBindImageMemory(device, chain.images[i].handle, chain.images[i].memory, 0);
+ 		assert(res == VK_SUCCESS);
+@@ -340,11 +356,12 @@
+ 			list.images[i].offset = (uint32_t)layout.offset;
+ 			list.images[i].pitch = (uint32_t)layout.rowPitch;
+ 		}
+-		if (!whole || !Libretro::environ_cb(DIATOM_ENV_VK_IMAGES, &list))
+-			ERROR_LOG(Log::G3D, "Vulkan: the swapchain's %u images not shared with the frontend", chain.count);
++		const bool taken = whole && Libretro::environ_cb(DIATOM_ENV_VK_IMAGES, &list);
+ 		for (uint32_t i = 0; i < chain.count && i < DIATOM_VK_IMAGES_MAX; i++)
+ 			if (list.images[i].fd >= 0)
+ 				close(list.images[i].fd);
++		if (!taken)
++			return shared_images_failed(device, pAllocator, "not taken by the frontend");
+ 	}
+ 
+ 	return VK_SUCCESS;
