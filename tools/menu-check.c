@@ -788,8 +788,8 @@ static void zyperos_menu_online(void)
 	printf("the two accounts in Connections:\n");
 	ck(sys_menu_tab_of(PM_SS) == PT_CONNECTIONS && sys_menu_tab_of(PM_RA) == PT_CONNECTIONS,
 	   "ScreenScraper and RetroAchievements are in Connections");
-	ck(PM_SS == PM_DEVELOPER + 1 && PM_RA == PM_SS + 1,
-	   "at its bottom, under Developer Mode, ScreenScraper first");
+	ck(PM_SS == PM_USB + 1 && PM_RA == PM_SS + 1,
+	   "at its bottom, under USB Accessories, ScreenScraper first");
 	ck(!strcmp(lbl(&rows[PM_SS]), "ScreenScraper") && !strcmp(val(&rows[PM_SS]), "Link") && rows[PM_SS].live,
 	   "no account: ScreenScraper reads Link, live");
 	ck(!strcmp(lbl(&rows[PM_RA]), "RetroAchievements") && !strcmp(val(&rows[PM_RA]), "Linked as eric") &&
@@ -1064,8 +1064,8 @@ static void zyperos_menu_online(void)
 	ck(!strcmp(rows[PM_CHANNEL].label, "Update Channel"), "it is there");
 	ck(rows[PM_CHANNEL].live && !strcmp(val(&rows[PM_CHANNEL]), "Stable"), "live, and Stable as it ships");
 	ck(b.sound[PM_CHANNEL] == MENU_SND_RING, "a switch's sound, round its two values");
-	ck(sys_menu_tab_of(PM_CHANNEL) == PT_SYSTEM && PM_CHANNEL == PM_TEST - 1,
-	   "and closes System, the tab before About");
+	ck(sys_menu_tab_of(PM_CHANNEL) == PT_SYSTEM && PM_CHANNEL == PM_DEVELOPER - 1 && PM_DEVELOPER == PM_TEST - 1,
+	   "and closes System, the tab before About, but for Developer Mode under it");
 	u.update_test = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
 	ck(!strcmp(val(&rows[PM_CHANNEL]), "Test"), "Test says Test");
@@ -1076,21 +1076,26 @@ static void zyperos_menu_online(void)
 	   !strcmp(rows[n - 1].label, "Developer Tools"),
 	   "a card without the program has neither row, and Developer Tools stays last");
 
-	/* Developer Mode (src/usblink.h): a development image's, on or off,
-	 * between Show Tutorial and System Update; a release image has none.
-	 * Built without System Update from here, as the card above left it;
-	 * Developer Mode is ahead of that row, so its index stands. */
+	/* Developer Mode, System's last row (Tarik, 2026-12-19): a development
+	 * image's a switch, on or off (src/usblink.h); a release image's, there
+	 * once it is unlocked, opens its page and has no value. Built without
+	 * System Update from here, as the card above left it. */
 	printf("the Developer Mode row:\n");
-	ck(!strcmp(rows[PM_DEVELOPER].label, "Developer Mode"), "it is there");
-	ck(rows[PM_DEVELOPER].live, "and live");
-	ck(!strcmp(val(&rows[PM_DEVELOPER]), "Off"), "off says Off, a switch's value");
+	ck(sys_menu_tab_of(PM_DEVELOPER) == PT_SYSTEM, "it is in System");
+	ck(has_label(rows, n, "Developer Mode"), "it is there");
+	u.dev_switch = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val_of(rows, n, "Developer Mode"), "Off"), "a development image's off says Off, a switch's value");
 	u.developer = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
-	ck(!strcmp(val(&rows[PM_DEVELOPER]), "On"), "on says On");
+	ck(!strcmp(val_of(rows, n, "Developer Mode"), "On"), "on says On");
+	u.dev_switch = false;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	ck(!strcmp(val_of(rows, n, "Developer Mode"), ""), "a release image's says nothing: it opens its page");
 	u.no_developer = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
 	ck(n == PM_ROWS - 3 && !has_label(rows, n, "Developer Mode"),
-	   "and a release image has none");
+	   "and one that is locked has none");
 	u.no_developer = false;
 	u.developer = false;
 

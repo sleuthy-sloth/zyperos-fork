@@ -16,7 +16,7 @@ under another name from `export/`, which `make design` writes.
 |---|---|---|
 | `DESIGN.md` | the rules: principles, canvas, color, type, space, shape, motion, sound, Zyper, every component | by hand; its generated tables by `tools/designdef.py` |
 | `tools/` | every design generator (below) | by hand |
-| `fonts/` | Lexend (`menu.ttf`, `title.ttf`), the Chinese, Japanese and Korean cuts, Caveat (`hand.ttf`), their licences | as they come; the cuts by `tools/cjkfont.py` and `tools/korean-font.py` |
+| `fonts/` | Lexend (`menu.ttf`, `title.ttf`, and `web/`, the site's), the Chinese, Japanese and Korean cuts, Caveat (`hand.ttf`), their licences | as they come; the cuts by `tools/cjkfont.py` and `tools/korean-font.py` |
 | `sounds/` | the interface sounds, one folder a voice | `tools/gensounds.py`, from the tones in `tools/designdef.py` |
 | `brand/` | Zyper's head, the lockup (dark and light), the wordmark, the square icon, Zyper's photo | `tools/genzyper.py`, from `tools/zyperdef.py`; the photo as it is |
 | `pixel/` | every sprite drawn on cells: glyphs, toys, things, ranks, and the palette | by hand, as text (its README says the format); drawn by `tools/pixelart.py` |

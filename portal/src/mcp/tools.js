@@ -6,6 +6,7 @@ import { readsLogs, logLinks } from "../media.js";
 import { planVersion } from "../plans.js";
 import { STATUS } from "../pages/parts.js";
 import { WRITES } from "./writes.js";
+import { ALARM_TOOLS } from "./alarms.js";
 import { COUNTS_NOW } from "../trust.js";
 import { stream } from "../history.js";
 const VIA = { import: "import", "Workers AI": "ai" };
@@ -171,7 +172,7 @@ const READS = [
     } },
   // The Control Room's line (src/control-room.js), as the page shows it
   { name: "control_room", title: "The Control Room", scope: "read", maint: true,
-    description: "Maintainers: the whole line from a player's report to a release, as eleven stations (Reports, Triage, Backlog, Work, Pull requests, Build slots, Merge train, main, Test builds, Testers, Release), each with its number, its lamp (ok, warn, bad, or off when its source gave nothing), its mode (Auto, Assist, Manual), its readouts and what is in it now; the twelve alarms; each maintainer's machine with its last report; and how old each source is. Read it before you collect the same numbers yourself.",
+    description: "Maintainers: the whole line from a player's report to a release, as eleven stations (Reports, Triage, Backlog, Work, Pull requests, Build slots, Merge train, main, Test builds, Testers, Release), each with its number, its lamp (ok, warn, bad, or off when its source gave nothing), its mode (Auto, Assist, Manual), its readouts and what is in it now; the twelve alarms, each with its key, since when it is on, who handles it (taken_by, taken_client) and the last note; each maintainer's machine with its last report, where each job has its session, folder, lane (first is the priority lane) and place in the queue, and a train that waits says what holds it (held_by); and how old each source is. Read it before you collect the same numbers yourself.",
     input: { type: "object", properties: {}, additionalProperties: false },
     async run({ env, person }) { return { ...(await controlRoomWords(env, person)), note: NOTE }; } },
   { name: "drafts", title: "My drafts", scope: "read", maint: true,
@@ -189,4 +190,4 @@ const READS = [
     } },
 ];
 
-export const TOOLS = [...READS, ...WRITES, approveTool];
+export const TOOLS = [...READS, ...WRITES, ...ALARM_TOOLS, approveTool];

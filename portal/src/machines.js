@@ -15,11 +15,12 @@ import { currentPerson } from "./auth/session.js";
 import { refreshRole } from "./auth/oauth.js";
 import { page, notFound } from "./pages/layout.js";
 import { tr } from "./i18n.js";
+import { alarmsForReport } from "./control-room.js";
 
 // A machine that sent nothing for this long is silent: its numbers leave the
 // stations, and the page says when it was last seen
 export const SILENT_MS = 5 * 60000;
-export const LIMITS = { lanes: 8, rows: 100, prs: 30, text: 200, gates: 20, flaky: 5, bytes: 65536, machines: 5, slots: 64, count: 100000 };
+export const LIMITS = { lanes: 8, rows: 100, prs: 30, text: 200, gates: 20, flaky: 5, session: 80, bytes: 65536, machines: 5, slots: 64, count: 100000 };
 const KINDS = ["build", "train", "device", "other"];
 // The machine's owner is a maintainer now, not blocked and not gone: a lost
 // role ends its reports too
@@ -31,6 +32,25 @@ const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 // so no number of its can make the page draw without end
 const whole = (v, max = LIMITS.count) => Number.isInteger(v) && v >= 0 && v <= max;
 const text = v => typeof v === "string" && v.length <= LIMITS.text;
+const session = v => typeof v === "string" && v.length <= LIMITS.session && /^[A-Za-z0-9_-]*$/.test(v);
+
+// Whose a job is: the session that started it and the folder it runs in
+function owner(r, name) {
+  if (r.session != null && !session(r.session)) return { error: `${name} "session" is at most ${LIMITS.session} letters, digits, _ and -` };
+  if (r.folder != null && !text(r.folder)) return { error: `${name} "folder" is a text of at most ${LIMITS.text} characters` };
+  const folder = (r.folder || "").trim();
+  return { owner: { ...(r.session ? { session: r.session } : {}), ...(folder ? { folder } : {}) } };
+}
+// What holds a train that waits: the job at the head of the queue
+function holder(h, t) {
+  if (!isObj(h)) return { error: 'a row\'s "held_by" is an object' };
+  if (h.what != null && !text(h.what)) return { error: `a "held_by" row's "what" is a text of at most ${LIMITS.text} characters` };
+  const o = owner(h, 'a "held_by" row\'s');
+  if (o.error) return o;
+  if (!Number.isInteger(h.since) || h.since <= 0 || h.since > t + 60000) return { error: 'a "held_by" row\'s "since" is a time in milliseconds, not in the future' };
+  if (h.slots != null && !(whole(h.slots, LIMITS.slots) && h.slots >= 1)) return { error: `a "held_by" row's "slots" is 1 to ${LIMITS.slots}` };
+  return { held: { what: (h.what || "").trim(), ...o.owner, since: h.since, slots: h.slots || 1 } };
+}
 
 // One job: what runs, who it is for, since when, and (a train) its pull requests
 function row(r, t) {
@@ -41,7 +61,12 @@ function row(r, t) {
   if (!Number.isInteger(r.since) || r.since <= 0 || r.since > t + 60000) return { error: 'a row\'s "since" is a time in milliseconds, not in the future' };
   if (r.slots != null && !(whole(r.slots, LIMITS.slots) && r.slots >= 1)) return { error: `a row's "slots" is 1 to ${LIMITS.slots}` };
   if (r.prs != null && !(Array.isArray(r.prs) && r.prs.length <= LIMITS.prs && r.prs.every(n => whole(n) && n > 0))) return { error: `a row's "prs" is at most ${LIMITS.prs} pull request numbers` };
-  return { row: { what: r.what.trim(), who: (r.who || "").trim(), since: r.since, slots: r.slots || 1, ...(r.prs && r.prs.length ? { prs: [...new Set(r.prs)] } : {}) } };
+  if (r.lane != null && r.lane !== "" && r.lane !== "first") return { error: 'a row\'s "lane" is "first" or empty' };
+  if (r.place != null && !(whole(r.place) && r.place >= 1)) return { error: `a row's "place" is 1 to ${LIMITS.count}` };
+  const o = owner(r, "a row's"), h = r.held_by != null ? holder(r.held_by, t) : {};
+  if (o.error || h.error) return { error: o.error || h.error };
+  return { row: { what: r.what.trim(), who: (r.who || "").trim(), since: r.since, slots: r.slots || 1, ...o.owner, ...(r.lane ? { lane: r.lane } : {}), ...(r.place ? { place: r.place } : {}),
+    ...(r.prs && r.prs.length ? { prs: [...new Set(r.prs)] } : {}), ...(h.held ? { held_by: h.held } : {}) } };
 }
 function rows(list, t) {
   if (list == null) return { rows: [] };
@@ -160,7 +185,11 @@ export async function machineReport(req, env) {
   const c = checkPayload(x, now());
   if (c.error) return json({ error: c.error }, 400);
   await env.DB.prepare("UPDATE machines SET state = ?, seen_at = ? WHERE id = ?").bind(JSON.stringify(c.state), now(), m.id).run();
-  return json({ ok: true });
+  // The answer says which alarms are on, as of 5 minutes ago at most, so a
+  // watcher on the machine asks for nothing more. The report is kept already: a fault
+  // here is the Board's, and does not refuse it
+  const alarms = await alarmsForReport(env).catch(e => { console.error("alarms", e && e.message || e); return null; });
+  return json({ ok: true, ...(alarms ? { alarms } : {}) });
 }
 
 // Every maintainer's machine with its last report, oldest machine first
