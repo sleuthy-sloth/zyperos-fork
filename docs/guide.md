@@ -1044,7 +1044,7 @@ An unlock shows its badge, its name and its points for a few seconds, with Zyper
 
 <div align="center">
 <img src="../res/readme/screensaver-clock.png" width="420" alt="The clock screensaver at 21:40: big pixel digits over Maringá at night, its cathedral lit blue, and Zyper asleep on the grass">
-<img src="../res/readme/screensaver.png" width="420" alt="Game Videos: Metal Gear Solid's video snap over the whole screen, the time at the top left, START's hint, Play, at the top right, and its console, system and name at the foot">
+<img src="../res/readme/screensaver.png" width="420" alt="Game Videos: Metal Gear Solid's video snap over the whole screen, the time at the top left, START's hint, Play, at the top right, its console, system and name at the foot, and Zyper looking over that box">
 </div>
 
 MENU > **Screensaver** comes on after the delay you pick, `Off` or 30 seconds
