@@ -19,7 +19,9 @@
  * recording that takes more than its share of the card gets a coarser one a
  * step a second, and a finer one again when it takes less (step_quality).
  *
- * THE COVER is a frame from between a quarter and a half of the way in, in
+ * THE COVER is a frame from between a quarter and a half of the way in, or
+ * the first after it with something to see where that one is black (a fade
+ * between two screens) or one flat color, in
  * the file as a song's cover is (the `covr` atom), a PNG at the game's own
  * size: Album's tile and the pop-up show it, and decode no video for it
  * (src/vidstill.h).
@@ -99,8 +101,9 @@ static struct {
 	int64_t      apts;        /* the sound encoded so far, the file's frames */
 
 	/* The cover's two candidates: the frame at each doubling of the time */
-	struct { uint32_t *px; int w, h; bool have; } still[2];
-	int64_t still_next;       /* ticks */
+	struct { uint32_t *px; int w, h; bool have; int shows; } still[2];
+	int64_t still_next;       /* ticks: the next doubling */
+	int64_t still_until;      /* and how long a better frame takes the last one's place */
 
 	int64_t end;              /* the latest `at` seen */
 	int64_t space_next;       /* when the card's room is looked at next, ticks */
@@ -331,20 +334,66 @@ static bool send_picture(AVFrame *f, int64_t pts)
 	return drain(Z.vc, Z.vs);
 }
 
+static uint32_t rgb_of(const uint8_t *px, int bpp, size_t i)
+{
+	unsigned v;
+
+	if (bpp == 4) return ((const uint32_t *)(const void *)px)[i];
+	v = ((const uint16_t *)(const void *)px)[i];
+	return ((v >> 11) * 255 / 31) << 16 | ((v >> 5 & 63) * 255 / 63) << 8 | (v & 31) * 255 / 31;
+}
+
+/* How much there is to see in a frame: how far its pixels are from their mean
+ * (the standard deviation of their luma, 0 to 128), over a thousand of them.
+ * Black, or any one color, is 0; a game's screen is 30 to 80, and in a fade
+ * it goes down with the light. */
+static int shows(const uint8_t *px, int w, int h, int bpp)
+{
+	enum { ACROSS = 37, DOWN = 29 };
+	double sum = 0, sq = 0;
+
+	for (int y = 0; y < DOWN; y++) {
+		for (int x = 0; x < ACROSS; x++) {
+			const uint32_t c = rgb_of(px, bpp, (size_t)(y * h / DOWN) * (size_t)w + (size_t)(x * w / ACROSS));
+			const double l = 0.299 * (c >> 16 & 255) + 0.587 * (c >> 8 & 255) + 0.114 * (c & 255);
+
+			sum += l;
+			sq += l * l;
+		}
+	}
+	sum /= ACROSS * DOWN;
+	sq = sq / (ACROSS * DOWN) - sum * sum;
+	return sq > 0 ? (int)sqrt(sq) : 0;
+}
+
+/* The least a cover shows, where the recording has any such frame */
+#define SHOWS_ENOUGH 20
+
 /* The frames kept for the cover: at 1, 2, 4, 8 ... seconds, the last two, so
  * the older of them is a quarter to a half of the way through whatever the
- * length turns out to be, and the first frame of a shorter recording */
+ * length turns out to be, and the first frame of a shorter recording.
+ *
+ * A frame taken as the screen was black, or in a fade, makes way for a later
+ * one: for any with more to see until it shows enough, and for a second past
+ * that, by when a fade is over. */
 static void keep_still(const uint8_t *px, int w, int h, int bpp, int64_t now)
 {
+	const bool due = !Z.still[1].have || now >= Z.still_next;
+	const bool poor = Z.still[1].have && Z.still[1].shows < SHOWS_ENOUGH;
+	int here;
 	uint32_t *d;
 
-	if (Z.still[1].have && now < Z.still_next) return;
-	if (Z.still[1].have) {
-		const uint32_t *was = Z.still[0].px;
+	if (!due && !poor && now >= Z.still_until) return;
+	here = shows(px, w, h, bpp);
+	/* A quarter more each time: a fade is a few copies, not one a frame */
+	if (!due && here <= Z.still[1].shows * 5 / 4 + 1) return;
+	/* The older one stays where the newer never showed as much */
+	if (due && Z.still[1].have && !(poor && Z.still[0].have && Z.still[0].shows > Z.still[1].shows)) {
+		uint32_t *was = Z.still[0].px;
 		const int ww = Z.still[0].w, wh = Z.still[0].h;
 
 		Z.still[0] = Z.still[1];
-		Z.still[1].px = (uint32_t *)was;
+		Z.still[1].px = was;
 		Z.still[1].w = ww;
 		Z.still[1].h = wh;
 		Z.still[1].have = false;
@@ -354,19 +403,13 @@ static void keep_still(const uint8_t *px, int w, int h, int bpp, int64_t now)
 		if (!(d = realloc(d, (size_t)w * (size_t)h * 4))) return;
 		Z.still[1].px = d;
 	}
-	for (int i = 0; i < w * h; i++) {
-		if (bpp == 4) {
-			d[i] = ((const uint32_t *)(const void *)px)[i];
-		} else {
-			const unsigned v = ((const uint16_t *)(const void *)px)[i];
-
-			d[i] = ((v >> 11) * 255 / 31) << 16 | ((v >> 5 & 63) * 255 / 63) << 8 | (v & 31) * 255 / 31;
-		}
-	}
+	for (int i = 0; i < w * h; i++) d[i] = rgb_of(px, bpp, (size_t)i);
 	Z.still[1].w = w;
 	Z.still[1].h = h;
 	Z.still[1].have = true;
-	Z.still_next = now < TICKS ? TICKS : now * 2;
+	Z.still[1].shows = here;
+	if (due) Z.still_next = now < TICKS ? TICKS : now * 2;
+	if (due || poor) Z.still_until = now + TICKS;
 }
 
 static bool on_frame(const recp_frame *f, const uint8_t *px, int64_t at)
@@ -527,7 +570,10 @@ static void look_at_card(int64_t now)
 
 static bool put_cover(void)
 {
-	const int i = Z.still[0].have ? 0 : 1, w = Z.still[i].w, h = Z.still[i].h;
+	/* The older, but for one with less to see than it takes and than the
+	 * newer has */
+	const int i = Z.still[0].have && (Z.still[0].shows >= SHOWS_ENOUGH || Z.still[0].shows >= Z.still[1].shows) ? 0 : 1;
+	const int w = Z.still[i].w, h = Z.still[i].h;
 	const AVCodec *codec = avcodec_find_encoder(AV_CODEC_ID_PNG);
 	AVCodecContext *c = NULL;
 	AVFrame *f = NULL;

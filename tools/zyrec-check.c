@@ -117,14 +117,32 @@ static unsigned rgb_at(double t)
 	return flash(t) ? 0xffffff : t < 0.5 ? 0x204060 : 0x406020;
 }
 
+/* A game with something to see, for the cover: squares as bright as the second
+ * it is (scene_level), nothing at all in [dark0, dark1), and faded in over the
+ * half second after it. Off, and a frame is one color. */
+static struct { bool on; double dark0, dark1; } g_scene;
+
+static unsigned scene_level(double t) { return 0x60 + 0x10 * (unsigned)t; }
+
+static unsigned scene_at(double t, int x, int y)
+{
+	const double up = (t - g_scene.dark1) / 0.5;
+	unsigned v = scene_level(t);
+
+	if (((x / 16 + y / 16) & 1) == 0 || (t >= g_scene.dark0 && t < g_scene.dark1)) return 0;
+	if (up >= 0 && up < 1) v = (unsigned)(v * up);
+	return v << 16 | v << 8 | v;
+}
+
 static void frame(job *j, double t, int w, int h, int fmt)
 {
-	const unsigned c = rgb_at(t);
+	unsigned c = rgb_at(t);
 	const recp_frame f = { (uint32_t)w, (uint32_t)h, (uint32_t)fmt, 0 };
 	const size_t n = (size_t)w * (size_t)h * (fmt == RECP_RGB565 ? 2 : 4);
 	uint8_t *px = malloc(n);
 
 	for (int i = 0; i < w * h; i++) {
+		if (g_scene.on) c = scene_at(t, i % w, i / w);
 		if (fmt == RECP_RGB565)
 			((uint16_t *)px)[i] = (uint16_t)((c >> 8 & 0xf800) | (c >> 5 & 0x07e0) | (c >> 3 & 0x1f));
 		else
@@ -413,6 +431,30 @@ int main(int argc, char **argv)
 	read_back(j.out, &g);
 	ck(r == 0 && g.w == 256 && g.h == 224 && g.frames == 200, "one file of the first size, every frame in it", "exit %d %dx%d, %d", r, g.w, g.h, g.frames);
 	together(&g, 3, 50);
+
+	printf("nothing on the screen when the cover's turn comes\n");
+	{
+		static const struct { const char *file, *what; double s, dark0, dark1; unsigned from, to; } dark[] = {
+			/* 1, 2, 4 and 8 seconds have their turn, and 4's is the cover */
+			{ "dark.mp4",  "the picture that comes after, not the black", 10, 3.9, 4.5, 0x80, 0xff },
+			{ "long.mp4",  "however long that takes",                     10, 3.9, 6.5, 0x80, 0xff },
+			{ "short.mp4", "a recording of a second that starts black",   1, 0, 0.4, 0x40, 0xff },
+			{ "black.mp4", "all of it black, a black one",                3, 0, 9, 0, 0 },
+		};
+
+		for (size_t i = 0; i < sizeof dark / sizeof *dark; i++) {
+			g_scene.on = true;
+			g_scene.dark0 = dark[i].dark0;
+			g_scene.dark1 = dark[i].dark1;
+			start(&j, dark[i].file, 32000, 60, 4.0 / 3, NULL);
+			play(&j, dark[i].s, 256, 224, RECP_XRGB8888, NULL, 0, 0, 0);
+			r = stop(&j, (int64_t)(dark[i].s * 32000));
+			read_back(j.out, &g);
+			ck(r == 0 && g.cw == 256 && g.ch == 224 && (g.crgb & 0xff) >= dark[i].from && (g.crgb & 0xff) <= dark[i].to,
+			   dark[i].what, "exit %d %dx%d %06x", r, g.cw, g.ch, g.crgb);
+		}
+		g_scene.on = false;
+	}
 
 	printf("odd sides, and a picture that stands still\n");
 	start(&j, "odd.mp4", 22050, 59.94, 4.0 / 3, NULL);
