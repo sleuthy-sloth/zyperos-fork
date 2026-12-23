@@ -39,6 +39,32 @@ describe("adding logs", () => {
     const [s] = await signedIn("stranger");
     expect((await addLog(id, s, file(GZ, "x.tar.gz"))).status).toBe(403);
   });
+  it("an idea takes the files a bug takes, from the same people, and keeps them as private", async () => {
+    const [c, p] = await signedIn("sami"), [v, vid] = await signedIn("voter"), [s] = await signedIn("stranger");
+    const id = await request({ status: "accepted", kind: "idea", person_id: p });
+    const page = async cookie => (await get(`/board/${id}`, cookie)).text();
+    // A visitor and a stranger see the way in: sign in, then vote or follow
+    let t = await page();
+    expect(t).toContain("Add files");
+    expect(t).toContain("Sign in to add your files");
+    expect(t).not.toContain("No logs yet.");
+    t = await page(s);
+    expect(t).toContain("Vote for it or follow it first: then you can add your files.");
+    expect(t).not.toContain(`action="/board/${id}/logs"`);
+    expect((await addLog(id, s, file(GZ, "x.tar.gz"))).status).toBe(403);
+    await vote(id, vid);
+    for (const k of [c, v]) expect(await page(k)).toContain(`action="/board/${id}/logs"`);
+    expect((await addLog(id, c, file(ZIP, "stock-dtb.zip"))).status).toBe(303);
+    expect((await addLog(id, v, textFile("boot ok\n", "boot.txt"))).status).toBe(303);
+    // Each sees their own; a stranger sees how many there are, and opens none
+    expect(await page(c)).toContain("stock-dtb.zip");
+    expect(await page(v)).not.toContain("stock-dtb.zip");
+    t = await page(s);
+    expect(t).toContain("2 log files");
+    expect(t).not.toContain("stock-dtb.zip");
+    const m = await one("SELECT key FROM media WHERE name = 'stock-dtb.zip'");
+    expect((await get(`/board/media/${m.key}`, s)).status).not.toBe(200);
+  });
   it("refuses an HTML page, a binary that is not an archive, 11 MB, and an 11th log", async () => {
     const [c, p] = await signedIn("sami");
     const id = await request({ status: "accepted", kind: "bug", person_id: p });

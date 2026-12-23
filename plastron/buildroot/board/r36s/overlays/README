@@ -83,6 +83,8 @@ board R36S-V12's panel 4 (r36s-panel.py says which). Panel 5 (an ST7703
 with other timings) has none yet: no stock tree for it under a license
 that lets it be copied.
 
+clone-v1p8a keeps its stock tree's flags and its 58.5 Hz mode (STOCK_LINK there).
+
 To make one again:
 
     python3 plastron/scripts/r36s-panel.py STOCK.dtb \

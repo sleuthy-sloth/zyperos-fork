@@ -270,9 +270,10 @@ ${mine ? html`<form method="post" action="${`/board/${r.id}/media`}" enctype="mu
 }
 
 // ---- Logs -----------------------------------------------------------------
-// A bug's logs: File Transfer's Download logs file (.tar.gz), a .zip, a text
+// An item's logs, on a bug or an idea: File Transfer's Download logs file (.tar.gz), a .zip, a text
 // log such as zyperos-setup.txt, or the board's device tree (.dtb, .dtbo) a
-// developer asked for. Added any time by the people the bug affects; seen only
+// developer asked for, or a new handheld needs. Added any time by the people
+// the item is about (its reporter, voters and followers); seen only
 // by them and developers, and always as a download.
 const DTB = /\.dtbo?$/i;
 // A text log by its name; what it holds is looked at after its padding is off
@@ -422,10 +423,11 @@ export async function logsHelped(req, env, ctx, id) {
 }
 
 export async function logsBlock(env, r, p) {
-  if (r.kind !== "bug" && !(p && isDev(p))) return "";
   const rows = (await env.DB.prepare(`SELECT m.key, m.name, m.size, m.person_id, m.created_at, m.request_id, pe.name AS who FROM media m JOIN people pe ON pe.id = m.person_id
     WHERE ${await withThem(env, r, ["merged", "new"])} AND m.kind = 'log' ORDER BY m.created_at`).all()).results;
   const open = !["closed", "merged", "hidden", "draft", "released"].includes(r.status);
+  // An idea's files are seldom logs (a new handheld's .dtb), so its button says files
+  const add = r.kind === "bug" ? tr("Add logs") : tr("Add files");
   const canAdd = open && await affected(env, r, p), room = canAdd ? await logRoom(env, r.id) : null;
   const reads = await readsLogs(env, r.id, p);
   const sees = x => p && (reads || x.person_id === p.id);
@@ -441,11 +443,12 @@ export async function logsBlock(env, r, p) {
   const count = tr("{n} log files", { n: rows.length });
   return html`<section class="logs" id="logs" aria-label="${tr("Logs")}"><h2 class="sr">${tr("Logs")}</h2>
 ${rows.length ? html`<p class="small">${count}. ${tr("Only whoever added each one, the developers working on it and maintainers can open them.")}</p>
-<ul class="loglist">${rows.filter(sees).map(x => html`<li><a href="${"/board/media/" + x.key}" download>${x.name}</a> <span class="small">${kb(x.size)} · ${x.who}${x.request_id !== r.id ? ` · ${tr("from #{id}", { id: x.request_id })}` : ""}${readers[x.key] ? ` · ${tr("Downloaded by {names}", { names: readers[x.key].join(", ") })}` : ""}</span>${p && p.roles.has("maint") && x.person_id !== p.id ? html` <form method="post" action="${`/board/${r.id}/logs/helped`}" class="inline"><input type="hidden" name="key" value="${x.key}"><button class="btn small quiet" title="${tr("Its sender earns 10 bones")}">${tr("They helped")}</button></form>` : ""}</li>`)}</ul>` : html`<p class="small">${tr("No logs yet.")}</p>`}
+<ul class="loglist">${rows.filter(sees).map(x => html`<li><a href="${"/board/media/" + x.key}" download>${x.name}</a> <span class="small">${kb(x.size)} · ${x.who}${x.request_id !== r.id ? ` · ${tr("from #{id}", { id: x.request_id })}` : ""}${readers[x.key] ? ` · ${tr("Downloaded by {names}", { names: readers[x.key].join(", ") })}` : ""}</span>${p && p.roles.has("maint") && x.person_id !== p.id ? html` <form method="post" action="${`/board/${r.id}/logs/helped`}" class="inline"><input type="hidden" name="key" value="${x.key}"><button class="btn small quiet" title="${tr("Its sender earns 10 bones")}">${tr("They helped")}</button></form>` : ""}</li>`)}</ul>` : r.kind === "bug" ? html`<p class="small">${tr("No logs yet.")}</p>` : ""}
 ${why ? html`<div class="notice" role="status">${px("warn")}<div>${why}</div></div>` : ""}
 ${waiting.map(w => html`<form method="post" action="${`/board/${r.id}/logs/allow`}" class="inline"><input type="hidden" name="person" value="${w.id}"><span class="small">${tr("{name}'s GitHub account is {n} days old.", { name: w.name, n: githubDays(w) })} </span><button class="btn small">${tr("Let {name} read logs", { name: w.name })}</button></form>`)}
-${!p && open && r.kind === "bug" ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<a class="btn" href="${"/board/signin?return=" + encodeURIComponent(`/board/${r.id}#logs`)}">${tr("Sign in to add your logs")}</a></details>` : ""}
+${!p && open ? html`<details class="addlogs"><summary>${add}</summary>${HOW(r.handheld)}<a class="btn" href="${"/board/signin?return=" + encodeURIComponent(`/board/${r.id}#logs`)}">${r.kind === "bug" ? tr("Sign in to add your logs") : tr("Sign in to add your files")}</a></details>` : ""}
+${p && open && !p.blocked && !canAdd ? html`<details class="addlogs"><summary>${add}</summary><p class="small">${r.kind === "bug" ? tr("Vote for it or follow it first: then you can add your logs.") : tr("Vote for it or follow it first: then you can add your files.")}</p></details>` : ""}
 ${canAdd && !room.left ? html`<p class="small">${noRoom(room, 1)}</p>` : ""}
-${canAdd && room.left ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<p class="small">${tr("There is room for {n} more log files here. A .zip counts as one.", { n: room.left })}</p><form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain" multiple required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
+${canAdd && room.left ? html`<details class="addlogs"><summary>${add}</summary>${HOW(r.handheld)}<p class="small">${tr("There is room for {n} more log files here. A .zip counts as one.", { n: room.left })}</p><form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain" multiple required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
 </section>`;
 }
