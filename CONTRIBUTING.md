@@ -55,7 +55,10 @@ seen on a real handheld, say so in the pull request.
 
 Run the checks that cover what you change (`make check-<name>`; the Makefile
 lists them), and say in the pull request what you checked on a real handheld
-and what you did not. A pull request is ready to merge once `make preflight`
+and what you did not. A new feature or a new handheld also updates
+[what each handheld has](docs/feature-matrix.md): `make feature-matrix`, then
+`make check-feature-matrix`, which fails while a profile field, a build helper
+or a plastron package has no row there. A pull request is ready to merge once `make preflight`
 passes on main with it merged (every check that usually takes under a
 minute, on every core: a few minutes); one that adds a handheld, or a row of
 one in a shared file, also runs `make check-handhelds`. The merge runs every
@@ -74,7 +77,8 @@ the pull request, and add it to [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.m
 
 A new handheld follows [docs/porting.md](docs/porting.md): the steps in the
 order a port is done, which handheld to copy for each part, the files and
-checks of each step, and what makes a port mergeable. Post it on the
+checks of each step, what each feature needs, and what makes a port
+mergeable. Post it on the
 [ZyperOS Board](https://zyperos.com/board) first, with its chip, its boards
 and its stock firmware, and say what already works on a real unit. Every hardware fact in a port says where it
 comes from, and its device code stays in its own files.

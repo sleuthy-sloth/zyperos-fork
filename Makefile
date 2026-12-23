@@ -7,7 +7,7 @@
 
 .PHONY: all clean native desk desk-brick desk-r36s desk-g350 handhelds px2-payload vendor boot system-art check yuvtarget \
         landbench design sounds strings cjk-font tour-previews check-prep release check-site-devices building-doc \
-        installer-data preflight check-handhelds diatom-copies
+        installer-data preflight check-handhelds diatom-copies feature-matrix
 
 all: check
 

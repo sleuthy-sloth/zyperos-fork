@@ -20,6 +20,7 @@ Fixes zyperos.com/board/
 
 ## Checked
 
-<!-- The make check-* targets you ran, and what you tried on a real handheld. For a new device (docs/porting.md): the test card, who ran it on which board, and what worked. -->
+<!-- The make check-* targets you ran, and what you tried on a real handheld. For a new device (docs/porting.md): the test card, who ran it on which board, and what worked.
+A new feature or a new handheld updates the feature matrix (docs/feature-matrix.md): make feature-matrix, then make check-feature-matrix. -->
 
 ## Not checked

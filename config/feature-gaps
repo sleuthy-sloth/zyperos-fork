@@ -1,0 +1,96 @@
+# What docs/feature-matrix.md cannot read from a source, one line a cell:
+#
+#     handheld | row | none, unbuilt or untried | words
+#
+# none      the handheld has no hardware for it, or ZyperOS leaves it out by
+#           choice: the cell stays No
+# unbuilt   the handheld could have it and ZyperOS does not do it there yet:
+#           the cell says Not built
+# untried   it is in its image, and nobody has said it works on a real one:
+#           the cell says Not tried, and the words say what is not tried
+#
+# Every No needs a line, so a new handheld or a new row is a choice, not a
+# miss. Words are why; with none, the table takes the source's own (the
+# comment over the profile's field, or the image's config). "*" is every
+# handheld with no line of its own. A handheld another's image carries has
+# the image's handheld's line for a No they share; what was tried is each
+# one's own. make check-feature-matrix fails on a line that no longer fits:
+# take it out in the change that builds or tries the feature.
+
+# Connections
+* | Bluetooth | none | it has no Bluetooth radio
+rg35xxsp | Bluetooth | unbuilt | its Wi-Fi chip, an RTL8821CS, has a Bluetooth radio, and its image has no driver or tools for it
+rg35xxsp | Hotspot (Wi-Fi File Transfer with no network) | untried | it is built, and nobody has used it on one yet
+smartpro | Hotspot (Wi-Fi File Transfer with no network) | untried | its Wi-Fi chip is the Brick's, and its own network has not been seen on a Smart Pro yet
+rg35xxsp | NES Player 2 | unbuilt
+rg35xxsp | Link Cable over Wi-Fi | unbuilt | not turned on: nobody has built and tried it there
+rg35xxsp | Link Cable over one USB-C cable | unbuilt | its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
+brickpro | Link Cable over one USB-C cable | untried | no two handhelds with a Brick Pro at one end have been joined by a cable
+r36splus | Link Cable over one USB-C cable | untried | its OTG port has not been tried
+smartpro | Link Cable over one USB-C cable | unbuilt
+smartpros | Link Cable over one USB-C cable | unbuilt
+brick | Link Cable over one USB-C cable | untried | no two handhelds with a Brick at one end have been joined by a cable
+g350 | NES Player 2 | untried | on, and nobody has played it on a G350
+g350 | Link Cable over Wi-Fi | untried | on, and nobody has played it on a G350
+g350 | Link Cable over one USB-C cable | untried | on, and nobody has played it on a G350
+rg35xxsp | Flash Drive | unbuilt | its image carries the program and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`): the board's own USB facts for it (`usbdrive.h`) are not there
+r36splus | Flash Drive | untried | its OTG port has not been tried
+smartpros | Flash Drive | unbuilt | its kernel can be a USB drive; the program is not in its image, for want of the board's own USB facts (`usbdrive.h`)
+* | A phone's internet over USB | unbuilt
+r36s | A phone's internet over USB | untried | the question about the phone has not come up on one yet
+r36splus | A phone's internet over USB | untried | its OTG port has not been tried
+r36h | A phone's internet over USB | untried | the R36S's, not tried there either
+rgb20s | A phone's internet over USB | untried | the R36S's, not tried there either
+r46h | A phone's internet over USB | untried | the R36S's, not tried there either
+g350 | A phone's internet over USB | untried | on, and nobody has tried a phone on a G350
+* | USB pads and keyboards | unbuilt
+rg35xxsp | USB pads and keyboards | unbuilt | its kernel has the drivers, and its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
+
+# Controls
+* | Battery on the lights (L2+R2) | none | it has no lights that can show the battery's four levels
+* | Stick calibration | none | it has no sticks
+r36s | Rumble | none | it has no motor
+rg35xxsp | Rumble | unbuilt | its motor is in the kernel and its tree, and ZyperOS keeps it off until somebody has felt it on a unit
+r46h | Rumble | untried | built from its boards' device trees, not felt on a unit yet; some units may have no motor
+* | FN Switch | none | it has no such switch
+
+# Display
+rg35xxsp | Screen Colors | unbuilt | its kernel's display driver has no gamma table for them to set
+g350 | Screen Colors | untried | the Pixel 2's, not seen on a G350 yet
+
+# Power and lights
+r36s | Charge Limit | none | its DC port feeds a charger chip of its own, which the system cannot stop
+g350 | Charge Limit | none | its port feeds a charger chip of its own, which the system cannot stop
+rg35xxsp | Charge Limit | unbuilt | its charger's driver (the AXP717's) has no limit to set, so the row does not show
+smartpros | Charge Limit | unbuilt | its charger's driver has no limit to set, so the row does not show
+smartpro | Charge Limit | untried | the Brick's, not seen to stop a charge on a Smart Pro yet
+* | Saves before the battery cuts out | unbuilt | the voltage where its battery cuts out has not been measured on one, so the battery's level alone turns it off
+* | LED Lights | none | it has no lights the system can set
+* | LED Lights' Color | none | it has no lights of more than one color the system can set
+r36h | LED Lights | untried | not seen lit on an R36H
+r36h | LED Lights' Color | untried | not seen lit on an R36H
+r46h | LED Lights | untried | not seen lit on an R46H
+r46h | LED Lights' Color | untried | not seen lit on an R46H
+* | Slow Down At | none | left to its kernel: its own trips slow the chip, and no row moves them
+* | Sleep | none | by choice: Auto Off and POWER turn it off, and the next start comes back to the game
+* | Closing the lid | none | it has no lid
+rg35xxsp | Closing the lid | unbuilt | its lid's switch is in its device tree, and nothing in ZyperOS reads it
+
+# Storage
+* | Second card slot | none | it has one card slot
+rg35xxsp | Second card slot | unbuilt | it has a second slot, and ZyperOS does not read it yet
+g350 | Second card slot | untried | nobody has said that a card works in it yet
+r36splus | Second card slot | untried | no card has been tried in it
+rgb20s | Second card slot | untried | no card has been tried in it
+r46h | Second card slot | untried | no card has been tried in it
+
+# Games and ports
+rg35xxsp | PortMaster ports | unbuilt | its image has no bash and none of the ports' parts (`sd/rg35xxsp/device.sh`, `HAS_PORTS=0`)
+rg35xxsp | PICO-8 Shader and Border | unbuilt | your own PICO-8 runs as a port, and it runs no ports
+* | 32-bit ports | unbuilt | its GPU's driver is its maker's closed 64-bit one, with no 32-bit build to draw with
+rg35xxsp | 32-bit ports | unbuilt | it runs no ports
+* | Desktop OpenGL for ports | unbuilt | its GPU's driver is its maker's closed one, with OpenGL ES alone
+rg35xxsp | Desktop OpenGL for ports | unbuilt | it runs no ports
+
+# Developer Tools
+smartpros | The USB port's 5 V | unbuilt

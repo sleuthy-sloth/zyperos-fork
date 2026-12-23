@@ -142,7 +142,7 @@ On the handheld, **MENU > About > Report a Bug** opens the Board on your phone w
 </p>
 <p align="center"><sub>Back in your game: turned off mid-game, my GKD Pixel 2 is back in it about 2 seconds after the power button, where its stock firmware takes 30 to 40 to start.</sub></p>
 
-Each line has its details in [the guide](docs/guide.md).
+Each line has its details in [the guide](docs/guide.md), and [this table](docs/feature-matrix.md) says which handheld has what.
 
 ### Your library
 
@@ -171,7 +171,7 @@ Each line has its details in [the guide](docs/guide.md).
 ### Files and updates
 
 - **File Transfer** from any browser over Wi-Fi or the USB cable, behind a PIN; with no Wi-Fi around, the handheld makes its own ([how](docs/guide.md#file-transfer)).
-- **Flash Drive:** the card shows as a USB drive on your computer, with no app ([plugging in](docs/guide.md#plugging-into-a-computer)).
+- **Flash Drive:** the card shows as a USB drive on your computer, with no app, on all but the Smart Pro S and the RG35XX SP ([plugging in](docs/guide.md#plugging-into-a-computer)).
 - **System Update** over Wi-Fi or the cable: only what changed, signed, with roll back, and an Update Channel for the release candidates ([how](docs/guide.md#system-update)).
 - **Nearly every USB Wi-Fi adapter,** and an Android phone's USB tethering ([plugging in](docs/guide.md#plugging-something-in)).
 - **Developer Mode:** SSH over the cable or Wi-Fi, and Developer Tools to look inside the handheld ([SSH](docs/guide.md#ssh-over-the-cable)).
