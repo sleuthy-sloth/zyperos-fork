@@ -3211,6 +3211,7 @@ static int run_session_inner(const diatom_session *sn)
 	uint32_t stick_hold = 0;    /* Stick While Held buttons held as one (not a chord's) */
 	uint32_t sty_wait = 0;      /* d-pad and A held as the stylus came on */
 	bool     menu_armed = false, menu_chorded = false;
+	bool     state_late;        /* the state goes in after the warmup */
 	long     fast_frames = 0, fast_unshown = 0;
 	double   fast_us = 0.0;        /* the wall clock's time in fast turns */
 	uint64_t fast_sound_t = 0;     /* when fast forward's silence was last pushed, 0 at 1x */
@@ -3441,9 +3442,12 @@ static int run_session_inner(const diatom_session *sn)
 	/* Not yet for a core that draws with the GPU: flycast2021 runs its
 	 * machine on a thread that starts with the first frame, and refuses a
 	 * state before then, so a game never resumed. Its state goes in after the
-	 * warmup, below. */
-	if (sn->state_load && !diatom_hw_active()) diatom_loading_stage(LOADPIC_RESTORE);
-	if (sn->state_load && !diatom_hw_active() && !diatom_state_load(g_core, sn->state_load))
+	 * warmup, below. Nor for one whose game is a process of its own
+	 * (procstate.h): Java starts for up to 6 s on the Pixel 2, and answers
+	 * nothing before its first frame. */
+	state_late = diatom_hw_active() || diatom_state_has_records(g_core);
+	if (sn->state_load && !state_late) diatom_loading_stage(LOADPIC_RESTORE);
+	if (sn->state_load && !state_late && !diatom_state_load(g_core, sn->state_load))
 		printf("diatom: no usable state at %s; starting the game normally\n",
 		       sn->state_load);
 
@@ -3657,6 +3661,9 @@ static int run_session_inner(const diatom_session *sn)
 			 * first frame there is the one it is paused at (start_paused).
 			 * A GPU core's are its boot's, its state going in after them. */
 			if (sn->paused) continue;
+			/* Nor of a Java game about to be put where it was: its start
+			 * would flash before that */
+			if (sn->state_load && state_late && !diatom_hw_active()) continue;
 			if (diatom_hw_active())
 				present_frame(g_frame_fresh);
 			else
@@ -3669,9 +3676,9 @@ static int run_session_inner(const diatom_session *sn)
 		printf("diatom: warmup 3 frames in %.1f ms\n",
 		       (diatom_port_now_us() - w0) / 1000.0);
 	}
-	if (sn->state_load && diatom_hw_active() && diatom_state_load(g_core, sn->state_load))
+	if (sn->state_load && state_late && diatom_state_load(g_core, sn->state_load))
 		diatom_cheats_apply(g_core);
-	else if (sn->state_load && diatom_hw_active())
+	else if (sn->state_load && state_late)
 		printf("diatom: no usable state at %s; starting the game normally\n",
 		       sn->state_load);
 	/* A core that keeps no state (ScummVM, and FreeJ2ME-Plus on a kernel
