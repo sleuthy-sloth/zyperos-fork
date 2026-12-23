@@ -1,6 +1,6 @@
 # What docs/feature-matrix.md cannot read from a source, one line a cell:
 #
-#     handheld | row | none, unbuilt, waiting, untried or choice | words | links
+#     handheld | row | none, unbuilt, waiting, untried, part or choice | words // details | links
 #
 # none      the handheld lacks the part it needs: the cell says No (hardware)
 # unbuilt   the handheld could have it and ZyperOS does not do it there yet:
@@ -9,118 +9,178 @@
 #           on a real one: Not tried yet
 # untried   it is on in its image, and nobody has said it works on a real
 #           one: Not tried yet
+# part      it has some of it: Partly, or how much
 # choice    it is left out on purpose: No (by choice)
 #
-# links, where there are any: its item on the Board and its pull request, as
-# board/92 pull/978. The Control Room shows a cell as in work while one of
-# them is open or claimed.
+# words     why, for people who test: one plain sentence, with no full stop
+#           and no file, field or option in it. "it" is the handheld.
+# details   what no source says, for people who build. What the tool read
+#           itself (the profile's comment, the kernel's config) needs none:
+#           both are under How the table knows.
+# links     its item on the Board and its pull request, where there are any,
+#           as board/92 pull/978. The Control Room shows a cell as in work
+#           while one of them is open or claimed.
 #
 # The goal is every feature on every handheld, so only none and choice close
-# a cell; the words of the others say what it waits for. Every No needs a
-# line, so a new handheld or a new row is a decision, not a miss. Words are
-# why; with none, the table takes the source's own (the comment over the
-# profile's field, or the image's config). "*" is every handheld with no line
-# of its own. A handheld another's image carries has the image's handheld's
-# line for a No they share; what was tried is each one's own. make
-# check-feature-matrix fails on a line that no longer fits: take it out in
-# the change that builds or tries the feature.
+# a cell; the words of the others say what it waits for. Every cell that is
+# no Yes needs a line, so a new handheld or a new row is a decision, not a
+# miss. "*" is every handheld with no line of its own. A handheld another's
+# image carries has the image's handheld's line for a No or a Partly they
+# share; what was tried is each one's own. make check-feature-matrix fails on
+# a line that no longer fits: take it out in the change that builds or tries
+# the feature.
 
 # Connections
+* | Wi-Fi | part | it has no Wi-Fi inside, so it takes a USB adapter
+r36s | Wi-Fi | part | most have no Wi-Fi inside and take a USB adapter, and a few have one soldered on
+r36h | Wi-Fi | part | it has no Wi-Fi inside, so it takes a USB adapter
+rgb20s | Wi-Fi | part | it has no Wi-Fi inside, so it takes a USB adapter
+r46h | Wi-Fi | part | some have Wi-Fi inside, and the others take a USB adapter
 * | Bluetooth | none | it has no Bluetooth radio
-rg35xxsp | Bluetooth | unbuilt | its Wi-Fi chip, an RTL8821CS, has a Bluetooth radio, and its image has no driver or tools for it | board/126
-rg35xxsp | Hotspot (Wi-Fi File Transfer with no network) | untried | it is built, and nobody has used it on one yet
-r36hpromax | Hotspot (Wi-Fi File Transfer with no network) | untried | its own chip joined a network on the one unit tried; its hotspot has not been seen there | board/91
-rg35xxsp | NES Player 2 | unbuilt
-rg35xxsp | Link Cable over Wi-Fi | unbuilt | not turned on: nobody has built and tried it there
-rg35xxsp | Link Cable over one USB-C cable | unbuilt | its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
-brickpro | Link Cable over one USB-C cable | untried | no two handhelds with a Brick Pro at one end have been joined by a cable
-r36splus | Link Cable over one USB-C cable | untried | its own Wi-Fi chip is on its OTG port's lines, and no handheld has been seen on that port yet
-smartpro | Link Cable over one USB-C cable | unbuilt
-smartpros | Link Cable over one USB-C cable | unbuilt
-brick | Link Cable over one USB-C cable | untried | no two handhelds with a Brick at one end have been joined by a cable
-g350 | NES Player 2 | untried | on, and nobody has played it on a G350
-r36hpromax | NES Player 2 | untried | on, and nobody has played it on one | board/91
-g350 | Link Cable over Wi-Fi | untried | on, and nobody has played it on a G350
-r36hpromax | Link Cable over Wi-Fi | untried | on, and nobody has played it on one | board/91
-g350 | Link Cable over one USB-C cable | untried | on, and nobody has played it on a G350
-r36hpromax | Link Cable over one USB-C cable | untried | its USB ports have not been tried | board/91
-rg35xxsp | Flash Drive | unbuilt | its image carries the program and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`): the board's own USB facts for it (`usbdrive.h`) are not there | board/92 pull/978
-r36splus | Flash Drive | untried | its own Wi-Fi chip is on its OTG port's lines, and no computer has been seen on that port yet
-smartpros | Flash Drive | unbuilt | its kernel can be a USB drive; the program is not in its image, for want of the board's own USB facts (`usbdrive.h`)
-r36hpromax | Flash Drive | untried | its USB ports have not been tried | board/91
-* | A phone's internet over USB | unbuilt
-r36splus | A phone's internet over USB | untried | its own Wi-Fi chip is on its OTG port's lines, and no phone has been seen on that port yet
-r46h | A phone's internet over USB | untried | it works on the R36S, the R36H and the RGB20S, and has not been tried on an R46H
-smartpro | A phone's internet over USB | unbuilt | its port is never a USB host: the Type-C logic of its AXP2202 is off, as in TrimUI's own tree, so nothing makes it power a phone (and its kernel leaves out the driver of a phone's network)
-g350 | A phone's internet over USB | untried | on, and nobody has tried a phone on a G350
-r36hpromax | A phone's internet over USB | untried | it works on the R36S, the R36H and the RGB20S; its USB ports have not been tried | board/91
-* | USB pads and keyboards | unbuilt
-rg35xxsp | USB pads and keyboards | unbuilt | its kernel has the drivers, and its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
+rg35xxsp | Bluetooth | unbuilt | its Wi-Fi chip has Bluetooth too, and ZyperOS does not run that half yet // the chip is an RTL8821CS; its image has no driver or tools for the radio | board/126
+rg35xxsp | Hotspot (Wi-Fi File Transfer with no network) | untried | nobody has used its own network yet
+r36hpromax | Hotspot (Wi-Fi File Transfer with no network) | untried | it joined a network on the one unit tried, and its own network has not been tried | board/91
+rg35xxsp | NES Player 2 | unbuilt | nobody has turned it on and played it there yet
+g350 | NES Player 2 | untried | nobody has played it on a G350 yet
+r36hpromax | NES Player 2 | untried | nobody has played it on one yet | board/91
+rg35xxsp | Link Cable over Wi-Fi | unbuilt | nobody has turned it on and played it there yet
+g350 | Link Cable over Wi-Fi | untried | nobody has played it on a G350 yet
+r36hpromax | Link Cable over Wi-Fi | untried | nobody has played it on one yet | board/91
+rg35xxsp | Link Cable over one USB-C cable | unbuilt | its USB port only connects to a computer for now // its board's `etc/default/usbrole` says `ROLE=device`
+smartpro | Link Cable over one USB-C cable | unbuilt | its USB port only connects to a computer for now
+smartpros | Link Cable over one USB-C cable | unbuilt | its USB port only connects to a computer for now
+brick | Link Cable over one USB-C cable | untried | nobody has joined a Brick and another handheld with a cable yet
+brickpro | Link Cable over one USB-C cable | untried | nobody has joined a Brick Pro and another handheld with a cable yet
+g350 | Link Cable over one USB-C cable | untried | nobody has played it on a G350 yet
+r36splus | Link Cable over one USB-C cable | untried | its Wi-Fi shares the USB port's lines, and nobody has seen another handheld on that port yet
+r36hpromax | Link Cable over one USB-C cable | untried | nobody has tried its USB ports yet | board/91
+rg35xxsp | Flash Drive | unbuilt | the program is there and kept off, because it does not know this handheld's USB port yet // the board's own USB facts (`usbdrive.h`) are missing | board/92 pull/978
+smartpros | Flash Drive | unbuilt | its system can do it, and the program is not in yet // the board's own USB facts (`usbdrive.h`) are missing
+r36splus | Flash Drive | untried | its Wi-Fi shares the USB port's lines, and nobody has seen a computer on that port yet
+r36hpromax | Flash Drive | untried | nobody has tried its USB ports yet | board/91
+* | A phone's internet over USB | unbuilt | its system leaves out the driver of a phone's network
+smartpro | A phone's internet over USB | unbuilt | its USB port gives no power, so a phone does not start on it // the Type-C logic of its AXP2202 is off, as in TrimUI's own tree, and its kernel leaves out the driver of a phone's network
+smartpros | A phone's internet over USB | unbuilt | its USB port only connects to a computer for now
+rg35xxsp | A phone's internet over USB | unbuilt | its USB port only connects to a computer for now
+g350 | A phone's internet over USB | untried | nobody has tried a phone on a G350 yet
+r36splus | A phone's internet over USB | untried | its Wi-Fi shares the USB port's lines, and nobody has seen a phone on that port yet
+r46h | A phone's internet over USB | untried | it works on the R36S, the R36H and the RGB20S, and nobody has tried it on an R46H yet
+r36hpromax | A phone's internet over USB | untried | it works on the R36S, the R36H and the RGB20S, and nobody has tried its USB ports yet | board/91
+* | USB pads and keyboards | unbuilt | its system leaves out the driver of USB pads and keyboards
+rg35xxsp | USB pads and keyboards | unbuilt | its USB port only connects to a computer for now // its kernel has the drivers
+smartpro | USB pads and keyboards | unbuilt | its USB port gives no power, and its system leaves out the driver
+smartpros | USB pads and keyboards | unbuilt | its USB port only connects to a computer for now
+* | Sound on a USB-C DAC | unbuilt | its USB port only connects to a computer for now
+brick | Sound on a USB-C DAC | unbuilt | its system leaves out USB sound // nothing on its board tells that a DAC is in, so `plat_usb_audio_present` says no too
+g350 | Sound on a USB-C DAC | untried | it works on the Pixel 2, and nobody has tried a DAC on a G350 yet
+r36s | Sound on a USB-C DAC | untried | it works on the Pixel 2, and nobody has tried a DAC on an R36S yet
+r36splus | Sound on a USB-C DAC | untried | its Wi-Fi shares the USB port's lines, and nobody has tried a DAC on that port yet
+r36h | Sound on a USB-C DAC | untried | it works on the Pixel 2, and nobody has tried a DAC on an R36H yet
+rgb20s | Sound on a USB-C DAC | untried | it works on the Pixel 2, and nobody has tried a DAC on an RGB20S yet
+r46h | Sound on a USB-C DAC | untried | it works on the Pixel 2, and nobody has tried a DAC on an R46H yet
+r36hpromax | Sound on a USB-C DAC | untried | nobody has tried its USB ports yet | board/91
+r36splus | File Transfer over the cable | untried | its Wi-Fi shares the USB port's lines, and nobody has seen a computer on that port yet
+r36hpromax | File Transfer over the cable | untried | nobody has tried its USB ports yet | board/91
+r36splus | SSH over the cable | untried | its Wi-Fi shares the USB port's lines, and nobody has seen a computer on that port yet
+r36hpromax | SSH over the cable | untried | it works over Wi-Fi, and nobody has tried its USB ports yet | board/91
 
 # Controls
 * | Battery on the lights (L2+R2) | none | it has no lights that can show the battery's four levels
 * | Stick calibration | none | it has no sticks
 r36s | Rumble | none | it has no motor
-rg35xxsp | Rumble | waiting | its motor is in the kernel and its tree, and ZyperOS keeps it off until somebody has felt it on a unit
-r46h | Rumble | untried | built from its boards' device trees, not felt on a unit yet; some units may have no motor
-r36hpromax | Rumble | waiting | its board has a motor's line, and nothing shook on the one unit tried: whether it has a motor is not known
+rg35xxsp | Rumble | waiting | it has a motor, and ZyperOS keeps it off until somebody has felt it
+r46h | Rumble | untried | nobody has felt it yet, and some units may have no motor
+r36hpromax | Rumble | waiting | nothing shook on the one unit tried, so whether it has a motor is not known // its board has a motor's line
 * | FN Switch | none | it has no such switch
 
 # Display
-rg35xxsp | Screen Colors | unbuilt | its kernel's display driver has no gamma table for them to set
-g350 | Screen Colors | untried | the Pixel 2's, not seen on a G350 yet
+rg35xxsp | Screen Colors and Night Mode | unbuilt | its display driver cannot change the colors yet // it has no gamma table
+g350 | Screen Colors and Night Mode | untried | nobody has looked at them on a G350 yet
+* | Picture on a TV | none | it has no video output
+rg35xxsp | Picture on a TV | unbuilt | it has a mini HDMI port, and ZyperOS shows nothing on it yet | board/101 pull/955
+brickpro | Picture on a TV | unbuilt | its back USB-C port can carry a picture, and ZyperOS does not use it yet | board/88
+smartpros | Picture on a TV | unbuilt | its USB-C port can carry a picture, and ZyperOS does not use it yet // DisplayPort through its HUSB311 Type-C chip
+
+# Sound
+r36s | Headphones noticed when they go in | none | its jack gives no signal, so headphones play and no mark shows // gpio2 PC6 reads high with a plug in and with none
+r36splus | Headphones noticed when they go in | unbuilt | the R36S's card reads no jack, and nobody has looked whether this one gives a signal
+r36h | Headphones noticed when they go in | unbuilt | the R36S's card reads no jack, and nobody has looked whether this one gives a signal
+rgb20s | Headphones noticed when they go in | unbuilt | the R36S's card reads no jack, and nobody has looked whether this one gives a signal
+r46h | Headphones noticed when they go in | unbuilt | the R36S's card reads no jack, and nobody has looked whether this one gives a signal
+r36hpromax | Headphones noticed when they go in | unbuilt | the R36S's card reads no jack, and nobody has looked whether this one gives a signal
+rg35xxsp | Headphones noticed when they go in | unbuilt | ZyperOS reads no headphone jack on it, and whether it has one is to be looked at first // its tree says it has none, its maker's drawing shows one
+smartpros | Headphones noticed when they go in | untried | nobody has plugged headphones into a Smart Pro S yet
+r36s | Volume boost | part | four steps are as loud as its speaker goes and still sounds good
 
 # Power and lights
-r36s | Charge Limit | none | its DC port feeds a charger chip of its own, which the system cannot stop
-g350 | Charge Limit | none | its port feeds a charger chip of its own, which the system cannot stop
-rg35xxsp | Charge Limit | unbuilt | its charger's driver (the AXP717's) has no limit to set, so the row does not show
-smartpros | Charge Limit | unbuilt | its charger's driver has no limit to set, so the row does not show
-smartpro | Charge Limit | untried | the Brick's, not seen to stop a charge on a Smart Pro yet
-* | Saves before the battery cuts out | waiting | the voltage where its battery cuts out under load has not been measured on one, so until then the battery's level alone turns it off
-* | LED Lights | none | it has no lights the system can set
-* | LED Lights' Color | none | it has no lights of more than one color the system can set
-r36h | LED Lights | untried | not seen lit on an R36H
-r36h | LED Lights' Color | untried | not seen lit on an R36H
-r46h | LED Lights | untried | not seen lit on an R46H
-r36hpromax | LED Lights | untried | one light beside the glass in the maker's picture, not seen lit | board/91
-r46h | LED Lights' Color | untried | not seen lit on an R46H
-r36hpromax | LED Lights' Color | untried | not seen lit on one | board/91
-* | Slow Down At | unbuilt | its kernel slows the chip at trips of its own, at other degrees than the RK3326's, and no row moves them
+r36s | Charge Limit | none | it charges through a chip of its own, which ZyperOS cannot stop
+g350 | Charge Limit | none | it charges through a chip of its own, which ZyperOS cannot stop
+rg35xxsp | Charge Limit | unbuilt | the driver of its charger cannot stop at a level yet // an AXP717
+smartpros | Charge Limit | unbuilt | the driver of its charger cannot stop at a level yet
+smartpro | Charge Limit | untried | it works on the Brick, and nobody has seen it stop a charge on a Smart Pro yet
+* | Saves before the battery cuts out | waiting | the battery's level alone turns it off until somebody measures how low its battery really goes // the voltage where it cuts out under load
+* | LED Lights | none | it has no lights that ZyperOS can set
+r36s | LED Lights | part | its one light shows charging, low battery and files moving, and cannot show levels
+r36h | LED Lights | untried | nobody has seen its light on yet
+r46h | LED Lights | untried | nobody has seen its light on yet
+r36hpromax | LED Lights | untried | nobody has seen its light on yet | board/91
+* | LED Lights' Color | none | it has no lights of more than one color that ZyperOS can set
+brick | LED Lights' Color | part | all its lights have one color together, until somebody says which light is where
+r36s | LED Lights' Color | part | it has one light, red or green
+r36h | LED Lights' Color | untried | nobody has seen its light on yet
+r46h | LED Lights' Color | untried | nobody has seen its light on yet
+r36hpromax | LED Lights' Color | untried | nobody has seen its light on yet | board/91
+brick | How long POWER is held to turn it on | untried | nobody has tried the times on a Brick yet // from its chip's datasheet | board/345
+brickpro | How long POWER is held to turn it on | untried | nobody has tried the times on a Brick Pro yet // from its chip's datasheet | board/345
+smartpro | How long POWER is held to turn it on | untried | nobody has tried the times on a Smart Pro yet // from its chip's datasheet | board/345
+smartpros | How long POWER is held to turn it on | untried | nobody has tried the times on a Smart Pro S yet // from its chip's datasheet | board/345
+rg35xxsp | How long POWER is held to turn it on | untried | nobody has tried the times on an RG35XX SP yet // from its chip's datasheet | board/345
+g350 | How long POWER is held to turn it on | untried | it works on the R36S, and nobody has tried it on a G350 yet | board/345
+r36splus | How long POWER is held to turn it on | untried | it works on the R36S, and nobody has tried it on an R36S Plus yet | board/345
+r36h | How long POWER is held to turn it on | untried | it works on the R36S, and nobody has tried it on an R36H yet | board/345
+rgb20s | How long POWER is held to turn it on | untried | it works on the R36S, and nobody has tried it on an RGB20S yet | board/345
+r46h | How long POWER is held to turn it on | untried | it works on the R36S, and nobody has tried it on an R46H yet | board/345
+r36hpromax | How long POWER is held to turn it on | untried | it works on the R36S, and nobody has tried it on an R36H Pro Max yet | board/345
+* | Safe power off from a freeze | unbuilt | holding POWER in a freeze cuts the power without saving the card first // how long its power chip takes to cut it is to be read first
+brick | Safe power off from a freeze | untried | nobody has held POWER through a freeze on one yet | board/250
+brickpro | Safe power off from a freeze | untried | nobody has held POWER through a freeze on one yet | board/250
+smartpro | Safe power off from a freeze | untried | nobody has held POWER through a freeze on one yet | board/250
+smartpros | Safe power off from a freeze | untried | nobody has held POWER through a freeze on one yet | board/250
+* | Slow Down At | unbuilt | it slows down when it is hot at a heat of its own, which no menu row moves yet // its kernel's trips are at other degrees than the RK3326's
 * | Sleep | choice | Auto Off and POWER turn it off, and the next start comes back to the game
 * | Closing the lid | none | it has no lid
-rg35xxsp | Closing the lid | unbuilt | its lid's switch is in its device tree, and nothing in ZyperOS reads it: a closed lid is to pause the game and turn the screen off
-brick | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet | board/345
-brickpro | How long POWER is held to turn it on | untried | the Brick's, not tried on one yet | board/345
-smartpro | How long POWER is held to turn it on | untried | the Brick's, not tried on one yet | board/345
-smartpros | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet | board/345
-rg35xxsp | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet | board/345
-g350 | How long POWER is held to turn it on | untried | the R36S's chip, not tried on a G350 yet | board/345
-r36splus | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36S Plus yet | board/345
-r36h | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36H yet | board/345
-rgb20s | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an RGB20S yet | board/345
-r46h | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R46H yet | board/345
-r36hpromax | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36H Pro Max yet | board/345
-* | Safe power off from a freeze | unbuilt | its image does not save the card when POWER is held in a freeze; how long its power chip takes to cut the power is to be read first
-brick | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet | board/250
-brickpro | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet | board/250
-smartpro | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet | board/250
-smartpros | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet | board/250
+rg35xxsp | Closing the lid | unbuilt | a closed lid is to pause the game and turn the screen off, and ZyperOS does not notice it yet
 
 # Storage
 * | Second card slot | none | it has one card slot
 rg35xxsp | Second card slot | unbuilt | it has a second slot, and ZyperOS does not read it yet
-rgb20s | Second card slot | untried | no card has been tried in it
-r46h | Second card slot | untried | no card has been tried in it
-r36hpromax | Second card slot | untried | no card has been tried in it | board/91
+rgb20s | Second card slot | untried | nobody has tried a card in it yet
+r46h | Second card slot | untried | nobody has tried a card in it yet
+r36hpromax | Second card slot | untried | nobody has tried a card in it yet | board/91
 
 # Games and ports
-rg35xxsp | PortMaster ports | unbuilt | its image has no bash and none of the ports' parts (`sd/rg35xxsp/device.sh`, `HAS_PORTS=0`) | board/117
-rg35xxsp | PICO-8 Shader and Border | unbuilt | your own PICO-8 runs as a port, and it runs no ports | board/117
-* | 32-bit ports | unbuilt | its GPU's driver is its maker's closed 64-bit one, with no 32-bit build to draw with | board/81
-rg35xxsp | 32-bit ports | unbuilt | it runs no ports | board/117
-* | Desktop OpenGL for ports | unbuilt | its GPU's driver is its maker's closed one, with OpenGL ES alone
-rg35xxsp | Desktop OpenGL for ports | unbuilt | it runs no ports | board/117
+rg35xxsp | PortMaster ports | unbuilt | its system has none of the parts that ports need yet // no bash among them | board/117
+rg35xxsp | PICO-8 Shader and Border | unbuilt | your own PICO-8 runs as a port, and it runs no ports yet | board/117
+* | Rumble in ports | unbuilt | a port asks the pad for rumble, and this one's pad offers none yet | board/128 pull/1168
+r36s | Rumble in ports | none | it has no motor
+rg35xxsp | Rumble in ports | unbuilt | it runs no ports yet | board/117
+g350 | Rumble in ports | untried | it rumbles in games, and nobody has said yet that it does in a port
+rgb20s | Rumble in ports | untried | it rumbles in games, and nobody has said yet that it does in a port
+r46h | Rumble in ports | untried | nobody has felt it yet, and some units may have no motor
+r36hpromax | Rumble in ports | waiting | nothing shook on the one unit tried, so whether it has a motor is not known
+* | 32-bit ports | unbuilt | the driver of its graphics chip is its maker's, for 64-bit programs alone | board/81
+rg35xxsp | 32-bit ports | unbuilt | it runs no ports yet | board/117
+* | Desktop OpenGL for ports | unbuilt | the driver of its graphics chip is its maker's, which has no desktop OpenGL
+rg35xxsp | Desktop OpenGL for ports | unbuilt | it runs no ports yet | board/117
+* | Screen recording | unbuilt | what a recording costs a game on it is to be measured first | board/343
+pixel2 | Screen recording | unbuilt | it is built and measured on the Pixel 2, and comes in with the Album | board/343
+r36s | Screen recording | unbuilt | it is built for the R36S, and comes in with the Album | board/343
+g350 | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
+r36splus | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
+r36h | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
+rgb20s | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
+r46h | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
+r36hpromax | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
 
 # Developer Tools
-smartpros | The USB port's 5 V | unbuilt
-r36hpromax | SSH over the cable | untried | its USB ports have not been tried; SSH over Wi-Fi worked on one | board/91
+smartpros | The USB port's 5 V | unbuilt | its USB port gives no power yet

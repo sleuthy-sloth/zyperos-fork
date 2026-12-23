@@ -929,7 +929,7 @@ in [docs/building.md](building.md)). For a new handheld:
 | `check-installer-data` | the data both installers read is what `tools/installer-data.py` writes |
 | `check-release-devices` | at its first release |
 | `check-building-doc` | after adding a check |
-| `check-feature-matrix` | its column in [docs/feature-matrix.md](feature-matrix.md), every No with its reason, and its profile saying nothing its image lacks the part for |
+| `check-feature-matrix` | its column in [docs/feature-matrix.md](feature-matrix.md), every cell that is no Yes with its reason in plain words, and its profile saying nothing its image lacks the part for |
 
 A board may need its own check, as `check-smartpro-board` (the Smart Pro's
 board is the Brick's but for its own lines) and `check-splash-r36s` (its
@@ -954,6 +954,8 @@ For every handheld, whatever it has: its column comes by itself once it is in `c
 - **Flash Drive.** Add `usbdrive` in its image, with its board's facts where its port is a host by default (`USBDRIVE_FACTS`), and `HAS_USBDRIVE=1` in `sd/<id>/device.sh`. Check: `make check-usbdrive`, `make check-usbhold`. Say it in [the guide](guide.md#plugging-into-a-computer).
 - **A phone's internet over USB.** Add `CONFIG_USB_NET_RNDIS_HOST` in its kernel and a port that powers a phone; `plat_phone_link` in its platform layer (`src/device/usbhost.c`). Check: `make check-usbrole`. Say it in [the guide](guide.md#plugging-something-in).
 - **USB pads and keyboards.** Add `CONFIG_USB_HID` in its kernel and a port that powers one.
+- **Sound on a USB-C DAC.** Add `CONFIG_SND_USB_AUDIO` in its kernel, a port that powers one, and `plat_usb_audio_present` in its platform layer. Check: `make check-audioout`.
+- **File Transfer over the cable.** Add its board's `etc/init.d/S*usbgadget`; `plat_cable_link` in its platform layer. Check: `make check-cableway`. Say it in [the guide](guide.md#file-transfer).
 - **SSH over the cable.** Add `dropbear` in its image, and `IMAGE_NEEDS` in its flavor. Check: `make check-plastron-flavors`. Say it in [the guide](guide.md#ssh-over-the-cable).
 - **Home.** Add `chords.home_chord` (or `home_key`); `DEV_HELPER_ZYHOME` in its build; its row in `tools/zyhome-check.c`'s `FACTS`. Check: `make check-zyhome`, `make check-devices`.
 - **Brightness.** Add `chords.bright`. Check: `make check-inmodel`, `make check-tour-chords`.
@@ -962,10 +964,12 @@ For every handheld, whatever it has: its column comes by itself once it is in `c
 - **Rumble.** Add the profile's `rumble`; `plat_rumble_buzz` in its platform layer and `diatom_port_rumble` in its Diatom port. Check: `make check-rumble`, `make check-devices`. Say it in [the guide](guide.md#rumble).
 - **FN Switch.** Add the profile's `fn_switch` and `fn_switch_job`; `plat_fn_switch` in its platform layer. Check: `make check-fnswitch`, `make check-fnswitch-walk`.
 - **Screen.** Add the profile's `screen`. Check: `make check-devices`, `make check-canvasfit`, `make check-shaderdemo`.
-- **Screen Colors.** Add the profile's `screen_colors`; `plat_screen_colors` in its platform layer. Check: `make check-panelgamma` (or `check-panelgamma-sunxi`), `make check-ingame-colors`. Say it in [the guide](guide.md#screen-colors).
+- **Screen Colors and Night Mode.** Add the profile's `screen_colors`; `plat_screen_colors` in its platform layer. Check: `make check-panelgamma` (or `check-panelgamma-sunxi`), `make check-ingame-colors`. Say it in [the guide](guide.md#screen-colors-and-night-mode).
 - **GPU shaders.** Add the profile's `gpu_shaders`; its row in `tools/gpu-upright-check.py`'s `PORTS`. Check: `make check-gpu-upright`. Say it in [the guide](guide.md#shaders).
 - **GPU consoles (N64, Dreamcast, PSP, Saturn).** Add the profile's `gpu_frames`. Check: `make check-gpuframes`.
+- **Picture on a TV.** Add the kernel's driver of its video output, and `plat_display_changed` in its platform layer.
 - **Speakers.** Add the profile's `speaker_mono`. Check: `make check-audioout`.
+- **Headphones noticed when they go in.** Add the jack's line in its tree, and `RK_JACK` or `plat_headphones_present` in its platform layer. Check: `make check-audioout`.
 - **Volume boost.** Add `boost_vol_cells` where its speaker takes fewer cells than the rest. Check: `make check-boost`. Say it in [the guide](guide.md#past-the-top-the-boost).
 - **Equalizer over ports.** Add `zyperos-eq` in its image. Check: `make check-eqplugin`. Say it in [the guide](guide.md#equalizer).
 - **Charge Limit.** Add `charge_control_end_threshold` in its charger's kernel driver, or `no_charge_limit` where a charger of its own feeds the battery. Check: `make check-gauge`. Say it in [the guide](guide.md#battery-care).
@@ -980,16 +984,18 @@ For every handheld, whatever it has: its column comes by itself once it is in `c
 - **Closing the lid.** Add its lid's switch, where it has a lid, once the shared hook is there (Known gaps).
 - **Second card slot.** Add `card_slots` and `slot2_name`; `cardslot` in its image and its board's `etc/default/cardslot` (step 2). Check: `make check-cardslot-image`, `make check-card2`.
 - **PortMaster ports.** Add `DEV_HELPER_PORTS` and `DEV_HELPER_PORTKEYS` in its build; `tools/pkdev_<backend>.c`; `HAS_PORTS` and the rest in `sd/<id>/device.sh`. Check: `make check-portkernel`, `make check-portlibs`, `make check-pkkeys`. Say it in [the guide](guide.md#portmaster).
+- **Rumble in ports.** Add the motor on its pad's driver (`has_rumble`), or a pad for ports that has it. Check: `make check-rumble`. Say it in [the guide](guide.md#rumble).
 - **32-bit ports.** Add `zyperos/ports-lib32.config` in its flavor, where its GPU's driver has a 32-bit build. Check: `make check-portlibs`. Say it in [the guide](guide.md#portmaster).
 - **Desktop OpenGL for ports.** Add `BR2_PACKAGE_LIBGLVND=y` in its defconfig, on a Mesa driver. Check: `make check-portlibs`. Say it in [the guide](guide.md#portmaster).
 - **PICO-8 Shader and Border.** Add `DEV_HELPER_P8FX` in its build. Check: `make check-p8fx`, `make check-gpu-upright`. Say it in [the guide](guide.md#pico-8).
+- **Screen recording.** Add `rec_systems`, each system in it measured on one.
 - **System Update.** Add `DEV_HELPER_UPDATE` in its build; at its first release, `res/update/min-system-<id>`. Check: `make check-sysupdate`, `make check-update`. Say it in [the guide](guide.md#system-update).
 - **GPIO page.** Add `src/device/<id>_gpio.h`, read from its device tree line by line; the profile's `gpio` and `n_gpio`. Check: `make check-devtools`, `make check-devtools-shots`.
 - **The USB port's 5 V.** Add the profile's `usb_5v`, its tree's `regulator-name`. Check: `make check-devtools`.
 - **Its 3D drawing.** Add `src/device/<id>_model.c`, its art in `src/tourdevice.c`, its rows in `tools/model-check.c` and `tools/tour-shot-check.py` (step 5). Check: `make check-model`, `make check-tour-shots`, `make check-controls-shots`.
 - **ZyperOS Installer.** Add its row in `installer/src-tauri/src/cards.rs` and `installer/ui/app.js`, then `make installer-data` (step 8). Check: `make check-installer`, `make check-installer-data`.
 - **In a release.** Add its line in `config/devices` at its first release (step 10). Check: `make check-release-devices`.
-- **Its page.** Add `docs/devices/<id>.md`, laid out as `docs/devices/r36s.md`.
+- **Its developer page.** Add `docs/devices/<id>.md`, laid out as `docs/devices/r36s.md`.
 - **On the site.** Add its entry in `site/devices.json` (`"test": true` until a release carries it) and its page in `site/handhelds/`. Check: `make check-site-devices`.
 
 <!-- The end of what a new handheld needs -->
@@ -1050,9 +1056,9 @@ yet. Each is said here so a port does not take it for a rule.
 - **It aims at every feature.** The hope is that whoever picks up your
   handheld gets all of ZyperOS, so a port tries for every row of
   [what each handheld has](feature-matrix.md). Only the hardware closes a row:
-  **No (hardware)** is for a part the handheld lacks, and the profile's
-  comment, or the row's line in `config/feature-gaps`, says which part and how
-  you know (its device tree, a teardown, the maker's sheet). Every other row
+  **No (hardware)** is for a part the handheld lacks, and the row's line in
+  `config/feature-gaps` says so in plain words; the profile's comment says
+  how you know (its device tree, a teardown, the maker's sheet). Every other row
   is open work, **Not built yet** or **Not tried yet**, and says what it needs.
   Open rows do not hold a port back, and nobody has to close them alone: name
   each one in the pull request and on the handheld's Board item, so the next
@@ -1096,8 +1102,8 @@ yet. Each is said here so a port does not take it for a rule.
   project keeps its license and its credit in `plastron/THIRD-PARTY.md` or
   `THIRD-PARTY-LICENSES.md`; art that is not ours never goes in.
 - **Its column in [what each handheld has](feature-matrix.md),** written by
-  `make feature-matrix`: every cell that is no Yes says why, in its profile's
-  comment over the field or in `config/feature-gaps`, and
+  `make feature-matrix`: every cell that is no Yes says why in
+  `config/feature-gaps`, in words a tester understands, and
   `make check-feature-matrix` passes
   ([What a new handheld needs](#what-a-new-handheld-needs)).
 - **A test card for testers,** and its results on the handheld's page.

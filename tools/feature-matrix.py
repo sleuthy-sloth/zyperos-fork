@@ -82,7 +82,8 @@ HARDWARE, CHOICE = "No (hardware)", "No (by choice)"
 UNBUILT, UNTRIED = "Not built yet", "Not tried yet"
 # config/feature-gaps' words for them. untried is on in its image; waiting is
 # off there until somebody has felt or measured it on a real one
-GAP_STATES = {"none": HARDWARE, "choice": CHOICE, "unbuilt": UNBUILT, "waiting": UNTRIED, "untried": UNTRIED}
+GAP_STATES = {"none": HARDWARE, "choice": CHOICE, "unbuilt": UNBUILT, "waiting": UNTRIED, "untried": UNTRIED,
+              "part": PARTLY}
 GAP_WORDS = ", ".join(list(GAP_STATES)[:-1]) + " or " + list(GAP_STATES)[-1]
 
 
@@ -506,7 +507,8 @@ class Image:
     def kernel_on(self, sym):
         """Whether its kernel's config has CONFIG_<sym>, the last word on it
         winning: the config file and its fragments, or <image>_defconfig as a
-        file and as the patches change it"""
+        file and as the patches change it, where a line only taken out is an
+        option left off"""
         texts, last = [], None
         if self.config.get("BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE"):
             for key in ("CUSTOM_CONFIG_FILE", "CONFIG_FRAGMENT_FILES"):
@@ -520,7 +522,10 @@ class Image:
             for p in self.kernel_patches():
                 for part in re.split(r"^(?=diff --git )", p.read_text(errors="replace"), flags=re.M):
                     if re.match(r"diff --git .*/" + name + r"\n", part):
-                        texts.append("\n".join(line[1:] for line in part.splitlines() if line[:1] == "+"))
+                        gone, now = (["\n".join(line[1:] for line in part.splitlines() if line[:1] == sign)
+                                     for sign in "-+"])
+                        texts.append(re.sub(r"^CONFIG_(\w+)=.*$", r"# CONFIG_\1 is not set", gone, flags=re.M) +
+                                     "\n" + now)
         if not texts:
             raise SystemExit(f"feature-matrix: no kernel config found for {self.id}'s image")
         for text in texts:
@@ -665,21 +670,23 @@ def site_entries():
 # ---- a cell --------------------------------------------------------------
 
 class Cell:
-    def __init__(self, state, text=None, why=None, gap=None, links=()):
-        """gap: its word in config/feature-gaps, None where it has no line"""
-        self.state, self.text, self.why, self.gap, self.links = state, text or state, why, gap, links
+    """why: the reason in one plain sentence, for people who test. how: what
+    the tool read, with its file and field, for people who build. gap: its
+    word in config/feature-gaps, None where it has no line"""
+    def __init__(self, state, text=None, why=None, gap=None, links=(), how=None):
+        self.state, self.text, self.why, self.gap, self.links, self.how = state, text or state, why, gap, links, how
 
 
 def yes(text=None):
     return Cell(YES, text)
 
 
-def partly(text, why):
-    return Cell(PARTLY, text, why)
+def partly(text, how, why=None):
+    return Cell(PARTLY, text, why, how=how)
 
 
-def no(why, text=None):
-    return Cell(NO, text, why)
+def no(how, text=None, why=None):
+    return Cell(NO, text, why, how=how)
 
 
 def unhelped(h, helper, what):
@@ -790,6 +797,62 @@ def sticks(h):
     if h.v("stick_gains"):
         return yes()
     return lacks(h, "stick_gains", "no sticks whose reader takes a gain")
+
+
+def jack(h):
+    """The device files answer it: RK_JACK where they share the Rockchip
+    one, else plat_headphones_present"""
+    for name in (h.image_id, h.img.build["backend"]):
+        f = DEV / f"{name}.c"
+        if not f.exists():
+            continue
+        text = strip_comments(f.read_text())
+        m = re.search(r"^\s*#define RK_JACK\s+(\d)", text, re.M)
+        if m:
+            return yes() if m.group(1) == "1" else no(f"`{rel(f)}` says `RK_JACK 0`")
+        if "plat_headphones_present" in text:
+            break
+    else:
+        return no("its device file has no `plat_headphones_present`")
+    return yes()
+
+
+def usb_dac(h):
+    if not h.img.usb_host():
+        return no("its board's `etc/default/usbrole` says `ROLE=device`")
+    if not h.img.kernel_on("SND_USB_AUDIO"):
+        return no("its kernel's config leaves out `CONFIG_SND_USB_AUDIO`")
+    return yes()
+
+
+def video_out(h):
+    texts = [strip_comments(f.read_text()) for n in {h.image_id, h.img.build["backend"]}
+             if (f := DEV / f"{n}.c").exists()]
+    return yes() if any("plat_display_changed" in t for t in texts) else \
+        no("its device file moves the picture to no other display (`plat_display_changed`)")
+
+
+def cable_files(h):
+    return yes() if h.img.cable_net() else no("its board has no `usbgadget` script, the cable's network")
+
+
+def port_rumble(h):
+    """A port asks the pad it reads, so the motor has to be the pad's"""
+    if not h.helper("DEV_HELPER_PORTS"):
+        return unhelped(h, "DEV_HELPER_PORTS", "PortMaster")
+    if not h.v("rumble"):
+        return no("its profile's `rumble` is off")
+    return yes() if h.img.kernel_adds("has_rumble") else no("its pad's driver has no force feedback")
+
+
+# The systems whose games it records, a field that comes with the recorder
+REC = [f for f in profile_fields() if f == "rec_systems"]
+
+
+def recording(h):
+    if not REC:
+        return no("no recorder in this tree: the profile has no `rec_systems`")
+    return yes() if h.v("rec_systems") else no("its profile has no `rec_systems`")
 
 
 def rumble(h):
@@ -984,9 +1047,9 @@ def usb_5v(h):
 
 def model(h):
     if not h.v("model"):
-        return no("its profile has no `model` yet (step 5)")
+        return no("its profile has no `model` yet (step 5)", why="nobody has drawn it yet")
     if h.v("model_borrowed"):
-        return partly("Borrowed", "its `model` is another handheld's")
+        return partly("Borrowed", "its `model` is another handheld's", "it shows another handheld's drawing")
     return yes()
 
 
@@ -1001,7 +1064,8 @@ def installer(h):
         if named:
             return yes(f"On the {h.profiles[h.image_id].short}'s card")
     return no("no row in the installers' data (`installer/src-tauri/src/cards.rs`, "
-              "`make installer-data`), and its image's boards do not name it")
+              "`make installer-data`), and its image's boards do not name it",
+              why="the installer does not list it yet")
 
 
 def release(h):
@@ -1010,9 +1074,10 @@ def release(h):
         since = own_page(h).get("since")
         latest = json.loads((ROOT / "site" / "release.json").read_text())["latest"]
         if since and version_key(since) > version_key(latest):
-            return no(f"it comes with {since}, and {latest} is the newest release (`site/release.json`)", "In testing")
+            return no("`site/release.json`'s `latest`, and its page's `since`", "In testing",
+                      f"it comes with {since}, and {latest} is the newest release")
         return yes()
-    return no("`config/devices` does not list it yet: it joins at its first release", "In testing")
+    return no("`config/devices` does not list it", "In testing", "it joins at its first release")
 
 
 def page(h):
@@ -1020,9 +1085,10 @@ def page(h):
         return yes()
     other = ROOT / "docs" / "devices" / f"{h.image_id}.md"
     if h.carried and other.exists() and h.name in other.read_text():
-        return partly(f"On the {h.profiles[h.image_id].short}'s", f"no `docs/devices/{h.id}.md`; `{rel(other)}` "
-                      f"names the {h.name}")
-    return no(f"no `docs/devices/{h.id}.md`")
+        on = h.profiles[h.image_id].short
+        return partly(f"On the {on}'s", f"no `docs/devices/{h.id}.md`; `{rel(other)}` names the {h.name}",
+                      f"what is known about its hardware is in the {on}'s notes")
+    return no(f"no `docs/devices/{h.id}.md`", why="what is known about its hardware is on no page of its own yet")
 
 
 def site(h):
@@ -1031,7 +1097,7 @@ def site(h):
         return yes("Yes, In testing" if entries[h.id].get("test") else "Yes")
     if own_page(h):   # one with no place in the site's picker has a page all the same
         return yes()
-    return no("no entry in `site/devices.json`, and no page in `site/handhelds/`")
+    return no("no entry in `site/devices.json`, and no page in `site/handhelds/`", why="the site does not show it yet")
 
 
 # A row: its group and name, its rule in words, the function that makes
@@ -1134,6 +1200,16 @@ ROWS = [
         "Yes where its port can be a USB host and its kernel has `CONFIG_USB_HID`",
         usb_pads, ["pkg:USBROLE"],
         add="`CONFIG_USB_HID` in its kernel and a port that powers one", check=""),
+    row("Connections", "Sound on a USB-C DAC",
+        "Yes where its port can be a USB host and its kernel has `CONFIG_SND_USB_AUDIO`",
+        usb_dac, ["pkg:USBROLE"],
+        add="`CONFIG_SND_USB_AUDIO` in its kernel, a port that powers one, and `plat_usb_audio_present` in its "
+            "platform layer", check="`make check-audioout`"),
+    row("Connections", "File Transfer over the cable",
+        "Yes where its board's `usbgadget` script gives the cable a network of its own",
+        cable_files, [],
+        add="its board's `etc/init.d/S*usbgadget`; `plat_cable_link` in its platform layer",
+        check="`make check-cableway`", guide="file-transfer"),
     row("Connections", "SSH over the cable",
         "Yes where its image carries dropbear (its flavor's `IMAGE_NEEDS`)",
         ssh, ["pkg:DROPBEAR"],
@@ -1184,12 +1260,13 @@ ROWS = [
         screen, ["screen.panel_w", "screen.panel_h", "screen.turn", "panel_twin"],
         add="the profile's `screen`", check="`make check-devices`, `make check-canvasfit`, "
         "`make check-shaderdemo`"),
-    row("Display", "Screen Colors",
-        "Yes where the profile's `screen_colors` is true (a gamma table between the frame and the panel)",
+    row("Display", "Screen Colors and Night Mode",
+        "Yes where the profile's `screen_colors` is true (a gamma table between the frame and the panel): both rows "
+        "follow it (`plat_night_here`)",
         screen_colors, ["screen_colors"],
         add="the profile's `screen_colors`; `plat_screen_colors` in its platform layer",
         check="`make check-panelgamma` (or `check-panelgamma-sunxi`), `make check-ingame-colors`",
-        guide="screen-colors"),
+        guide="screen-colors-and-night-mode"),
     row("Display", "GPU shaders",
         "Yes where the profile's `gpu_shaders` is true (Diatom's old screens are a GPU's pass)",
         gpu_shaders, ["gpu_shaders"],
@@ -1199,12 +1276,23 @@ ROWS = [
         "Yes where the profile's `gpu_frames` is true",
         gpu_frames, ["gpu_frames"],
         add="the profile's `gpu_frames`", check="`make check-gpuframes`"),
+    row("Display", "Picture on a TV",
+        "Yes where its device file moves the picture to a display that is plugged in (`plat_display_changed`)",
+        video_out, [],
+        add="the kernel's driver of its video output, and `plat_display_changed` in its platform layer",
+        check=""),
 
     row("Sound", "Speakers",
         "Mono where the profile's `speaker_mono` is true, else stereo; a mono case can have two speakers on the "
         "one path",
         speakers, ["speaker_mono"],
         add="the profile's `speaker_mono`", check="`make check-audioout`"),
+    row("Sound", "Headphones noticed when they go in",
+        "Yes where its device file reads the jack (`RK_JACK`, `plat_headphones_present`): the headphones' mark and "
+        "their own volume",
+        jack, [],
+        add="the jack's line in its tree, and `RK_JACK` or `plat_headphones_present` in its platform layer",
+        check="`make check-audioout`"),
     row("Sound", "Volume boost",
         f"The profile's `boost_vol_cells`, or every handheld's {BOOST} where it gives none; "
         "Partly where it gives fewer",
@@ -1300,6 +1388,12 @@ ROWS = [
                 h.img.sh("HAS_PORTMASTER")[0],
                 "ports in only some of its build (`DEV_HELPER_PORTS`) and its start script (`HAS_PORTS`, "
                 "`HAS_PORTMASTER`)")]),
+    row("Games and ports", "Rumble in ports",
+        "Yes where it runs ports, the profile's `rumble` is true and its pad's driver has force feedback, which is "
+        "what a port asks",
+        port_rumble, ["rumble", "DEV_HELPER_PORTS"],
+        add="the motor on its pad's driver (`has_rumble`), or a pad for ports that has it",
+        check="`make check-rumble`", guide="rumble"),
     row("Games and ports", "32-bit ports",
         "Yes where its image carries the 32-bit libraries (`lib32`)",
         ports32, ["pkg:LIB32"],
@@ -1315,6 +1409,10 @@ ROWS = [
         pico8fx, ["DEV_HELPER_P8FX"],
         add="`DEV_HELPER_P8FX` in its build", check="`make check-p8fx`, `make check-gpu-upright`",
         guide="pico-8"),
+    row("Games and ports", "Screen recording",
+        "Yes where the profile's `rec_systems` lists the systems measured to run as well with a recording as without",
+        recording, REC,
+        add="`rec_systems`, each system in it measured on one", check=""),
     row("Games and ports", "System Update",
         "Yes where its image's build carries `DEV_HELPER_UPDATE`",
         update, ["DEV_HELPER_UPDATE"],
@@ -1349,7 +1447,7 @@ ROWS = [
         release, [],
         add="its line in `config/devices` at its first release (step 10)",
         check="`make check-release-devices`"),
-    row("The port", "Its page",
+    row("The port", "Its developer page",
         "Yes where `docs/devices/<id>.md` is there",
         page, [],
         add="`docs/devices/<id>.md`, laid out as `docs/devices/r36s.md`", check=""),
@@ -1431,11 +1529,13 @@ OWN_WORDS = {"The port"}
 
 
 LINK = re.compile(r"(board|pull)/\d+$")
+# A reason is for people who test: no file, field, option or code in it, one sentence
+NOT_PLAIN = re.compile(r"`|_|\b[\w/-]+\.(c|h|sh|md|py|cmd|dts|config)\b|\bCONFIG|\. [A-Z]|\.$")
 LINK_AT = {"board": "https://zyperos.com/board/", "pull": "https://github.com/tarikbc/ZyperOS/pull/"}
 
 
 def gap_lines():
-    """({(handheld or "*", row): (state, words, links)}, what is wrong with a line)"""
+    """({(handheld or "*", row): (state, words, details, links)}, what is wrong with a line)"""
     out, bad = {}, []
     ids = {hid for hid, _ in handhelds.rows()} | {"*"}
     names = {r["name"] for r in ROWS if r["group"] not in OWN_WORDS}
@@ -1448,17 +1548,21 @@ def gap_lines():
             bad.append(f"{where} is no `handheld | row | {GAP_WORDS} | words`, with a handheld of "
                        "config/handhelds (or *) and a row of the table")
             continue
-        words = parts[3] if len(parts) > 3 else ""
+        words, _, details = (parts[3] if len(parts) > 3 else "").partition(" // ")
         links = parts[4].split() if len(parts) > 4 else []
         if any(not LINK.match(x) for x in links) or (len(parts) > 4 and not links):
             bad.append(f"{where}: the last part is its Board items and pull requests, as `board/92 pull/978`")
             continue
-        if parts[2] == "untried" and (parts[0] == "*" or not words):
-            bad.append(f"{where}: an untried line is one handheld's, with words that say what is not tried")
+        if not words or NOT_PLAIN.search(words):
+            bad.append(f"{where}: its words are the reason in one plain sentence, for people who test, with no full "
+                       "stop; a file, a field or an option goes after ` // `")
+            continue
+        if parts[2] == "untried" and parts[0] == "*":
+            bad.append(f"{where}: an untried line is one handheld's")
             continue
         if (parts[0], parts[1]) in out:
             bad.append(f"{where} says {parts[0]}'s {parts[1]} again")
-        out[(parts[0], parts[1])] = (parts[2], words, links)
+        out[(parts[0], parts[1])] = (parts[2], words, details, links)
     return out, bad
 
 
@@ -1475,39 +1579,34 @@ def cells_of(hs):
             out[(name, h.id)] = cell
             if r["group"] in OWN_WORDS:
                 if cell.state == NO:
-                    out[(name, h.id)] = Cell(NO, "Not yet", cell.why)
+                    out[(name, h.id)] = Cell(NO, "Not yet", cell.why, how=cell.how)
                 continue
+            fits = {NO: set(GAP_STATES) - {"untried", "part"}, PARTLY: {"untried", "part"}, YES: {"untried"}}[cell.state]
             at = (h.id, name)
-            if at not in lines and cell.state == NO:
-                shared = h.carried and first[(name, h.image_id)].state == NO
-                at = next((k for k in ((h.image_id, name), ("*", name))
-                           if k in lines and lines[k][0] != "untried" and (k[0] == "*" or shared)), at)
+            if at not in lines and cell.state != YES:
+                shared = h.carried and first[(name, h.image_id)].state == cell.state
+                at = next((k for k in ((h.image_id, name), ("*", name)) if k in lines and
+                           lines[k][0] in fits - {"untried"} and (k[0] == "*" or shared)), at)
             if at not in lines:
                 if cell.state == NO:
                     fails.append(f"{h.id}'s {name} is No, and {rel(GAPS)} does not say why: add `{h.id} | {name} | "
                                  "none` (no hardware for it), `unbuilt` (it could, and it is not done), `waiting` "
-                                 "(off until it is tried on one) or `choice`")
-                elif cell.state != YES and not cell.why:
-                    fails.append(f"{h.id}'s {name} is {cell.text} with no reason: say it in the comment over its "
-                                 "profile's field")
+                                 "(off until it is tried on one) or `choice`, and the reason")
+                elif cell.state == PARTLY:
+                    fails.append(f"{h.id}'s {name} is {cell.text}, and {rel(GAPS)} does not say why: add `{h.id} | "
+                                 f"{name} | part` and the reason")
                 continue
             used.add(at)
-            state, words, links = lines[at]
-            if (state == "untried") != (cell.state != NO):
+            state, words, details, links = lines[at]
+            if state not in fits:
                 fails.append(f"{rel(GAPS)} says {state} of {h.id}'s {name}, which is {cell.state} now: "
                              "take the line out, or say what is so")
                 continue
-            why = words[:1].lower() + words[1:] if words else cell.why
-            # What the tool says by itself ("its profile leaves it off") only says the No again, so it
-            # closes no cell: the profile's comment does, or for work not done, the part its image lacks
-            own = "_profile.c`, `." in (why or "")
-            if not words and not own and (state in ("none", "choice") or not why or why.startswith("its profile ")):
-                fails.append(f"{h.id}'s {name} is {GAP_STATES[state]} with no reason: say it in the line's words in "
-                             f"{rel(GAPS)}, or in the comment over its profile's field")
-            text = GAP_STATES[state]
+            text = cell.text if state == "part" else GAP_STATES[state]
             if state == "untried" and cell.text != YES:
                 text += f" ({cell.text})"
-            out[(name, h.id)] = Cell(GAP_STATES[state], text, why, state, links)
+            how = "; ".join(x for x in (details, cell.how) if x)
+            out[(name, h.id)] = Cell(GAP_STATES[state], text, words, state, links, how)
     for k in lines:
         if k not in used:
             fails.append(f"{rel(GAPS)}'s line for {k[0]}'s {k[1]} fits no cell any more: take it out")
@@ -1543,9 +1642,9 @@ def matrix(hs):
         "`tools/feature-matrix.py` from the files that say it: the handheld's profile "
         "(`src/device/<id>_profile.c`), its image's build (`src/device/<image>_build.c`) and Buildroot "
         "config (its flavor's defconfig and fragments), `config/devices`, the installers' data, its page "
-        "and the site. `config/feature-gaps` says by hand what none of them does: whether a No is the hardware's "
-        "or work not done yet, and what waits for a try on a real one. `make check-feature-matrix` fails while this "
-        "file is not what those files say, while a No has no reason, while a profile field, a build helper or a plastron package has no row, and while a handheld's profile "
+        "and the site. `config/feature-gaps` says by hand what none of them does: why a cell is no Yes, "
+        "in plain words, whether that is the hardware or work not done yet, and what waits for a try on a real one. `make check-feature-matrix` fails while this "
+        "file is not what those files say, while a cell that is no Yes has no reason, while a profile field, a build helper or a plastron package has no row, and while a handheld's profile "
         "says it has what its image lacks the part for. A new handheld gets its column by itself; a new "
         "feature adds its row in `tools/feature-matrix.py` ([what a new handheld needs](porting.md#what-a-"
         "new-handheld-needs)).",
@@ -1582,21 +1681,38 @@ def matrix(hs):
             out.append(f"| {esc(r['name'])} | " + " | ".join(esc(cells[(r['name'], h.id)].text) for h in hs) + " |")
         out.append("")
     out += ["## Why not", "",
-            "Each row's rule, and the reason for each cell that is no Yes.", ""]
+            "The reason for each cell that is no Yes, for people who test; what the tool read for it is folded under it.", ""]
     for r in ROWS:
-        out += [f"### {r['name']}", "", r["rule"] + "."]
+        out += [f"### {r['name']}"]
         said = [(h, cells[(r["name"], h.id)]) for h in hs if cells[(r["name"], h.id)].state != YES]
-        if said:
-            out.append("")
+        out.append("")
+        if not said:
+            out.append("Every handheld has it.")
+        else:
             alike = {}
             for h, c in said:
                 alike.setdefault((c.text, c.why, tuple(c.links)), []).append(h.name)
             for (text, why, links), who in alike.items():
-                out.append(f"- **{', '.join(who)}** ({text}): {why}" +
+                out.append(f"- **{', '.join(who)}** ({text}): {why}." +
                            "".join(f" ([{'Board' if a == 'board' else 'pull request'} #{n}]({LINK_AT[a]}{n}))"
                                    for a, n in (x.split("/") for x in links)))
-        out.append("")
+        out += [""] + how_lines(r, hs, cells)
     return "\n".join(out).rstrip() + "\n", fails
+
+
+def hows(r, hs, cells):
+    """[(what the tool read, the handhelds it is so on)] of a row"""
+    out = {}
+    for h in hs:
+        if cells[(r["name"], h.id)].how:
+            out.setdefault(cells[(r["name"], h.id)].how, []).append(h)
+    return list(out.items())
+
+
+def how_lines(r, hs, cells):
+    lines = [f"- {', '.join(h.name for h in who)}: {how}" for how, who in hows(r, hs, cells)]
+    return ["<details><summary>How the table knows</summary>", "", r["rule"] + "."] + ([""] + lines if lines else []) + \
+        ["", "</details>", ""]
 
 
 def states(hs):
@@ -1615,7 +1731,7 @@ def states(hs):
         for h in hs:
             c = cells[(r["name"], h.id)]
             state = c.gap or {YES: "works", PARTLY: "part", NO: "unbuilt"}[c.state]
-            text = "" if c.gap or c.text in (YES, "Not yet") else c.text
+            text = "" if c.gap not in (None, "part") or c.text in (YES, "Not yet") else c.text
             if c.gap == "untried" and c.text != UNTRIED:
                 text = c.text[len(UNTRIED) + 2:-1]
             alike.setdefault((state, text, c.why or "", tuple(c.links)), []).append(h.id)
@@ -1623,7 +1739,8 @@ def states(hs):
             "id": re.sub(r"[^a-z0-9]+", "-", r["name"].split(" (")[0].lower().replace("'", "")).strip("-"),
             "group": r["group"], "name": r["name"], "rule": r["rule"], **({"since": r["since"]} if r["since"] else {}),
             "cells": [{"on": on, "state": s, **({"text": t} if t else {}), **({"why": w} if w and s != "works" else {}),
-                       **({"links": list(ls)} if ls else {})} for (s, t, w, ls), on in alike.items()]})
+                       **({"links": list(ls)} if ls else {})} for (s, t, w, ls), on in alike.items()],
+            "how": [{"on": [h.id for h in who], "text": how} for how, who in hows(r, hs, cells)]})
     ids = [r["id"] for r in out["rows"]]
     if len(set(ids)) != len(ids):
         raise SystemExit("feature-matrix: two rows have one id in docs/feature-matrix.json: name one otherwise")
