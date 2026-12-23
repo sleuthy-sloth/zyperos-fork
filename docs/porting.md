@@ -15,6 +15,10 @@ Their commits are the best examples there are:
     git log --reverse --oneline -i --grep=r36s
     git log --reverse --oneline -i --grep=rg35xx
 
+["What a complete port has"](#what-a-complete-port-has) is the whole list, so
+look at it before you start: it asks for a 3D model and a page as well as a
+card that starts.
+
 Read [CONTRIBUTING.md](../CONTRIBUTING.md) first. Its rule, root cause and
 not workarounds, holds for a port as for any change, and a port meets it
 more than most: a value guessed for a handheld (a key code, a voltage, a
@@ -26,6 +30,51 @@ with its chip, its boards and its stock firmware, and say what already works
 on a real unit. Then come to the
 [ZyperOS Discord](https://discord.gg/Ust8sE22Tm): each handheld in testing
 gets a channel of its own, where its test cards are passed round.
+
+## What a complete port has
+
+Every new handheld comes with all of these, whether it has an image of its
+own or starts another's. `make check-port-complete` reads this table and
+says what is missing, part by part. It takes a second:
+
+    python3 tools/port-complete.py
+
+| Part | What it is | Where | For |
+|---|---|---|---|
+| `profile` | what the handheld is: its own profile, or the one it wears | `src/device/<profile>_profile.c` | every handheld |
+| `drawing` | the launcher's drawing of it, for the tutorial and Controls (step 5) | `src/device/<profile>_model.c` | every handheld |
+| `build` | its build and its card's script (step 1) | `src/device/<id>_build.c`, `sd/<id>/device.sh` | its own image |
+| `model` | the 3D model with its poster, thumbnail and music picture, and the script that makes them (step 5) | `design/handhelds/models/<id>.glb`, `<id>-poster.webp`, `<id>-thumb.png`, `<id>-music.png`, `tools/build-<id>-model.py` | every handheld |
+| `page` | its page on zyperos.com: what works, how to install it, questions (step 9) | `site/handhelds/<page>.html` | every handheld |
+| `card` | the picture a link to its page shows in each of the site's languages (`tools/site-og.py` draws them) | `site/og/<language>/<page>.jpg` | every handheld |
+| `row` | its row on the site's list, with its screenshots (step 9) | `site/devices.json`, `res/readme/<id>/` | its own image |
+| `place` | its place on the site's list: a row of its own, or its name in the `home` line of the handheld it sits with | `site/devices.json` | another's image |
+| `readme` | its name under "The handhelds" | `README.md` | every handheld |
+| `guide` | its name in the user guide, with what its owner needs to know | `docs/guide.md` | every handheld |
+| `blog` | its name in a post, or in the draft of the release's (`site/blog/drafts/`) | `site/blog/` | every handheld |
+| `llms` | its line under "Hardware notes" | `site/llms.txt` | every handheld |
+| `notes` | its notes for developers: a page of its own, or a heading of its own in its image's | `docs/devices/<id>.md`, `docs/devices/<image>.md` | every handheld |
+| `installer` | its button in ZyperOS Installer, or its boards in the Board list (step 8) | `installer/src-tauri/src/cards.rs` and `installer/ui/app.js`, or `installer/src-tauri/src/r36s.rs` | every handheld |
+| `android` | the same in the Android app (`make installer-data` writes it) | `android/app/src/main/assets/installer-data.json` | every handheld |
+
+**A board or a handheld?** A panel, a revision or a clone board of a
+handheld already here is a row of the installer's and nothing more. A
+handheld with a case and a name of its own is a new handheld, even when it
+starts another's image with that one's profile. `config/family-boards` says
+which one each row of the Board list is, and the check stops at a row it
+does not name.
+
+**You don't have to do it alone.** A pull request can open as a draft with
+parts missing: say which in it. The 3D model and the page are the parts we
+help with most, so ask there or on the
+[ZyperOS Discord](https://discord.gg/Ust8sE22Tm). Good photos of each side
+and the size in millimetres are a fine start for the model.
+
+What the handhelds from before this table still lack is in
+`config/port-gaps`, each with its reason. That list only gets shorter: a new
+handheld joins it only with the maintainer's word. So does a `coming` line in
+`config/family-boards`, for a handheld whose board was merged first: the check
+says what it lacks, and asks for all of it once `config/handhelds` has it.
 
 ## The pieces, and where each one lives
 
@@ -817,7 +866,8 @@ its card is that image, written with `zy_handheld=<id>` in `brick-boot.txt`
 image with its device tree (`a/<id>.dtb`) and refuses an older one. One on
 an image whose boards are picked (the Powkiddy RGB20S on the R36S's) is that
 image's board of the same id in its module (`r36s.rs`): its card gets that
-board's lines, and an image with no overlays for them is refused.
+board's lines, and an image with no overlays for them is refused. Each row
+of that list goes on a handheld's line in `config/family-boards` too.
 
 A handheld whose units come with one of a few panels has a row of them in
 `installer/src-tauri/src/panels.rs`, named in its row's `panels`: the page
@@ -849,6 +899,12 @@ file is stale), and the Rust tests (`cargo test --locked` in
 
 ## 9. The site and the README
 
+- `site/handhelds/<page>.html`: its page (`mk/blog.py` says each key, at
+  "One page for each handheld"). Copy the one of the handheld closest to
+  yours. `make check-blog` builds it and asks for its texts in every language
+  (`site/i18n/`): we can help with those too.
+- `site/og/<language>/<page>.jpg`: the picture a link to the page shows, in
+  each language, which `tools/site-og.py` draws from the page and its poster.
 - `site/devices.json`: one entry a handheld, with `"test": true` until a
   release carries it. Copy the R36S's: its name, size, color, model and
   pictures, captures, facts, what it is missing and why, and its own lines.
@@ -856,6 +912,8 @@ file is stale), and the Rust tests (`cargo test --locked` in
   and opens it in headless Chrome at a computer's and a phone's width.
 - `README.md`: its line under the handhelds, saying plainly what works and
   what does not yet.
+- `docs/guide.md`, `site/llms.txt` and a post of the blog: its name, and what
+  its owner needs to know.
 - `docs/devices/<id>.md`: its page, laid out as
   [docs/devices/r36s.md](devices/r36s.md) is: tried on a real unit (a
   table, part by part), what is done, which boards there are, the hardware
@@ -905,6 +963,7 @@ in [docs/building.md](building.md)). For a new handheld:
 
 | Check | What it holds |
 |---|---|
+| `check-port-complete` | every part of ["What a complete port has"](#what-a-complete-port-has) is there, and each row of the Board list says which handheld it is |
 | `check-devices` | the profile whole, its own answers, no interface smaller than the Pixel 2's nor larger than the R36S's, and no device by name in shared code |
 | `check-devicegen` | `config/device/<id>.*` is what its `_build.c` says, and `config/handhelds` agrees with every other list |
 | `check-platform-hooks` | the platform layer defines every required hook |
@@ -1067,6 +1126,9 @@ yet. Each is said here so a port does not take it for a rule.
   race, no retry loop, no restart watch, no value lowered by guess.
 - **Modular device code.** Its own files behind the shared hooks; no
   device name in a shared condition. `make check-devices` passes.
+- **It is complete.** Every part of
+  ["What a complete port has"](#what-a-complete-port-has) is in:
+  `make check-port-complete` passes.
 - **Every check that goes over the handhelds passes.** `make
   check-handhelds` runs each check that reads `config/handhelds` or goes
   over every handheld (each says `#@ handhelds` in its `mk/checks` file),
@@ -1115,4 +1177,5 @@ yet. Each is said here so a port does not take it for a rule.
 
 A port can come in parts, each a pull request that leaves every handheld
 building: the board and a first test card, then the profile and the input,
-then Diatom, then the drawing, and so on.
+then Diatom, then the drawing, and so on. Until the last part is in, they are
+drafts: a handheld joins main complete.

@@ -89,3 +89,9 @@ mergeable. Post it on the
 [ZyperOS Board](https://zyperos.com/board) first, with its chip, its boards
 and its stock firmware, and say what already works on a real unit. Every hardware fact in a port says where it
 comes from, and its device code stays in its own files.
+
+The guide's table ["What a complete port
+has"](docs/porting.md#what-a-complete-port-has) lists every part a new
+handheld comes with, the 3D model, the page and the README line among them,
+and `make check-port-complete` says which are missing. A draft with some
+missing is welcome, and we help with them.
