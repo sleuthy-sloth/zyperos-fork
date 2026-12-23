@@ -12,7 +12,7 @@
  * 1. A hides the card and the band at once, and A or any other key brings
  *    them back. No zoom.
  * 2. Delete is done at once (Recently Deleted keeps it 30 days).
- * 3. X opens More, the picture's sheet, as X opens a game's details on a
+ * 3. X opens Details, the picture's sheet, as X opens a game's details on a
  *    shelf (2026-12-23; X had deleted and Y made a favorite until then):
  *    where it is, and what can be done with it (Play Game, Use as Cover,
  *    favorites, Delete; Restore and Delete Forever in Recently Deleted). */

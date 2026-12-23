@@ -1272,7 +1272,7 @@ folder, PNG or JPEG, in folders of your own if you like. **A** opens it.
   **Pictures** (your own), one album for each game, and **Recently
   Deleted**. A opens an album and B goes back.
 
-On a picture, **A** opens it on the whole screen and **X** opens **More**,
+On a picture, **A** opens it on the whole screen and **X** opens **Details**,
 where you make it a favorite, delete it and the rest (below). MENU > Home
 Systems can hide Album.
 
@@ -1294,7 +1294,7 @@ the day before and the day after. **A** hides the name and the strip of
 pictures so nothing covers the picture, and A again brings them back.
 **R2** zooms in, up to four times, and the d-pad then moves the picture;
 **L2** zooms out, and B shows the whole picture again. B goes back.
-**X** opens **More**, here and on the page:
+**X** opens **Details**, here and on the page:
 
 | Row | What it does |
 |---|---|

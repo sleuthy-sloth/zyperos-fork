@@ -10725,7 +10725,7 @@ smaller than its new tile is read again larger, and shows meanwhile. At an
 end, and on the albums, **edge**. An album's grid zooms too, with no
 headings to group.
 
-The keys on a picture: **A** View, **X** More, **B** Systems (Back in an
+The keys on a picture: **A** View, **X** Details, **B** Systems (Back in an
 album), MENU the page's menu. X is a picture's details here as it is a game's
 on a shelf (11.1) *(2026-12-23; until then X deleted and Y made a favorite,
 which no other page does)*, and Y does nothing. X opens the picture with its
@@ -10763,7 +10763,7 @@ read from the file's first bytes, so such a file is never decoded.
   held moves the picture, both ways at once, 1100 units a second, never past
   its edge; **B** is the whole of it again. L2 on the whole of it goes back
   to the grid, as B does.
-- **X**, More, opens the picture's sheet, up from the foot in **move** (MENU
+- **X**, Details, opens the picture's sheet, up from the foot in **move** (MENU
   too, and either closes it as B does): a line
   that says where the picture is ("On this card", or "In Recently Deleted,
   26 days left"), then its rows. **Play Game**, for a screenshot of a game
@@ -10782,14 +10782,14 @@ A still picture does not hold the screensaver.
 (`album.fav:<path>`), so they go with the card. A picture deleted loses its
 mark.
 
-**Delete**, a row of More, asks nothing *(my pick: into
+**Delete**, a row of Details, asks nothing *(my pick: into
 Recently Deleted at once)*: the file moves to `.album/deleted/` on the
 card, a line in `.album/deleted.txt` keeps where it was and the day, and a
 pop-up says "Moved to Recently Deleted". The line is written before the
 move, so a card pulled between the two leaves a line with no file, which is
 dropped, never a file with no line. **Recently Deleted** shows each picture
 with the days it has left at its corner ("26 d") and "Goes in 26 days" under
-the grid; in its More, **Restore** puts it back where it was, and **Delete
+the grid; in its Details, **Restore** puts it back where it was, and **Delete
 Forever** asks, the one question Album has: "Take this picture off the card now? This
 cannot be undone.", Delete over **Cancel**, the cursor on Cancel. A picture
 there 30 days is taken off the card when the page opens, and only when the
