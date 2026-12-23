@@ -158,8 +158,8 @@ static long ms_now(void)
 
 int main(void)
 {
-	unsigned epoch = private_epoch(), at;
-	const char *name = "Home";
+	const char *name = "Home", *was;
+	char line[64], one[16];
 	long t;
 	int i;
 
@@ -167,22 +167,32 @@ int main(void)
 	/* With no recording: all as it is, nothing asked of the display */
 	for (i = 0; i < 1000; i++) CHECK(frame(i & 1, "no recording"), "no recording: a frame is held back");
 	CHECK(g_landings == 0, "no recording: the display is asked %d times", g_landings);
-	CHECK(private_name(name) == name && !private_on(), "no recording: a name is covered");
+	CHECK(!private_on(), "no recording: one is on");
+
+	/* A name keeps its text, and marks the frame of whatever text it is in */
+	was = private_name(name);
+	snprintf(line, sizeof line, "Connected to %s.", was);
+	CHECK(was != name && !strcmp(private_plain(was), name), "a name is not itself under its tag");
+	CHECK(private_name(name) == was && private_name(was) == was, "a name is kept twice, or tagged twice");
+	CHECK(!strcmp(private_plain(line), "Connected to Home."), "a tag stays in a text drawn");
+	CHECK(private_plain(name) == name && private_drawn(name) == name, "a text with no tag is copied");
+	CHECK(private_name("") && !private_name("")[0] && !private_name(NULL) && !private_plain(NULL),
+	      "no name gets a tag");
+	for (i = 0; i < 100; i++) {
+		snprintf(one, sizeof one, "net%d", i);
+		private_name(one);
+	}
+	CHECK(!strcmp(private_plain(was), name), "a hundred names later a kept one is another");
 
 	/* Asked again and again with none there: at once, and nothing changes */
 	t = ms_now();
 	for (i = 0; i < 1000; i++) CHECK(!private_begin("check"), "no recording: joined one");
 	private_end();
 	CHECK(ms_now() - t < 200, "no recording: asking 1000 times takes %ld ms", ms_now() - t);
-	CHECK(private_epoch() == epoch, "no recording: asking makes every copy old");
 	CHECK(!private_wants_frame(), "no recording: a still screen is kept drawing");
 
 	/* A recording begins on a screen with a secret: hidden, and it stays so */
 	CHECK(start(), "the capture did not take it");
-	CHECK(private_epoch() != epoch, "a recording begins, and copies from before are not told apart");
-	CHECK(private_name(name) != name && !strstr(private_name(name), "Home"), "a recording: a name is not covered");
-	CHECK(private_name("") && !private_name("")[0] && !private_name(NULL), "a recording: no name gets a cover");
-	CHECK(!strcmp(private_name("a"), private_name("a much longer name")), "a cover tells a name's length");
 	for (i = 0; i < 5; i++) CHECK(frame(true, "first"), "first: a frame is held back while it is hidden already");
 	seen("first");
 	CHECK(g_hidden && !g_clears && !g_hides, "the first secret: the capture was told to look");
@@ -208,6 +218,17 @@ int main(void)
 	for (i = 0; i < 5; i++) frame(false, "after");
 	settle();
 	CHECK(!g_hidden, "in and out: hidden at the end");
+
+	/* A text made before, with a name in it, hides the frame it is drawn in */
+	private_drawn(line);
+	private_may_show();
+	settle();
+	CHECK(g_hidden, "a name is drawn and the capture looks");
+	swap(true);
+	private_shown(landed);
+	for (i = 0; i < 5; i++) { private_plain(line); frame(false, "a name measured"); seen("a name measured"); }
+	settle();
+	CHECK(!g_hidden, "a name measured, not drawn: hidden for good");
 
 	/* A display that says nothing: it stays hidden */
 	frame(true, "no landing");
@@ -249,21 +270,16 @@ int main(void)
 	stop();
 
 	/* It ended: all as it is */
-	CHECK(private_name(name) == name && !private_on(), "ended: a name is covered");
+	CHECK(!private_on(), "ended: still on");
 	CHECK(frame(true, "ended") && frame(false, "ended"), "ended: a frame is held back");
 
 	/* It ends by itself on a plain screen: seen with no word said to it */
 	CHECK(start(), "the second capture did not take it");
 	for (i = 0; i < 5; i++) frame(false, "second");
-	at = private_epoch();
 	CHECK(private_on(), "second: not on");
 	die();
 	CHECK(!private_on(), "the capture ended and nobody noticed");
-	CHECK(private_name(name) == name, "the capture ended and names stay covered");
-	CHECK(private_epoch() != at, "the capture ended and copies with covers are not told apart");
-	at = private_epoch();
 	private_end();
-	CHECK(private_epoch() == at, "private_end after it ended by itself changes something");
 
 	/* And with a secret on its way: nothing captures, and it goes up */
 	CHECK(start(), "the third capture did not take it");
@@ -272,10 +288,10 @@ int main(void)
 	die();
 	private_mark();
 	CHECK(private_may_show(), "the capture died and the secret is held back");
-	CHECK(!private_on(), "the capture died and names stay covered");
+	CHECK(!private_on(), "the capture died and nobody noticed");
 
 	if (bad) return 1;
-	printf("  ok private-gate: no recording costs nothing; a secret goes up once the capture is hidden and is gone when it looks; "
+	printf("  ok private-gate: no recording costs nothing; a name marks the text it is in; a secret goes up once the capture is hidden and is gone when it looks; "
 	       "no answer shows no secret\n");
 	return 0;
 }

@@ -1275,8 +1275,10 @@ static void scp_settings(scp_view *v)
 	if (!sgdb_have_key()) snprintf(sg, sizeof sg, "%s", T(S_SYSMENU_SC_LINK));
 	else if (sgdb_key_state() == SGDB_REFUSED) snprintf(sg, sizeof sg, "%s", T(S_SCRAPER_KEY_REFUSED));
 	else {
-		sgdb_key_masked(sg, sizeof sg);
-		if (private_on()) snprintf(sg, sizeof sg, "%s", private_name("key"));   /* its tail too */
+		char tail[sizeof sg];
+
+		sgdb_key_masked(tail, sizeof tail);
+		snprintf(sg, sizeof sg, "%s", private_name(tail));   /* the key's end */
 	}
 	for (i = 0; i < v->n; i++) room += v->s[i].vroom;
 	sys_menu_bytes(room, sz, sizeof sz);

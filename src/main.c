@@ -4711,7 +4711,6 @@ void snap_record(menu_snap *s, int kind, const char *heading,
 	s->side_w = g_menu_side_w;
 	s->pin_foot = g_menu_pin_foot;
 	s->secret = g_menu_secret;
-	s->epoch = private_epoch();
 	if (panel_is_tiles(kind) || kind == PANEL_CONFIRM) {
 		int i;
 
@@ -4733,7 +4732,7 @@ void snap_draw(app *a, mm_pose pose)
 
 	if (!s->ok || !(pose.alpha > 0.0f)) return;
 	g_snap->frame = g_frame_no;
-	if (s->secret || s->epoch != private_epoch()) private_mark();
+	if (s->secret) private_mark();
 	if (panel_is_tiles(s->kind)) {
 		tiles_panel(a, s->kind, s->heading, s->rows, s->marks, s->n, s->sel, pose);
 		return;

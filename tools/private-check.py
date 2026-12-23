@@ -7,14 +7,15 @@
 A recording or a stream of the whole system must never hold a password, a PIN,
 a code that lets somebody in, typed text, or a name that tells who and where
 the player is. The part that draws a secret marks its frame
-(private_mark, menu_style's `secret`), and a name goes through private_name.
+(private_mark, menu_style's `secret`), and a name goes through private_name,
+whose tag marks the frame that draws it.
 
 This reads the launcher's source, builds nothing, and fails on:
 
   - a function that fetches a secret or a name (SECRETS, NAMES), or writes a
     word that announces one (WORDS: Password, PIN), and is not in KNOWN: a new
     screen, whose place in KNOWN says how it is hidden or why it need not be
-  - a mark or a cover of KNOWN that is gone
+  - a mark or a tag of KNOWN that is gone
   - a QR code made anywhere but src/hotpanel.c, or drawn as anybody's
     (hotpanel_code_in_open, hotpanel_code_fill_open) by a function not in OPEN
   - a keyboard of a file's own, past src/keyboard.c's
@@ -87,8 +88,13 @@ KNOWN = {
     "hotpanel.c:hotpanel_draw": "private_mark();",
     "linkpanel.c:linkpanel_draw": "if (p->secret || (p->code && *p->code)) private_mark();",
     "p2panel.c:p2panel_draw": "hotpanel_code(r,",
+    # the text: a tagged name marks the frame that draws it
+    "ui.c:text_get": "s = private_drawn(s);",
+    "ui.c:ui_text_surface": "s = private_drawn(s);",
+    "ui.c:ui_text_tabular": "s = private_drawn(s);",
+    "private.c:private_drawn": "private_mark();",
     "main.c:panel_show": "if (g_menu_secret) private_mark();",
-    "main.c:snap_draw": "if (s->secret || s->epoch != private_epoch()) private_mark();",
+    "main.c:snap_draw": "if (s->secret) private_mark();",
     "main.c:snap_record": "s->secret = g_menu_secret;",
     "main.c:menu_draw_styled": "g_menu_secret = st->secret;",
     "devtools_screen.c:dt_page_draw": "g_menu_secret = ops()->secret;",
@@ -139,12 +145,12 @@ KNOWN = {
     "signin_screen.c:sgdb_build": "private_name(masked)",
     "signin_screen.c:ra_signin_screen": "see keyboard.c:kb_draw",
     "signin_screen.c:ss_signin_screen": "see keyboard.c:kb_draw",
-    "dl_screen.c:set_build": 'private_name("key")',
-    "scraper_screen.c:scp_settings": ("private_name(ss_user())", 'private_name("key")'),
+    "dl_screen.c:set_build": "private_name(tail)",
+    "scraper_screen.c:scp_settings": ("private_name(ss_user())", "private_name(tail)"),
     "scraper_screen.c:ss_page_build": "private_name(ss_user())",
     "scraper_screen.c:ss_page_key": "private_name(ss_user())",
     "about_screen.c:about_refresh": "private_name(ip)",
-    "launch_screen.c:launch_on": "private_name(bios_from)",
+    "launch_screen.c:launch_on": "bios_from[0] && !private_on()",
     # nothing on the screen
     "devmode_screen.c:dev_ssh_forget": "no: it wipes it",
     "devmode_screen.c:dev_ssh_tick": "no: it starts SSH with it",

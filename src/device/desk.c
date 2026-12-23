@@ -9,6 +9,7 @@
 #include "deskface.h"
 #include "keymap.h"
 #include "profile.h"
+#include "private.h"
 
 #include <SDL_image.h>
 #include <SDL_ttf.h>
@@ -1147,13 +1148,13 @@ void desk_note_focus(const char *screen, int cursor, const char *name)
 	char was[sizeof g_focus_screen];
 
 	snprintf(was, sizeof was, "%s", g_focus_screen);
-	json_copy(g_focus_screen, sizeof g_focus_screen, screen);
+	json_copy(g_focus_screen, sizeof g_focus_screen, private_plain(screen));
 	if (cursor != g_focus_cursor || strcmp(was, g_focus_screen)) {
 		if (g_ntrail < TRAIL_MAX) g_trail[g_ntrail++] = cursor;
 		else g_trail_lost = true;
 	}
 	g_focus_cursor = cursor;
-	json_copy(g_focus_name, sizeof g_focus_name, name);
+	json_copy(g_focus_name, sizeof g_focus_name, private_plain(name));
 }
 
 /* `state`'s trail, emptied as it is said */

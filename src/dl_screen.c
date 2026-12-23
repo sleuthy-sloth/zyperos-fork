@@ -2508,8 +2508,10 @@ static int set_build(void *ctx, menu_row *rows, int max, const char **heading)
 		if (!sgdb_have_key()) snprintf(s->sg, sizeof s->sg, "%s", T(S_SYSMENU_SC_LINK));
 		else if (sgdb_key_state() == SGDB_REFUSED) snprintf(s->sg, sizeof s->sg, "%s", T(S_SCRAPER_KEY_REFUSED));
 		else {
-			sgdb_key_masked(s->sg, sizeof s->sg);
-			if (private_on()) snprintf(s->sg, sizeof s->sg, "%s", private_name("key"));   /* its tail too */
+			char tail[sizeof s->sg];
+
+			sgdb_key_masked(tail, sizeof tail);
+			snprintf(s->sg, sizeof s->sg, "%s", private_name(tail));   /* the key's end */
 		}
 	}
 	for (k = 0; c && k < DLK_KINDS; k++) {

@@ -5,9 +5,15 @@
 
 #include <stdio.h>
 
-/* A name's cover: bullets, as many for every name, so its length is not
- * told either */
-#define COVER "\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2"
+#include <string.h>
+
+/* In front of a private name: a byte no text has and no font is asked for */
+#define TAG '\x02'
+
+/* The names tagged, each kept once and the oldest given up last: a screen
+ * keeps its rows' texts from one pass to the next, never this many */
+#define NAMES    160
+#define NAME_LEN 160
 
 /* Frames without a mark on the panel before the capture may look again. A
  * frame leaves the panel when the next one lands, but one frame can still
@@ -22,19 +28,52 @@ static bool     g_clear;        /* the capture was told it may look */
 static bool     g_waits;        /* told to hide, and has not answered */
 static bool     g_late;         /* the last frame was not seen to land */
 static int      g_without;      /* frames without a mark since the last with one */
-static unsigned g_epoch;
 
 void private_mark(void) { g_mark = true; }
-unsigned private_epoch(void) { return g_epoch; }
 
 const char *private_name(const char *name)
 {
-	return name && *name && capsay_on() ? COVER : name;
+	static char kept[NAMES][NAME_LEN];
+	static int  next;
+	char *k;
+	int i;
+
+	if (!name || !*name || *name == TAG) return name;
+	for (i = 0; i < NAMES && kept[i][0]; i++)
+		if (!strncmp(kept[i] + 1, name, NAME_LEN - 2)) return kept[i];
+	k = kept[next];
+	next = (next + 1) % NAMES;
+	snprintf(k, NAME_LEN, "%c%s", TAG, name);
+	return k;
+}
+
+const char *private_plain(const char *s)
+{
+	static char out[4][1024];
+	static int  turn;
+	const char *p = s;
+	char *o;
+	size_t n = 0;
+
+	if (!s || !strchr(s, TAG)) return s;
+	o = out[turn];
+	turn = (turn + 1) % 4;
+	for (; *p && n < sizeof out[0] - 1; p++)
+		if (*p != TAG) o[n++] = *p;
+	o[n] = '\0';
+	return o;
+}
+
+const char *private_drawn(const char *s)
+{
+	const char *plain = private_plain(s);
+
+	if (plain != s) private_mark();
+	return plain;
 }
 
 static void fresh(void)
 {
-	g_epoch++;
 	g_clear = g_waits = g_late = false;
 	g_without = 0;
 }
@@ -43,7 +82,7 @@ bool private_on(void)
 {
 	if (!capsay_on()) return false;
 	capsay_look();
-	if (!capsay_on()) fresh();      /* it ended: names are shown again */
+	if (!capsay_on()) fresh();      /* it ended */
 	return capsay_on();
 }
 
@@ -87,7 +126,7 @@ bool private_may_show(void)
 		g_waits = true;
 		return false;
 	case CAPSAY_GONE:
-		fresh();                                /* names are shown again */
+		fresh();
 		return true;
 	case CAPSAY_HIDDEN:
 		break;
