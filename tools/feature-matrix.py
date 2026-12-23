@@ -1625,10 +1625,18 @@ KNOWN = []
 OWN_WORDS = {MATERIAL}
 
 
-LINK = re.compile(r"(board|pull)/\d+$")
+# A reason's records: a Board item, a pull request, or the branch the work is on while it has no pull request
+LINK = re.compile(r"(board|pull)/\d+$|branch/[\w./-]+$")
 # A reason is for people who test: no file, field, option or code in it, one sentence
 NOT_PLAIN = re.compile(r"`|_|\b[\w/-]+\.(c|h|sh|md|py|cmd|dts|config)\b|\bCONFIG|\. [A-Z]|\.$")
 LINK_AT = {"board": "https://zyperos.com/board/", "pull": "https://github.com/tarikbc/ZyperOS/pull/"}
+
+
+def link_words(links):
+    """A cell's records, as the written table says them"""
+    return "".join(f" (branch `{n}`)" if a == "branch" else
+                   f" ([{'Board' if a == 'board' else 'pull request'} #{n}]({LINK_AT[a]}{n}))"
+                   for a, n in (x.split("/", 1) for x in links))
 
 
 def gap_lines():
@@ -1648,7 +1656,8 @@ def gap_lines():
         words, _, details = (parts[3] if len(parts) > 3 else "").partition(" // ")
         links = parts[4].split() if len(parts) > 4 else []
         if any(not LINK.match(x) for x in links) or (len(parts) > 4 and not links):
-            bad.append(f"{where}: the last part is its Board items and pull requests, as `board/92 pull/978`")
+            bad.append(f"{where}: the last part is its Board items and pull requests, as `board/92 pull/978`, or "
+                       "the branch it is made on while it has no pull request, as `branch/album-pr3`")
             continue
         if not words or NOT_PLAIN.search(words):
             bad.append(f"{where}: its words are the reason in one plain sentence, for people who test, with no full "
@@ -1788,7 +1797,7 @@ def coming():
             bad.append(f"{where}: its words are the reason in one plain sentence, with no full stop; a file, a "
                        "field or an option goes after ` // `")
             continue
-        if any(not LINK.match(x) for x in links) or (state == "tried" and not links):
+        if any(not LINK.match(x) or x.startswith("branch/") for x in links) or (state == "tried" and not links):
             bad.append(f"{where}: {'a try has its record: ' if state == 'tried' else ''}the last part is the Board "
                        "item or the pull request that says it, as `board/92 pull/978`")
             continue
@@ -1886,9 +1895,7 @@ def matrix(hs):
             out.append(f"| {esc(f['name'])} | " + " | ".join(
                 COMING_STATES[f["own"][h.id][0]] if h.id in f["own"] else IN_WORK if f["made"] else UNBUILT for h in hs) + " |")
         out.append("")
-        ref = lambda links: "".join(
-            f" ([{'Board' if a == 'board' else 'pull request'} #{n}]({LINK_AT[a]}{n}))" if a != "branch" else f" (branch `{n}`)"
-            for a, n in (x.split("/", 1) for x in links))
+        ref = link_words
         for f in soon:
             out.append(f"- **{f['name']}** joins {f['group']}.{ref(f['links'])}")
             alike = {}
@@ -1912,9 +1919,7 @@ def matrix(hs):
             for h, c in said:
                 alike.setdefault((c.text, c.why, tuple(c.links)), []).append(h.name)
             for (text, why, links), who in alike.items():
-                out.append(f"- **{', '.join(who)}** ({text}): {why}." +
-                           "".join(f" ([{'Board' if a == 'board' else 'pull request'} #{n}]({LINK_AT[a]}{n}))"
-                                   for a, n in (x.split("/") for x in links)))
+                out.append(f"- **{', '.join(who)}** ({text}): {why}." + link_words(links))
         out += [""] + how_lines(r, hs, cells)
     return "\n".join(out).rstrip() + "\n", fails
 

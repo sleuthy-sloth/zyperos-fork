@@ -64,6 +64,12 @@ pixel2 | tried | its Library, its shelf and an album's page were opened on one |
 pixel2 | has | Packed this way already
 brick brickpro smartpro smartpros rg35xxsp | unbuilt | this work is for the R36S's and the G350's images
 
++ LED Lights can be Off on the R36S's clone boards | Power and lights | branch/r36s-light-off board/275 | plastron/buildroot/board/r36s/dts/rk3326-gameconsole-r36s-clone-zyperos.dts:led-goes-dark
+pixel2 brick brickpro smartpro smartpros rg35xxsp g350 r36splus r36h rgb20s r46h r36hpromax | choice | this is for the clone boards that start as an R36S, whose light has a line of its own
+
++ Zyper's bubble after a restart opens Report a Bug | Power and lights | pull/1185 board/339 | tools/restartkey-check.py
+r36s | tried | a crash of the launcher was said at the next start on one | pull/1185
+
 # ---- Storage
 
 + A card without its closed files says what to do | Storage | pull/1218 board/344 | plastron/buildroot/package/splash/src/closedpic.h
@@ -83,6 +89,10 @@ rg35xxsp | unbuilt | it is an app, and its image cannot start apps yet
 + Search page and All Games | Games and ports | pull/1111 board/27 board/90 | src/search_page.c
 
 + Starter games | Games and ports | branch/starter-games board/292 | src/starter.c
+
++ MSX2 cartridges start with no BIOS brought | Games and ports | pull/1174 board/316 | mk/msx-bios-check.sh
+
++ Beehive packs | Games and ports | pull/860 | mk/build-beehive.sh
 
 + Vulkan for ports | Games and ports | branch/ports-vulkan | src/portgfx.c
 brick brickpro smartpro smartpros rg35xxsp g350 | unbuilt | its image does not build the part that these ports draw with // FNA3D is in px2_defconfig and r36s_defconfig alone

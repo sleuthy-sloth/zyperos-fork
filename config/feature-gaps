@@ -172,14 +172,14 @@ r36hpromax | Rumble in ports | waiting | nothing shook on the one unit tried, so
 rg35xxsp | 32-bit ports | unbuilt | it runs no ports yet | board/117
 * | Desktop OpenGL for ports | unbuilt | the driver of its graphics chip is its maker's, which has no desktop OpenGL
 rg35xxsp | Desktop OpenGL for ports | unbuilt | it runs no ports yet | board/117
-* | Screen recording | unbuilt | it comes with the Album, on in test versions only until a log shows that a recording loses nothing on it | board/343
-pixel2 | Screen recording | unbuilt | it is built and measured on the Pixel 2, and comes in with the Album | board/343
-r36s | Screen recording | unbuilt | it is built for the R36S, and comes in with the Album | board/343
-g350 | Screen recording | unbuilt | it is built for the R36S's chip, and comes in with the Album | board/343
-r36splus | Screen recording | unbuilt | it is built for the R36S's chip, and comes in with the Album | board/343
-r36h | Screen recording | unbuilt | it is built for the R36S's chip, and comes in with the Album | board/343
-rgb20s | Screen recording | unbuilt | it is built for the R36S's chip, and comes in with the Album | board/343
-r46h | Screen recording | unbuilt | it is built for the R36S's chip, and comes in with the Album | board/343
+* | Screen recording | unbuilt | it is built for 2D systems inside one game and is on in test versions only until a log shows that a recording loses nothing on it, and a recording of the whole system is under study | board/343 branch/album-pr3
+pixel2 | Screen recording | unbuilt | it is built for 2D systems inside one game and measured on the Pixel 2, and a recording of the whole system is under study | board/343 branch/album-pr3
+r36s | Screen recording | unbuilt | it is built for 2D systems inside one game on the R36S's chip, and a recording of the whole system is under study | board/343 branch/album-pr3
+g350 | Screen recording | unbuilt | it is built for 2D systems inside one game on the R36S's chip, and a recording of the whole system is under study | board/343 branch/album-pr3
+r36splus | Screen recording | unbuilt | it is built for 2D systems inside one game on the R36S's chip, and a recording of the whole system is under study | board/343 branch/album-pr3
+r36h | Screen recording | unbuilt | it is built for 2D systems inside one game on the R36S's chip, and a recording of the whole system is under study | board/343 branch/album-pr3
+rgb20s | Screen recording | unbuilt | it is built for 2D systems inside one game on the R36S's chip, and a recording of the whole system is under study | board/343 branch/album-pr3
+r46h | Screen recording | unbuilt | it is built for 2D systems inside one game on the R36S's chip, and a recording of the whole system is under study | board/343 branch/album-pr3
 r36hpromax | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
 
 # Developer Tools

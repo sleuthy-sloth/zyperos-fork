@@ -448,7 +448,7 @@
    "group": "Games and ports",
    "name": "Screen recording",
    "rule": "Yes where the profile's `rec_systems` lists the systems measured to run as well with a recording as without",
-   "cells": [{"on": ["pixel2"],"state": "unbuilt","why": "it is built and measured on the Pixel 2, and comes in with the Album","links": ["board/343"]},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "it comes with the Album, on in test versions only until a log shows that a recording loses nothing on it","links": ["board/343"]},{"on": ["r36s"],"state": "unbuilt","why": "it is built for the R36S, and comes in with the Album","links": ["board/343"]},{"on": ["g350","r36splus","r36h","rgb20s","r46h"],"state": "unbuilt","why": "it is built for the R36S's chip, and comes in with the Album","links": ["board/343"]},{"on": ["r36hpromax"],"state": "unbuilt","why": "it has the R36S's chip, and follows once a recording is measured on that","links": ["board/343"]}],
+   "cells": [{"on": ["pixel2"],"state": "unbuilt","why": "it is built for 2D systems inside one game and measured on the Pixel 2, and a recording of the whole system is under study","links": ["board/343","branch/album-pr3"]},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "it is built for 2D systems inside one game and is on in test versions only until a log shows that a recording loses nothing on it, and a recording of the whole system is under study","links": ["board/343","branch/album-pr3"]},{"on": ["r36s","g350","r36splus","r36h","rgb20s","r46h"],"state": "unbuilt","why": "it is built for 2D systems inside one game on the R36S's chip, and a recording of the whole system is under study","links": ["board/343","branch/album-pr3"]},{"on": ["r36hpromax"],"state": "unbuilt","why": "it has the R36S's chip, and follows once a recording is measured on that","links": ["board/343"]}],
    "how": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"text": "no recorder in this tree: the profile has no `rec_systems`"}]
   },
   {
@@ -566,6 +566,24 @@
    "how": []
   },
   {
+   "id": "led-lights-can-be-off-on-the-r36ss-clone-boards",
+   "group": "Coming in 1.1.3",
+   "name": "LED Lights can be Off on the R36S's clone boards",
+   "rule": "In work, and not in main yet. It joins Power and lights with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "choice","why": "this is for the clone boards that start as an R36S, whose light has a line of its own"},{"on": ["r36s"],"state": "coming","links": ["branch/r36s-light-off","board/275"]}],
+   "how": []
+  },
+  {
+   "id": "zypers-bubble-after-a-restart-opens-report-a-bug",
+   "group": "Coming in 1.1.3",
+   "name": "Zyper's bubble after a restart opens Report a Bug",
+   "rule": "In work, and not in main yet. It joins Power and lights with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1185","board/339"]},{"on": ["r36s"],"state": "tried","why": "a crash of the launcher was said at the next start on one","links": ["pull/1185","board/339"]}],
+   "how": []
+  },
+  {
    "id": "a-card-without-its-closed-files-says-what-to-do",
    "group": "Coming in 1.1.3",
    "name": "A card without its closed files says what to do",
@@ -617,6 +635,24 @@
    "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
    "coming": true,
    "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/starter-games","board/292"]}],
+   "how": []
+  },
+  {
+   "id": "msx2-cartridges-start-with-no-bios-brought",
+   "group": "Coming in 1.1.3",
+   "name": "MSX2 cartridges start with no BIOS brought",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1174","board/316"]}],
+   "how": []
+  },
+  {
+   "id": "beehive-packs",
+   "group": "Coming in 1.1.3",
+   "name": "Beehive packs",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/860"]}],
    "how": []
   },
   {

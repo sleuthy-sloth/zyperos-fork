@@ -123,12 +123,16 @@ In work, and not in main yet. A feature here gets its own row and its rule above
 | PSP on Vulkan, with OpenGL ES to fall back on | Tried | Not built yet | Not built yet | Tried | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
 | Music player | Tried | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | A kernel that starts sooner | Yes | Not built yet | Not built yet | In work | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
+| LED Lights can be Off on the R36S's clone boards | No (by choice) | No (by choice) | No (by choice) | In work | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) |
+| Zyper's bubble after a restart opens Report a Bug | In work | In work | In work | Tried | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | A card without its closed files says what to do | No (by choice) | In work | In work | No (by choice) | No (by choice) | No (by choice) | In work | No (by choice) | No (by choice) | No (by choice) | In work | No (by choice) | No (by choice) |
 | App store | In work | In work | In work | In work | Not built yet | In work | In work | In work | In work | In work | In work | In work | In work |
 | Files, with its text editor | In work | In work | In work | In work | Not built yet | In work | In work | In work | In work | In work | In work | In work | In work |
 | Book reader | In work | In work | In work | In work | Not built yet | In work | In work | In work | In work | In work | In work | In work | In work |
 | Search page and All Games | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | Starter games | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| MSX2 cartridges start with no BIOS brought | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| Beehive packs | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | Vulkan for ports | In work | Not built yet | Not built yet | In work | Not built yet | Not built yet | Not built yet | In work | In work | In work | Not built yet | In work | In work |
 | Save states for Java games | In work | Not built yet | Not built yet | In work | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
 | Save states in ports | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet |
@@ -151,6 +155,10 @@ In work, and not in main yet. A feature here gets its own row and its rule above
 - **A kernel that starts sooner** joins Power and lights. (branch `r36s-lz4-kernel`)
   - GKD Pixel 2 (Yes): Packed this way already.
   - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro (Not built yet): this work is for the R36S's and the G350's images.
+- **LED Lights can be Off on the R36S's clone boards** joins Power and lights. (branch `r36s-light-off`) ([Board #275](https://zyperos.com/board/275))
+  - GKD Pixel 2, TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, BatleXP G350, TrimUI Smart Pro S, R36S Plus, R36H, Powkiddy RGB20S, TrimUI Brick Pro, R46H, R36H Pro Max (No (by choice)): this is for the clone boards that start as an R36S, whose light has a line of its own.
+- **Zyper's bubble after a restart opens Report a Bug** joins Power and lights. ([pull request #1185](https://github.com/tarikbc/ZyperOS/pull/1185)) ([Board #339](https://zyperos.com/board/339))
+  - R36S (Tried): a crash of the launcher was said at the next start on one. ([pull request #1185](https://github.com/tarikbc/ZyperOS/pull/1185))
 - **A card without its closed files says what to do** joins Storage. ([pull request #1218](https://github.com/tarikbc/ZyperOS/pull/1218)) ([Board #344](https://zyperos.com/board/344))
   - GKD Pixel 2, R36S, Anbernic RG35XX SP, BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H, R36H Pro Max (No (by choice)): its card has no closed files, which only the TrimUI handhelds need.
 - **App store** joins Games and ports. (branch `apps-113`) ([Board #124](https://zyperos.com/board/124)) ([pull request #1221](https://github.com/tarikbc/ZyperOS/pull/1221))
@@ -161,6 +169,8 @@ In work, and not in main yet. A feature here gets its own row and its rule above
   - Anbernic RG35XX SP (Not built yet): it is an app, and its image cannot start apps yet.
 - **Search page and All Games** joins Games and ports. ([pull request #1111](https://github.com/tarikbc/ZyperOS/pull/1111)) ([Board #27](https://zyperos.com/board/27)) ([Board #90](https://zyperos.com/board/90))
 - **Starter games** joins Games and ports. (branch `starter-games`) ([Board #292](https://zyperos.com/board/292))
+- **MSX2 cartridges start with no BIOS brought** joins Games and ports. ([pull request #1174](https://github.com/tarikbc/ZyperOS/pull/1174)) ([Board #316](https://zyperos.com/board/316))
+- **Beehive packs** joins Games and ports. ([pull request #860](https://github.com/tarikbc/ZyperOS/pull/860))
 - **Vulkan for ports** joins Games and ports. (branch `ports-vulkan`)
   - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, BatleXP G350, TrimUI Smart Pro S, TrimUI Brick Pro (Not built yet): its image does not build the part that these ports draw with.
 - **Save states for Java games** joins Games and ports. (branch `port-states`) ([Board #80](https://zyperos.com/board/80))
@@ -826,10 +836,9 @@ Yes where its image's build carries `DEV_HELPER_P8FX`.
 
 ### Screen recording
 
-- **GKD Pixel 2** (Not built yet): it is built and measured on the Pixel 2, and comes in with the Album. ([Board #343](https://zyperos.com/board/343))
-- **TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro** (Not built yet): it comes with the Album, on in test versions only until a log shows that a recording loses nothing on it. ([Board #343](https://zyperos.com/board/343))
-- **R36S** (Not built yet): it is built for the R36S, and comes in with the Album. ([Board #343](https://zyperos.com/board/343))
-- **BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H** (Not built yet): it is built for the R36S's chip, and comes in with the Album. ([Board #343](https://zyperos.com/board/343))
+- **GKD Pixel 2** (Not built yet): it is built for 2D systems inside one game and measured on the Pixel 2, and a recording of the whole system is under study. ([Board #343](https://zyperos.com/board/343)) (branch `album-pr3`)
+- **TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro** (Not built yet): it is built for 2D systems inside one game and is on in test versions only until a log shows that a recording loses nothing on it, and a recording of the whole system is under study. ([Board #343](https://zyperos.com/board/343)) (branch `album-pr3`)
+- **R36S, BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H** (Not built yet): it is built for 2D systems inside one game on the R36S's chip, and a recording of the whole system is under study. ([Board #343](https://zyperos.com/board/343)) (branch `album-pr3`)
 - **R36H Pro Max** (Not built yet): it has the R36S's chip, and follows once a recording is measured on that. ([Board #343](https://zyperos.com/board/343))
 
 <details><summary>How the table knows</summary>
