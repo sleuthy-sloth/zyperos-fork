@@ -1510,5 +1510,48 @@
  "{n} items in progress": {
   "one": "{n} Eintrag in Arbeit",
   "other": "{n} Einträge in Arbeit"
- }
+ },
+ "A session waits for you": "Eine Sitzung wartet auf dich",
+ "A session is gone": "Eine Sitzung ist weg",
+ "Sessions": "Sitzungen",
+ "waits for an answer, {age}": "wartet auf eine Antwort, {age}",
+ "waits for a permission, {age}": "wartet auf eine Erlaubnis, {age}",
+ "waits for a form, {age}": "wartet auf ein Formular, {age}",
+ "works for {age}": "arbeitet seit {age}",
+ "idle for {age}": "ruht seit {age}",
+ "stopped on an error, {age} ago": "durch einen Fehler gestoppt, {age} her",
+ "gone with no end, last seen {age} ago": "ohne Ende weg, zuletzt gesehen vor: {age}",
+ "Answers: {list}": "Antworten: {list}",
+ "In the build queue: {run} run, {wait} wait": "In der Build-Warteschlange: {run} laufen, {wait} warten",
+ "No session reports. Claude Code's hooks report them with {script}.": "Keine Sitzung berichtet. Die Hooks von Claude Code melden sie mit {script}.",
+ "{n} sessions, the longest {age}": {
+  "one": "{n} Sitzung, am längsten {age}",
+  "other": "{n} Sitzungen, am längsten {age}"
+ },
+ "{n} sessions stopped at work": {
+  "one": "{n} Sitzung brach bei der Arbeit ab",
+  "other": "{n} Sitzungen brachen bei der Arbeit ab"
+ },
+ "Two sessions on one handheld": "Zwei Sitzungen an einer Konsole",
+ "a session": "eine Sitzung",
+ "a session in {folder}": "eine Sitzung in {folder}",
+ "a terminal": "ein Terminal",
+ "in use by {name}": "benutzt von: {name}",
+ "held by {name} for {age}": "belegt von {name}, seit {age}",
+ "not connected": "nicht verbunden",
+ "connected, last used {age} ago by {name}": "verbunden, zuletzt benutzt vor: {age}, von {name}",
+ "connected, not used today": "verbunden, heute nicht benutzt",
+ "Uses the processor now": "Nutzt gerade den Prozessor",
+ "{name}: {list}": "{name}: {list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "one": "Last, auf {n} Kern",
+  "other": "Last, auf {n} Kernen"
+ },
+ "{n} calls, the last {age} ago": {
+  "one": "{n} Aufruf, vor: {age}",
+  "other": "{n} Aufrufe, der letzte vor: {age}"
+ },
+ "a step was refused": "ein Schritt wurde abgelehnt",
+ "a step was refused: {what}": "ein Schritt wurde abgelehnt: {what}"
 }

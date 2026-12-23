@@ -87,6 +87,11 @@
 #zy_board=r46hv22
 #zy_handheld=r46h
 #
+# An R36H Pro Max with the HL-R45H-V22 board and 1024x768 panel uses
+# these two overlays and the R46H handheld profile (zy_handheld=r46h above).
+#zy_panel=r45hv22
+#zy_board=r45hv22
+#
 # YOUR R36S'S LIGHT: red, and green or blue when it is not red, by the
 # board. ZyperOS Installer writes the line for a board whose colour is
 # known (green on an R36S-V21, blue on an R36S-V30 or V22 2534), so MENU >

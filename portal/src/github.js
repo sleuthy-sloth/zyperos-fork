@@ -269,6 +269,23 @@ async function onRelease(env, ctx, rel) {
   else await createRun(env, label(me.tag), rel.body || "");
 }
 
+// What GitHub tells changes the Control Room: null when it does not, "read"
+// for what only its read of GitHub shows (a check began or ended, and they
+// come by the hundred), and "alarms" for what can light or end an alarm of
+// its own: a pull request, a word on one, a release, main, a run to approve
+const TALK = ["pull_request", "pull_request_review", "pull_request_review_comment", "release"];
+function changes(ev, p) {
+  if (TALK.includes(ev) || (ev === "issue_comment" && p.issue && p.issue.pull_request)) return "alarms";
+  if (ev === "push") return p.repository && p.ref === `refs/heads/${p.repository.default_branch}` ? "alarms" : null;
+  if (ev === "workflow_run") return p.workflow_run && p.workflow_run.conclusion === "action_required" ? "alarms" : "read";
+  return ev === "check_suite" || ev === "check_run" ? "read" : null;
+}
+// When GitHub last told of a change, for the two answers that are kept: its
+// own read (below) and the alarms (alarmsForReport in src/control-room.js)
+export const CHANGED = "control_room_changed";
+const markChanged = (env, alarms, t = now()) => env.DB.prepare(`INSERT INTO settings (key, value) VALUES (?1, json_object('read', ?2, 'alarms', ?3))
+  ON CONFLICT(key) DO UPDATE SET value = json_object('read', ?2, 'alarms', MAX(?3, COALESCE(json_extract(value, '$.alarms'), 0)))`).bind(CHANGED, t, alarms ? t : 0).run();
+
 export async function webhook(req, env, ctx) {
   const body = await req.text();
   if (!(await verify(req, env, body))) return json({ error: "bad signature" }, 401);
@@ -279,6 +296,8 @@ export async function webhook(req, env, ctx) {
     const ev = req.headers.get("X-GitHub-Event"), p = JSON.parse(body || "{}");
     if (ev === "pull_request" && p.pull_request) await onPull(env, ctx, p.pull_request, p.action);
     if (ev === "release" && p.action === "published") await onRelease(env, ctx, p.release);
+    const says = changes(ev, p);
+    if (says) await markChanged(env, says === "alarms");
   } catch (e) {
     // Not done: free the delivery so GitHub's Redeliver can bring it back.
     // The reason goes to the Worker's log, not into the answer.
@@ -380,6 +399,13 @@ async function readGithub(env, t) {
     days: days.map((d, i) => ({ d, n: first[`d${i}`].issueCount })),
     releases: first.repository.releases.nodes.filter(x => !x.isDraft && x.publishedAt).map(x => ({ tag: x.tagName, pre: !!x.isPrerelease, at: Date.parse(x.publishedAt) || 0 })),
     runs: count(running) == null || count(queued) == null ? null : { running: count(running), queued: count(queued) } };
+}
+// The kept read for the page's stamp: its time, and whether a new one would
+// say more, because GitHub told of a change since and the minute between two
+// reads is over. So a page asks for it when it can get it, not at each event
+export async function githubMark(env, t = now()) {
+  const r = await env.DB.prepare(`SELECT json_extract(value, '$.at') AS at, (SELECT json_extract(value, '$.read') FROM settings WHERE key = ?) AS changed FROM settings WHERE key = ?`).bind(CHANGED, STATE_KEY).first();
+  return r ? `${r.at}${r.changed > r.at && t - r.at >= STATE_MS ? "+" : ""}` : "";
 }
 export async function githubState(env, t = now()) {
   let kept = null;

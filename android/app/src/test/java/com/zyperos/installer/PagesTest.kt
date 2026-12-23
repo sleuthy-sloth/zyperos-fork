@@ -72,6 +72,23 @@ class PagesTest {
     }
 
     @Test
+    fun readingTheSelectedCardAgainKeepsTheActionChosenForReview() {
+        val initial = at(Step.REVIEW, "r36s", reader(card = r36sCard)).copy(action = Action.FRESH)
+        val selected = pages.selected(initial)!!
+        val reading = initial.copy(readers = listOf(selected.copy(reading = true)))
+        val reread = pages.readersChanged(reading, listOf(selected.copy(card = r36sCard.copy())))
+        assertEquals(Action.FRESH, pages.plan(reread)!!.action)
+        assertEquals(Note(Res(R.string.zy_card_reading_note)), pages.problem(reading, Step.CARD))
+        assertEquals(Note(Res(R.string.zy_need_tick)), pages.problem(reread, Step.REVIEW))
+
+        val ticked = reread.copy(eraseFor = pages.eraseKey(selected))
+        val thatReaderWithAnotherCard = selected.copy(card = r36sCard.copy(label = "OTHER"))
+        val swapped = pages.readersChanged(ticked, listOf(thatReaderWithAnotherCard))
+        assertEquals(Action.UPDATE, swapped.action)
+        assertNull(swapped.eraseFor)
+    }
+
+    @Test
     fun theOnlyReaderIsChosenUpToTheCardStep() {
         val s = pages.setDevice(UiState(), "pixel2")
         assertEquals("r1", pages.readersChanged(s, listOf(reader())).cardKey)

@@ -273,6 +273,8 @@ typedef struct device_profile {
 	 * one case, one name, one aspect, so the canvas laid out before the
 	 * panel is known stays the same. NULL for one panel. */
 	const struct device_profile *panel_twin;
+	/* The same profile with a physical Fn key, if the board declares it. */
+	const struct device_profile *joypad_fn;
 } device_profile;
 
 /* Each handheld's, device_profile_<id> in src/device/<id>_profile.c, for

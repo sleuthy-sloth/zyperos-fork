@@ -1510,5 +1510,48 @@
  "{n} items in progress": {
   "one": "{n} élément en cours",
   "other": "{n} éléments en cours"
- }
+ },
+ "A session waits for you": "Une session vous attend",
+ "A session is gone": "Une session a disparu",
+ "Sessions": "Sessions",
+ "waits for an answer, {age}": "attend une réponse, {age}",
+ "waits for a permission, {age}": "attend une autorisation, {age}",
+ "waits for a form, {age}": "attend un formulaire, {age}",
+ "works for {age}": "travaille depuis {age}",
+ "idle for {age}": "inactive depuis {age}",
+ "stopped on an error, {age} ago": "arrêtée sur une erreur il y a {age}",
+ "gone with no end, last seen {age} ago": "disparue sans fin, vue il y a {age}",
+ "Answers: {list}": "Réponses : {list}",
+ "In the build queue: {run} run, {wait} wait": "Dans la file de builds : {run} en cours, {wait} en attente",
+ "No session reports. Claude Code's hooks report them with {script}.": "Aucune session ne fait de rapport. Les hooks de Claude Code les signalent avec {script}.",
+ "{n} sessions, the longest {age}": {
+  "one": "{n} session, la plus longue {age}",
+  "other": "{n} sessions, la plus longue {age}"
+ },
+ "{n} sessions stopped at work": {
+  "one": "{n} session arrêtée en plein travail",
+  "other": "{n} sessions arrêtées en plein travail"
+ },
+ "Two sessions on one handheld": "Deux sessions sur une console",
+ "a session": "une session",
+ "a session in {folder}": "une session dans {folder}",
+ "a terminal": "un terminal",
+ "in use by {name}": "utilisée par : {name}",
+ "held by {name} for {age}": "réservée par {name} depuis {age}",
+ "not connected": "non connectée",
+ "connected, last used {age} ago by {name}": "connectée, utilisée il y a {age} par {name}",
+ "connected, not used today": "connectée, pas utilisée aujourd'hui",
+ "Uses the processor now": "Utilise le processeur en ce moment",
+ "{name}: {list}": "{name} : {list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "one": "de charge, sur {n} cœur",
+  "other": "de charge, sur {n} cœurs"
+ },
+ "{n} calls, the last {age} ago": {
+  "one": "{n} appel, il y a {age}",
+  "other": "{n} appels, le dernier il y a {age}"
+ },
+ "a step was refused": "une étape a été refusée",
+ "a step was refused: {what}": "une étape a été refusée : {what}"
 }

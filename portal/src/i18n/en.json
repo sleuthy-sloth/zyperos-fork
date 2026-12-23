@@ -190,5 +190,21 @@
  "{n} items in progress": {
   "one": "{n} item in progress",
   "other": "{n} items in progress"
+ },
+ "{n} sessions, the longest {age}": {
+  "one": "{n} session, {age}",
+  "other": "{n} sessions, the longest {age}"
+ },
+ "{n} sessions stopped at work": {
+  "one": "{n} session stopped at work",
+  "other": "{n} sessions stopped at work"
+ },
+ "load, on {n} cores": {
+  "one": "load, on {n} core",
+  "other": "load, on {n} cores"
+ },
+ "{n} calls, the last {age} ago": {
+  "one": "{n} call, {age} ago",
+  "other": "{n} calls, the last {age} ago"
  }
 }

@@ -50,7 +50,7 @@ export async function inboxPage(req, env, url) {
   const botList = html`${withBot.length ? html`<p class="small">${tr("{n} posts wait for ZyperBot (the oldest has waited {age}).", { n: withBot.length, age: ago(Math.min(...withBot.map(x => states.get(x.id).since))) })} ${all ? html`<a href="/board/inbox">${tr("Show only the ready ones")}</a>` : html`<a href="/board/inbox?all=1">${tr("Show them too")}</a>`}</p>` : ""}
 ${onReporter.length ? html`<section class="mesec"><h2>${tr("Waiting on the reporter")} <span class="cnt">${onReporter.length}</span></h2><ul class="minis">${onReporter.map(x => html`<li><a class="mini" href="${`/board/${x.id}`}"><span class="ti">${x.title}</span><span class="minimeta">#${x.id} · ${tr("ZyperBot asked {age} ago; it reads the answer first", { age: ago(x.asked_at) })}</span></a></li>`)}</ul></section>` : ""}`;
   // Reporters who ask to close a request others share
-  const asks = (await env.DB.prepare("SELECT id, title FROM requests WHERE close_ask IS NOT NULL AND status IN ('new', 'accepted', 'progress') ORDER BY close_ask_at").all()).results;
+  const asks = (await env.DB.prepare("SELECT id, title FROM requests WHERE close_ask IS NOT NULL AND +status IN ('new', 'accepted', 'progress') ORDER BY close_ask_at").all()).results;
   const reps = await waitingReports(env.DB);
   const prList = p.roles.has("maint") ? await unlinkedList(env) : "";
   const repList = reps.length ? html`<section class="mesec"><h2>${tr("Test reports without logs")} <span class="cnt">${reps.length}</span></h2><ul class="minis">${reps.map(x => html`<li><a class="mini" href="${`/board/t/${x.version}/report/${x.id}`}"><span class="ti">${x.name}: ${x.board || x.handheld}</span><span class="minimeta">${x.version} · ${tr("check it, then count its bones")}</span></a></li>`)}</ul></section>` : "";
@@ -59,7 +59,7 @@ ${onReporter.length ? html`<section class="mesec"><h2>${tr("Waiting on the repor
   const draftLink = drafts ? html`<p><a class="btn" href="/board/inbox?drafts=1">${tr("Drafts to publish · {n}", { n: drafts })}</a></p>` : "";
   // A maintainer's coding tools' public changes, waiting for them (src/mcp/drafts.js)
   const sess = p.roles.has("maint") ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(p.id).first()).n : -1;
-  const sessLink = html`${p.roles.has("maint") ? html`<p class="crway"><a class="small" href="/board/control-room">${tr("Control Room")}</a></p>` : ""}${sess > 0 ? html`<p><a class="btn pri" href="/board/inbox/sessions">${tr("From your sessions · {n}", { n: sess })}</a></p>`
+  const sessLink = html`${sess > 0 ? html`<p><a class="btn pri" href="/board/inbox/sessions">${tr("From your sessions · {n}", { n: sess })}</a></p>`
     : sess === 0 ? html`<p><a class="small" href="/board/inbox/sessions">${tr("From your sessions")}</a></p>` : ""}${await stoppedLine(env, p)}`;
   // What ZyperBot did itself, each with an Undo (src/zyperbot.js)
   const did = await didList(env, p);
