@@ -1363,7 +1363,7 @@ static void systems_draw(dl_view *v, dl_frame *f, unsigned now)
 		bool del = cur && (f->col == DLK_VIDEOS ? cur->vid_have > 0 : f->col == DLK_ACH ? cur->ach_ready > 0
 		                   : f->col == DLK_CHEATS ? cur->cht_have + cur->cht_none > 0 : false);
 		const char *K[4] = { "A", "X", "Y", "B" };
-		const char *W[4] = { T(S_DOWNLOADS_KEY_ON_OFF), T(S_DOWNLOADS_KEY_DELETE), T(S_DOWNLOADS_KEY_GAMES),
+		const char *W[4] = { T(S_DOWNLOADS_KEY_ON_OFF), T(S_MP4_HINT_MORE), T(S_DOWNLOADS_KEY_GAMES),
 		                     T(S_DOWNLOADS_KEY_BACK) };
 
 		if (del) foot(v, &pf, K, W, 4);
@@ -3042,6 +3042,41 @@ static menu_result game_key(app *a, void *ctx, in_button key, int sel)
 	return MENU_STAY;
 }
 
+/* X on a cell of Systems whose files can go: its More, as X is everywhere.
+ * One row, Delete, with what it frees; the question comes after it. */
+typedef struct { const char *name, *size; bool picked; } sysmore_ctx;
+
+static int sysmore_build(void *ctx, menu_row *rows, int max, const char **heading)
+{
+	sysmore_ctx *x = ctx;
+
+	(void)max;
+	*heading = x->name;
+	rows[0] = (menu_row){ T(S_DOWNLOADS_KEY_DELETE), x->size, true };
+	return 1;
+}
+
+static menu_result sysmore_key(app *a, void *ctx, in_button key, int sel)
+{
+	sysmore_ctx *x = ctx;
+
+	(void)a; (void)sel;
+	if (key == IN_X) return MENU_DONE;
+	if (key != IN_ACCEPT) return MENU_STAY;
+	x->picked = true;
+	return MENU_DONE;
+}
+
+/* True when Delete was picked */
+static bool sysmore_delete(dl_view *v, const char *name, const char *size)
+{
+	sysmore_ctx x = { name, size, false };
+
+	menu_run(v->a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(v->a) }, sysmore_build,
+	         sysmore_key, &x);
+	return x.picked && v->a->running;
+}
+
 static void game_panel(dl_view *v, dl_game *g, const system_cfg *sc)
 {
 	static game_ctx x;
@@ -3288,7 +3323,7 @@ static void systems_keys(dl_view *v, dl_frame *f)
 			uisound_play(DS_SOUND_ACCEPT);
 			bytes_text((double)s->vid_bytes, sz, sizeof sz);
 			cq_text(CQ_DL_SYS_VIDEOS, q, sizeof q, s->name, sz);
-			if (confirm_ask(a, CQ_DL_SYS_VIDEOS, q)) {
+			if (sysmore_delete(v, s->name, sz) && confirm_ask(a, CQ_DL_SYS_VIDEOS, q)) {
 				delete_kind(s, DLK_VIDEOS);
 				dl_count_stale();
 				dl_count_again(a, v->only);
@@ -3299,7 +3334,7 @@ static void systems_keys(dl_view *v, dl_frame *f)
 			uisound_play(DS_SOUND_ACCEPT);
 			bytes_text(s->ach_ready * DL_MB_SET * 1e6, sz, sizeof sz);
 			cq_text(CQ_DL_SYS_SETS, q, sizeof q, s->name, sz);
-			if (confirm_ask(a, CQ_DL_SYS_SETS, q)) {
+			if (sysmore_delete(v, s->name, sz) && confirm_ask(a, CQ_DL_SYS_SETS, q)) {
 				memset(&one, 0, sizeof one);
 				one.s[0] = *s;
 				one.n = 1;
@@ -3310,7 +3345,7 @@ static void systems_keys(dl_view *v, dl_frame *f)
 		} else if (f->col == DLK_CHEATS && s->cht_have + s->cht_none) {
 			uisound_play(DS_SOUND_ACCEPT);
 			cq_text(CQ_DL_SYS_CHEATS, q, sizeof q, s->name);
-			if (confirm_ask(a, CQ_DL_SYS_CHEATS, q)) {
+			if (sysmore_delete(v, s->name, NULL) && confirm_ask(a, CQ_DL_SYS_CHEATS, q)) {
 				cheats_delete_sys(s->folder);
 				dl_count_stale();
 				dl_count_again(a, v->only);
@@ -4135,9 +4170,9 @@ void downloads_shot(app *a)
 		push(&v, V_KIND);
 		top_of(&v)->kind = st == 9 ? DLK_VIDEOS : st == 10 ? DLK_NAMES : st == 23 ? DLK_CHEATS : DLK_COVERS;
 	}
-	if (st == 11) {
+	if (st == 11 || st == 44) {
 		push(&v, V_SYSTEMS);
-		top_of(&v)->col = DLK_NAMES;
+		top_of(&v)->col = st == 44 ? DLK_VIDEOS : DLK_NAMES;
 	}
 	if (st == 12 || st == 13) {
 		push(&v, V_SYSTEMS);
@@ -4216,7 +4251,7 @@ void downloads_shot(app *a)
 	}
 	g_base_page = dl_base;
 	g_base_ctx = &v;
-	if (st == 4 || st == 19 || st == 22 || st == 13) {
+	if (st == 4 || st == 19 || st == 22 || st == 13 || st == 44) {
 		menu_row rows[16];
 		const char *h;
 		int n = 0, sel = 0;
@@ -4228,6 +4263,11 @@ void downloads_shot(app *a)
 			memset(&s, 0, sizeof s);
 			s.v = &v;
 			n = set_build(&s, rows, SET_ROWS, &h);
+		} else if (st == 44) {
+			static sysmore_ctx m;
+
+			m = (sysmore_ctx){ v.c->n ? v.c->s[0].name : "", "883 MB", false };
+			n = sysmore_build(&m, rows, 16, &h);
 		} else if (st == 19) {
 			static room_ctx r;
 

@@ -651,6 +651,19 @@ it = Vai all'album
 vi = Đến album
 ko = 앨범으로 이동
 
+[mp4.hint_more]
+note = The word by X on the foot of a list of songs, of Now Playing (a song's and a book's), of Up Next and of Downloads > Systems: opens More, the list of what can be done with the row. One short word
+en = More
+zh-Hans = 更多
+es = Más
+pt-BR = Mais
+fr = Plus
+de = Mehr
+ja = その他
+it = Altro
+vi = Thêm
+ko = 더 보기
+
 [mp4.more_unqueue]
 note = The first row of a song's More list on Up Next, the page of the songs that will play: takes the song out of that list; the song stays on the card. "Up Next" is mp4.up_next's words. Title Case
 en = Remove from Up Next

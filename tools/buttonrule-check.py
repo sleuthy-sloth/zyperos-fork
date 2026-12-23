@@ -60,6 +60,7 @@ READS = {
     "src/dl_screen.c:dl_test": {"X": "names", "Y": "names"},
     "src/dl_screen.c:hub_keys": {"Y": "second"},                              # Systems
     "src/dl_screen.c:kind_keys": {"X": "owed", "Y": "second"},                # Systems
+    "src/dl_screen.c:sysmore_key": {"X": "more"},                             # closes it
     "src/dl_screen.c:systems_keys": {"X": "more", "Y": "second"},             # the system's games
     "src/gameinfo_screen.c:info_key": {"X": "close"},
     "src/ingame_screen.c:gm_key": {"X": "quit"},
@@ -116,7 +117,7 @@ PAD = re.compile(r"^src/(inmodel|inengine|inbutton|platform\w*|profile|controls|
 
 # What a hint by X says
 HINT_X = {
-    "S_KEYHINT_MORE", "S_GAMES_DETAILS", "S_REPORT_WHAT",
+    "S_KEYHINT_MORE", "S_MP4_HINT_MORE", "S_GAMES_DETAILS", "S_REPORT_WHAT",
     "S_GAMEMENU_QUIT",      # over a game
     "S_MP4_HINT_LOCK",      # a player's
     "S_CONTROLS_DETAILS", "S_CONTROLS_LOCK",   # the Controls pages' rows for the two
@@ -164,11 +165,27 @@ def reads(text):
     return out
 
 
+def bodies(text):
+    """{function: its body}, comments and strings blank"""
+    out = {}
+    for m in re.finditer(r"^[A-Za-z_][^\n;#]*?\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*\n\{\n(.*?)^\}", bare(text, True), re.S | re.M):
+        out[m.group(1)] = m.group(2)
+    return out
+
+
+# X is More, and the question comes after a row of it: a function whose X is
+# More and that asks opens a More too (sends_screen is Report a Bug's: what
+# the report holds)
+ASKS = re.compile(r"\b(confirm_ask|\w+_asked)\s*\(")
+OPENS = re.compile(r"\b(\w*more\w*|sends_screen)\s*\(")
+
+
 def hold(files, table=READS, owed=OWED):
     """What breaks the rule in `files` ({path: text}), a line each."""
     bad, seen = [], set()
     for path, text in sorted(files.items()):
         if not PAD.match(path):
+            body = bodies(text)
             for fn, keys in sorted(reads(text).items()):
                 at = "%s:%s" % (path, fn)
                 for k in sorted(keys):
@@ -185,6 +202,8 @@ def hold(files, table=READS, owed=OWED):
                         if at not in EXCEPT[what]:
                             bad.append('%s: %s is "%s", which is only for %s'
                                        % (at, k, what, ", ".join(sorted(EXCEPT[what]))))
+                    elif what == "more" and ASKS.search(body.get(fn, "")) and not OPENS.search(body[fn]):
+                        bad.append("%s: X asks its question with no More before it" % at)
                     elif what not in RULE[k]:
                         bad.append('%s: %s cannot be "%s"' % (at, k, what))
         for m in HINT.finditer(bare(text)):
@@ -226,6 +245,8 @@ def self_test(files):
             "src/gameinfo_screen.c", "key == IN_ACCEPT && sel < n", "key == IN_Y && sel < n"))),
         ("X on Storage", any("storage_screen reads X" in b for b in broken(
             "src/storage_screen.c", "a->in.pressed[IN_Y]", "a->in.pressed[IN_X]"))),
+        ("X that asks at once", any("systems_keys: X asks" in b for b in hold(dict(files, **{
+            "src/dl_screen.c": re.sub(r"sysmore_delete\(v, [^)]*\) && ", "", files["src/dl_screen.c"])})))),
         ("X that says Forget", any("S_WIFI_FORGET" in b for b in broken(
             "src/wifi_menu.c", '"X", T(S_KEYHINT_MORE)', '"X", T(S_WIFI_FORGET)'))),
         ("a comment that names X is no key", hold(dict(files, **{

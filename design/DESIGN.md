@@ -8509,8 +8509,9 @@ under the kind's mark: the count missing in **text**, a tick in
 Details · 30 to look up`). Up and Down go round, Left and Right stop at the
 ends. A switches the cell (covers `scraper.covers.<folder>`, videos
 `snaps.get.<folder>`, names `dl.names.<folder>` - the covers switch until
-set apart -, achievements `dl.off.ach.<folder>`); X deletes the system's
-videos or achievement sets after a question; Y opens its games.
+set apart -, achievements `dl.off.ach.<folder>`); X on a cell whose files
+can go opens its More, the system's name over one row, Delete with what it
+frees, and the question comes after it; Y opens its games.
 
 **A system's games** (Y on a row): the system's name, `96 games`, a list of
 its games with a mark per kind at its right - lit (on the card), dim
