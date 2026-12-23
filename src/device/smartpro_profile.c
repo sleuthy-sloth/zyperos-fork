@@ -25,6 +25,7 @@
  * SDL knows it are src/device/smartpro_input.h's. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "try_rec.h"
 #include "smartpro_input.h"
 #include "brick_gpio.h"   /* the same SoC and tree lines as the Brick's */
 #include "../sidelights.h"   /* LIGHTS_ALL */
@@ -167,4 +168,5 @@ const device_profile device_profile_smartpro = {
 	.n_gpio = (int)(sizeof SMARTPRO_GPIO / sizeof SMARTPRO_GPIO[0]),
 	/* The port's 5 V: the AXP2202's DRIVEVBUS (sun50iw10p1-trimui-smartpro.dts) */
 	.usb_5v = "axp2202-drivevbus",
+	.rec_systems = try_rec,
 };

@@ -16,6 +16,7 @@
  * core both sticks, both clicks, and the rumble motor. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "r36_rec.h"
 #include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "g350_input.h"
 #include "g350_gpio.h"
@@ -145,4 +146,5 @@ const device_profile device_profile_g350 = {
 	.n_gpio = (int)(sizeof G350_GPIO / sizeof G350_GPIO[0]),
 	/* The port's 5 V: its rk817's, the controller's vbus-supply (rk3326-batlexp-g350-zyperos.dts) */
 	.usb_5v = "otg_switch",
+	.rec_systems = r36_rec,
 };

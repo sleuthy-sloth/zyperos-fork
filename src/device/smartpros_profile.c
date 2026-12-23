@@ -13,6 +13,7 @@
  * rest stays off until it has. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "try_rec.h"
 #include "smartpros_input.h"
 #include "smartpros_buttons.h"
 #include "smartpros_gpio.h"
@@ -157,4 +158,5 @@ const device_profile device_profile_smartpros = {
 	 * host's on the AXP2202's DRIVEVBUS (firmware 1.0.1): which one feeds
 	 * the connector is to see on a unit once the host is on */
 	.usb_5v = NULL,
+	.rec_systems = try_rec,
 };

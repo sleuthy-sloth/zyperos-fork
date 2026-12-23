@@ -67,6 +67,11 @@ typedef struct {
 	rec_end end;
 	long    ms, frames, bytes, cpu_ms;
 	long    dropped, sound_dropped;   /* frames, and pieces of sound, with no room */
+	int     w, h;            /* the picture's size as it began */
+	/* The clock above against the time it took, the first turn to the
+	 * stop: 100 is the game at its full speed, and less is a game this
+	 * handheld ran slower than that while it recorded */
+	double  speed;
 } rec_result;
 
 /* Read on every push of sound: the one cost of not recording */

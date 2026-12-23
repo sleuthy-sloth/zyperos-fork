@@ -1693,6 +1693,7 @@ static bool   g_rec_gpu;
 static double g_rec_rate, g_rec_fps;
 static int    g_rec_max_w, g_rec_max_h;
 static bool   g_rec_pill;
+static bool   g_rec_fast;          /* fast forward was on while it recorded */
 static uint8_t *g_rec_words;
 
 static void rec_pill_off(void)
@@ -1734,6 +1735,7 @@ static bool rec_begin(void)
 	s.h = g_frame_h;
 	s.fmt = g_policy.pixfmt;
 	if (!rec_start(&s)) return false;
+	g_rec_fast = false;
 	/* What is on the screen now is its first picture: a game that stands
 	 * still draws no other */
 	rec_turn(px, g_frame_w, g_frame_h, g_frame_pitch, g_policy.pixfmt, 0);
@@ -1764,15 +1766,18 @@ static void rec_held(void)
 	}
 }
 
+/* One line says all that a handheld is judged by (DESIGN.md 11.61, "Where it
+ * is on"): a log somebody sends is a measurement */
 static void rec_said(const rec_result *r)
 {
 	static const char *const END[] = { "the chord", "its time out", "the card nearly full", "an error",
 	                                   "a pause", "the game's end" };
 
 	if (r->saved)
-		printf("diatom: recording saved %s: %.1f s, %ld frame(s), %ld dropped, %ld piece(s) of sound dropped, "
-		       "%.1f MB, the encoder %.1f s of CPU; ended by %s\n", r->path, (double)r->ms / 1000, r->frames,
-		       r->dropped, r->sound_dropped, (double)r->bytes / 1e6, (double)r->cpu_ms / 1000, END[r->end]);
+		printf("diatom: recording saved %s: %dx%d, %.1f s, %ld frame(s), %ld dropped, %ld piece(s) of sound dropped, "
+		       "the game at %.1f%% of its speed%s, %.1f MB, the encoder %.1f s of CPU; ended by %s\n", r->path, r->w, r->h,
+		       (double)r->ms / 1000, r->frames, r->dropped, r->sound_dropped, r->speed,
+		       g_rec_fast ? " (and fast forward)" : "", (double)r->bytes / 1e6, (double)r->cpu_ms / 1000, END[r->end]);
 	else
 		printf("diatom: recording failed %s: %s\n", r->path, r->why);
 	fflush(stdout);
@@ -4165,6 +4170,7 @@ static int run_session_inner(const diatom_session *sn)
 			fast_sound_t = t;
 			diatom_audio_push(quiet, n);
 			rec_sound(NULL, n);
+			g_rec_fast = true;
 			rec_lasts = (double)n;
 			fast_frames += ran;
 		} else {

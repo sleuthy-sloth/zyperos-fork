@@ -24,6 +24,7 @@
  * canvas is the same on both. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "r36_rec.h"
 #include "r46h_buttons.h"
 #include "r46h_input.h"
 #include "r36s_input.h"
@@ -39,6 +40,7 @@ extern const dev_default dev_coreopts_r36s[];
  * boards */
 #define R46H_PROFILE(input_map, has_fn) \
 	.id = "r46h", \
+	.rec_systems = r36_rec, \
 	.name = "R46H", \
 	.short_name = "R46H", \
 	.kernel = "ROCKNIX", \

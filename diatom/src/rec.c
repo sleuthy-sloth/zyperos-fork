@@ -51,6 +51,7 @@ static struct {
 	int      still;              /* turns since it moved */
 	int64_t  most;               /* where the recording's time is out */
 	double   rate;
+	uint64_t from;               /* when it began */
 
 	char     bin[1024];
 	char     arg[3][32];
@@ -230,6 +231,9 @@ bool rec_start(const rec_spec *s)
 	atomic_store(&R.over, 0);
 	atomic_store(&R.done, false);
 	memset(&R.res, 0, sizeof R.res);
+	R.res.w = s->w;
+	R.res.h = s->h;
+	R.from = diatom_port_now_us();
 	localtime_r(&t, &tm);
 	strftime(when, sizeof when, "%Y-%m-%d %H.%M.%S", &tm);
 	snprintf(R.res.path, sizeof R.res.path, "%s %s.mp4", s->base, when);
@@ -327,10 +331,14 @@ void rec_turn(const void *px, int w, int h, size_t pitch, diatom_pixfmt fmt, dou
 
 void rec_stop(rec_end why)
 {
+	double took;
+
 	if (!rec_on()) return;
 	atomic_store(&rec_running, false);
 	pthread_mutex_lock(&R.mx);
 	R.res.end = why;
+	took = (double)(diatom_port_now_us() - R.from);
+	R.res.speed = took > 0 ? 100 * ((double)R.sound / R.rate) / (took / 1e6) : 0;
 	R.closing = true;
 	pthread_cond_signal(&R.cv);
 	pthread_mutex_unlock(&R.mx);

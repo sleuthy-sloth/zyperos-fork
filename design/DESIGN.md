@@ -9962,8 +9962,18 @@ measured. That was with MPEG-4 Part 2, which took 19% of a core for the
 picture; H.264 takes 14% beside the same SNES game (2026-12-23, x264's
 `ultrafast`), the game at full speed, about 3 MB a minute. A PSP's 480x272
 takes 35%, and 640x480 66% with one frame in 36 late, so a system of that
-size stays off the list. The R36S, the same chip, has the same list, not
-measured on one itself. A system that is not on it: the hold takes the
+size stays off the list. The R36S and the handhelds with its chip and memory
+(the R36S Plus, the R36H, the RGB20S, the R46H, the G350) have one list,
+src/device/r36_rec.h, the same as the Pixel 2's: what is off for one of them
+is off for all. The TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S and
+the RG35XX SP have src/device/try_rec.h in a test version *(2026-12-23)*, so
+that their owners' logs can say how it went: each recording leaves one line,
+"diatom: recording saved PATH: 256x224, 20.0 s, 1200 frame(s), 0 dropped, 0
+piece(s) of sound dropped, the game at 100.0% of its speed, ...", the speed
+being the game's own clock against the real one while it recorded, with "(and
+fast forward)" where there was some. In a release a handheld keeps its list
+only where a log shows nothing dropped and the full speed; one that nobody
+measured has none. A system that is not on it: the hold takes the
 screenshot, and the pop-up says "Recording is not on for this system". A handheld with no list
 has no hold, and its screenshot is at the press, as it was. A file,
 `/tmp/zyperos_record_all`, turns every system on for a measurement, a GPU
