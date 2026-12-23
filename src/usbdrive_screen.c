@@ -1097,21 +1097,27 @@ void phone_link_follow(void)
 }
 
 /* USB Accessories off for the battery (usb_power.batt_low): why, and what to
- * do, in the words of the start with a battery too low (powerscreens.c) */
+ * do, in that order, on up to three balanced lines: the handheld charges
+ * through the port's own pin */
 static bool g_usb_low_due;
-int usb_batt_rows(menu_row rows[2])
+int usb_batt_rows(app *a, char lines[3][LB_LINE], menu_row rows[4])
 {
+	int n = ui_balance_lines(ui_font(UI_F_MENU), T(S_SYSMENU_USB_LOW_SAID), menu_std_width(a), 3, lines), i;
+
+	ui_fit_drawn(T(S_SYSMENU_USB_LOW_SAID));
 	rows[0] = (menu_row){ T(S_LOWBATT_TITLE), NULL, false };
-	rows[1] = (menu_row){ T(S_LOWBATT_LINE), NULL, false };
-	return 2;
+	for (i = 0; i < n; i++) rows[i + 1] = (menu_row){ lines[i], NULL, false };
+	return n + 1;
 }
 
 void usb_batt_message(app *a)
 {
-	menu_row rows[2];
+	char lines[3][LB_LINE];
+	menu_row rows[4];
+	int n = usb_batt_rows(a, lines, rows);
 
 	fprintf(stderr, "usb: the battery is too low to power an accessory\n");
-	timed_message(a, T(S_SYSMENU_USB_ACCESSORIES), rows, usb_batt_rows(rows), menu_std_width(a), MENU_ZYPEROS);
+	timed_message(a, T(S_SYSMENU_USB_ACCESSORIES), rows, n, menu_std_width(a), MENU_ZYPEROS);
 }
 
 bool usb_questions(app *a)

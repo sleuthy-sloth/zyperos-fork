@@ -2224,6 +2224,19 @@ it = Gli accessori ricevono subito corrente. Un computer non collegato riceve ci
 vi = Phụ kiện được cấp điện ngay. Máy tính chưa kết nối sẽ được cấp điện khoảng 2 giây cho đến khi được nhận ra.
 ko = 주변기기에 즉시 전원을 공급합니다. PC도 인식되기 전 약 2초간 전원을 받을 수 있습니다.
 
+[sysmenu.usb_low_said]
+note = The message when the battery is too low to power what is on the USB port, under lowbatt.title ("Battery too low"): the order matters, as the handheld charges through that port. Up to three balanced lines.
+en = Take the accessory out, then charge.
+zh-Hans = 请先拔出配件，再充电。
+es = Quita el accesorio y luego carga.
+pt-BR = Tire o acessório e depois carregue.
+fr = Retirez l'accessoire, puis rechargez.
+de = Erst das Zubehör abziehen, dann laden.
+ja = アクセサリーを抜いてから充電してください。
+it = Scollega l'accessorio, poi ricarica.
+vi = Hãy rút phụ kiện rồi sạc.
+ko = 주변기기를 분리한 뒤 충전하세요.
+
 [sysmenu.usb_device]
 note = A MENU row at the top while something on the USB port waits for an answer: A asks "What did you plug in?" again for it, so an answer given wrong, or a plug made during a game, can be answered. Title Case in English.
 en = USB Device

@@ -130,6 +130,15 @@ int ur_demand_low(const ur_demand *d, int bat_mv)
 	return d->bat_min && bat_mv < d->bat_min + (d->wanted ? 0 : UR_BAT_STEP_MV);
 }
 
+int ur_demand_tell(const ur_demand *d, const char *want, int bat_mv, int own5v)
+{
+	if (!d->bat_min || !strcmp(want, "host"))
+		return UR_TELL_ROLE;
+	if (own5v == 1)
+		return UR_TELL_NOTHING;
+	return own5v == 0 && ur_demand_low(d, bat_mv) ? UR_TELL_LOW : UR_TELL_ROLE;
+}
+
 int ur_demand_set(ur_demand *d, int on, int vbus, int dev_held, int bat_mv)
 {
 	if (!d)

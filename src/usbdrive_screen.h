@@ -106,7 +106,7 @@ void phone_link_follow(void);
 void power_follow(void);
 /* The message that the battery is too low to power a USB accessory, and its
  * rows for the shot */
-int usb_batt_rows(menu_row rows[2]);
+int usb_batt_rows(app *a, char lines[3][LB_LINE], menu_row rows[4]);
 void usb_batt_message(app *a);
 /* What a plug on the USB port asks, from any screen that waits on the
  * player (the shelf, MP4's): a computer's question, once per plug, and

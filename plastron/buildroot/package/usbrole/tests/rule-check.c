@@ -1277,6 +1277,19 @@ static void demand_y3506(void)
 	CHECK(!strcmp(y3506(&d, 0, 0, 0, FULL, 0, "device", &why), "device") && !d.wanted,
 	      "y3506 battery: the voltage back up: still off");
 	CHECK(!ur_demand_low(&d, FULL), "y3506 battery: and no longer low");
+	/* The launcher's message says to charge, through the pin the port's own
+	 * 5 V is on: it hears of a low battery only once that is off. As the
+	 * battery falls: the role goes first, then nothing while the switch is
+	 * on, then both at once */
+	CHECK(ur_demand_set(&d, 1, 0, 0, FULL) && ur_demand_tell(&d, "host", FULL, 1) == UR_TELL_ROLE,
+	      "y3506 battery: on, and said");
+	CHECK(!strcmp(y3506(&d, 0, 1, 1, 3700, 0, "host", &why), "device") &&
+	      ur_demand_tell(&d, "device", 3700, 1) == UR_TELL_NOTHING,
+	      "y3506 battery: low with the 5 V still on: the launcher hears nothing yet");
+	CHECK(ur_demand_tell(&d, "device", 3700, 0) == UR_TELL_LOW, "y3506 battery: the 5 V off: now it is said");
+	CHECK(ur_demand_tell(&d, "device", 3700, -1) == UR_TELL_ROLE, "y3506 battery: the 5 V unreadable: no word to charge");
+	CHECK(ur_demand_tell(&d, "device", FULL, 0) == UR_TELL_ROLE, "y3506 battery: enough: only the role");
+	CHECK(ur_demand_tell(&(ur_demand){ 0 }, "none", 3000, 1) == UR_TELL_ROLE, "no limit (the G350): the role at once");
 	/* the battery no longer read while on */
 	CHECK(ur_demand_set(&d, 1, 0, 0, FULL) && !strcmp(y3506(&d, 0, 1, 1, -1, 0, "host", &why), "device") && !d.wanted,
 	      "y3506 battery: unreadable while on: the 5 V off (%s)", why ? why : "");
