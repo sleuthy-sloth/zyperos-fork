@@ -75,6 +75,7 @@ typedef struct {
 
 /* A setting's default a device gives, a library key and its value: a core
  * option tuned on it ("coreopt.<tag>.<option>", src/coreopts.h) */
+struct pwron_chip;   /* src/pwron.h */
 typedef struct { const char *key, *value; } dev_default;
 
 /* A zone of RGB lights a player turns on and off for their colour at rest
@@ -201,6 +202,10 @@ typedef struct device_profile {
 	 * (DESIGN.md 11.26), and no limit set. False, the default, offers it
 	 * wherever the charger's driver has one (plat_charge_limit_supported) */
 	bool no_charge_limit;
+	/* The power chip that keeps how long POWER is held to turn the handheld
+	 * on (src/pwron.h): MENU > Power Button > Turn On's times are the
+	 * chip's. NULL where there is none to set. */
+	const struct pwron_chip *pwron;
 	/* A gamma table between the frame and the panel, per channel, that
 	 * MENU > Display > Screen Colors sets (src/panelgamma.h): the Pixel 2's VOP */
 	bool screen_colors;

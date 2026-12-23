@@ -62,6 +62,11 @@ typedef struct {
 	bool charging;
 	char checked[16];         /* when it last looked, "9:41"; "" for never */
 	unsigned long long card_free; /* the card's free room, read while it says space */
+	/* The system carries a newer ZyperOS than the card and its start found
+	 * no room for it (SU_ROOM_FILE), so the card's own goes on: that
+	 * version, "" for none, and the free room it needs */
+	char room_version[32];
+	unsigned long long room_need;
 	bool test;                /* MENU > Update Channel is Test (docs/updates.md, "Channels") */
 	/* Over Flash Drive (docs/updates.md): ZyperOS Installer put a release's
 	 * files in update/drive/, the source of every look and install while
@@ -114,6 +119,13 @@ typedef struct {
 } su_page;
 
 void su_page_build(const su_view *v, su_page *p);
+
+/* What the system's start says when the image's newer ZyperOS has no room on
+ * the card (plastron's zyperos.init, no_room): "1.1.3 NEED HAS", in KB. It is
+ * the page's news while nothing newer than that is found or at work. */
+#define SU_ROOM_FILE "/tmp/zyperos-no-room"
+void su_room_parse(const char *text, su_view *v);
+bool su_no_room(const su_view *v);
 
 /* What the launcher starts by itself, from every screen's loop and a
  * game's tick (2026-11-11, my first update over slow Wi-Fi):

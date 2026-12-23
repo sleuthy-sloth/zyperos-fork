@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "link_screen.h"
+#include "wipe.h"
 
 #include "aout_route.h"
 #include "app.h"
@@ -738,7 +739,7 @@ link_page_end link_page(app *a, SDL_Texture *bg)
 					} else {
 						link_join_choose(-1);
 					}
-					memset(typed, 0, sizeof typed);
+					wipe(typed, sizeof typed);
 					plat_input_flush();
 					memset(&a->in, 0, sizeof a->in);
 					continue;

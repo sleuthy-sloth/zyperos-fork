@@ -18,6 +18,7 @@
  * R3, which the launcher names and draws; in a game Diatom gives the core
  * both sticks and both clicks. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "r36s_buttons.h"   /* its keys and sensors, the R36S Plus's too */
 #include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "r36s_input.h"
@@ -155,6 +156,7 @@ const device_profile device_profile_r36s = {
 	 * lines, which the system sees as an adapter in that port (rtl8xxxu,
 	 * rtlwifi/rtl8723bu_nic.bin), so the answer is the same for both */
 	.wifi = DEV_WIFI_ADAPTER,
+	.pwron = &PWRON_RK817,
 	.thermal_zones = r36s_zones,
 	/* 90 C, not the tree's 85: at full load it passes 85 C in about two and
 	 * a half minutes, and its CPU then runs slower about half of the time */

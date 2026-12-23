@@ -136,7 +136,7 @@ programs, unless a line says otherwise.
 | LEDs | 17 on the LED controller (PH19), power PK18: the middle one (0), the left stick's ring (1-8), the right's (9-16); TrimUI's frames are red-first words, each channel at 60 at most | TrimUI's tree and kernel (its LED thread) |
 | Fan | pwm-fan, PWM0 channel 10 (PB6), 40000 ns, inverted. TrimUI's `thermald` sets it every 5 s from the hottest of three zones: off under 42 C, states 11 to 21 at 42, 48, 51, 54, 57, 60, 63, 66, 70 and 75 C. Here the kernel's thermal zones do the same with active trips | thermald |
 | Sound | the A523's own codec: line out to the speakers' amplifier (PH6), HPOUT to the jack, the jack read by the codec. TrimUI sets LINEOUT Gain to 23 at each start | TrimUI's tree, runtrimui.sh |
-| Wi-Fi, Bluetooth | AIC8800D80 on SDIO1 (PG0-PG5), enables PL7, PM5 and PM1; Bluetooth on UART1 at 1500000 | TrimUI's tree and scripts |
+| Wi-Fi, Bluetooth | AIC8800D80 on SDIO1 (PG0-PG5), enables PL7, PM5 and PM1; the bus at up to 150 MHz, the D80's clock in AIC's own driver (TrimUI's tree allows 208 MHz, where some units lose the chip's firmware upload to write CRC errors); Bluetooth on UART1 at 1500000 | TrimUI's tree and scripts, AIC's driver |
 | Battery | 5000 mAh, 4.2 V, 1000 mA charge | TrimUI's tree |
 | DRAM | LPDDR4 at 1200 MHz, 1 GB | boot0's table |
 | Storage | microSD on SDC0 (card detect PF6), eMMC on SDC2, which this system keeps off | TrimUI's tree |

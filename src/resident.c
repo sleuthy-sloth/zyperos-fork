@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The Diatom transport: the launcher's side of the socket to the resident
  * emulator. Nothing in it knows which device it runs on. */
+#include "gamestall.h"
 #include "device.h"
 #include "fnswitch.h"   /* the FN switch: read in the game's wait, its Fast Forward at RUN */
 #include "i18n.h"
@@ -1345,6 +1346,7 @@ static int diatom_wait(void)
 {
 	int sent_stop = 0;
 	unsigned stop_at = 0, start = plat_now_ms();
+	gamestall stall;
 	int autostop_s = getenv("ZYPEROS_AUTOSTOP_S") ? atoi(getenv("ZYPEROS_AUTOSTOP_S")) : 0;
 	/* Stale presses drained; but a hold that comes due here is the hold, and
 	 * one under way goes on, so Diatom is told of it. A press with music
@@ -1357,6 +1359,7 @@ static int diatom_wait(void)
 	d_hold_told = false;
 	d_power_hold(power);
 	d_crashed = false;
+	gamestall_begin(&stall);
 
 	for (;;) {
 		char *l;
@@ -1561,6 +1564,10 @@ static int diatom_wait(void)
 		/* The launcher's own slice of the game session. Bounded work only -
 		 * see plat_resident_on_tick. */
 		if (d_on_tick) d_on_tick();
+		/* A game whose Diatom stopped while it runs: where, into the log
+		 * once, written to the card (src/gamestall.h); not while it is
+		 * being stopped */
+		if (!sent_stop && d_got_running) gamestall_watch(&stall, diatom_pid(), plat_now_ms());
 
 		/* A press, or a hold done (MENU > Power Button) */
 		power = device_power_pressed() || power;

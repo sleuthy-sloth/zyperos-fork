@@ -250,7 +250,11 @@ describe("the line", () => {
     expect(stageOf(item(1, { who: [2], prs: [{ n: 5, rel: "fixes", state: "draft" }] }), tr)).toBe("draft");
     expect(stageOf(item(1, { prs: [{ n: 5, rel: "fixes", state: "open" }] }), tr)).toBe("review");
     expect(stageOf(item(1, { prs: [{ n: 7, rel: "part", state: "open" }] }), tr)).toBe("train");
-    expect(stageOf(item(1, { prs: [{ n: 5, rel: "fixes", state: "merged" }, { n: 6, rel: "part", state: "open" }] }), tr)).toBe("merged");
+    // A part of it still open, or a draft: not merged yet. A merged part alone is no fix
+    expect(stageOf(item(1, { prs: [{ n: 5, rel: "fixes", state: "merged" }, { n: 6, rel: "part", state: "open" }] }), tr)).toBe("review");
+    expect(stageOf(item(1, { prs: [{ n: 5, rel: "fixes", state: "merged" }, { n: 6, rel: "part", state: "draft" }] }), tr)).toBe("draft");
+    expect(stageOf(item(1, { prs: [{ n: 5, rel: "part", state: "merged" }] }), tr)).toBe("none");
+    expect(stageOf(item(1, { prs: [{ n: 5, rel: "fixes", state: "merged" }, { n: 6, rel: "part", state: "merged" }] }), tr)).toBe("merged");
     // One Fixes pull request still open: not merged yet
     expect(stageOf(item(1, { prs: [{ n: 5, rel: "fixes", state: "merged" }, { n: 6, rel: "fixes", state: "open" }] }), tr)).toBe("review");
     expect(stageOf(item(1, { status: "ready" }), tr)).toBe("ready");
@@ -457,6 +461,9 @@ describe("the page", () => {
     expect(t).toMatch(/<span class="hd"><svg class="sx" width="30" height="22" viewBox="0 0 15 11"[^>]*><path fill="currentColor" d="[^"]+"\/><path fill="currentColor" fill-opacity=".55" d="[^"]+"\/><\/svg><span class="nm">Reports<\/span>/);
     expect(t).toContain('<span class="xg ok"><svg class="sx" width="45" height="33" viewBox="0 0 15 11"');
     expect(t.match(/<svg class="sx"/g)).toHaveLength(22);
+    // The line, what is on it, then who works: the sessions are the longest list, so they are last
+    const at = ['class="crtop"', 'class="deck"', 'class="sheets"', 'class="crgrid"', "<h2>Alarms", 'id="machines"', "<h2>Log", 'id="sessions"', 'class="crsrc"'].map(x => t.indexOf(x));
+    expect(at.every((x, i) => x > (i ? at[i - 1] : 0)), at.join(" ")).toBe(true);
     // Closed: no sheet shows
     expect(t.match(/<section class="xp side" data-sheet="\w+" hidden/g)).toHaveLength(11);
   });

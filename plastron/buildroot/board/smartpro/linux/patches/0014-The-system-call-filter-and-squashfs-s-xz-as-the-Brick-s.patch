@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] The system call filter and squashfs's xz, as the Brick's has them.
+ board/brick/linux/patches/0067 puts SECCOMP, SECCOMP_FILTER and SQUASHFS_XZ in
+ brick_defconfig, for an app's box and its pack (ZyperOS's zyrun).
+ smartpro_defconfig (0001 here) is a copy made before it. The same change,
+ here
+
+---
+diff --git a/arch/arm64/configs/smartpro_defconfig b/arch/arm64/configs/smartpro_defconfig
+index 2014d6e..cffb79d 100644
+--- a/arch/arm64/configs/smartpro_defconfig
++++ b/arch/arm64/configs/smartpro_defconfig
+@@ -38,6 +38,8 @@ CONFIG_NR_CPUS=4
+ CONFIG_PREEMPT=y
+ CONFIG_CMA=y
+ CONFIG_ZSMALLOC=y
++CONFIG_SECCOMP=y
++CONFIG_SECCOMP_FILTER=y
+ CONFIG_CMDLINE="earlyprintk=sunxi-uart,0x05000000 loglevel=8 initcall_debug=1 console=ttyS0 init=/init"
+ # CONFIG_EFI is not set
+ # CONFIG_CORE_DUMP_DEFAULT_ELF_HEADERS is not set
+@@ -289,6 +291,7 @@ CONFIG_SQUASHFS=y
+ CONFIG_SQUASHFS_DECOMP_MULTI_PERCPU=y
+ CONFIG_SQUASHFS_ZLIB=y
+ CONFIG_SQUASHFS_LZ4=y
++CONFIG_SQUASHFS_XZ=y
+ CONFIG_PSTORE=y
+ # CONFIG_PSTORE_DEFLATE_COMPRESS is not set
+ CONFIG_PSTORE_BLK=y
