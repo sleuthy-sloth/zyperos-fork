@@ -3,6 +3,7 @@
  * 3.2 in at 1024x768, 65.0 x 48.8 mm. Its own handheld beside the
  * tutorial's lessons and on the Controls tab (src/device/brick_model.c). */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "brick_input.h"
 #include "brick_gpio.h"
 #include "brick_buttons.h"
@@ -92,6 +93,7 @@ const device_profile device_profile_brick = {
 	 * which LED is where is not seen on a unit yet */
 	.rgb_lights = true,
 	.wifi = DEV_WIFI_BUILTIN,
+	.pwron = &PWRON_AXP717,
 	.thermal_zones = brick_zones,
 	/* 3.40 V, a careful guess, nothing measured: no cutoff is set or named
 	 * for its battery (its kernel's axp2202_charger.c sets no power-off

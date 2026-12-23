@@ -110,7 +110,7 @@ describe("times on the Board", () => {
     const id = await request({ status: "accepted" });
     const v = await person("vieira");
     await env.DB.prepare("INSERT INTO comments (request_id, person_id, body, created_at) VALUES (?, ?, 'Hi', ?)").bind(id, v, Date.UTC(y, 0, 5, 9, 7)).run();
-    expect(await page(id, null)).toMatch(/<b>vieira<\/b>(?:<span class="tag">Developer<\/span>)?<small><time datetime="[^"]+">5 Jan, 09:07 UTC<\/time><\/small>/);
+    expect(await page(id, null)).toMatch(/<b>vieira<\/b>(?:<span class="tag">Developer<\/span>)?<small><time datetime="[^"]+" data-clock>5 Jan, 09:07 UTC<\/time><\/small>/);
   });
   it("Updates shows each update's day and time", async () => {
     const id = await request({ status: "accepted" });

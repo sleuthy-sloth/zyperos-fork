@@ -162,6 +162,17 @@ static const cq_def CQ[CQ_COUNT] = {
 	[CQ_COREOPTS_RESET] = { "coreopts-reset", S_SYSMENU_CORE_SETTINGS_RESET, S_SYSMENU_CORE_SETTINGS_RESET_Q,
 	                        S_SYSMENU_CORE_SETTINGS_RESET_AFTER, CANCEL, S_SYSMENU_CORE_SETTINGS_RESET_YES,
 	                        CQ_LOSES },
+	/* The same from a system's menu, with no game running: nothing waits
+	 * for a Reset, so the question alone (DESIGN.md 11.65) */
+	[CQ_COREOPTS_RESET_SHELF] = { "coreopts-reset-shelf", S_SYSMENU_CORE_SETTINGS_RESET,
+	                              S_SYSMENU_CORE_SETTINGS_RESET_Q, NONE, CANCEL,
+	                              S_SYSMENU_CORE_SETTINGS_RESET_YES, CQ_LOSES },
+	/* A start that ended before its first frame with picks of the player's:
+	 * what happened, then the same question. It says no cause: a missing
+	 * BIOS or a damaged game stops a start early too */
+	[CQ_COREOPTS_START] = { "coreopts-start", S_SYSMENU_CORE_SETTINGS_RESET, S_SYSMENU_CORE_SETTINGS_START,
+	                        S_SYSMENU_CORE_SETTINGS_RESET_Q, CANCEL, S_SYSMENU_CORE_SETTINGS_RESET_YES,
+	                        CQ_LOSES },
 };
 
 const cq_def *cq_of(cq_id q)

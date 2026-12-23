@@ -1664,7 +1664,7 @@ static void welcome(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hoo
 	words(r, UI_F_META, l1, SAY_X, 392, -1, th->text_soft, 1.0f);
 	words(r, UI_F_META, l2, SAY_X, 440, -1, th->text_soft, 1.0f);
 	glyph(r, t, t->step, SAY_X + 48.0f, 536, now, tour_wrong_pulse(t, now));
-	words(r, UI_F_MENU, T(finish ? S_TOUR_FINISH_GO : S_TOUR_WELCOME_GO), SAY_X + 120.0f,
+	words(r, UI_F_MENU, finish ? tour_finish_go(t) : T(S_TOUR_WELCOME_GO), SAY_X + 120.0f,
 	      536, -1, th->text_soft, 1.0f);
 	g_op = 1.0f;
 

@@ -1493,7 +1493,7 @@ void npl_preview(app *a, mp4l_id look, int x, int y, int w, int h)
 			snprintf(show.artist, sizeof show.artist, "%s", g_mp4.artists[ar].name);
 			snprintf(show.album, sizeof show.album, "%s", A->name);
 			show.count = A->n;
-			np_cover(a, al);
+			np_cover(a, al, NULL);
 			npl_song(al, 0);
 		}
 		show.state = MU_PLAYING;
@@ -1501,7 +1501,7 @@ void npl_preview(app *a, mp4l_id look, int x, int y, int w, int h)
 		show.at = shot_path ? 83.0 : (double)(now - since) / 1000.0;
 		mn = &show;
 	} else {
-		np_cover(a, ml_album_of(&g_mp4, mp4c_track(live->index)));
+		np_cover(a, ml_album_of(&g_mp4, mp4c_track(live->index)), mp4c_track(live->index));
 	}
 
 	SDL_RenderGetScale(r, &sx, &sy);

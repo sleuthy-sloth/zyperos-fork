@@ -3,10 +3,11 @@
 import { listRequests, requestById, VOTES } from "../db.js";
 import { canSee, handhelds, TEST_VERSION } from "../requests.js";
 import { readsLogs, logLinks } from "../media.js";
-import { planVersion } from "../plans.js";
+import { planVersion, versionItems, builtOf, newestFinal, cmpVersion } from "../plans.js";
 import { STATUS } from "../pages/parts.js";
 import { WRITES } from "./writes.js";
 import { ALARM_TOOLS } from "./alarms.js";
+import { DECISION_TOOLS } from "./decisions.js";
 import { COUNTS_NOW } from "../trust.js";
 import { stream } from "../history.js";
 const VIA = { import: "import", "Workers AI": "ai" };
@@ -127,14 +128,14 @@ const READS = [
       return { since: new Date(since).toISOString(), items, note: items.length ? NOTE : "Nothing new." };
     } },
   { name: "version", title: "What is planned for a version", scope: "read",
-    description: "Everything planned for one version (for example 1.1.3), by status, and what came in it once it is out.",
+    description: "Everything planned for one version (for example 1.1.3), and what came in it once it is out. Before that: built, of total, as the version's page counts them (an item whose fix is merged with no linked pull request still open, or that is ready to test or released), and in_main, the items whose work is in main and in no build yet. New posts are listed and not counted.",
     input: { type: "object", properties: { version: { type: "string" } }, required: ["version"], additionalProperties: false },
     async run({ env, person, args }) {
       const v = planVersion(args.version);
       if (!v) return { error: "Not a version. Type it as 1.1.3." };
-      const shown = person ? "('new', 'accepted', 'progress', 'ready', 'released')" : "('accepted', 'progress', 'ready', 'released')";
-      const rows = (await env.DB.prepare(`SELECT r.*, ${VOTES} AS votes FROM requests r WHERE (r.planned_for = ? OR r.released_in = ?) AND r.status IN ${shown} ORDER BY votes DESC LIMIT 200`).bind(v, v).all()).results;
-      return { version: v, items: rows.map(r => item(env, r)), done: rows.filter(r => r.status === "released").length };
+      const rows = await versionItems(env, v, person), fin = await newestFinal(env), out = !!fin && cmpVersion(fin, v) >= 0, { built, total, main } = builtOf(rows);
+      return { version: v, out, items: rows.slice(0, 200).map(r => item(env, r)), done: rows.filter(r => r.status === "released").length,
+        ...(out ? {} : { built, total, in_main: main.map(r => ({ id: r.id, title: r.title, url: link(env, r.id) })) }) };
     } },
   { name: "test_run", title: "An rc's tests", scope: "read",
     description: "An rc's tests (number, title, text, handhelds) and how many answers each has on each handheld.",
@@ -165,14 +166,14 @@ const READS = [
           ...(r.bot_action || r.bot_error ? { zyperbot: { step: r.bot_action || null, why: r.bot_why || null, ...(r.bot_error ? { error: r.bot_error } : {}) } } : {}) })),
         with_zyperbot: posts.filter(r => st(r.id) === "bot").map(r => ({ id: r.id, title: r.title, waiting_since: new Date(states.get(r.id).since).toISOString(), url: link(env, r.id) })),
         waiting_on_reporter: posts.filter(r => st(r.id) === "reporter").map(r => ({ id: r.id, title: r.title, asked: r.asked, asked_at: r.asked_at ? new Date(r.asked_at).toISOString() : null, url: link(env, r.id) })),
-        asks_to_close: (await rows("SELECT id, title FROM requests WHERE close_ask IS NOT NULL AND status IN ('new', 'accepted', 'progress') LIMIT 50")).map(r => ({ id: r.id, title: r.title, url: link(env, r.id) })),
+        asks_to_close: (await rows("SELECT id, title FROM requests WHERE close_ask IS NOT NULL AND +status IN ('new', 'accepted', 'progress') LIMIT 50")).map(r => ({ id: r.id, title: r.title, url: link(env, r.id) })),
         reports_to_check: await rows("SELECT r.id, r.version, r.handheld FROM reports r WHERE r.sent_at IS NOT NULL AND r.logs_ok = 0 AND r.checked = 0 LIMIT 50"),
         drafts: (await db.prepare("SELECT id, client, tool, summary, why, request_id, created_at FROM mcp_drafts WHERE person_id = ? AND status = 'waiting' ORDER BY id LIMIT 200").bind(person.id).all()).results,
       };
     } },
   // The Control Room's line (src/control-room.js), as the page shows it
   { name: "control_room", title: "The Control Room", scope: "read", maint: true,
-    description: "Maintainers: the whole line from a player's report to a release, as eleven stations (Reports, Triage, Backlog, Work, Pull requests, Build slots, Merge train, main, Test builds, Testers, Release), each with its number, its lamp (ok, warn, bad, or off when its source gave nothing), its mode (Auto, Assist, Manual), its readouts and what is in it now; the twelve alarms, each with its key, since when it is on, who handles it (taken_by, taken_client) and the last note; each maintainer's machine with its last report, where each job has its session, folder, lane (first is the priority lane) and place in the queue, and a train that waits says what holds it (held_by); and how old each source is. Read it before you collect the same numbers yourself.",
+    description: "Maintainers: what waits for this maintainer now (for_you), and the whole line from a player's report to a release. for_you is the page's own lane, in its order: a contributor who waits first, then what holds the line, then the rest, the oldest first in each. Each row has who waits and since when, the question, its facts, who asks (from), and where it is answered (answered_in: page, review, github, alarm, or session, which only that session may ask and hear). Read for_you before you ask this maintainer anything, and do not ask what is in it already. To ask them something, use ask: their answer comes back to you. The line has eleven stations (Reports, Triage, Backlog, Work, Pull requests, Build slots, Merge train, main, Test builds, Testers, Release), each with its number, its lamp (ok, warn, bad, or off when its source gave nothing), its mode (Auto, Assist, Manual), its readouts and what is in it now; the seventeen alarms, each with its key, since when it is on, who handles it (taken_by, taken_client) and the last note (unplanned also has its items: work in progress that is planned for no version, and asks, lost and device have their sessions); contributors_waiting, each contributor's pull request that waits for us, with its author, what it waits for (a run to approve, a review, an answer) and since when, the oldest first; each maintainer's machine with its last report, where each job has its session, folder, lane (first is the priority lane) and place in the queue, its kind, the pull request (pr) and the item it serves, and its class (1 release builds, 2 merge trains, 3 work that goes first, 5 other declared work, null the rest), held_until when a hold keeps it from its start until then, a train that waits says what holds it (held_by), each handheld on its cables is a lane of kind device (connected; uses, the sessions that used it in the last 10 minutes with title, how often, and their first and last call; last_use): read a handheld's uses here before you call it free or touch it; who uses the processor now (usage: a session's title or a program, cpu in percent of one core, mem_mb; gauges.cores and load1); and each coding session that works on ZyperOS there (sessions): its state (working, waits for a person, idle, ended, or gone when its process stopped with no end) with why and since when, title, folder, branch, app, last status text (recap), open question (ask, answers, blocked), how many steps auto mode refused in its turn with the last one (refused, refused_what: an idle session that has them stopped after a refusal and waits for a person), and how many jobs of the build queue are its own (jobs); and how old each source is. Read it before you collect the same numbers yourself.",
     input: { type: "object", properties: {}, additionalProperties: false },
     async run({ env, person }) { return { ...(await controlRoomWords(env, person)), note: NOTE }; } },
   { name: "drafts", title: "My drafts", scope: "read", maint: true,
@@ -181,7 +182,8 @@ const READS = [
     async run({ env, person, args }) {
       const STATE = { waiting: "waiting", ran: "done", dropped: "dropped" };
       const id = n(args.id), st = STATE[args.state];
-      const rows = (await env.DB.prepare(`SELECT id, client, tool, summary, why, request_id, status, result, created_at FROM mcp_drafts WHERE person_id = ?${id ? " AND id = ?" : ""}${st ? " AND status = ?" : ""} ORDER BY id DESC LIMIT 50`)
+      // +person_id: from the newest back, not all of a person's sorted for 50
+      const rows = (await env.DB.prepare(`SELECT id, client, tool, summary, why, request_id, status, result, created_at FROM mcp_drafts WHERE ${st ? "" : "+"}person_id = ?${id ? " AND id = ?" : ""}${st ? " AND status = ?" : ""} ORDER BY id DESC LIMIT 50`)
         .bind(person.id, ...(id ? [id] : []), ...(st ? [st] : [])).all()).results;
       return { drafts: rows.map(d => ({ id: d.id, action: d.summary, item: d.request_id || null, at: new Date(d.created_at).toISOString(), ...(d.why ? { by: d.client, why: d.why } : {}),
         state: d.status === "done" ? "ran" : d.status,
@@ -190,4 +192,4 @@ const READS = [
     } },
 ];
 
-export const TOOLS = [...READS, ...WRITES, ...ALARM_TOOLS, approveTool];
+export const TOOLS = [...READS, ...WRITES, ...ALARM_TOOLS, ...DECISION_TOOLS, approveTool];

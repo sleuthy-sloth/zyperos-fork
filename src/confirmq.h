@@ -80,6 +80,8 @@ typedef enum {
 	CQ_TEST_START,           /* a test build's first start (src/testbuild_screen.h) */
 	CQ_TEST_DONE,            /* Test This Build's I'm Done, the logs to go */
 	CQ_TEST_DONE_OFF,        /* ...with no internet: the report without logs */
+	CQ_COREOPTS_RESET_SHELF, /* a system's menu's Reset Core Settings, no game running */
+	CQ_COREOPTS_START,       /* a start that ended before its first frame, with picks */
 	CQ_DRIVE_SSH,            /* Computer Connected's Flash Drive while Developer Mode's SSH runs on the cable */
 	CQ_COUNT
 } cq_id;

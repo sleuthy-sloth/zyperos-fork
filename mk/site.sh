@@ -39,7 +39,7 @@ cp "$ROOT/design/fonts/OFL.txt" "$OUT/fonts/"
 # Zyper from the side, as the launcher draws him (design/tools/genzyperside.py)
 cp -R "$ROOT/design/illustrations/zyper-side" "$OUT/pixel/zyper-side"
 # Every file at the top of site/: the page, its script, the 404 page, the
-# icons and social card design/tools/site-art.sh draws, robots.txt, llms.txt, the
+# icons design/tools/site-art.sh draws, robots.txt, llms.txt, the
 # web manifest, the IndexNow key, Cloudflare's _headers, and the blog's
 # style sheet and script (site/blog/, the posts, is a folder: mk/blog.py
 # reads it; devices.json and release.json are data the scripts read)
@@ -56,6 +56,9 @@ cp "$ROOT/design/brand/lockup.png" "$ROOT/design/brand/lockup-light.png" "$OUT/i
 # ...and as the pages show them, every pixel kept in a third of the bytes
 cp "$ROOT/design/export/web/art/lockup.webp" "$ROOT/design/export/web/art/lockup-light.webp" "$OUT/img/"
 cp "$ROOT/design/export/web/art/lineup.webp" "$OUT/pixel/"
+# The systems' logos on the download page
+mkdir -p "$OUT/img/platforms"
+cp "$ROOT"/design/platforms/*.svg "$OUT/img/platforms/"
 cp "$ROOT/design/export/web/art/favorites.webp" "$OUT/art/"
 # Every screenshot in the light theme; dark/ only for the light-and-dark section
 for f in systems gallery shelf shelf-n64 shelf-snes favorites info cheevos cheevo-notice menu scraper \
@@ -136,16 +139,18 @@ python3 "$ROOT/mk/site_header.py" --out "$OUT"
 # The home page in each of ZyperOS's languages, /<dir>/ (site/i18n/), from
 # the English one as it is served, its header in
 python3 "$ROOT/mk/site_i18n.py" --out "$OUT"
-# The social card's address carries a version of its content (?v=), so apps
-# that keep a card for an address (Discord, X) fetch a new one when it changes
+# A share picture's address carries a version of its content (?v=), so apps
+# that keep one for an address (Discord, X) fetch the new one when it changes
 python3 - "$OUT" <<'PY'
-import hashlib, pathlib, sys
+import hashlib, pathlib, re, sys
 out = pathlib.Path(sys.argv[1])
-card = 'https://zyperos.com/og.png'
-versioned = card + '?v=' + hashlib.sha256((out / 'og.png').read_bytes()).hexdigest()[:12]
+def versioned(m):
+    f = out / m.group(1)
+    return m.group(0) + ('?v=' + hashlib.sha256(f.read_bytes()).hexdigest()[:12] if f.is_file() else '')
 for page in out.rglob('*.html'):
     text = page.read_text()
-    if card + '"' in text:
-        page.write_text(text.replace(card + '"', versioned + '"'))
+    new = re.sub(r'https://zyperos\.com/(og/[\w-]+/[\w-]+\.jpg)(?=")', versioned, text)
+    if new != text:
+        page.write_text(new)
 PY
 echo "site: $OUT"

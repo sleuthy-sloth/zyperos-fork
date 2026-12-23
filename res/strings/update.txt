@@ -834,8 +834,21 @@ it = ZyperOS %s è sulla scheda
 vi = ZyperOS %s đã có trên thẻ nhớ
 ko = 카드에 ZyperOS %s가 있어요
 
+[update.news_room]
+note = Zyper's bubble on the shelf, or a notice over a game, when the system holds a newer ZyperOS that has no room on the card, so the card's own goes on: %s is the version that waits. The page it leads to says how much room. Sentence case, no full stop.
+en = No room on the card for ZyperOS %s
+zh-Hans = 存储卡空间不足，无法安装 ZyperOS %s
+es = No hay espacio para ZyperOS %s
+pt-BR = Sem espaço no cartão para o ZyperOS %s
+fr = Pas assez de place pour ZyperOS %s
+de = Kein Platz für ZyperOS %s auf der Karte
+ja = ZyperOS %s を入れる空きがありません
+it = Manca spazio per ZyperOS %s
+vi = Thẻ nhớ không đủ chỗ cho ZyperOS %s
+ko = ZyperOS %s 설치 공간 부족
+
 [update.news_where]
-note = The second line of Zyper's bubble (and of the notice over a game) under update.news_available or update.news_ready: where to go, the MENU row by its name there (sysmenu.update, the short form).
+note = The second line of Zyper's bubble (and of the notice over a game) under update.news_available, update.news_ready or update.news_room: where to go, the MENU row by its name there (sysmenu.update, the short form).
 en = Open MENU > System Update.
 zh-Hans = 打开 MENU > 系统更新。
 es = Abre MENU > Actualización.

@@ -12,6 +12,7 @@
 
 #include "app.h"
 #include "coreopt_defs.h"
+#include "coreopts.h"
 #include "menu.h"
 
 /* The list's state: gather once from the resident, then build rows / handle
@@ -60,6 +61,26 @@ int coreopts_ui_reset(coreopts_ui *ui);
  * X is Quit from the page as from the in-game menu's rows, and the caller,
  * the menu, quits the game as its Quit row does. */
 bool coreopts_page(app *a, const system_cfg *s, SDL_Texture *bg);
+
+/* ---- with no game running (DESIGN.md 11.65) ---------------------------- */
+
+/* `s`'s picks of the player's for the core its games run on now (its Core
+ * row's, or the game's own during its launch), as coreopts_core_picks finds
+ * them, into `picks`; how many. None for a program of its own ("run:"),
+ * which has no core options. */
+int coreopts_shelf_picks(const system_cfg *s, char (*picks)[COREOPTS_KEY], int max);
+
+/* A system's menu's Reset Core Settings, A on it: while `s`'s core has picks
+ * of the player's, asks first (Cancel first, Reset in warning), then forgets
+ * them, as the in-game row does with no game to send them to. True when it
+ * did. */
+bool coreopts_shelf_reset(app *a, const system_cfg *s);
+
+/* A game of `s` (on `s->core`) ended before its first frame, not by the
+ * player's hand: when that core has picks of the player's for `s`, and they
+ * are not the very picks kept after this question last time, the shelf asks
+ * once whether to put them back. True when it asked. */
+bool coreopts_start_failed(app *a, const system_cfg *s);
 
 /* Host shot: Core Settings drawn as the in-game page, definitions from the
  * userdata cache fixture (tools/i18n-shots.py), focus on `row`. */

@@ -1389,7 +1389,7 @@ static mp4_exit mp4_now_screen_run(app *a)
 
 		/* The queue's track, not mp4c_path: that goes blank when an album
 		 * ends, and the screen should still show the album that just did. */
-		np_cover(a, ml_album_of(&g_mp4, mp4c_track(mn->index)));
+		np_cover(a, ml_album_of(&g_mp4, mp4c_track(mn->index)), mp4c_track(mn->index));
 		np_next_name(next, sizeof next);
 
 		/* Drawn when what it shows has changed, not every pass. This is the

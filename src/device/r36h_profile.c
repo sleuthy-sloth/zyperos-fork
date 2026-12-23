@@ -16,6 +16,7 @@
  * FN) and its drawing, and tools/devices-check.c holds the rest to the
  * R36S's. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "r36h_buttons.h"
 #include "r36h_input.h"
 #include "r36s_gpio.h"
@@ -94,7 +95,9 @@ const device_profile device_profile_r36h = {
 	/* No radio of its own (its trees have none); a USB adapter on the OTG
 	 * port, as the R36S takes one */
 	.wifi = DEV_WIFI_ADAPTER,
+	.pwron = &PWRON_RK817,
 	.thermal_zones = r36h_zones,
+	.throttle = DEV_THROTTLE_PX30(85),
 	.batt_empty_mv = 0,
 	/* Its GPIO lines: the R36S's tree's, which it boots, the BTN_FN pin
 	 * with no key on this case (r36s_gpio.h) */

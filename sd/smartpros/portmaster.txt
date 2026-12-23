@@ -28,7 +28,7 @@ PM_ANALOG_STICKS=2
 # SDL passes over a display it can't become DRM master of, and PortMaster's
 # own window starts SDL while PortMaster's splash still holds the display
 # (sd/pixel2/portmaster.txt says how it was found): SDL takes master itself
-# when it makes its window.
+# as its window's first frame goes up.
 export SDL_KMSDRM_REQUIRE_DRM_MASTER=0
 
 # PortMaster's Westonpack: its seatd binds the seat to a virtual terminal

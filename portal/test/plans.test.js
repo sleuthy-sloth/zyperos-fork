@@ -2,7 +2,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, signedIn, request } from "./helpers.js";
-import { planChoices } from "../src/plans.js";
+import { planChoices, versionItems, builtOf } from "../src/plans.js";
+import { inMain, requestById } from "../src/db.js";
+import { controlRoomData } from "../src/control-room.js";
+import { toolToken, session, tool } from "./oauth-helpers.js";
 
 let m, rc, reporter;
 beforeEach(async () => {
@@ -127,7 +130,8 @@ describe("the version's page", () => {
     expect(r.status).toBe(200);
     const page = await r.text();
     expect(page).toContain("<h1>1.1.3</h1>");
-    expect(page).toContain("1 of 3 done");
+    // One is ready to test and one is out: both are built
+    expect(page).toContain("2 of 3 built");
     expect(page.indexOf("Testing one")).toBeLessThan(page.indexOf("Waiting one"));
     expect(page).toContain("Done one");
   });
@@ -150,6 +154,96 @@ describe("the version's page", () => {
   });
   it("answers 404 for what is not a version", async () => {
     expect((await call("/board/v/soon")).status).toBe(404);
+  });
+});
+
+describe("what is built of a version", () => {
+  const NEXT = { envOver: { VERSIONS: "1.1.2" } };
+  let number = 900;
+  // An item planned for 1.1.3, with its pull requests as "fixes merged"
+  async function planned(title, status, ...prs) {
+    const id = await request({ status, title });
+    await env.DB.prepare("UPDATE requests SET planned_for = '1.1.3', ready_in = ? WHERE id = ?").bind(status === "ready" ? "1.1.3-rc.1" : null, id).run();
+    for (const x of prs) { const [rel, state] = x.split(" "); await env.DB.prepare("INSERT INTO prs (number, request_id, rel, state) VALUES (?, ?, ?, ?)").bind(++number, id, rel, state).run(); }
+    return id;
+  }
+  // The page's count, and the titles of each group
+  async function page(cookie, o = NEXT) {
+    const t = await text(await call("/board/v/1.1.3", { ...o, cookie }));
+    const groups = Object.fromEntries([...t.matchAll(/<section class="vgroup"><h2>([^<]+) <span class="n">(\d+)<\/span><\/h2>(.*?)<\/section>/gs)].map(m => [m[1].trim(), [...m[3].matchAll(/<\/span>([^<]+)<\/span>\s*<span class="meta">/g)].map(x => x[1])]));
+    return { t, says: (t.match(/<p class="vdone">.*?<b>([^<]+)<\/b>/s) || [])[1], width: (t.match(/<i style="width:(\d+)%"/) || [])[1], groups, order: Object.keys(groups) };
+  }
+  it("a merged fix is, with no linked pull request still open, a part of it too", async () => {
+    await planned("Fix merged", "progress", "fixes merged");
+    await planned("Fix and part merged", "accepted", "fixes merged", "part merged");
+    await planned("Part still open", "progress", "fixes merged", "part open");
+    await planned("Part a draft", "progress", "fixes merged", "part draft");
+    await planned("Another fix open", "progress", "fixes merged", "fixes open");
+    await planned("Only a part", "progress", "part merged");
+    await planned("Nothing yet", "accepted");
+    await planned("In a build", "ready", "fixes merged");
+    await planned("Out already", "released");
+    const p = await page();
+    expect(p.says).toBe("4 of 9 built");
+    expect(p.width).toBe("44");
+    expect(p.t).toContain('aria-label="4 of 9 built"');
+    expect(p.order).toEqual(["Ready to test", "In main", "In progress", "Accepted", "Released"]);
+    expect(p.groups["In main"].sort()).toEqual(["Fix and part merged", "Fix merged"]);
+    expect(p.groups["In progress"].sort()).toEqual(["Another fix open", "Only a part", "Part a draft", "Part still open"]);
+    // Nothing is written for it
+    expect((await one("SELECT COUNT(*) AS n FROM requests WHERE status = 'progress'")).n).toBe(5);
+    expect((await one("SELECT COUNT(*) AS n FROM updates")).n).toBe(0);
+  });
+  it("is the same number for a visitor, a maintainer, the tool and the Control Room; New posts are in none", async () => {
+    await planned("Fix merged", "progress", "fixes merged");
+    await planned("Nothing yet", "accepted");
+    await planned("A new one", "new", "fixes merged");
+    const seen = await page(), all = await page(m);
+    expect([seen.says, all.says]).toEqual(["1 of 2 built", "1 of 2 built"]);
+    expect(seen.t).not.toContain("A new one");
+    expect(all.groups.New).toEqual(["A new one"]);
+    expect(all.groups["In main"]).toEqual(["Fix merged"]);
+    // Only New ones: a visitor is told of nothing
+    await env.DB.prepare("UPDATE requests SET status = 'new'").run();
+    const none = await page();
+    expect(none.says).toBeUndefined();
+    expect(none.t).toContain("Nothing is planned for 1.1.3 yet.");
+    await env.DB.prepare("UPDATE requests SET status = 'progress' WHERE title != 'A new one'").run();
+    const tok = await toolToken(m), s = await session(tok), v = (await tool(tok, s.id, "version", { version: "1.1.3" })).data;
+    expect(v).toMatchObject({ out: false, built: 1, total: 2, done: 0, in_main: [{ title: "Fix merged" }] });
+    expect(v.items).toHaveLength(3);
+    expect((await controlRoomData({ ...env, VERSIONS: "1.1.2" }, null)).by.release.f).toMatchObject({ done: 1, total: 2 });
+  });
+  it("once the version is out, the page says what came in it, as before", async () => {
+    await planned("Fix merged", "progress", "fixes merged");
+    await planned("In a build", "ready", "fixes merged");
+    const id = await planned("Out already", "released");
+    await env.DB.prepare("UPDATE requests SET released_in = '1.1.3' WHERE id = ?").bind(id).run();
+    const p = await page(undefined, { envOver: { VERSIONS: "1.1.3" } });
+    expect(p.says).toBe("1 of 3 done");
+    expect(p.order).toEqual(["In 1.1.3", "Not in 1.1.3"]);
+    expect(p.t).not.toContain("In main");
+  });
+  it("a version of 84 items with 14 fixes in main, two of the rest half merged", async () => {
+    for (let i = 1; i <= 84; i++) await planned("Item " + i, "progress", ...(i <= 14 ? ["fixes merged"] : i <= 16 ? ["fixes merged", i === 15 ? "part open" : "fixes open"] : i <= 40 ? ["fixes open"] : i <= 50 ? ["part draft"] : []));
+    const p = await page();
+    expect(p.says).toBe("14 of 84 built");
+    expect(p.width).toBe("17");
+    expect(p.groups["In main"]).toHaveLength(14);
+    expect(p.groups["In progress"]).toHaveLength(70);
+  });
+  it("the rule is one: over an item's list of pull requests as in the database, on the list and the item", async () => {
+    const rel = ["fixes", "part"], state = ["open", "draft", "merged"], kinds = rel.flatMap(r => state.map(x => `${r} ${x}`));
+    const sets = [[], ...kinds.map(k => [k]), ...kinds.flatMap(a => kinds.map(b => [a, b]))];
+    const ids = [];
+    for (const x of sets) ids.push(await planned("x", "progress", ...x));
+    const rows = new Map((await versionItems(env, "1.1.3", null)).map(r => [r.id, r]));
+    for (const [i, x] of sets.entries()) expect(!!rows.get(ids[i]).merged, x.join(" + ")).toBe(inMain(x.map(k => { const [r, s] = k.split(" "); return { rel: r, state: s }; })));
+    expect(builtOf([...rows.values()]).built).toBe(sets.filter(x => x.includes("fixes merged") && !x.some(k => /open|draft/.test(k))).length);
+    const half = await planned("Half", "progress", "fixes merged", "part open"), whole = await planned("Whole", "progress", "fixes merged");
+    expect(!!(await requestById(env.DB, half)).merged).toBe(false);
+    expect(await text(await call(`/board/${half}`))).not.toContain("The fix is merged.");
+    expect(await text(await call(`/board/${whole}`))).toContain("The fix is merged. It comes in the next test build.");
   });
 });
 

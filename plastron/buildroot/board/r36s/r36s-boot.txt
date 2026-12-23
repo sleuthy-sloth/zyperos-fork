@@ -39,6 +39,7 @@
 #   G80C-MB or G80CA-MB, Panel 9               zy_clone=g80p9
 #   R36S-V12 EE clone, Panel 1                 zy_clone=eep1
 #   K36, Panel 1 (also its V2 and 2TF)         zy_clone=k36p1
+#   R36S EE clone, Panel 4                     zy_clone=eep4
 #   K36, Panel 4                               zy_clone=k36p4
 #   R36 Ultra, its first stock card            zy_clone=ultrav1
 #   R36 Ultra, its V2 stock card               zy_clone=ultrav2
@@ -47,8 +48,9 @@
 #   Y3506, its Panel 1, 2 or 4                 zy_clone=ssp1 (ssp2, ssp4)
 #   Y3506_V04_20250529, marked 2548 (Panel 2)  zy_clone=ss2548
 # eep1 and k36p1 drive the same board, the right stick turned round on
-# k36p1 alone, as the K36 has it. If the right stick runs the wrong way,
-# take the other one.
+# k36p1 alone, as the K36 has it; eep4 and k36p4 the same with Panel 4
+# (eep4's stock tree came on a board printed R36S-V20 2025-05-18 too). If
+# the right stick runs the wrong way, take the other one.
 # ZyperOS has not been tried on a clone yet (ZyperOS's docs/devices/r36s.md,
 # "Clones", says what is known).
 #zy_clone=v2p1
@@ -76,7 +78,8 @@
 #zy_board=motor
 #
 # AN R46H? A landscape case with a 4.0 in screen and no FN key; its board
-# says HL-R46H-V20 (its screen 1024x768) or HL-R46H-V22 (640x480). It takes
+# says HL-R46H-V20 (its screen 1024x768) or HL-R46H-V22 (640x480, or the
+# V20's 1024x768: black with the V22's lines, take the V20's). It takes
 # three lines: on a V20 zy_panel=r46h and zy_board=r46h, on a V22
 # zy_panel=r46hv22 and zy_board=r46hv22, and on both zy_handheld=r46h (the
 # lines below, their # taken off). Its MENU is R3 (MENU > System > Hotkeys
@@ -86,6 +89,11 @@
 #zy_panel=r46hv22
 #zy_board=r46hv22
 #zy_handheld=r46h
+#
+# An R36H Pro Max with the HL-R45H-V22 board and 1024x768 panel uses
+# these two overlays and the R46H handheld profile (zy_handheld=r46h above).
+#zy_panel=r45hv22
+#zy_board=r45hv22
 #
 # YOUR R36S'S LIGHT: red, and green or blue when it is not red, by the
 # board. ZyperOS Installer writes the line for a board whose colour is
@@ -128,5 +136,6 @@
 #
 # The board ZyperOS Installer made this card for, by its id there (v21,
 # v12-panel4, a clone's): MENU > About > Report a Bug names it, as a panel
-# fits several boards. Nothing reads it at start. The Installer sets it.
+# fits several boards. The Installer sets it. On an R36S-V30 it also powers
+# the board's Wi-Fi chip: zy_board_id=v30.
 #zy_board_id=v21

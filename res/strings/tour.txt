@@ -842,6 +842,19 @@ it = Giochiamo
 vi = Bắt đầu chơi
 ko = 게임 시작
 
+[tour.finish.go_empty]
+note = Beside the A glyph on the finish, on a card with no games: A goes on to the empty home, which shows how to add them. tight
+en = Add your games
+zh-Hans = 添加游戏
+es = Añadir juegos
+pt-BR = Adicionar jogos
+fr = Ajouter des jeux
+de = Spiele hinzufügen
+ja = ゲームを追加
+it = Aggiungi giochi
+vi = Thêm trò chơi
+ko = 게임 추가
+
 # Zyper's bubble: his cheers, and his answer to the wrong button
 
 [tour.cheer.nice]

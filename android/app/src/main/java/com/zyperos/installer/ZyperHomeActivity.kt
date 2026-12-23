@@ -93,10 +93,11 @@ class ZyperHomeActivity : ComponentActivity() {
             MaterialTheme(colorScheme = zyColorScheme(dark), typography = zyTypography()) {
                 val s by vm.state.collectAsState()
                 val chosen = vm.pages.selected(s)
-                // On the Card step, the reader chosen: Android asked once, then its card read
+                // From the Card step on, the reader chosen: Android asked once, then its card read.
+                // A later step asks only for a reader that went away and came back
                 LaunchedEffect(s.step, chosen) {
                     val r = chosen ?: return@LaunchedEffect
-                    if (s.step != Step.CARD && s.step != Step.REVIEW || r.held) return@LaunchedEffect
+                    if (s.step.ordinal < Step.CARD.ordinal || r.held) return@LaunchedEffect
                     if (!r.allowed && !r.asked) {
                         vm.asked(r.key)
                         vm.descriptor(r.key)?.let { requestUsbPermission(it.usbDevice, permissionIntent) }
@@ -212,9 +213,10 @@ class ZyperHomeActivity : ComponentActivity() {
 
     /** The prepared image to the writer, for the reader chosen; the writer's screen goes on with the write */
     private fun write(p: PreparedImage, s: UiState) {
+        val plan = vm.pages.plan(s)
+        val device = vm.descriptor(s.cardKey)
+        if (plan == null || device == null || !vm.pages.ready(s)) return vm.interrupted()
         vm.launched()
-        val plan = vm.pages.plan(s) ?: return
-        val device = vm.descriptor(s.cardKey) ?: return
         if (Writes.busy.get()) return
         if (plan.action == Action.UPDATE) {
             UpdateRegistry.arm(UpdateJob(p.name, p.handheld.updateSkip, vm.data.updateThrough, p.handheld.bootLabel))

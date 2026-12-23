@@ -8,6 +8,9 @@
 #   mednafen_vb  Virtual Boy (Beetle VB). Its Makefile's default is no OpenGL;
 #                the buildbot turns it on for a 3D mode a single panel has no
 #                use for.
+#                Patched: mednafen_vb-frame-pitch.patch, its picture's rows not
+#                4096 bytes apart, where every pixel missed the cache (half
+#                of the frame on a small CPU).
 #   vecx         Vectrex. HAS_GPU=0 is its software renderer, the vectors drawn
 #                into the frame on the CPU.
 #
@@ -87,7 +90,7 @@ ONLY=" $* "
 # name | repository | commit | source sha256 | core sha256 | folder the
 # Makefile is in (. for the top) | make arguments
 CORES='
-mednafen_vb|libretro/beetle-vb-libretro|d5ae54c8e23b573a3b34e888b2d48a588027e92c|ccbed557d3f316c9123f81d1ca5357c5f12100bad6aea3326caefca2a1c08189|959ec69963a6c82dc0b5d4764756e89a161703bcaeeff84ed5c215378ad916c6|.|HAVE_OPENGL=0 HAVE_GLES=0 GIT_VERSION=d5ae54c
+mednafen_vb|libretro/beetle-vb-libretro|d5ae54c8e23b573a3b34e888b2d48a588027e92c|ccbed557d3f316c9123f81d1ca5357c5f12100bad6aea3326caefca2a1c08189|2c9234c534126af7d35a276773339079c335a8cf8f67df176e0d46442d4f550a|.|HAVE_OPENGL=0 HAVE_GLES=0 GIT_VERSION=d5ae54c
 vecx|libretro/libretro-vecx|dccff5402a16d1ea7c112095a8e42632bf149506|684808db7e9d3a81647e25e8a7e34df3e0f62ed317df578143055c6536d23a32|cc8dfcab7c79929414f46a2f067729f42d7fbe88ed079c4bf95dfedbedf3b0fa|.|HAS_GPU=0 GIT_VERSION=dccff54 -f Makefile.libretro
 gearcoleco|drhelius/Gearcoleco|063fa52151581b356f466905c74a79f9df8d19d7|00c6e98f504141961aec63bb26c3e8f21533b65f5c91eb489e8565d5856a8baa|4028827a2c9160fbbc5589badc3e4a1acd95dbe60b61a9802a410072b23b5699|platforms/libretro|GIT_VERSION=063fa52
 gambatte|libretro/gambatte-libretro|77f2567d718b8973d02caa2daa8dce4953faf811|45e63bc79390093b78de025172ea289ded139f4ecf1e8072242f34d7dd540338|5ccc7507884f5521bafa9178362ca72ec05108a94ec517f0904983db161da1b8|.|GIT_VERSION=77f2567

@@ -178,5 +178,49 @@
  "Behind {name}: it waits {age} and wants {n} slots.": {
   "one": "Behind {name}: it waits {age} and wants {n} slot.",
   "other": "Behind {name}: it waits {age} and wants {n} slots."
+ },
+ "{n} jobs of session {id}": {
+  "one": "{n} job of session {id}",
+  "other": "{n} jobs of session {id}"
+ },
+ "{n} more jobs wait that the report does not list": {
+  "one": "{n} more job waits that the report does not list",
+  "other": "{n} more jobs wait that the report does not list"
+ },
+ "{n} items in progress": {
+  "one": "{n} item in progress",
+  "other": "{n} items in progress"
+ },
+ "{n} sessions, the longest {age}": {
+  "one": "{n} session, {age}",
+  "other": "{n} sessions, the longest {age}"
+ },
+ "{n} sessions stopped at work": {
+  "one": "{n} session stopped at work",
+  "other": "{n} sessions stopped at work"
+ },
+ "{n} new posts": {
+  "one": "{n} new post",
+  "other": "{n} new posts"
+ },
+ "load, on {n} cores": {
+  "one": "load, on {n} core",
+  "other": "load, on {n} cores"
+ },
+ "{n} calls, the last {age} ago": {
+  "one": "{n} call, {age} ago",
+  "other": "{n} calls, the last {age} ago"
+ },
+ "The exchange, {n} messages": {
+  "one": "The exchange, {n} message",
+  "other": "The exchange, {n} messages"
+ },
+ "There is room for {n} more log files here. A .zip counts as one.": {
+  "one": "There is room for {n} more log file here. A .zip counts as one.",
+  "other": "There is room for {n} more log files here. A .zip counts as one."
+ },
+ "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
+  "one": "There is room for {n} more log file here, and you picked {picked}. Put them in one .zip: it counts as one file.",
+  "other": "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file."
  }
 }
