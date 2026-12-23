@@ -8609,8 +8609,8 @@ the video in one ScreenScraper request, the set by the game's hash as a
 first play gets it.
 
 **Settings** (START), a panel: **SteamGridDB** with its key, **Video
-Snaps** (11.19's page), **Videos For** (All Games, Favorites or Played, each
-with how many and how much), **Names and Details** (On or Off), **On the Card**
+Snaps** (11.19's page), **Videos For** (All Games, Favorites or Played: Left
+and Right step it, and A opens its list, each with how many and how much), **Names and Details** (On or Off), **On the Card**
 (each kind's room; A on Videos or Achievements deletes them all after a
 question (11.3); Covers and Names say why they are not deleted here).
 

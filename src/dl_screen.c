@@ -2703,7 +2703,7 @@ typedef struct {
 	char sg[32], room[32];
 	unsigned char sound[SET_ROWS];
 	menu_choice choice[SET_ROWS];
-	const char *onoff[2];
+	const char *onoff[2], *fors[SNAPS_FOR_COUNT];
 } set_ctx;
 
 static int set_build(void *ctx, menu_row *rows, int max, const char **heading)
@@ -2742,6 +2742,12 @@ static int set_build(void *ctx, menu_row *rows, int max, const char **heading)
 	memset(s->choice, 0, sizeof s->choice);
 	s->sound[SET_NAMES] = MENU_SND_RING;
 	s->choice[SET_NAMES] = (menu_choice){ .n = 2, .cur = scraper_names_on() ? 0 : 1, .labels = s->onoff };
+	/* Its list is its own, each choice with how many and how much; Left and
+	 * Right step it in place, as every option row (DESIGN.md 11.3) */
+	for (k = 0; k < SNAPS_FOR_COUNT; k++) s->fors[k] = T(VIDEOS_FOR[k]);
+	s->sound[SET_FOR] = MENU_SND_RING;
+	s->choice[SET_FOR] = (menu_choice){ .n = SNAPS_FOR_COUNT, .cur = (unsigned char)snaps_for(), .labels = s->fors,
+	                                    .own = true };
 	return SET_ROWS;
 }
 
@@ -2752,6 +2758,10 @@ static menu_result set_key(app *a, void *ctx, in_button key, int sel)
 	if (sel == SET_NAMES) {
 		if (key != IN_LEFT && key != IN_RIGHT) return MENU_STAY;
 		scraper_names_set(!scraper_names_on());
+		return MENU_CHANGED;
+	}
+	if (sel == SET_FOR && (key == IN_LEFT || key == IN_RIGHT)) {
+		snaps_set_for((snaps_for() + (key == IN_RIGHT ? 1 : SNAPS_FOR_COUNT - 1)) % SNAPS_FOR_COUNT);
 		return MENU_CHANGED;
 	}
 	if (key != IN_ACCEPT) return MENU_STAY;

@@ -62,12 +62,13 @@ PAIRS = {"Home Screen", "System Order", "Clock", "Audio Output", "USB Accessorie
          "Corners", "Swap Screens", "Stylus", "Pak", "power: Turn Off"}
 # Rows that open a list or a page of their own on A: Language's list, and
 # the pages whose row says one of their choices, which Left and Right step
-# in place (Night Mode's mode, Theme's accent, Screen Colors' look); and
+# in place (Night Mode's mode, Theme's accent, Screen Colors' look); Videos
+# For's list, each choice with how many and how much; and
 # Screen Colors' own Look row, whose list the page opens with the whole
 # screen in the look under the cursor, keeping the one picked at once (a
 # choice sent as steps would put every look between on the panel).
 # A row's name, or its page's and its name ("screen: Look")
-OWN = {"Language", "Night Mode", "Theme", "Screen Colors", "screen: Look"}
+OWN = {"Language", "Night Mode", "Theme", "Screen Colors", "Videos For", "screen: Look"}
 # Of those, the one Left and Right leave alone: a language put on restarts
 # the game's resident and every face, a press each
 OWN_NO_STEP = {"Language"}
