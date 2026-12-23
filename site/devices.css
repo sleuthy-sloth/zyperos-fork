@@ -155,7 +155,9 @@
 .dv-table thead a { text-decoration: none; } .dv-table thead a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dv-table thead th:has(select:not([hidden])) a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .dv-table select { width: 100%; height: 48px; padding: 0 36px 0 14px; border: 0; border-radius: 14px; background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23808380' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") no-repeat right 14px center; color: var(--text); font: 600 16px/1 var(--font); text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
-.dv-table tbody th { color: var(--text-soft); }
+/* A long word of a language breaks in its own cell (German) */
+.dv-table tbody th { color: var(--text-soft); overflow-wrap: anywhere; hyphens: auto; }
+.dv-table td { overflow-wrap: anywhere; }
 .dv-table .dv-group th { padding-top: 28px; font-weight: 600; font-size: 18px; color: var(--text); }
 .dv-table td { color: var(--text-soft); }
 .dv-table td.dv-works { color: var(--text); font-weight: 600; }
