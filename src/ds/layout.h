@@ -180,7 +180,6 @@
 #define DS_ALBUM_NAME_AT        30
 #define DS_ALBUM_FACTS_AT       70
 #define DS_ALBUM_COUNT_H        54
-#define DS_ALBUM_SHEET_ROW      60
 #define DS_ALBUM_SLAB_PAD_X     28
 #define DS_ALBUM_SLAB_PAD_Y     14
 #define DS_ALBUM_SLAB_GAP       12

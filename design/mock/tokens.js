@@ -306,7 +306,6 @@ window.ZYPER_TOKENS = {
     "album-name-at": 30,
     "album-facts-at": 70,
     "album-count-h": 54,
-    "album-sheet-row": 60,
     "album-slab-pad-x": 28,
     "album-slab-pad-y": 14,
     "album-slab-gap": 12,

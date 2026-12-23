@@ -697,7 +697,6 @@ its own says why beside it.
 | **album-name-at** | 30 | ...the name's middle from its top |
 | **album-facts-at** | 70 | ...and the facts' |
 | **album-count-h** | 54 | ...the count, 3 / 86 |
-| **album-sheet-row** | 60 | Album's viewer: a row of a picture's sheet |
 | **album-slab-pad-x** | 28 | Album's slideshow: the words' slab, in from its sides, as the screensaver's |
 | **album-slab-pad-y** | 14 | ...from its top and its foot |
 | **album-slab-gap** | 12 | ...between its two lines |
@@ -10739,7 +10738,7 @@ read from the file's first bytes, so such a file is never decoded.
   held moves the picture, both ways at once, 1100 units a second, never past
   its edge; **B** is the whole of it again. L2 on the whole of it goes back
   to the grid, as B does.
-- **X**, Details, opens the picture's sheet, up from the foot in **move** (MENU
+- **X**, Details, opens the picture's sheet, the bottom menu (11.3; MENU
   too, and either closes it as B does): a line
   that says where the picture is ("On this card", or "In Recently Deleted,
   26 days left"), then its rows. **Play Game**, for a screenshot of a game
