@@ -343,14 +343,49 @@ def other_card(b):
     was = h.lines()
     k = b.handheld(card=h.card)
     b.set(asked=[])
-    out = k.join(KIM)
+    out = k.run('signin', b.url, *KIM, 'connect', 'all', 'wait', 'where', shots(1)[0][0])
     check('status: other-card' in out and not sent(b.state()), 'a card of another account: nothing is sent')
+    check('where: unknown' in out, f'and no picture of it is said to be in Immich: {out}')
+    out = h.run('where', shots(1)[0][0], 'look', 'wait', 'where', shots(1)[0][0])
+    check(re.findall('where: (.*)', out) == ['unknown', 'there'], f'nor of one\'s own before the card was looked at: {out}')
     check(h.lines() == was, 'and its list is as it was')
     out = k.run('net', 1, 'wait', 'take', 'wait')
     st = b.state()
     check('status: other-card' in out and out.rstrip().endswith('status: done 0'), f'until the player says so: {out}')
     kim = st['users'][1]['id']
     check(sum(a['owner'] == kim for a in st['assets']) == 4 and k.lines()[0].split()[1] == kim and len(k.lines()) == 6, 'then a list of its own, and every file')
+
+
+def same_name(b):
+    """A name that comes again with another picture in it, and a list that cannot be read"""
+    b.set(reset=True)
+    bor = 'Saves/openbor/ScreenShots/Beats of Rage - 0000.png'
+    h = b.handheld([(bor, b'\x89PNG first')])
+    h.join()
+    (h.card / bor).unlink()
+    (h.card / bor).write_bytes(b'\x89PNG another, longer')
+    out = h.run('net', 1, 'look', 'wait', 'where', bor)
+    check('status: done 0' in out and 'where: there' in out and len(b.state()['assets']) == 2, f'both pictures of one name are there: {out}')
+    b.set(asked=[])
+    out = h.run('net', 1, 'look', 'wait')
+    check('status: done 0' in out and not b.state()['asked'], 'and neither is asked about again')
+    # Another time zone's card: the times moved by hours, and nothing is sent
+    at = (h.card / bor).stat().st_mtime
+    os.utime(h.card / bor, (at + 5400, at + 5400))
+    out = h.run('net', 1, 'look', 'wait')
+    check('status: done 0' in out and not b.state()['asked'], 'nor after the clock moved by a time zone')
+    lst, was = h.card / '.album/backup.txt', h.lines()
+    lst.chmod(0)
+    out = h.run('net', 1, 'look', 'wait')
+    lst.chmod(0o644)
+    check('status: card' in out and h.lines() == was, f'a list the card would not give is not written over: {out}')
+    new = shots(2)
+    for path, data in new:
+        (h.card / path).parent.mkdir(parents=True, exist_ok=True)
+        (h.card / path).write_bytes(data)
+    (h.card / new[0][0]).chmod(0)
+    out = h.run('net', 1, 'look', 'wait')
+    check('status: not-taken 1' in out, f'a picture that cannot be read is not said to be backed up: {out}')
 
 
 def signed_out(b):
@@ -365,9 +400,28 @@ def signed_out(b):
     b.set(drop_keys=True, fail=[], asked=[])
     out = h.run('net', 1, 'look', 'wait', 'photos', 'all', 5)
     check('status: sign-in' in out and not any(a['key'] for a in b.state()['asked']), 'the key is not sent again after')
+    out = h.run('backup', 0, 'wait')
+    check('status: sign-in' in out, f'and it is said with the backup off too: {out}')
+    h.run('backup', 1)
     out = h.join()
     check('status: done 0' in out, 'signed in again, it goes on')
     once(b, h, 40, 'signed in again')
+
+
+def silent(b):
+    """A server that takes a request and never answers: the launcher's end is not held by it"""
+    for on, words in (('GET /server/version', ('disconnect-only',)), ('DELETE /api-keys/{id}', ('disconnect-only',)),
+                      ('POST /auth/logout', ('signin-only', b.url, *SAM))):
+        b.set(reset=True)
+        h = b.handheld()
+        if words[0] == 'disconnect-only':
+            h.run('signin', b.url, *SAM, 'connect', 'all', 'job')
+        b.set(fail=[{'on': on, 'how': 'hold'}])
+        b.fake.W.hold = True
+        out = h.run(*words, 'pause', 700, 'quit')
+        b.fake.W.hold = False
+        took = int(re.search(r'quit: (\d+) ms', out).group(1))
+        check(took < 4500, f'{on} never answered: the launcher ends in {took} ms')
 
 
 def not_taken(b):
@@ -458,6 +512,13 @@ def disconnect(b):
     check('disconnect: no-answer' in out and 'on: 0' in out and not h.settings(), 'with no answer it is off the handheld all the same, and says so')
 
 
+def disconnect_open(b):
+    b.set(reset=True, photos=12)
+    h = b.handheld()
+    out = h.run('signin', b.url, *SAM, 'connect', 'all', 'photos', 'all', 5, 'pictures', 5, 'disconnect', 'leave', 'pause', 300)
+    check('disconnect: done' in out and not (h.user / 'album/immich').exists(), 'Disconnect with the tab open: nothing of it comes back')
+
+
 def photos(b, version='4.0.1'):
     b.set(reset=True, photos=1000, version=version)
     h = b.handheld()
@@ -536,7 +597,7 @@ def secrets_kept(b):
     check(not held, f'no key is in any file but the settings: {held}')
 
 
-PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, signed_out, not_taken, broken, when_not, disconnect, photos, photos_oldest, bad_pictures]
+PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, same_name, signed_out, silent, not_taken, broken, when_not, disconnect, disconnect_open, photos, photos_oldest, bad_pictures]
 
 
 def main():

@@ -51,6 +51,9 @@ void imp_open(void);
 void imp_close(void);
 /* The launcher ends */
 void imp_quit(void);
+/* The account goes: the tab's list and its pictures are let go of, nothing of
+ * them kept, and when it returns nothing touches their folder */
+void imp_drop(void);
 /* A network came, or the player asks again: what had no answer is asked
  * once more */
 void imp_again(void);

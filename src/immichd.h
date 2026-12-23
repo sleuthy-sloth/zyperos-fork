@@ -128,7 +128,7 @@ typedef enum {
 	IMMICHD_SIGN_IN,          /* the server does not know the key any more */
 	IMMICHD_OTHER_CARD,       /* this card's list is another account's */
 	IMMICHD_NOT_TAKEN,        /* `total` the server would not have */
-	IMMICHD_CARD              /* the card would not have the list */
+	IMMICHD_CARD              /* the card would not have the list, or not give it */
 } immichd_state;
 immichd_state immichd_status(int *done, int *total);
 /* A run asked for: Album opened, or a file of it went */
@@ -139,6 +139,11 @@ void immichd_now(void);
 void immichd_take_card(void);
 /* A picture of the card, by its path, waits to be sent */
 bool immichd_waits(const char *path);
+/* Where it is known to be: in Immich too only when this account's list says
+ * so. With no list looked at yet, or a card that is another account's,
+ * nothing is known, and nothing is claimed. */
+typedef enum { IMMICHD_AT_UNKNOWN, IMMICHD_AT_WAITS, IMMICHD_AT_THERE } immichd_at;
+immichd_at immichd_where(const char *path);
 /* Files move: how far, 0 to 100 */
 bool immichd_moving(int *pct);
 

@@ -5,6 +5,7 @@
 #include "db.h"
 #include "immichcache.h"
 #include "immichfind.h"
+#include "immichpics.h"
 #include "immichup.h"
 #include "library.h"
 #include "platform.h"
@@ -94,7 +95,14 @@ static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
 static void got_delete(void);
 
 /* Asked by a request ten times a second, from any thread */
-static atomic_bool g_halt, g_cut, g_job_stop, g_find_stop;
+static atomic_bool g_halt, g_cut, g_find_stop;
+/* Each job has a number, and one is told to stop by its own: the next begins
+ * at once, on a thread that waits for the one before it, so the frame never
+ * waits for a server */
+static atomic_uint g_job_no, g_job_stop_no;
+static _Thread_local unsigned my_job;
+/* When the launcher began to end, in ms; 0 for not */
+static atomic_long g_end_at;
 
 /* `g_cut`: this run ends (Back Up Screenshots off, the account gone) */
 static bool halted(void *ctx)
@@ -106,7 +114,26 @@ static bool halted(void *ctx)
 static bool job_stopped(void *ctx)
 {
 	(void)ctx;
-	return atomic_load(&g_halt) || atomic_load(&g_job_stop);
+	return atomic_load(&g_halt) || atomic_load(&g_job_stop_no) >= my_job;
+}
+
+/* For what a job must not leave half done (a key it had made): nothing stops
+ * it but the launcher's end, and that waits this long for it */
+#define END_GRACE_MS 2500
+static long mono_ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (long)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+static bool end_stopped(void *ctx)
+{
+	const long at = atomic_load(&g_end_at);
+
+	(void)ctx;
+	return at && mono_ms() - at > END_GRACE_MS;
 }
 
 static bool find_stopped(void *ctx)
@@ -517,6 +544,11 @@ static run_end send_all(const immichd_account *a, immup_file *f, int n, int *lef
 				if (halted(NULL)) return RUN_STOPPED;
 				x->sha[0] = '\0';
 				(*left)--;
+				if (access(path, F_OK) == 0) {
+					LOCK();
+					not_taken_add(x->path);
+					UNLOCK();
+				}
 				continue;
 			}
 			LOCK();
@@ -524,8 +556,13 @@ static run_end send_all(const immichd_account *a, immup_file *f, int n, int *lef
 			UNLOCK();
 			/* The same picture under another name (a renamed game's):
 			 * there already */
-			if (same) line[nline++] = *x;
-			else {
+			if (same) {
+				line[nline++] = *x;
+				LOCK();
+				immup_note(g.list, x);
+				UNLOCK();
+				(*left)--;
+			} else {
 				who[nask] = i;
 				memcpy(sha[nask++], x->sha, 41);
 			}
@@ -607,12 +644,17 @@ static void run(void)
 	whose = immup_read(P_CARD, a.user, &l);
 	if (!l) return;
 	if (whose == IMMUP_OTHER && take) whose = IMMUP_NEW;
-	if (whose == IMMUP_NEW && !immup_begin(P_CARD, a.user, a.url)) {
+	if (whose == IMMUP_UNREAD || (whose == IMMUP_NEW && !immup_begin(P_CARD, a.user, a.url))) {
 		immup_free(l);
 		say(IMMICHD_CARD, 0, 0);
 		return;
 	}
 	all = immup_waiting(P_CARD, l, &f);
+	if (all < 0) {
+		immup_free(l);
+		say(IMMICHD_CARD, 0, 0);
+		return;
+	}
 	LOCK();
 	immup_free(g.list);
 	/* Another account's card has no list here: nothing on it is ours to
@@ -630,7 +672,7 @@ static void run(void)
 	if (whose == IMMUP_OTHER) {
 		immup_free(l);
 		free(f);
-		say(IMMICHD_OTHER_CARD, 0, all < 0 ? 0 : all);
+		say(IMMICHD_OTHER_CARD, 0, all);
 		return;
 	}
 	if (!known) say(IMMICHD_SIGN_IN, 0, n);
@@ -751,7 +793,8 @@ immichd_state immichd_status(int *done, int *total)
 	immichd_state s;
 
 	LOCK();
-	s = !g.on || !g.backup ? IMMICHD_OFF : g.refused ? IMMICHD_SIGN_IN : g.st;
+	/* The key gone is said with the backup off too: the photos need it */
+	s = !g.on ? IMMICHD_OFF : g.refused ? IMMICHD_SIGN_IN : !g.backup ? IMMICHD_OFF : g.st;
 	/* Nothing answered because there is no way to it any more */
 	if (s == IMMICHD_NO_SERVER && !g.f.network) s = IMMICHD_NO_NETWORK;
 	*done = g.done;
@@ -760,15 +803,20 @@ immichd_state immichd_status(int *done, int *total)
 	return s;
 }
 
+immichd_at immichd_where(const char *path)
+{
+	immichd_at at = IMMICHD_AT_UNKNOWN;
+
+	if (!g.on || !g.backup) return at;
+	LOCK();
+	if (g.list && immup_takes(path, NULL, 0, NULL)) at = immup_has(g.list, path) ? IMMICHD_AT_THERE : IMMICHD_AT_WAITS;
+	UNLOCK();
+	return at;
+}
+
 bool immichd_waits(const char *path)
 {
-	bool w;
-
-	if (!g.on || !g.backup) return false;
-	LOCK();
-	w = g.list && immup_takes(path, NULL, 0, NULL) && !immup_has(g.list, path);
-	UNLOCK();
-	return w;
+	return immichd_where(path) == IMMICHD_AT_WAITS;
 }
 
 bool immichd_moving(int *pct)
@@ -849,6 +897,7 @@ void immichd_quit(void)
 	bool th, job, find;
 
 	LOCK();
+	atomic_store(&g_end_at, mono_ms());
 	g.ending = true;
 	halt_set();
 	th = g.th_on;
@@ -988,16 +1037,27 @@ int immichd_found(char (*url)[IMM_URL_MAX], int max, bool *looking)
 /* ---- the jobs ----------------------------------------------------------------- */
 
 typedef struct {
+	unsigned no;
+	pthread_t before;          /* the job there was, waited for here */
+	bool has_before;
 	void (*fn)(void *);
 	char url[IMM_URL_MAX], email[256], password[256];
 	char id[IMM_ID_MAX];
 } job_arg;
 
+/* A job that another took the place of says nothing */
+static bool job_old_locked(void)
+{
+	return my_job && my_job != atomic_load(&g_job_no);
+}
+
 static void job_say(immichd_job j)
 {
 	LOCK();
-	g.job = j;
-	g.changed = true;
+	if (!job_old_locked()) {
+		g.job = j;
+		g.changed = true;
+	}
 	UNLOCK();
 }
 
@@ -1005,36 +1065,29 @@ static void *job_thread(void *arg)
 {
 	job_arg *a = arg;
 
+	my_job = a->no;
+	if (a->has_before) pthread_join(a->before, NULL);
 	a->fn(a);
 	wipe(a, sizeof *a);
 	free(a);
 	return NULL;
 }
 
-static void job_end(void)
-{
-	pthread_t t;
-	bool on;
-
-	LOCK();
-	on = g.job_on;
-	t = g.job_th;
-	g.job_on = false;
-	UNLOCK();
-	if (!on) return;
-	atomic_store(&g_job_stop, true);
-	pthread_join(t, NULL);
-}
-
 static void job_start(job_arg *a)
 {
+	pthread_t t;
+
 	if (!a) { job_say(IMMICHD_J_REFUSED); return; }
-	job_end();
-	atomic_store(&g_job_stop, false);
 	LOCK();
+	atomic_store(&g_job_stop_no, atomic_load(&g_job_no));
+	a->no = atomic_fetch_add(&g_job_no, 1) + 1;
+	a->before = g.job_th;
+	a->has_before = g.job_on;
 	g.job = IMMICHD_J_WORKING;
-	g.job_on = pthread_create(&g.job_th, NULL, job_thread, a) == 0;
-	if (!g.job_on) {
+	if (pthread_create(&t, NULL, job_thread, a) == 0) {
+		g.job_th = t;
+		g.job_on = true;
+	} else {
 		g.job = IMMICHD_J_REFUSED;
 		wipe(a, sizeof *a);
 		free(a);
@@ -1055,7 +1108,7 @@ immichd_job immichd_job_now(void)
 void immichd_job_stop(void)
 {
 	LOCK();
-	atomic_store(&g_job_stop, true);
+	atomic_store(&g_job_stop_no, atomic_load(&g_job_no));
 	UNLOCK();
 }
 
@@ -1104,7 +1157,7 @@ static void keys_lost(const char *url, const char *head, const char *name)
 	net_reply r;
 	int n = -1;
 
-	ask(url, head, NET_GET, "/api-keys", NULL, SMALL_MAX * 4, END_S, NULL, NULL, &r);
+	ask(url, head, NET_GET, "/api-keys", NULL, SMALL_MAX * 4, END_S, end_stopped, NULL, &r);
 	if (r.body) n = imm_keys_read(r.body, r.len, name, id, 8);
 	free(r.body);
 	LOCK();
@@ -1113,7 +1166,7 @@ static void keys_lost(const char *url, const char *head, const char *name)
 	for (int i = 0; i < n; i++) {
 		if (!strcmp(id[i], own)) continue;
 		snprintf(path, sizeof path, "/api-keys/%s", id[i]);
-		ask(url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, NULL, NULL, &r);
+		ask(url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_stopped, NULL, &r);
 		if (!r.http) n = -1;
 		free(r.body);
 	}
@@ -1161,7 +1214,7 @@ static immichd_job sign_in(job_arg *a)
 	if (!job_stopped(NULL) && imm_key_body(name, body, sizeof body)) {
 		/* Never cut short by B: a server asked for a key makes it, and
 		 * its answer is what says which one is to be taken back */
-		ask(a->url, head, NET_POST, "/api-keys", body, SMALL_MAX, END_S, NULL, NULL, &r);
+		ask(a->url, head, NET_POST, "/api-keys", body, SMALL_MAX, END_S, end_stopped, NULL, &r);
 		if (r.body && imm_key_read(r.body, r.len, id, sizeof id, key, sizeof key)) end = IMMICHD_J_DONE;
 		else {
 			if (!r.http) {
@@ -1182,11 +1235,11 @@ static immichd_job sign_in(job_arg *a)
 	 * nothing stops them, and neither is waited for long. */
 	if (id[0] && end != IMMICHD_J_DONE) {
 		snprintf(path, sizeof path, "/api-keys/%s", id);
-		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, NULL, NULL, &r);
+		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_stopped, NULL, &r);
 		if (!r.http) key_left();
 		free(r.body);
 	}
-	ask(a->url, head, NET_POST, "/auth/logout", NULL, SMALL_MAX, END_S, NULL, NULL, &r);
+	ask(a->url, head, NET_POST, "/auth/logout", NULL, SMALL_MAX, END_S, end_stopped, NULL, &r);
 	free(r.body);
 	wipe(head, sizeof head);
 	if (end == IMMICHD_J_DONE) {
@@ -1214,7 +1267,7 @@ static bool key_delete(const immichd_account *a, const char *id)
 	if (!a->key[0] || !imm_uuid(id)) return true;
 	snprintf(path, sizeof path, "/api-keys/%s", id);
 	snprintf(head, sizeof head, "x-api-key: %s", a->key);
-	ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, NULL, NULL, &r);
+	ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_stopped, NULL, &r);
 	wipe(head, sizeof head);
 	free(r.body);
 	return (r.http >= 200 && r.http <= 299) || r.http == 401 || r.http == 400 || r.http == 404;
@@ -1248,7 +1301,7 @@ static void sign_in_job(void *arg)
 	 * one lock, and never by neither */
 	LOCK();
 	left = job_stopped(NULL);
-	if (!left) {
+	if (!left && !job_old_locked()) {
 		g.job = end;
 		g.changed = true;
 	}
@@ -1346,9 +1399,12 @@ bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 
 	LOCK();
 	if (!g.got.key[0]) { UNLOCK(); return false; }
+	same = g.on && !strcmp(g.acc.user, g.got.user);
+	UNLOCK();
+	if (!same) imp_drop();
+	LOCK();
 	run_close_locked();
 	g.closing = false;
-	same = g.on && !strcmp(g.acc.user, g.got.user);
 	if (same) {
 		snprintf(was, sizeof was, "%s", g.keyid);
 	} else {
@@ -1408,7 +1464,7 @@ void immichd_forget(void)
 
 	if (g.shot) return;
 	LOCK();
-	atomic_store(&g_job_stop, true);
+	atomic_store(&g_job_stop_no, atomic_load(&g_job_no));
 	pending = g.job != IMMICHD_J_WORKING && g.got.key[0];
 	UNLOCK();
 	if (!pending || !(a = calloc(1, sizeof *a))) return;
@@ -1428,7 +1484,9 @@ static void disconnect_job(void *arg)
 	snprintf(id, sizeof id, "%s", g.keyid);
 	run_close_locked();
 	UNLOCK();
-	gone = immichd_there(&a, NULL, NULL) && key_delete(&a, id);
+	gone = immichd_there(&a, end_stopped, NULL) && key_delete(&a, id);
+	/* The tab's own thread lets go of the pictures before they go */
+	imp_drop();
 	LOCK();
 	account_drop();
 	g.closing = false;

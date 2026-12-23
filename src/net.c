@@ -887,9 +887,15 @@ static pid_t spawn_bound(const char *bin, const char *cfg, int out_fd, int tell[
 {
 	pid_t pid;
 
+#ifdef __linux__
+	/* In one step: another thread's child begun between two would keep an
+	 * end of it, and this would wait for that child to go */
+	if (pipe2(tell, O_CLOEXEC) != 0) return -1;
+#else
 	if (pipe(tell) != 0) return -1;
 	fcntl(tell[0], F_SETFD, FD_CLOEXEC);
 	fcntl(tell[1], F_SETFD, FD_CLOEXEC);
+#endif
 	pid = fork();
 	if (pid == 0) {
 		char *argv[] = { (char *)bin, (char *)"-K", (char *)cfg, NULL };

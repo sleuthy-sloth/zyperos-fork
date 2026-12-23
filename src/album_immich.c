@@ -548,9 +548,12 @@ void album_backup_mark_draw(SDL_Renderer *r, const SDL_Rect *q, ui_glyph g)
 
 const char *album_backup_where(const alb_item *it)
 {
-	if (it->kind != ALB_SHOT || !immichd_on() || !immichd_backup()) return T(S_ALBUM_ON_CARD);
-	if (immichd_waits(it->path)) return T(S_IMMICH_ON_WAITS);
-	return T(S_IMMICH_ON_BOTH);
+	switch (it->kind == ALB_SHOT ? immichd_where(it->path) : IMMICHD_AT_UNKNOWN) {
+	case IMMICHD_AT_WAITS: return T(S_IMMICH_ON_WAITS);
+	case IMMICHD_AT_THERE: return T(S_IMMICH_ON_BOTH);
+	case IMMICHD_AT_UNKNOWN: break;
+	}
+	return T(S_ALBUM_ON_CARD);
 }
 
 void album_backup_words_draw(SDL_Renderer *r, int right, int cy, Uint8 alpha)

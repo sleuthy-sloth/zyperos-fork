@@ -21,6 +21,9 @@
  *   game N                       a game begins once N files are up, and ends
  *                                after half a second with nothing asked
  *   backup 0|1, disconnect, dump
+ *   signin-only URL EMAIL PASSWORD, disconnect-only    begun, not waited for
+ *   pause MS, quit               the launcher ends, and how long that took
+ *   where PATH                   what is known of a picture of the card
  *   threads                      what runs
  *   photos all|favorites|ID N    a list opened and scrolled to N photos
  *   pictures N                   the first N of it on the screen until each
@@ -36,6 +39,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 /* ---- the power ------------------------------------------------------------ */
@@ -130,7 +134,7 @@ static bool g_quits;
 
 static bool told(void)
 {
-	return atomic_load(&g_halt) || atomic_load(&g_job_stop);
+	return atomic_load(&g_halt) || atomic_load(&g_job_stop_no) >= atomic_load(&g_job_no);
 }
 
 static void wait_job(const char *what)
@@ -316,6 +320,27 @@ int main(int argc, char **argv)
 			immichd_disconnect();
 			wait_job("disconnect");
 			printf("on: %d\n", immichd_on());
+		} else if (!strcmp(w, "where")) {
+			i++;
+			printf("where: %s\n", (const char *const[]){ "unknown", "waits", "there" }[immichd_where(v)]);
+		} else if (!strcmp(w, "disconnect-only")) {
+			immichd_disconnect();
+		} else if (!strcmp(w, "signin-only") && i + 3 < argc) {
+			static char word[128];
+
+			snprintf(word, sizeof word, "%s", argv[i + 3]);
+			immichd_sign_in(argv[i + 1], argv[i + 2], word);
+			i += 3;
+		} else if (!strcmp(w, "pause")) {
+			i++;
+			usleep((useconds_t)atoi(v) * 1000);
+		} else if (!strcmp(w, "quit")) {
+			struct timespec a, b;
+
+			clock_gettime(CLOCK_MONOTONIC, &a);
+			immichd_quit();
+			clock_gettime(CLOCK_MONOTONIC, &b);
+			printf("quit: %ld ms\n", (long)(b.tv_sec - a.tv_sec) * 1000 + (b.tv_nsec - a.tv_nsec) / 1000000);
 		} else if (!strcmp(w, "dump")) {
 			db_dump(db_dev(), stdout);
 			db_dump(db_lib(), stdout);

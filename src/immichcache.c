@@ -100,6 +100,9 @@ static void path_of(const uint8_t id[16], bool large, char *out, size_t n)
 {
 	char t[IMM_ID_MAX];
 
+	/* Closed, it has no folder, and a file of it has no place: never one
+	 * at the root of everything */
+	if (!g.root[0]) { snprintf(out, n, "%s", "/nonexistent/closed"); return; }
 	imm_id_text(id, t);
 	snprintf(out, n, "%s/%s%s.jpg", g.root, t, large ? "-l" : "");
 }

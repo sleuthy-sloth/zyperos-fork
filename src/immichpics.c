@@ -25,6 +25,7 @@
 static struct {
 	pthread_t th;
 	bool on, ending, open, close_asked, shot, shot_offline;
+	bool closing;                 /* the thread writes what is kept, or closes the pictures */
 	/* The albums */
 	imm_album *alb;
 	int nalb;
@@ -362,17 +363,23 @@ static void *worker(void *arg)
 
 			snprintf(name, sizeof name, "%s", g.keep_name);
 			g.keep = NULL;
+			g.closing = true;
 			UNLOCK();
 			imc_list_save(name, p, n);
 			free(p);
 			LOCK();
+			g.closing = false;
+			pthread_cond_broadcast(&cv);
 			continue;
 		}
 		if (g.close_asked) {
 			g.close_asked = false;
+			g.closing = true;
 			UNLOCK();
 			imc_close();
 			LOCK();
+			g.closing = false;
+			pthread_cond_broadcast(&cv);
 			known = false;
 			continue;
 		}
@@ -485,6 +492,16 @@ void imp_close(void)
 		atomic_store(&g_drop, true);
 		wake_locked();
 	}
+	UNLOCK();
+}
+
+void imp_drop(void)
+{
+	imp_close();
+	LOCK();
+	free(g.keep);
+	g.keep = NULL;
+	while (g.on && (g.close_asked || g.closing)) pthread_cond_wait(&cv, &mu);
 	UNLOCK();
 }
 

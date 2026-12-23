@@ -242,6 +242,7 @@ static void the_list(const char *root)
 	char card[512], game[64], p[1024], folder[64], sha[41], *b;
 	immup_list *l;
 	immup_file *f, one = { .path = "Screenshots/SNES/B 2026-11-20 09.10.00.png", .sha = "a9993e364706816aba3e25717850c26c9cd0d89d" };
+	struct stat st;
 	long when;
 	int n, fd;
 
@@ -267,6 +268,9 @@ static void the_list(const char *root)
 	      "three wait, the oldest first: %d", n);
 	free(f);
 	CHECK(!immup_add(card, &one, 1), "a line with no list to put it in is no line");
+	CHECK(stat((snprintf(p, sizeof p, "%s/%s", card, one.path), p), &st) == 0, "the file");
+	one.size = (long)st.st_size;
+	one.mtime = (long)st.st_mtime;
 	CHECK(immup_begin(card, A, "http://x:2283") && immup_add(card, &one, 1), "a list begun, and a line in it");
 	immup_note(l, &one);
 	CHECK(immup_has(l, one.path) && immup_has_sha(l, one.sha), "and in memory");
@@ -275,6 +279,12 @@ static void the_list(const char *root)
 	n = immup_waiting(card, l, &f);
 	CHECK(n == 2, "two wait: %d", n);
 	free(f);
+	/* The same name, another picture */
+	put(card, one.path, "another");
+	n = immup_waiting(card, l, &f);
+	CHECK(n == 3 && !immup_has(l, one.path) && immup_has_sha(l, one.sha), "a name with another picture in it waits: %d", n);
+	free(f);
+	put(card, one.path, "abc");
 	immup_free(l);
 	CHECK(immup_read(card, B, &l) == IMMUP_OTHER && !immup_has(l, one.path), "another account's list is not read as ours");
 	immup_free(l);
@@ -282,7 +292,7 @@ static void the_list(const char *root)
 	/* The power went in the middle of a line */
 	snprintf(p, sizeof p, "%s/%s", card, IMMUP_LIST);
 	fd = open(p, O_WRONLY | O_APPEND);
-	CHECK(write(fd, "a9993e364706816aba3e25717850c26c9cd0d89d\tScreenshots/SNES/A 2026-11", 67) == 67, "half a line");
+	CHECK(write(fd, "a9993e364706816aba3e25717850c26c9cd0d89d\t3.000\tScreenshots/SNES/A 2026-11", 73) == 73, "half a line");
 	close(fd);
 	CHECK(immup_read(card, A, &l) == IMMUP_OURS && immup_has(l, one.path) && !immup_has(l, "Screenshots/SNES/A 2026-11"), "half a line is none");
 	immup_free(l);
@@ -303,6 +313,13 @@ static void the_list(const char *root)
 	put(card, IMMUP_LIST, "");
 	CHECK(immup_read(card, A, &l) == IMMUP_NEW, "nor one of nothing");
 	immup_free(l);
+	/* One the card does not give */
+	snprintf(p, sizeof p, "%s/%s", card, IMMUP_LIST);
+	CHECK(chmod(p, 0) == 0 && immup_read(card, A, &l) == IMMUP_UNREAD, "a list that cannot be read is not no list");
+	immup_free(l);
+	CHECK(chmod(p, 0644) == 0 && unlink(p) == 0 && mkdir(p, 0755) == 0 && immup_read(card, A, &l) == IMMUP_UNREAD, "nor is a folder by its name");
+	immup_free(l);
+	CHECK(rmdir(p) == 0, "gone");
 	/* Ten thousand of them */
 	CHECK(immup_begin(card, A, "x"), "a list again");
 	f = calloc(10000, sizeof *f);
