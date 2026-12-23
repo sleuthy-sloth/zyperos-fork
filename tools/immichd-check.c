@@ -24,6 +24,10 @@
  *   signin-only URL EMAIL PASSWORD, disconnect-only    begun, not waited for
  *   pause MS, quit               the launcher ends, and how long that took
  *   wifi NAME, moved NAME        another network: now, or under a run
+ *   during NAME                  the same, under the job of the next word
+ *   game-moved NAME FROM TO      the same, while a game was played, whose shot
+ *                                is the file FROM, put at TO
+ *   albums                       the account's albums asked for
  *   where PATH                   what is known of a picture of the card
  *   threads                      what runs
  *   photos all|favorites|ID N    a list opened and scrolled to N photos
@@ -138,8 +142,21 @@ static bool told(void)
 	return atomic_load(&g_halt) || atomic_load(&g_job_stop_no) >= atomic_load(&g_job_no);
 }
 
+/* The Wi-Fi another one, 300 ms into the next job (the word `during`) */
+static const char *g_during;
+
+static void during(void)
+{
+	if (!g_during) return;
+	usleep(300000);
+	snprintf(g_facts.wifi, sizeof g_facts.wifi, "%s", g_during);
+	g_during = NULL;
+	immichd_tick(&g_facts, false);
+}
+
 static void wait_job(const char *what)
 {
+	during();
 	while (immichd_job_now() == IMMICHD_J_WORKING) {
 		usleep(1000);
 		if (!g_leave_at || !atomic_load(&g_reached)) continue;
@@ -268,6 +285,7 @@ int main(int argc, char **argv)
 			}
 			printf("connect: %s\n", immichd_connect(!strcmp(v, "all") ? IMMICHD_ALL : !strncmp(v, "some", 4) ? IMMICHD_SOME : IMMICHD_NONE,
 			                                        (const char (*)[IMM_ID_MAX])ids, k) ? "kept" : "NOT KEPT");
+			if (immichd_away()) printf("connect: away\n");
 			immichd_tick(&g_facts, true);
 		} else if (!strcmp(w, "leave-at") || !strcmp(w, "quit-at")) {
 			i++;
@@ -314,6 +332,7 @@ int main(int argc, char **argv)
 			usleep(100000);
 			printf("game: %s\n", g.running ? "SOMETHING RAN" : "nothing ran");
 			immichd_game_end();
+			immichd_tick(&g_facts, true);
 		} else if (!strcmp(w, "backup")) {
 			i++;
 			immichd_set_backup(atoi(v));
@@ -321,6 +340,23 @@ int main(int argc, char **argv)
 			immichd_disconnect();
 			wait_job("disconnect");
 			printf("on: %d\n", immichd_on());
+		} else if (!strcmp(w, "during")) {
+			i++;
+			g_during = v;
+		} else if (!strcmp(w, "albums")) {
+			immichd_albums_ask();
+			wait_job("albums");
+		} else if (!strcmp(w, "game-moved")) {
+			/* A game played on the way: until the next look at the
+			 * Wi-Fi, where the handheld is is not known */
+			i++;
+			immichd_game_begin();
+			if (rename(argv[i + 1], argv[i + 2])) printf("game-moved: no shot\n");
+			i += 2;
+			immichd_game_end();
+			wait_run();
+			snprintf(g_facts.wifi, sizeof g_facts.wifi, "%s", v);
+			immichd_tick(&g_facts, true);
 		} else if (!strcmp(w, "wifi")) {
 			i++;
 			snprintf(g_facts.wifi, sizeof g_facts.wifi, "%s", v);

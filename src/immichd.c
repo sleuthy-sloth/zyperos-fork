@@ -243,6 +243,13 @@ static bool ask(const char *url, const char *head, net_method m, const char *pat
 	net_req q = { .method = m, .url = full, .header = { head, "Accept: application/json" }, .json = json,
 	              .timeout_s = secs, .max = max, .stop = stop, .ctx = ctx };
 
+	/* Not begun at all, where it would be stopped */
+	if (stop && stop(ctx)) {
+		memset(out, 0, sizeof *out);
+		out->exit = -1;
+		out->stopped = true;
+		return false;
+	}
 	snprintf(full, sizeof full, "%s/api%s", url, path);
 	return net_request(&q, out);
 }
@@ -288,6 +295,24 @@ static bool away_locked(void)
 {
 	return imm_url_plain(g.acc.url) && (!g.acc.wifi[0] || strcmp(g.acc.wifi, g.f.wifi));
 }
+
+/* What a job outside the backup asks with, `ctx` the immichd_account it is
+ * for, kept yet or not: a server with no lock hears no more of it once the
+ * handheld is on another network than the one it was begun or signed in on */
+static bool moved(void *ctx)
+{
+	const immichd_account *a = ctx;
+	bool m;
+
+	if (!imm_url_plain(a->url)) return false;
+	LOCK();
+	m = strcmp(a->wifi, g.f.wifi) != 0;
+	UNLOCK();
+	return m;
+}
+
+static bool job_cut(void *ctx) { return job_stopped(NULL) || moved(ctx); }
+static bool end_cut(void *ctx) { return end_stopped(NULL) || moved(ctx); }
 
 /* After either of the two changed */
 static void away_set(void)
@@ -892,9 +917,33 @@ void immichd_init(const char *self, const immichd_system *sys, int n)
 	UNLOCK();
 }
 
+/* Where the handheld is now. The account's own network again after another's
+ * is news of what waits. */
+static void facts_locked(const immichd_facts *f)
+{
+	const bool way = way_locked();
+
+	g.f = *f;
+	away_set();
+	if (way == way_locked()) return;
+	g.changed = true;
+	if (!way) look_locked();
+}
+
+void immichd_wifi(const char *name)
+{
+	immichd_facts f;
+
+	LOCK();
+	f = g.f;
+	snprintf(f.wifi, sizeof f.wifi, "%s", name);
+	if (!g.shot && strcmp(f.wifi, g.f.wifi)) facts_locked(&f);
+	UNLOCK();
+}
+
 bool immichd_tick(const immichd_facts *f, bool home)
 {
-	bool redraw, came, way;
+	bool redraw, came;
 
 	if (g.shot) return false;
 	LOCK();
@@ -905,17 +954,11 @@ bool immichd_tick(const immichd_facts *f, bool home)
 		halt_set();
 		look_locked();
 	}
-	/* A network, or its own again after another's: either is news of what waits */
+	/* A network is news of what waits */
 	came = f->network && !g.f.network;
-	way = way_locked();
 	/* A charger put in, or a battery over the line, where one waited for it */
 	if (g.st == IMMICHD_BATTERY && (f->charging || f->battery >= IMMICHD_LOW)) came = true;
-	g.f = *f;
-	away_set();
-	if (way != way_locked()) {
-		g.changed = true;
-		if (!way) came = true;
-	}
+	facts_locked(f);
 	if (came) look_locked();
 	redraw = g.changed;
 	g.changed = false;
@@ -937,6 +980,10 @@ void immichd_game_end(void)
 	if (g.in_game) {
 		g.in_game = false;
 		halt_set();
+		/* A game can end somewhere else than it began: not known to be
+		 * home before the next look at the Wi-Fi (immichd_tick) */
+		g.f.wifi[0] = '\0';
+		away_set();
 		look_locked();
 	}
 	UNLOCK();
@@ -1173,13 +1220,13 @@ static immichd_job silence(const net_reply *r)
 }
 
 /* The account's albums, with whichever credential `head` is */
-static void albums_read(const char *url, const char *head)
+static void albums_read(immichd_account *a, const char *head)
 {
 	imm_album *all = malloc((size_t)ALBUMS_N * sizeof *all);
 	net_reply r = { 0 };
 	int n = -1;
 
-	if (all && ask(url, head, NET_GET, "/albums", NULL, ALBUMS_MAX, ASK_S, job_stopped, NULL, &r) && r.body) n = imm_albums_read(r.body, r.len, all, ALBUMS_N);
+	if (all && ask(a->url, head, NET_GET, "/albums", NULL, ALBUMS_MAX, ASK_S, job_cut, a, &r) && r.body) n = imm_albums_read(r.body, r.len, all, ALBUMS_N);
 	free(r.body);
 	LOCK();
 	free(g.albums);
@@ -1202,13 +1249,13 @@ static void key_left(void)
 /* A key was asked for and no answer to it came: the server can have made it
  * all the same. The session can see the account's keys, so those with this
  * handheld's name go, but for the one it has. */
-static void keys_lost(const char *url, const char *head, const char *name)
+static void keys_lost(immichd_account *a, const char *head, const char *name)
 {
 	char id[8][IMM_ID_MAX], own[IMM_ID_MAX], path[80];
 	net_reply r;
 	int n = -1;
 
-	ask(url, head, NET_GET, "/api-keys", NULL, SMALL_MAX * 4, END_S, end_stopped, NULL, &r);
+	ask(a->url, head, NET_GET, "/api-keys", NULL, SMALL_MAX * 4, END_S, end_cut, a, &r);
 	if (r.body) n = imm_keys_read(r.body, r.len, name, id, 8);
 	free(r.body);
 	LOCK();
@@ -1217,7 +1264,7 @@ static void keys_lost(const char *url, const char *head, const char *name)
 	for (int i = 0; i < n; i++) {
 		if (!strcmp(id[i], own)) continue;
 		snprintf(path, sizeof path, "/api-keys/%s", id[i]);
-		ask(url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_stopped, NULL, &r);
+		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_cut, a, &r);
 		if (!r.http) n = -1;
 		free(r.body);
 	}
@@ -1234,12 +1281,16 @@ static immichd_job sign_in(job_arg *a)
 	imm_login in;
 	net_reply r;
 	long photos = -1;
+	immichd_account at = { 0 };
+
+	snprintf(at.url, sizeof at.url, "%s", a->url);
+	snprintf(at.wifi, sizeof at.wifi, "%s", a->wifi);
 
 	/* Is it Immich, and new enough: asked with nothing of the player's */
-	if (!ask(a->url, NULL, NET_GET, "/server/ping", NULL, SMALL_MAX, 15, job_stopped, NULL, &r)) return silence(&r);
+	if (!ask(a->url, NULL, NET_GET, "/server/ping", NULL, SMALL_MAX, 15, job_cut, &at, &r)) return silence(&r);
 	if (!r.body || !imm_ping_read(r.body, r.len)) { free(r.body); return IMMICHD_J_NOT_IMMICH; }
 	free(r.body);
-	if (!ask(a->url, NULL, NET_GET, "/server/version", NULL, SMALL_MAX, 15, job_stopped, NULL, &r)) return silence(&r);
+	if (!ask(a->url, NULL, NET_GET, "/server/version", NULL, SMALL_MAX, 15, job_cut, &at, &r)) return silence(&r);
 	/* The greeting is older than this question: a server that has the one
 	 * and not the other is an old one */
 	if (!r.body || !imm_version_read(r.body, r.len, &v)) { free(r.body); return IMMICHD_J_OLD; }
@@ -1251,7 +1302,7 @@ static immichd_job sign_in(job_arg *a)
 
 	if (!imm_login_body(a->email, a->password, body, sizeof body)) { wipe(body, sizeof body); return IMMICHD_J_WRONG; }
 	wipe(a->password, sizeof a->password);
-	ask(a->url, NULL, NET_POST, "/auth/login", body, SMALL_MAX, ASK_S, job_stopped, NULL, &r);
+	ask(a->url, NULL, NET_POST, "/auth/login", body, SMALL_MAX, ASK_S, job_cut, &at, &r);
 	wipe(body, sizeof body);
 	if (!r.http) return silence(&r);
 	/* 400: what was typed as the email is none */
@@ -1262,35 +1313,35 @@ static immichd_job sign_in(job_arg *a)
 	wipe(in.token, sizeof in.token);
 
 	immichd_key_name(name, sizeof name);
-	if (!job_stopped(NULL) && imm_key_body(name, body, sizeof body)) {
+	if (!job_cut(&at) && imm_key_body(name, body, sizeof body)) {
 		/* Never cut short by B: a server asked for a key makes it, and
 		 * its answer is what says which one is to be taken back */
-		ask(a->url, head, NET_POST, "/api-keys", body, SMALL_MAX, END_S, end_stopped, NULL, &r);
+		ask(a->url, head, NET_POST, "/api-keys", body, SMALL_MAX, END_S, end_cut, &at, &r);
 		if (r.body && imm_key_read(r.body, r.len, id, sizeof id, key, sizeof key)) end = IMMICHD_J_DONE;
 		else {
 			if (!r.http) {
 				end = silence(&r);
 				fprintf(stderr, "immich: no answer to the key asked for, \"%s\"\n", name);
 			}
-			keys_lost(a->url, head, name);
+			keys_lost(&at, head, name);
 		}
 		net_reply_wipe(&r);
 	}
 	if (end == IMMICHD_J_DONE) {
-		if (ask(a->url, head, NET_GET, "/assets/statistics", NULL, SMALL_MAX, ASK_S, job_stopped, NULL, &r) && r.body) photos = imm_stats_read(r.body, r.len);
+		if (ask(a->url, head, NET_GET, "/assets/statistics", NULL, SMALL_MAX, ASK_S, job_cut, &at, &r) && r.body) photos = imm_stats_read(r.body, r.len);
 		free(r.body);
-		albums_read(a->url, head);
+		albums_read(&at, head);
 	}
-	if (job_stopped(NULL)) end = IMMICHD_J_STOPPED;
+	if (job_cut(&at)) end = IMMICHD_J_STOPPED;
 	/* Stopped with a key made: that one goes. These two end the sign-in, so
 	 * nothing stops them, and neither is waited for long. */
 	if (id[0] && end != IMMICHD_J_DONE) {
 		snprintf(path, sizeof path, "/api-keys/%s", id);
-		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_stopped, NULL, &r);
+		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_cut, &at, &r);
 		if (!r.http) key_left();
 		free(r.body);
 	}
-	ask(a->url, head, NET_POST, "/auth/logout", NULL, SMALL_MAX, END_S, end_stopped, NULL, &r);
+	ask(a->url, head, NET_POST, "/auth/logout", NULL, SMALL_MAX, END_S, end_cut, &at, &r);
 	free(r.body);
 	wipe(head, sizeof head);
 	if (end == IMMICHD_J_DONE) {
@@ -1311,7 +1362,7 @@ static immichd_job sign_in(job_arg *a)
 
 /* A key off its server by its own right to go, the id its own. True when the
  * server says it is gone, or did not know it. */
-static bool key_delete(const immichd_account *a, const char *id)
+static bool key_delete(immichd_account *a, const char *id)
 {
 	char path[80], head[IMM_KEY_MAX + 16];
 	net_reply r;
@@ -1319,7 +1370,7 @@ static bool key_delete(const immichd_account *a, const char *id)
 	if (!a->key[0] || !imm_uuid(id)) return true;
 	snprintf(path, sizeof path, "/api-keys/%s", id);
 	snprintf(head, sizeof head, "x-api-key: %s", a->key);
-	ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_stopped, NULL, &r);
+	ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_cut, a, &r);
 	wipe(head, sizeof head);
 	free(r.body);
 	return (r.http >= 200 && r.http <= 299) || r.http == 401 || r.http == 400 || r.http == 404;
@@ -1353,6 +1404,8 @@ static void sign_in_job(void *arg)
 	 * one lock, and never by neither */
 	LOCK();
 	left = job_stopped(NULL);
+	/* Stopped by a network that changed, and not by the player */
+	if (!left && end == IMMICHD_J_STOPPED) end = IMMICHD_J_NO_ANSWER;
 	if (!left && !job_old_locked()) {
 		g.job = end;
 		g.changed = true;
@@ -1377,6 +1430,7 @@ void immichd_sign_in(const char *url, const char *email, char *password, const c
 		snprintf(a->wifi, sizeof a->wifi, "%s", wifi ? wifi : "");
 	}
 	wipe(password, strlen(password));
+	immichd_wifi(wifi ? wifi : "");
 	job_start(a);
 }
 
@@ -1414,9 +1468,9 @@ static void albums_job(void *arg)
 
 	(void)arg;
 	if (!immichd_account_now(&a)) { job_say(immichd_away() ? IMMICHD_J_NO_ANSWER : IMMICHD_J_REFUSED); return; }
-	if ((there = immichd_there(&a, job_stopped, NULL))) {
+	if ((there = immichd_there(&a, job_cut, &a))) {
 		snprintf(head, sizeof head, "x-api-key: %s", a.key);
-		albums_read(a.url, head);
+		albums_read(&a, head);
 		wipe(head, sizeof head);
 	}
 	LOCK();
@@ -1479,14 +1533,12 @@ bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 	ok = db_set_str(db_dev(), K("url"), g.acc.url) && db_set_str(db_dev(), K("user"), g.acc.user) &&
 	     db_set_str(db_dev(), K("name"), g.name) && db_set_str(db_dev(), K("version"), v) &&
 	     db_set_str(db_dev(), K("keyid"), g.keyid) && db_set_str(db_dev(), K("wifi"), g.acc.wifi);
-	/* It was reached a moment ago, so this is where the handheld is */
-	snprintf(g.f.wifi, sizeof g.f.wifi, "%s", g.acc.wifi);
-	away_set();
 	show_put(s, album, n);
 	ok = ok && db_set_str(db_dev(), K("key"), g.acc.key);
 	g.refused = false;
 	db_del(db_dev(), K("again"));
 	g.on = true;
+	away_set();
 	g.st = IMMICHD_DONE;
 	g.nno = 0;
 	wipe(&g.got, sizeof g.got);
@@ -1532,16 +1584,15 @@ static void disconnect_job(void *arg)
 {
 	immichd_account a;
 	char id[IMM_ID_MAX], dir[1024];
-	bool gone, away;
+	bool gone;
 
 	(void)arg;
 	LOCK();
 	a = g.acc;
 	snprintf(id, sizeof id, "%s", g.keyid);
-	away = away_locked();
 	run_close_locked();
 	UNLOCK();
-	gone = !away && immichd_there(&a, end_stopped, NULL) && key_delete(&a, id);
+	gone = immichd_there(&a, end_cut, &a) && key_delete(&a, id);
 	/* The tab's own thread lets go of the pictures before they go */
 	imp_drop();
 	LOCK();
@@ -1550,8 +1601,8 @@ static void disconnect_job(void *arg)
 	UNLOCK();
 	immichd_cache_dir(dir, sizeof dir);
 	imc_clear(dir);
+	fprintf(stderr, "immich: disconnected%s\n", gone ? "" : moved(&a) ? ", away from home: the server has the key still" : ", the server did not answer and has the key still");
 	wipe(&a, sizeof a);
-	fprintf(stderr, "immich: disconnected%s\n", gone ? "" : away ? ", away from home: the server has the key still" : ", the server did not answer and has the key still");
 	job_say(gone ? IMMICHD_J_DONE : IMMICHD_J_NO_ANSWER);
 }
 

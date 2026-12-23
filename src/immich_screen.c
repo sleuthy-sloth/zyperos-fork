@@ -73,6 +73,14 @@ static const char *wifi_name(char *out, int n)
 	return out;
 }
 
+/* While a page is up: a job of its own ends when the network changes */
+static void wifi_look(void)
+{
+	char wifi[IMMICHD_WIFI_MAX];
+
+	if (!shot_immich) immichd_wifi(wifi_name(wifi, sizeof wifi));
+}
+
 void immich_tick(app *a, bool home)
 {
 	immichd_facts f;
@@ -716,6 +724,7 @@ static void pages_run(app *a, page_no at)
 	if (at == P_WAIT) going = type_account(p);
 	while (going && !want_quit && a->running) {
 		plat_input_poll(&a->in);
+		wifi_look();
 		mp4_poll();
 		aout_apply(false);
 		if (a->in.quit_requested) { a->running = false; break; }
@@ -801,6 +810,7 @@ static void disconnect(app *a)
 	immichd_key_name(key, sizeof key);
 	immichd_disconnect();
 	while (immichd_job_now() == IMMICHD_J_WORKING && a->running && !want_quit) {
+		wifi_look();
 		wait_panel(a, NAME, T(S_IMMICH_DISCONNECTING));
 		plat_input_poll(&a->in);
 		ui_frame_rest(50);

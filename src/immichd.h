@@ -50,6 +50,9 @@ void immichd_init(const char *self, const immichd_system *sys, int n);
 /* Every pass of a screen, `home` for the shelf's own, where no game runs.
  * True when what the row, the marks or the words say changed (a redraw). */
 bool immichd_tick(const immichd_facts *f, bool home);
+/* The Wi-Fi's name alone, from a page that waits for a job and draws no
+ * shelf to tick from */
+void immichd_wifi(const char *name);
 void immichd_game_begin(void);
 void immichd_game_end(void);
 /* The launcher ends: whatever is on its way is let go, and the threads */

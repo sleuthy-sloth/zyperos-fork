@@ -441,6 +441,40 @@ def home_only(b):
     check('status: done 0' in out and h.settings()['immich.wifi'] == 'Cabin', 'signed in again elsewhere, that is its home')
 
 
+def home_moved(b):
+    """The network changes under what is not a backup: nothing more goes out"""
+    slow = lambda on: b.set(asked=[], fail=[{'on': on, 'how': 'slow', 'times': 1}])
+    said = lambda: [a['on'] for a in b.state()['asked'] if a['key'] or a['bearer']]
+    b.set(reset=True)
+    h = b.handheld(shots(3))
+    h.join()
+    slow('GET /server/version')
+    out = h.run('net', 1, 'wait', 'during', 'Airport', 'albums')
+    check('albums: no-answer' in out and 'GET /albums' not in said(), f'under the albums: they are not asked for: {out} {said()}')
+    (path, data), = list(shots(1, day=9))
+    (h.card / 'taken').write_bytes(data)
+    b.set(asked=[], fail=[])
+    out = h.run('net', 1, 'wait', 'game-moved', 'Airport', h.card / 'taken', h.card / path, 'wait')
+    check(out.count('status: away 1') == 2 and b.state()['asked'] == [], f'while a game was played: nothing goes before the Wi-Fi is looked at: {out} {b.state()["asked"][:2]}')
+    h.run('net', 1, 'wait')
+    slow('GET /server/version')
+    out = h.run('net', 1, 'wait', 'during', 'Airport', 'disconnect')
+    check('disconnect: no-answer' in out and 'on: 0' in out and 'DELETE /api-keys/{id}' not in said() and len(b.state()['keys']) == 1, f'under Disconnect: the key is not sent: {out} {said()}')
+    # Under a sign-in, before its password and after it
+    for on, never in (('GET /server/version', 'POST /auth/login'), ('POST /auth/login', 'POST /api-keys'), ('POST /api-keys', 'GET /albums')):
+        b.set(reset=True)
+        h = b.handheld(shots(1))
+        slow(on)
+        out = h.run('net', 1, 'during', 'Airport', 'signin', b.url, *SAM)
+        asked = [a['on'] for a in b.state()['asked']]
+        check('signin: no-answer' in out and never not in asked and asked[-1] == on, f'under a sign-in at {on}: nothing after it: {asked} {out}')
+    # Between the sign-in and its last page
+    b.set(reset=True)
+    h = b.handheld(shots(2))
+    out = h.run('net', 1, 'signin', b.url, *SAM, 'wifi', 'Airport', 'connect', 'all', 'wait')
+    check('connect: away' in out and 'status: away' in out and not b.state()['assets'], f'moved before it was kept: it waits for its home: {out}')
+
+
 def silent(b):
     """A server that takes a request and never answers: the launcher's end is not held by it"""
     for on, words in (('GET /server/version', ('disconnect-only',)), ('DELETE /api-keys/{id}', ('disconnect-only',)),
@@ -630,7 +664,7 @@ def secrets_kept(b):
     check(not held, f'no key is in any file but the settings: {held}')
 
 
-PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, same_name, signed_out, home_only, silent, not_taken, broken, when_not, disconnect, disconnect_open, photos, photos_oldest, bad_pictures]
+PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, same_name, signed_out, home_only, home_moved, silent, not_taken, broken, when_not, disconnect, disconnect_open, photos, photos_oldest, bad_pictures]
 
 
 def main():
