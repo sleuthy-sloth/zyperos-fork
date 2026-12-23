@@ -316,7 +316,9 @@ def pixel2():
                 continue
             ck(count(brick, ACCENT, (0, 82, 172, 442)) == 0,
                "%s %s: the host has no handheld at the left" % (th, step))
-            off = shifted_same(p2, brick, (STAGE[0], 60, STAGE[2] - 4, 660))
+            # MENU's note is too wide to move that far: it keeps the inset
+            # from the right edge, held above
+            off = shifted_same(p2, brick, (STAGE[0], 60, STAGE[2] - 4, 660 if step == "power" else 604))
             ck(off == 0, "%s %s: the lesson block is the host's moved %d right (%d pixels "
                "differ)" % (th, step, SHIFT, off))
         # Zyper's corner, his bubble and START: skip stay where they were.
