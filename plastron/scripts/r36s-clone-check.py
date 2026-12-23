@@ -183,14 +183,18 @@ BOARDS = {
     # whose panel lit it on 1.1.2-rc.1. Its jack is active high though its
     # tree says low (r36s-panel.py's JACK_ACTIVE_HIGH): "headphones in" at ten
     # starts of ten with its speaker playing (a tester's logs on 1.1.2,
-    # 2026-12-21). jack_proof is a log that shows the jack reading "out" with
-    # nothing in it: only a board with one has its speaker turned off while
+    # 2026-12-21), and on a test card that turned the speaker off by it, its
+    # line low and the handheld silent with nothing in, high and playing with
+    # a plug (2026-12-23). jack_proof is a log that shows the jack reading
+    # "out" with nothing in it, or its line at the level that is "out" on this
+    # overlay: only a board with one has its speaker turned off while
     # headphones are in (JACK_PROVEN there, the overlay's zyperos,jack-proven)
     'ss2551': dict(stock='Y3506_V05_20251215-2551', name='Y3506_V05_20251215 2551', file='rk3326-r35s-linux.dtb',
                    tree='y3506', mah=3188, init=51, mode='40000 640,60,2,60 480,20,4,14',
                    card='rk817-sound-classd-amp', jack_low=False),
     'ss2601': dict(stock='R36S Soy Sauce Panel 5', name='Y3506_V05_20251215 2601', tree='y3506', mah=3156,
-                   init=23, mode='40000 640,46,2,44 480,16,2,14', card='rk817-sound-amplified', jack_low=False),
+                   init=23, mode='40000 640,46,2,44 480,16,2,14', card='rk817-sound-amplified', jack_low=False,
+                   jack_proof='its line low with nothing in it, high with a plug (a tester\'s logs, 2026-12-23)'),
     # The Y3506's other panels, each from a device tree made for the boards
     # with it (in folders R36S Soy Sauce Panel N): the 2601's tree but for
     # the panel. Panel 3 is the 2551's. Their jack stays as those trees have

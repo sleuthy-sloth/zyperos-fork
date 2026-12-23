@@ -81,6 +81,8 @@ SPEAKER_FROM_HP = {
 JACK_PROVEN = {
     'Y3506_V04_20250529 2548': 'nothing in it reads "headphones out" and the speaker plays, a plug "in" '
                                '(a tester\'s logs, 2026-12-23)',
+    'Y3506_V05_20251215 2601': 'its line low and the speaker silent with nothing in it, high and playing with '
+                               'a plug, on a card whose jack was still active low (a tester\'s logs, 2026-12-23)',
 }
 
 # Boards whose stock tree writes the jack active low, though its line reads
