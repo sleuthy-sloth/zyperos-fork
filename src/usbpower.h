@@ -25,7 +25,8 @@
 /* usbrole's state line:
  * "plug=3 ask=1 pin=1 vbus=0 computer=0 role=device auto=0 paused=0 fed=-"
  * (paused= is read as 0, and fed= as USBPOWER_FED_UNTOLD, when a usbrole
- * from before them leaves them out) */
+ * from before them leaves them out), and " batt=low" after them while the
+ * battery is too low for the port's 5 V (a board with such a limit) */
 
 /* fed=: whether another ZyperOS handheld feeds this one over the cable
  * (plastron's usbrole, rule.h ur_fed_word): such a handheld sets the
@@ -53,6 +54,7 @@ typedef struct {
 	bool     paused;      /* ...but not now: a computer was just on the port,
 	                       * so a plug is asked about (rule.h) */
 	int      fed;         /* USBPOWER_FED_* */
+	bool     batt_low;    /* the battery is too low to power an accessory */
 } usb_power;
 
 bool usbpower_parse(const char *text, usb_power *out);

@@ -1096,6 +1096,24 @@ void phone_link_follow(void)
 		replug_off();
 }
 
+/* USB Accessories off for the battery (usb_power.batt_low): why, and what to
+ * do, in the words of the start with a battery too low (powerscreens.c) */
+static bool g_usb_low_due;
+int usb_batt_rows(menu_row rows[2])
+{
+	rows[0] = (menu_row){ T(S_LOWBATT_TITLE), NULL, false };
+	rows[1] = (menu_row){ T(S_LOWBATT_LINE), NULL, false };
+	return 2;
+}
+
+void usb_batt_message(app *a)
+{
+	menu_row rows[2];
+
+	fprintf(stderr, "usb: the battery is too low to power an accessory\n");
+	timed_message(a, T(S_SYSMENU_USB_ACCESSORIES), rows, usb_batt_rows(rows), menu_std_width(a), MENU_ZYPEROS);
+}
+
 bool usb_questions(app *a)
 {
 	bool asked = false;
@@ -1110,6 +1128,12 @@ bool usb_questions(app *a)
 	/* Something on the port wants power: asked too, once per plug; the
 	 * replug message is the overlay's, over any screen */
 	power_follow();
+	if (g_usb_low_due) {
+		g_usb_low_due = false;
+		saver_stop(a, "the battery is too low for the USB accessory");
+		usb_batt_message(a);
+		asked = true;
+	}
 	if (g_power_ask) {
 		unsigned plug = g_power_ask;
 
@@ -1161,6 +1185,8 @@ void power_follow(void)
 		bool host = p.known && p.host;
 
 		if (host != g_usb_host) {
+			/* off by itself, the battery being too low: said once */
+			g_usb_low_due = g_usb_host && p.batt_low;
 			g_usb_host = host;
 			redraw_now();
 		}

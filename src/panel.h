@@ -416,6 +416,7 @@ enum { SHOT_STEP, SHOT_OPEN, SHOT_CLOSE, SHOT_SWAP };
 extern bool g_loads_held;
 extern bool g_full_shot;
 extern bool shot_usb_said;
+extern bool shot_usb_low;
 extern bool shot_usb_offer;
 extern SDL_Rect g_clock_box;
 extern int g_pct_natural;

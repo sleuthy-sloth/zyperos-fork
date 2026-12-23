@@ -42,6 +42,7 @@ bool usbpower_parse(const char *text, usb_power *o)
 	o->paused = paused == 1;
 	o->host = !strcmp(role, "host");
 	o->fed = fed_of(fed);
+	o->batt_low = strstr(text, " batt=low") != NULL;
 	o->known = true;
 	return true;
 }

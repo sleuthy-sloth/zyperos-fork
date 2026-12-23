@@ -47,6 +47,9 @@ int main(void)
 	      !usbpower_waits(&p), "a host port waits");
 	CHECK(usbpower_parse("plug=0 ask=0 pin=0 vbus=1 computer=0 role=device auto=0\n", &p) &&
 	      !usbpower_waits(&p), "a computer giving power waits");
+	CHECK(!p.batt_low, "a battery not said low is low");
+	CHECK(usbpower_parse("plug=0 ask=0 pin=0 vbus=0 computer=0 role=device auto=0 paused=0 fed=- batt=low\n", &p) &&
+	      p.batt_low && !p.host && p.fed == USBPOWER_FED_UNTOLD, "a battery too low for the port's 5 V");
 	CHECK(!usbpower_parse("plug=1 ask=1 pin=1\n", &p) && !p.known, "half a line read");
 	CHECK(!usbpower_parse("plug=1 ask=1 pin=1 vbus=0 computer=0 role=otg auto=0\n", &p), "a role of no kind read");
 	CHECK(!usbpower_parse("", &p) && !usbpower_parse(NULL, &p), "nothing read");

@@ -777,12 +777,14 @@ for _k in ("0", "1", "2", "said", "phone", "iphone"):
     EXTRA.setdefault("usb-power-" + _k, ("demo", "PS1", ["--usb-power", _k]))
 # MENU's USB rows (DESIGN.md 11.36): USB Device while a plug waits, with
 # the corner's USB mark; USB Accessories on Ask and on Automatic, and the
-# message Automatic says as it is chosen
+# message Automatic says as it is chosen; and the one for a battery too low
+# to power an accessory
 _USB_WAIT = ["--status", "10:08 24h wifi=off batt=82 usb=on"]
 EXTRA.setdefault("usb-menu-wait", ("demo", "PS1", ["--usb-menu", "--menu", "USB Device", *_USB_WAIT]))
 EXTRA.setdefault("usb-menu-ask", ("demo", "PS1", ["--usb-menu", "--menu", "USB Accessories"]))
 EXTRA.setdefault("usb-menu-auto", ("demo", "PS1", ["--usb-menu", "auto", "--menu", "USB Accessories"]))
 EXTRA.setdefault("usb-menu-said", ("demo", "PS1", ["--usb-menu", "said"]))
+EXTRA.setdefault("usb-menu-low", ("demo", "PS1", ["--usb-menu", "low"]))
 # Zyper's one-time offer of Automatic, after a second USB Accessory
 EXTRA.setdefault("usb-offer", ("demo", "PS1", ["--usb-offer"]))
 EXTRA.setdefault("usb-mark", ("demo", "PS1", _USB_WAIT))

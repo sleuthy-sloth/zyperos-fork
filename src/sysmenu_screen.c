@@ -75,6 +75,7 @@
 #include "ui.h"
 #include "uisound.h"
 #include "update_screen.h"
+#include "usbdrive_screen.h"
 #include "usblink.h"
 #include "usbport.h"
 #include "usbpower.h"
@@ -3101,11 +3102,15 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 	 * says what it does and its one risk as it is chosen */
 	if (sel == PM_USB && (d || key == IN_ACCEPT)) {
 		if (plat_usb_port()->host_demand) {
-			usb_power p;
+			usb_power p = { 0 };
 			bool want = !g_usb_host;
 
 			if (want && plat_usb_power(&p) && p.known && p.vbus != 0)
 				return MENU_STAY;
+			if (want && p.known && p.batt_low) {
+				usb_batt_message(a);
+				return MENU_CHANGED;
+			}
 			if (plat_usb_host_demand(want))
 				g_usb_host = want;
 			return MENU_CHANGED;
