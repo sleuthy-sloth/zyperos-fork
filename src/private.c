@@ -26,6 +26,7 @@ static bool     g_mark;         /* the frame being drawn */
 static bool     g_last;         /* the frame presented last */
 static bool     g_clear;        /* the capture was told it may look */
 static bool     g_waits;        /* told to hide, and has not answered */
+static bool     g_left;         /* one with a mark may still be on the panel */
 static bool     g_late;         /* the last frame was not seen to land */
 static int      g_without;      /* frames without a mark since the last with one */
 
@@ -75,6 +76,7 @@ const char *private_drawn(const char *s)
 static void fresh(void)
 {
 	g_clear = g_waits = g_late = false;
+	g_left = g_last;
 	g_without = 0;
 }
 
@@ -115,6 +117,7 @@ bool private_may_show(void)
 	g_last = g_mark;
 	g_mark = false;
 	if (!g_last || !capsay_on()) return true;
+	g_left = true;
 	g_without = 0;
 	if (!g_clear && !g_waits) return true;          /* hidden already */
 	/* Waited for once; while it still owes the answer, only looked at, so
@@ -140,6 +143,7 @@ void private_shown(bool (*landed)(int ms))
 	if (!private_on() || g_last || g_clear) return;
 	g_late = !landed(LAND_MS);
 	if (g_late || ++g_without < FRAMES) return;
+	g_left = false;
 	g_clear = capsay_clear();
 	if (g_clear) g_waits = false;
 }
@@ -150,4 +154,12 @@ bool private_wants_frame(void)
 {
 	if (!capsay_on()) return false;
 	return g_last ? g_waits : !g_clear && !g_late;
+}
+
+bool private_away(void)
+{
+	if (!private_on()) return true;
+	if (!g_clear && !g_left) g_clear = capsay_clear();
+	if (g_clear) g_waits = false;
+	return g_clear;
 }

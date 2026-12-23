@@ -49,6 +49,12 @@ void private_end(void);
  * ended, and all here is then as private_end leaves it. */
 bool private_on(void);
 
+/* Another program draws on the panel now and this one waits behind it (a game
+ * in Diatom): the capture may look, though no frame comes from here to say
+ * so. For the loop that waits, each time round, after private_begin too.
+ * False while the last secret drawn here may still be on the panel. */
+bool private_away(void);
+
 /* ---- src/platform.c's, around each present ------------------------------ */
 
 /* May the frame drawn go on the panel? False when it has a secret and the

@@ -12,7 +12,16 @@
  *
  * HIDDEN IS THE START. A picture is shown to the readers only while the program that draws says it may
  * be (cap_say): one that crashed, or says nothing, hides. While hidden the capture itself puts a card in
- * the picture and silence in the sound, so a reader has no secret it could let out. */
+ * the picture and silence in the sound, so a reader has no secret it could let out.
+ *
+ * WHO SAYS IT. A screen's last word holds for as long as it is connected, whether it draws or not, and
+ * one that has not said CAP_CLEAR hides whatever the others said. So a program that gives the display
+ * away and stays says CAP_CLEAR first, once its last frame with a secret has left the panel: the
+ * launcher, which waits behind a Diatom game. One that ends takes its word with it: the launcher makes
+ * way for a port or an app, and portkeys, which is there for as long as the program is, joins and says
+ * it. Between the two nobody is connected, which is the card. An app that asks for the keyboard may
+ * have a password field of its own and has no way to say so: portkeys says CAP_HIDE for as long as such
+ * an app runs, until the app can say when. */
 
 #include <stdbool.h>
 #include <stddef.h>

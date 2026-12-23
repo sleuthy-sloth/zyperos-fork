@@ -281,6 +281,30 @@ int main(void)
 	CHECK(!private_on(), "the capture ended and nobody noticed");
 	private_end();
 
+	/* It begins while a game has the panel: told with no frame from here */
+	CHECK(private_away(), "no recording: away is not free to look");
+	CHECK(start(), "a capture over a game did not take it");
+	CHECK(private_away(), "over a game: the capture is not told to look");
+	settle();
+	CHECK(!g_hidden && g_clears == 1, "over a game: hidden");
+	for (i = 0; i < 100; i++) private_away();
+	settle();
+	CHECK(g_clears == 1, "over a game: told again and again");
+	/* A menu over it, closed on a private page: not before the page is gone */
+	CHECK(frame(true, "menu over a game"), "menu over a game: held back");
+	CHECK(!private_away(), "a secret is on the panel and the capture is told to look");
+	frame(false, "menu closing");
+	CHECK(!private_away(), "a secret may be on the panel and the capture is told to look");
+	for (i = 0; i < 4 && private_wants_frame(); i++) frame(false, "menu closed");
+	CHECK(private_away(), "the menu closed and the game stays hidden");
+	seen("menu closed");
+	CHECK(!g_hidden, "the menu closed and the capture stays hidden");
+	frame(true, "last before a capture");
+	stop();
+	CHECK(start(), "a capture over a secret did not take it");
+	CHECK(!private_away(), "a secret from before the capture is on the panel and it is told to look");
+	stop();
+
 	/* And with a secret on its way: nothing captures, and it goes up */
 	CHECK(start(), "the third capture did not take it");
 	for (i = 0; i < 5; i++) frame(false, "third");
