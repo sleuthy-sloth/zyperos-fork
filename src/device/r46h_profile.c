@@ -25,6 +25,7 @@
 #include "profile.h"
 #include "r46h_buttons.h"
 #include "r46h_input.h"
+#include "r36s_input.h"
 #include "r46h_gpio.h"
 #include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "r36s_levels.h"     /* R36S_BOOST_VOL_CELLS */
@@ -35,7 +36,7 @@ extern const dev_default dev_coreopts_r36s[];
 
 /* Everything but the screen's pixels and the GPIO lines, the same on both
  * boards */
-#define R46H_PROFILE \
+#define R46H_PROFILE(input_map, has_fn) \
 	.id = "r46h", \
 	.name = "R46H", \
 	.short_name = "R46H", \
@@ -50,10 +51,10 @@ extern const dev_default dev_coreopts_r36s[];
 		.battery_chord = false, \
 		.stick_dpad = true, \
 	}, \
-	.input = R46H_INPUT, \
+	.input = input_map, \
 	.sdl_pad = R46H_SDL_PAD, \
 	.buttons = r46h_buttons, \
-	.n_buttons = (int)(sizeof r46h_buttons / sizeof r46h_buttons[0]), \
+	.n_buttons = (int)(sizeof r46h_buttons / sizeof r46h_buttons[0]) - !(has_fn), \
 	.model = &td_model_r46h, \
 	.bluetooth = false, \
 	.gpu_shaders = true, \
@@ -94,6 +95,7 @@ extern const dev_default dev_coreopts_r36s[];
 	 * takes one (docs/devices/r36s.md, "The R46H") */ \
 	.wifi = DEV_WIFI_ADAPTER, \
 	.thermal_zones = r46h_zones, \
+	.throttle = DEV_THROTTLE_PX30(85), \
 	.batt_empty_mv = 0, \
 	/* The port's 5 V: the R36S tree's vcc_host, its controller's \
 	 * vbus-supply */ \
@@ -102,24 +104,32 @@ extern const dev_default dev_coreopts_r36s[];
 /* Board HL-R46H-V22's, below */
 static const device_profile device_profile_r46h_v22;
 
-const device_profile device_profile_r46h = {
-	R46H_PROFILE,
-	.screen = {
-		/* 1024x768 as it scans (board HL-R46H-V20's stock tree's mode, and
-		 * its listings'), 4.0 in at 4:3: 81.3 x 61.0 by its diagonal */
-		.panel_w = 1024, .panel_h = 768, .turn = 0,
-		.active_w_mm = 81.3f, .active_h_mm = 61.0f,
-		.aspect_w = 4, .aspect_h = 3,
-		.still = true,
-	},
-	.gpio = R46H_GPIO,
+/* The shared 1024x768 panel geometry and GPIO table. */
+#define R46H_WIDE_PANEL \
+	.screen = { \
+		.panel_w = 1024, .panel_h = 768, .turn = 0, \
+		.active_w_mm = 81.3f, .active_h_mm = 61.0f, \
+		.aspect_w = 4, .aspect_h = 3, \
+		.still = true, \
+	}, \
+	.gpio = R46H_GPIO, \
 	.n_gpio = (int)(sizeof R46H_GPIO / sizeof R46H_GPIO[0]),
+
+static const device_profile device_profile_r46h_with_fn = {
+	R46H_PROFILE(R36S_INPUT, true),
+	R46H_WIDE_PANEL
+};
+
+const device_profile device_profile_r46h = {
+	R46H_PROFILE(R46H_INPUT, false),
+	R46H_WIDE_PANEL
+	.joypad_fn = &device_profile_r46h_with_fn,
 	.panel_twin = &device_profile_r46h_v22,
 };
 
 /* Board HL-R46H-V22's: its panel 640x480, its motor on GPIO0_A0 */
 static const device_profile device_profile_r46h_v22 = {
-	R46H_PROFILE,
+	R46H_PROFILE(R46H_INPUT, false),
 	.screen = {
 		/* 640x480 as it scans (its stock tree's mode), the same 4.0 in
 		 * glass as the V20's */

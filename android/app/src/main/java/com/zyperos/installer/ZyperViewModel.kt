@@ -158,10 +158,10 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
                 null to CardReaders.why(e)
             }
             set { s ->
-                val t = s.copy(readers = s.readers.map {
+                val readers = s.readers.map {
                     if (it.key == key) it.copy(reading = false, card = card, error = error) else it
-                })
-                if (t.cardKey == key) pages.cardChanged(t) else t
+                }
+                pages.readersChanged(s, readers)
             }
         }
     }
@@ -297,6 +297,7 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun begin() {
         val s = _state.value
+        if (s.step != Step.REVIEW || pages.blocker(s) != null) return
         val plan = pages.plan(s) ?: return
         if (busy()) {
             set { it.copy(screen = Screen.FINISHED, work = null, finished = Finished(false, message = Res(R.string.zy_err_busy), plan = plan)) }

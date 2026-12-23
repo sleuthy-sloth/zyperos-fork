@@ -325,7 +325,7 @@ class Pages(val data: InstallerData) {
                 !r.allowed && r.asked -> Note(Res(R.string.zy_card_denied), true)
                 !r.allowed -> Note(Res(R.string.zy_card_asking))
                 r.error != null -> Note(r.error, true)
-                r.card == null -> Note(Res(R.string.zy_card_reading_note))
+                r.reading || r.card == null -> Note(Res(R.string.zy_card_reading_note))
                 r.card.flashDrive -> Note(Res(R.string.zy_flash_drive), true)
                 else -> null
             }
@@ -396,7 +396,7 @@ class Pages(val data: InstallerData) {
         val r = selected(s)
         val d = r?.card?.device
         val t = if (d != null && !s.deviceByHand) s.copy(device = d) else s
-        return t.copy(action = defaultAction(t, r))
+        return t.copy(action = defaultAction(t, r), eraseFor = null)
     }
 
     /** The readers plugged in now: up to the Card step the only one is chosen; past it, the one chosen stays */
@@ -406,7 +406,7 @@ class Pages(val data: InstallerData) {
         if (readers.none { it.key == t.cardKey } && t.step.ordinal <= Step.CARD.ordinal) {
             t = t.copy(cardKey = readers.singleOrNull()?.takeIf { choosable(it) }?.key)
         }
-        return if (t.cardKey != before || selected(t) != selected(s)) cardChanged(t) else t
+        return if (t.cardKey != before || selected(t)?.card != selected(s)?.card) cardChanged(t) else t
     }
 
     fun go(s: UiState, step: Step): UiState =

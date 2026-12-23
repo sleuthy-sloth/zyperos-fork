@@ -1223,8 +1223,8 @@
  "Free": "비어 있음",
  "Free disk": "남은 디스크",
  "From a player's report to a release, and back.": "플레이어의 제보에서 출시까지, 그리고 다시 처음으로.",
- "From contributors, wait for a review": "기여자 제출, 리뷰 대기",
- "From contributors, waiting for a review: {outside}. In conflict with main: {conflicts}.": "기여자 제출 중 리뷰 대기: {outside}. main과 충돌: {conflicts}.",
+ "From contributors, wait for us": "기여자 제출, 우리 응답 대기",
+ "From contributors, waiting for us: {outside}. In conflict with main: {conflicts}.": "기여자 제출 중 우리 응답 대기: {outside}. main과 충돌: {conflicts}.",
  "Gates fail": "게이트 실패",
  "Gates failed in a row": "게이트 연속 실패",
  "Gates passed, of the last {n}": "최근 게이트 {n}번 중 통과",
@@ -1421,5 +1421,85 @@
  "Note by {tool}": "{tool}의 메모",
  "Priority": "우선",
  "Taken by {tool}": "{tool}에서 맡음",
- "session {id}": "세션 {id}"
+ "session {id}": "세션 {id}",
+ "A job's label is wrong": "작업 라벨이 잘못됨",
+ "a review": "리뷰",
+ "a run to approve": "실행 승인",
+ "an answer": "답변",
+ "Build": "빌드",
+ "Checks": "검사",
+ "Everything else": "그 밖의 모든 작업",
+ "Item #{n}": "항목 #{n}",
+ "Its work goes first in the build queue. Only maintainers see this.": "이 항목의 작업이 빌드 대기열에서 먼저 진행돼요. 메인테이너에게만 보여요.",
+ "marked it urgent: {why}": "긴급으로 표시했어요: {why}",
+ "took Urgent off": "긴급 표시를 해제했어요",
+ "only maintainers see this": "메인테이너에게만 보여요",
+ "Urgent": "긴급",
+ "Not urgent any more": "긴급 해제",
+ "Say why, in 1 to 300 characters.": "이유를 1~300자로 적어 주세요.",
+ "Merge trains": "병합 트레인",
+ "No job waits.": "대기 중인 작업이 없어요.",
+ "Other declared work": "종류를 밝힌 다른 작업",
+ "Preflight": "프리플라이트",
+ "Release build": "릴리스 빌드",
+ "Release builds": "릴리스 빌드",
+ "Runs to approve: {runs}. Reviews: {reviews}. Answers: {answers}. The oldest waits {age}.": "승인할 실행: {runs}. 리뷰: {reviews}. 답변: {answers}. 가장 긴 대기: {age}.",
+ "Study": "조사",
+ "Test kit": "테스트 키트",
+ "the longest {age}": "최장 {age}",
+ "Waiting, by class": "대기 중, 등급별",
+ "waits for: {what}, {age}": "기다리는 것: {what}, {age}",
+ "Work that goes first": "먼저 하는 작업",
+ "{n} jobs of session {id}": {
+  "other": "세션 {id}의 작업 {n}개"
+ },
+ "{n} more jobs wait that the report does not list": {
+  "other": "보고서 목록에 없는 작업 {n}개가 더 대기 중"
+ },
+ "On hold": "보류 중",
+ "until {time}": "{time}까지",
+ "Work has no version": "버전이 없는 작업 있음",
+ "In progress with no version": "진행 중, 버전 없음",
+ "{n} items in progress": {
+  "other": "진행 중인 항목 {n}개"
+ },
+ "A session waits for you": "세션이 답변을 기다림",
+ "A session is gone": "사라진 세션이 있음",
+ "Sessions": "세션",
+ "waits for an answer, {age}": "답변 대기, {age}",
+ "waits for a permission, {age}": "허가 대기, {age}",
+ "waits for a form, {age}": "양식 입력 대기, {age}",
+ "works for {age}": "{age}째 작업 중",
+ "idle for {age}": "{age}째 쉬는 중",
+ "stopped on an error, {age} ago": "{age} 전 오류로 멈춤",
+ "gone with no end, last seen {age} ago": "종료 없이 사라짐, {age} 전 마지막 확인",
+ "Answers: {list}": "답변: {list}",
+ "In the build queue: {run} run, {wait} wait": "빌드 대기열: 실행 {run}, 대기 {wait}",
+ "No session reports. Claude Code's hooks report them with {script}.": "보고하는 세션이 없어요. Claude Code의 훅이 {script}(으)로 보고해요.",
+ "{n} sessions, the longest {age}": {
+  "other": "세션 {n}개, 최장 {age}"
+ },
+ "{n} sessions stopped at work": {
+  "other": "세션 {n}개가 작업 중 멈춤"
+ },
+ "Two sessions on one handheld": "한 기기에 세션 두 개",
+ "a session": "세션",
+ "a session in {folder}": "{folder}의 세션",
+ "a terminal": "터미널",
+ "in use by {name}": "사용 중: {name}",
+ "held by {name} for {age}": "{name}이(가) {age}째 점유 중",
+ "not connected": "연결되지 않음",
+ "connected, last used {age} ago by {name}": "연결됨, {age} 전 {name}이(가) 마지막 사용",
+ "connected, not used today": "연결됨, 오늘 사용 안 함",
+ "Uses the processor now": "지금 프로세서를 쓰는 작업",
+ "{name}: {list}": "{name}: {list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "other": "부하, 코어 {n}개"
+ },
+ "{n} calls, the last {age} ago": {
+  "other": "{n}회, 마지막은 {age} 전"
+ },
+ "a step was refused": "단계가 거부됨",
+ "a step was refused: {what}": "단계가 거부됨: {what}"
 }

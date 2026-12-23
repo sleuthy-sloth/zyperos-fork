@@ -1223,8 +1223,8 @@
  "Free": "空き",
  "Free disk": "ディスク空き容量",
  "From a player's report to a release, and back.": "プレイヤーの報告からリリースまで、そしてまた最初へ。",
- "From contributors, wait for a review": "コントリビューター分、レビュー待ち",
- "From contributors, waiting for a review: {outside}. In conflict with main: {conflicts}.": "コントリビューター分でレビュー待ち：{outside}。main とコンフリクト：{conflicts}。",
+ "From contributors, wait for us": "コントリビューター分、こちらの対応待ち",
+ "From contributors, waiting for us: {outside}. In conflict with main: {conflicts}.": "コントリビューター分でこちらの対応待ち：{outside}。main とコンフリクト：{conflicts}。",
  "Gates fail": "ゲートが失敗",
  "Gates failed in a row": "ゲートの連続失敗",
  "Gates passed, of the last {n}": "直近 {n} 回のゲート通過数",
@@ -1421,5 +1421,85 @@
  "Note by {tool}": "{tool} のメモ",
  "Priority": "優先",
  "Taken by {tool}": "{tool} が対応中",
- "session {id}": "セッション {id}"
+ "session {id}": "セッション {id}",
+ "A job's label is wrong": "ジョブの種類が正しくない",
+ "a review": "レビュー",
+ "a run to approve": "実行の承認",
+ "an answer": "返信",
+ "Build": "ビルド",
+ "Checks": "チェック",
+ "Everything else": "その他すべて",
+ "Item #{n}": "項目 #{n}",
+ "Its work goes first in the build queue. Only maintainers see this.": "この項目の作業はビルド待ちの先頭になります。メンテナーにだけ表示されます。",
+ "marked it urgent: {why}": "緊急にしました：{why}",
+ "took Urgent off": "緊急を外しました",
+ "only maintainers see this": "メンテナーにだけ表示",
+ "Urgent": "緊急",
+ "Not urgent any more": "緊急を外す",
+ "Say why, in 1 to 300 characters.": "理由を1〜300文字で書いてください。",
+ "Merge trains": "マージトレイン",
+ "No job waits.": "待機中のジョブはありません。",
+ "Other declared work": "種類のわかるその他の作業",
+ "Preflight": "プリフライト",
+ "Release build": "リリースビルド",
+ "Release builds": "リリースビルド",
+ "Runs to approve: {runs}. Reviews: {reviews}. Answers: {answers}. The oldest waits {age}.": "承認待ちの実行：{runs}。レビュー：{reviews}。返信：{answers}。最長の待ち時間：{age}。",
+ "Study": "調査",
+ "Test kit": "テストキット",
+ "the longest {age}": "最長 {age}",
+ "Waiting, by class": "待機中（区分別）",
+ "waits for: {what}, {age}": "待っているもの：{what}、{age}",
+ "Work that goes first": "優先する作業",
+ "{n} jobs of session {id}": {
+  "other": "セッション {id} のジョブ {n} 件"
+ },
+ "{n} more jobs wait that the report does not list": {
+  "other": "レポートの一覧にないジョブがあと {n} 件待機中"
+ },
+ "On hold": "保留中",
+ "until {time}": "{time} まで",
+ "Work has no version": "バージョン未定の作業あり",
+ "In progress with no version": "対応中でバージョン未定",
+ "{n} items in progress": {
+  "other": "対応中の項目 {n} 件"
+ },
+ "A session waits for you": "セッションがあなたを待っています",
+ "A session is gone": "セッションが消えました",
+ "Sessions": "セッション",
+ "waits for an answer, {age}": "返信待ち、{age}",
+ "waits for a permission, {age}": "許可待ち、{age}",
+ "waits for a form, {age}": "フォーム入力待ち、{age}",
+ "works for {age}": "{age}作業中",
+ "idle for {age}": "{age}待機中",
+ "stopped on an error, {age} ago": "{age}前にエラーで停止",
+ "gone with no end, last seen {age} ago": "終了せずに消失、最後の確認は{age}前",
+ "Answers: {list}": "回答：{list}",
+ "In the build queue: {run} run, {wait} wait": "ビルド待ち：実行中 {run}、待機中 {wait}",
+ "No session reports. Claude Code's hooks report them with {script}.": "報告しているセッションはありません。Claude Code のフックが {script} で報告します。",
+ "{n} sessions, the longest {age}": {
+  "other": "{n} 件、最長 {age}"
+ },
+ "{n} sessions stopped at work": {
+  "other": "{n} 件が作業中に停止"
+ },
+ "Two sessions on one handheld": "1 台の本体に 2 つのセッション",
+ "a session": "セッション",
+ "a session in {folder}": "{folder} のセッション",
+ "a terminal": "ターミナル",
+ "in use by {name}": "使用中：{name}",
+ "held by {name} for {age}": "{name} が{age}確保中",
+ "not connected": "未接続",
+ "connected, last used {age} ago by {name}": "接続済み、最後の使用は{age}前（{name}）",
+ "connected, not used today": "接続済み、今日は未使用",
+ "Uses the processor now": "現在プロセッサを使用中",
+ "{name}: {list}": "{name}：{list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "other": "負荷（{n} コア）"
+ },
+ "{n} calls, the last {age} ago": {
+  "other": "{n} 回、最後は{age}前"
+ },
+ "a step was refused": "手順が拒否されました",
+ "a step was refused: {what}": "手順が拒否されました：{what}"
 }

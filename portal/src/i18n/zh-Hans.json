@@ -1223,8 +1223,8 @@
  "Free": "空闲",
  "Free disk": "可用磁盘",
  "From a player's report to a release, and back.": "从玩家的反馈到发布，再回到起点。",
- "From contributors, wait for a review": "贡献者提交，待审核",
- "From contributors, waiting for a review: {outside}. In conflict with main: {conflicts}.": "贡献者提交、待审核：{outside}。与 main 冲突：{conflicts}。",
+ "From contributors, wait for us": "贡献者提交，在等我们",
+ "From contributors, waiting for us: {outside}. In conflict with main: {conflicts}.": "贡献者提交、在等我们：{outside}。与 main 冲突：{conflicts}。",
  "Gates fail": "关卡失败",
  "Gates failed in a row": "连续失败的关卡",
  "Gates passed, of the last {n}": "最近 {n} 次关卡中通过",
@@ -1421,5 +1421,85 @@
  "Note by {tool}": "{tool} 的备注",
  "Priority": "优先",
  "Taken by {tool}": "由 {tool} 处理",
- "session {id}": "会话 {id}"
+ "session {id}": "会话 {id}",
+ "A job's label is wrong": "有任务的标签不对",
+ "a review": "审核",
+ "a run to approve": "批准一次运行",
+ "an answer": "答复",
+ "Build": "构建",
+ "Checks": "检查",
+ "Everything else": "其他所有任务",
+ "Item #{n}": "条目 #{n}",
+ "Its work goes first in the build queue. Only maintainers see this.": "它的工作在构建队列中优先。只有维护者能看到。",
+ "marked it urgent: {why}": "标记为紧急：{why}",
+ "took Urgent off": "取消了紧急标记",
+ "only maintainers see this": "只有维护者能看到",
+ "Urgent": "紧急",
+ "Not urgent any more": "不再紧急",
+ "Say why, in 1 to 300 characters.": "请用 1 到 300 个字符说明原因。",
+ "Merge trains": "合并列车",
+ "No job waits.": "没有任务在等。",
+ "Other declared work": "其他已声明的工作",
+ "Preflight": "预检",
+ "Release build": "发布构建",
+ "Release builds": "发布构建",
+ "Runs to approve: {runs}. Reviews: {reviews}. Answers: {answers}. The oldest waits {age}.": "待批准的运行：{runs}。审核：{reviews}。答复：{answers}。最长已等 {age}。",
+ "Study": "研究",
+ "Test kit": "测试套件",
+ "the longest {age}": "最长 {age}",
+ "Waiting, by class": "等待中，按类别",
+ "waits for: {what}, {age}": "在等：{what}，{age}",
+ "Work that goes first": "优先的工作",
+ "{n} jobs of session {id}": {
+  "other": "会话 {id} 的 {n} 个任务"
+ },
+ "{n} more jobs wait that the report does not list": {
+  "other": "还有 {n} 个任务在等，报告未列出"
+ },
+ "On hold": "暂缓",
+ "until {time}": "到 {time}",
+ "Work has no version": "有工作未定版本",
+ "In progress with no version": "进行中，未定版本",
+ "{n} items in progress": {
+  "other": "{n} 个条目进行中"
+ },
+ "A session waits for you": "有会话在等你",
+ "A session is gone": "有会话消失了",
+ "Sessions": "会话",
+ "waits for an answer, {age}": "等待答复，{age}",
+ "waits for a permission, {age}": "等待许可，{age}",
+ "waits for a form, {age}": "等待填写表单，{age}",
+ "works for {age}": "已工作 {age}",
+ "idle for {age}": "已空闲 {age}",
+ "stopped on an error, {age} ago": "{age}前因错误停止",
+ "gone with no end, last seen {age} ago": "未结束就消失，{age}前最后出现",
+ "Answers: {list}": "答案：{list}",
+ "In the build queue: {run} run, {wait} wait": "构建队列中：{run} 个运行，{wait} 个等待",
+ "No session reports. Claude Code's hooks report them with {script}.": "没有会话上报。Claude Code 的钩子通过 {script} 上报。",
+ "{n} sessions, the longest {age}": {
+  "other": "{n} 个会话，最长 {age}"
+ },
+ "{n} sessions stopped at work": {
+  "other": "{n} 个会话在工作中停止"
+ },
+ "Two sessions on one handheld": "两个会话共用一台掌机",
+ "a session": "一个会话",
+ "a session in {folder}": "{folder} 中的会话",
+ "a terminal": "一个终端",
+ "in use by {name}": "使用者：{name}",
+ "held by {name} for {age}": "被 {name} 占用 {age}",
+ "not connected": "未连接",
+ "connected, last used {age} ago by {name}": "已连接，{name} 在{age}前最后使用",
+ "connected, not used today": "已连接，今天未使用",
+ "Uses the processor now": "正在使用处理器",
+ "{name}: {list}": "{name}：{list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "other": "负载，{n} 个核心"
+ },
+ "{n} calls, the last {age} ago": {
+  "other": "{n} 次调用，最近一次在{age}前"
+ },
+ "a step was refused": "有一步被拒绝",
+ "a step was refused: {what}": "有一步被拒绝：{what}"
 }

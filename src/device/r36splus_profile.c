@@ -93,6 +93,7 @@ const device_profile device_profile_r36splus = {
 	 * rtl8xxxu) is not yet in a log from a Plus (docs/devices/r36s.md) */
 	.wifi = DEV_WIFI_BUILTIN,
 	.thermal_zones = r36s_zones,
+	.throttle = DEV_THROTTLE_PX30(85),
 	.batt_empty_mv = 0,
 	/* The R36S's lines: it boots the R36S's tree with its panel as an
 	 * overlay (plastron's board/r36s/overlays/panel-plus.dts) */

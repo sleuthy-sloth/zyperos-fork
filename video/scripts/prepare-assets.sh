@@ -75,6 +75,14 @@ fetch_track https://opengameart.org/sites/default/files/interstellar_fleet_1.mp3
 # repeats bar 29 (a sample correlation of 0.97), so the song goes on from bar
 # 49 into bar 30 as it went from 29 into 30: bars 0 to 49, then bar 30 to the
 # song's own ending, a 12 ms crossfade centred on the join (76.5 bars)
+# ...and the R36S 1.1.2 video's shorter cut (src/r36-112/music.ts): bars 0 to
+# 27, then bar 48 to the ending, as bar 48 repeats bar 28 (36.5 bars)
+if [ ! -f "$PUB/music/interstellar-fleet-1-short.wav" ]; then
+	set -- $(python3 -c "b=60/130*4; print(f'{28*b+0.006:.6f} {48*b-0.006:.6f}')")
+	ffmpeg -loglevel error -y -i "$PUB/music/interstellar-fleet-1.wav" -filter_complex \
+		"[0:a]asplit[x][y];[x]atrim=end=$1,asetpts=PTS-STARTPTS[a];[y]atrim=start=$2,asetpts=PTS-STARTPTS[b];[a][b]acrossfade=d=0.012:c1=tri:c2=tri" \
+		-ar 48000 "$PUB/music/interstellar-fleet-1-short.wav"
+fi
 if [ ! -f "$PUB/music/interstellar-fleet-1-long.wav" ]; then
 	set -- $(python3 -c "b=60/130*4; print(f'{50*b+0.006:.6f} {30*b-0.006:.6f}')")
 	ffmpeg -loglevel error -y -i "$PUB/music/interstellar-fleet-1.wav" -filter_complex \

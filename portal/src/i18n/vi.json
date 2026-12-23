@@ -1223,8 +1223,8 @@
  "Free": "Trống",
  "Free disk": "Ổ đĩa trống",
  "From a player's report to a release, and back.": "Từ báo cáo của người chơi đến bản phát hành, rồi lặp lại.",
- "From contributors, wait for a review": "Của người đóng góp, chờ xem xét",
- "From contributors, waiting for a review: {outside}. In conflict with main: {conflicts}.": "Của người đóng góp, đang chờ xem xét: {outside}. Xung đột với main: {conflicts}.",
+ "From contributors, wait for us": "Của người đóng góp, đang chờ chúng ta",
+ "From contributors, waiting for us: {outside}. In conflict with main: {conflicts}.": "Của người đóng góp, đang chờ chúng ta: {outside}. Xung đột với main: {conflicts}.",
  "Gates fail": "Cổng bị trượt",
  "Gates failed in a row": "Trượt cổng liên tiếp",
  "Gates passed, of the last {n}": "Cổng đạt, trong {n} lần gần nhất",
@@ -1421,5 +1421,85 @@
  "Note by {tool}": "Ghi chú của {tool}",
  "Priority": "Ưu tiên",
  "Taken by {tool}": "{tool} nhận xử lý",
- "session {id}": "phiên {id}"
+ "session {id}": "phiên {id}",
+ "A job's label is wrong": "Nhãn của một việc bị sai",
+ "a review": "một lượt xem xét",
+ "a run to approve": "duyệt một lượt chạy",
+ "an answer": "một câu trả lời",
+ "Build": "Build",
+ "Checks": "Kiểm tra",
+ "Everything else": "Mọi việc khác",
+ "Item #{n}": "Mục #{n}",
+ "Its work goes first in the build queue. Only maintainers see this.": "Việc của mục này được làm trước trong hàng chờ build. Chỉ người bảo trì thấy điều này.",
+ "marked it urgent: {why}": "đã đánh dấu là gấp: {why}",
+ "took Urgent off": "đã bỏ dấu gấp",
+ "only maintainers see this": "chỉ người bảo trì thấy",
+ "Urgent": "Gấp",
+ "Not urgent any more": "Không còn gấp",
+ "Say why, in 1 to 300 characters.": "Hãy nêu lý do, từ 1 đến 300 ký tự.",
+ "Merge trains": "Tàu gộp",
+ "No job waits.": "Không có việc nào đang chờ.",
+ "Other declared work": "Việc khác có khai báo",
+ "Preflight": "Preflight",
+ "Release build": "Build phát hành",
+ "Release builds": "Build phát hành",
+ "Runs to approve: {runs}. Reviews: {reviews}. Answers: {answers}. The oldest waits {age}.": "Lượt chạy cần duyệt: {runs}. Xem xét: {reviews}. Trả lời: {answers}. Chờ lâu nhất: {age}.",
+ "Study": "Nghiên cứu",
+ "Test kit": "Bộ thử nghiệm",
+ "the longest {age}": "lâu nhất {age}",
+ "Waiting, by class": "Đang chờ, theo hạng",
+ "waits for: {what}, {age}": "đang chờ: {what}, {age}",
+ "Work that goes first": "Việc được làm trước",
+ "{n} jobs of session {id}": {
+  "other": "{n} việc của phiên {id}"
+ },
+ "{n} more jobs wait that the report does not list": {
+  "other": "{n} việc nữa đang chờ mà báo cáo không liệt kê"
+ },
+ "On hold": "Đang tạm giữ",
+ "until {time}": "đến {time}",
+ "Work has no version": "Có việc chưa có phiên bản",
+ "In progress with no version": "Đang làm, chưa có phiên bản",
+ "{n} items in progress": {
+  "other": "{n} mục đang làm"
+ },
+ "A session waits for you": "Có phiên đang chờ bạn",
+ "A session is gone": "Có phiên đã biến mất",
+ "Sessions": "Phiên",
+ "waits for an answer, {age}": "chờ câu trả lời, {age}",
+ "waits for a permission, {age}": "chờ cấp quyền, {age}",
+ "waits for a form, {age}": "chờ điền biểu mẫu, {age}",
+ "works for {age}": "đang làm {age}",
+ "idle for {age}": "đang nghỉ {age}",
+ "stopped on an error, {age} ago": "dừng vì lỗi {age} trước",
+ "gone with no end, last seen {age} ago": "biến mất không kết thúc, thấy lần cuối {age} trước",
+ "Answers: {list}": "Câu trả lời: {list}",
+ "In the build queue: {run} run, {wait} wait": "Trong hàng chờ build: {run} đang chạy, {wait} đang chờ",
+ "No session reports. Claude Code's hooks report them with {script}.": "Chưa có phiên nào báo cáo. Hook của Claude Code báo cáo bằng {script}.",
+ "{n} sessions, the longest {age}": {
+  "other": "{n} phiên, lâu nhất {age}"
+ },
+ "{n} sessions stopped at work": {
+  "other": "{n} phiên dừng khi đang làm"
+ },
+ "Two sessions on one handheld": "Hai phiên trên một máy",
+ "a session": "một phiên",
+ "a session in {folder}": "một phiên trong {folder}",
+ "a terminal": "một cửa sổ dòng lệnh",
+ "in use by {name}": "đang được dùng bởi: {name}",
+ "held by {name} for {age}": "{name} giữ đã {age}",
+ "not connected": "chưa kết nối",
+ "connected, last used {age} ago by {name}": "đã kết nối, {name} dùng lần cuối {age} trước",
+ "connected, not used today": "đã kết nối, hôm nay chưa dùng",
+ "Uses the processor now": "Đang dùng bộ xử lý",
+ "{name}: {list}": "{name}: {list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "other": "tải, trên {n} nhân"
+ },
+ "{n} calls, the last {age} ago": {
+  "other": "{n} lượt gọi, lượt cuối {age} trước"
+ },
+ "a step was refused": "một bước bị từ chối",
+ "a step was refused: {what}": "một bước bị từ chối: {what}"
 }

@@ -144,12 +144,12 @@ describe("a machine's report", () => {
     expect((await send(token, JSON.stringify({ lanes: [], pad: "x".repeat(LIMITS.bytes) }))).status).toBe(413);
     expect(await env.DB.prepare("SELECT state, seen_at FROM machines").first()).toEqual(kept);
   });
-  it("comes once a minute: the seventh in a minute is refused", async () => {
+  it("comes once a minute, or in 10 seconds when a job starts or ends: the eleventh in a minute is refused", async () => {
     const [, id] = await maint();
     const { token } = await newMachine(env, id, "Mac");
     vi.spyOn(Date, "now").mockReturnValue(Math.floor(Date.now() / MIN) * MIN + 1000);
     const body = { lanes: [] };
-    for (let i = 0; i < 6; i++) expect((await send(token, body)).status).toBe(200);
+    for (let i = 0; i < 10; i++) expect((await send(token, body)).status).toBe(200);
     expect((await send(token, body)).status).toBe(429);
   });
   it("moves no kept page: a visitor's cached Board is not made old each minute", async () => {
@@ -183,7 +183,7 @@ function github(open, { fail = false } = {}) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init = {}) => {
     calls.push(String(url));
     if (fail) throw new Error("GitHub is down");
-    if (String(url).endsWith("/graphql")) return Response.json(answer(open));
+    if (String(url).endsWith("/graphql")) return Response.json(init.body.includes("timelineItems") ? { data: { repository: Object.fromEntries(open.map(p => ["p" + p.number, p])) } } : answer(open));
     if (String(url).includes("/actions/runs")) return Response.json({ total_count: String(url).includes("in_progress") ? 11 : 4 });
     return new Response("?", { status: 404 });
   });
@@ -205,7 +205,8 @@ describe("GitHub's read", () => {
     expect(g.merged[0]).toEqual({ n: 900, title: "Merged one", created: Date.parse("2026-12-22T01:00:00Z"), merged: Date.parse("2026-12-22T07:00:00Z") });
     // A draft release is not out
     expect(g.releases.map(r => r.tag)).toEqual(["v1.1.2", "test/v1.1.2-clones.2", "test/v1.1.2-clones.1"]);
-    expect(calls.filter(u => u.endsWith("/graphql"))).toHaveLength(1);
+    // One more, for what was said on the contributor's
+    expect(calls.filter(u => u.endsWith("/graphql"))).toHaveLength(2);
     const n = calls.length;
     expect((await githubState(E(), T + 59000)).at).toBe(T);
     expect(calls).toHaveLength(n);
@@ -264,7 +265,7 @@ describe("the line", () => {
     expect(r.stations.map(s => s.id)).toEqual(STATION_IDS);
     expect(r.autoN).toBe(3);
     expect(r.stations.filter(s => s.mode === "auto").map(s => s.id)).toEqual(["reports", "slots", "main"]);
-    expect(r.alarms).toHaveLength(12);
+    expect(r.alarms).toHaveLength(17);
   });
   it("Triage: amber at 12 posts, red at 25, its level against 25", () => {
     const at = n => st(snap({ items: many(n, { status: "new" }) }), "triage");
@@ -327,13 +328,13 @@ describe("the line", () => {
     const open = [openPr(1, { mergeable: "CONFLICTING" }), openPr(2, { mergeable: "CONFLICTING", author: "ana", outside: true }), openPr(3, { author: "ana", outside: true }), openPr(4, { author: "bo", outside: true, draft: true }),
       openPr(5, { author: "bot", bot: true }), openPr(6, { mergeable: "CONFLICTING" }), openPr(7, { mergeable: "CONFLICTING" }), openPr(8, { mergeable: "CONFLICTING", author: "cy", outside: true })];
     const s = snap({ gh: ghRead({ open }), linked: new Set([1, 2]) });
-    expect(st(s, "prs")).toMatchObject({ n: 8, lamp: "warn", hands: 3, f: { conflicts: 5, outside: 3, mine: 3, drafts: 1, noItem: 6 } });
+    expect(st(s, "prs")).toMatchObject({ n: 8, lamp: "warn", hands: 0, f: { conflicts: 5, outside: 0, mine: 3, drafts: 1, noItem: 6 } });
     expect(alarm(s, "conflicts")).toBe(true);
-    expect(alarm(s, "contributors")).toBe(true);
+    // A contributor's pull request that we answered waits for nothing here
+    expect(alarm(s, "contributors")).toBe(false);
     // In it now: three from contributors, then two conflicts that are not among them
     expect(line(s).rows.prs.map(r => [r.pr, !!r.conflict])).toEqual([[2, false], [3, false], [8, false], [1, true], [6, true]]);
     expect(alarm(snap({ gh: ghRead({ open: open.slice(0, 4) }) }), "conflicts")).toBe(false);
-    expect(alarm(snap({ gh: ghRead({ open: open.slice(0, 2) }) }), "contributors")).toBe(false);
   });
   it("Testers and the other alarms go on at their own line, and not under it", () => {
     const ask = days => snap({ items: [item(1, { asked: true, askedAt: T - days * DAY + 1000 })] });
@@ -432,9 +433,10 @@ describe("the page", () => {
     // The bar's pill too
     expect(await (await call("/board", { cookie: mod })).text()).not.toContain("/board/control-room");
     const [c] = await maint();
-    expect(await (await call("/board", { cookie: c })).text()).toContain('<a class="pill crp" href="/board/control-room">Control Room</a>');
-    // A phone's bar hides the pill: To review has the way in
-    expect(await (await call("/board/inbox", { cookie: c })).text()).toContain('<p class="crway"><a class="small" href="/board/control-room">Control Room</a></p>');
+    // The team's links are one group, so that a phone can give them a row of their own
+    expect(await (await call("/board", { cookie: c })).text()).toMatch(/<span class="mtools"><a class="pill crp" href="\/board\/control-room">Control Room<\/a><a class="pill" href="\/board\/inbox">To review[^<]*(<b>\d+<\/b>)?<\/a><\/span>/);
+    expect(await (await call("/board/inbox", { cookie: c })).text()).toContain('<a class="pill crp" href="/board/control-room">Control Room</a>');
+    expect(await (await call("/board", { cookie: mod })).text()).toMatch(/<span class="mtools"><a class="pill" href="\/board\/inbox">/);
     expect(await (await call("/board/inbox", { cookie: mod })).text()).not.toContain("/board/control-room");
   });
   it("draws on an empty Board: every station, every alarm, and no number made up", async () => {
@@ -444,7 +446,7 @@ describe("the page", () => {
     expect(r.headers.get("cache-control")).toBe("no-store");
     const t = await r.text();
     for (const name of ["Reports", "Triage", "Backlog", "Work", "Pull requests", "Build slots", "Merge train", "main", "Test builds", "Testers", "Release"]) expect(t, name).toContain(`<span class="nm">${name}</span>`);
-    expect(t.match(/class="al[ "]/g)).toHaveLength(12);
+    expect(t.match(/class="al[ "]/g)).toHaveLength(17);
     expect(t).toContain("3 of 11 stations run alone.");
     expect(t).toContain("GitHub did not answer yet.");
     expect(t).toContain("No machine reports its build slots.");
@@ -477,7 +479,7 @@ describe("the page", () => {
     await send(token, { lanes: [{ name: "<script>alert(1)</script>", kind: "device", running: [{ what: "x", since: now - MIN }] },
       { name: "Build slots", kind: "build", slots: 3, running: [{ what: "make <b>preflight</b>", who: "app-shelf", since: now - 9 * MIN, slots: 3 }], waiting: [{ what: "sh train-e.sh", who: "", since: now - 200 * MIN, slots: 3 }] },
       { name: "Merge trains", kind: "train", running: [], waiting: [{ what: "train e", who: "gate", since: now - 200 * MIN, prs: [1009, 1005] }] }], gauges: { disk_free_gb: 212, folders: 40, folders_changed: 3 }, gates: [{ at: now - 3600000, ok: false, prs: 2 }] });
-    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify(ghRead({ at: now - 20000, open: [openPr(1009, { ci: "red" }), openPr(12, { author: "ana", outside: true, title: "From <ana>" })],
+    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify(ghRead({ at: now - 20000, open: [openPr(1009, { ci: "red" }), openPr(12, { author: "ana", outside: true, title: "From <ana>", waits: [{ what: "review", since: now - 3600000 }] })],
       merged: [{ n: 900, title: "Merged one", created: now - DAY, merged: now - 3600000 }], days: Array.from({ length: 7 }, (_, i) => ({ d: "d" + i, n: i })), releases: [{ tag: "v1.1.2", pre: false, at: now - 4 * DAY }] })));
     const t = await (await call("/board/control-room?open=slots", { cookie: c })).text();
     expect(t).not.toContain("<script>alert(1)</script>");
@@ -531,7 +533,7 @@ describe("the MCP's control_room", () => {
     expect(r.data.stations[1]).toMatchObject({ id: "triage", name: "Triage", mode: "Assist", lamp: "ok", value: 1, unit: "post waits" });
     expect(r.data.stations[1].readouts[0]).toEqual({ label: "Wait for you", value: 1 });
     expect(r.data.stations.find(x => x.id === "slots")).toMatchObject({ lamp: "off", value: null, line: "No machine reports its build slots." });
-    expect(r.data.alarms).toHaveLength(12);
+    expect(r.data.alarms).toHaveLength(17);
     expect(r.data).toMatchObject({ line: "The line runs", runs_alone: 3, machines: [], sources: { github: null } });
     const [dev] = await signedIn("dev", { github: "dev" });
     const dtok = await toolToken(dev), ds = await session(dtok);

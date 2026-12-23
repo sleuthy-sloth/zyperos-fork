@@ -18,6 +18,7 @@ import { NEEDS } from "../asks.js";
 import { unlimited } from "../limits.js";
 import { STATUS } from "../pages/parts.js";
 import { saveDraft } from "../imports.js";
+import { markUrgent, WHY_MAX } from "../urgent.js";
 
 const MAX_WAITING = 200;
 const OPEN = ["new", "accepted", "progress", "ready"];
@@ -183,6 +184,16 @@ const tool = (name, d) => ({ name, title: d.title, description: d.description + 
 
 export const WRITES = [
   ...Object.entries(DEFS).map(([k, d]) => tool(k, d)),
+  // Only maintainers see the mark (src/urgent.js), so it is no public change:
+  // it runs at once, with no draft, and is kept with the tool's name
+  { name: "set_urgent", title: "Urgent", scope: "write", maint: true,
+    description: `Maintainers: mark an open item urgent, with why, so that its work goes first in the build queue, or take the mark off. Only maintainers see the mark and the reason, in the item's history.`,
+    input: obj({ ...ID, on: { type: "boolean", description: "true sets it, false takes it off" }, why: { type: "string", maxLength: WHY_MAX, description: "Why it goes first; needed when on is true" } }, ["id", "on"]),
+    async run({ env, person, client, args }) {
+      if (!n(args.id)) return { error: "Give the item's number (id)." };
+      if (typeof args.on !== "boolean") return { error: "on is true or false." };
+      return markUrgent(env, person, client, n(args.id), args.on, args.why);
+    } },
   { name: "drop_draft", title: "Drop a draft", scope: "write", maint: true,
     description: "Maintainers: drop one of your tools' drafts that still waits for your OK (the id from drafts), so it never runs.",
     input: { type: "object", properties: { id: { type: "integer", minimum: 1 } }, required: ["id"], additionalProperties: false },

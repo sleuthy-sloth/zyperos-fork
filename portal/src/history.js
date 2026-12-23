@@ -3,6 +3,7 @@
 // interest and comments in time order, as each viewer may see it.
 import { now } from "./db.js";
 import { tr } from "./i18n.js";
+import { urgentMarks } from "./urgent.js";
 
 // One text change, as a statement to run beside the change itself
 export const editRow = (db, { requestId, commentId = null, field, old, neu, personId = null, via = null, kind = "edit" }) =>
@@ -60,21 +61,22 @@ export function wordDiff(a, b) {
   return out;
 }
 
-const ORDER = { step: 0, event: 0, edit: 1, files: 2, interest: 3, comment: 4 };
+const ORDER = { step: 0, event: 0, urgent: 0, edit: 1, files: 2, interest: 3, comment: 4 };
 const edited = f => f === "title" ? tr("edited the title") : f === "body" ? tr("edited the text") : tr("edited a comment");
 const added = (kind, n) => kind === "log" ? tr("added {n} log files", { n }) : kind === "picture" ? tr("added {n} pictures", { n }) : tr("added {n} videos", { n });
 
 // The item's history and comments, in time order, as this viewer may see
 // them: old text only for its author and the team (and a translation's
 // original for everyone until the team edits that field); log names only
-// for people who may open logs; nothing from hidden comments
+// for people who may open logs; the Urgent mark only for maintainers
+// (src/urgent.js); nothing from hidden comments
 export async function stream(env, r, p, { show = "all" } = {}) {
-  const db = env.DB, id = r.id, team = !!(p && p.roles && p.roles.has("mod"));
+  const db = env.DB, id = r.id, team = !!(p && p.roles && p.roles.has("mod")), maint = !!(p && p.roles && p.roles.has("maint"));
   const { readsLogs } = await import("./media.js");
   const { langName } = await import("./translate.js");
   const { COUNTS_NOW } = await import("./trust.js");
   const all = (q, ...b) => db.prepare(q).bind(...b).all().then(x => x.results);
-  const [evs, eds, files, ints, coms, cpics, logsOk, owner] = await Promise.all([
+  const [evs, eds, files, ints, coms, cpics, logsOk, owner, marks] = await Promise.all([
     all(`SELECT e.id, e.text, e.created_at, e.step, e.via, e.person_id, pe.name FROM events e LEFT JOIN people pe ON pe.id = e.person_id
       WHERE e.request_id = ? ORDER BY e.created_at, e.id`, id),
     all(`SELECT ed.*, pe.name, c.person_id AS c_person, cp.blocked AS c_blocked FROM edits ed LEFT JOIN people pe ON pe.id = ed.person_id
@@ -92,6 +94,7 @@ export async function stream(env, r, p, { show = "all" } = {}) {
     all("SELECT key, comment_id, type FROM media WHERE request_id = ? AND kind = 'comment' ORDER BY slot", id),
     readsLogs(env, id, p),
     r.person_id ? db.prepare("SELECT id, blocked FROM people WHERE id = ?").bind(r.person_id).first() : null,
+    maint ? urgentMarks(db, id) : [],
   ]);
   const out = [];
   const add = (e, seq) => { e._o = ORDER[e.kind]; e._s = seq; out.push(e); };
@@ -103,6 +106,7 @@ export async function stream(env, r, p, { show = "all" } = {}) {
       add({ kind: e.step !== step ? "step" : "event", at: e.created_at, who: e.name || null, text: e.text, via: e.via || null }, e.id);
       step = e.step;
     }
+    for (const m of marks) add({ kind: "urgent", at: m.created_at, who: m.name || null, via: m.via || null, text: m.is_on ? tr("marked it urgent: {why}", { why: m.why }) : tr("took Urgent off") }, m.id);
     const mayOld = ownerId => team || !!(p && ownerId && p.id === ownerId);
     const itemOwner = owner && !owner.blocked ? owner.id : null;
     // An item's title and text translated at once are one line

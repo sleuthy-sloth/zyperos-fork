@@ -524,16 +524,18 @@ def limits_and_preflight(cr):
         declare(cr, 'hang-1', 'limit: 2')
         trace.write_text('')
         out = io.StringIO()
-        t0 = time.monotonic()
         with contextlib.redirect_stdout(out):
             rc = cr.main(['-j', '3', 'hang-1', 'light-1', 'light-2'])
-        took = time.monotonic() - t0
         said = out.getvalue()
         line = [l for l in said.splitlines() if l.startswith('FAIL hang-1')]
         check(rc == 1 and line and re.search(r'timed out after \d+ s, nothing written for \d+ s past its limit', line[0])
               and '(usual none yet' in line[0],
               f'a hang: stopped at its limit, silent, and failed, said on its line ({line})')
-        check(took < 2 + cr.QUIET + cr.GRACE + 10, f'a hang: the run ends soon after its limit ({took:.1f} s)')
+        # As the runner called it a hang, not as the run ended: between the
+        # two it calls ps, whose time is the computer's load
+        after = int(re.search(r'timed out after (\d+) s', line[0]).group(1)) if line else 0
+        check(2 + cr.QUIET - 1 <= after < 2 + cr.QUIET + cr.GRACE + 10,
+              f'a hang: called one soon after its limit ({after} s)')
         pids = [l.split()[1:] for l in trace.read_text().splitlines() if l.startswith('pids ')]
         pids = [int(p) for p in pids[0]] if pids else []
         check(len(pids) == 3 and not any(alive(p) for p in pids),

@@ -34,8 +34,9 @@ run_worker_first = false
 mode = "smart"
 
 [vars]
-# Signed-out visitors' list, item and Pack pages are kept this long (src/index.js)
-PAGE_CACHE_SECONDS = "60"
+# Signed-out visitors' list, item and Pack pages are kept until something
+# changes, and this long at most (src/index.js)
+PAGE_CACHE_SECONDS = "300"
 # Google and Apple sign-in: public ids (the secrets: sh tools/set-signins.sh)
 GOOGLE_CLIENT_ID = "1053428591214-jap620rbuv7v3c72eh72dueosobht3km.apps.googleusercontent.com"
 APPLE_SERVICES_ID = "com.zyperos.board"

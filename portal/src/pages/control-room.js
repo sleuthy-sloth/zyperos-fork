@@ -10,9 +10,10 @@
 import { html, raw } from "../http.js";
 import { now } from "../db.js";
 import { currentPerson } from "../auth/session.js";
-import { controlRoomData, STATION_IDS, STAGES } from "../control-room.js";
+import { controlRoomData, stamp, wholeStamp, jobsOf, nameOf, forPerson, STATION_IDS, STAGES } from "../control-room.js";
 import { LIMITS } from "../machines.js";
 import { votesLabel } from "../requests.js";
+import { timeTag } from "../when.js";
 import { page, notFound } from "./layout.js";
 import { px, station as art } from "./pixel.js";
 import { KIND, hhName } from "./parts.js";
@@ -74,7 +75,14 @@ const STEPS = {
 };
 const ALARM = { queue: tk("Build queue is high"), held: tk("A train is held"), gates: tk("Gates fail"), checks: tk("GitHub's checks are red"), conflicts: tk("Conflicts"),
   contributors: tk("Contributors wait"), review: tk("Review waits"), flaky: tk("A check is not steady"), bot: tk("ZyperBot is stopped"), reporter: tk("A reporter is silent"),
-  disk: tk("The disk is low"), machine: tk("A machine is silent") };
+  disk: tk("The disk is low"), machine: tk("A machine is silent"), label: tk("A job's label is wrong"), unplanned: tk("Work has no version"), asks: tk("A session waits for you"), lost: tk("A session is gone"), device: tk("Two sessions on one handheld") };
+// The alarms that a panel of the page shows, not a station
+const PANEL = { asks: "sessions", lost: "sessions", device: "machines" };
+// What a job says it is, and the build queue's classes (src/machines.js)
+const JOB = { release: tk("Release build"), train: tk("Merge train"), preflight: tk("Preflight"), checks: tk("Checks"), build: tk("Build"), kit: tk("Test kit"), study: tk("Study") };
+const CLASS = { 1: tk("Release builds"), 2: tk("Merge trains"), 3: tk("Work that goes first"), 5: tk("Other declared work"), 0: tk("Everything else") };
+// What a contributor waits for from us (src/github.js)
+const WAITS = { run: tk("a run to approve"), review: tk("a review"), answer: tk("an answer") };
 
 // ---- the words of a station: its line when closed, its sentence and readouts when open
 const top = x => (x ? `${hhName(x.name)}, ${x.n}` : null);
@@ -103,7 +111,7 @@ function sayOf(s, room) {
     case "triage": return tr("ZyperBot reads each new post first. Ready for you: {ready}. With ZyperBot: {bot}. Waiting for the reporter: {reporter}.", { ready: f.ready, bot: f.withBot, reporter: f.onReporter });
     case "backlog": return tr("Accepted items that nobody started. A person picks what starts next.");
     case "work": return tr("Claimed items. A tool does the work and a person steers it. With no pull request yet: {a} of {b}.", { a: f.nopr, b: s.n });
-    case "prs": return tr("From contributors, waiting for a review: {outside}. In conflict with main: {conflicts}.", f);
+    case "prs": return tr("From contributors, waiting for us: {outside}. In conflict with main: {conflicts}.", f);
     case "slots": return tr("Heavy jobs take a build slot: image builds, full checks, a train's gate. Busy: {a} of {b}. Waiting: {n}.", { a: f.busy, b: f.total, n: s.n });
     case "train": return tr("A train takes ready pull requests through the gate together, then merges them. Gates failed in a row: {n}.", { n: f.failRun });
     case "main": return f.red * 2 > f.open ? tr("GitHub's checks are red on {a} of {b} pull requests. With most of them red, the fault is in the checks, not in each pull request.", { a: f.red, b: f.open })
@@ -129,7 +137,7 @@ function readouts(s, room) {
       [tr("The most wanted"), f.votes == null ? tr("None") : votesLabel(f.votes)], [tr("The handheld with the most"), top(f.top) || tr("None")]];
     case "work": return [[tr("With no pull request"), f.nopr], [tr("With a draft"), f.draft], [tr("With an open pull request"), f.review], [tr("In a train"), f.train], [tr("Merged, wait for a build"), f.merged],
       [tr("With activity today"), f.today], [tr("Quiet for 5 days"), f.quiet], [tr("Work folders with changes not committed"), f.changed]];
-    case "prs": return [[tr("From contributors, wait for a review"), f.outside], [tr("Yours, with conflicts"), f.mine], [tr("In a train"), f.train], [tr("Drafts"), f.drafts], [tr("With no Board item"), f.noItem],
+    case "prs": return [[tr("From contributors, wait for us"), f.outside], [tr("Yours, with conflicts"), f.mine], [tr("In a train"), f.train], [tr("Drafts"), f.drafts], [tr("With no Board item"), f.noItem],
       [tr("The oldest is open for"), ageOr(f.oldest, t) || tr("None")]];
     case "slots": return [[tr("Busy slots"), pair(f.busy, f.total)], [tr("The oldest job waits"), ageOr(f.oldJob, t) || tr("None")], [tr("Jobs that want more than one slot"), f.all], [tr("Jobs that wait more than 2 hours"), f.late],
       [tr("Jobs with no name"), f.noname], [tr("Free disk"), f.disk == null ? null : tr("{n} GB", { n: f.disk })]];
@@ -157,8 +165,8 @@ function rowsOf(id, room) {
       case "triage": return { title: r.title, meta: `#${r.id} · ${tr("waits {age}", { age: span(t - r.at) })}`, href: item(r.id) };
       case "backlog": return { title: r.title, meta: `#${r.id} · ${tr(KIND[r.kind])} · ${votesLabel(r.votes)}`, href: item(r.id) };
       case "work": return { title: r.title, meta: `#${r.id} · ${tr("quiet for {age}", { age: span(t - r.at) })}`, href: item(r.id) };
-      case "prs": return { title: r.title, meta: `#${r.pr} · ${r.conflict ? tr("in conflict with main") : tr("by {name}", { name: r.author })}`, href: pull(r.pr) };
-      case "slots": return r.what != null ? { title: r.who || tr("No name"), code: r.what, meta: tr("runs in {n} slots, {age}", { n: r.slots, age: span(t - r.since) }), ...owner(r) }
+      case "prs": return { title: r.title, meta: `#${r.pr} · ${r.conflict ? tr("in conflict with main") : tr("by {name}", { name: r.author })}`, href: pull(r.pr), ...(r.waits_for ? { waits: tr("waits for: {what}, {age}", { what: tr(WAITS[r.waits_for]), age: span(t - r.since) }) } : {}) };
+      case "slots": return r.what != null ? { title: r.who || tr("No name"), code: r.what, meta: tr("runs in {n} slots, {age}", { n: r.slots, age: span(t - r.since) }), ...owner(r), kind: r.kind, pr: r.pr, item: r.item }
         : { title: r.who || tr("No name"), meta: `${tr("{n} jobs wait", { n: r.n })} · ${span(t - r.since)}`, ...owner(r) };
       case "train": return r.check ? { title: r.check, meta: tr("failed in {n} gates", { n: r.n }) }
         : { title: r.what, code: r.prs.map(n => "#" + n).join(" "), meta: r.state === "running" ? tr("runs for {age}", { age: span(t - r.since) }) : tr("waits {age}", { age: span(t - r.since) }), ...owner(r), ...(r.held ? { held: r.held } : {}) };
@@ -179,11 +187,17 @@ function alarmSays(a, t) {
     case "held": case "reporter": return tr("for {age}", { age: span(t - f.since) });
     case "gates": return tr("{n} in a row", { n: f.n });
     case "checks": return tr("on {a} of {b} pull requests", { a: f.red, b: f.open });
-    case "conflicts": case "contributors": return tr("{n} pull requests", { n: f.n });
+    case "contributors": return tr("Runs to approve: {runs}. Reviews: {reviews}. Answers: {answers}. The oldest waits {age}.", { runs: f.runs, reviews: f.reviews, answers: f.answers, age: span(t - f.since) });
+    case "conflicts": return tr("{n} pull requests", { n: f.n });
     case "review": return tr("Posts: {ready}. Drafts: {drafts}.", f);
     case "flaky": return tr("{check}, {n} times", { check: f.check.replace(/^check-/, ""), n: f.n });
     case "disk": return tr("{n} GB free", { n: f.gb });
     case "machine": return f.name;
+    case "device": return tr("{name}: {list}", { name: f.name, list: f.sessions.map(s => s.title || tr("a session")).join(", ") });
+    case "asks": return tr("{n} sessions, the longest {age}", { n: f.n, age: span(t - f.since) });
+    case "lost": return tr("{n} sessions stopped at work", { n: f.n });
+    case "unplanned": return tr("{n} items in progress", { n: f.n });
+    case "label": return tr("{n} jobs of session {id}", { n: f.n, id: shortId(f.session) });
   }
   return "";
 }
@@ -195,7 +209,8 @@ export function words(room) {
     stations: room.stations.map(s => ({ id: s.id, name: tr(NAME[s.id]), mode: tr(MODE[s.mode]), lamp: s.lamp, value: s.n, unit: unitOf(s), line: lineOf(s, t), says: sayOf(s, room),
       for_you: s.hands || 0, readouts: readouts(s, room).map(([label, value]) => ({ label, value: value == null ? tr(NONE) : value })), now: rowsOf(s.id, room).map(r => ({ title: r.title, ...(r.code ? { what: r.code } : {}), note: r.meta, ...(r.session ? { session: r.session } : {}), ...(r.lane ? { lane: r.lane } : {}), ...(r.held ? { held_by: heldSays(r.held, t) } : {}), ...(r.href ? { url: r.href } : {}) })) })),
     alarms: room.alarms.map(a => ({ key: a.key, title: tr(ALARM[a.key]), on: a.on, level: a.level, station: a.st, detail: a.on ? alarmSays(a, t) : "",
-      machine: (room.machines.find(m => m.id === a.machine) || {}).name || null, since: a.since ? new Date(a.since).toISOString() : null, taken_by: a.taken_by, taken_client: a.taken_client, note: a.note })),
+      machine: (room.machines.find(m => m.id === a.machine) || {}).name || null, since: a.since ? new Date(a.since).toISOString() : null, taken_by: a.taken_by, taken_client: a.taken_client, note: a.note, ...(a.key === "unplanned" ? { items: room.unplanned } : {}),
+      ...(a.key === "device" ? { device: a.f.name } : {}), ...(a.f.sessions ? { sessions: a.f.sessions.map(s => ({ title: s.title, since: new Date(s.since).toISOString(), ...(s.kind ? { kind: s.kind } : {}) })) } : {}) })),
     line: room.held ? tr("The line is held at {station}", { station: tr(NAME[room.held.id]) }) : room.warned ? tr("The line runs, with warnings") : tr("The line runs"),
     runs_alone: room.autoN, next_release: room.version,
   };
@@ -245,8 +260,20 @@ function strip(room) {
 <div class="cell ro"><span class="k">${tr("Out today")}</span>${merges ? html`<b>${merges.at(-1).n}</b><span class="u">${tr("merges", { n: merges.at(-1).n })}</span>${cols(merges)}` : html`<b>–</b><span class="u">${tr(NONE)}</span>`}</div></section>`;
 }
 // A job's session, short, with the whole id on its title, and the priority lane's mark
-const sessionTag = r => (r.session ? html`<span class="ses" title="${r.session}">${tr("session {id}", { id: shortId(r.session) })}</span>` : "");
+// Its title when the machine's sessions say it
+const sessionTag = (r, room) => { const name = room && r.session && room.names.get(r.session); return name ? html`<span class="sname" title="${name}">${name}</span>` : r.session ? html`<span class="ses" title="${r.session}">${tr("session {id}", { id: shortId(r.session) })}</span>` : ""; };
 const laneTag = r => (r.lane ? html`<span class="lane">${tr("Priority")}</span>` : "");
+// What a job is and what it serves, each a link
+const servesTags = r => (r.kind || r.pr || r.item ? html`<span class="tags">${r.kind ? html`<span>${tr(JOB[r.kind])}</span>` : ""}${r.pr ? html`<a href="${`${GH}pull/${r.pr}`}">${tr("Pull request #{n}", { n: r.pr })}</a>` : ""}${r.item ? html`<a href="${`/board/${r.item}`}">${tr("Item #{n}", { n: r.item })}</a>` : ""}</span>` : "");
+// The jobs that wait, by class in the queue's order, each class with its
+// longest wait; then those on hold, each with the end of its hold
+function classList(room) {
+  const t = room.now;
+  return html`<h3>${tr("Waiting, by class")}</h3>${room.classes.length ? room.classes.map(c => html`<div class="qc"><p><b>${tr(CLASS[c.class])}</b> ${tr("{n} jobs wait", { n: c.n })} · ${tr("the longest {age}", { age: span(t - c.since) })}</p><ul class="minis tight">${c.jobs.map(j =>
+    html`<li><span class="mini"><span class="ti">${j.who || tr("No name")}${laneTag(j)}${servesTags(j)}</span><span class="minimeta">${j.n > 1 ? html`${tr("{n} jobs wait", { n: j.n })} · ` : ""}${span(t - j.since)} ${sessionTag(j, room)}</span></span></li>`)}</ul></div>`) : html`<p class="none">${tr("No job waits.")}</p>`}${room.unlisted > 0 ? html`<p class="none">${tr("{n} more jobs wait that the report does not list", { n: room.unlisted })}</p>` : ""}
+${room.holds.length ? html`<h3>${tr("On hold")} <span class="cnt">${room.holds.length}</span></h3><ul class="minis tight">${room.holds.map(j =>
+    html`<li><span class="mini"><span class="ti">${j.who || tr("No name")}<code>${j.what}</code>${servesTags(j)}</span><span class="minimeta">${tr("until {time}", { time: timeTag(j.until) })} ${sessionTag(j, room)}</span></span></li>`)}</ul>` : ""}`;
+}
 const STEP = { take: tk("Taken by {tool}"), note: tk("Note by {tool}"), release: tk("Let go by {tool}") };
 // What was done on this station's alarms in the last week, newest first
 function alarmLog(s, room) {
@@ -254,24 +281,55 @@ function alarmLog(s, room) {
   return notes.length ? html`<div><h3>${tr("Alarm notes")}</h3><ol class="anotes">${notes.map(n => html`<li><span class="minimeta">${tr(ALARM[n.key])} · ${tr(STEP[n.step], { tool: n.via })} · ${tr("{age} ago", { age: span(room.now - n.at) })}</span>${n.note}</li>`)}</ol></div>` : "";
 }
 function sheet(s, room, open) {
-  const name = tr(NAME[s.id]), outs = readouts(s, room), rows = rowsOf(s.id, room), acts = ACTS[s.id](s), steps = STEPS[s.id];
+  const name = tr(NAME[s.id]), outs = readouts(s, room), slots = s.id === "slots" && s.lamp !== "off", acts = ACTS[s.id](s), steps = STEPS[s.id];
+  // The jobs that wait for a build slot have a list of their own
+  const rows = rowsOf(s.id, room).filter(r => !slots || r.code != null);
   return html`<section class="${`xp side`}" data-sheet="${s.id}"${open === s.id ? "" : raw(" hidden")} aria-label="${name}">
 <div class="xph"><span class="${"xg " + s.lamp}">${art(ART[s.id], 3)}</span><div><h2>${name} ${modeChip(s)}</h2><p>${sayOf(s, room)}</p></div>
 <div class="xn"><b>${big(s)}</b><span>${s.lamp === "off" ? "" : unitOf(s)}</span></div><a class="xpx" href="/board/control-room" data-close aria-label="${tr("Close {name}", { name })}">${px("x")}</a></div>
 <div class="xpg"><div><h3>${tr("Readouts")}</h3>${outs.length ? html`<div class="ros">${outs.map(([label, value]) => html`<div class="${value == null ? "ro2 na" : "ro2"}"><b>${value == null ? tr(NONE) : value}</b><span>${label}</span></div>`)}</div>` : html`<p class="none">${tr(NONE)}</p>`}</div>
-${alarmLog(s, room)}<div><h3>${tr("In it now")}</h3><ul class="minis tight">${rows.length ? rows.map(r => html`<li>${r.href ? html`<a class="mini" href="${r.href}"><span class="ti">${r.title}</span><span class="minimeta">${r.meta}</span></a>`
-  : html`<span class="mini"><span class="ti">${r.title}${laneTag(r)}${r.code ? html`<code>${r.code}</code>` : ""}${r.held ? html`<span class="heldby">${heldSays(r.held, room.now)} ${sessionTag(r.held)}</span>` : ""}</span><span class="minimeta">${r.meta} ${sessionTag(r)}</span></span>`}</li>`) : html`<li class="none">${tr("Nothing is in it.")}</li>`}</ul></div>
+${alarmLog(s, room)}<div><h3>${tr("In it now")}</h3><ul class="minis tight">${rows.length ? rows.map(r => html`<li>${r.href ? html`<a class="mini" href="${r.href}"><span class="ti">${r.title}${r.waits ? html`<span class="heldby">${r.waits}</span>` : ""}</span><span class="minimeta">${r.meta}</span></a>`
+  : html`<span class="mini"><span class="ti">${r.title}${laneTag(r)}${r.code ? html`<code>${r.code}</code>` : ""}${servesTags(r)}${r.held ? html`<span class="heldby">${heldSays(r.held, room.now)} ${sessionTag(r.held, room)}</span>` : ""}</span><span class="minimeta">${r.meta} ${sessionTag(r, room)}</span></span>`}</li>`) : html`<li class="none">${tr("Nothing is in it.")}</li>`}</ul>${slots ? classList(room) : ""}${s.id === "work" && room.unplanned.length ? html`<h3>${tr("In progress with no version")}</h3><ul class="minis tight">${room.unplanned.map(it => html`<li><a class="mini" href="${`/board/${it.id}`}"><span class="ti">${it.title}</span><span class="minimeta">#${it.id} · ${tr(KIND[it.kind])}</span></a></li>`)}</ul>` : ""}</div>
 <div><h3>${tr("You can do today")}</h3><div class="acts">${acts.length ? acts.map(([w, href]) => href ? html`<a class="btn small" href="${href}">${tr(w)}</a>` : html`<span class="btn small ghost" title="${tr("The Board does this today, on the item's own page.")}">${tr(w)}</span>`)
   : html`<p class="none">${tr("Nothing yet. This station's switches come later.")}</p>`}</div>
 <h3>${tr("To run alone")}</h3><ol class="steps">${steps.map(([w, done]) => html`<li class="${done ? "done" : ""}">${tr(w)}</li>`)}</ol></div></div></section>`;
 }
 // Under a lit alarm: since when, who handles it, and their last note
 const alarmState = (a, t) => html`${a.since ? html`<span class="since">${tr("Alarm on for {age}", { age: span(t - a.since) })}</span>` : ""}${a.taken_client ? html`<span class="since">${tr("Taken by {tool}", { tool: a.taken_client })}</span>` : ""}${a.note ? html`<span class="since nt">${a.note}</span>` : ""}`;
+// What a session does, in words. Its question is answered in the session itself
+const WAITS_ON = { question: tk("waits for an answer, {age}"), answer: tk("waits for an answer, {age}"), permission: tk("waits for a permission, {age}"), form: tk("waits for a form, {age}") };
+function sessionSays(s, t) {
+  const age = span(t - s.since);
+  switch (s.state) {
+    case "waits": return tr(WAITS_ON[s.why] || WAITS_ON.answer, { age });
+    case "working": return tr("works for {age}", { age });
+    case "gone": return tr("gone with no end, last seen {age} ago", { age: span(t - s.seen) });
+  }
+  return s.why === "error" ? tr("stopped on an error, {age} ago", { age }) : tr("idle for {age}", { age });
+}
+function sessionsPanel(room) {
+  const waits = room.sessions.filter(forPerson).length, name = s => (room.machines.length > 1 ? (room.machines.find(m => m.id === s.machine) || {}).name : "");
+  return html`<section class="panel sess" id="sessions"><h2>${tr("Sessions")} <span class="${waits ? "cnt warn" : "cnt"}">${room.sessions.length}</span></h2>${room.sessions.length ? html`<ul class="minis tight">${room.sessions.map(s => {
+    const from = [s.app, name(s)].filter(Boolean).join(" · "), jobs = s.jobs.running + s.jobs.waiting;
+    return html`<li><span class="${`mini ${s.lamp}`}"><i class="lamp"></i><span class="ti">${s.title || s.folder || tr("No name")}<span class="tags">${from ? html`<span>${from}</span>` : ""}${s.branch ? html`<span><code class="in">${s.branch}</code></span>` : ""}${s.pr ? html`<a href="${`${GH}pull/${s.pr}`}">${tr("Pull request #{n}", { n: s.pr })}</a>` : ""}${jobs ? html`<span>${tr("In the build queue: {run} run, {wait} wait", { run: s.jobs.running, wait: s.jobs.waiting })}</span>` : ""}</span>${s.recap ? html`<span class="heldby">${s.recap}</span>` : ""}${s.refused && forPerson(s) ? html`<span class="heldby"><b>${s.refused_what ? tr("a step was refused: {what}", { what: s.refused_what }) : tr("a step was refused")}</b></span>` : ""}${s.state === "waits" && s.ask ? html`<span class="heldby"><b>${s.ask}</b>${s.answers.length ? html` ${tr("Answers: {list}", { list: s.answers.join(" · ") })}` : ""}</span>` : ""}</span><span class="minimeta">${sessionSays(s, room.now)} ${sessionTag({ session: s.host || s.session })}</span></span></li>`; })}</ul>`
+    : html`<p class="none">${tr("No session reports. Claude Code's hooks report them with {script}.", { script: html`<code class="in">tools/session-state.py</code>` })}</p>`}</section>`;
+}
 function alarmsPanel(room) {
   const on = room.alarms.filter(a => a.on).length;
   return html`<section class="panel"><h2>${tr("Alarms")} <span class="${on ? "cnt warn" : "cnt"}">${on}</span></h2><div class="ann">${room.alarms.map(a =>
-    html`<a class="${`al${a.on ? " on " + a.level : ""}`}" href="${`/board/control-room?open=${a.st}`}" data-st="${a.st}"><b>${tr(ALARM[a.key])}</b><span>${a.on ? alarmSays(a, room.now) : tr("Fine")}</span>${a.on ? alarmState(a, room.now) : ""}</a>`)}</div></section>`;
+    html`<a class="${`al${a.on ? " on " + a.level : ""}`}" href="${PANEL[a.key] ? "#" + PANEL[a.key] : `/board/control-room?open=${a.st}`}"${PANEL[a.key] ? "" : html` data-st="${a.st}"`}><b>${tr(ALARM[a.key])}</b><span>${a.on ? alarmSays(a, room.now) : tr("Fine")}</span>${a.on ? alarmState(a, room.now) : ""}</a>`)}</div></section>`;
 }
+// Who used a handheld, in words: a session by its title, or by its folder
+const userName = (u, room) => nameOf(room.names, u) || (!u.session && !u.host ? tr("a terminal") : u.folder ? tr("a session in {folder}", { folder: u.folder }) : tr("a session"));
+// A handheld with its lamp: used now, used by two at once, or not used
+function deviceUnit(l, room) {
+  const t = room.now, ago = at => span(t - Date.parse(at)), shared = l.uses.filter(u => u.session || u.host).length > 1, busy = l.uses.length || l.running.length;
+  const lock = l.running.map(r => html`<span class="w">${tr("held by {name} for {age}", { name: r.who || r.what, age: span(t - r.since) })}</span>`);
+  const says = !l.connected ? tr("not connected") : l.last_use ? tr("connected, last used {age} ago by {name}", { age: ago(l.last_use.at), name: userName(l.last_use, room) }) : tr("connected, not used today");
+  return html`<div class="${`unit ${shared ? "warn" : busy ? "ok" : "idle"}`}"><span class="hd"><i class="lamp"></i><b>${l.name}</b></span>${l.uses.map(u => html`<span class="w">${tr("in use by {name}", { name: userName(u, room) })}</span><span class="t">${tr("{n} calls, the last {age} ago", { n: u.n, age: ago(u.last) })}</span>`)}${lock}${busy ? "" : html`<span class="t">${says}</span>`}</div>`;
+}
+const share = (cpu, cores) => { const p = Math.round(cpu / cores); return p < 1 ? "<1%" : `${p}%`; };
+const memory = mb => (mb < 1024 ? tr("{n} MB", { n: mb }) : tr("{n} GB", { n: Math.round(mb / 102.4) / 10 }));
 function machineBlock(m, room) {
   const t = room.now, st = m.state, lanes = st ? st.lanes : [], g = (st && st.gauges) || {};
   const seen = !m.seen_at ? tr("never reported") : m.silent ? tr("last seen {age} ago", { age: span(t - m.seen_at) }) : tr("sent {age} ago", { age: span(t - m.seen_at) });
@@ -279,14 +337,15 @@ function machineBlock(m, room) {
   // A lane's slots, each with the job that holds it; never more than a lane may have
   for (const l of build) { const n = Math.min(l.slots || 0, LIMITS.slots), u = []; for (const r of l.running) for (let i = 0; i < (r.slots || 1) && u.length < LIMITS.slots; i++) u.push(r); while (u.length < n) u.push(null); units.push(...u); }
   const waits = build.reduce((a, l) => a + (l.waiting_total ?? l.waiting.length), 0);
-  const others = lanes.filter(l => l.kind === "device" || l.kind === "other");
+  const devices = lanes.filter(l => l.kind === "device" && l.connected != null), others = lanes.filter(l => (l.kind === "device" && l.connected == null) || l.kind === "other"), usage = (g.cores && st.usage) || [];
   return html`<div class="${m.silent ? "mach silent" : "mach"}"><div class="mh"><h3>${m.name} <span class="src">${m.owner} · ${seen}</span></h3><form method="post" action="${`/board/control-room/machines/${m.id}/remove`}"><button class="btn small quiet">${tr("Remove")}</button></form></div>
-${st ? html`${units.length ? html`<div class="units">${units.map((u, i) => html`<div class="${u ? "unit ok" : "unit idle"}"><span class="hd"><i class="lamp"></i><b>${tr("Slot {n}", { n: i + 1 })}</b></span><span class="w">${u ? u.who || u.folder || tr("No name") : tr("Free")}</span><span class="t">${u ? html`${span(t - u.since)} ${sessionTag(u)}` : ""}</span></div>`)}</div>` : ""}
-<div class="gauges">${build.length ? html`<div><b class="${waits >= 20 ? "bad" : ""}">${waits}</b><span>${tr("jobs wait", { n: waits })}</span></div>` : ""}${g.disk_free_gb != null ? html`<div><b class="${g.disk_free_gb < 80 ? "bad" : ""}">${g.disk_free_gb}</b><span>${tr("GB free")}</span></div>` : ""}${g.folders != null ? html`<div><b>${g.folders}</b><span>${tr("work folders", { n: g.folders })}</span></div>` : ""}${others.map(l => html`<div><b>${l.running.length ? tr("In use") : tr("Free")}</b><span>${l.name}</span></div>`)}</div>` : ""}</div>`;
+${st ? html`${units.length ? html`<div class="units">${units.map((u, i) => html`<div class="${u ? "unit ok" : "unit idle"}"><span class="hd"><i class="lamp"></i><b>${tr("Slot {n}", { n: i + 1 })}</b></span><span class="w">${u ? u.who || u.folder || tr("No name") : tr("Free")}</span><span class="t">${u ? html`${span(t - u.since)} ${sessionTag(u, room)}` : ""}</span></div>`)}</div>` : ""}${devices.length ? html`<div class="units hands">${devices.map(l => deviceUnit(l, room))}</div>` : ""}
+<div class="gauges">${build.length ? html`<div><b class="${waits >= 20 ? "bad" : ""}">${waits}</b><span>${tr("jobs wait", { n: waits })}</span></div>` : ""}${g.disk_free_gb != null ? html`<div><b class="${g.disk_free_gb < 80 ? "bad" : ""}">${g.disk_free_gb}</b><span>${tr("GB free")}</span></div>` : ""}${g.folders != null ? html`<div><b>${g.folders}</b><span>${tr("work folders", { n: g.folders })}</span></div>` : ""}${others.map(l => html`<div><b>${l.running.length ? tr("In use") : tr("Free")}</b><span>${l.name}</span></div>`)}${g.cores && g.load1 != null ? html`<div><b>${g.load1}</b><span>${tr("load, on {n} cores", { n: g.cores })}</span></div>` : ""}</div>
+${usage.length ? html`<p class="k">${tr("Uses the processor now")}</p><ul class="minis tight">${usage.map(u => html`<li><span class="mini"><span class="ti">${u.name || userName({ ...u, folder: "" }, room)}</span><span class="minimeta">${share(u.cpu, g.cores)} · ${memory(u.mem_mb)}</span></span></li>`)}</ul>` : ""}` : ""}</div>`;
 }
 function machinesPanel(room, me) {
   const mine = room.machines.filter(m => m.person_id === me).length;
-  return html`<section class="panel"><h2>${tr("Machines")}</h2>${room.machines.length ? room.machines.map(m => machineBlock(m, room)) : html`<p class="none">${tr("No machine reports yet. A machine sends its build slots and trains with {script}.", { script: html`<code class="in">tools/board-report.py</code>` })}</p>`}
+  return html`<section class="panel" id="machines"><h2>${tr("Machines")}</h2>${room.machines.length ? room.machines.map(m => machineBlock(m, room)) : html`<p class="none">${tr("No machine reports yet. A machine sends its build slots and trains with {script}.", { script: html`<code class="in">tools/board-report.py</code>` })}</p>`}
 ${room.gates.length ? html`<p class="k">${tr("The last {n} train gates", { n: room.gates.length })}</p><div class="gates" role="img" aria-label="${tr("Passed: {a}. Failed: {b}.", { a: room.gates.filter(g => g.ok).length, b: room.gates.filter(g => !g.ok).length })}">${room.gates.map(g => raw(`<i class="${g.ok ? "ok" : "bad"}"></i>`))}</div>` : ""}
 ${mine < LIMITS.machines ? html`<form method="post" action="/board/control-room/machines" class="addm"><label for="mname">${tr("Add a machine")}</label><input id="mname" name="name" maxlength="40" required placeholder="${tr("Its name")}" autocomplete="off"><button class="btn small">${tr("Make its token")}</button></form>` : ""}</section>`;
 }
@@ -297,22 +356,33 @@ function sources(room) {
   return html`<p class="crsrc">${tr("The Board: read now.")} ${!g ? tr(OFF.prs) : g.failed ? tr("GitHub did not answer. This is its read of {age} ago.", { age: span(t - g.at) }) : tr("GitHub: read {age} ago.", { age: span(t - g.at) })} ${tr("The page reads again each minute.")} <span class="stale" hidden>${tr("It could not read again. This is the last page it got.")}</span></p>`;
 }
 
+// GET /board/control-room/stamp: whether an open page is still what the Board
+// has (public/board/board.js asks). Who may not see the page gets the same here
+export async function stampPage(req, env) {
+  const p = await currentPerson(req, env);
+  if (!p || !p.roles.has("maint")) return notFound();
+  return new Response(await wholeStamp(env, p), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+}
 export async function controlRoomPage(req, env, url) {
   const p = await currentPerson(req, env);
   if (!p || !p.roles.has("maint")) return notFound();
-  const room = await controlRoomData(env, p, now());
+  const board = await stamp(env, p), room = await controlRoomData(env, p, now()), mark = await wholeStamp(env, p, now(), board);
   const asked = url.searchParams.get("open"), open = STATION_IDS.includes(asked) ? asked : "";
-  const r = page({ title: tr("Control Room"), person: p, crumb: tr("Control Room"), wide: true, body: html`<div class="cr" id="cr"><h1 class="sr">${tr("Control Room")}</h1>
+  const r = page({ title: tr("Control Room"), person: p, crumb: tr("Control Room"), wide: true, body: html`<div class="cr" id="cr" data-stamp="${mark}"><h1 class="sr">${tr("Control Room")}</h1>
 ${strip(room)}${deck(room, open)}<div class="sheets">${room.stations.map(s => sheet(s, room, open))}</div>
+${sessionsPanel(room)}
 <div class="crgrid">${alarmsPanel(room)}${machinesPanel(room, p.id)}${logPanel(room)}</div>${sources(room)}</div>` });
   r.headers.set("cache-control", "no-store");
   return r;
 }
-// Every job of a build or train lane says its session, folder and lane, empty when its machine did not
-const owned = l => (l.kind === "build" || l.kind === "train" ? { ...l, ...Object.fromEntries(["running", "waiting"].map(k => [k, l[k].map(r => ({ ...r, session: r.session || "", folder: r.folder || "", lane: r.lane || "" }))])) } : l);
+// Every job of a build or train lane says its session, folder and lane, what
+// it is and what it serves, empty when its machine did not
+const owned = l => (l.kind === "build" || l.kind === "train" ? { ...l, ...Object.fromEntries(["running", "waiting"].map(k => [k, l[k].map(r => ({ ...r, session: r.session || "", folder: r.folder || "", lane: r.lane || "", kind: r.kind || "", pr: r.pr || null, item: r.item || null, class: r.class || null }))])) } : l);
+// A handheld's uses and the processor's, each with its session's title
+const titled = (l, names) => { const t = w => (w ? { ...w, title: nameOf(names, w) || null } : null); return l.connected == null ? l : { ...l, uses: l.uses.map(t), last_use: t(l.last_use) }; };
 // The words in English whatever the request's language: the MCP's tool
 export const controlRoomWords = async (env, person) => {
   const room = await controlRoomData(env, person, now());
-  return { ...words(room), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(owned) } : {}) })),
+  return { ...words(room), contributors_waiting: room.contributors.map(w => ({ pr: w.pr, author: w.author, waits_for: tr(WAITS[w.waits_for]), since: new Date(w.since).toISOString() })), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(l => titled(owned(l), room.names)), usage: (m.state.usage || []).map(u => (u.name ? u : { ...u, title: nameOf(room.names, u) || null })), sessions: (m.state.sessions || []).map(s => ({ ...s, jobs: jobsOf(m, s) })) } : {}) })),
     sources: { board: new Date(room.now).toISOString(), github: room.sources.github ? { read: new Date(room.sources.github.at).toISOString(), answered: !room.sources.github.failed } : null } };
 };

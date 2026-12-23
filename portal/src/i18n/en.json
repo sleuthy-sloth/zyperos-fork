@@ -178,5 +178,33 @@
  "Behind {name}: it waits {age} and wants {n} slots.": {
   "one": "Behind {name}: it waits {age} and wants {n} slot.",
   "other": "Behind {name}: it waits {age} and wants {n} slots."
+ },
+ "{n} jobs of session {id}": {
+  "one": "{n} job of session {id}",
+  "other": "{n} jobs of session {id}"
+ },
+ "{n} more jobs wait that the report does not list": {
+  "one": "{n} more job waits that the report does not list",
+  "other": "{n} more jobs wait that the report does not list"
+ },
+ "{n} items in progress": {
+  "one": "{n} item in progress",
+  "other": "{n} items in progress"
+ },
+ "{n} sessions, the longest {age}": {
+  "one": "{n} session, {age}",
+  "other": "{n} sessions, the longest {age}"
+ },
+ "{n} sessions stopped at work": {
+  "one": "{n} session stopped at work",
+  "other": "{n} sessions stopped at work"
+ },
+ "load, on {n} cores": {
+  "one": "load, on {n} core",
+  "other": "load, on {n} cores"
+ },
+ "{n} calls, the last {age} ago": {
+  "one": "{n} call, {age} ago",
+  "other": "{n} calls, the last {age} ago"
  }
 }

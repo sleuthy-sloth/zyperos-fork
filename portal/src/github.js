@@ -222,9 +222,10 @@ async function onPull(env, ctx, p, action) {
 // A PR from outside (not the repo's owner, members or collaborators, not a
 // bot) with no Board item waits in the review queue; once linked it leaves
 const INSIDE = ["OWNER", "MEMBER", "COLLABORATOR"];
+const isOutside = (bot, association) => !bot && !INSIDE.includes(association);
 async function keepUnlinked(env, p, linked, state, sha, mergedAt) {
   const db = env.DB;
-  const outside = p.user && p.user.type !== "Bot" && !INSIDE.includes(p.author_association);
+  const outside = p.user && isOutside(p.user.type === "Bot", p.author_association);
   if (linked || !outside) return db.prepare("DELETE FROM unlinked_prs WHERE number = ?").bind(p.number).run();
   await db.prepare(`INSERT INTO unlinked_prs (number, title, url, author_id, author_login, state, merge_sha, merged_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(number) DO UPDATE SET title = excluded.title, state = excluded.state, merge_sha = excluded.merge_sha, merged_at = excluded.merged_at`)
@@ -268,6 +269,23 @@ async function onRelease(env, ctx, rel) {
   else await createRun(env, label(me.tag), rel.body || "");
 }
 
+// What GitHub tells changes the Control Room: null when it does not, "read"
+// for what only its read of GitHub shows (a check began or ended, and they
+// come by the hundred), and "alarms" for what can light or end an alarm of
+// its own: a pull request, a word on one, a release, main, a run to approve
+const TALK = ["pull_request", "pull_request_review", "pull_request_review_comment", "release"];
+function changes(ev, p) {
+  if (TALK.includes(ev) || (ev === "issue_comment" && p.issue && p.issue.pull_request)) return "alarms";
+  if (ev === "push") return p.repository && p.ref === `refs/heads/${p.repository.default_branch}` ? "alarms" : null;
+  if (ev === "workflow_run") return p.workflow_run && p.workflow_run.conclusion === "action_required" ? "alarms" : "read";
+  return ev === "check_suite" || ev === "check_run" ? "read" : null;
+}
+// When GitHub last told of a change, for the two answers that are kept: its
+// own read (below) and the alarms (alarmsForReport in src/control-room.js)
+export const CHANGED = "control_room_changed";
+const markChanged = (env, alarms, t = now()) => env.DB.prepare(`INSERT INTO settings (key, value) VALUES (?1, json_object('read', ?2, 'alarms', ?3))
+  ON CONFLICT(key) DO UPDATE SET value = json_object('read', ?2, 'alarms', MAX(?3, COALESCE(json_extract(value, '$.alarms'), 0)))`).bind(CHANGED, t, alarms ? t : 0).run();
+
 export async function webhook(req, env, ctx) {
   const body = await req.text();
   if (!(await verify(req, env, body))) return json({ error: "bad signature" }, 401);
@@ -278,6 +296,8 @@ export async function webhook(req, env, ctx) {
     const ev = req.headers.get("X-GitHub-Event"), p = JSON.parse(body || "{}");
     if (ev === "pull_request" && p.pull_request) await onPull(env, ctx, p.pull_request, p.action);
     if (ev === "release" && p.action === "published") await onRelease(env, ctx, p.release);
+    const says = changes(ev, p);
+    if (says) await markChanged(env, says === "alarms");
   } catch (e) {
     // Not done: free the delivery so GitHub's Redeliver can bring it back.
     // The reason goes to the Worker's log, not into the answer.
@@ -289,15 +309,21 @@ export async function webhook(req, env, ctx) {
 }
 
 // The Control Room's read of GitHub (src/control-room.js): the open pull
-// requests with their checks, the last merges, the merges of each of the
-// last 7 days, the releases, and the checks that run now. One read, kept
-// for a minute in settings, so a page that reloads each minute for several
-// maintainers asks GitHub once. When GitHub does not answer, the kept read
-// stands, marked failed, with its own time; with none kept, null.
+// requests with their checks, what each contributor's one waits for, the last
+// merges, the merges of each of the last 7 days, the releases, and the checks
+// that run now. One read, kept for a minute in settings, so a page that
+// reloads each minute for several maintainers asks GitHub once. When GitHub
+// does not answer, the kept read stands, marked failed, with its own time;
+// with none kept, null.
 const STATE_KEY = "control_room_github", STATE_MS = 60000;
 const CI = { FAILURE: "red", ERROR: "red", SUCCESS: "green", PENDING: "running", EXPECTED: "running" };
 const utcDay = t => new Date(t).toISOString().slice(0, 10);
 const PR_FIELDS = "number title isDraft mergeable createdAt updatedAt authorAssociation headRefName author { login __typename } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }";
+// What was said on a contributor's pull request (waitsOf). Asked for theirs
+// only: for every open one it would add 1.5 seconds to a read that has 5
+const SAID_FIELDS = "commits(last: 1) { nodes { commit { committedDate author { user { login } } checkSuites(first: 50) { nodes { createdAt conclusion workflowRun { event } } } } } } "
+  + "comments(last: 50) { nodes { createdAt authorAssociation author { login __typename } } } reviews(last: 50) { nodes { submittedAt authorAssociation author { login __typename } } } "
+  + "timelineItems(last: 20, itemTypes: [REVIEW_REQUESTED_EVENT, READY_FOR_REVIEW_EVENT]) { nodes { __typename ... on ReviewRequestedEvent { createdAt actor { login } } ... on ReadyForReviewEvent { createdAt actor { login } } } }";
 
 async function graphql(env, query) {
   const r = await fetch("https://api.github.com/graphql", { method: "POST", body: JSON.stringify({ query }), signal: AbortSignal.timeout(Number(env.GITHUB_TIMEOUT_MS) || 5000),
@@ -307,12 +333,44 @@ async function graphql(env, query) {
   if (!out || out.errors || !out.data || !out.data.repository) throw new Error("GitHub GraphQL: no data");
   return out.data;
 }
+const nodes = x => (x && x.nodes) || [];
+const ms = v => Date.parse(v) || 0;
+// What a contributor's pull request waits for from us, each with since when:
+// "run", checks that GitHub holds until a maintainer approves them, and
+// "review" or "answer", when the last word is the contributor's. Their words
+// are the opening, a push, a comment or a review reply, a review request and
+// "ready for review"; ours are a comment or a review of an inside account.
+// A bot's words are nobody's.
+//
+// GitHub gives no time for a push. The checks of the last commit start with
+// it, so the first of them says when; a commit with no checks (a pull request
+// in conflict has none) has only its own date, which can be before its push.
+// Only the last push is known, not the ones before it.
+function waitsOf(p, who) {
+  const last = (nodes(p.commits)[0] || {}).commit || {}, suites = nodes(last.checkSuites), out = [];
+  const held = suites.filter(s => s.conclusion === "ACTION_REQUIRED" && s.workflowRun).map(s => ms(s.createdAt));
+  if (held.length) out.push({ what: "run", since: Math.min(...held) });
+  if (p.isDraft) return out;
+  const said = [...nodes(p.comments).map(c => ({ ...c, at: ms(c.createdAt) })), ...nodes(p.reviews).map(r => ({ ...r, at: ms(r.submittedAt) }))].filter(x => x.at && x.author);
+  const asks = nodes(p.timelineItems).filter(e => e.actor && e.actor.login === who).map(e => ({ at: ms(e.createdAt), kind: "review", ready: e.__typename === "ReadyForReviewEvent" }));
+  // While it was a draft nobody was asked to look: the wait starts at the opening, or when it last left draft
+  const opened = Math.max(ms(p.createdAt), ...asks.filter(a => a.ready).map(a => a.at));
+  const ours = Math.max(0, ...said.filter(x => x.author.__typename !== "Bot" && x.author.login !== who && !isOutside(false, x.authorAssociation)).map(x => x.at));
+  // A push is theirs unless another account made its commit (a maintainer who brought the branch up to date)
+  const by = last.author && last.author.user ? last.author.user.login : who;
+  const pushed = by === who ? (suites.length ? Math.min(...suites.map(s => ms(s.createdAt))) : ms(last.committedDate)) : 0;
+  const theirs = [{ at: opened, kind: "review" }, { at: pushed, kind: "review" }, ...asks, ...said.filter(x => x.author.login === who).map(x => ({ at: x.at, kind: "answer" }))]
+    .filter(x => x.at >= opened && x.at > ours).sort((a, b) => a.at - b.at);
+  // One that nobody here ever answered waits for its review, whatever was said last
+  if (theirs.length) out.push({ what: ours ? theirs.at(-1).kind : "review", since: theirs[0].at });
+  return out;
+}
 const openPull = p => {
   const roll = ((p.commits && p.commits.nodes && p.commits.nodes[0] && p.commits.nodes[0].commit.statusCheckRollup) || {}).state;
-  const bot = !!p.author && p.author.__typename === "Bot";
+  const bot = !!p.author && p.author.__typename === "Bot", outside = isOutside(bot, p.authorAssociation);
   return { n: p.number, title: String(p.title || "").slice(0, 200), draft: !!p.isDraft, mergeable: p.mergeable || "UNKNOWN", ci: CI[roll] || null,
     created: Date.parse(p.createdAt) || 0, updated: Date.parse(p.updatedAt) || 0, author: p.author ? String(p.author.login) : "", bot,
-    outside: !bot && !INSIDE.includes(p.authorAssociation), branch: String(p.headRefName || "") };
+    outside, branch: String(p.headRefName || ""), waits: [] };
 };
 async function readGithub(env, t) {
   const repo = env.REPO || "tarikbc/ZyperOS", [owner, name] = repo.split("/"), q = JSON.stringify;
@@ -328,13 +386,26 @@ async function readGithub(env, t) {
     const more = (await graphql(env, `query { repository(owner: ${q(owner)}, name: ${q(name)}) { ${pulls(info.endCursor)} } }`)).repository.open;
     open.push(...more.nodes); info = more.pageInfo;
   }
+  const pullsNow = open.map(openPull), theirs = pullsNow.filter(p => p.outside);
+  for (let i = 0; i < theirs.length; i += 100) {
+    const part = theirs.slice(i, i + 100);
+    const said = (await graphql(env, `query { repository(owner: ${q(owner)}, name: ${q(name)}) { ${part.map(p => `p${p.n}: pullRequest(number: ${p.n}) { isDraft createdAt ${SAID_FIELDS} }`).join(" ")} } }`)).repository;
+    for (const p of part) p.waits = waitsOf(said[`p${p.n}`], p.author || null);
+  }
   const running = await timedGet(env, "/actions/runs?status=in_progress&per_page=1"), queued = await timedGet(env, "/actions/runs?status=queued&per_page=1");
   const count = x => (x && Number.isInteger(x.total_count) ? x.total_count : null);
-  return { at: t, open: open.map(openPull),
+  return { at: t, open: pullsNow,
     merged: first.repository.merged.nodes.filter(p => p.mergedAt).map(p => ({ n: p.number, title: String(p.title || "").slice(0, 200), created: Date.parse(p.createdAt) || 0, merged: Date.parse(p.mergedAt) || 0 })).sort((a, b) => b.merged - a.merged),
     days: days.map((d, i) => ({ d, n: first[`d${i}`].issueCount })),
     releases: first.repository.releases.nodes.filter(x => !x.isDraft && x.publishedAt).map(x => ({ tag: x.tagName, pre: !!x.isPrerelease, at: Date.parse(x.publishedAt) || 0 })),
     runs: count(running) == null || count(queued) == null ? null : { running: count(running), queued: count(queued) } };
+}
+// The kept read for the page's stamp: its time, and whether a new one would
+// say more, because GitHub told of a change since and the minute between two
+// reads is over. So a page asks for it when it can get it, not at each event
+export async function githubMark(env, t = now()) {
+  const r = await env.DB.prepare(`SELECT json_extract(value, '$.at') AS at, (SELECT json_extract(value, '$.read') FROM settings WHERE key = ?) AS changed FROM settings WHERE key = ?`).bind(CHANGED, STATE_KEY).first();
+  return r ? `${r.at}${r.changed > r.at && t - r.at >= STATE_MS ? "+" : ""}` : "";
 }
 export async function githubState(env, t = now()) {
   let kept = null;

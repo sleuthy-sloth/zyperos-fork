@@ -11,9 +11,12 @@
 #include "../src/cardslot.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 static int fails, checks;
 
@@ -223,6 +226,28 @@ static void pick(void)
 	ck(cs_pick(c, ok, 3) == 2, "the largest partition with a filesystem");
 	ok[0] = ok[2] = false;
 	ck(cs_pick(c, ok, 3) == -1, "none with a filesystem: no card to use");
+}
+
+/* The start's look: the disk's folder in sysfs is there before the disk can
+ * be opened, and only an open says its partitions are read */
+static void there(void)
+{
+	char dir[] = "/tmp/cardslot-check.XXXXXX", sys[64], dev[64];
+	int fd;
+
+	ck(mkdtemp(dir) != NULL, "a folder for the start's look");
+	snprintf(sys, sizeof sys, "%s/sys", dir);
+	snprintf(dev, sizeof dev, "%s/dev", dir);
+	ck(!cs_disk_there(sys, dev), "no disk: no card");
+	mkdir(sys, 0700);
+	ck(!cs_disk_there(sys, dev), "a disk the kernel still adds: no card yet, its add is to come");
+	fd = open(dev, O_CREAT | O_WRONLY | O_CLOEXEC, 0600);
+	if (fd >= 0) close(fd);
+	ck(cs_disk_there(sys, dev), "a disk that opens: a card, its partitions read");
+	rmdir(sys);
+	ck(!cs_disk_there(sys, dev), "the disk gone from sysfs: no card");
+	unlink(dev);
+	rmdir(dir);
 }
 
 /* ---- the machine, with stand-in system calls ---- */
@@ -481,6 +506,7 @@ int main(int argc, char **argv)
 	fixtures(argv[1]);
 	uevents();
 	pick();
+	there();
 	machine();
 	printf("cardslot: %d checks, %d failed\n", checks, fails);
 	return fails ? 1 : 0;

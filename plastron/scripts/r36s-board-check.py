@@ -26,6 +26,9 @@ The genuine tree itself stays as it is for every other board.
          as its stock tree has them (3140 mAh, board R36S-V12 Panel 0's), and
          its name.
 
+  r45hv22  the R36H Pro Max on HL-R45H-V22: LDO9 powers its USB Wi-Fi,
+           with the test card's backlight PWM, rumble GPIO and OPP settings.
+
   rgb20s the Powkiddy RGB20S: GPIO0_B7 is its rumble motor's line, driven by
          PWM0, not the OTG port's 5 V switch (vcc_host) it is on the genuine
          R36S, and the board powers its OTG port itself. vcc_host off, the
@@ -88,6 +91,7 @@ DTC = 'dtc'
 # The RK817's LDO9 in the genuine tree: &i2c0 (px30.dtsi's i2c@ff180000),
 # rk817: pmic@20, regulators, LDO_REG9 (rk3326-gameconsole-r3xs.dtsi)
 LDO9 = '/i2c@ff180000/pmic@20/regulators/LDO_REG9'
+BACKLIGHT = 'backlight'
 
 # The joypad and the battery in the genuine tree (rk3326-gameconsole-r36s.dts,
 # rk3326-gameconsole-r3xs.dtsi), by their labels
@@ -102,6 +106,9 @@ JOYPAD, BATTERY = 'joypad', 'battery'
 # and its battery's capacity and curve (battery).
 BOARDS = {
     'r36xx': dict(kind='rail', model='GameConsole R36XX', rail=LDO9, name='vcc_wifi', uv=3300000),
+    'r45hv22': dict(kind='lines', model='HL-R45H-V22', rail=LDO9, name='vcc_cam', uv=3300000,
+                    rail_boot_on=True, rumble=(2, 21, 0), backlight_pwm=(0, 40000, 0),
+                    disabled_opp='/opp-table-0/opp-1416000000', fn=True),
     'rgb20s': dict(kind='motor', model='Powkiddy RGB20S', vbus='/regulator-vbus-otg', name='vbus_otg', uv=5000000),
     'motor': dict(kind='motor', model=None, vbus='/regulator-vbus-otg', name='vbus_otg', uv=5000000),
     'r46h': dict(kind='lines', model='HL-R46H-V20 2025-09-09', rumble=(2, 21, 0)),
@@ -123,12 +130,19 @@ JOYPAD_PROPS = ['pwm-names', 'pwms', 'rumble-boost-strong', 'rumble-boost-weak']
 MOTOR_LABELS = ['joypad', 'pwm0', 'usb20_otg', 'vcc_host']
 # GPIO0_B7: bank 0, pin 15
 B7 = (0, 15)
+FN_MARKER = 'zyperos,joypad-fn'
+FN_PIN = 'r45hv22_fn_pin'
+FN_GROUP = 'r45hv22-buttons'
+FN_GPIO = (0, 13, 1)
+BTN_MODE = 0x13c
 
 
 def targets(b):
     """The nodes a rail or lines board's overlay changes, as its fragments name them"""
     return ['/'] + ([b['rail']] if 'rail' in b else []) + ([JOYPAD] if 'rumble' in b else []) + \
-        ([BATTERY] if 'battery' in b else [])
+        ([BATTERY] if 'battery' in b else []) + ([BACKLIGHT] if 'backlight_pwm' in b else []) + \
+        ([b['disabled_opp']] if 'disabled_opp' in b else []) + \
+        (['/chosen', 'pinctrl'] if b.get('fn') else [])
 
 
 def battery_ok(node, b):
@@ -143,7 +157,8 @@ def rail_on(node, b):
     return (node is not None and node.text('regulator-name') == b['name']
             and node.u32s('regulator-min-microvolt') == [b['uv']]
             and node.u32s('regulator-max-microvolt') == [b['uv']]
-            and 'regulator-always-on' in node.props)
+            and 'regulator-always-on' in node.props
+            and (not b.get('rail_boot_on') or 'regulator-boot-on' in node.props))
 
 
 def built(path):
@@ -178,16 +193,85 @@ def check_overlay(bid, b):
     if 'rail' in b:
         rail = o.by.get(b['rail'])
         check(rail_on(rail, b), '%s: %s at %.1f V, always on' % (b['rail'], b['name'], b['uv'] / 1e6))
-        mem = rail.at('regulator-state-mem') if rail is not None else None
-        check(mem is not None and 'regulator-off-in-suspend' in mem.props, 'off in suspend, as the board\'s tree has it')
+        if b.get('rail_boot_on'):
+            check(rail is not None and set(rail.props) == {'regulator-name', 'regulator-min-microvolt',
+                  'regulator-max-microvolt', 'regulator-always-on', 'regulator-boot-on'} and not rail.kids,
+                  'the overlay sets the Wi-Fi rail at boot without changing its suspend state')
+        else:
+            mem = rail.at('regulator-state-mem') if rail is not None else None
+            check(mem is not None and 'regulator-off-in-suspend' in mem.props,
+                  'off in suspend, as the board\'s tree has it')
     if 'rumble' in b:
         pad = o.by.get(JOYPAD)
-        check(pad is not None and sorted(pad.props) == ['rumble-gpios'] and o.gpio(JOYPAD, 'rumble-gpios') == b['rumble'],
-              'the joypad: its motor on %s, active high (rumble-gpios), nothing else' % cc.name(b['rumble']))
+        props = {'rumble-gpios', 'pinctrl-0'} if b.get('fn') else {'rumble-gpios'}
+        check(pad is not None and set(pad.props) == props and o.gpio(JOYPAD, 'rumble-gpios') == b['rumble'],
+              'the joypad: its motor on %s, active high (rumble-gpios)' % cc.name(b['rumble']))
+    if b.get('fn'):
+        check_fn_overlay(o, pad)
     if 'battery' in b:
         bat = o.by.get(BATTERY)
         check(bat is not None and sorted(bat.props) == BATTERY_PROPS and battery_ok(bat, b),
               'the battery: %d mAh and its curve, nothing else' % (b['battery']['uah'] // 1000))
+    if 'backlight_pwm' in b:
+        bl = o.by.get(BACKLIGHT)
+        check(bl is not None and set(bl.props) == {'pwms'} and bl.u32s('pwms')[1:] == list(b['backlight_pwm'])
+              and o.refs.get((bl.path, 'pwms')) == {0: 'pwm1'}, 'the backlight uses PWM1 with a 40 us period')
+    if 'disabled_opp' in b:
+        opp = o.by.get(b['disabled_opp'])
+        check(opp is not None and set(opp.props) == {'status'} and opp.text('status') == 'disabled',
+              'the 1.416 GHz OPP is disabled')
+
+
+def check_fn_overlay(o, pad):
+    marker = o.by.get('/chosen')
+    check(marker is not None and marker.props == {FN_MARKER: b''} and not marker.kids,
+          'chosen declares only the physical Fn marker')
+    pinctrl = o.by.get('pinctrl')
+    group = pinctrl.at(FN_GROUP) if pinctrl is not None else None
+    pin = group.at('fn-pin') if group is not None else None
+    cells = pin.u32s('rockchip,pins') if pin is not None else None
+    check(pin is not None and not pinctrl.props and not group.props and pinctrl.kids == [group]
+          and group.kids == [pin] and not pin.kids and set(pin.props) == {'rockchip,pins', 'phandle'}
+          and cells is not None and len(cells) == 4 and cells[:3] == [*FN_GPIO[:2], 0]
+          and o.refs.get((pin.path, 'rockchip,pins')) == {12: 'pcfg_pull_up'},
+          'Fn configures GPIO0_B5 as GPIO with a pull-up')
+    sw = pad.at('sw13') if pad is not None else None
+    check(sw is not None and pad.kids == [sw] and not sw.kids and set(sw.props) == {'gpios', 'linux,code'}
+          and o.gpio_at(sw, 'gpios') == FN_GPIO and sw.u32s('linux,code') == [BTN_MODE],
+          'sw13 is GPIO0_B5 active low and reports BTN_MODE')
+    pins = pad.u32s('pinctrl-0') if pad is not None else None
+    check(pin is not None and pins is not None and len(pins) == 2 and pins[1:] == pin.u32s('phandle')
+          and o.refs.get((pad.path, 'pinctrl-0')) == {0: 'btn_pins'}
+          and o.root.at('/__symbols__').text(FN_PIN) == pin.path,
+          'the joypad keeps btn_pins and adds the Fn pin')
+
+
+def check_r45hv22_panel():
+    path = os.path.join(OVERLAYS, 'panel-r45hv22.dtbo')
+    print('panel-r45hv22')
+    if not check(os.path.isfile(path) and os.path.isfile(path[:-5] + '.dts'), 'its DTS and DTBO are there'):
+        return
+    built(path)
+    o = Overlay(path)
+    panel = o.by.get('internal_display')
+    description = (panel.texts('panel_description') or []) if panel is not None else []
+    check(set(o.by) == {'internal_display'} and panel.text('compatible') == 'rocknix,generic-dsi'
+          and panel.props.get('zyperos,init-lp-clock') == b''
+          and 'archr,init-in-video-mode' not in panel.props and len(description) >= 2
+          and 'lanes=4 flags=0xa03' in description[0]
+          and description[1] == 'M clock=52272 horizontal=1024,24,8,33 vertical=768,16,8,8 default=1',
+          'the 1024x768 panel opts into low-power clock initialization with its four-lane timings')
+
+
+def check_r46h_panel_clock():
+    for name, expected in (('r46h', b''), ('r46hv22', None), ('0', None)):
+        path = os.path.join(OVERLAYS, 'panel-%s.dtbo' % name)
+        print('panel-%s clock' % name)
+        if name == 'r46h':
+            built(path)
+        panel = Overlay(path).by.get('internal_display')
+        check(panel is not None and panel.props.get('zyperos,init-lp-clock') == expected,
+              'only the 1024x768 R46H panel opts into low-power clock initialization')
 
 
 # The light's colours with its line low (zy_light=, light-ID.dtbo), on the
@@ -396,6 +480,8 @@ def check_wiring():
                          ['/overlays/panel-4v22.dtbo', '/overlays/board-motor.dtbo', '/overlays/light-blue.dtbo']),
                         ('zy_panel=4v22\nzy_light=green\n', ['/overlays/panel-4v22.dtbo', '/overlays/light-green.dtbo']),
                         ('zy_panel=4v22\n', ['/overlays/panel-4v22.dtbo']),
+                        ('zy_panel=r45hv22\nzy_board=r45hv22\nzy_handheld=r46h\n',
+                         ['/overlays/panel-r45hv22.dtbo', '/overlays/board-r45hv22.dtbo']),
                         ('zy_clone=v2p1\nzy_light=blue\n', ['/overlays/clone-v2p1.dtbo'])):
         card = dict(files, **{'/r36s-boot.txt': lines})
         sh = Hush({'slot': 'a', 'devtype': 'mmc', 'devnum': '1', 'distro_bootpart': '1'}, card=card).run(boot)
@@ -403,6 +489,8 @@ def check_wiring():
         check(got == want, 'a card with %s: %s' % (' '.join(lines.split()), ', then '.join(
             f.split('/')[-1] for f in got) or 'no overlay'))
     ur = read('plastron/buildroot/board/r36s/rootfs-overlay/etc/default/usbrole')
+    check('file overlays/panel-r45hv22.dtbo { image = "panel-r45hv22.dtbo" }' in img
+          and '\n#zy_panel=r45hv22\n' in txt, 'the R45H-V22 panel is carried and remains opt-in')
     names = re.search(r'^FACTS_REGULATORS="([^"]*)"', ur, re.M)
     check(names is not None and all(b['name'] in names.group(1).split() for b in BOARDS.values() if 'name' in b),
           'usbrole\'s facts name each board\'s rail, so a start\'s log says whether it is on')
@@ -444,8 +532,19 @@ def check_applied(bid, b, base, tool):
                 changed.add((sym(z, JOYPAD), 'rumble-gpios'))
             if 'battery' in b:
                 changed |= {(sym(z, BATTERY), k) for k in BATTERY_PROPS}
+            if 'backlight_pwm' in b:
+                changed.add((sym(z, BACKLIGHT), 'pwms'))
+            if 'disabled_opp' in b:
+                changed.add((b['disabled_opp'], 'status'))
             rail = b.get('rail')
-            skip = lambda path: rail is not None and (path == rail or path.startswith(rail + '/'))
+            added = set()
+            if b.get('fn'):
+                pad = sym(z, JOYPAD)
+                pins = sym(z, 'pinctrl') + '/' + FN_GROUP
+                added = {pins, pins + '/fn-pin'}
+                changed |= {('/chosen', FN_MARKER), ('/__symbols__', FN_PIN),
+                            (pad, 'pinctrl-0'), (pad + '/sw13', 'gpios'), (pad + '/sw13', 'linux,code')}
+            skip = lambda path: path in added or (rail is not None and (path == rail or path.startswith(rail + '/')))
             rest = lambda root: [(p_, [kv for kv in props if (p_, kv[0]) not in changed])
                                  for p_, props in nodes(root) if not skip(p_)]
             host = z.at(z.at('/__symbols__').text('vcc_host'))
@@ -477,7 +576,32 @@ def has_lines(root, b):
     if 'battery' in b:
         ok = ok and battery_ok(root.at(sym(root, BATTERY)), b)
         what.append('its battery %d mAh and its curve' % (b['battery']['uah'] // 1000))
+    if 'backlight_pwm' in b:
+        backlight, pwm = (labelled(root, label) for label in (BACKLIGHT, 'pwm1'))
+        ok = ok and backlight is not None and pwm is not None and pwm.u32s('phandle') is not None \
+            and backlight.u32s('pwms') == pwm.u32s('phandle') + list(b['backlight_pwm'])
+        what.append('backlight on PWM1 at 40 us')
+    if 'disabled_opp' in b:
+        opp = root.at(b['disabled_opp'])
+        ok = ok and opp is not None and not opp.on()
+        what.append('1.416 GHz OPP disabled')
+    if b.get('fn'):
+        ok = ok and fn_lines(root)
+        what.append('active-low Fn on GPIO0_B5')
     return ok, ', '.join(what)
+
+
+def fn_lines(root):
+    chosen = root.at('/chosen')
+    pad, pin, buttons, pull_up = (labelled(root, label) for label in (JOYPAD, FN_PIN, 'btn_pins', 'pcfg_pull_up'))
+    sw = pad.at('sw13') if pad is not None else None
+    return (chosen is not None and chosen.props.get(FN_MARKER) == b''
+            and sw is not None and sw.u32s('linux,code') == [BTN_MODE]
+            and cc.gpio_of(root, by_phandle(root), sw, 'gpios') == FN_GPIO
+            and pin is not None and buttons is not None and pull_up is not None
+            and pin.path == sym(root, 'pinctrl') + '/' + FN_GROUP + '/fn-pin'
+            and pin.u32s('rockchip,pins') == [*FN_GPIO[:2], 0] + pull_up.u32s('phandle')
+            and pad.u32s('pinctrl-0') == buttons.u32s('phandle') + pin.u32s('phandle'))
 
 
 def by_phandle(root):
@@ -574,6 +698,8 @@ def main():
     if a.tree:
         check_tree(a.tree, a.board or 'r36xx')
     else:
+        check_r45hv22_panel()
+        check_r46h_panel_clock()
         for bid, b in sorted(BOARDS.items()):
             check_overlay(bid, b)
         for lid in LIGHTS:

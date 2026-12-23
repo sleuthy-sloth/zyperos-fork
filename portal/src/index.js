@@ -7,7 +7,7 @@ import { findSimilar, indexMissing } from "./meaning.js";
 import { over, unlimited } from "./limits.js";
 import { withBoardHeader, sameOrigin, redirect, cookies } from "./http.js";
 import { withContext } from "./ctx.js";
-import { getSetting, pagesChanged } from "./db.js";
+import { pagesChanged } from "./db.js";
 import * as asks from "./asks.js";
 import * as takedown from "./takedown.js";
 import { shortReport } from "./pages/new.js";
@@ -29,6 +29,7 @@ import { updatesPage, mailUpdates } from "./notify.js";
 import * as media from "./media.js";
 import { importDrafts, draftsPage, saveDraft } from "./imports.js";
 import { setPlan, versionPage } from "./plans.js";
+import { setUrgent } from "./urgent.js";
 import * as runs from "./runs.js";
 import * as pack from "./pack.js";
 import * as discord from "./discord.js";
@@ -55,8 +56,10 @@ import { reviewStates } from "./zyperbot-queue.js";
 import * as machines from "./machines.js";
 import { recordAlarms } from "./control-room.js";
 import { dropOldAlarms } from "./alarms.js";
-import { controlRoomPage } from "./pages/control-room.js";
+import { controlRoomPage, stampPage } from "./pages/control-room.js";
 
+// Asked each 15 seconds by an open Control Room: no page is drawn for it
+const STAMP = /^\/board\/control-room\/stamp$/;
 const ROUTES = [
   ["POST", /^\/board\/hooks\/github$/, (req, env, ctx) => webhook(req, env, ctx)],
   // Tips: Stripe's webhook, the thank-you page, the site's list, the owner's page (src/tips.js)
@@ -96,6 +99,7 @@ const ROUTES = [
   ["POST", /^\/board\/admin\/import$/, (req, env) => importDrafts(req, env)],
   // The Control Room (src/control-room.js): the page, a machine's token, and a machine's report
   ["GET", /^\/board\/control-room$/, (req, env, ctx, m, url) => controlRoomPage(req, env, url)],
+  ["GET", STAMP, (req, env) => stampPage(req, env)],
   ["POST", /^\/board\/control-room\/machines$/, (req, env) => machines.addMachine(req, env)],
   ["POST", /^\/board\/control-room\/machines\/(\d+)\/remove$/, (req, env, ctx, m) => machines.removeMachine(req, env, Number(m[0]))],
   ["POST", /^\/board\/machine$/, (req, env) => machines.machineReport(req, env)],
@@ -119,6 +123,7 @@ const ROUTES = [
   // ZyperBot's Review again (src/zyperbot.js)
   ["POST", /^\/board\/inbox\/(\d+)\/zyperbot$/, (req, env, ctx, m) => zyperbot.againRoute(req, env, Number(m[0]))],
   ["POST", /^\/board\/inbox\/(\d+)\/zyperbot\/undo$/, (req, env, ctx, m) => zyperbot.undoRoute(req, env, ctx, Number(m[0]))],
+  ["POST", /^\/board\/(\d+)\/urgent$/, (req, env, ctx, m) => setUrgent(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/needs-design$/, (req, env, ctx, m) => maint.toggleDesign(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/area$/, (req, env, ctx, m) => maint.setArea(req, env, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/plan$/, (req, env, ctx, m) => setPlan(req, env, Number(m[0]))],
@@ -219,18 +224,23 @@ const ASSET = /^\/board\/(?:vendor\/)?[\w.-]+\.(css|js|mjs|svg|png|webp|txt)$/;
 // kept for PAGE_CACHE_SECONDS, so a visitor after another reads no database.
 // Only with no Board cookie at all: a signed-in person, and one with a
 // message to show (zb_ok), always gets a live page.
-// The key carries the pages' version (settings.page_v), which every change
-// moves on (pagesChanged): a hidden item, a take-down or a block is gone for
-// visitors at once, in the list and on its page, not a minute later.
+// The key carries what every change moves on, so a hidden item, a take-down or
+// a block is gone for visitors at once, in the list and on its page: the count
+// of writes to the items' own tables (changes, migrations/0038), from any path,
+// and the pages' version (settings.page_v, pagesChanged) for the rest, such as
+// a comment. The time is a limit for what no write tells: a vote that begins to
+// count as its person's account grows old enough. Nothing on these pages is of
+// the minute: an item says its last activity in days, and its times as a clock.
 const CACHED = /^\/board(\/(\d+|pack))?$/;
 const cacheSeconds = env => Math.min(Number(env.PAGE_CACHE_SECONDS) || 0, 300);
 async function cacheKey(req, env, url, lang) {
   if (!(cacheSeconds(env) > 0) || req.method !== "GET" || !CACHED.test(url.pathname)) return null;
   const c = cookies(req);
   if (c.zb_s || c.zb_ok) return null;
-  const v = (await getSetting(env.DB, "page_v").catch(() => null)) || "0";
+  const r = await env.DB.prepare("SELECT (SELECT n FROM changes WHERE id = 1) AS n, (SELECT value FROM settings WHERE key = 'page_v') AS v").first().catch(() => null);
+  if (!r) return null;
   // One copy for each language
-  const k = new URL(url); k.searchParams.set("__pv", v); k.searchParams.set("__l", lang);
+  const k = new URL(url); k.searchParams.set("__pv", `${r.v || 0}.${r.n}`); k.searchParams.set("__l", lang);
   return new Request(k.toString(), { method: "GET" });
 }
 
@@ -268,11 +278,12 @@ const board = {
     let person = null, waiting = 0;
     try {
       person = await currentPerson(req, env);
-      // New posts ready for review (ZyperBot's first: src/zyperbot-queue.js), and asks to close
-      if (person && person.roles.has("mod")) {
+      // New posts ready for review (ZyperBot's first: src/zyperbot-queue.js),
+      // and asks to close (+status: found by the few asks, not by every open item)
+      if (person && person.roles.has("mod") && !STAMP.test(url.pathname)) {
         const states = await reviewStates(env);
         waiting = [...states.values()].filter(s => s.state === "review").length
-          + (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE close_ask IS NOT NULL AND status IN ('accepted', 'progress')").first()).n;
+          + (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE close_ask IS NOT NULL AND +status IN ('accepted', 'progress')").first()).n;
       }
       // and a maintainer's own session drafts
       if (person && person.roles.has("maint")) waiting += (await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(person.id).first()).n;
@@ -300,8 +311,10 @@ const board = {
     // one is a 401). A signed-out visitor's post, or one sent to sign in
     // first, changes nothing and moves nothing.
     // A language picked changes no page for anyone else, and neither does a
-    // machine's report, which comes once a minute.
+    // machine's report, which comes once a minute, or what GitHub tells for
+    // the Control Room only (its checks come by the hundred).
     if (req.method !== "GET" && req.method !== "HEAD" && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "") && url.pathname !== "/board/lang" && url.pathname !== "/board/machine"
+      && !(url.pathname === "/board/hooks/github" && !["pull_request", "release"].includes(req.headers.get("X-GitHub-Event")))
       && (person || /^\/board\/(hooks\/github|admin\/(import|founding|past))$/.test(url.pathname))) await pagesChanged(env);
     if (key && res.status === 200 && !res.headers.has("set-cookie") && /^text\/html/.test(res.headers.get("content-type") || "")) {
       const copy = new Response(res.clone().body, res);
@@ -334,6 +347,8 @@ const board = {
     // ZyperBot's steps past their Undo window keep their points (src/zyperbot.js)
     await zyperbot.releaseSteps(env, ctx);
     await discord.deliverShouts(env);
+    // Bones that count now, and badges: on the Pack and items, with no page's change
+    await pagesChanged(env);
     // The MCP's old counters, sessions and finished drafts
     const t = Date.now();
     await env.DB.batch([

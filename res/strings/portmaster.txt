@@ -361,6 +361,19 @@ ko = 더 새로운 ZyperOS 시스템이 필요합니다. MENU > 시스템 업데
 # the ports, their saves, PortMaster's runtimes and themes stay; its settings
 # start over.
 
+[portmaster.ports_on]
+note = The row on PortMaster's details page, on a handheld with a second card: which card PortMaster installs ports on. Its value is System Card or Second Card (card2.system_card, card2.second_card).
+en = Install Ports On
+zh-Hans = 移植游戏安装到
+es = Instalar ports en
+pt-BR = Instalar ports em
+fr = Carte des ports
+de = Ports installieren auf
+ja = 移植ゲームの保存先
+it = Installa i port su
+vi = Cài port vào
+ko = 포트 설치 위치
+
 [portmaster.reinstall_title]
 note = The page's heading when it reinstalls PortMaster, and the row on PortMaster's details page that opens it
 en = Reinstall PortMaster

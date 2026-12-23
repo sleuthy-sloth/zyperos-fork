@@ -113,7 +113,7 @@ def left_skipped(s, card):
     w.press('a')
     if not skip_at(s, LEFT, name):
         return
-    check('Skip Stick' in w.drawn(), f'{name}: the foot says Skip Stick')
+    check(tc.drew(w, 'Skip Stick'), f'{name}: the foot says Skip Stick')
     check(tc.drew(w, RIGHT), f'{name}: the right stick is next')
     spin(s, 'r')
     check(dw.until(lambda: w.at('Try It') or w.proc.poll() is not None) and w.at('Try It'),
@@ -230,7 +230,7 @@ def tutorial(binary, desk, tmp, base, both):
         # Y at the rest is a wrong press: the step stays and the foot has no
         # Skip Stick yet; the spin's line comes once the sticks are at rest
         check(tc.drew(w, LEFT), f'{name}: the left stick\'s spin')
-        check('Skip Stick' in w.drawn(), f'{name}: the foot says Skip Stick')
+        check(tc.drew(w, 'Skip Stick'), f'{name}: the foot says Skip Stick')
         dw.ask(s.sock, 'tap y 40')
         if both:
             check(tc.drew(w, RIGHT), f'{name}: the left skipped, the right is next')
