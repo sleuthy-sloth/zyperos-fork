@@ -213,6 +213,9 @@ typedef struct {
 	int     cw, ch;              /* the cover's, 0 for none */
 	unsigned crgb;               /* and its middle pixel */
 	unsigned y0, u0, v0;         /* the first picture's middle */
+	bool    h264, avcc;          /* its format, and that the file says how to read it at its head */
+	int     profile, level, pix, late;
+	double  key;                 /* the longest from one key picture to the next */
 } got;
 
 static void read_back(const char *path, got *g)
@@ -223,7 +226,7 @@ static void read_back(const char *path, got *g)
 	AVFrame *fr = av_frame_alloc();
 	int vi = -1, ai = -1, ci = -1;
 	bool white = false, loud = false;
-	double last_v = -1, prev = 0, lit_from = 0;
+	double last_v = -1, last_key = 0, prev = 0, lit_from = 0;
 	long cross = 0;
 	double lit_s = 0;
 
@@ -252,6 +255,16 @@ static void read_back(const char *path, got *g)
 	g->sar_n = f->streams[vi]->sample_aspect_ratio.num;
 	g->sar_d = f->streams[vi]->sample_aspect_ratio.den;
 	g->rate = f->streams[ai]->codecpar->sample_rate;
+	{
+		const AVCodecParameters *cp = f->streams[vi]->codecpar;
+
+		g->h264 = cp->codec_id == AV_CODEC_ID_H264;
+		g->avcc = cp->extradata_size > 8 && cp->extradata[0] == 1;
+		g->profile = cp->profile & 0xff;
+		g->level = cp->level;
+		g->pix = cp->format;
+		g->late = cp->video_delay;
+	}
 	g->vlen = f->streams[vi]->duration * av_q2d(f->streams[vi]->time_base);
 	g->alen = f->streams[ai]->duration * av_q2d(f->streams[ai]->time_base);
 	if (ci >= 0) {
@@ -273,6 +286,12 @@ static void read_back(const char *path, got *g)
 		AVCodecContext *x = NULL;
 
 		more = av_read_frame(f, p) >= 0;
+		if (more && p->stream_index == vi && (p->flags & AV_PKT_FLAG_KEY)) {
+			const double t = p->pts * av_q2d(f->streams[vi]->time_base);
+
+			if (t - last_key > g->key) g->key = t - last_key;
+			last_key = t;
+		}
 		for (int k = 0; k < 2; k++) {
 			const int si = k ? ai : vi;
 
@@ -374,7 +393,7 @@ int main(int argc, char **argv)
 		av_log_set_level(AV_LOG_ERROR);
 		read_back(argv[2], &g);
 		if (!g.ok) return 1;
-		printf("w=%d h=%d sar=%d:%d frames=%d v=%.4f a=%.4f rate=%d longest=%.4f cover=%dx%d\n", g.w, g.h, g.sar_n, g.sar_d,
+		printf("codec=%s w=%d h=%d sar=%d:%d frames=%d v=%.4f a=%.4f rate=%d longest=%.4f cover=%dx%d\n", g.h264 ? "h264" : "other", g.w, g.h, g.sar_n, g.sar_d,
 		       g.frames, g.vlen, g.alen, g.rate, g.long_v, g.cw, g.ch);
 		return 0;
 	}
@@ -400,6 +419,10 @@ int main(int argc, char **argv)
 	ck(r == 0 && near(ms, 5000, 2), "saved, and says how long it is", "exit %d, %s", r, j.said);
 	ck(exists(j.out) && !exists(part), "in its place, the other name gone", "%d %d", exists(j.out), exists(part));
 	read_back(j.out, &g);
+	/* What a browser, a phone and a chat all play: MPEG-4 Part 2 has no picture in most browsers */
+	ck(g.h264 && g.avcc && (g.profile == 66 || g.profile == 77 || g.profile == 100) && g.level <= 41 && g.pix == AV_PIX_FMT_YUV420P,
+	   "H.264 that anything plays", "H.264 %d, its head %d, profile %d, level %d, format %d", g.h264, g.avcc, g.profile, g.level, g.pix);
+	ck(g.late == 0 && g.key > 1.9 && g.key < 2.1, "each picture after the one before, a key one every two seconds", "%d late, %.3f s", g.late, g.key);
 	ck(g.ok && g.w == 256 && g.h == 224, "the game's own size", "%dx%d", g.w, g.h);
 	ck(near((double)g.w * g.sar_n / g.sar_d / g.h, 4.0 / 3, 0.01), "in the shape the screen shows it at", "%d:%d", g.sar_n, g.sar_d);
 	ck(g.frames == (int)(5 * 60.0988 + 0.5), "every frame", "%d", g.frames);
@@ -514,6 +537,22 @@ int main(int argc, char **argv)
 	stat(j.out, &st);
 	printf("       %.1f MB a minute, %s", (double)st.st_size * 3 / 1e6, strstr(j.said, "SAVED"));
 	ck(r == 0 && st.st_size > 0, "is still a file", "exit %d", r);
+	/* 173 MB a minute at the quantizer it starts with; its coarsest is a few seconds away */
+	ck((double)st.st_size * 3 / 1e6 < 60, "that comes down to size in seconds", "%.1f MB a minute", (double)st.st_size * 3 / 1e6);
+
+	printf("a DS game's two screens and a PSP's size\n");
+	{
+		static const struct { const char *file; int w, h; } big[] = { { "ds.mp4", 256, 384 }, { "psp.mp4", 480, 272 }, { "ps1.mp4", 640, 480 } };
+
+		for (size_t i = 0; i < sizeof big / sizeof *big; i++) {
+			start(&j, big[i].file, 44100, 60, (double)big[i].w / big[i].h, NULL);
+			play(&j, 2.5, big[i].w, big[i].h, RECP_XRGB8888, NULL, 0, 0, 0);
+			r = stop(&j, (int64_t)(2.5 * 44100));
+			read_back(j.out, &g);
+			ck(r == 0 && g.w == big[i].w && g.h == big[i].h && g.frames == 150 && g.level <= 41, big[i].file, "exit %d %dx%d, %d, level %d", r,
+			   g.w, g.h, g.frames, g.level);
+		}
+	}
 
 	printf(fails ? "zyrec: %d FAILED\n" : "zyrec: ok\n", fails);
 	return fails ? 1 : 0;

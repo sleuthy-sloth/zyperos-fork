@@ -629,7 +629,7 @@ build-native/recpill-check: tools/recpill-check.c src/recpill.c src/recpill.h sr
 # frames and a tone in, the file read back; then a game's, Diatom's own
 # recording of the stub core through it (diatom/test/rec.py). Skipped where
 # there is no FFmpeg to build it with: no handheld's program is without it.
-ZYREC_PKGS := libavformat libavcodec libswresample libavutil
+ZYREC_PKGS := libavformat libavcodec libswresample libavutil x264
 check-zyrec:
 	@if pkg-config --exists $(ZYREC_PKGS) zlib 2> /dev/null; then \
 		$(MAKE) -s build-native/zyrec-check && rm -rf build-native/zyrec-files && mkdir -p build-native/zyrec-files && \

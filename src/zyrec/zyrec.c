@@ -3,8 +3,8 @@
  *
  * Diatom runs one for the length of a recording and hands it each frame and
  * the sound as they are (src/recproto.h). This converts them, encodes them
- * (MPEG-4 Part 2 and AAC, both FFmpeg's own, which every image has for MP4)
- * and writes the MP4. A program of its own, beside mp4d and for its reason:
+ * (H.264 with libx264, h264.h; AAC with FFmpeg's own, which every image has
+ * for MP4) and writes the MP4. A program of its own, beside mp4d and for its reason:
  * Diatom links no FFmpeg, the encoder has a core of its own, and one that
  * crashes ends no game.
  *
@@ -16,8 +16,9 @@
  *
  * THE QUALITY is a quantizer, the same for every block of a frame, and not a
  * rate control: that is a pass over the picture this does without. A
- * recording that takes more than its share of the card gets a coarser one a
- * step a second, and a finer one again when it takes less (step_quality).
+ * recording that takes more than its share of the card gets a coarser one the
+ * next second, and a finer one again, a step a second, when it takes less
+ * (step_quality).
  *
  * THE COVER is a frame from between a quarter and a half of the way in, or
  * the first after it with something to see where that one is black (a fade
@@ -29,6 +30,7 @@
  * Below the game in every way: a nice of 5, one thread, no descriptor of
  * Diatom's kept, and a card slow to write is this process's to wait for. */
 #include "../recproto.h"
+#include "h264.h"
 #include "picture.h"
 
 #include <errno.h>
@@ -53,17 +55,18 @@
 #include <libavutil/opt.h>
 #include <libswresample/swresample.h>
 
-/* The clock both streams are written on, in ticks a second: what MPEG-4 can
- * name a frame's time in (its resolution is 16 bits) */
+/* The clock the picture is written on, in ticks a second */
 #define TICKS 48000
 
 /* A keyframe this often, seconds */
 #define KEY_S 2
 
-/* The quantizer: where it starts, and its ends */
-#define Q_START 4
-#define Q_MIN   3
-#define Q_MAX   16
+/* The quantizer, H.264's (6 more is half the size): where it starts, and its
+ * ends. At 22 a game's picture is 44 dB from what it was, its pixels' edges
+ * clean. */
+#define Q_START 22
+#define Q_MIN   20
+#define Q_MAX   40
 /* A recording's share of the card, bits a pixel shown: a Super Nintendo
  * game's 256x224 at 60 a second is 860 kbit/s, 6.5 MB a minute */
 #define SHARE_BPP 0.25
@@ -78,15 +81,15 @@ static struct {
 	unsigned long long min_free;
 
 	AVFormatContext *fmt;
-	AVCodecContext  *vc, *ac;
+	h264            *vc;
+	AVCodecContext  *ac;
 	AVStream        *vs, *as, *cs;
 	AVPacket        *pkt;
 	bool             open, header;
 	int              lock;
 
 	pic      pic;
-	AVFrame *vf[3];
-	int      vi, last;        /* the next picture's frame, and the last one's; -1 none */
+	AVFrame *vf;              /* the last picture, as the encoder takes it */
 	int64_t  vpts;            /* the last picture's time, ticks */
 	long     frames;
 	int      q;
@@ -109,7 +112,7 @@ static struct {
 	int64_t space_next;       /* when the card's room is looked at next, ticks */
 	bool    full, failed;
 	char    why[160];
-} Z = { .lock = -1, .last = -1 };
+} Z = { .lock = -1 };
 
 static void say(const char *fmt, ...)
 {
@@ -164,21 +167,17 @@ static bool part_name(void)
 	return n > 0 && n < (int)sizeof Z.part;
 }
 
-/* Every packet an encoder has, into the file */
-static bool drain(AVCodecContext *c, AVStream *st)
+/* Every packet the sound's encoder has, into the file */
+static bool drain_sound(void)
 {
+	AVStream *st = Z.as;
+
 	for (;;) {
-		const bool video = c == Z.vc;
-		int r = avcodec_receive_packet(c, Z.pkt);
+		int r = avcodec_receive_packet(Z.ac, Z.pkt);
 
 		if (r == AVERROR(EAGAIN) || r == AVERROR_EOF) return true;
-		if (r < 0) return fail(video ? "video" : "sound", r);
-		if (video) {
-			Z.q_bytes += Z.pkt->size;
-			/* How long the last one stays: the others' ends are the next one's start */
-			Z.pkt->duration = (int64_t)(TICKS / Z.fps + 0.5);
-		}
-		av_packet_rescale_ts(Z.pkt, c->time_base, st->time_base);
+		if (r < 0) return fail("sound", r);
+		av_packet_rescale_ts(Z.pkt, Z.ac->time_base, st->time_base);
 		Z.pkt->stream_index = st->index;
 		r = av_write_frame(Z.fmt, Z.pkt);
 		av_packet_unref(Z.pkt);
@@ -188,41 +187,43 @@ static bool drain(AVCodecContext *c, AVStream *st)
 
 static bool open_video(int w, int h)
 {
-	const AVCodec *codec = avcodec_find_encoder(AV_CODEC_ID_MPEG4);
 	const double sar = Z.aspect > 0 ? Z.aspect * h / w : 1.0;
-	int r;
+	/* The pixels' shape, a ratio of small numbers */
+	const AVRational px = fabs(sar - 1.0) < 0.01 ? (AVRational){ 1, 1 } : av_d2q(sar, 255);
+	const h264_ask ask = { .w = pic_even(w), .h = pic_even(h), .sar_n = px.num, .sar_d = px.den,
+	                       .fps = Z.fps, .key_s = KEY_S, .qp_min = Q_MIN, .qp_max = Q_MAX };
+	AVCodecParameters *cp;
+	const uint8_t *head;
+	const char *err;
+	int n;
 
-	if (!codec || !(Z.vc = avcodec_alloc_context3(codec))) return fail("no MPEG-4 encoder", 0);
-	Z.vc->width = pic_even(w);
-	Z.vc->height = pic_even(h);
-	Z.vc->pix_fmt = AV_PIX_FMT_YUV420P;
-	Z.vc->time_base = (AVRational){ 1, TICKS };
-	Z.vc->framerate = av_d2q(Z.fps, 100000);
-	Z.vc->gop_size = (int)(Z.fps * KEY_S + 0.5);
-	Z.vc->max_b_frames = 0;
-	Z.vc->thread_count = 1;
-	Z.vc->color_range = AVCOL_RANGE_MPEG;
-	Z.vc->colorspace = AVCOL_SPC_SMPTE170M;
-	/* The pixels' shape, a ratio MPEG-4 can say (8 bits a side) */
-	Z.vc->sample_aspect_ratio = fabs(sar - 1.0) < 0.01 ? (AVRational){ 1, 1 } : av_d2q(sar, 255);
 	Z.q = Q_START;
-	Z.vc->flags |= AV_CODEC_FLAG_QSCALE;
-	Z.vc->global_quality = Z.q * FF_QP2LAMBDA;
-	if (Z.fmt->oformat->flags & AVFMT_GLOBALHEADER) Z.vc->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
-	if ((r = avcodec_open2(Z.vc, codec, NULL)) < 0) return fail("video", r);
+	if (!(Z.vc = h264_open(&ask, &err))) return fail(err, 0);
 	if (!(Z.vs = avformat_new_stream(Z.fmt, NULL))) return fail("no memory", 0);
-	avcodec_parameters_from_context(Z.vs->codecpar, Z.vc);
-	Z.vs->time_base = Z.vc->time_base;
-	Z.vs->avg_frame_rate = Z.vc->framerate;
-	Z.vs->sample_aspect_ratio = Z.vc->sample_aspect_ratio;
-	for (int i = 0; i < 3; i++) {
-		if (!(Z.vf[i] = av_frame_alloc())) return fail("no memory", 0);
-		Z.vf[i]->format = Z.vc->pix_fmt;
-		Z.vf[i]->width = Z.vc->width;
-		Z.vf[i]->height = Z.vc->height;
-		if (av_frame_get_buffer(Z.vf[i], 0) < 0) return fail("no memory", 0);
-	}
-	return pic_open(&Z.pic, Z.vc->width, Z.vc->height) || fail("no memory", 0);
+	cp = Z.vs->codecpar;
+	head = h264_head(Z.vc, &n);
+	if (!(cp->extradata = av_mallocz((size_t)n + AV_INPUT_BUFFER_PADDING_SIZE))) return fail("no memory", 0);
+	memcpy(cp->extradata, head, (size_t)n);
+	cp->extradata_size = n;
+	cp->codec_type = AVMEDIA_TYPE_VIDEO;
+	cp->codec_id = AV_CODEC_ID_H264;
+	cp->profile = head[1];
+	cp->level = head[3];
+	cp->format = AV_PIX_FMT_YUV420P;
+	cp->width = ask.w;
+	cp->height = ask.h;
+	cp->sample_aspect_ratio = px;
+	cp->color_range = AVCOL_RANGE_MPEG;
+	cp->color_space = AVCOL_SPC_SMPTE170M;
+	Z.vs->time_base = (AVRational){ 1, TICKS };
+	Z.vs->avg_frame_rate = av_d2q(Z.fps, 100000);
+	Z.vs->sample_aspect_ratio = px;
+	if (!(Z.vf = av_frame_alloc())) return fail("no memory", 0);
+	Z.vf->format = AV_PIX_FMT_YUV420P;
+	Z.vf->width = ask.w;
+	Z.vf->height = ask.h;
+	if (av_frame_get_buffer(Z.vf, 0) < 0) return fail("no memory", 0);
+	return pic_open(&Z.pic, ask.w, ask.h) || fail("no memory", 0);
 }
 
 /* The lowest rate AAC has that keeps the core's sound, 48 kHz at most: a
@@ -299,8 +300,8 @@ static bool open_file(int w, int h)
 	if ((r = avio_open(&Z.fmt->pb, Z.part, AVIO_FLAG_WRITE)) < 0) return fail("open", r);
 	if ((r = avformat_write_header(Z.fmt, NULL)) < 0) return fail("header", r);
 	Z.header = true;
-	fprintf(stderr, "zyrec: %dx%d (%d:%d) %.4f fps, %.0f Hz to %d\n", w, h, Z.vc->sample_aspect_ratio.num,
-	        Z.vc->sample_aspect_ratio.den, Z.fps, Z.rate, Z.ac->sample_rate);
+	fprintf(stderr, "zyrec: %dx%d (%d:%d) %.4f fps, %.0f Hz to %d\n", w, h, Z.vs->sample_aspect_ratio.num,
+	        Z.vs->sample_aspect_ratio.den, Z.fps, Z.rate, Z.ac->sample_rate);
 	return true;
 }
 
@@ -308,30 +309,44 @@ static bool open_file(int w, int h)
 
 static int64_t ticks(int64_t at) { return (int64_t)((double)at * TICKS / Z.rate + 0.5); }
 
-/* A second's bytes against the share: a step coarser, or finer again */
+/* A second's bytes against the share: coarser by what brings it back (6 steps
+ * halve it), or a step finer again */
 static void step_quality(int64_t now)
 {
 	const double s = (double)(now - Z.q_from) / TICKS;
 	double most;
 
 	if (s < 1.0) return;
-	most = SHARE_BPP * Z.vc->width * Z.vc->height * Z.fps * s / 8;
-	if ((double)Z.q_bytes > most * 1.15 && Z.q < Q_MAX) Z.q++;
-	else if ((double)Z.q_bytes < most * 0.7 && Z.q > Q_MIN) Z.q--;
+	most = SHARE_BPP * Z.vf->width * Z.vf->height * Z.fps * s / 8;
+	if ((double)Z.q_bytes > most * 1.15) {
+		Z.q += (int)ceil(6 * log2((double)Z.q_bytes / most));
+		if (Z.q > Q_MAX) Z.q = Q_MAX;
+	} else if ((double)Z.q_bytes < most * 0.7 && Z.q > Q_MIN) Z.q--;
 	Z.q_from = now;
 	Z.q_bytes = 0;
 }
 
-static bool send_picture(AVFrame *f, int64_t pts)
+/* The picture in Z.vf, shown from `pts` on */
+static bool send_picture(int64_t pts)
 {
-	int r;
+	const uint8_t *p;
+	bool key;
+	int r, n;
 
-	f->pts = pts;
-	f->quality = Z.q * FF_QP2LAMBDA;
-	f->pict_type = AV_PICTURE_TYPE_NONE;
-	if ((r = avcodec_send_frame(Z.vc, f)) < 0) return fail("video", r);
+	if (!h264_put(Z.vc, Z.vf->data, Z.vf->linesize, pts, Z.q, &p, &n, &key)) return fail("video", 0);
 	Z.vpts = pts;
-	return drain(Z.vc, Z.vs);
+	Z.q_bytes += n;
+	Z.pkt->data = (uint8_t *)(uintptr_t)p;   /* only read: the write is done with it as it returns */
+	Z.pkt->size = n;
+	Z.pkt->flags = key ? AV_PKT_FLAG_KEY : 0;
+	Z.pkt->pts = Z.pkt->dts = pts;
+	/* How long the last one stays: the others' ends are the next one's start */
+	Z.pkt->duration = (int64_t)(TICKS / Z.fps + 0.5);
+	av_packet_rescale_ts(Z.pkt, (AVRational){ 1, TICKS }, Z.vs->time_base);
+	Z.pkt->stream_index = Z.vs->index;
+	r = av_write_frame(Z.fmt, Z.pkt);
+	av_packet_unref(Z.pkt);
+	return r >= 0 || fail("write", r);
 }
 
 static uint32_t rgb_of(const uint8_t *px, int bpp, size_t i)
@@ -416,29 +431,15 @@ static bool on_frame(const recp_frame *f, const uint8_t *px, int64_t at)
 {
 	const int bpp = f->fmt == RECP_RGB565 ? 2 : 4;
 	int64_t pts = ticks(at);
-	AVFrame *v;
 
 	if (!Z.open && !open_file((int)f->w, (int)f->h)) return false;
-	if (Z.last >= 0 && pts <= Z.vpts) pts = Z.vpts + 1;
-	v = Z.vf[Z.vi];
-	/* The encoder keeps the frame it predicts from; with three to turn round,
-	 * this one is let go of by now */
-	if (!av_frame_is_writable(v)) {
-		av_frame_unref(v);
-		v->format = Z.vc->pix_fmt;
-		v->width = Z.vc->width;
-		v->height = Z.vc->height;
-		if (av_frame_get_buffer(v, 0) < 0) return fail("no memory", 0);
-	}
-	pic_make(&Z.pic, px, (int)f->w, (int)f->h, bpp, v->data[0], v->linesize[0],
-	         v->data[1], v->linesize[1], v->data[2], v->linesize[2]);
-	v->sample_aspect_ratio = Z.vc->sample_aspect_ratio;
+	if (Z.frames && pts <= Z.vpts) pts = Z.vpts + 1;
+	pic_make(&Z.pic, px, (int)f->w, (int)f->h, bpp, Z.vf->data[0], Z.vf->linesize[0],
+	         Z.vf->data[1], Z.vf->linesize[1], Z.vf->data[2], Z.vf->linesize[2]);
 	keep_still(px, (int)f->w, (int)f->h, bpp, pts);
 	step_quality(pts);
-	Z.last = Z.vi;
-	Z.vi = (Z.vi + 1) % 3;
 	Z.frames++;
-	return send_picture(v, pts);
+	return send_picture(pts);
 }
 
 /* ---- the sound ----------------------------------------------------------- */
@@ -456,7 +457,7 @@ static bool encode_sound(bool rest)
 		Z.af->pts = Z.apts;
 		Z.apts += n;
 		if ((r = avcodec_send_frame(Z.ac, Z.af)) < 0) return fail("sound", r);
-		if (!drain(Z.ac, Z.as)) return false;
+		if (!drain_sound()) return false;
 	}
 	return true;
 }
@@ -624,10 +625,11 @@ static bool finish(void)
 	end = ticks(Z.end);
 	/* A game that stands still sends no frame: the last one is said again at
 	 * the end, so the picture lasts as long as the sound */
-	if (end - Z.vpts > one + one / 2 && !send_picture(Z.vf[Z.last], end - one)) return false;
+	if (end - Z.vpts > one + one / 2 && !send_picture(end - one)) return false;
 	if (!silence_to(Z.end) || !resample(NULL, 0) || !encode_sound(true)) return false;
-	if ((r = avcodec_send_frame(Z.vc, NULL)) < 0 || (r = avcodec_send_frame(Z.ac, NULL)) < 0) return fail("flush", r);
-	if (!drain(Z.vc, Z.vs) || !drain(Z.ac, Z.as) || !put_cover()) return false;
+	/* The picture's encoder holds none back (h264.h) */
+	if ((r = avcodec_send_frame(Z.ac, NULL)) < 0) return fail("flush", r);
+	if (!drain_sound() || !put_cover()) return false;
 	if ((r = av_write_trailer(Z.fmt)) < 0) return fail("trailer", r);
 	Z.header = false;
 	r = avio_closep(&Z.fmt->pb);
