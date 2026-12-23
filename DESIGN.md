@@ -6057,7 +6057,14 @@ meanwhile gets the question and the replug message (the Mac's port dropped
 and came back half a second after each feed, and was fed every 4.5 s, on
 the device, 2026-11-10). Told to usbrole in
 /run/usbrole/mode, as the request is. Host shots: `--usb-menu
-[auto|said]`, with `--status ... usb=on` for the mark.
+[auto|said|low]`, with `--status ... usb=on` for the mark.
+
+**A battery too low.** On a board whose battery feeds the port's 5 V itself
+(the R36S boards printed Y3506), a low battery cannot power an accessory:
+the handheld would restart. The row then stays **Off**, and an accessory in
+use loses its power, each with one message, **USB Accessories**, "Battery
+too low" and "Plug in a charger.", the low battery start's own words. The
+limit is usbrole's (`UR_BAT_MIN_MV`), told in its state as `batt=low`.
 
 **The offer.** The same Wi-Fi adapter, plugged in again and again, was
 asked about every time (until 2026-11-13, when Zyper learned to remember). So

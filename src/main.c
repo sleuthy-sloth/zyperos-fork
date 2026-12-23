@@ -3935,6 +3935,7 @@ unsigned g_usb_wait;
 /* --usb-menu: MENU's USB rows on a host shot, which has no usbrole */
 bool shot_usb_menu;
 bool shot_usb_said;     /* --usb-menu said: Automatic's message */
+bool shot_usb_low;      /* --usb-menu low: the battery too low for an accessory */
 bool shot_usb_offer;    /* --usb-offer: Zyper's offer of Automatic */
 
 /* An accessory powered when the handheld turned off, kept on the card for
@@ -8103,6 +8104,7 @@ int main(int argc, char *argv[])
 			shot_usb_menu = true;
 			if (i + 1 < argc && !strcmp(argv[i + 1], "auto")) { g_usb_auto = true; i++; }
 			else if (i + 1 < argc && !strcmp(argv[i + 1], "said")) { g_usb_auto = true; shot_usb_said = true; i++; }
+			else if (i + 1 < argc && !strcmp(argv[i + 1], "low")) { shot_usb_low = true; i++; }
 		}
 		/* Zyper's offer of Automatic after a second USB Accessory */
 		else if (!strcmp(argv[i], "--usb-offer")) shot_usb_offer = true;
