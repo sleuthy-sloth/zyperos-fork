@@ -59,7 +59,7 @@ import { reviewStates } from "./zyperbot-queue.js";
 import * as machines from "./machines.js";
 import { recordAlarms } from "./control-room.js";
 import { dropOldAlarms } from "./alarms.js";
-import { controlRoomPage, stampPage } from "./pages/control-room.js";
+import { controlRoomPage, stampPage, featuresPage } from "./pages/control-room.js";
 import { answerPage, undoPage, dropOldDecisions } from "./decisions.js";
 import { holdPage, unholdPage, dropOldHolds } from "./pull-holds.js";
 
@@ -105,6 +105,7 @@ export const ROUTES = [
   ["POST", /^\/board\/admin\/import$/, (req, env) => importDrafts(req, env)],
   // The Control Room (src/control-room.js): the page, a machine's token, and a machine's report
   ["GET", /^\/board\/control-room$/, (req, env, ctx, m, url) => controlRoomPage(req, env, url)],
+  ["GET", /^\/board\/control-room\/features$/, (req, env) => featuresPage(req, env)],
   ["GET", STAMP, (req, env) => stampPage(req, env)],
   // A maintainer's answer to a decision, and taking it back (src/decisions.js)
   ["POST", /^\/board\/control-room\/decisions\/(\d+)$/, (req, env, ctx, m) => answerPage(req, env, Number(m[0]))],

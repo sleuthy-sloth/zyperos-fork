@@ -10,7 +10,9 @@ own row and its own handheld's name and no other, the column's band is as
 wide as the cell, the label names the handheld and the feature, stays in the
 table and covers neither the cell nor its row; no row changes its height; at
 the table's end the handhelds' names are still on screen. A cell that takes
-the keyboard's focus has the same marks, and a press still opens its row. A
+the keyboard's focus has the same marks, and a press still opens its row.
+When the page puts its new content in place, as it does each minute, the
+table is there again at once at its height, and is not asked for again. A
 finger's press opens the row and marks the cell, a second press closes the
 row and takes the marks back, and a press outside takes the marks back and
 leaves the row open.
@@ -36,9 +38,8 @@ LOOK = r"""window.fLook = (b, how) => {
     if (rows.length || cols.length || at.length || tip || band) P.push(`${how}: marks are left with no cell chosen`);
     return P;
   }
-  const data = JSON.parse(document.getElementById('features-data').textContent);
-  const feature = data.rows.find(r => r.id === b.dataset.row).name, hand = data.handhelds.find(h => h.id === b.dataset.cell).short, name = `${hand} / ${feature}`;
   const row = b.closest('tr'), head = t.tHead.rows[0].cells[b.parentNode.cellIndex];
+  const feature = row.querySelector('.fn').textContent, hand = head.querySelector('.fh span:last-child').textContent, name = `${hand} / ${feature}`;
   if (rows.length !== 1 || rows[0] !== row) P.push(`${how}, ${name}: the row marked is ${rows.map(r => r.cells[0].textContent).join(' + ') || 'none'}`);
   if (cols.length !== 1 || cols[0] !== head || head.querySelector('.fh').dataset.hand !== b.dataset.cell) P.push(`${how}, ${name}: the handheld marked is ${cols.map(h => h.textContent).join(' + ') || 'none'}`);
   if (at.length !== 1 || at[0] !== b) P.push(`${how}, ${name}: the cell outlined is not it`);
@@ -129,6 +130,17 @@ def main():
             if js("document.querySelectorAll('.fmany tr.fx').length") != 1 or not js("document.activeElement.classList.contains('on')"):
                 problems.append("keyboard: Enter on a cell did not open its row")
             problems += js("fLook(document.activeElement, 'keyboard, its row open')")
+
+            # The page's own read of itself: the frame comes empty, and the table is in it again with no new ask
+            asked = "performance.getEntriesByType('resource').filter(e => e.name.includes('features.json')).length"
+            before_swap = js(f"[{asked}, document.getElementById('features').offsetHeight, document.querySelectorAll('.fmany tr.fx').length]")
+            js("(() => { const cr = document.getElementById('cr'), f = document.getElementById('features').cloneNode(true); f.querySelector('.fbody').innerHTML = ''; f.querySelector('.fhd p').textContent = ''; cr.innerHTML = f.outerHTML; window.fEmpty = document.getElementById('features').offsetHeight; })()")
+            time.sleep(0.3)
+            after_swap = js(f"[{asked}, document.getElementById('features').offsetHeight, document.querySelectorAll('.fmany tr.fx').length]")
+            if after_swap != before_swap:
+                problems.append(f"the page's new content: the table was asked for {after_swap[0]} times (was {before_swap[0]}), is {after_swap[1]} high (was {before_swap[1]}), {after_swap[2]} rows open (was {before_swap[2]})")
+            if js("window.fEmpty") != before_swap[1]:
+                problems.append(f"the empty frame is {js('window.fEmpty')} high, the table was {before_swap[1]}: the page would move")
 
             # A tablet: a finger (a phone has one handheld at a time, and no table)
             open_page(1024, 768, True)

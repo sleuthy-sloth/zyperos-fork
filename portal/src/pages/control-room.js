@@ -8,7 +8,7 @@
 // A station is a plain link (?open=<station>), so it opens with no script;
 // public/board/board.js opens it in place and reads the page again each
 // minute. words() gives the same words as data, for the MCP's tool.
-import { html, raw } from "../http.js";
+import { html, raw, json } from "../http.js";
 import { now } from "../db.js";
 import { currentPerson } from "../auth/session.js";
 import { controlRoomData, stamp, wholeStamp, jobsOf, nameOf, forPerson, atOnce, STATION_IDS, STAGES } from "../control-room.js";
@@ -18,7 +18,7 @@ import { timeTag } from "../when.js";
 import { page, notFound } from "./layout.js";
 import { context } from "../ctx.js";
 import { px, station as art } from "./pixel.js";
-import { featuresPanel, featuresAssets, confirmed } from "../features.js";
+import { featuresPanel, featuresData, featuresAssets, confirmed } from "../features.js";
 import { lane, laneWords, notYet } from "./for-you.js";
 import { KIND, hhName } from "./parts.js";
 import { tr, tk, fw, trStored } from "../i18n.js";
@@ -381,6 +381,16 @@ export async function stampPage(req, env) {
   if (!p || !p.roles.has("maint")) return notFound();
   return new Response(await wholeStamp(env, p), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 }
+// GET /board/control-room/features?v=: the feature table as data, for the
+// panel that the page has the frame of (src/features.js). Its address carries
+// the table's version, so a browser keeps the answer; with no table to give,
+// nothing is kept and the panel asks again at the page's next read
+export async function featuresPage(req, env) {
+  const p = await currentPerson(req, env);
+  if (!p || !p.roles.has("maint")) return notFound();
+  const data = await featuresData(await controlRoomData(env, p, now(), true), env);
+  return json(data || { none: true }, 200, { "cache-control": data ? "private, max-age=86400" : "no-store" });
+}
 // ?kept: with GitHub as it was read last, for an open page whose own answer went
 // through just now (public/board/board.js), so it does not wait for GitHub
 export async function controlRoomPage(req, env, url) {
@@ -392,7 +402,7 @@ export async function controlRoomPage(req, env, url) {
 ${lane(room, p.id, url.searchParams.get("row"))}
 ${strip(room)}${deck(room, open)}<div class="sheets">${room.stations.map(s => sheet(s, room, open))}</div>
 <div class="crgrid">${alarmsPanel(room)}${machinesPanel(room, p.id)}${logPanel(room)}</div>
-${await featuresPanel(room, env)}
+${featuresPanel(room)}
 ${sessionsPanel(room)}${sources(room)}</div>` });
   r.headers.set("cache-control", "no-store");
   return r;

@@ -7,11 +7,17 @@
 // merge to main and kept in the Worker's cache, by the newest merge's number,
 // which the page has already; what is in work comes from the open pull
 // requests and the items the page has read for its line.
-import { html, raw } from "./http.js";
+//
+// The Control Room's page has the panel's frame only, with the table's
+// address and its version: the page and its alarms never wait for GitHub, and
+// the page's read of itself each minute does not carry the table. The table
+// comes from its own address (featuresData), and an open page asks for it
+// again only when its version moved: a merge to main, a pull request opened or
+// merged, an item's state, a press of Works, a new test build.
+import { html } from "./http.js";
 import { cmpVersion } from "./plans.js";
-import { tr } from "./i18n.js";
+import { tr, lang } from "./i18n.js";
 import { ASSET_V } from "./gen/assets.js";
-import { view } from "../public/board/features.mjs";
 
 const FORM = 2, DAY = 86400;
 const PATH = "/contents/docs/feature-matrix.json?ref=main";
@@ -84,15 +90,28 @@ const words = () => ({
   closeBuild: tr("It needs a test build. Then somebody who has the handheld tries it."), closeWork: tr("Somebody works on it. Then somebody who has the handheld tries it."), closeUnbuilt: tr("It has to be built first. Then somebody who has the handheld tries it."),
 });
 
-const START = { show: "open", h: "", row: "", cell: "", folds: [] };
-export async function featuresPanel(room, env) {
+// What the table is made of, in a few letters: an open page asks for the
+// table again when this moves, and its address with it is kept by the browser
+function version(room) {
+  const of = JSON.stringify([room.newestMerge, room.pulls.map(p => [p.n, p.draft ? 1 : 0]), room.items.map(it => [it.id, it.status, (it.prs || []).map(p => p.state)]),
+    room.said || [], room.final, room.version, !!room.by.tests.f.rc, ASSET_V.featuresJs, lang()]);
+  let h = 2166136261, g = 3141592653;
+  for (let i = 0; i < of.length; i++) { h = Math.imul(h ^ of.charCodeAt(i), 16777619); g = Math.imul(g ^ of.charCodeAt(i), 2246822519); }
+  return (h >>> 0).toString(36) + (g >>> 0).toString(36);
+}
+export const FEATURES_AT = "/board/control-room/features";
+// The panel's frame in the Control Room's page: public/board/features.mjs fills it
+export function featuresPanel(room) {
+  return html`<section class="panel feats" id="features" data-src="${FEATURES_AT + "?v=" + version(room)}" data-none="${tr("GitHub did not give the feature table.")}"><div class="fhd"><h2>${tr("Features")}</h2><p></p></div>
+<div class="fbody"></div></section>`;
+}
+// The table as data, for the panel: its line under the heading and what the
+// page draws. null where GitHub did not give the file
+export async function featuresData(room, env) {
   const file = await featureFile(env, room.newestMerge);
-  const head = html`<h2>${tr("Features")}</h2>`;
-  if (!file) return html`<section class="panel feats" id="features">${head}<p class="none">${tr("GitHub did not give the feature table.")}</p></section>`;
+  if (!file) return null;
   const m = model(file, room, env);
-  return html`<section class="panel feats" id="features"><div class="fhd">${head}<p>${tr("{a} features on {b} handhelds, as main has them.", { a: m.rows.length, b: m.handhelds.length })}</p></div>
-<div class="fbody">${raw(view(m, START))}</div>
-<script type="application/json" id="features-data">${raw(JSON.stringify(m).replace(/</g, "\\u003c"))}</script></section>`;
+  return { v: version(room), note: tr("{a} features on {b} handhelds, as main has them.", { a: m.rows.length, b: m.handhelds.length }), model: m };
 }
 // For the Control Room's words (the MCP's tool): the squares a tester
 // confirmed, which wait for a person to change the table

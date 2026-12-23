@@ -1,7 +1,8 @@
 // The Control Room's feature table: every feature on every handheld, as HTML.
-// The Worker draws the first view with it (src/features.js) and the page draws
-// the next ones itself, from the data the page came with, so a click asks the
-// Board nothing. No word of a feature or a handheld is here: they are
+// The page comes with the panel's frame and the table's address (src/features.js);
+// this asks for the table once, draws it, and draws the next views itself, so a
+// click asks the Board nothing. The page reads itself again each minute: the
+// table is asked for again only when its address, which holds its version, moved. No word of a feature or a handheld is here: they are
 // docs/feature-matrix.json's, and the page's own words come with the data.
 //
 // A cell's kind (kindOf in src/features.js):
@@ -123,17 +124,22 @@ export function view(m, u) {
 
 // ---- in the page: a click draws the next view
 export function start(root = document) {
-  let u = { show: "open", h: "", row: "", cell: "", folds: [] }, model, from;
+  let u = { show: "open", h: "", row: "", cell: "", folds: [] }, model, note = "", from = "", none = false;
   const box = () => root.getElementById("features");
-  // The page reads itself again and puts the new content in place (board.js):
-  // the view that was open is drawn on the new data
-  const read = () => { const s = root.getElementById("features-data"); if (s && s !== from) { from = s; model = JSON.parse(s.textContent); return true; } return false; };
+  // The frame keeps the table's height while the page puts its new content in
+  // place (board.js), which comes with an empty frame: the page does not move
+  const hold = root.createElement("style");
+  root.head.append(hold);
   const draw = focus => {
     const el = box();
-    if (!el || !model) return;
+    if (!el) return;
+    if (!model) { if (none) el.querySelector(".fbody").innerHTML = `<p class="none">${esc(el.dataset.none || "")}</p>`; return; }
     const was = at;
     at = "";
+    el.querySelector(".fhd p").textContent = note;
     el.querySelector(".fbody").innerHTML = view(model, u);
+    hold.textContent = "";
+    hold.textContent = `#features{min-height:${el.offsetHeight}px}`;
     names();
     const again = focus && [...el.querySelectorAll(focus)].find(x => x.offsetParent);
     if (again) again.focus({ preventScroll: true });
@@ -200,8 +206,20 @@ export function start(root = document) {
   root.addEventListener("keydown", e => { if (e.key === "Escape" && at) clear(); });
   root.addEventListener("pointerdown", e => { touch = e.pointerType !== "mouse"; if (touch && at && !cellOf(e.target)) clear(); }, true);
   if (typeof addEventListener !== "undefined") { addEventListener("scroll", stuck, { passive: true }); addEventListener("resize", names); }
-  read();
-  names();
+  // The table from its address, once for each version of it. With no answer the
+  // frame says so, and the page's next read asks again
+  async function load() {
+    const el = box(), src = el && el.dataset.src;
+    if (!src) return;
+    draw();
+    if (src === from) return;
+    from = src;
+    let got = null;
+    try { const r = await fetch(src, { credentials: "same-origin" }); got = r.ok ? await r.json() : null; } catch {}
+    if (got && got.model) { model = got.model; note = got.note || ""; none = false; } else { from = ""; none = !model; }
+    draw();
+  }
+  load();
   root.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("#features button");
     if (!b || !model) return;
@@ -220,6 +238,7 @@ export function start(root = document) {
     if (k) u = { ...u, folds: e.target.open ? [...new Set([...u.folds, k])] : u.folds.filter(x => x !== k) };
   }, true);
   const cr = root.getElementById("cr");
-  if (cr) new MutationObserver(() => { if (read() && (u.show !== "open" || u.h || u.row || u.folds.length)) draw(); }).observe(cr, { childList: true });
+  // The page's new content has the frame empty: the table is drawn in it again at once, from what is here
+  if (cr) new MutationObserver(() => { if (box() && !box().querySelector(".fmany, .fone, .none")) load(); }).observe(cr, { childList: true });
 }
 if (typeof document !== "undefined") start();
