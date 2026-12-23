@@ -134,6 +134,7 @@
 #include "mp4art.h"
 #include "mp4lib.h"
 #include "sgdb.h"
+#include "private.h"
 #include "snaps.h"
 #include "snapshelf.h"
 #include "snapview.h"
@@ -4709,6 +4710,8 @@ void snap_record(menu_snap *s, int kind, const char *heading,
 	s->side = (void *)g_menu_side;
 	s->side_w = g_menu_side_w;
 	s->pin_foot = g_menu_pin_foot;
+	s->secret = g_menu_secret;
+	s->epoch = private_epoch();
 	if (panel_is_tiles(kind) || kind == PANEL_CONFIRM) {
 		int i;
 
@@ -4730,6 +4733,7 @@ void snap_draw(app *a, mm_pose pose)
 
 	if (!s->ok || !(pose.alpha > 0.0f)) return;
 	g_snap->frame = g_frame_no;
+	if (s->secret || s->epoch != private_epoch()) private_mark();
 	if (panel_is_tiles(s->kind)) {
 		tiles_panel(a, s->kind, s->heading, s->rows, s->marks, s->n, s->sel, pose);
 		return;
@@ -4846,6 +4850,7 @@ void panel_show(app *a, int kind, const char *heading,
 	}
 	snap_record(g_snap, kind, heading, rows, n, sel, fixed_w, accent, vcolors,
 	            visits_all, loop_at, heading_note);
+	if (g_menu_secret) private_mark();
 	if (panel_is_tiles(kind)) tiles_panel(a, kind, heading, rows, g_snap->marks, n, sel, f.panel);
 	else if (kind == PANEL_HOT) hot_panel(a, heading, rows, n, f.panel);
 	else if (kind == PANEL_P2) p2_panel(a, heading, rows, n, sel, accent, f.panel);
@@ -4909,6 +4914,7 @@ void menu_draw_styled(app *a, const menu_style *st, const char *heading,
 	g_menu_side = st->side;
 	g_menu_side_w = st->side_w;
 	g_menu_pin_foot = st->pin_foot;
+	g_menu_secret = st->secret;
 	if (st->row_icon) g_row_icon = st->row_icon;
 	menu_draw_ex(a, heading, rows, n, sel, st->fixed_w,
 	             st->follow_tint ? a->tint : st->accent, st->vcolors, st->visits_all, 0);
@@ -4916,6 +4922,7 @@ void menu_draw_styled(app *a, const menu_style *st, const char *heading,
 	g_menu_side = NULL;
 	g_menu_side_w = 0;
 	g_menu_pin_foot = false;
+	g_menu_secret = false;
 	g_menu_header = NULL;
 	g_row_mark = NULL;
 	g_menu_tabs = NULL;

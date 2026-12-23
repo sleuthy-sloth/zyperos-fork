@@ -245,11 +245,13 @@ bool xs_way_hint(int h)
 /* One frame of the way in, over what the caller drew under it */
 void xs_way_draw(app *a, const menu_row *rows, int n)
 {
+	g_menu_secret = true;   /* the PIN's four keys */
 	g_menu_header = xs_way_header;
 	g_menu_header_h = XS_WAY_H;
 	menu_draw(a, NULL, rows, n, -1, menu_std_width(a), MENU_ZYPEROS);
 	g_menu_header = NULL;
 	g_menu_header_h = 0;
+	g_menu_secret = false;
 }
 
 /* THE CABLE'S LOADING BAR (DESIGN.md 11.35, 2026-11-12: USB File Transfer
@@ -1097,7 +1099,9 @@ void move_page(app *a, const char *heading, const menu_row *rows, int n, mm_pose
 /* The page, through panel_show */
 void xs_page_show(app *a, const char *heading, const menu_row *rows, int n)
 {
+	g_menu_secret = true;   /* the address and the PIN in its heading */
 	panel_show(a, PANEL_MOVE, heading, rows, n, -1, 0, 0u, NULL, false, 0, NULL);
+	g_menu_secret = false;
 }
 
 /* The steps are a menu of their own, as before the news became Flash
@@ -1116,7 +1120,11 @@ void xs_view_draw(app *a, int view, const char *head, const menu_row *rows, int 
 		g_load_say = view == XS_VIEW_HOT_LOAD ? T(S_XFER_STARTING_HOTSPOT) : NULL;
 		xs_load_draw(a, rows, n, load_k);
 	}
-	else if (view == XS_VIEW_STEPS) menu_draw(a, head, rows, n, -1, menu_std_width(a), MENU_ZYPEROS);
+	else if (view == XS_VIEW_STEPS) {
+		g_menu_secret = true;   /* the PIN in the heading */
+		menu_draw(a, head, rows, n, -1, menu_std_width(a), MENU_ZYPEROS);
+		g_menu_secret = false;
+	}
 	else xs_page_show(a, head, rows, n);
 }
 

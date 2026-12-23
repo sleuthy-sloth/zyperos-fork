@@ -207,6 +207,7 @@ int    g_menu_header_h;
 void (*g_menu_side)(app *a, const menu_side *at);
 int    g_menu_side_w;
 bool   g_menu_pin_foot;   /* menu_style's pin_foot, set around its draw */
+bool   g_menu_secret;     /* menu_style's secret, the same: panel_show reads it */
 /* A page that takes the whole screen's width on a wide one (Developer
  * Tools' pages, src/devtools_page.h), set around its draw: the panel's
  * content may be menu_wide_w() wide rather than menu_most_w() */

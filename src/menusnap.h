@@ -57,6 +57,9 @@ typedef struct {
 	void       *side;
 	int         side_w;
 	bool        pin_foot;   /* menu_style's: the footer kept under the window */
+	bool        secret;     /* menu_style's: private whole (src/private.h) */
+	unsigned    epoch;      /* private_epoch as it was copied: names from before
+	                         * a recording began are not covered in it */
 	/* A panel of tiles' marks, a tile each in the rows' order: ui_glyph values
 	 * (src/ds/glyph.h; UI_GLYPH_COUNT for none), set by the caller as `kind`
 	 * is. Plain ints, so this file needs no SDL. */

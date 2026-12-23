@@ -42,6 +42,7 @@
 #include "pminstall.h"
 #include "portload.h"
 #include "portmenu.h"
+#include "private.h"
 #include "mp4hand.h"
 #include "rabadge.h"
 #include "rafetch.h"
@@ -1497,7 +1498,7 @@ static void launch_on(app *a)
 		memset(&it, 0, sizeof it);
 		it.kind = NQ_ALERT;
 		it.ms = 4000;
-		if (bios_fresh && bios_from[0]) snprintf(it.head, sizeof it.head, T(S_POPUP_BIOS_HEAD_FROM), bios_from);
+		if (bios_fresh && bios_from[0]) snprintf(it.head, sizeof it.head, T(S_POPUP_BIOS_HEAD_FROM), private_name(bios_from));
 		else
 			snprintf(it.head, sizeof it.head, "%s",
 			         ds_fresh ? T(S_POPUP_DSLANG_HEAD) : core_fresh ? T(S_POPUP_CORESTATE_HEAD) :

@@ -827,6 +827,10 @@ void plat_set_overlay(void (*fn)(SDL_Renderer *r));   /* shared: platform.c */
 /* The overlay for a frame that skipped plat_draw_osd: each device's
  * plat_present calls it before it shows the frame */
 void plat_overlay_present(SDL_Renderer *r);   /* shared: platform.c */
+/* Each frame a plat_present puts on the panel, right after it is presented:
+ * a capture of the system may look again once the last frame with a secret
+ * has left the panel (src/private.h) */
+void plat_frame_shown(void);   /* shared: platform.c */
 /* The renderer the bar is drawn with is about to be destroyed: its texture
  * goes now, and the next plat_draw_osd makes one on whatever renderer it is
  * given. Each device's plat_video_quit calls this before SDL_DestroyRenderer;

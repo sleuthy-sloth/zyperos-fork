@@ -19,6 +19,7 @@
 #include "menu_pick.h"
 #include "net.h"
 #include "panel.h"         /* step_sound */
+#include "private.h"
 #include "cardgen.h"
 #include "card2io.h"
 #include "card2lib.h"
@@ -2506,7 +2507,10 @@ static int set_build(void *ctx, menu_row *rows, int max, const char **heading)
 	} else {
 		if (!sgdb_have_key()) snprintf(s->sg, sizeof s->sg, "%s", T(S_SYSMENU_SC_LINK));
 		else if (sgdb_key_state() == SGDB_REFUSED) snprintf(s->sg, sizeof s->sg, "%s", T(S_SCRAPER_KEY_REFUSED));
-		else sgdb_key_masked(s->sg, sizeof s->sg);
+		else {
+			sgdb_key_masked(s->sg, sizeof s->sg);
+			if (private_on()) snprintf(s->sg, sizeof s->sg, "%s", private_name("key"));   /* its tail too */
+		}
 	}
 	for (k = 0; c && k < DLK_KINDS; k++) {
 		dl_sum sm;

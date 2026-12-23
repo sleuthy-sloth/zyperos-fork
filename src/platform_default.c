@@ -172,5 +172,7 @@ PLAT_DEFAULT void device_levels_forget(void) { }
 /* Diatom and the launcher draw on one framebuffer by turns: nothing to pass */
 PLAT_DEFAULT void device_display_release(void) { }
 PLAT_DEFAULT void device_display_take(void) { }
+/* A present that waits for the panel */
+PLAT_DEFAULT bool device_frame_landed(int ms) { (void)ms; return true; }
 /* Diatom draws on the panel: the wait is as asked */
 PLAT_DEFAULT unsigned device_game_wait(unsigned ms) { return ms; }

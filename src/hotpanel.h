@@ -31,7 +31,12 @@ void hotpanel_draw(SDL_Renderer *r, const hotpanel *p, unsigned now_ms);
  * a module and four modules of light around it, as this screen draws it:
  * ink on Beard's surface in both themes, framed in **edge**. Returns the
  * tile's side; hotpanel_code_side says it without drawing. The Player 2
- * page (src/p2panel.c) draws its code with it too. */
+ * page (src/p2panel.c) draws its code with it too.
+ *
+ * A code is a secret (src/private.h): it lets whoever scans it in, and a
+ * recording of the system is scanned as well as the panel. One that anybody
+ * may have, a page of the website, is drawn by the two that end in _open,
+ * and tools/private-check.py has the list of who may call them. */
 int hotpanel_code(SDL_Renderer *r, int x, int y, int module, const char *qr);
 int hotpanel_code_side(const char *qr, int module);
 /* The code's own squares across, its light around it left out: where its
@@ -42,8 +47,9 @@ int hotpanel_code_modules(const char *qr);
  * the code centred in it: two codes of different sizes in tiles of one size
  * (About's last page) */
 int hotpanel_code_in(SDL_Renderer *r, int x, int y, int side, int module, const char *qr);
+int hotpanel_code_in_open(SDL_Renderer *r, int x, int y, int side, int module, const char *qr);
 /* The code filling a tile `side` units across: whole units a module, one
  * module of light round it inside the frame (About's last page) */
-void hotpanel_code_fill(SDL_Renderer *r, int x, int y, int side, const char *qr);
+void hotpanel_code_fill_open(SDL_Renderer *r, int x, int y, int side, const char *qr);
 
 #endif

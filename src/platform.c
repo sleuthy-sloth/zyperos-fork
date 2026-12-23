@@ -20,6 +20,7 @@
 #include "menubutton.h" /* SELECT held as MENU: its hold and its mark */
 #include "osdbar.h" /* the volume and brightness bar, drawn here and elsewhere */
 #include "powerhold.h"
+#include "private.h"  /* a frame with a secret, and the capture of the system */
 #include "pwron.h"
 #include "rumble.h" /* the motor's tap as a hold is done, at MENU's Rumble */
 #include "theme.h"  /* which theme the bar is drawn in */
@@ -1149,7 +1150,21 @@ void plat_overlay_present(SDL_Renderer *r)
 {
 	if (g_overlay && !osd_drawn) g_overlay(r);
 	osd_drawn = false;
+	/* A frame with a secret in it, while something captures the panel and
+	 * has not said it is hidden: black goes up in its place, and the next
+	 * frame asks again (src/private.h) */
+	if (!private_may_show()) {
+		Uint8 cr, cg, cb, ca;
+
+		SDL_GetRenderDrawColor(r, &cr, &cg, &cb, &ca);
+		SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+		SDL_RenderClear(r);
+		SDL_SetRenderDrawColor(r, cr, cg, cb, ca);
+	}
 }
+
+/* Each device's plat_present last, once the frame is presented */
+void plat_frame_shown(void) { private_shown(device_frame_landed); }
 
 void plat_draw_osd(SDL_Renderer *r)
 {

@@ -23,6 +23,7 @@
 #include "levels.h"
 #include "linebreak.h"
 #include "p2d/door.h"
+#include "private.h"
 #ifdef ZYPEROS_DESK
 #include "device/desk.h"
 #endif
@@ -260,7 +261,7 @@ static void p2_view_now(p2_view *v, const system_cfg *q, p2_link can, bool start
 	v->ssid = hotspot_ssid();
 	v->pass = hotspot_password();
 	v->qr = v->link == P2_NETWORK ? p2_join_code() : hotspot_qr_text();
-	v->net = g_p2_net;
+	v->net = private_name(g_p2_net);
 	v->pin = p2_pin();
 	v->other = p2_other(can);
 	v->phone = p2_offered(q->core, plat_player2());

@@ -462,6 +462,6 @@ void dev_screen(app *a)
 	snprintf(keydir, sizeof keydir, "%s/ssh", P_USERDATA);
 	pg.nkeys = sshlink_keys(keydir);
 	menu_run(a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(a),
-	                           .sound = pg.sound },
+	                           .sound = pg.sound, .secret = true },   /* what SSH takes */
 	         dev_build, dev_key, &pg);
 }

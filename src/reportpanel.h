@@ -50,6 +50,8 @@ typedef struct {
 	 * `percent` of it filled (Test This Build's "Sending logs · N%") */
 	bool bar;
 	int percent;
+	bool open;             /* the code has no logs' ticket: anybody may scan it
+	                        * (src/private.h); false hides it from a recording */
 	bool code_dim;         /* the code faded to a quarter while the logs go */
 } reportpanel;
 

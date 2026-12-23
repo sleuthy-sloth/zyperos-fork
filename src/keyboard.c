@@ -42,6 +42,7 @@
 #include "kbnav.h"
 #include "keyboard.h"
 #include "platform.h"   /* PLAT_TARGET_FORMAT */
+#include "private.h"    /* all typed text is private */
 #include "tween.h"
 #include "ui.h"
 #include "uisound.h"
@@ -688,6 +689,7 @@ static void kb_draw(SDL_Renderer *r, kb_state *k, const char *title, unsigned no
 	int i, c;
 	char shown[sizeof k->buf];
 
+	private_mark();         /* whatever the field: a name is typed on the same keys as a password */
 	/* DESIGN.md 11.3's panel, as every menu over the shelf is: **surface** in
 	 * an **edge** frame, lifted by a shadow on Beard and a neutral light in
 	 * Salt & Pepper, since the keyboard is ZyperOS's and no system's. */

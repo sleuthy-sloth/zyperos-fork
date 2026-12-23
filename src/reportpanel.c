@@ -262,7 +262,8 @@ void reportpanel_draw(SDL_Renderer *r, const reportpanel *p, bool lift)
 	w = g.panel.w - 2 * RP_PAD;
 	/* DESIGN.md 11.3: **surface** in an **edge** frame, lifted off the shelf */
 	ds_panel_slab(r, &g.panel, CFG_NO_COLOR, lift);
-	hotpanel_code_in(r, lx, g.panel.y + RP_PAD, g.side, g.module, p->qr);
+	if (p->open) hotpanel_code_in_open(r, lx, g.panel.y + RP_PAD, g.side, g.module, p->qr);
+	else hotpanel_code_in(r, lx, g.panel.y + RP_PAD, g.side, g.module, p->qr);
 	if (p->code_dim) {
 		/* the panel's **surface** over the tile: the code at a quarter */
 		SDL_Rect t = { lx, g.panel.y + RP_PAD, g.side, g.side };

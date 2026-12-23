@@ -13,6 +13,7 @@
 #include "message.h"
 #include "pace.h"
 #include "panel.h"
+#include "private.h"
 #include "saver.h"
 #include "shelf_draw.h"
 #include "uisound.h"
@@ -830,12 +831,12 @@ static menu_result wifi_key(app *a, void *ctx, in_button key, int sel)
 		bool joined = wifi_status(cur, sizeof cur, NULL, 0) == WIFI_CONNECTED
 		              && !strcmp(cur, w->nets[k].ssid);
 
-		cq_text(joined ? CQ_WIFI_FORGET_JOINED : CQ_WIFI_FORGET, msg, sizeof msg, w->nets[k].ssid);
+		cq_text(joined ? CQ_WIFI_FORGET_JOINED : CQ_WIFI_FORGET, msg, sizeof msg, private_name(w->nets[k].ssid));
 		if (confirm_ask(a, joined ? CQ_WIFI_FORGET_JOINED : CQ_WIFI_FORGET, msg)) {
 			snprintf(status, sizeof status,
 			         wifi_forget(w->nets[k].ssid) ? T(S_WIFI_FORGOT)
 			                                      : T(S_WIFI_FORGET_FAILED),
-			         w->nets[k].ssid);
+			         private_name(w->nets[k].ssid));
 			if (!result_message(a, T(S_MENU_WIFI), status)) return MENU_STAY;
 			if (w->on) wifi_begin_scan(w);
 		}
@@ -897,9 +898,9 @@ static menu_result wifi_key(app *a, void *ctx, in_button key, int sel)
 			wifi_pref_save(true);
 			w->on = true;
 			wifi_status(ssid, sizeof ssid, ip, sizeof ip);
-			snprintf(status, sizeof status, T(S_WIFI_CONNECTED_TO), ssid);
+			snprintf(status, sizeof status, T(S_WIFI_CONNECTED_TO), private_name(ssid));
 		} else {
-			snprintf(status, sizeof status, T(S_WIFI_CONNECT_FAILED), w->nets[k].ssid);
+			snprintf(status, sizeof status, T(S_WIFI_CONNECT_FAILED), private_name(w->nets[k].ssid));
 		}
 		if (!result_message(a, T(S_MENU_WIFI), status)) return MENU_STAY;
 		/* Out on success, because the job is done and the menu row behind this

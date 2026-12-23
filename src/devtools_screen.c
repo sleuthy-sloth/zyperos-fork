@@ -412,8 +412,10 @@ void dt_page_draw(app *a)
 	g_menu_header_h = body_h();
 	/* On a wide screen the whole width: the readout beside the rows */
 	g_menu_wide = canvas_wide();
+	g_menu_secret = ops()->secret;
 	menu_draw_caption(a, devtools_page_name(page_on()), NULL, 0, -1,
 	                  g_menu_wide ? menu_wide_w() : menu_most_w(), MENU_ZYPEROS, NULL, false, 0, count);
+	g_menu_secret = false;
 	g_menu_wide = false;
 	g_menu_header = NULL;
 	g_menu_header_h = 0;
