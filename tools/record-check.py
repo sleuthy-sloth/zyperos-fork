@@ -18,8 +18,9 @@ zyrec where this computer has FFmpeg to build it, else Diatom's stand-in
     A press of the two is a screenshot, taken as it is let go.
   - The same handheld, a Virtual Boy game, which it does not record: the hold
     takes the screenshot, and the pop-up says why.
-  - The Brick, which records nothing yet: Diatom is told of no recording, and
-    the screenshot is taken at the press.
+  - The Brick, another chip with a list of its own: the hold records there too.
+  - A card with no encoder on it, which is how a handheld with no list is run:
+    Diatom is told of no recording, and the screenshot is taken at the press.
   - Then the page the recording is on: Album opens on the home, its newest
     picture is there, and a file a power-off cut short is gone from the card.
 
@@ -77,9 +78,9 @@ def until(ok, timeout=30):
 class Handheld:
     """One handheld: its card, its Diatom and its launcher"""
 
-    def __init__(self, desk, tmp, device):
+    def __init__(self, desk, tmp, device, encoder=True):
         self.device = device
-        self.dir = tmp / device
+        self.dir = tmp / (device if encoder else device + '-none')
         self.card = card = self.dir / 'card'
         desk.make_card(card, device, False)
         desk.card_sounds(card)
@@ -97,7 +98,8 @@ class Handheld:
         self.cut = card / 'Screenshots/SNES/.Record Test (USA) 2026-11-20 10.00.00.mp4.part'
         self.cut.write_bytes(b'cut short')
         (card / 'ZyperOS/diatom').symlink_to(DIATOM)
-        (card / 'ZyperOS/zyrec').symlink_to(ZYREC if ZYREC.exists() else FAKE)
+        if encoder:
+            (card / 'ZyperOS/zyrec').symlink_to(ZYREC if ZYREC.exists() else FAKE)
         (card / 'ZyperOS/cores').symlink_to(cores)
         place = Path(tempfile.mkdtemp(prefix='zyr-', dir='/tmp'))
         self.sock, self.ctl = place / 'desk', place / 'ctl'
@@ -201,10 +203,24 @@ def brick(desk, tmp):
     h = Handheld(desk, tmp, 'brick')
     try:
         check(h.play('SNES', 'snes9x2010'), 'brick: the SNES game runs on the stub core')
+        h.chord(HOLD + 0.4)
+        check(wait_count(h.dlog, 'diatom: recording: 256x224', 0), 'brick, held: a recording')
+        h.chord(HOLD + 0.4)
+        check(until(lambda: len(shots(h.card, '.mp4')) == 1) and wait_count(h.dlog, 'diatom: recording saved', 0) and
+              re.search(r'recording saved .*: 256x224, .* the game at [\d.]+% of its speed', h.dlog.read_text(errors='replace')),
+              'held again: the file, and the log says how it went')
+    finally:
+        h.end()
+
+
+def none(desk, tmp):
+    h = Handheld(desk, tmp, 'brick', encoder=False)
+    try:
+        check(h.play('SNES', 'snes9x2010'), 'no encoder: the SNES game runs on the stub core')
         ask(h.sock, 'press menu')
         time.sleep(0.1)
         ask(h.sock, 'press l1')
-        check(until(lambda: len(shots(h.card, '.png')) == 1), 'brick: the screenshot is there with the two still held')
+        check(until(lambda: len(shots(h.card, '.png')) == 1), 'no encoder: the screenshot is there with the two still held')
         time.sleep(HOLD + 0.4)
         ask(h.sock, 'release l1')
         ask(h.sock, 'release menu')
@@ -223,6 +239,7 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix='zyperos-record-'))
     pixel2(desk, tmp)
     brick(desk, tmp)
+    none(desk, tmp)
     if sb.fails:
         print(f'check-record: {len(sb.fails)} failed (logs under {tmp})')
         return 1

@@ -697,8 +697,7 @@ pop-up shows it small, and the home's **Album** has it (see
 [Album](#album)). **Next Shader** and **Next Display** turn on the
 system's next shader or display mode and say which.
 
-**To record a game**, on a GKD Pixel 2 or an R36S, hold the same two buttons,
-MENU+L1, until a red dot and a time come up at the top right. Hold them again
+**To record a game**, hold the same two buttons, MENU+L1, until a red dot and a time come up at the top right. Hold them again
 to stop: the pop-up says **Recording saved**. The recording is the game's own
 picture and sound, with no shader, border or pop-up in it, an MP4 in
 `Screenshots/<system>/` beside the game's screenshots, and Album plays it. It

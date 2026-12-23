@@ -19,6 +19,7 @@
  * both sticks and both clicks. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "r36_rec.h"
 #include "r36s_buttons.h"   /* its keys and sensors, the R36S Plus's too */
 #include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "r36s_input.h"
@@ -28,15 +29,6 @@
 
 /* Its core options (src/device/r36s_coreopts.c), linked in its build alone */
 extern const dev_default dev_coreopts_r36s[];
-
-/* The systems it records (src/recsys.h): the Pixel 2's, whose chip it has
- * (src/device/pixel2_profile.c says what was measured there). Not measured
- * on an R36S itself. */
-static const char *const r36s_rec[] = {
-	"NES", "SFC", "GB", "GBC", "GBA", "SMS", "GG", "MD", "SG1000", "PCE", "SEGACD",
-	"NEOGEO", "NEOCD", "NGP", "NGPC", "WS", "WSC", "A2600", "A5200", "A7800", "LYNX",
-	"COLECO", "MSX2", "GW", "PKMINI", "ARCADE", "TIC80", "PICO8", NULL
-};
 
 const device_profile device_profile_r36s = {
 	.id = "r36s",
@@ -167,7 +159,7 @@ const device_profile device_profile_r36s = {
 	 * release, 3.40 V since), so the Pixel 2's 3.45 V would power it off
 	 * with a fifth of the battery left. The level's rule alone. */
 	.batt_empty_mv = 0,
-	.rec_systems = r36s_rec,
+	.rec_systems = r36_rec,
 	.gpio = R36S_GPIO,
 	.n_gpio = (int)(sizeof R36S_GPIO / sizeof R36S_GPIO[0]),
 	/* The port's 5 V: a GPIO 5 V switch, the controller's vbus-supply (rk3326-gameconsole-r36s-zyperos.dts) */

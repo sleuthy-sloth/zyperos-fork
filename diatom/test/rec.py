@@ -123,8 +123,10 @@ def run(tag, script, frames, rec=FAKE, keys="", env=None, fake="", resume=0.0, u
     r.names = [os.path.basename(f) for f in sorted(glob.glob(f"{glob.escape(os.path.dirname(base))}/*.mp4"))]
     m = re.search(r"diatom: (\d+) frames in ([\d.]+)s = ([\d.]+) fps", r.log)
     r.fps = float(m.group(3)) if m else 0
-    m = re.search(r"recording saved .*?: ([\d.]+) s, (\d+) frame\(s\), (\d+) dropped, (\d+) piece", r.log)
+    m = re.search(r"recording saved .*?: \d+x\d+, ([\d.]+) s, (\d+) frame\(s\), (\d+) dropped, (\d+) piece", r.log)
     r.saved = (float(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))) if m else None
+    m = re.search(r"recording saved .*?: (\d+x\d+), .* the game at ([\d.]+)% of its speed( \(and fast forward\))?,", r.log)
+    r.said = (m.group(1), float(m.group(2)), bool(m.group(3))) if m else None
     return r
 
 lines = lambda r, word: [l for l in r.got if l.startswith(word)]
@@ -191,6 +193,8 @@ if r:
           abs(float(a[3]) - RATE) < 1 and abs(float(a[5]) - FPS) < 0.01 and abs(float(a[7]) - 4 / 3) < 0.01, a)
     check("and to leave 200 MB on the card", a[8:10] == ["--min-free", "200000000"], a)
     check("none dropped", r.saved and r.saved[2] == 0 and r.saved[3] == 0, r.saved)
+    check("the log says its size, and the speed of the game while it recorded",
+          r.said and r.said[0] == "256x224" and abs(r.said[1] - 100 * r.fps / FPS) < 5 and not r.said[2], (r.said, r.fps))
     pill = re.findall(r"rec pill (on|off)", r.log)
     check("the pill is up from the one to the other", pill == ["on", "off"], pill)
 
@@ -284,6 +288,12 @@ if r:
     check("the game's end ends it: the file is there, and said, before EXIT",
           len(r.recs) == 1 and rec and rec[0] < [i for i, l in enumerate(r.got) if l.startswith("EXIT")][0], r.got)
 
+# A core that takes 25 ms a frame: a handheld too slow for its game
+r = run("a slow game", f"40:{M};43:{ML};{43+HELD}:;130:{M};133:{ML};{133+HELD}:;", 133 + HELD + 10, env={"STUBCORE_FRAME_US": "25000"}, until=said("REC\t"))
+if r:
+    g = whole(r)
+    check("nothing is dropped, and the log says how slow the game was", r.said and r.said[1] < 75 and abs(r.said[1] - 100 * r.fps / FPS) < 6, (r.said, r.fps))
+
 r = run("fast forward", f"40:{M};43:{ML};{43+HELD}:;130:select;133:select+r2;136:select;139:select+r2;142:;"
         f"400:select;403:select+l2;406:select;409:select+l2;412:;460:{M};463:{ML};{463+HELD}:;", 463 + HELD + 10, until=said("REC\t"))
 if r:
@@ -291,6 +301,7 @@ if r:
     quiet = sum(n for _, n, loud in g["sound"] if not loud)
     # 1.5x for 6 polls, then 2x: about 270 frames in half their time
     check("the fast part is silence, as long as it took", 1.5 < quiet / RATE < 3.2, quiet / RATE)
+    check("the log says there was fast forward in it", r.said and r.said[2], r.said)
     check("and as fast in the file as on the screen", g["end"] / RATE < 1.3 + quiet / RATE + 1.6, g["end"] / RATE)
 
 # The real one, where ZyperOS's check-zyrec built it: its file read back

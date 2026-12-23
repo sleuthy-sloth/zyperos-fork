@@ -12,6 +12,7 @@
  * clamshell, measured from published photos until a unit is measured. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "try_rec.h"
 #include "rg35xxsp_input.h"
 #include "rg35xxsp_gpio.h"
 
@@ -122,4 +123,5 @@ const device_profile device_profile_rg35xxsp = {
 	.thermal_zones = rg35xxsp_zones,
 	/* None until a real SP's cutoff is measured: the level's rule alone */
 	.batt_empty_mv = 0,
+	.rec_systems = try_rec,
 };

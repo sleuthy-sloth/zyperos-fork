@@ -17,6 +17,7 @@
  * in the same body. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "try_rec.h"
 #include "brick_input.h"
 #include "brickpro_buttons.h"
 #include "brickpro_gpio.h"
@@ -135,4 +136,5 @@ const device_profile device_profile_brickpro = {
 	/* The port's 5 V: the Brick's AXP2202 DRIVEVBUS, from the Brick's tree
 	 * its own includes */
 	.usb_5v = "axp2202-drivevbus",
+	.rec_systems = try_rec,
 };
