@@ -25,21 +25,22 @@ It reads, for every handheld in config/handhelds:
     system turns on;
   - its kernel: its patches and its config, as its image builds it;
   - config/feature-gaps, by hand, what no source says: whether a No is no
-    hardware or work not done, and what is on and nobody has run on one;
+    hardware or work not done, and what waits for a try on a real one;
   - config/devices (a release carries it), the installers' data
     (android/app/src/main/assets/installer-data.json, which
     tools/installer-data.py writes from the installer's tables), its page
     in docs/devices/ and its entry in site/devices.json.
 
 Each row of ROWS is a feature: its name, the rule that makes each cell Yes,
-Partly or No (config/feature-gaps then tells Not built and Not tried apart), the fields, helpers, packages and parts it reads, and what a
-port adds and checks for it (the checklist). --check fails, saying what to
+Partly or No (config/feature-gaps then says which kind of No it is), the
+fields, helpers, packages and parts it reads, and what a port adds and
+checks for it (the checklist). --check fails, saying what to
 do, when:
   - a file it writes is not what it writes now (make feature-matrix);
   - a profile cannot be read: it does not compile, or the compiler gives a
     field that the reading of its comments did not see;
-  - a No has no line in config/feature-gaps, or a line there no longer fits
-    its cell;
+  - a No has no line in config/feature-gaps, a cell that is no Yes has no
+    reason, or a line there no longer fits its cell;
   - src/device/profile.h has a field, or src/device/build.h a helper, that
     no row reads and FACTS does not name, or a device.sh a HAS_ line: a new
     feature comes with its row;
@@ -75,9 +76,12 @@ ZYPEROS_MK = BR / "package" / "zyperos" / "zyperos.mk"
 GAPS = ROOT / "config" / "feature-gaps"
 
 YES, PARTLY, NO = "Yes", "Partly", "No"
-UNBUILT, UNTRIED = "Not built", "Not tried"
-# config/feature-gaps' words for them
-GAP_STATES = {"none": NO, "unbuilt": UNBUILT, "untried": UNTRIED}
+HARDWARE, CHOICE = "No (hardware)", "No (by choice)"
+UNBUILT, UNTRIED = "Not built yet", "Not tried yet"
+# config/feature-gaps' words for them. untried is on in its image; waiting is
+# off there until somebody has felt or measured it on a real one
+GAP_STATES = {"none": HARDWARE, "choice": CHOICE, "unbuilt": UNBUILT, "waiting": UNTRIED, "untried": UNTRIED}
+GAP_WORDS = ", ".join(list(GAP_STATES)[:-1]) + " or " + list(GAP_STATES)[-1]
 
 
 # ---- C: the profile's fields, and the comments over them -----------------
@@ -1209,7 +1213,7 @@ ROWS = [
         sleep, [], check=""),
     row("Power and lights", "Closing the lid",
         "Yes where its device file reads its lid's switch (`SW_LID`)",
-        lid, [], add="its lid's switch in its device file, where it has a lid", check=""),
+        lid, [], add="its lid's switch, where it has a lid, once the shared hook is there (Known gaps)", check=""),
 
     row("Storage", "Second card slot",
         "The second slot's name where the profile's `card_slots` is 2",
@@ -1374,7 +1378,7 @@ def gap_lines():
         parts = [p.strip() for p in line.split("|")]
         where = f"{rel(GAPS)}:{n}"
         if len(parts) not in (3, 4) or parts[0] not in ids or parts[1] not in names or parts[2] not in GAP_STATES:
-            bad.append(f"{where} is no `handheld | row | none, unbuilt or untried | words`, with a handheld of "
+            bad.append(f"{where} is no `handheld | row | {GAP_WORDS} | words`, with a handheld of "
                        "config/handhelds (or *) and a row of the table")
             continue
         words = parts[3] if len(parts) == 4 else ""
@@ -1399,6 +1403,8 @@ def cells_of(hs):
             name, cell = r["name"], first[(r["name"], h.id)]
             out[(name, h.id)] = cell
             if r["group"] in OWN_WORDS:
+                if cell.state == NO:
+                    out[(name, h.id)] = Cell(NO, "Not yet", cell.why)
                 continue
             at = (h.id, name)
             if at not in lines and cell.state == NO:
@@ -1408,7 +1414,11 @@ def cells_of(hs):
             if at not in lines:
                 if cell.state == NO:
                     fails.append(f"{h.id}'s {name} is No, and {rel(GAPS)} does not say why: add `{h.id} | {name} | "
-                                 "none` (no hardware for it, or a choice) or `unbuilt` (it could, and it is not done)")
+                                 "none` (no hardware for it), `unbuilt` (it could, and it is not done), `waiting` "
+                                 "(off until it is tried on one) or `choice`")
+                elif cell.state != YES and not cell.why:
+                    fails.append(f"{h.id}'s {name} is {cell.text} with no reason: say it in the comment over its "
+                                 "profile's field")
                 continue
             used.add(at)
             state, words = lines[at]
@@ -1417,13 +1427,16 @@ def cells_of(hs):
                              "take the line out, or say what is so")
                 continue
             why = words[:1].lower() + words[1:] if words else cell.why
-            if state == "none":
-                out[(name, h.id)] = Cell(NO, cell.text, why)
-            elif state == "unbuilt":
-                out[(name, h.id)] = Cell(UNBUILT, UNBUILT, why)
-            else:
-                text = UNTRIED if cell.text == YES else f"{UNTRIED} ({cell.text})"
-                out[(name, h.id)] = Cell(UNTRIED, text, why)
+            # What the tool says by itself ("its profile leaves it off") only says the No again, so it
+            # closes no cell: the profile's comment does, or for work not done, the part its image lacks
+            own = "_profile.c`, `." in (why or "")
+            if not words and not own and (state in ("none", "choice") or not why or why.startswith("its profile ")):
+                fails.append(f"{h.id}'s {name} is {GAP_STATES[state]} with no reason: say it in the line's words in "
+                             f"{rel(GAPS)}, or in the comment over its profile's field")
+            text = GAP_STATES[state]
+            if state == "untried" and cell.text != YES:
+                text += f" ({cell.text})"
+            out[(name, h.id)] = Cell(GAP_STATES[state], text, why)
     for k in lines:
         if k not in used:
             fails.append(f"{rel(GAPS)}'s line for {k[0]}'s {k[1]} fits no cell any more: take it out")
@@ -1460,19 +1473,22 @@ def matrix(hs):
         "(`src/device/<id>_profile.c`), its image's build (`src/device/<image>_build.c`) and Buildroot "
         "config (its flavor's defconfig and fragments), `config/devices`, the installers' data, its page "
         "and the site. `config/feature-gaps` says by hand what none of them does: whether a No is the hardware's "
-        "or work not done yet, and what nobody has run on one. `make check-feature-matrix` fails while this file is not what those files say, while "
-        "a profile field, a build helper or a plastron package has no row, and while a handheld's profile "
+        "or work not done yet, and what waits for a try on a real one. `make check-feature-matrix` fails while this "
+        "file is not what those files say, while a No has no reason, while a profile field, a build helper or a plastron package has no row, and while a handheld's profile "
         "says it has what its image lacks the part for. A new handheld gets its column by itself; a new "
         "feature adds its row in `tools/feature-matrix.py` ([what a new handheld needs](porting.md#what-a-"
         "new-handheld-needs)).",
         "",
         "- **Yes**, or how it has it: it is there.",
         "- **Partly**, or how much: it has some of it.",
-        "- **Not tried**: it is in its image, and nobody has said it works on a real one yet.",
-        "- **Not built**: the handheld could have it, and ZyperOS does not do it there yet.",
-        "- **No**: the handheld has no hardware for it, or it is left out by choice.",
+        f"- **{UNTRIED}**: it is built, and waits for somebody to try or measure it on a real one.",
+        f"- **{UNBUILT}**: the handheld could have it, and ZyperOS does not do it there yet.",
+        f"- **{HARDWARE}**: the handheld lacks the part it needs.",
+        f"- **{CHOICE}**: it is left out on purpose, on every handheld.",
         "",
-        "Every cell but a Yes says why under the tables.",
+        "The goal is every feature on every handheld, so only the hardware closes a cell: every Not built yet and "
+        "Not tried yet is open work, and help with one is welcome. Each says why, and what it waits for, under "
+        "the tables.",
         "",
     ]
     carried = [h for h in hs if h.carried]
@@ -1503,8 +1519,6 @@ def matrix(hs):
             out.append("")
             alike = {}
             for h, c in said:
-                if not c.why:
-                    raise SystemExit(f"feature-matrix: {h.id}'s {r['name']} says {c.state} with no reason")
                 alike.setdefault((c.text, c.why), []).append(h.name)
             for (text, why), who in alike.items():
                 out.append(f"- **{', '.join(who)}** ({text}): {why}")
@@ -1522,9 +1536,10 @@ def checklist():
     out = [START, "",
            "Each feature a handheld can have, what a port adds for it and what it checks, from "
            "`tools/feature-matrix.py`'s rows. The [feature matrix](feature-matrix.md) says which handheld "
-           "has which, and why not. A feature is on when it was tried on one, not before; what is on and "
-           "not tried yet, and what a No is (no hardware, or not built yet), has its line in "
-           "`config/feature-gaps`.",
+           "has which, and why not. A port aims at every one of them, and only the hardware closes one: a "
+           "part the handheld lacks is `none` in `config/feature-gaps`, with how that is known; what it could "
+           "have is `unbuilt`, and what waits for a try on a real one is `waiting` (off until then) or "
+           "`untried` (on), each with what it needs.",
            "",
            "For every handheld, whatever it has: its column comes by itself once it is in `config/handhelds`; "
            "run `make feature-matrix` and commit `docs/feature-matrix.md`, and `make check-handhelds` with "

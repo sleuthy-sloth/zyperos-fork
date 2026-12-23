@@ -55,14 +55,21 @@ seen on a real handheld, say so in the pull request.
 
 Run the checks that cover what you change (`make check-<name>`; the Makefile
 lists them), and say in the pull request what you checked on a real handheld
-and what you did not. A new feature or a new handheld also updates
-[what each handheld has](docs/feature-matrix.md): `make feature-matrix`, then
-`make check-feature-matrix`, which fails while a profile field, a build helper
-or a plastron package has no row there. A pull request is ready to merge once `make preflight`
+and what you did not. A pull request is ready to merge once `make preflight`
 passes on main with it merged (every check that usually takes under a
 minute, on every core: a few minutes); one that adds a handheld, or a row of
 one in a shared file, also runs `make check-handhelds`. The merge runs every
 check (docs/building.md, "Merging several pull requests").
+
+A new feature is planned for every handheld. Its pull request says which ones
+it covers, and for each other one why not: the part it lacks, or what is left
+to build or to try there. You do not need to own them all: "not tried yet" is
+a fine answer, and someone who has that handheld can take it from there.
+[What each handheld has](docs/feature-matrix.md) keeps the list: add the
+feature's row in `tools/feature-matrix.py` and its lines in
+`config/feature-gaps`, run `make feature-matrix`, then
+`make check-feature-matrix`, which fails while a profile field, a build helper
+or a plastron package has no row, or a No has no reason.
 
 ## The license of what you contribute
 

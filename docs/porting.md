@@ -418,7 +418,8 @@ never guesses, each with where it came from.
 - **What it has:** Bluetooth, Wi-Fi (none, adapter, built in), GPU shaders
   and GPU cores, one speaker or two, an FN switch, rumble, Screen Colors,
   Player 2 and the Link Cable. A feature is on when it was tried on one, not
-  before.
+  before; and a feature that is off with no hardware reason is work to
+  finish, so its comment says what it waits for.
 - **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`,
   and `throttle`, the trip of those zones that the tree's cooling maps hang
   on, its degrees and Slow Down At's default (`DEV_THROTTLE_PX30(85)` on
@@ -901,7 +902,7 @@ boot pictures are the Pixel 2's, turned) do: each is one file in
 
 <!-- What a new handheld needs: make feature-matrix writes this list from tools/feature-matrix.py -->
 
-Each feature a handheld can have, what a port adds for it and what it checks, from `tools/feature-matrix.py`'s rows. The [feature matrix](feature-matrix.md) says which handheld has which, and why not. A feature is on when it was tried on one, not before; what is on and not tried yet, and what a No is (no hardware, or not built yet), has its line in `config/feature-gaps`.
+Each feature a handheld can have, what a port adds for it and what it checks, from `tools/feature-matrix.py`'s rows. The [feature matrix](feature-matrix.md) says which handheld has which, and why not. A port aims at every one of them, and only the hardware closes one: a part the handheld lacks is `none` in `config/feature-gaps`, with how that is known; what it could have is `unbuilt`, and what waits for a try on a real one is `waiting` (off until then) or `untried` (on), each with what it needs.
 
 For every handheld, whatever it has: its column comes by itself once it is in `config/handhelds`; run `make feature-matrix` and commit `docs/feature-matrix.md`, and `make check-handhelds` with `make check-feature-matrix`. A new feature adds its row to `ROWS` in `tools/feature-matrix.py`, with the profile field, build helper or package it reads, and a line in `config/feature-gaps` for each handheld without it; until it does, `make check-feature-matrix` fails.
 
@@ -936,7 +937,7 @@ For every handheld, whatever it has: its column comes by itself once it is in `c
 - **Hardware watchdog.** Add `hwdog` in its image, its inittab lines, the kernel's watchdog driver and the tree's node (step 4). Check: `make check-hwdog-devices`.
 - **Temperature.** Add the profile's `thermal_zones`, by its device tree's names. Check: `make check-devices`.
 - **Slow Down At.** Add the profile's `throttle`, by its device tree's cooling maps (an RK3326's is `DEV_THROTTLE_PX30`). Check: `make check-devices`.
-- **Closing the lid.** Add its lid's switch in its device file, where it has a lid.
+- **Closing the lid.** Add its lid's switch, where it has a lid, once the shared hook is there (Known gaps).
 - **Second card slot.** Add `card_slots` and `slot2_name`; `cardslot` in its image and its board's `etc/default/cardslot` (step 2). Check: `make check-cardslot-image`, `make check-card2`.
 - **PortMaster ports.** Add `DEV_HELPER_PORTS` and `DEV_HELPER_PORTKEYS` in its build; `tools/pkdev_<backend>.c`; `HAS_PORTS` and the rest in `sd/<id>/device.sh`. Check: `make check-portkernel`, `make check-portlibs`, `make check-pkkeys`. Say it in [the guide](guide.md#portmaster).
 - **32-bit ports.** Add `zyperos/ports-lib32.config` in its flavor, where its GPU's driver has a 32-bit build. Check: `make check-portlibs`. Say it in [the guide](guide.md#portmaster).
@@ -962,12 +963,14 @@ yet. Each is said here so a port does not take it for a rule.
   the art switch in `src/tourdevice.c` (`slab_draw`, `land_draw`, the
   Pixel 2's) name each art. A handheld shaped like one of them takes that
   art with its own measures; a new shape adds an art there (step 5).
-- **No lid.** A clamshell's lid has no profile field and no hook yet, so
-  nothing in the launcher can ask whether it is closed. The RG35XX SP came in
-  without it: its device tree has the lid's switch, and nothing reads it. It
-  needs a design decision first (what a closed lid does to a game, to sleep
-  and to a download, DESIGN.md's sleep rules). Say so on the handheld's Board
-  item rather than reading the switch in the platform file.
+- **No lid yet.** What a closed lid does is decided: it pauses the game and
+  turns the screen off, and opening it brings the player back at once. Music
+  in MP4 plays on, downloads go on, and Auto Off counts as it does with the
+  lid open. What is left is a profile field and one shared hook, so that every
+  clamshell gets it, and a try on a unit. Until then nothing in the launcher
+  can ask whether the lid is closed: the RG35XX SP's device tree has its
+  switch, and nothing reads it. A new clamshell waits for the hook, or brings
+  it, rather than reading the switch in its platform file.
 - **Some of plastron's packages still name a device:** `package/usbdrive`
   takes the Brick's facts with `-DUSBDRIVE_BRICK` (`devices-lint` counts
   those five conditions as known, so they only go down),
@@ -1004,6 +1007,16 @@ yet. Each is said here so a port does not take it for a rule.
 
 ## What makes a port mergeable
 
+- **It aims at every feature.** The hope is that whoever picks up your
+  handheld gets all of ZyperOS, so a port tries for every row of
+  [what each handheld has](feature-matrix.md). Only the hardware closes a row:
+  **No (hardware)** is for a part the handheld lacks, and the profile's
+  comment, or the row's line in `config/feature-gaps`, says which part and how
+  you know (its device tree, a teardown, the maker's sheet). Every other row
+  is open work, **Not built yet** or **Not tried yet**, and says what it needs.
+  Open rows do not hold a port back, and nobody has to close them alone: name
+  each one in the pull request and on the handheld's Board item, so the next
+  person with that handheld knows where to help.
 - **Root cause, not workarounds** (CONTRIBUTING.md). No delay against a
   race, no retry loop, no restart watch, no value lowered by guess.
 - **Modular device code.** Its own files behind the shared hooks; no
@@ -1044,7 +1057,8 @@ yet. Each is said here so a port does not take it for a rule.
   `THIRD-PARTY-LICENSES.md`; art that is not ours never goes in.
 - **Its column in [what each handheld has](feature-matrix.md),** written by
   `make feature-matrix`: every cell that is no Yes says why, in its profile's
-  comment over the field or in `config/feature-gaps`, and `make check-feature-matrix` passes
+  comment over the field or in `config/feature-gaps`, and
+  `make check-feature-matrix` passes
   ([What a new handheld needs](#what-a-new-handheld-needs)).
 - **A test card for testers,** and its results on the handheld's page.
 - **The pull request's sections** (the template): Root cause ("Not a fix"

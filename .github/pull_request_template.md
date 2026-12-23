@@ -18,9 +18,10 @@ Fixes zyperos.com/board/
 
 ## What changes
 
+<!-- A new feature is planned for every handheld: say which ones this covers, and for each other one why not (the part it lacks, not built yet, or not tried yet). A new handheld names each row of docs/feature-matrix.md it leaves open. Both run make feature-matrix, then make check-feature-matrix. -->
+
 ## Checked
 
-<!-- The make check-* targets you ran, and what you tried on a real handheld. For a new device (docs/porting.md): the test card, who ran it on which board, and what worked.
-A new feature or a new handheld updates the feature matrix (docs/feature-matrix.md): make feature-matrix, then make check-feature-matrix. -->
+<!-- The make check-* targets you ran, and what you tried on a real handheld. For a new device (docs/porting.md): the test card, who ran it on which board, and what worked. -->
 
 ## Not checked
