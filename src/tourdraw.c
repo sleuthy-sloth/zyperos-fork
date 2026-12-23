@@ -58,6 +58,10 @@
 #define TITLE_Y 516
 #define LINE_Y  578
 #define NOTE_Y  624
+/* What a title, a line or a note keeps from the screen's right edge: the
+ * handheld's body keeps about as much from the left one. The longest line of
+ * the ten languages, 910 wide, is on one row in it. */
+#define WORDS_MARGIN (2 * DS_INSET)
 
 /* Zyper in a step: 120 high, his middle at (96, 684), so his hop (24 up)
  * clears the line above him; up from under the bottom edge for the reward
@@ -350,7 +354,7 @@ static void lesson_words(SDL_Renderer *r, ui_font_role role, const char *s, floa
 	float cx = 512.0f;
 
 	if (!s) return;
-	cx = fminf(cx, TOUR_CW - DS_INSET - g_ox - words_w(role, s) / 2.0f);
+	cx = fminf(cx, TOUR_CW - WORDS_MARGIN - g_ox - words_w(role, s) / 2.0f);
 	words(r, role, s, cx, cy, 0, c, 1.0f);
 }
 
@@ -1515,7 +1519,7 @@ static void lesson_note(SDL_Renderer *r, const tour *t, uint32_t now, const char
 	if (!s) return;
 	if (b.say && b.op > 0.0f) {
 		const float nw = words_w(UI_F_META, s), nh = (float)ui_font_line(UI_F_META);
-		const float ncx = fminf(512.0f, TOUR_CW - DS_INSET - g_ox - nw / 2.0f) + g_ox;
+		const float ncx = fminf(512.0f, TOUR_CW - WORDS_MARGIN - g_ox - nw / 2.0f) + g_ox;
 		float top, bw, bh;
 
 		bubble_box(b.say, BUBBLE_X, b.cy, bubble_room(t), &top, &bw, &bh);
@@ -1524,7 +1528,7 @@ static void lesson_note(SDL_Renderer *r, const tour *t, uint32_t now, const char
 			yield = b.op;
 	}
 	if (yield >= 1.0f) return;
-	words(r, UI_F_META, s, fminf(512.0f, TOUR_CW - DS_INSET - g_ox - words_w(UI_F_META, s) / 2.0f),
+	words(r, UI_F_META, s, fminf(512.0f, TOUR_CW - WORDS_MARGIN - g_ox - words_w(UI_F_META, s) / 2.0f),
 	      NOTE_Y, 0, c, 1.0f - yield);
 }
 
