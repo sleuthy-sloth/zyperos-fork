@@ -328,7 +328,7 @@ export function line(snap) {
     autoN: stations.filter(s => s.mode === "auto").length, alarms, rows, unplanned: unplanned.slice(0, 50).map(it => ({ id: it.id, title: it.title, kind: it.kind })), sessions, names, classes, holds, unlisted: waitN - waiting.length, contributors: theirs, first: firstWork(items, version, prs), notes: (snap.notes || []).map(n => ({ ...n, st: (tiles.find(a => a.key === n.key) || {}).st })),
     top: { posts, merges: gh ? merges : null, rel: rel.map(it => ({ id: it.id, stage: it.stage })), done: relDone },
     // For the feature table (src/features.js)
-    items: snap.items, pulls: prs, newestMerge: gh && gh.merged.length ? gh.merged[0].n : 0,
+    items: snap.items, said: snap.said, pulls: prs, newestMerge: gh && gh.merged.length ? gh.merged[0].n : 0,
     machines: snap.machines, gates, log, sources: { github: gh ? { at: gh.at, failed: !!gh.failed } : null } };
 }
 
@@ -352,10 +352,10 @@ const POSTED = "r.status NOT IN ('draft', 'hidden') AND (r.origin_provider IS NU
 // see (New posts, Urgent), so this file is the only one that reads it, and
 // each way in is a maintainer's: the page and its stamp, the MCP's tool, and
 // the timer's and a report's own answer.
-const BOARD = "control_room_board", BOARD_FORM = 2;
+const BOARD = "control_room_board", BOARD_FORM = 3;
 async function readBoard(env, t) {
   const db = env.DB, all = async (sql, ...b) => (await db.prepare(sql).bind(...b).all()).results, from = t - 8 * DAY;
-  const [reqs, votes, claims, links, posts, reviews, tries, sent, fresh, reports, events, planned] = await Promise.all([
+  const [reqs, votes, claims, links, posts, reviews, tries, sent, fresh, reports, events, planned, said] = await Promise.all([
     all(`SELECT r.id, r.kind, r.title, r.status, r.handheld, r.planned_for, r.asked, r.asked_at, r.needs_design, r.urgent, r.created_at, r.updated_at
       FROM requests r WHERE r.status IN ${OPEN} OR (r.status = 'released' AND r.planned_for IS NOT NULL AND r.released_in IS NULL)`),
     keptVotes(env, t),
@@ -370,6 +370,8 @@ async function readBoard(env, t) {
     db.prepare("SELECT COUNT(*) AS n FROM reports WHERE sent_at IS NOT NULL AND logs_ok = 0 AND checked = 0").first(),
     all("SELECT e.created_at AS t, e.request_id AS id, e.text FROM events e JOIN requests r ON r.id = e.request_id WHERE r.status NOT IN ('hidden', 'draft', 'new') ORDER BY e.created_at DESC, e.id DESC LIMIT 10"),
     plannedVersions(db),
+    // Who said it works, an item: the feature table marks what a tester confirmed (src/features.js)
+    all("SELECT request_id AS id, COUNT(*) AS n FROM works GROUP BY request_id"),
   ]);
   const who = new Map(), prs = new Map();
   for (const c of claims) { const x = who.get(c.request_id) || { who: [], act: c.last_activity, warned: !!c.warned }; x.who.push(c.person_id); who.set(c.request_id, x); }
@@ -377,7 +379,7 @@ async function readBoard(env, t) {
   const items = reqs.map(r => { const c = who.get(r.id) || { who: [], act: null, warned: false };
     return { id: r.id, kind: r.kind, title: r.title, status: r.status, hh: r.handheld || "Every handheld", plan: r.planned_for || null, asked: !!r.asked, askedAt: r.asked_at || null,
       design: !!r.needs_design, urgent: !!r.urgent, created: r.created_at, updated: r.updated_at, votes: votes[r.id] || 0, who: c.who, act: c.act, warned: c.warned, prs: prs.get(r.id) || [] }; });
-  return { items, linked: [...new Set(links.filter(p => p.state === "open" || p.state === "draft").map(p => p.number))], posts, reviews, tries: tries.map(x => x.at), sent: sent.n, fresh, reports: reports.n, events, planned };
+  return { items, linked: [...new Set(links.filter(p => p.state === "open" || p.state === "draft").map(p => p.number))], posts, reviews, tries: tries.map(x => x.at), sent: sent.n, fresh, reports: reports.n, events, planned, said: said.map(x => [x.id, x.n]) };
 }
 // old: how old it may be when a table changed since, for a caller that looks
 // each few minutes anyway
@@ -419,7 +421,7 @@ export async function snapshot(env, person, t = now(), old = 0) {
   for (const p of board.posts) { const d = Math.floor(p.at / DAY); byDay.set(d, (byDay.get(d) || 0) + 1); }
   const posts = Array.from({ length: 7 }, (_, i) => ({ d: new Date((day0 + i) * DAY).toISOString().slice(0, 10), n: byDay.get(day0 + i) || 0 }));
   const top = most(today.map(x => x.handheld || "Every handheld")), sum = k => week.reduce((a, x) => a + (x[k] ? 1 : 0), 0);
-  return { now: t, viewer: person ? { id: person.id, name: person.name, login: person.github || null } : {}, items: board.items, states, linked: new Set(board.linked),
+  return { now: t, viewer: person ? { id: person.id, name: person.name, login: person.github || null } : {}, items: board.items, said: board.said, states, linked: new Set(board.linked),
     bot: { day: used, cap: daily, stopped, week: week.length, acted: sum("acted"), undone: sum("undone") },
     drafts: waiting ? waiting.drafts.length : drafts.n, forYou: waiting, reports: board.reports, posts, today: { bugs: today.filter(x => x.kind === "bug").length, ideas: today.filter(x => x.kind === "idea").length, top, tickets: today.filter(x => x.ticket).length },
     planned: board.planned, final, gh, machines, events: board.events, alarms, notes };

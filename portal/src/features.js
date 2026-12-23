@@ -31,20 +31,22 @@ export async function featureFile(env, merge) {
   } catch (e) { console.error("control room: the feature table", e && e.message || e); return null; }
 }
 
-// A link's address, its words and how it stands. live: work goes on there
-function linkOf(link, env, open, items) {
+// A link's address, its words and how it stands. live: work goes on there;
+// said: how many pressed Works on the item
+function linkOf(link, env, open, items, said) {
   const [where, n] = link.split("/");
   if (where === "pull") {
     const p = open.get(Number(n));
     return { href: `https://github.com/${env.REPO || "tarikbc/ZyperOS"}/pull/${n}`, text: tr("Pull request #{n}", { n }), live: !!p, says: p ? (p.draft ? tr("draft") : tr("open")) : "" };
   }
   const it = items.get(Number(n)), live = !!it && (it.status === "progress" || it.prs.some(p => p.state === "open" || p.state === "draft"));
-  return { href: `/board/${n}`, text: tr("Item #{n}", { n }), live, says: live ? tr("in progress") : "" };
+  const yes = said.get(Number(n)) || 0;
+  return { href: `/board/${n}`, text: tr("Item #{n}", { n }), live, said: yes, says: yes ? tr("{n} say it works", { n: yes }) : live ? tr("in progress") : "" };
 }
 // The file and the Board's own state as what the page draws. room is the
 // Control Room's (src/control-room.js)
 export function model(file, room, env = {}) {
-  const open = new Map(room.pulls.map(p => [p.n, p])), items = new Map(room.items.map(it => [it.id, it]));
+  const open = new Map(room.pulls.map(p => [p.n, p])), items = new Map(room.items.map(it => [it.id, it])), said = new Map(room.said || []);
   // A version that somebody can have on a card: a release, or its test build
   const out = v => !v || (room.final && cmpVersion(v, room.final) <= 0) || (v === room.version && !!room.by.tests.f.rc);
   const since = new Map(file.handhelds.map(h => [h.id, h.since]));
@@ -52,12 +54,14 @@ export function model(file, room, env = {}) {
     switch (c.state) {
       case "works": case "part": return "works";
       case "none": case "choice": return "no";
-      case "untried": return waits ? "build" : "today";
+      // Somebody tried it and said so on its item: a person reads it and changes the table
+      case "untried": return links.some(l => l.said) ? "said" : waits ? "build" : "today";
+      case "waiting": if (links.some(l => l.said)) return "said";
     }
     return links.some(l => l.live) ? "work" : c.state === "waiting" ? "build" : "unbuilt";
   };
-  const rows = file.rows.map(r => ({ id: r.id, group: r.group, name: r.name, rule: r.rule, cells: r.cells.flatMap(c => {
-    const links = (c.links || []).map(l => linkOf(l, env, open, items)), sets = new Map();
+  const rows = file.rows.map(r => ({ id: r.id, group: r.group, name: r.name, rule: r.rule, how: r.how || [], cells: r.cells.flatMap(c => {
+    const links = (c.links || []).map(l => linkOf(l, env, open, items, said)), sets = new Map();
     // The handhelds of one entry can wait for different versions
     for (const h of c.on) { const v = [r.since, since.get(h)].find(x => !out(x)) || "", k = c.state === "untried" ? v : ""; sets.set(k, [...(sets.get(k) || []), h]); }
     return [...sets].map(([v, on]) => ({ on, state: c.state, kind: kindOf(c, v, links), text: c.text || "", why: c.why || "", ...(v ? { since: v } : {}), links }));
@@ -65,9 +69,10 @@ export function model(file, room, env = {}) {
   return { handhelds: file.handhelds.map(({ id, name, short }) => ({ id, name, short })), rows, words: words() };
 }
 const words = () => ({
-  open: tr("Open work"), today: tr("Ready to test"), build: tr("Needs a test build"), work: tr("In work"), unbuilt: tr("Not built yet"), works: tr("Works"), no: tr("Hardware cannot, or left out"), cannot: tr("The hardware cannot"), choice: tr("Left out on purpose"),
+  open: tr("Open work"), said: tr("A tester says it works"), today: tr("Ready to test"), build: tr("Needs a test build"), work: tr("In work"), unbuilt: tr("Not built yet"), works: tr("Works"), no: tr("Hardware cannot, or left out"), cannot: tr("The hardware cannot"), choice: tr("Left out on purpose"),
   filter: tr("Show"), pick: tr("Handheld"), hint: tr("Press a square for its reason, or a handheld for its list."), rest: tr("{n} more features have no open work."), every: tr("Show every feature"), onlyOpen: tr("Show open work only"),
   all: tr("All handhelds"), of: tr("{a} of the {b} features it can have work."), nothing: tr("Nothing here."), others: tr("The other handhelds"), elsewhere: tr("It works on every other handheld."), rule: tr("How the table knows"),
+  closeSaid: tr("Somebody pressed Works on its item. Read what they wrote, then change the table."),
   closeToday: tr("It is on. Anyone who has the handheld can try it and say so on the Board."), closeSince: tr("It comes with {v}. Anyone who has the handheld can try it on that test build."),
   closeBuild: tr("It needs a test build. Then somebody who has the handheld tries it."), closeWork: tr("Somebody works on it. Then somebody who has the handheld tries it."), closeUnbuilt: tr("It has to be built first. Then somebody who has the handheld tries it."),
 });
@@ -81,6 +86,14 @@ export async function featuresPanel(room, env) {
   return html`<section class="panel feats" id="features"><div class="fhd">${head}<p>${tr("{a} features on {b} handhelds, as main has them.", { a: m.rows.length, b: m.handhelds.length })}</p></div>
 <div class="fbody">${raw(view(m, START))}</div>
 <script type="application/json" id="features-data">${raw(JSON.stringify(m).replace(/</g, "\\u003c"))}</script></section>`;
+}
+// For the Control Room's words (the MCP's tool): the squares a tester
+// confirmed, which wait for a person to change the table
+export async function confirmed(room, env) {
+  const file = await featureFile(env, room.newestMerge);
+  if (!file) return [];
+  const m = model(file, room, env), short = new Map(m.handhelds.map(h => [h.id, h.short]));
+  return m.rows.flatMap(r => r.cells.filter(c => c.kind === "said").map(c => ({ feature: r.name, handhelds: c.on.map(h => short.get(h)), items: c.links.filter(l => l.said).map(l => l.href) })));
 }
 // Outside what the page reads again each minute
 export const featuresAssets = () => html`<link rel="stylesheet" href="${"/board/features.css?v=" + ASSET_V.featuresCss}"><script type="module" src="${"/board/features.mjs?v=" + ASSET_V.featuresJs}"></script>`;

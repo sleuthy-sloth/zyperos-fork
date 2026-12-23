@@ -1606,5 +1606,36 @@
  "This item has {max} log files, the most it can have. Write a comment, and a maintainer says where to send more.": "这个条目已有 {max} 个日志文件，达到上限。请写评论，维护者会告诉你其余的发到哪里。",
  "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
   "other": "这里还能添加 {n} 个日志文件，而你选了 {picked} 个。请把它们放进一个 .zip：算一个文件。"
- }
+ },
+ "{a} features on {b} handhelds, as main has them.": "{b} 款掌机上的 {a} 项功能，以 main 为准。",
+ "{a} of the {b} features it can have work.": "它可支持的 {b} 项功能中，有 {a} 项可用。",
+ "{n} more features have no open work.": "另有 {n} 项功能没有待办工作。",
+ "{n} say it works": {
+  "other": "{n} 人说已经正常"
+ },
+ "A tester says it works": "测试者说已经正常",
+ "All handhelds": "所有掌机",
+ "Features": "功能",
+ "GitHub did not give the feature table.": "GitHub 没有返回功能表。",
+ "Hardware cannot, or left out": "硬件不支持，或有意不做",
+ "How the table knows": "表格的判断依据",
+ "in progress": "进行中",
+ "It comes with {v}. Anyone who has the handheld can try it on that test build.": "它随 {v} 提供。拥有这款掌机的人都可以在该测试版本上试用。",
+ "It has to be built first. Then somebody who has the handheld tries it.": "需要先开发出来，然后由拥有这款掌机的人试用。",
+ "It is on. Anyone who has the handheld can try it and say so on the Board.": "它已启用。拥有这款掌机的人都可以试用，并在 Board 上告知结果。",
+ "It needs a test build. Then somebody who has the handheld tries it.": "需要一个测试版本，然后由拥有这款掌机的人试用。",
+ "It works on every other handheld.": "在其他所有掌机上都可用。",
+ "Left out on purpose": "有意不做",
+ "Needs a test build": "需要测试版本",
+ "Not built yet": "尚未开发",
+ "Nothing here.": "这里没有内容。",
+ "Open work": "待办工作",
+ "Press a square for its reason, or a handheld for its list.": "点按方格查看原因，点按掌机查看它的列表。",
+ "Show every feature": "显示所有功能",
+ "Show open work only": "只显示待办工作",
+ "Somebody pressed Works on its item. Read what they wrote, then change the table.": "有人在它的条目上点了“我这边正常”。请先阅读对方写的内容，再修改表格。",
+ "Somebody works on it. Then somebody who has the handheld tries it.": "已有人在处理，之后由拥有这款掌机的人试用。",
+ "The hardware cannot": "硬件不支持",
+ "The other handhelds": "其他掌机",
+ "Works": "正常可用"
 }

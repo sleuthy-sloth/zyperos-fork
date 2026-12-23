@@ -5,13 +5,14 @@
 // docs/feature-matrix.json's, and the page's own words come with the data.
 //
 // A cell's kind (kindOf in src/features.js):
+//   said     somebody pressed Works on its item: a person changes the table
 //   today    on, and nobody has said it works: somebody with one can close it
 //   build    waits for a test build that has it, or has it on
 //   work     not there yet, and its pull request is open or its item is claimed
 //   unbuilt  the handheld could have it, and nobody works on it
 //   works    there, all of it or a part
 //   no       the hardware cannot, or it is left out on purpose
-export const OPEN = ["today", "build", "work", "unbuilt"];
+export const OPEN = ["said", "today", "build", "work", "unbuilt"];
 const KINDS = [...OPEN, "works", "no"];
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = v => String(v).replace(/[&<>"']/g, c => ESC[c]);
@@ -34,6 +35,7 @@ const count = (m, cell, h, show) => m.rows.filter(r => fits(cell(r, h).kind, sho
 function closes(m, c) {
   const w = m.words;
   switch (c.kind) {
+    case "said": return esc(w.closeSaid);
     case "today": return esc(w.closeToday);
     case "build": return esc(c.since ? fill(w.closeSince, { v: c.since }) : w.closeBuild);
     case "work": return esc(w.closeWork);
@@ -56,13 +58,17 @@ const stack = (m, cell, h, show) => {
   return `<span class="fst" aria-hidden="true">${list.map(lamp).join("")}</span>`;
 };
 
+// What the files say of each handheld, behind "How the table knows": the
+// repository's own words, with its file names
+const how = (m, r) => (r.how && r.how.length ? `<dl lang="en">${r.how.map(x => `<dt>${esc(m.handhelds.filter(h => x.on.includes(h.id)).map(h => h.short).join(", "))}</dt><dd>${prose(x.text)}</dd>`).join("")}</dl>` : "");
+
 // A row, opened: the cell that was pressed first, then the row's others
 function detail(m, r, u, cell) {
   const w = m.words, picked = m.handhelds.find(h => h.id === u.cell), one = picked && cell(r, picked);
   const said = r.cells.filter(c => c !== one || c.on.length > 1).filter(c => c.kind !== "works" || c.text);
   const names = c => m.handhelds.filter(h => c.on.includes(h.id) && h !== picked).map(h => h.short).join(", ");
   const first = picked ? `<div class="fd1"><h4>${lamp(one.kind)}${esc(picked.name)}<span>${esc(one.kind === "works" ? one.text || w.works : one.kind === "no" ? (one.state === "choice" ? w.choice : w.cannot) : w[one.kind])}</span></h4>${one.why ? `<p lang="en">${prose(one.why)}.</p>` : ""}${closes(m, one) ? `<p class="fc">${closes(m, one)}</p>` : ""}${links(one) ? `<p class="fks">${links(one)}</p>` : ""}</div>` : "";
-  return `<div class="fd">${first}<div class="fd2"><h4>${esc(picked ? w.others : r.name)}</h4><ul>${said.filter(names).map(c => `<li>${lamp(c.kind)}<div><b>${esc(names(c))}</b>${c.kind === "works" ? ` ${esc(c.text)}.` : c.why ? ` <span lang="en">${prose(c.why)}.</span>` : ""}${links(c) ? ` ${links(c)}` : ""}</div></li>`).join("") || `<li class="none">${esc(w.elsewhere)}</li>`}</ul><details class="fr"><summary>${esc(w.rule)}</summary><p lang="en">${prose(r.rule)}.</p></details></div></div>`;
+  return `<div class="fd">${first}<div class="fd2"><h4>${esc(picked ? w.others : r.name)}</h4><ul>${said.filter(names).map(c => `<li>${lamp(c.kind)}<div><b>${esc(names(c))}</b>${c.kind === "works" ? ` ${esc(c.text)}.` : c.why ? ` <span lang="en">${prose(c.why)}.</span>` : ""}${links(c) ? ` ${links(c)}` : ""}</div></li>`).join("") || `<li class="none">${esc(w.elsewhere)}</li>`}</ul><details class="fr"><summary>${esc(w.rule)}</summary><p lang="en">${prose(r.rule)}.</p>${how(m, r)}</details></div></div>`;
 }
 
 // Every handheld at once: its open work over its column, then the features

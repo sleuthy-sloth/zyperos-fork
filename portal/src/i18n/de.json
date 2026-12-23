@@ -1662,5 +1662,37 @@
  "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
   "one": "Hier ist noch Platz für {n} Protokolldatei, und du hast {picked} gewählt. Pack sie in ein .zip: Das zählt als eine Datei.",
   "other": "Hier ist noch Platz für {n} Protokolldateien, und du hast {picked} gewählt. Pack sie in ein .zip: Das zählt als eine Datei."
- }
+ },
+ "{a} features on {b} handhelds, as main has them.": "{a} Funktionen auf {b} Konsolen, Stand main.",
+ "{a} of the {b} features it can have work.": "{a} von {b} möglichen Funktionen funktionieren.",
+ "{n} more features have no open work.": "Weitere Funktionen ohne offene Arbeit: {n}.",
+ "{n} say it works": {
+  "one": "{n} sagt, es funktioniert",
+  "other": "{n} sagen, es funktioniert"
+ },
+ "A tester says it works": "Ein Tester sagt, es funktioniert",
+ "All handhelds": "Alle Konsolen",
+ "Features": "Funktionen",
+ "GitHub did not give the feature table.": "GitHub hat die Funktionstabelle nicht geliefert.",
+ "Hardware cannot, or left out": "Hardware kann es nicht, oder weggelassen",
+ "How the table knows": "Woher die Tabelle das weiß",
+ "in progress": "in Arbeit",
+ "It comes with {v}. Anyone who has the handheld can try it on that test build.": "Sie kommt mit {v}. Wer die Konsole hat, kann sie in dieser Testversion ausprobieren.",
+ "It has to be built first. Then somebody who has the handheld tries it.": "Sie muss erst entwickelt werden. Dann probiert sie jemand aus, der die Konsole hat.",
+ "It is on. Anyone who has the handheld can try it and say so on the Board.": "Sie ist eingeschaltet. Wer die Konsole hat, kann sie ausprobieren und auf dem Board Bescheid sagen.",
+ "It needs a test build. Then somebody who has the handheld tries it.": "Sie braucht eine Testversion. Dann probiert sie jemand aus, der die Konsole hat.",
+ "It works on every other handheld.": "Auf allen anderen Konsolen funktioniert sie.",
+ "Left out on purpose": "Absichtlich weggelassen",
+ "Needs a test build": "Braucht eine Testversion",
+ "Not built yet": "Noch nicht entwickelt",
+ "Nothing here.": "Nichts hier.",
+ "Open work": "Offene Arbeit",
+ "Press a square for its reason, or a handheld for its list.": "Drück auf ein Feld für den Grund oder auf eine Konsole für ihre Liste.",
+ "Show every feature": "Alle Funktionen zeigen",
+ "Show open work only": "Nur offene Arbeit zeigen",
+ "Somebody pressed Works on its item. Read what they wrote, then change the table.": "Jemand hat bei ihrem Eintrag auf „Klappt bei mir“ gedrückt. Lies, was die Person geschrieben hat, und ändere dann die Tabelle.",
+ "Somebody works on it. Then somebody who has the handheld tries it.": "Jemand arbeitet daran. Dann probiert sie jemand aus, der die Konsole hat.",
+ "The hardware cannot": "Die Hardware kann es nicht",
+ "The other handhelds": "Die anderen Konsolen",
+ "Works": "Funktioniert"
 }

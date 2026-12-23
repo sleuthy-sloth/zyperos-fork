@@ -1606,5 +1606,36 @@
  "This item has {max} log files, the most it can have. Write a comment, and a maintainer says where to send more.": "이 항목에는 최대치인 로그 파일 {max}개가 있어요. 댓글을 쓰면 메인테이너가 더 보낼 곳을 알려 드려요.",
  "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
   "other": "여기에 로그 파일을 {n}개 더 추가할 수 있는데 {picked}개를 골랐어요. .zip 하나에 넣어 주세요: 한 개로 세요."
- }
+ },
+ "{a} features on {b} handhelds, as main has them.": "기기 {b}종의 기능 {a}개, main 기준이에요.",
+ "{a} of the {b} features it can have work.": "가능한 기능 {b}개 중 {a}개가 작동해요.",
+ "{n} more features have no open work.": "다른 기능 {n}개에는 남은 작업이 없어요.",
+ "{n} say it works": {
+  "other": "{n}명이 잘 된다고 했어요"
+ },
+ "A tester says it works": "테스터가 잘 된다고 함",
+ "All handhelds": "모든 기기",
+ "Features": "기능",
+ "GitHub did not give the feature table.": "GitHub에서 기능 표를 받지 못했어요.",
+ "Hardware cannot, or left out": "하드웨어 미지원 또는 제외",
+ "How the table knows": "표의 판단 근거",
+ "in progress": "진행 중",
+ "It comes with {v}. Anyone who has the handheld can try it on that test build.": "{v}에 들어가요. 기기가 있는 사람은 누구나 그 테스트 빌드에서 써 볼 수 있어요.",
+ "It has to be built first. Then somebody who has the handheld tries it.": "먼저 개발해야 해요. 그다음 기기가 있는 사람이 써 봐요.",
+ "It is on. Anyone who has the handheld can try it and say so on the Board.": "켜져 있어요. 기기가 있는 사람은 누구나 써 보고 Board에 알려 줄 수 있어요.",
+ "It needs a test build. Then somebody who has the handheld tries it.": "테스트 빌드가 필요해요. 그다음 기기가 있는 사람이 써 봐요.",
+ "It works on every other handheld.": "다른 모든 기기에서는 작동해요.",
+ "Left out on purpose": "의도적으로 제외",
+ "Needs a test build": "테스트 빌드 필요",
+ "Not built yet": "아직 개발 전",
+ "Nothing here.": "여기에는 아무것도 없어요.",
+ "Open work": "남은 작업",
+ "Press a square for its reason, or a handheld for its list.": "칸을 누르면 이유가, 기기를 누르면 그 목록이 보여요.",
+ "Show every feature": "모든 기능 보기",
+ "Show open work only": "남은 작업만 보기",
+ "Somebody pressed Works on its item. Read what they wrote, then change the table.": "누군가 이 기능의 항목에서 ‘잘 돼요’를 눌렀어요. 남긴 글을 읽고 표를 바꿔 주세요.",
+ "Somebody works on it. Then somebody who has the handheld tries it.": "누군가 작업 중이에요. 그다음 기기가 있는 사람이 써 봐요.",
+ "The hardware cannot": "하드웨어가 지원하지 않음",
+ "The other handhelds": "다른 기기",
+ "Works": "작동함"
 }

@@ -1606,5 +1606,36 @@
  "This item has {max} log files, the most it can have. Write a comment, and a maintainer says where to send more.": "Mục này đã có {max} tệp nhật ký, mức tối đa. Hãy viết bình luận, người bảo trì sẽ cho biết gửi thêm ở đâu.",
  "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
   "other": "Ở đây còn chỗ cho {n} tệp nhật ký, và bạn đã chọn {picked}. Hãy cho chúng vào một tệp .zip: tính là một tệp."
- }
+ },
+ "{a} features on {b} handhelds, as main has them.": "{a} tính năng trên {b} máy, theo nhánh main.",
+ "{a} of the {b} features it can have work.": "{a} trên {b} tính năng mà máy có thể có đã hoạt động.",
+ "{n} more features have no open work.": "{n} tính năng khác không còn việc nào.",
+ "{n} say it works": {
+  "other": "{n} người báo đã ổn"
+ },
+ "A tester says it works": "Người thử báo đã ổn",
+ "All handhelds": "Tất cả các máy",
+ "Features": "Tính năng",
+ "GitHub did not give the feature table.": "GitHub không trả về bảng tính năng.",
+ "Hardware cannot, or left out": "Phần cứng không làm được, hoặc đã bỏ",
+ "How the table knows": "Bảng dựa vào đâu",
+ "in progress": "đang làm",
+ "It comes with {v}. Anyone who has the handheld can try it on that test build.": "Tính năng này có trong {v}. Ai có máy đều có thể thử trên bản thử nghiệm đó.",
+ "It has to be built first. Then somebody who has the handheld tries it.": "Trước hết phải phát triển tính năng này. Sau đó một người có máy sẽ thử.",
+ "It is on. Anyone who has the handheld can try it and say so on the Board.": "Tính năng đã bật. Ai có máy đều có thể thử và báo trên Board.",
+ "It needs a test build. Then somebody who has the handheld tries it.": "Cần có bản thử nghiệm. Sau đó một người có máy sẽ thử.",
+ "It works on every other handheld.": "Tính năng hoạt động trên mọi máy khác.",
+ "Left out on purpose": "Cố ý không làm",
+ "Needs a test build": "Cần bản thử nghiệm",
+ "Not built yet": "Chưa phát triển",
+ "Nothing here.": "Không có gì ở đây.",
+ "Open work": "Việc còn lại",
+ "Press a square for its reason, or a handheld for its list.": "Nhấn vào một ô để xem lý do, hoặc vào một máy để xem danh sách của máy đó.",
+ "Show every feature": "Hiện mọi tính năng",
+ "Show open work only": "Chỉ hiện việc còn lại",
+ "Somebody pressed Works on its item. Read what they wrote, then change the table.": "Có người đã nhấn “Đã ổn với tôi” ở mục của tính năng này. Hãy đọc những gì họ viết, rồi sửa bảng.",
+ "Somebody works on it. Then somebody who has the handheld tries it.": "Đang có người làm. Sau đó một người có máy sẽ thử.",
+ "The hardware cannot": "Phần cứng không làm được",
+ "The other handhelds": "Các máy khác",
+ "Works": "Hoạt động"
 }

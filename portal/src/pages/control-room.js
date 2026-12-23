@@ -18,7 +18,7 @@ import { timeTag } from "../when.js";
 import { page, notFound } from "./layout.js";
 import { context } from "../ctx.js";
 import { px, station as art } from "./pixel.js";
-import { featuresPanel, featuresAssets } from "../features.js";
+import { featuresPanel, featuresAssets, confirmed } from "../features.js";
 import { lane, laneWords } from "./for-you.js";
 import { KIND, hhName } from "./parts.js";
 import { tr, tk, fw, trStored } from "../i18n.js";
@@ -394,6 +394,7 @@ const titled = (l, names) => { const t = w => (w ? { ...w, title: nameOf(names, 
 // The words in English whatever the request's language: the MCP's tool
 export const controlRoomWords = async (env, person) => {
   const room = await controlRoomData(env, person, now());
-  return { ...words(room), for_you: laneWords(room), contributors_waiting: room.contributors.map(w => ({ pr: w.pr, author: w.author, waits_for: tr(WAITS[w.waits_for]), since: new Date(w.since).toISOString() })), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(l => titled(owned(l), room.names)), usage: (m.state.usage || []).map(u => (u.name ? u : { ...u, title: nameOf(room.names, u) || null })), sessions: (m.state.sessions || []).map(s => ({ ...s, jobs: jobsOf(m, s) })) } : {}) })),
+  const tested = await confirmed(room, env);
+  return { ...words(room), for_you: laneWords(room), ...(tested.length ? { features_a_tester_confirmed: tested } : {}), contributors_waiting: room.contributors.map(w => ({ pr: w.pr, author: w.author, waits_for: tr(WAITS[w.waits_for]), since: new Date(w.since).toISOString() })), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(l => titled(owned(l), room.names)), usage: (m.state.usage || []).map(u => (u.name ? u : { ...u, title: nameOf(room.names, u) || null })), sessions: (m.state.sessions || []).map(s => ({ ...s, jobs: jobsOf(m, s) })) } : {}) })),
     sources: { board: new Date(room.now).toISOString(), github: room.sources.github ? { read: new Date(room.sources.github.at).toISOString(), answered: !room.sources.github.failed } : null } };
 };

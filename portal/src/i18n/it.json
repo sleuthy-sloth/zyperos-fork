@@ -1662,5 +1662,37 @@
  "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
   "one": "Qui c'è posto per {n} altro file di log, e ne hai scelti {picked}. Mettili in un solo .zip: conta come un file.",
   "other": "Qui c'è posto per altri {n} file di log, e ne hai scelti {picked}. Mettili in un solo .zip: conta come un file."
- }
+ },
+ "{a} features on {b} handhelds, as main has them.": "{a} funzioni su {b} console, come sono in main.",
+ "{a} of the {b} features it can have work.": "Funzionano {a} delle {b} funzioni che può avere.",
+ "{n} more features have no open work.": "Altre funzioni senza lavoro aperto: {n}.",
+ "{n} say it works": {
+  "one": "{n} dice che funziona",
+  "other": "{n} dicono che funziona"
+ },
+ "A tester says it works": "Un tester dice che funziona",
+ "All handhelds": "Tutte le console",
+ "Features": "Funzioni",
+ "GitHub did not give the feature table.": "GitHub non ha fornito la tabella delle funzioni.",
+ "Hardware cannot, or left out": "L'hardware non può, o esclusa",
+ "How the table knows": "Come fa la tabella a saperlo",
+ "in progress": "in corso",
+ "It comes with {v}. Anyone who has the handheld can try it on that test build.": "Arriva con la {v}. Chi ha la console può provarla in quella versione di prova.",
+ "It has to be built first. Then somebody who has the handheld tries it.": "Prima va sviluppata. Poi la prova qualcuno che ha la console.",
+ "It is on. Anyone who has the handheld can try it and say so on the Board.": "È attiva. Chi ha la console può provarla e dirlo sul Board.",
+ "It needs a test build. Then somebody who has the handheld tries it.": "Serve una versione di prova. Poi la prova qualcuno che ha la console.",
+ "It works on every other handheld.": "Funziona su tutte le altre console.",
+ "Left out on purpose": "Esclusa di proposito",
+ "Needs a test build": "Serve una versione di prova",
+ "Not built yet": "Non ancora sviluppata",
+ "Nothing here.": "Niente qui.",
+ "Open work": "Lavoro aperto",
+ "Press a square for its reason, or a handheld for its list.": "Premi una casella per vederne il motivo, o una console per vederne l'elenco.",
+ "Show every feature": "Mostra tutte le funzioni",
+ "Show open work only": "Mostra solo il lavoro aperto",
+ "Somebody pressed Works on its item. Read what they wrote, then change the table.": "Qualcuno ha premuto Per me funziona sulla sua richiesta. Leggi cosa ha scritto, poi cambia la tabella.",
+ "Somebody works on it. Then somebody who has the handheld tries it.": "Qualcuno ci lavora. Poi la prova qualcuno che ha la console.",
+ "The hardware cannot": "L'hardware non può",
+ "The other handhelds": "Le altre console",
+ "Works": "Funziona"
 }

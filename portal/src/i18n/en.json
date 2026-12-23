@@ -222,5 +222,9 @@
  "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
   "one": "There is room for {n} more log file here, and you picked {picked}. Put them in one .zip: it counts as one file.",
   "other": "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file."
+ },
+ "{n} say it works": {
+  "one": "1 says it works",
+  "other": "{n} say it works"
  }
 }
