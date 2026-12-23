@@ -82,7 +82,11 @@ reported. What each part reads:
            "scripts" folder), else the numbers in the train's name
            (train-1009-1005.sh). A train that waits also says what holds it:
            the ticket at the head of the queue.
-  locks    A folder that exists while something is in use (a handheld).
+  locks    A folder that exists while something is in use (a handheld). It
+           may hold "pid", "what" and "who" (the holder's own words), and
+           "session": the id of the coding session that holds it, one line
+           (CLAUDE_CODE_SESSION_ID), so that the Board knows which of the
+           handheld's users has the lock.
   gauges   Free disk space, and the repository's work folders (git worktree
            list) with how many hold changes not committed. A folder's
            changes are read at most each half hour, a few folders a run, so
@@ -115,8 +119,9 @@ reported. What each part reads:
            most. Who uses it comes from "use", the lines that
            tools/device-use writes for each ssh or scp
            (~/Library/Caches/ZyperOS/devices/use.tsv when it is not there):
-           the sessions of the last 10 minutes, how often each, and the last
-           use of the last day. A name with no handheld is said to be not
+           the sessions of the last 10 minutes, how often each with its first
+           and its last call in them (so that two that took turns are told from
+           two at once), and the last use of the last day. A name with no handheld is said to be not
            connected. No address is sent. A handheld that has a lock too is
            one lane, by its name.
 
@@ -153,6 +158,14 @@ Every alarm is in it, on or off; "since" (milliseconds) and "taken_client"
 (the tool that handles it) are null when there is none. The file is replaced
 whole each time a report is accepted; its own time says when that was.
 
+The answers that wait for a session are kept beside it, in decisions.json: a
+maintainer answered in the Control Room what a session asked with the Board's
+ask, and no session took the answer yet. A watcher tells that session, which
+reads the answer with its own tool. The file never has the answer itself:
+
+    [{"id": 12, "session": "local_1", "client": "a tool",
+      "answered": "2026-12-23T04:10:00.000Z"}, ...]
+
 The work that goes first is kept beside it, in queue-first.tsv, for the build
 queue: one line for each pull request or item, with no header, its fields
 apart by a tab: the pull request, the item, why (contributor, urgent or
@@ -162,7 +175,7 @@ release). A field with nothing in it is empty:
     <tab>398<tab>urgent
 
 It is replaced whole in the same way, and is empty when nothing goes first.
---print leaves both alone.
+--print leaves all of them alone.
 """
 import argparse
 import ast
@@ -717,7 +730,11 @@ def collect_locks(conf, now):
         used = os.path.isdir(d) and (not pid.isdigit() or alive(pid))
         lane = {"name": str(l.get("name", os.path.basename(d)))[:MAX_TEXT], "kind": "device", "free": 0 if used else 1, "running": [], "waiting": []}
         if used:
-            lane["running"].append({"what": short_command(read(os.path.join(d, "what")) or "in use"), "who": plain_name(read(os.path.join(d, "who"))), "since": int(os.path.getmtime(d) * 1000)})
+            # "session", when the holder wrote it: its coding session's id, so
+            # the Board knows which of the handheld's users has the lock
+            session = read(os.path.join(d, "session"))
+            lane["running"].append({"what": short_command(read(os.path.join(d, "what")) or "in use"), "who": plain_name(read(os.path.join(d, "who"))), "since": int(os.path.getmtime(d) * 1000),
+                                    **({"session": session} if SESSION.match(session) else {})})
         lanes.append(lane)
     return lanes
 
@@ -1134,7 +1151,7 @@ def collect_devices(conf, now):
         said = sorted(f["uses"], key=lambda u: u["at"])
         for u in said:
             if now - u["at"] <= USE_NOW:
-                one = by.setdefault(u["host"] or u["session"], {"n": 0})
+                one = by.setdefault(u["host"] or u["session"], {"n": 0, "first": iso_utc(u["at"])})
                 one.update(session=u["session"], host=u["host"], folder=u["folder"], n=one["n"] + 1, last=iso_utc(u["at"]))
         now_by = sorted(by.values(), key=lambda u: u["last"], reverse=True)[:MAX_USES] if f["up"] else []
         last = {k: said[-1][k] for k in ("session", "host", "folder")} if said else None
@@ -1281,11 +1298,14 @@ def put_whole(file, text, more=lambda: ""):
 
 
 def keep_answer(conf, answer):
-    """What the Board's answer to an accepted report says: its alarms, and the
-    work that goes first in the build queue. A part the answer does not have
+    """What the Board's answer to an accepted report says: its alarms, the
+    decisions whose answer waits for its session, and the work that goes first
+    in the build queue. A part the answer does not have
     leaves its file as it was."""
     if isinstance(answer.get("alarms"), list):
         keep(conf, "alarms.json", json.dumps(answer["alarms"], indent=1))
+    if isinstance(answer.get("decisions"), list):
+        keep(conf, "decisions.json", json.dumps(answer["decisions"], indent=1))
     first = answer["queue"].get("first") if isinstance(answer.get("queue"), dict) else None
     if isinstance(first, list):
         keep(conf, "queue-first.tsv", "".join(line for line in map(first_line, first) if line))
@@ -1596,6 +1616,12 @@ def self_test():
         keep_answer(conf, {"ok": True, "queue": {"first": []}})
         ok.append(("and an empty list empties it", open(tsv).read() == ""))
         ok.append(("the answer's alarms are kept beside the cache, whole, with nothing left aside", json.load(open(kept)) == alarms and not [f for f in os.listdir(d) if f.startswith(".aside-")]))
+        waiting, answered = os.path.join(d, "decisions.json"), [{"id": 12, "session": "local_1", "client": "a tool", "answered": "2026-12-23T04:10:00.000Z"}]
+        ok.append(("an answer with no decisions writes none", not os.path.exists(waiting)))
+        keep_answer(conf, {"ok": True, "decisions": answered})
+        ok.append(("the answers that wait for a session are kept, and leave the alarms as they were", json.load(open(waiting)) == answered and json.load(open(kept)) == alarms))
+        keep_answer(conf, {"ok": True, "decisions": []})
+        ok.append(("and none empties the list", json.load(open(waiting)) == []))
         if sys.platform == "darwin":
             ok.append(("this process's folder is read from the system", os.path.realpath(cwd_of(os.getpid()) or "") == os.path.realpath(os.getcwd())))
             ok.append(("a process that is gone has no folder", cwd_of(gone) is None))
@@ -1744,10 +1770,15 @@ def self_test():
             ok += [("a handheld whose name is not read yet is one on a cable", [(l["name"], l["connected"]) for l in first] == [("GKD Pixel 2", True), ("R36S", False), ("TrimUI Brick", False), ("Handheld", True)]),
                    ("one name is asked a minute, once for each handheld, and never again while it is there", len(calls()) == 2 and n == 2 and [l["connected"] for l in second] == [True, False, False, True] and [l["connected"] for l in third] == [True, True, False] == [l["connected"] for l in again]),
                    ("the call says it is the reporter's own", all(c.startswith("reporter ") and "BatchMode=yes" in c and "/keys/one" in c for c in calls())),
-                   ("who used it in the last 10 minutes: each session with how often and when, the last first", px["uses"] == [{"n": 1, "session": "two-session", "host": "", "folder": "ab x", "last": iso(30)}, {"n": 2, "session": "one-again", "host": "local_1", "folder": "my-fix", "last": iso(60)}] and px["free"] == 0),
+                   ("who used it in the last 10 minutes: each session with how often and when, the last first", px["uses"] == [{"n": 1, "session": "two-session", "host": "", "folder": "ab x", "first": iso(30), "last": iso(30)}, {"n": 2, "session": "one-again", "host": "local_1", "folder": "my-fix", "first": iso(500), "last": iso(60)}] and px["free"] == 0),
                    ("its last use is of the last day, with no use now it is free", px["last_use"] == {"session": "two-session", "host": "", "folder": "ab x", "at": iso(30)} and by["R36S"]["uses"] == [] and by["R36S"]["free"] == 1 and by["R36S"]["last_use"] == {"session": "", "host": "", "folder": "home", "at": iso(7200)}),
                    ("a name with no handheld is not connected, and not free", by["TrimUI Brick"]["connected"] is False and by["TrimUI Brick"]["free"] == 0 and by["TrimUI Brick"]["last_use"] is None),
                    ("no address leaves the machine", "10.42" not in json.dumps(first + third))]
+            # A session's first call is its first in the 10 minutes, not one from before; others between its calls change nothing of it
+            used((900, "10.42.8.5", "one-session", "", "a"), (400, "10.42.8.5", "one-session", "", "a"), (300, "10.42.8.5", "two-session", "", "b"), (200, "10.42.8.5", "one-session", "", "a"), (100, "10.42.8.5", "two-session", "", "b"))
+            both = {u["session"]: (u["first"], u["last"], u["n"]) for u in collect_devices(dev, T + 120)[0]["uses"]}
+            ok.append(("each session's first and last call in the 10 minutes are its own", both == {"one-session": (iso(400), iso(200), 2), "two-session": (iso(300), iso(100), 2)}))
+            used((30, "10.42.8.5", "two-session", "", "a/b; $(x)"))
             # The first handheld starts again with another address, that does not answer at first
             said(cable("10.42.50.2", "10.42.9.2"))
             moved = collect_devices(dev, T + 180)
@@ -1764,6 +1795,13 @@ def self_test():
             said(cable("10.42.8.6"))
             one = report(dict(conf, devices=dev, locks=[{"name": "GKD Pixel 2", "path": os.path.join(d, "dev.lock")}, {"name": "Other", "path": os.path.join(d, "none.lock")}]), T + 760)["lanes"]
             ok.append(("a handheld with a lock is one lane, with its holder", [l["name"] for l in one if l["kind"] == "device"] == ["GKD Pixel 2", "R36S", "TrimUI Brick", "Other"] and [len(l["running"]) for l in one if l["name"] == "GKD Pixel 2"] == [1]))
+            holder = lambda: [l["running"][0].get("session") for l in report(dict(conf, devices=dev, locks=[{"name": "GKD Pixel 2", "path": os.path.join(d, "dev.lock")}]), T + 770)["lanes"] if l["name"] == "GKD Pixel 2"]
+            none = holder()
+            open(os.path.join(d, "dev.lock", "session"), "w").write("two-session\n")
+            said = holder()
+            open(os.path.join(d, "dev.lock", "session"), "w").write("not a session; $(x)")
+            ok.append(("a lock says its holder's session when it wrote it in \"session\", and nothing for words that are not an id", (none, said, holder()) == ([None], ["two-session"], [None])))
+            os.remove(os.path.join(d, "dev.lock", "session"))
             # Its lines are kept under their limit, and a line that comes meanwhile stays
             with open(tsv, "w") as h:
                 h.writelines("%d\n" % i for i in range(USE_LINES + 1))

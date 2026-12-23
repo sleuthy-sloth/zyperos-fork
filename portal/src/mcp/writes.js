@@ -57,8 +57,8 @@ export const DEFS = {
     web: a => [(r, e) => maint.editDone(r, e, a.id), `/board/${a.id}/done`, { ...(a.add ? { add: s(a.add, 200) } : {}), ...(a.tick ? { tick: String(n(a.tick)) } : {}) }] },
   plan_version: { maint: true, input: obj({ ...ID, version: { type: "string", maxLength: 12 } }), title: "Plan for a version", description: "Plan it for a version (1.1.3), or clear with an empty version.",
     web: a => [(r, e) => setPlan(r, e, a.id), `/board/${a.id}/plan`, { planned_for: s(a.version, 12) }] },
-  set_area: { maint: true, input: obj({ ...ID, area: { type: "string", enum: ["firmware", "site", "discord"] } }), title: "Area", description: "Firmware, site or Discord.",
-    web: a => [(r, e) => maint.setArea(r, e, a.id), `/board/${a.id}/area`, { area: s(a.area, 10) }] },
+  set_area: { maint: true, input: obj({ ...ID, area: { type: "string", enum: ["firmware", "site", "discord"] } }), title: "Area", description: "Firmware, site or Discord. An item whose fix is merged shows as released at once when it moves to site or Discord, and its followers are told.",
+    web: a => [(r, e, c) => maint.setArea(r, e, c, a.id), `/board/${a.id}/area`, { area: s(a.area, 10) }] },
   needs_design: { maint: true, input: obj(ID), title: "Needs design", description: "Turn Needs design on or off.", web: a => [(r, e) => maint.toggleDesign(r, e, a.id), `/board/${a.id}/needs-design`, {}] },
   // Public: people read these, or they message people
   comment: { public: true, input: obj({ ...ID, body: { type: "string", maxLength: 3000 } }, ["id", "body"]), title: "Comment", description: "Comment on it.",

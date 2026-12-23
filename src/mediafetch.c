@@ -3,6 +3,7 @@
  * src/mediafetch.h. */
 #include "mediafetch.h"
 #include "card2io.h"
+#include "wipe.h"
 
 #include <dirent.h>
 #include <stdint.h>
@@ -195,7 +196,7 @@ static bool get_sg(const char *url, const char *path)
 	snprintf(G.pending, sizeof G.pending, "%s", path);
 	unlink(path);
 	ok = net_get_async_hdr(url, path, MF_API_S, hdr);
-	memset(hdr, 0, sizeof hdr);
+	wipe(hdr, sizeof hdr);
 	if (ok) g_fly = F_SRC;
 	return ok;
 }
@@ -217,7 +218,7 @@ static bool start_source(void)
 	case PH_LR_TITLE:
 	case PH_LR_SNAP:
 		if (!coll) {
-			S.q[AS_LR] = MFQ_OFF;
+			S.q[AS_LR] = MFQ_NOT_HERE;
 			g_src = PH_SS;
 			return false;
 		}
@@ -240,8 +241,10 @@ static bool start_source(void)
 		}
 		return true;
 	case PH_SS:
-		if (!ss_signed_in() || !ss_system_id(G.folder)) {
-			S.q[AS_SS] = MFQ_OFF;
+		/* The system first: a port's page said "not linked" beside an
+		 * account that was (Board #317, 2026-12-22) */
+		if (!ss_system_id(G.folder) || !ss_signed_in()) {
+			S.q[AS_SS] = ss_system_id(G.folder) ? MFQ_OFF : MFQ_NOT_HERE;
 			g_src = PH_SG_SEARCH;
 			return false;
 		}

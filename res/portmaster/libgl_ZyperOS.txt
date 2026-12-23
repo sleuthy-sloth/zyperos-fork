@@ -1,19 +1,46 @@
 #!/bin/bash
-# gl4es for ZyperOS on plastron: LIBGL_FB=0, SDL makes the window, on both
-# handhelds. On the Pixel 2 (Mesa Panfrost), in GBM mode (4) gl4es probes the
-# GPU with a pbuffer config on the GBM display, which Mesa does not have, so it
-# offered no extensions and MonoGame refused to start (no
-# framebuffer_object). On the Brick there is no GBM and no DRM display: SDL's
-# pvrfb makes the one window there is, the panel, on Imagination's EGL, and
-# gl4es draws into it through the port's own libEGL wrapper, as on the Pixel 2.
-export LIBGL_ES=2
-export LIBGL_GL=21
-export LIBGL_FB=0
-if [ -d "$PWD/gl4es.$DEVICE_ARCH" ]; then
-  export LD_LIBRARY_PATH="$PWD/gl4es.$DEVICE_ARCH:$LD_LIBRARY_PATH"
-elif [ -d "$PWD/gl4es" ]; then
-  export LD_LIBRARY_PATH="$PWD/gl4es:$LD_LIBRARY_PATH"
+# What a port that draws with desktop OpenGL gets on ZyperOS. Its script
+# sources this from its own folder, before the game.
+#
+# Two ways. gl4es, the port's own copy, which draws desktop OpenGL with
+# OpenGL ES: any handheld can, and it is what a port gets unless it is named
+# here. Or the GPU driver's own desktop OpenGL, on a handheld that has it
+# (PM_DESKTOP_GL, sd/<id>/portmaster.txt: Mesa's), for the ports below. Each
+# was played there both ways first, since a port can count on gl4es being
+# there: its script may name gl4es's files whatever this says.
+#
+# - stardewvalley (Stardew Valley, a Pixel 2, 2026-12-22): its title screen
+#   took the GPU 22.7 to 26.3 ms a frame with gl4es, 17.5 to 22.1 without.
+#   In a save, standing in the farmhouse: 36.9 ms and 25.0 fps with it, 32.2
+#   ms and 28.4 fps without, the same picture (one run each).
+#   Its script gives SDL gl4es's libGL and libEGL only when LIBGL_ES is set.
+pm_gl=gl4es
+if [ "${PM_DESKTOP_GL:-0}" = 1 ]; then
+  case ${PWD##*/} in
+  stardewvalley) pm_gl=driver ;;
+  esac
 fi
+
+if [ "$pm_gl" = gl4es ]; then
+  # LIBGL_FB=0, SDL makes the window, on every handheld. On the Pixel 2 (Mesa
+  # Panfrost), in GBM mode (4) gl4es probes the GPU with a pbuffer config on
+  # the GBM display, which Mesa does not have, so it offered no extensions
+  # and MonoGame refused to start (no framebuffer_object). On the Brick there
+  # is no GBM and no DRM display: SDL's pvrfb makes the one window there is,
+  # the panel, on Imagination's EGL, and gl4es draws into it through the
+  # port's own libEGL wrapper, as on the Pixel 2.
+  export LIBGL_ES=2
+  export LIBGL_GL=21
+  export LIBGL_FB=0
+  if [ -d "$PWD/gl4es.$DEVICE_ARCH" ]; then
+    export LD_LIBRARY_PATH="$PWD/gl4es.$DEVICE_ARCH:$LD_LIBRARY_PATH"
+  elif [ -d "$PWD/gl4es" ]; then
+    export LD_LIBRARY_PATH="$PWD/gl4es:$LD_LIBRARY_PATH"
+  fi
+else
+  unset LIBGL_ES LIBGL_GL LIBGL_FB
+fi
+unset pm_gl
 if [ -d "$PWD/libs.$DEVICE_ARCH" ]; then
   export LD_LIBRARY_PATH="$PWD/libs.$DEVICE_ARCH:$LD_LIBRARY_PATH"
 elif [ -d "$PWD/libs" ]; then

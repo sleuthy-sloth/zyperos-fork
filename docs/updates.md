@@ -510,7 +510,15 @@ the page looks again.
 - At the new system's first start, the image's init puts its newer ZyperOS
   folder in through layer 1's switch (staged, `ZyperOS.prev` kept, on
   trial), not by copying over the card's: a system that falls back gets the
-  folder that went with it back too.
+  folder that went with it back too. The room is measured before anything on
+  the card is touched. With no room for a second folder the image's goes over
+  the card's, each file written whole beside the old one and renamed over it,
+  `launch.sh` never missing, and `VERSION` last, so a copy cut short is taken
+  up at the next start. With no room for that either the card's own ZyperOS
+  starts as before, and the launcher says so (`/tmp/zyperos-no-room`: the
+  version, the KB it needs and the KB free); every start looks again. The same
+  copy puts back a launcher or `systems.cfg` that went missing
+  (`make check-full-card`).
 - **Roll Back** on a card with slots goes to the system in the other slot
   (`rollback`: `slot=<other>`). The older image's start never puts its own
   ZyperOS over a newer one, so the folder is decided here, and the status

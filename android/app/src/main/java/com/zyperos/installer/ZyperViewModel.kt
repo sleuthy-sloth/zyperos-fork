@@ -123,7 +123,7 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
             val readers = now.map { (d, allowed, held) ->
                 val key = d.usbDevice.deviceName
                 val was = s.readers.firstOrNull { it.key == key }
-                (was ?: Reader(key = key, name = CardReaders.nameOf(d))).copy(
+                (was ?: Reader(key = key, name = CardReaders.nameOf(d), id = identity(d))).copy(
                     allowed = allowed,
                     held = held,
                     // Read again once it is let go of, or allowed again
@@ -133,6 +133,12 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
             }
             pages.readersChanged(s, readers)
         }
+    }
+
+    /** What a reader says it is: no serial number, which Android gives only once the app may use it */
+    private fun identity(d: UsbMassStorageDeviceDescriptor): String {
+        val u = d.usbDevice
+        return listOf(d.vidpid, u.version, u.manufacturerName, u.productName, d.usbInterface?.id).joinToString("|")
     }
 
     /** A reader chosen: Android is asked again for it if it said no before */
@@ -306,7 +312,7 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
         val h = pages.handheld(s.device) ?: return
         val app = getApplication<Application>()
         val home = HomeFile.text(data.systems.map { it.tag }, plan.systemsOff, data.home.key)
-        set { it.copy(screen = Screen.WORKING, work = Work(plan), finished = null) }
+        set { it.copy(screen = Screen.WORKING, work = Work(plan, s.cardKey), finished = null) }
         preparing = viewModelScope.launch(Dispatchers.IO) {
             val progress: StageProgress = { stage, done, total ->
                 ensureActive()
@@ -339,6 +345,14 @@ class ZyperViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The prepared image went to the writer, which says the rest on its own screen */
     fun launched() = set { it.copy(launch = null, screen = Screen.MAIN, work = null) }
+
+    /** The reader went away while the image was made ready, back or not: nothing was written, and it says so */
+    fun interrupted() = set { s ->
+        s.copy(
+            launch = null, screen = Screen.FINISHED, work = null,
+            finished = Finished(false, message = pages.problem(s, Step.CARD)?.text ?: Res(R.string.zy_card_gone), plan = s.work?.plan),
+        )
+    }
 
     /** Stop: nothing is written while the image is made ready */
     fun stop() {

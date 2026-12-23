@@ -439,6 +439,29 @@ def launcher(tmp):
     check('PortMaster.sh' in req, 'PortMaster starts (its request)')
     check(note(flags) is None and len(sessions(base)) == before, 'PortMaster itself: no note, no row')
 
+    print('a Bluetooth headset connected:')
+    headset = 'bt_C0_86_B3_A7_48_7F'
+    (flags / 'zyperos_btsink').write_text(f'{headset}\n12\n')
+
+    def asked(tag, file):
+        (flags / 'zyperos_port').unlink(missing_ok=True)
+        autolaunch(env, tag, file)
+        (flags / 'zyperos_port_played').unlink(missing_ok=True)
+        p = flags / 'zyperos_port'
+        return p.read_text().rstrip('\n').split('\t') if p.exists() else []
+
+    req = asked('PRT', 'PortMaster.sh')
+    check(len(req) == 7 and req[4:] == ['', '', headset], f'PortMaster\'s request names it, seventh ({req[4:]})')
+    req = asked('PICO8', 'celeste.p8')
+    check(req[4:] == ['mp4'], f'your PICO-8\'s does not: it is MP4\'s there ({req[4:]})')
+    run(env, '--set', 'audioout=speaker')
+    req = asked('PRT', 'PortMaster.sh')
+    check(len(req) == 4, f'Audio Output on Speaker: nor PortMaster\'s ({req[4:]})')
+    run(env, '--set', 'audioout=auto')
+    (flags / 'zyperos_btsink').unlink()
+    req = asked('PRT', 'PortMaster.sh')
+    check(len(req) == 4, f'and none connected: four fields, as before ({req[4:]})')
+
     print("Recents' MENU, Splore on it:")
     log = shot(env, OUT / 'recents-menu-light.png', 'Recents', 'covers', 'light', '--menu', 'Games')
     got = drawn(log)

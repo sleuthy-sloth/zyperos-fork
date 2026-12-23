@@ -3,10 +3,10 @@
 // 25 MB, one on a request and one in a comment (the browser makes them
 // small first, but the server checks them all the same).
 import { award } from "./bones.js";
-import { answered } from "./asks.js";
+import { answered, lastLogsAsk } from "./asks.js";
 import { cleanJpeg, cleanPng, cleanWebp, archiveProblem, deviceTreeProblem } from "./scrub.js";
 import { html, redirect, done } from "./http.js";
-import { now, requestById, addEvent } from "./db.js";
+import { now, requestById, addEvent, dbRefused } from "./db.js";
 import { notify } from "./notify.js";
 import { currentPerson, randomToken, sha256 } from "./auth/session.js";
 import { withContext } from "./ctx.js";
@@ -16,7 +16,13 @@ import { px } from "./pages/pixel.js";
 import { tr, en, fw } from "./i18n.js";
 
 const MAX = 5 * 1024 * 1024, PER = 3;
-const LOG_MAX = 10 * 1024 * 1024, LOGS = 10, LOG_SLOT = 100;
+// An item has room for LOGS log files, so one post cannot fill the storage.
+// When its reporter is asked for logs again, it has room for LOGS more from
+// then on, LOGS_MOST in all: 50 of the largest are 500 MB, a twentieth of the
+// 10 GB that R2's free plan keeps, and most logs are far smaller. A person's
+// day (below) is the limit on how fast. Their slots, 100 and on, stay under
+// a comment's (1000)
+const LOG_MAX = 10 * 1024 * 1024, LOGS = 10, LOGS_MOST = 50, LOG_SLOT = 100;
 // A day's uploads for one person, across requests (maintainers have none)
 const DAY_BYTES = 60 * 1024 * 1024, DAY_FILES = 30;
 // count: how many files this upload adds (several logs at once)
@@ -106,7 +112,7 @@ export async function storeCommentPictures(env, p, requestId, commentId, pics) {
       took = await env.DB.prepare(`INSERT INTO media (key, request_id, person_id, type, size, slot, kind, comment_id, created_at)
         SELECT ?, ?, ?, ?, ?, 1000 + (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'comment'), 'comment', ?, ? WHERE 1${DAY_SQL}`)
         .bind(key, requestId, p.id, x.type, x.bytes.length, requestId, commentId, now(), ...dayBinds(p, x.bytes.length)).run();
-    } catch { took = { meta: { changes: 0 } }; }
+    } catch (e) { if (dbRefused(e)) throw e; took = { meta: { changes: 0 } }; }
     if (!took.meta.changes) return false;
     try { await env.MEDIA.put(key, x.bytes, { httpMetadata: { contentType: x.type } }); }
     catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return false; }
@@ -138,7 +144,7 @@ export async function upload(req, env, ctx, id) {
     took = await env.DB.prepare(`INSERT INTO media (key, request_id, person_id, type, size, slot, created_at)
       SELECT ?, ?, ?, ?, ?, (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'picture'), ? WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'picture') < ?${DAY_SQL}`)
       .bind(key, id, p.id, k[0], bytes.length, id, now(), id, PER, ...dayBinds(p, bytes.length)).run();
-  } catch { took = { meta: { changes: 0 } }; }
+  } catch (e) { if (dbRefused(e)) throw e; took = { meta: { changes: 0 } }; }
   if (!took.meta.changes) return await dayFull(env, p, bytes.length) ? page({ title: tr("Pictures"), status: 429, body: html`<h1>${tr("That is a day's uploads")}</h1><p class="sub">${tr("You can add more tomorrow.")}</p><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` }) : no(tr("A request can have 3 pictures."));
   try { await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: k[0] } }); }
   catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(tr("That picture did not save. Try again.")); }
@@ -160,7 +166,7 @@ async function uploadVideo(env, ctx, p, r, f, no) {
     took = await env.DB.prepare(`INSERT INTO media (key, request_id, person_id, type, size, slot, kind, created_at)
       SELECT ?, ?, ?, ?, ?, ?, 'video', ? WHERE NOT EXISTS (SELECT 1 FROM media WHERE request_id = ? AND kind = 'video')${DAY_SQL}`)
       .bind(key, id, p.id, v.type, v.bytes.length, VIDEO_SLOT, now(), id, ...dayBinds(p, v.bytes.length)).run();
-  } catch { took = { meta: { changes: 0 } }; }
+  } catch (e) { if (dbRefused(e)) throw e; took = { meta: { changes: 0 } }; }
   if (!took.meta.changes) return await dayFull(env, p, v.bytes.length) ? full() : no(tr("A request can have 1 video."));
   try { await env.MEDIA.put(key, v.bytes, { httpMetadata: { contentType: v.type } }); }
   catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); return no(tr("That video did not save. Try again.")); }
@@ -246,12 +252,14 @@ async function linkPerson(req, env, key) {
   return l ? withContext({ actAs: l.person_id }, () => currentPerson(new Request(env.ORIGIN + "/board"), env)) : null;
 }
 
-// Its own, and those of reports merged into it (they show here, "from #N")
-const WITH_MERGED = "(m.request_id = ?1 OR m.request_id IN (SELECT id FROM requests WHERE merged_into = ?1 AND status = 'merged'))";
+// An item's files: its own, and those of reports merged into it (they show
+// here, "from #N"). Which those are is found once for a page: it is a read of every merged item
+const joined = new WeakMap();
+export const joinedTo = (env, r) => { if (!joined.has(r)) joined.set(r, env.DB.prepare("SELECT id, status FROM requests WHERE merged_into = ? AND status IN ('merged', 'new')").bind(r.id).all().then(x => x.results)); return joined.get(r); };
+const withThem = async (env, r, steps) => { const ids = [r.id, ...(await joinedTo(env, r)).filter(x => steps.includes(x.status)).map(x => x.id)]; return `m.request_id IN (${ids.join(",")})`; };
 // Logs are private (only the item's log readers): a post waiting to join shows its logs there at once
-const WITH_JOINING = "(m.request_id = ?1 OR m.request_id IN (SELECT id FROM requests WHERE merged_into = ?1 AND status IN ('merged', 'new')))";
 export async function mediaBlock(env, r, p) {
-  const rows = (await env.DB.prepare(`SELECT m.key, m.request_id, m.kind FROM media m WHERE ${WITH_MERGED} AND m.kind IN ('picture', 'video') ORDER BY m.created_at`).bind(r.id).all()).results;
+  const rows = (await env.DB.prepare(`SELECT m.key, m.request_id, m.kind FROM media m WHERE ${await withThem(env, r, ["merged"])} AND m.kind IN ('picture', 'video') ORDER BY m.created_at`).all()).results;
   const pics = rows.filter(x => x.kind === "picture"), vids = rows.filter(x => x.kind === "video");
   const own = n => rows.filter(x => x.kind === n && x.request_id === r.id).length;
   const mine = p && r.person_id === p.id && (own("picture") < PER || !own("video")) && !["closed", "merged", "hidden"].includes(r.status);
@@ -267,10 +275,15 @@ ${mine ? html`<form method="post" action="${`/board/${r.id}/media`}" enctype="mu
 // developer asked for. Added any time by the people the bug affects; seen only
 // by them and developers, and always as a download.
 const DTB = /\.dtbo?$/i;
+// A text log by its name; what it holds is looked at after its padding is off
+const TEXT = /\.(txt|log)$/i;
+// U-Boot and some tools fill a log's last block with zero bytes: they are not
+// of the log, and are not kept
+const unpadded = b => { let n = b.length; while (n && !b[n - 1]) n--; return n === b.length ? b : b.subarray(0, n); };
 function logKind(b, name) {
   if (b[0] === 0x1f && b[1] === 0x8b) return true;
   if (b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04) return true;
-  if (/\.(txt|log)$/i.test(name) && !b.slice(0, 8192).includes(0)) return true;
+  if (TEXT.test(name) && !b.slice(0, 8192).includes(0)) return true;
   return false;
 }
 const cleanName = n => String(n || "log").split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "").slice(0, 80) || "log";
@@ -310,6 +323,20 @@ async function affected(env, r, p) {
   return false;
 }
 
+// The item's log files: how many it has, and how many it can have now
+export async function logRoom(env, id) {
+  const asked = await lastLogsAsk(env, id);
+  const r = await env.DB.prepare("SELECT COUNT(*) AS have, COALESCE(SUM(created_at <= ?), 0) AS before FROM media WHERE request_id = ? AND kind = 'log'").bind(asked || 0, id).first();
+  const limit = Math.min(LOGS_MOST, r.before + LOGS);
+  return { have: r.have, limit, left: Math.max(0, limit - r.have) };
+}
+// Why there is no place for these files, and what to do about it
+function noRoom({ limit, left }, picked) {
+  if (left && picked > 1) return tr("There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.", { n: left, picked });
+  if (limit >= LOGS_MOST) return tr("This item has {max} log files, the most it can have. Write a comment, and a maintainer says where to send more.", { max: LOGS_MOST });
+  return tr("This item has no room for more log files. Write a comment, and ask a maintainer to ask you for your logs again: that makes room for {n} more.", { n: LOGS });
+}
+
 export async function addLog(req, env, ctx, id) {
   const p = await currentPerson(req, env);
   if (!p) return redirect("/board/signin?return=" + encodeURIComponent(`/board/${id}`));
@@ -318,7 +345,7 @@ export async function addLog(req, env, ctx, id) {
   if (!r || ["closed", "merged", "hidden", "draft"].includes(r.status)) return no(403, tr("This request takes no logs now."));
   if (!(await affected(env, r, p))) return no(403, tr("Vote for it or follow it first: then you can add your logs."));
   // One file or several at once (a crash's logs come in a few), up to the
-  // request's 10: each is checked before any is kept, so a bad one keeps none
+  // places left: each is checked before any is kept, so a bad one keeps none
   let files;
   try { files = (await req.formData()).getAll("file").filter(x => typeof x !== "string" && x.size); } catch { return no(400, tr("That file did not arrive. Try again.")); }
   if (!files.length) return no(400, tr("Pick your log file first."));
@@ -327,15 +354,19 @@ export async function addLog(req, env, ctx, id) {
   const which = (f, why) => files.length > 1 ? tr("{file}: {why}", { file: cleanName(f.name), why }) : why;
   const big = files.find(f => f.size > LOG_MAX);
   if (big) return no(400, which(big, tr("A log file can be 10 MB at most.")));
-  const have = (await env.DB.prepare("SELECT COUNT(*) AS n FROM media WHERE request_id = ? AND kind = 'log'").bind(id).first()).n;
-  if (have + files.length > LOGS) return no(400, tr("A request can have 10 log files. Ask a developer if more are needed."));
+  const room = await logRoom(env, id);
+  if (files.length > room.left) return no(400, noRoom(room, files.length));
   if (await dayFull(env, p, files.reduce((n, f) => n + f.size, 0), files.length)) return no(429, tr("That is a day's uploads. You can add more tomorrow."));
   const ready = [];
   for (const f of files) {
     const name = cleanName(f.name);
-    const bytes = new Uint8Array(await f.arrayBuffer());
+    let bytes = new Uint8Array(await f.arrayBuffer());
+    // An archive keeps every byte, whatever it is named
+    if (TEXT.test(name) && !logKind(bytes, "")) bytes = unpadded(bytes);
     // A name that says device tree must be one; any other is a log by its first bytes
     const bad = DTB.test(name) ? deviceTreeProblem(bytes)
+      : !bytes.length ? tr("This file is empty: it holds only zero bytes. Save the log again and send that.")
+      : TEXT.test(name) && !logKind(bytes, name) ? tr("This file is not plain text: it has zero bytes in it. Save it as text (UTF-8), or put it in a .zip.")
       : !logKind(bytes, name) ? tr("Logs can be File Transfer's Download logs file (.tar.gz), a .zip, a .txt or .log file, or a device tree (.dtb, .dtbo).")
       : await archiveProblem(bytes, name);
     if (bad) return no(400, which(f, bad));
@@ -348,9 +379,9 @@ export async function addLog(req, env, ctx, id) {
     try {
       took = await env.DB.prepare(`INSERT INTO media (key, request_id, person_id, type, size, slot, kind, name, created_at)
         SELECT ?, ?, ?, 'application/octet-stream', ?, ? + (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log'), 'log', ?, ?
-        WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log') < ?${DAY_SQL}`).bind(key, id, p.id, bytes.length, LOG_SLOT, id, name, now(), id, LOGS, ...dayBinds(p, bytes.length)).run();
-    } catch { took = { meta: { changes: 0 } }; }
-    if (!took.meta.changes) { stop = await dayFull(env, p, bytes.length) ? [429, tr("That is a day's uploads. You can add more tomorrow.")] : [400, tr("A request can have 10 log files. Ask a developer if more are needed.")]; break; }
+        WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log') < ?${DAY_SQL}`).bind(key, id, p.id, bytes.length, LOG_SLOT, id, name, now(), id, room.limit, ...dayBinds(p, bytes.length)).run();
+    } catch (e) { if (dbRefused(e)) throw e; took = { meta: { changes: 0 } }; }
+    if (!took.meta.changes) { stop = await dayFull(env, p, bytes.length) ? [429, tr("That is a day's uploads. You can add more tomorrow.")] : [400, noRoom(await logRoom(env, id), 1)]; break; }
     try { await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: "application/octet-stream" } }); }
     catch { await env.DB.prepare("DELETE FROM media WHERE key = ?").bind(key).run(); stop = [400, tr("That file did not save. Try again.")]; break; }
     kept++;
@@ -393,9 +424,9 @@ export async function logsHelped(req, env, ctx, id) {
 export async function logsBlock(env, r, p) {
   if (r.kind !== "bug" && !(p && isDev(p))) return "";
   const rows = (await env.DB.prepare(`SELECT m.key, m.name, m.size, m.person_id, m.created_at, m.request_id, pe.name AS who FROM media m JOIN people pe ON pe.id = m.person_id
-    WHERE ${WITH_JOINING} AND m.kind = 'log' ORDER BY m.created_at`).bind(r.id).all()).results;
+    WHERE ${await withThem(env, r, ["merged", "new"])} AND m.kind = 'log' ORDER BY m.created_at`).all()).results;
   const open = !["closed", "merged", "hidden", "draft", "released"].includes(r.status);
-  const canAdd = open && await affected(env, r, p);
+  const canAdd = open && await affected(env, r, p), room = canAdd ? await logRoom(env, r.id) : null;
   const reads = await readsLogs(env, r.id, p);
   const sees = x => p && (reads || x.person_id === p.id);
   const why = rows.length ? await logsWhyNot(env, r.id, p) : "";
@@ -414,6 +445,7 @@ ${rows.length ? html`<p class="small">${count}. ${tr("Only whoever added each on
 ${why ? html`<div class="notice" role="status">${px("warn")}<div>${why}</div></div>` : ""}
 ${waiting.map(w => html`<form method="post" action="${`/board/${r.id}/logs/allow`}" class="inline"><input type="hidden" name="person" value="${w.id}"><span class="small">${tr("{name}'s GitHub account is {n} days old.", { name: w.name, n: githubDays(w) })} </span><button class="btn small">${tr("Let {name} read logs", { name: w.name })}</button></form>`)}
 ${!p && open && r.kind === "bug" ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<a class="btn" href="${"/board/signin?return=" + encodeURIComponent(`/board/${r.id}#logs`)}">${tr("Sign in to add your logs")}</a></details>` : ""}
-${canAdd ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain" multiple required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
+${canAdd && !room.left ? html`<p class="small">${noRoom(room, 1)}</p>` : ""}
+${canAdd && room.left ? html`<details class="addlogs"><summary>${tr("Add logs")}</summary>${HOW(r.handheld)}<p class="small">${tr("There is room for {n} more log files here. A .zip counts as one.", { n: room.left })}</p><form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain" multiple required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
 </section>`;
 }

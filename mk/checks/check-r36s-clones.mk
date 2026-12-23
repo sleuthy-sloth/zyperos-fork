@@ -6,7 +6,8 @@ CHECKS += check-r36s-clones
 #| line and sound card, the second slot, the battery), written out by hand in the check, apart from
 #| the script that makes them; the card carries the clone tree and every overlay, boot-prelude.cmd's
 #| zy_clone= boots them, the installer's Clone boards are the same boards and the kernel has the
-#| amplifier's driver; the clone tree and its overlays name no colours for their one red LED, and
+#| amplifier's driver; the clone tree and its overlays name no colours for their one red LED, but the
+#| R36 Ultra's, which have a blue one too, on gpio0 PA0, and name both, and
 #| the Y3506 tree deletes the genuine light with its colours (no LED Lights Color there). Each
 #| board's sound, played from the files (the kernel's line boot-prelude.cmd
 #| gives a clone, etc/default/jackswitch, jackswitch's rule, the clone tree's jack, the card its

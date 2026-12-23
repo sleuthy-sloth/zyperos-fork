@@ -25,8 +25,13 @@ export async function openAlarms(db) {
 }
 // The last week's notes, newest first, those of an alarm that is off now too:
 // what was done is read after it worked
-export const alarmNotes = async (db, t = now()) => (await db.prepare(`SELECT n.step, n.via, n.note, n.created_at AS at, a.key FROM alarm_notes n JOIN alarms a ON a.id = n.alarm_id
-  WHERE n.created_at > ? ORDER BY n.created_at DESC, n.id DESC LIMIT 200`).bind(t - NOTES_SHOWN_MS).all()).results;
+export async function alarmNotes(db, t = now()) {
+  const notes = (await db.prepare("SELECT alarm_id, step, via, note, created_at AS at FROM alarm_notes WHERE created_at > ? ORDER BY created_at DESC, id DESC LIMIT 200").bind(t - NOTES_SHOWN_MS).all()).results;
+  if (!notes.length) return [];
+  // Their alarms once each, not one for every note
+  const keys = new Map((await db.prepare(`SELECT id, key FROM alarms WHERE id IN (${[...new Set(notes.map(n => n.alarm_id))].join(",")})`).all()).results.map(a => [a.id, a.key]));
+  return notes.map(({ alarm_id, ...n }) => ({ ...n, key: keys.get(alarm_id) }));
+}
 
 // Write what changed: list is every alarm as the line has it, read at t.
 // Two reads can end in the other order (the timer and a report, two

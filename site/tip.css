@@ -93,6 +93,7 @@
 .tip-wall-head { display: flex; align-items: center; gap: 18px; }
 .tip-wall h2 { font-size: 35px; letter-spacing: -.045em; margin: 0; }
 .tip-wall-head p { margin: 6px 0 0; font-size: 17px; color: var(--text-soft); }
+.tip-wall-head p b { font-weight: 600; color: var(--text); }
 .tip-hold { flex: none; min-height: 44px; margin-left: auto; padding: 0 14px; border: 0; background: none; color: var(--text); font: 600 14px var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: 5px; }
 .tip-hold[aria-pressed="true"] { background: var(--raised); border-radius: 12px; }
 .tip-belt { display: flex; width: max-content; margin-top: 26px; padding-block: 6px; animation: tip-belt 42s linear infinite; }

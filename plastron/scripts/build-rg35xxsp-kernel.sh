@@ -178,11 +178,13 @@ done
 # #624. Its three patches are taken from board/px2/patches/linux by reference,
 # base driver first and then rumble and the stick tuning, so no copy here can
 # drift from that board's. -C1 for the same reason as above: their hunks sit
-# in files the SP's own patches have already changed.
+# in files the SP's own patches have already changed. After them, the SD cards
+# whose cache flush never ends, which is any board's.
 PX2_PATCHES=$(dirname "$0")/../buildroot/board/px2/patches/linux
 for p in "$PX2_PATCHES/5-rocknix-joypad.patch" \
 	"$PX2_PATCHES/8-px2-joypad-rumble.patch" \
-	"$PX2_PATCHES/8-px2-joypad-stick-tuning.patch"; do
+	"$PX2_PATCHES/8-px2-joypad-stick-tuning.patch" \
+	"$PX2_PATCHES/9-px2-sd-cache-quirk.patch"; do
 	if ! git apply -p1 -C1 --whitespace=nowarn "$p"; then
 		echo "rg35xxsp-kernel: $(basename "$p") does not apply to $LINUX" >&2
 		exit 1

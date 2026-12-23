@@ -869,6 +869,17 @@ bool plat_power_by_music(void);   /* shared: platform.c */
 /* Whether music plays now, as the hook says: false with none set */
 bool plat_music_plays(void);   /* shared: platform.c */
 int  plat_power_hold(void);   /* shared: platform.c */
+/* POWER held to turn the handheld on: the times its power chip has, the
+ * shortest first, in ms (src/pwron.h; the profile's pwron). plat_pwron_count
+ * is 0 where there is no chip to set (a computer, a kernel without the bus's
+ * file): no Turn On row then. plat_pwron_at: which of them the chip has now,
+ * -1 when it cannot be read. plat_pwron_set: the one `ms` asks for, in the
+ * chip, which keeps it for the next start. ZYPEROS_PWRON_REG, a register's
+ * value in hex, stands for the chip in the checks and the shots. */
+int      plat_pwron_count(void);        /* shared: platform.c */
+unsigned plat_pwron_ms(int i);          /* shared: platform.c */
+int      plat_pwron_at(void);           /* shared: platform.c */
+bool     plat_pwron_set(unsigned ms);   /* shared: platform.c */
 void plat_power_consume(void);   /* shared: platform.c */
 void plat_power_poll(in_state *st);   /* shared: platform.c */
 unsigned plat_power_wait(unsigned ms);   /* shared: platform.c */
