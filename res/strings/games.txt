@@ -93,7 +93,7 @@ vi = Chơi từ đầu
 ko = 처음부터
 
 [games.details]
-note = The hint by X, wherever X opens what there is to do with the thing chosen: a game's info screen, and a picture's menu in Album (where it is, Play Game, Use as Cover, favorites, Delete). tight
+note = The hint by X: the game's info screen
 en = Details
 zh-Hans = 详情
 es = Detalles
