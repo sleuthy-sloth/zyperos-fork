@@ -290,10 +290,10 @@ def main():
         check(w.step('a', 'Album Viewer', shot[1]), 'A opens it in the viewer')
         check(w.step('right', 'Album Viewer', shot[2]), 'Right there: the picture after')
         w.press('y')
-        check(w.step('x', 'Album Sheet', 'Play Game'), 'Y does nothing, and X opens its More')
+        check(w.step('x', 'Album Sheet', 'Play Game'), 'Y does nothing, and X opens its Details')
         check(w.step('b', 'Album Viewer', shot[2]), 'B closes it')
         check(w.step('x', 'Album Sheet') and w.to('down', 'Delete', 'Album Sheet') and (card / shot[2]).is_file() and w.step('a', 'Album Viewer', shot[3]),
-              'Delete in More: gone at once, and the next takes its place')
+              'Delete in Details: gone at once, and the next takes its place')
         check(w.text().count('album: read the card') == 1, 'and the card is read no second time for it')
         check(gone.is_file() and not (card / shot[2]).exists(), 'its file is in .album/deleted, under its own path')
         lst = card / '.album/deleted.txt'
@@ -319,7 +319,7 @@ def main():
         said = lambda what, n: dw.until(lambda: proc.poll() is not None or w.text().count(what) >= n) and w.text().count(what) == n
         check(w.step('a', 'Album Library', shot[0]) and w.step('right', 'Album Library', shot[1]), 'A: the page again, one to the right')
         w.press('y')
-        check(w.step('x', 'Album Sheet', 'Play Game') and w.step('b', 'Album Library', shot[1]), 'on the page Y does nothing, X opens More, and B is the page again')
+        check(w.step('x', 'Album Sheet', 'Play Game') and w.step('b', 'Album Library', shot[1]), 'on the page Y does nothing, X opens Details, and B is the page again')
         check(w.step('x', 'Album Sheet') and w.to('down', 'Add to Favorites', 'Album Sheet') and w.step('a', 'Album Library', shot[1])
               and w.step('x', 'Album Sheet') and w.to('down', 'Remove from Favorites', 'Album Sheet') and w.step('x', 'Album Library', shot[1]),
               'Add to Favorites in it: the page, with the picture a favorite; X closes it too')

@@ -1312,7 +1312,7 @@ static void album_draw(album_state *st)
 	if (pics) {
 		snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
 		hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
-		hints[nf++] = (key_hint){ "X", T(S_ALBUM_MORE) };
+		hints[nf++] = (key_hint){ "X", T(S_GAMES_DETAILS) };
 		hints[nf++] = (key_hint){ "A", T(S_GAMES_VIEW) };
 	} else {
 		hints[nf++] = (key_hint){ "A", T(S_GAMES_OPEN) };
@@ -1549,7 +1549,7 @@ static bool picture_keys(album_state *st)
 {
 	app *a = st->a;
 
-	/* A opens it; X opens it with More up, and is back here as More closes */
+	/* A opens it; X opens it with Details up, and is back here as they close */
 	if (a->in.pressed[IN_ACCEPT] || a->in.pressed[IN_X]) {
 		int to;
 

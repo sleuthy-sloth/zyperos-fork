@@ -46,7 +46,7 @@ typedef struct {
 	int i;                        /* the place on the screen */
 	bool bars_off;
 	bool sheet;
-	bool more;                    /* X on the page: More alone, and the page again after it */
+	bool more;                    /* X on the page: Details alone, and the page again after */
 	int sel;
 	unsigned sheet_at;
 	SDL_Rect from;                /* the tile it grew out of, and goes back into */
@@ -417,7 +417,7 @@ static void draw_bars(viewer *v)
 	hints[nf++] = (key_hint){ "B", T(S_GAMES_BACK) };
 	snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
 	if (it->kind != ALB_VIDEO) hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
-	hints[nf++] = (key_hint){ "X", T(S_ALBUM_MORE) };
+	hints[nf++] = (key_hint){ "X", T(S_GAMES_DETAILS) };
 	hints[nf++] = (key_hint){ "A", T(it->kind != ALB_VIDEO ? S_ALBUM_HIDE_BARS : video_moves(v) ? S_MP4_HINT_PAUSE : S_MP4_HINT_PLAY) };
 	keyhints_draw(r, hints, nf, DS_ALBUM_SIDE, W - DS_ALBUM_SIDE, H - (768 - DS_FOOT_Y), KEYHINTS_SPREAD, true, 255);
 }
@@ -684,7 +684,7 @@ static void sheet_open(viewer *v)
 }
 
 /* This pass's keys: 1 to go on, 0 when the list emptied, ALBUM_VIEW_PLAY,
- * 2 for B, or 3 for the page at once: More was opened from it, and is done */
+ * 2 for B, or 3 for the page at once: Details were opened from it, and are done */
 static int view_keys(viewer *v)
 {
 	album_state *st = v->st;
