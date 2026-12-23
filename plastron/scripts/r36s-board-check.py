@@ -16,10 +16,16 @@ The genuine tree itself stays as it is for every other board.
          data). The genuine tree has LDO9 as an empty node, which the kernel
          turns off 30 s after the start.
 
+  v30    board R36S-V30 2025-11-18 2603: the same rail for its Wi-Fi chip,
+         as its own tree has it (dArkOSen-R36S), with no model. The card's
+         zy_board_id=v30 lays it (zy_own_board), not a zy_board= line.
+
   r46h   the R46H on board HL-R46H-V20 2025-09-09: its vibration motor, on
          GPIO2_C5, active high (its stock tree's gpio-motor), as the
          joypad's force feedback (rumble-gpios, plastron's kernel patch
-         9-px2-joypad-gpio-rumble.patch), and its name.
+         9-px2-joypad-gpio-rumble.patch), its Wi-Fi chip's power, the RK817's
+         LDO9 at 3.3 V, on for good (vcc_cam, its stock U-Boot tree's), and
+         its name.
 
   r46hv22  the R46H on board HL-R46H-V22 2026-03-12: its motor on GPIO0_A0
          (its stock joypad's rumble line), its battery's capacity and curve
@@ -83,7 +89,10 @@ _spec.loader.exec_module(cc)
 check, load, nodes, Overlay, pins_held = cc.check, cc.load, cc.nodes, cc.Overlay, cc.pins_held
 
 PLASTRON = os.path.join(HERE, '..')
-REPO = os.path.join(PLASTRON, '..')
+# The repository round plastron/, for read(): main() sets it for the
+# repository's own check alone. An image build has plastron/ and nothing round
+# it (/src), so what runs there too goes by PLASTRON
+REPO = None
 BOARD = os.path.join(PLASTRON, 'buildroot', 'board', 'r36s')
 OVERLAYS = os.path.join(BOARD, 'overlays')
 DTC = 'dtc'
@@ -106,18 +115,37 @@ JOYPAD, BATTERY = 'joypad', 'battery'
 # and its battery's capacity and curve (battery).
 BOARDS = {
     'r36xx': dict(kind='rail', model='GameConsole R36XX', rail=LDO9, name='vcc_wifi', uv=3300000),
+    'v30': dict(kind='rail', model=None, own=True, rail=LDO9, name='vcc_wifi', uv=3300000),
     'r45hv22': dict(kind='lines', model='HL-R45H-V22', rail=LDO9, name='vcc_cam', uv=3300000,
                     rail_boot_on=True, rumble=(2, 21, 0), backlight_pwm=(0, 40000, 0),
                     disabled_opp='/opp-table-0/opp-1416000000', fn=True),
     'rgb20s': dict(kind='motor', model='Powkiddy RGB20S', vbus='/regulator-vbus-otg', name='vbus_otg', uv=5000000),
     'motor': dict(kind='motor', model=None, vbus='/regulator-vbus-otg', name='vbus_otg', uv=5000000),
-    'r46h': dict(kind='lines', model='HL-R46H-V20 2025-09-09', rumble=(2, 21, 0)),
+    'r46h': dict(kind='lines', model='HL-R46H-V20 2025-09-09', rail=LDO9, name='vcc_cam', uv=3300000,
+                 rumble=(2, 21, 0)),
     'r46hv22': dict(kind='lines', model='HL-R46H-V22 2026-03-12', rumble=(0, 0, 0), battery=dict(uah=3140000, ocv=[
         (4177000, 100), (4105000, 95), (4036000, 90), (3990000, 85), (3955000, 80), (3928000, 75),
         (3886000, 70), (3842000, 65), (3812000, 60), (3790000, 55), (3760000, 50), (3726000, 45),
         (3697000, 40), (3666000, 35), (3633000, 30), (3604000, 25), (3574000, 20), (3537000, 15),
         (3494000, 10), (3442000, 5), (3400000, 0)])),
 }
+
+# The backlight's PWM period in ns, by panel, as each one's stock tree has it.
+# The genuine tree's own is 25000 (ROCKNIX's), which left Panel 4 black at the
+# lowest brightness levels
+PANEL_PERIOD = {'0': 40000, '1': 40000, '2': 62745, '3': 62745, '4': 62745, '4v22': 62745,
+                'plus': 40000, 'rgb20s': 62745, 'r46h': 40000, 'r46hv22': 40000}
+# A panel whose period its board's own overlay gives (board-NAME's backlight_pwm)
+BOARD_PERIOD = {'r45hv22'}
+
+# The panel that needs the DSI clock lane in LP-11 while its init sequence goes
+# out (r36s-panel.py's VENDOR_LINK), by hand: the property the kernel patch
+# reads, the stock flags and the mode it lit with
+LP_CLOCK = 'zyperos,init-lp-clock'
+LP_PANELS = {'r46h': ['G size=81,61 delays=20,150,20,120,20 format=rgb888 lanes=4 flags=0xa03',
+                      'M clock=52272 horizontal=1024,24,8,33 vertical=768,16,8,8 default=1']}
+LP_PATCH = os.path.join(PLASTRON, 'buildroot', 'board', 'px2', 'patches', 'linux',
+                        '9-dw-mipi-dsi-panel-init-lp-clock.patch')
 
 # The battery's properties a board's overlay gives it
 BATTERY_PROPS = ['charge-full-design-microamp-hours', 'ocv-capacity-table-0']
@@ -139,7 +167,7 @@ BTN_MODE = 0x13c
 
 def targets(b):
     """The nodes a rail or lines board's overlay changes, as its fragments name them"""
-    return ['/'] + ([b['rail']] if 'rail' in b else []) + ([JOYPAD] if 'rumble' in b else []) + \
+    return (['/'] if b['model'] else []) + ([b['rail']] if 'rail' in b else []) + ([JOYPAD] if 'rumble' in b else []) + \
         ([BATTERY] if 'battery' in b else []) + ([BACKLIGHT] if 'backlight_pwm' in b else []) + \
         ([b['disabled_opp']] if 'disabled_opp' in b else []) + \
         (['/chosen', 'pinctrl'] if b.get('fn') else [])
@@ -177,6 +205,29 @@ def built(path):
         os.path.getsize(path), room))
 
 
+def check_panels():
+    """Each panel's overlay runs the backlight at its stock tree's period"""
+    print('the panels\' backlight')
+    have = {f[len('panel-'):-len('.dtbo')] for f in os.listdir(OVERLAYS) if f.startswith('panel-') and f.endswith('.dtbo')}
+    check(all('backlight_pwm' in BOARDS[name] for name in BOARD_PERIOD), 'board-%s gives its panel\'s' % ' '.join(sorted(BOARD_PERIOD)))
+    have -= BOARD_PERIOD
+    check(have == set(PANEL_PERIOD), 'every panel has its stock period here (%s)' % ' '.join(sorted(have)))
+    for name in sorted(have & set(PANEL_PERIOD)):
+        path = os.path.join(OVERLAYS, 'panel-%s.dtbo' % name)
+        with open(path[:-5] + '.dts') as f:
+            m = re.findall(r'^&backlight \{\n\tpwms = <&pwm1 0 (\d+) 0>;\n\};', f.read(), re.M)
+        check(m == [str(PANEL_PERIOD[name])], 'panel-%s: %d ns' % (name, PANEL_PERIOD[name]))
+        built(path)
+        panel = Overlay(path).by.get('internal_display')
+        lp = panel is not None and LP_CLOCK in panel.props
+        check(lp == (name in LP_PANELS), 'panel-%s: the clock lane %s' % (
+            name, 'in LP-11 for its init sequence' if name in LP_PANELS else 'as every other panel\'s'))
+        if name in LP_PANELS:
+            check((panel.texts('panel_description') or [])[:2] == LP_PANELS[name], 'panel-%s: its flags and mode' % name)
+    with open(LP_PATCH) as f:
+        check('"%s"' % LP_CLOCK in f.read(), 'the kernel patch reads %s' % LP_CLOCK)
+
+
 def check_overlay(bid, b):
     path = os.path.join(OVERLAYS, 'board-%s.dtbo' % bid)
     print('board-%s' % bid)
@@ -187,9 +238,11 @@ def check_overlay(bid, b):
     if b['kind'] == 'motor':
         return check_motor_overlay(o, b)
     check(sorted(o.by) == sorted(targets(b)),
-          'it changes the model and %s, nothing else: %s' % (' '.join(targets(b)[1:]), ' '.join(sorted(map(str, o.by)))))
-    model = o.by.get('/') and o.by['/'].text('model')
-    check(model == b['model'] and sorted(o.by['/'].props) == ['model'], 'model "%s"' % model)
+          'it changes %s%s, nothing else: %s' % ('the model and ' if b['model'] else '', ' '.join(
+              t for t in targets(b) if t != '/'), ' '.join(sorted(map(str, o.by)))))
+    if b['model']:
+        model = o.by.get('/') and o.by['/'].text('model')
+        check(model == b['model'] and sorted(o.by['/'].props) == ['model'], 'model "%s"' % model)
     if 'rail' in b:
         rail = o.by.get(b['rail'])
         check(rail_on(rail, b), '%s: %s at %.1f V, always on' % (b['rail'], b['name'], b['uv'] / 1e6))
@@ -402,6 +455,7 @@ def check_source():
 
 
 def read(rel):
+    assert REPO, 'read(%r) in a part that an image build runs too: use PLASTRON' % rel
     with open(os.path.join(REPO, rel)) as f:
         return f.read()
 
@@ -433,6 +487,18 @@ def check_wiring():
     clone = re.search(r'\nif test -n "\$\{zy_clone\}"; then\n(.*?)\nfi\n', pre, re.S)
     check(clone is not None and '\tsetenv zy_board\n' in clone.group(1) + '\n',
           'boot-prelude.cmd: a clone board never gets a genuine board\'s overlay')
+    # A board's own parts, by the id the card names it with
+    own = sorted(i for i in BOARDS if BOARDS[i].get('own'))
+    om = re.search(r'\nif test -n "\$\{zy_own_board\}"; then\n'
+                   r'\tif load \$\{devtype\} \$\{devnum\}:\$\{distro_bootpart\} \$\{zy_ovl_addr\} '
+                   r'/overlays/board-\$\{zy_own_board\}\.dtbo; then\n'
+                   r'\t\tfdt addr \$\{zy_fdt\}\n\t\tfdt resize \d+\n\t\tfdt apply \$\{zy_ovl_addr\}\n\tfi\nfi\n', slots)
+    check(om is not None and m is not None and panel < om.start() < m.start(),
+          'boot-slots.cmd: a board\'s own parts (zy_own_board) after the panel\'s, before zy_board\'s')
+    check(re.findall(r'\nif test "\$\{zy_board_id\}" = "(\w+)"; then\n\tsetenv zy_own_board (\w+)\nfi\n', pre)
+          == [(i, i) for i in own] and '\nsetenv zy_own_board\n' in pre
+          and clone is not None and '\tsetenv zy_own_board\n' in clone.group(1) + '\n',
+          'boot-prelude.cmd: zy_board_id= picks them (%s), never on a clone' % ' '.join(own))
     # Report a Bug names the board: the Installer's id, else the clone or the
     # panel, as zyperos.board= on the kernel's line; a card without the line
     # passes none from the card before it (the prelude empties it first)
@@ -448,7 +514,8 @@ def check_wiring():
     check(words is not None and args is not None,
           'boot-slots.cmd: zyperos.board= names the board for Report a Bug (its id, else the clone or the panel)')
     txt = read('plastron/buildroot/board/r36s/r36s-boot.txt')
-    check(not re.search(r'^\s*zy_board=', txt, re.M) and all('\n#zy_board=%s\n' % i in txt for i in BOARDS),
+    check(not re.search(r'^\s*zy_board=', txt, re.M) and all('\n#zy_board=%s\n' % i in txt for i in BOARDS if i not in own)
+          and all('zy_board_id=%s' % i in txt for i in own),
           'r36s-boot.txt: each board\'s line there, commented out (a card as built picks none)')
     # The light's colours: every overlay on the card, laid after the
     # board's, never on a clone's tree, each line commented out
@@ -480,6 +547,12 @@ def check_wiring():
                          ['/overlays/panel-4v22.dtbo', '/overlays/board-motor.dtbo', '/overlays/light-blue.dtbo']),
                         ('zy_panel=4v22\nzy_light=green\n', ['/overlays/panel-4v22.dtbo', '/overlays/light-green.dtbo']),
                         ('zy_panel=4v22\n', ['/overlays/panel-4v22.dtbo']),
+                        ('zy_panel=4v22\nzy_board_id=v30\n', ['/overlays/panel-4v22.dtbo', '/overlays/board-v30.dtbo']),
+                        ('zy_panel=4v22\nzy_board=motor\nzy_light=blue\nzy_board_id=v30\n',
+                         ['/overlays/panel-4v22.dtbo', '/overlays/board-v30.dtbo', '/overlays/board-motor.dtbo',
+                          '/overlays/light-blue.dtbo']),
+                        ('zy_panel=4v22\nzy_board_id=v21\n', ['/overlays/panel-4v22.dtbo']),
+                        ('zy_clone=v2p1\nzy_board_id=v30\n', ['/overlays/clone-v2p1.dtbo']),
                         ('zy_panel=r45hv22\nzy_board=r45hv22\nzy_handheld=r46h\n',
                          ['/overlays/panel-r45hv22.dtbo', '/overlays/board-r45hv22.dtbo']),
                         ('zy_clone=v2p1\nzy_light=blue\n', ['/overlays/clone-v2p1.dtbo'])):
@@ -527,7 +600,7 @@ def check_applied(bid, b, base, tool):
             # Nothing else moved: the same nodes and properties but the
             # rail's node (and its state-mem), the joypad's motor line, the
             # battery's numbers and the model
-            changed = {('/', 'model')}
+            changed = {('/', 'model')} if b['model'] else set()
             if 'rumble' in b:
                 changed.add((sym(z, JOYPAD), 'rumble-gpios'))
             if 'battery' in b:
@@ -562,7 +635,7 @@ def sym(root, label):
 
 def has_lines(root, b):
     """Whether a whole tree has the board's lines, and what they are"""
-    ok, what = root.text('model') == b['model'], []
+    ok, what = b['model'] in (None, root.text('model')), []
     if 'rail' in b:
         ok = ok and rail_on(root.at(b['rail']), b)
         what.append('%s %s at %.1f V always on' % (b['rail'].split('/')[-1], b['name'], b['uv'] / 1e6))
@@ -682,7 +755,7 @@ def check_tree(path, bid):
         return
     ok, what = has_lines(root, b)
     check(ok, what)
-    check(root.text('model') == b['model'], 'model "%s"' % root.text('model'))
+    check(b['model'] in (None, root.text('model')), 'model "%s"' % root.text('model'))
 
 
 def main():
@@ -693,7 +766,7 @@ def main():
     ap.add_argument('--tree')
     ap.add_argument('--board', choices=sorted(BOARDS))
     a = ap.parse_args()
-    global DTC
+    global DTC, REPO
     DTC = a.dtc
     if a.tree:
         check_tree(a.tree, a.board or 'r36xx')
@@ -704,11 +777,13 @@ def main():
             check_overlay(bid, b)
         for lid in LIGHTS:
             check_light_overlay(lid)
+        check_panels()
         if a.base:
             for bid, b in sorted(BOARDS.items()):
                 check_applied(bid, b, a.base, a.fdtoverlay)
             check_light_applied(a.base, a.fdtoverlay)
         else:
+            REPO = os.path.join(PLASTRON, '..')
             check_source()
             check_wiring()
     if cc.failed:

@@ -66,6 +66,16 @@ export async function askReporter(env, ctx, by, r, ks, rawNote, { origin = false
   return true;
 }
 
+// When the reporter was last asked for logs, or null. requests.asked is the
+// newest ask only, and is gone with its answer: the item's history keeps each,
+// as askReporter writes it ("{name} asked for {list}"). Only a line whose whole
+// end is things from NEEDS is one, so no name can pass for it
+export async function lastLogsAsk(env, id) {
+  const rows = (await env.DB.prepare("SELECT text, created_at FROM events WHERE request_id = ? AND text LIKE '% asked for %' ORDER BY created_at DESC, id DESC").bind(id).all()).results;
+  const all = Object.values(NEEDS).map(n => n.ask), hit = rows.find(e => { const list = e.text.split(" asked for ").at(-1).split(", "); return list.includes(NEEDS.logs.ask) && list.every(w => all.includes(w)); });
+  return hit ? hit.created_at : null;
+}
+
 const voters = async (env, id) => (await env.DB.prepare("SELECT person_id AS id FROM votes WHERE request_id = ?").bind(id).all()).results.map(x => x.id);
 
 // Who answers an ask: the ask goes to the reporter and to everyone who voted

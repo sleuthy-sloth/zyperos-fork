@@ -18,18 +18,20 @@ export function seasonedAt(p) {
   return Math.min(...at);
 }
 
-const SEASONED_SQL = `UPDATE people SET seasoned_at = CASE
+const SEASONED = `CASE
       WHEN EXISTS (SELECT 1 FROM identities i JOIN role_cache rc ON rc.github_id = i.provider_id
         WHERE i.person_id = people.id AND i.provider = 'github' AND rc.role = 'maint') THEN 0
       ELSE MIN(COALESCE(discord_created_at + ${90 * DAY}, ${NEVER}), COALESCE(github_created_at + ${90 * DAY}, ${NEVER}),
         COALESCE(discord_joined_at + ${7 * DAY}, ${NEVER}),
         CASE WHEN discord_created_at IS NULL AND github_created_at IS NULL THEN created_at + ${30 * DAY} ELSE ${NEVER} END) END`;
+// Written only when it is another: a write makes every kept page and the line old
+const SEASONED_SQL = `UPDATE people SET seasoned_at = ${SEASONED}`, ANOTHER = `seasoned_at IS NOT ${SEASONED}`;
 export async function refreshSeasoned(db, personId) {
-  await db.prepare(SEASONED_SQL + " WHERE id = ?").bind(personId).run();
+  await db.prepare(SEASONED_SQL + ` WHERE id = ? AND ${ANOTHER}`).bind(personId).run();
 }
 // Everyone not counted yet (people from before 0010, or a missed update): daily
 export async function backfillSeasoned(db) {
-  await db.prepare(SEASONED_SQL + " WHERE seasoned_at IS NULL AND deleted_at IS NULL").run();
+  await db.prepare(SEASONED_SQL + ` WHERE seasoned_at IS NULL AND deleted_at IS NULL AND ${ANOTHER}`).run();
 }
 
 // In SQL: the person p counts now (not blocked, seasoned)

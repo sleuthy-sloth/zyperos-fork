@@ -2,7 +2,8 @@
 # name, the package that puts it in the image (by its name in the image's
 # package list, board/px2/third-party-packages.md), the option that asks for
 # it (a busybox applet's is BusyBox's own, CONFIG_<APPLET>, set in
-# ports-busybox.fragment beside this; "-" for one another package brings in),
+# ports-busybox.fragment beside this, or the option of the applet's that they
+# need, as find's -delete; "-" for one another package brings in),
 # and what runs it. board/zyperos/ports-libs.txt is the same for libraries,
 # and scripts/ports-libs.sh checks both over a built root.
 #
@@ -53,6 +54,7 @@ unzip        busybox   CONFIG_UNZIP         the GameMaker ports' patchscripts (5
 xargs        busybox   CONFIG_XARGS         a port's patchscript that looks for it first
 nproc        busybox   CONFIG_NPROC         a port's script that looks for it first
 mountpoint   busybox   CONFIG_MOUNTPOINT    a port's script that looks for it first
+find         busybox   CONFIG_FEATURE_FIND_DELETE  find with -delete, which 6 ports' scripts clear files with (Pixel Wheels, Super Hexagon) and a Portal port ("find: unrecognized: -delete")
 mkswap       util-linux -                   Deponia, for its swap, which it goes on without
 swapon       util-linux -                   Deponia, for its swap
 swapoff      util-linux -                   Deponia, for its swap

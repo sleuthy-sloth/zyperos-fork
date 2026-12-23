@@ -339,6 +339,7 @@ typedef struct {
 	int       pick[TOUR_CHOICES];
 	int       kept[TOUR_CHOICES];
 	bool      music;         /* the card has menu music: tour_set_music */
+	bool      empty;         /* the card has no games: tour_set_empty */
 	/* The language step (TOUR_LANG): the one under the cursor and the one
 	 * kept; whether the welcome came from it */
 	int       lang_pick, lang_kept;
@@ -420,6 +421,11 @@ void tour_choices_from(tour *t, const int at[TOUR_CHOICES]);
 /* Whether the card has menu music, so whether the Menu Music step comes:
  * said every pass, as the folder is read on a thread of its own. */
 void tour_set_music(tour *t, bool has);
+/* Whether the card has no games, so the finish offers to add them, which the
+ * empty home after it shows, and not to start playing */
+void tour_set_empty(tour *t, bool empty);
+/* What A does on the finish, in the language that is on */
+const char *tour_finish_go(const tour *t);
 /* Whether the sticks step comes: the handheld's sticks can be calibrated
  * (plat_stick_tuning_here), said once as the tutorial starts */
 void tour_set_sticks(tour *t, bool has);

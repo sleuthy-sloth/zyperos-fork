@@ -18,7 +18,9 @@ resident Diatom to connect to.
 
 - the PSP game gets --frameskip late, and not --screens;
 - the DS game --screens 2 and --frameskip late, as before;
-- the Game Boy game no --frameskip at all."""
+- the Game Boy game no --frameskip at all;
+- and every one its shelf's kinds of file (--kinds, RUN's kinds=), which say
+  what a zip's .bin is."""
 import os
 import shutil
 import subprocess
@@ -112,6 +114,7 @@ check('the DS game: --screens 2 and --frameskip late, as before',
 gb, log = start(env, 'GB')
 check('the Game Boy game started', gb is not None, log[-600:])
 check('the Game Boy game: no --frameskip', gb is not None and not has(gb, '--frameskip'), gb)
+check('and its shelf\'s kinds of file', has(gb, '--kinds', 'gb,dmg,zip'), gb)
 if fails:
     print(f'check-lateskip-launch: {len(fails)} FAILED')
     raise SystemExit(1)

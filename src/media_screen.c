@@ -87,7 +87,7 @@ typedef struct {
 	int          snap_secs;
 	int          video_seen;        /* the download's end, once said */
 	/* The words the page shows, which it points into */
-	char         cap1[160], cap2[256], credit[96], vals[MPG_ROWS][64], lines[3][96], vnote[256];
+	char         cap1[160], cap2[256], credit[96], vals[MPG_ROWS][64], lines[3][96], vnote[256], cnote[256];
 	/* Something on the card changed: the shelf's textures go at the end */
 	bool         changed;
 	bool         shot;              /* a fixture: nothing is asked, nothing written */
@@ -230,6 +230,7 @@ static const char *media_q_word(mf_qstate q)
 	switch (q) {
 	case MFQ_UNKNOWN:   return T(S_MEDIA_SRC_UNKNOWN);
 	case MFQ_OFF:       return T(S_MEDIA_SRC_NOT_LINKED);
+	case MFQ_NOT_HERE:  return T(S_MEDIA_SRC_NOT_HERE);
 	case MFQ_NO_ANSWER: return T(S_MEDIA_SRC_NO_ANSWER);
 	default:            return T(S_MEDIA_SRC_NO_MATCH);
 	}
@@ -285,8 +286,17 @@ static void media_build(media_view *v, unsigned now)
 		p->msg = MSG_NEEDS_WIFI;
 		p->msg_wrap = T(S_MEDIA_OR_PC);
 	} else if (done && nt == 0) {
+		/* Only SteamGridDB has this system, and it has no key: where the
+		 * covers would come from, rather than two sources with nothing */
+		bool only_sg = st->q[AS_LR] == MFQ_NOT_HERE && st->q[AS_SS] == MFQ_NOT_HERE &&
+		               st->q[AS_SG] == MFQ_OFF;
+
 		p->msg = T(S_MEDIA_NOTHING);
-		for (i = 0; i < AS_SOURCES && i < 3; i++) {
+		if (only_sg) {
+			snprintf(v->cnote, sizeof v->cnote, T(S_MEDIA_SG_LINK), T(S_DOWNLOADS_HEADING));
+			p->msg_wrap = v->cnote;
+		}
+		for (i = 0; i < AS_SOURCES && i < 3 && !only_sg; i++) {
 			snprintf(v->lines[i], sizeof v->lines[i], "%s · %s", artsrc_name((as_source)i),
 			         media_q_word(st->q[i]));
 			ui_fit_drawn(media_q_word(st->q[i]));    /* inside the line */
@@ -398,7 +408,7 @@ static void media_build(media_view *v, unsigned now)
 		p->vid_status = NULL;      /* the bar, and the row's bytes, say it */
 	} else if (!offline && (st->q[AS_SS] == MFQ_WAIT || st->q[AS_SS] == MFQ_ASKING)) {
 		p->vid_status = T(S_MEDIA_LOOKING);
-	} else if (!offline && st->q[AS_SS] != MFQ_OFF && !st->video_offer) {
+	} else if (!offline && st->q[AS_SS] != MFQ_OFF && st->q[AS_SS] != MFQ_NOT_HERE && !st->video_offer) {
 		p->vid_status = T(S_MEDIA_NONE_FOUND);
 		p->vid_note = T(S_MEDIA_VNOTE_NONE);
 	} else {
@@ -409,8 +419,10 @@ static void media_build(media_view *v, unsigned now)
 		if (offline) {
 			p->vid_note = T(S_MEDIA_VNOTE_OFFLINE);
 		} else if (st->q[AS_SS] == MFQ_OFF) {
-			snprintf(v->vnote, sizeof v->vnote, T(S_MEDIA_VNOTE_LINK), T(S_SCRAPER_HEADING));
+			snprintf(v->vnote, sizeof v->vnote, T(S_MEDIA_VNOTE_LINK), T(S_SYSMENU_TAB_CONNECTIONS));
 			p->vid_note = v->vnote;
+		} else if (st->q[AS_SS] == MFQ_NOT_HERE) {
+			p->vid_note = T(S_MEDIA_VNOTE_NOT_HERE);
 		}
 	}
 
@@ -852,7 +864,9 @@ void media_shot(app *a)
 		/* nothing-off: nothing found, ScreenScraper not linked;
 		 * offline-novideo: offline, and the game has no video */
 		bool nothing_off = !strcmp(name, "nothing-off");
-		bool nothing = nothing_off || !strcmp(name, "nothing"), fetching = !strcmp(name, "fetching");
+		/* A port: only SteamGridDB has its system, with no key or no match */
+		bool port_off = !strcmp(name, "nothing-port-off"), port = port_off || !strcmp(name, "nothing-port");
+		bool nothing = nothing_off || port || !strcmp(name, "nothing"), fetching = !strcmp(name, "fetching");
 		bool offline_novideo = !strcmp(name, "offline-novideo");
 		bool after = !strcmp(name, "after"), offline = offline_novideo || !strcmp(name, "offline");
 		bool videoget = !strcmp(name, "videoget");
@@ -873,6 +887,10 @@ void media_shot(app *a)
 			v.fix.q[AS_SS] = nothing_off ? MFQ_OFF : MFQ_UNKNOWN;
 			v.fix.q[AS_LR] = MFQ_NONE;
 			v.fix.q[AS_SG] = MFQ_NO_ANSWER;
+			if (port) {
+				v.fix.q[AS_LR] = v.fix.q[AS_SS] = MFQ_NOT_HERE;
+				v.fix.q[AS_SG] = port_off ? MFQ_OFF : MFQ_NONE;
+			}
 			n = 0;
 		} else {
 			media_fixture_tex(&v, &v.now_tex, &v.now_w, &v.now_h, after ? "c0.png" : "now.png", v.title);

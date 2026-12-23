@@ -27,7 +27,8 @@ import { THEMES, STEP_ART, COMMUNITY_ART } from "./gen/readme-art.js";
 import { svgPng } from "./card.js";
 import { glyphPath } from "./pages/pixel.js";
 import { KIND } from "./pages/parts.js";
-import { VOTES, getSetting, putSetting } from "./db.js";
+import { now, allVotes, keptVotes, getSetting, putSetting, dbRefused } from "./db.js";
+import { lastRemoved } from "./removed.js";
 import { memberCount } from "./discord.js";
 import { repoCounts, cardImageDownloads } from "./github.js";
 
@@ -127,12 +128,24 @@ async function hash(s) {
   return [...new Uint8Array(d).slice(0, 8)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+// The last one drawn, when the database refuses. titles: it has items' titles,
+// so not one from before something was removed (src/removed.js)
+async function pictureOf(env, ctx, name, svg, titles = false) {
+  let s;
+  try { s = await svg(); } catch (e) {
+    const kept = dbRefused(e) && await env.MEDIA.get(`readme/${name}.png`).catch(() => null);
+    if (!kept || (titles && kept.uploaded.getTime() <= await lastRemoved(env).catch(() => Infinity))) throw e;
+    return new Response(kept.body, { headers: PNG_HEAD });
+  }
+  return picture(env, ctx, name, s);
+}
+const PNG_HEAD = { "content-type": "image/png", "cache-control": "public, max-age=3600" };
+
 // Served from storage while it shows the same; drawn again when it does not.
 // An hour in GitHub's image proxy (and a browser) at most.
 async function picture(env, ctx, name, svg) {
   const key = `readme/${name}.png`, v = await hash(`${DESIGN}\u0001${svg}`);
-  const head = { "content-type": "image/png", "cache-control": "public, max-age=3600" };
-  const kept = await env.MEDIA.get(key);
+  const head = PNG_HEAD, kept = await env.MEDIA.get(key);
   if (kept && kept.customMetadata && kept.customMetadata.v === v) return new Response(kept.body, { headers: head });
   let png;
   try { png = await svgPng(svg); } catch (e) {
@@ -156,16 +169,24 @@ const STEP_AT = `COALESCE((SELECT MIN(e.created_at) FROM events e WHERE e.reques
 // list shows them: the five accepted or in-progress ideas with the most
 // votes; up to four items in progress or ready to test, the newest step
 // first; then the latest released ones, while there is room
-export async function boardNow(db) {
-  const [wanted, going, out] = await Promise.all([
-    db.prepare(`SELECT r.id, r.title, r.handheld, ${VOTES} AS votes FROM requests r
-      WHERE r.kind = 'idea' AND r.status IN ('accepted', 'progress') ORDER BY votes DESC, r.id DESC LIMIT 5`).all(),
-    db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
-      WHERE r.status IN ('progress', 'ready') ORDER BY step_at DESC, r.id DESC LIMIT 4`).all(),
-    db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
-      WHERE r.status = 'released' ORDER BY step_at DESC, r.id DESC LIMIT 5`).all(),
+export async function boardNow(db, votes = null) {
+  const all = async (sql, ...b) => (await db.prepare(sql).bind(...b).all()).results, n = votes || await allVotes(db);
+  // The most voted first, some at a time: most of them are ideas on the board
+  const byVotes = Object.entries(n).map(([id, v]) => [Number(id), v]).sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+  const IDEA = "r.kind = 'idea' AND r.status IN ('accepted', 'progress')", wanted = [];
+  for (let i = 0; i < byVotes.length && wanted.length < 5; i += 20) {
+    const some = byVotes.slice(i, i + 20), got = new Map((await all(`SELECT r.id, r.title, r.handheld FROM requests r WHERE r.id IN (${some.map(x => x[0]).join(",")}) AND ${IDEA}`)).map(r => [r.id, r]));
+    for (const [id, v] of some) if (got.has(id)) wanted.push({ ...got.get(id), votes: v });
+  }
+  // Nobody voted for the rest: the newest
+  if (wanted.length < 5) wanted.push(...(await all(`SELECT r.id, r.title, r.handheld FROM requests r WHERE ${IDEA} ORDER BY r.id DESC`)).filter(r => !n[r.id]).slice(0, 5).map(r => ({ ...r, votes: 0 })));
+  const [going, released] = await Promise.all([
+    all(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
+      WHERE r.status IN ('progress', 'ready') ORDER BY step_at DESC, r.id DESC LIMIT 4`),
+    all(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
+      WHERE r.status = 'released' ORDER BY step_at DESC, r.id DESC LIMIT 5`),
   ]);
-  return { wanted: wanted.results, going: going.results, released: out.results };
+  return { wanted: wanted.slice(0, 5), going, released };
 }
 
 const W = 1280, H = 700;
@@ -256,15 +277,37 @@ ${right.length ? rt : empty(RIGHT, "Nothing on its way yet", c)}
 </svg>`;
 }
 
+// What the picture shows, kept for both themes: GitHub asks for each many times
+// an hour, and to find it is a read of every item's votes and steps. It is
+// found again when an item changed (each step, a title, a hidden or taken down
+// item sets updated_at; a translated title is a new edit), and after 15
+// minutes: until then a vote may be missing, in a picture that GitHub keeps
+// for an hour
+const NOW = "readme_board", NOW_FORM = 1, NOW_MS = 15 * 60000;
+export async function boardNowKept(env, t = now()) {
+  const r = await env.DB.prepare("SELECT (SELECT MAX(updated_at) FROM requests) AS u, (SELECT MAX(id) FROM edits) AS e, (SELECT value FROM settings WHERE key = ?) AS value").bind(NOW).first();
+  const v = `${NOW_FORM}.${r.u}.${r.e}`;
+  let kept = null;
+  try { kept = JSON.parse(r.value); } catch {}
+  if (kept && kept.v === v && t - kept.at < NOW_MS && t >= kept.at) return kept.data;
+  // The mark is from before the read: a change that comes meanwhile is found next time
+  const data = await boardNow(env.DB, await keptVotes(env, t));
+  await putSetting(env.DB, NOW, JSON.stringify({ v, at: t, data }));
+  return data;
+}
 export async function boardNowImage(env, ctx, theme) {
-  return picture(env, ctx, `board-${theme}`, boardNowSvg(await boardNow(env.DB), theme));
+  return pictureOf(env, ctx, `board-${theme}`, async () => boardNowSvg(await boardNowKept(env), theme), true);
 }
 
 // ---- The community's numbers ----
 
 // What the timer kept: { cards, discord, stars, contributors, at }
 export async function communityNumbers(db) {
-  try { const v = JSON.parse(await getSetting(db, "community")); return v && typeof v === "object" ? v : {}; } catch { return {}; }
+  try { const v = JSON.parse(await getSetting(db, "community")); return v && typeof v === "object" ? v : {}; } catch (e) {
+    // No answer is not no numbers: they would be drawn, and kept, as dashes
+    if (dbRefused(e)) throw e;
+    return {};
+  }
 }
 
 // The card images written (src/github.js counts them from GitHub's releases
@@ -337,6 +380,6 @@ export async function communityJson(env) {
 }
 
 export async function communityImage(env, ctx, theme, only = null) {
-  return picture(env, ctx, only ? `community-${only}-${theme}` : `community-${theme}`,
-    communitySvg(await communityNumbers(env.DB), theme, only));
+  return pictureOf(env, ctx, only ? `community-${only}-${theme}` : `community-${theme}`,
+    async () => communitySvg(await communityNumbers(env.DB), theme, only));
 }

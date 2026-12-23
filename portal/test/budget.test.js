@@ -1,7 +1,7 @@
 // What a page or a call may read (test/rows.js counts rows as D1 does), on a
 // Board of the real one's size, and that the part the Control Room keeps
 // (src/control-room.js, keptBoard) is never older than the tables it is from.
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, request, signedIn, vote } from "./helpers.js";
 import { toolToken, session, tool } from "./oauth-helpers.js";
@@ -9,6 +9,7 @@ import { meter, bigBoard } from "./rows.js";
 import { startSession } from "../src/auth/session.js";
 import { newMachine } from "../src/machines.js";
 import { controlRoomData, recordAlarms } from "../src/control-room.js";
+import { keptVotes } from "../src/db.js";
 
 const HOUR = 3600000, DAY = 24 * HOUR, KEPT = "control_room_board";
 const run = (sql, ...b) => env.DB.prepare(sql).bind(...b).run();
@@ -28,8 +29,8 @@ describe("rows read, on a Board of the real one's size", () => {
     const page = (path, cookie) => () => call(path, { cookie, envOver });
     const report = () => call("/board/machine", { method: "POST", body: '{"lanes":[]}', headers: { Authorization: "Bearer " + token }, envOver });
     // The first after a change reads the tables; until the next one, nobody does
-    await costs("the Control Room after a change", 3200, page("/board/control-room", c));
-    await costs("the Control Room", 200, page("/board/control-room", c));
+    await costs("the Control Room after a change", 2500, page("/board/control-room", c));
+    await costs("the Control Room", 330, page("/board/control-room", c));
     await costs("a report whose answer is made again", 300, report);
     await costs("a report", 30, report);
     await costs("the timer's alarms", 250, () => recordAlarms({ ...env, DB: m.DB }));
@@ -45,6 +46,50 @@ describe("rows read, on a Board of the real one's size", () => {
     }
     await costs("an item, for a maintainer", 350, page("/board/50", c));
     await costs("a version, for a visitor", 1200, page("/board/v/1.1.3"));
+    await costs("the README's picture, found again", 1100, page("/board/readme.png"));
+    await costs("the README's picture", 5, page("/board/readme-dark.png"));
+  });
+});
+
+describe("a day of the Board", () => {
+  // The free plan reads 5 million rows a UTC day, and past that every read
+  // fails until the next one. A busy hour, as measured on the live Board on 23
+  // December 2026, 24 times: the tables change more than once a minute then,
+  // so each look at the line reads them again, and no visitor's page is found
+  // kept. The aim is half of the plan's rows, 2.5 million; this is where it is,
+  // and README.md says what is left to cut
+  const LIMIT = 2900000;
+  it("24 busy hours are well under the free plan's rows", async () => {
+    await bigBoard();
+    const c = "zb_s=" + (await startSession(env, 1)).match(/zb_s=([^;]+)/)[1], { token } = await newMachine(env, 1, "Mac"), m = meter(), envOver = { DB: m.DB };
+    const tok = await toolToken(c), s = await session(tok), move = () => run("UPDATE changes SET n = n + 1");
+    const rows = async f => { m.reset(); const r = await f(); if (r instanceof Response) expect(r.status).toBe(200); return m.rows(); };
+    const page = (path, cookie) => () => call(path, { cookie, envOver }), report = () => call("/board/machine", { method: "POST", body: '{"lanes":[]}', headers: { Authorization: "Bearer " + token }, envOver });
+    const mcp = (name, args = {}) => () => tool(tok, s.id, name, args, { envOver });
+    const said = [], hour = async (what, n, f, before = () => {}) => { await before(); const one = await rows(f); said.push([what, n, one]); };
+    // The line, minute by minute: a report each minute, a page each three, and
+    // a change of the tables before each of them. The answer to a report is
+    // made again each 5 minutes
+    const t0 = Date.now(), clock = vi.spyOn(Date, "now");
+    let reports = 0, pages = 0;
+    for (let min = 0; min < 60; min++) {
+      clock.mockReturnValue(t0 + min * 60000);
+      await move(); reports += await rows(report);
+      if (min % 3 === 1) { await move(); pages += await rows(page("/board/control-room", c)); }
+    }
+    clock.mockRestore();
+    said.push(["a machine's report", 60, reports / 60], ["the Control Room", 20, pages / 20]);
+    await hour("the stamp", 240, page("/board/control-room/stamp", c));
+    await hour("an item", 233, page("/board/50"));
+    await hour("the list", 10, page("/board"));
+    // 7 items change in an hour, and the picture's data is 15 minutes old at most
+    // The votes are counted each 15 minutes for the line and the picture both: they are in the line's rows above
+    await keptVotes(env);
+    await hour("the README's picture, after a change", 11, page("/board/readme.png"), () => run("UPDATE requests SET updated_at = updated_at + 1 WHERE id = 353"));
+    await hour("the README's picture", 8, page("/board/readme-dark.png"));
+    for (const [name, n, args] of [["my_work", 8], ["inbox", 8], ["get_item", 8, { id: 50 }], ["version", 6, { version: "1.1.3" }]]) await hour(`the tool's ${name}`, n, mcp(name, args));
+    const day = Math.round(24 * said.reduce((a, [, n, one]) => a + n * one, 0)), table = said.map(([what, n, one]) => `${what}: ${Math.round(one)} rows, ${n} an hour`).join("\n");
+    expect(day, `${day} rows a day\n${table}`).toBeLessThanOrEqual(LIMIT);
   });
 });
 

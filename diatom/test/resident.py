@@ -26,6 +26,15 @@ staged file was never removed, so every game played that way kept its ROM's
 size there until the next boot. Two games in a row stage the same name, and
 the second must find its file as the first did.
 
+And what a zipped game is when its entry's name does not say. Genesis Plus GX
+picks the console by the extension alone and starts any .bin as a Mega Drive
+game, so a Master System zip with a .bin in it was a black screen (an R36S,
+1.1.2, 2026-12-22). The launcher names the shelf's kinds (RUN kinds=), and the
+core is told the shelf's own for a .bin or a kind it does not know - never for
+one the shelf lists, nor one the core knows. That core's states do not say
+which console wrote them, so one from before, made as the wrong console, must
+be refused, and one made since must load.
+
 Needs build/desktop (diatom and stubcore.so) and SKIPS without it, as
 check-proto does. SDL's dummy drivers: no window, no sound.
 
@@ -171,6 +180,64 @@ check("each reads the game from its staged file",
 check("the staged file is there while each game runs, and gone once it stops",
       seen == [True, False, True, False], seen)
 
+# The kind of a zip's entry, by the shelf (RUN kinds=)
+def zipped(stem, entry):
+    path = f"{TMP}/{stem}.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr(entry, GAME)
+    return path
+
+def told(log):
+    return [l.split(" ext=", 1)[1].split(" ")[0] for l in lines(log, "stubcore: ext full=")]
+
+GPGX = {"STUBCORE_EXTRACT": "1", "STUBCORE_NAME": "Genesis Plus GX", "STUBCORE_EXTS": "md|bin|sms|gg|sg"}
+BINZIP = zipped("kidd", "kidd (v1.1).BIN")
+KINDS = [
+    ("a .bin on a shelf that lists none is the shelf's kind", BINZIP, "sms,zip", "sms"),
+    ("a kind the core does not know, the shelf's", zipped("rom", "kidd.rom"), "sms,zip", "sms"),
+    ("no extension at all, the shelf's", zipped("bare", "kidd"), "sms,zip", "sms"),
+    ("a .bin on a shelf that lists it stays one", BINZIP, "md,gen,bin,smd,zip", "bin"),
+    ("a kind the core knows stays, whatever the shelf", zipped("gear", "sonic.gg"), "sms,zip", "gg"),
+    ("a shelf of kinds the core does not know changes nothing", BINZIP, "a26,zip", "bin"),
+    ("no kinds= (an older launcher) changes nothing", BINZIP, None, "bin"),
+]
+ran, log = session("kinds", [(cores[0], rom + (f"\tkinds={k}" if k else "")) for _, rom, k, _ in KINDS],
+                   **GPGX)
+got = told(log)
+for i, (name, _, _, want) in enumerate(KINDS):
+    check(name, got[i:i + 1] == [want], got[i:i + 1])
+
+# The same for a core that wants a file, as Genesis Plus GX does: it reads the
+# kind from the staged file's name
+ran, log = session("kindsfile", [(cores[0], rom + (f"\tkinds={k}" if k else "")) for _, rom, k, _ in KINDS],
+                   STUBCORE_FULLPATH="1", **GPGX)
+got = [l.split("path=", 1)[1].split(" size=")[0] for l in lines(log, "stubcore: path=")]
+want = ["kidd (v1.1).sms", "kidd.sms", "kidd.sms", "kidd (v1.1).BIN", "sonic.gg",
+        "kidd (v1.1).BIN", "kidd (v1.1).BIN"]
+check("a core that wants a file is told each by the staged file's name",
+      got == ["/tmp/diatom-" + w for w in want], got)
+check("and finds the game in it", lines(log, "stubcore: file") ==
+      ["stubcore: file read head=STUB"] * len(KINDS), lines(log, "stubcore: file"))
+
+# Its states: one made as the wrong console, then one made as the right one
+def state_lines(log):
+    return [l for l in log if "state: restored" in l or "another console" in l]
+
+ST = f"{TMP}/kidd.auto.state"
+keep = f"\tresume={ST}\texit_state={ST}"
+ran, log = session("wrongstate", [(cores[0], BINZIP + keep),
+                                  (cores[0], BINZIP + "\tkinds=sms,zip" + keep),
+                                  (cores[0], BINZIP + "\tkinds=sms,zip" + keep)], **GPGX)
+said = state_lines(log)
+check("a state made as the wrong console is refused and the game starts, its own state loads next",
+      ran == [True] * 3 and len(said) == 2 and "another console" in said[0] and "restored" in said[1],
+      (ran, said))
+os.remove(ST)
+ran, log = session("othercore", [(cores[0], BINZIP + keep), (cores[0], BINZIP + "\tkinds=stub,zip" + keep)],
+                   STUBCORE_EXTRACT="1")
+check("a core with one console keeps its states", told(log) == ["bin", "stub"] and
+      len(state_lines(log)) == 1 and "restored" in state_lines(log)[0], (told(log), state_lines(log)))
+
 shutil.rmtree(TMP, ignore_errors=True)
 try: os.remove(STAGED)
 except OSError: pass
@@ -178,4 +245,5 @@ if fails:
     print(f"{len(fails)} failed")
     sys.exit(1)
 print("ok: options for every resident core, zipped games described as RetroArch describes them, "
-      "and a staged game's file removed when it stops")
+      "a staged game's file removed when it stops, "
+      "and a zip's nameless kind told by its shelf")

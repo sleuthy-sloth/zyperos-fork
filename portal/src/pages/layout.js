@@ -29,7 +29,7 @@ ${person ? html`<a href="/board/updates" class="bell" aria-label="${person.unrea
 
 // The site's header in a language, in the site's own words (HEADER_WORDS,
 // from site/i18n by tools/gen-header.mjs): its links, its labels, and the
-// menu button's two words, which site/header.js reads from #page-words. Its
+// menu button's two words and the tip's note, which site/header.js reads from #page-words. Its
 // links go to the site's pages in that language
 const headers = new Map();
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -41,7 +41,7 @@ function siteHeader(code) {
     let h = HEADER_HTML.replace(OWN_PAGES, `$&${HEADER_LANGS.find(l => l.code === code).dir}/`);
     for (const [w, to] of Object.entries(words))
       h = h.split(`>${w}<`).join(`>${esc(to)}<`).split(`>${w} <`).join(`>${esc(to)} <`).split(`aria-label="${w}"`).join(`aria-label="${esc(to)}"`);
-    const page = JSON.stringify({ Menu: words.Menu, Close: words.Close }).replace(/</g, "\\u003c");
+    const page = JSON.stringify(Object.fromEntries(["Menu", "Close", "Your tip arrived. Show your name?"].map(k => [k, words[k]]))).replace(/</g, "\\u003c");
     headers.set(code, `${h}\n<script type="application/json" id="page-words">${page}</script>`);
   }
   return headers.get(code).replace("<!--site-header:languages-->", () => globe(code));

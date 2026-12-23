@@ -4,6 +4,7 @@
 // context, where currentPerson finds it; "via <tool>" goes into the history.
 import { withContext } from "../ctx.js";
 import { pagesChanged } from "../db.js";
+import { markRemoved, onlyAdds } from "../removed.js";
 
 const h1 = html => ((html.match(/<h1[^>]*>([^]*?)<\/h1>/) || [])[1] || "").replace(/<[^>]+>/g, "").trim();
 
@@ -13,9 +14,15 @@ export async function act(env, ctx, person, via, handler, path, fields = {}, okI
   const req = new Request(env.ORIGIN + path, { method: "POST", body: new URLSearchParams(fields),
     headers: { "content-type": "application/x-www-form-urlencoded", Origin: env.ORIGIN } });
   const id = typeof person === "number" ? person : person.id;
-  const res = await withContext({ actAs: id, via }, () => handler(req, env, ctx));
+  const adds = onlyAdds(path);
+  let res;
+  try { res = await withContext({ actAs: id, via }, () => handler(req, env, ctx)); } catch (e) {
+    // It may have ended after the part that removes
+    if (!adds) await markRemoved(env);
+    throw e;
+  }
   // A change a tool made, as one on the website, makes visitors' kept pages old
-  if (res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "")) await pagesChanged(env);
+  if (res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "")) await pagesChanged(env, { adds });
   const code = ((res.headers.get("set-cookie") || "").match(/zb_ok=([\w-]+)/) || [])[1] || null;
   const location = res.headers.get("location");
   if (res.status >= 300 && res.status < 400 && location && !location.startsWith("/board/signin")) {

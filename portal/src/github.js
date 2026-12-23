@@ -152,9 +152,10 @@ async function advance(env, ctx, id, rels, cache) {
   }
 }
 
-// After a Fixes PR merges or closes: a site or Discord request is live at
-// once; a firmware one waits for the release that has it
-async function settle(env, ctx, id, state) {
+// After a Fixes PR merges or closes, or a request's area changes: a site or
+// Discord request is live at once; a firmware one waits for the release that
+// has it
+export async function settle(env, ctx, id, state = { rels: null, cache: {} }) {
   const db = env.DB;
   if (!(await fixes(db, id))) return;
   const r = await db.prepare("SELECT area FROM requests WHERE id = ?").bind(id).first();
@@ -198,12 +199,15 @@ async function onPull(env, ctx, p, action) {
   const before = (await db.prepare("SELECT request_id FROM prs WHERE number = ?").bind(n).all()).results.map(x => x.request_id);
   const mergedAt = p.merged ? (Date.parse(p.merged_at || "") || now()) : null;
   const sha = p.merged ? p.merge_commit_sha : null;
+  // GitHub tells of each push, label and word: a row that says the same already
+  // is not written, since a write makes every kept page and the line old
   await db.batch([
     db.prepare(`DELETE FROM prs WHERE number = ? AND manual = 0${said.length ? ` AND request_id NOT IN (${said.map(() => "?").join(",")})` : ""}`).bind(n, ...said.map(l => l.n)),
     ...said.map(l => db.prepare(`INSERT INTO prs (number, request_id, rel, state, merge_sha, merged_at) VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT(number, request_id) DO UPDATE SET rel = excluded.rel, state = excluded.state, merge_sha = excluded.merge_sha, merged_at = excluded.merged_at`)
+      ON CONFLICT(number, request_id) DO UPDATE SET rel = excluded.rel, state = excluded.state, merge_sha = excluded.merge_sha, merged_at = excluded.merged_at
+      WHERE rel IS NOT excluded.rel OR state IS NOT excluded.state OR merge_sha IS NOT excluded.merge_sha OR merged_at IS NOT excluded.merged_at`)
       .bind(n, l.n, l.rel, pstate, sha, mergedAt)),
-    db.prepare("UPDATE prs SET state = ?, merge_sha = ?, merged_at = ? WHERE number = ? AND manual = 1").bind(pstate, sha, mergedAt, n),
+    db.prepare("UPDATE prs SET state = ?, merge_sha = ?, merged_at = ? WHERE number = ? AND manual = 1 AND (state IS NOT ? OR merge_sha IS NOT ? OR merged_at IS NOT ?)").bind(pstate, sha, mergedAt, n, pstate, sha, mergedAt),
   ]);
   // A new link is a line in the item's history
   for (const l of said) if (!before.includes(l.n)) await addEvent(db, l.n, l.rel === "fixes" ? en("Pull request #{n} fixes it", { n }) : en("Pull request #{n} is part of it", { n }));

@@ -49,7 +49,8 @@ typedef enum {
 	MFQ_DONE,       /* answered with pictures */
 	MFQ_NONE,       /* answered with none: no match */
 	MFQ_UNKNOWN,    /* ScreenScraper: not a game they know */
-	MFQ_OFF,        /* no account, no key, no collection for this console */
+	MFQ_OFF,        /* no account or no key: one to link */
+	MFQ_NOT_HERE,   /* it has nothing for this system, whoever asks: ports */
 	MFQ_NO_ANSWER,  /* no answer, or refused */
 } mf_qstate;
 
