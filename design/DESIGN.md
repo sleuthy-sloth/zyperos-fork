@@ -10752,8 +10752,11 @@ smaller than its new tile is read again larger, and shows meanwhile. At an
 end, and on the albums, **edge**. An album's grid zooms too, with no
 headings to group.
 
-The keys on a picture: **A** View, **Y** Favorite (or Unfavorite), **X**
-Delete, **B** Systems (Back in an album), MENU the page's menu.
+The keys on a picture: **A** View, **X** More, **B** Systems (Back in an
+album), MENU the page's menu. X is a picture's details here as it is a game's
+on a shelf (11.1) *(2026-12-23; until then X deleted and Y made a favorite,
+which no other page does)*, and Y does nothing. X opens the picture with its
+sheet up, and is back on the page once the sheet closes or a row of it is done.
 
 **The viewer.** A on a picture opens it from its tile, in **move**: the
 picture whole on ink, as large as the screen holds it, a screenshot at a
@@ -10776,9 +10779,8 @@ read from the file's first bytes, so such a file is never decoded.
 - **Left** and **Right** step, the picture sliding in; a held one stops at
   an end with **edge**. **L1** and **R1** go to the first picture of the
   day before and of the day after, a day each whatever the grid's zoom.
-- **Y** makes it a favorite or takes that off; **X** deletes it; **B**
-  closes back to its tile, on the picture that was on the screen. **START** is
-  the slideshow, from this picture.
+- **B** closes back to its tile, on the picture that was on the screen.
+  **START** is the slideshow, from this picture.
 - **R2** zooms in, to two, three and four times the size the picture fits at
   (`alb_zoom_fit`), and **L2** out *(2026-12-22; my pick had been no zoom)*,
   in **move** about the middle of what is on the screen. A screenshot's
@@ -10788,7 +10790,8 @@ read from the file's first bytes, so such a file is never decoded.
   held moves the picture, both ways at once, 1100 units a second, never past
   its edge; **B** is the whole of it again. L2 on the whole of it goes back
   to the grid, as B does.
-- **MENU** opens the picture's sheet, up from the foot in **move**: a line
+- **X**, More, opens the picture's sheet, up from the foot in **move** (MENU
+  too, and either closes it as B does): a line
   that says where the picture is ("On this card", or "In Recently Deleted,
   26 days left"), then its rows. **Play Game**, for a screenshot of a game
   on the card: the page closes and the game starts as from its shelf. For a
@@ -10823,15 +10826,15 @@ A still picture does not hold the screensaver.
 (`album.fav:<path>`), so they go with the card. A picture deleted loses its
 mark.
 
-**Delete** (X, on the page and in the viewer) asks nothing *(my pick: into
+**Delete**, a row of More, asks nothing *(my pick: into
 Recently Deleted at once)*: the file moves to `.album/deleted/` on the
 card, a line in `.album/deleted.txt` keeps where it was and the day, and a
 pop-up says "Moved to Recently Deleted". The line is written before the
 move, so a card pulled between the two leaves a line with no file, which is
 dropped, never a file with no line. **Recently Deleted** shows each picture
 with the days it has left at its corner ("26 d") and "Goes in 26 days" under
-the grid; **Y** Restore puts it back where it was, and **X** Delete Forever
-asks, the one question Album has: "Take this picture off the card now? This
+the grid; in its More, **Restore** puts it back where it was, and **Delete
+Forever** asks, the one question Album has: "Take this picture off the card now? This
 cannot be undone.", Delete over **Cancel**, the cursor on Cancel. A picture
 there 30 days is taken off the card when the page opens, and only when the
 clock is set: a handheld that woke up in 1970 deletes nothing. Two days have
@@ -10862,12 +10865,11 @@ Slideshow**, dead with no picture in sight; **Sort By**,
 View: the page has one.
 
 **Shortcuts** *(2026-12-22)* is a row an action with its button at the right,
-as the Hotkeys list is (11.61): Zoom Out **L2**, Zoom In **R2**, Favorite
-**Y**, Delete **X**, Previous Tab or Day **L1**, Next Tab or Day **R1**
-(src/albumkeys.h). A on a row waits for a button, X, Y, L1, R1, L2, R2 or
+as the Hotkeys list is (11.61): Zoom Out **L2**, Zoom In **R2**, Previous Tab or Day **L1**, Next Tab or Day **R1**
+(src/albumkeys.h). A on a row waits for a button, L1, R1, L2, R2 or
 START, and puts the action on it; one that another action has asks to trade
 the two, the cursor on Cancel. **Reset Shortcuts** puts them back at once.
-Each is said on the page and in the viewer by the button it is on. A, B,
+Each is said on the page and in the viewer by the button it is on. A, B, X, Y,
 MENU, SELECT (MP4's) and the d-pad are the same everywhere and never one of
 them. Kept on the handheld (`album.keys`).
 
@@ -11008,9 +11010,9 @@ named by the server's id, which is checked to be one
 (src/immichcache.h). With no network, or no answer, the photos seen before
 show, under "No Wi-Fi: saved pictures only".
 
-In the viewer the small picture is soft until the larger one is there. X and
-Y are **deny**: nothing on the server changes from the handheld. A picture's
-sheet has **Save to Handheld**, a copy into `Pictures/` under its date and over
+In the viewer the small picture is soft until the larger one is there.
+Nothing on the server changes from the handheld: a photo's More (X) has no
+favorite and no Delete, only **Save to Handheld**, a copy into `Pictures/` under its date and over
 nothing, and **Play Slideshow**, which passes the videos over. A video has its
 length on it, and A says "This video plays in Immich". A list that comes again
 from the server takes the place of the one in sight only once its first page

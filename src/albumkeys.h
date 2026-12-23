@@ -3,13 +3,13 @@
 #define ZYPEROS_ALBUMKEYS_H
 
 /* Album's shortcuts (DESIGN.md 11.68): what each button does on its page
- * and in its viewer, which MENU > Shortcuts there changes. Six actions, a
- * button each, one of X, Y, L1, R1, L2, R2 and START. The rest are the same
- * everywhere and are never one of these: A opens, B goes back, MENU, SELECT
- * is MP4's, and the d-pad.
+ * and in its viewer, which MENU > Shortcuts there changes. Four actions, a
+ * button each, one of L1, R1, L2, R2 and START. The rest are the same
+ * everywhere and are never one of these: A opens, B goes back, X is More,
+ * MENU, SELECT is MP4's, and the d-pad; Y does nothing here.
  *
- * Kept in the handheld's database as the six names in the actions' order,
- * "L2 R2 Y X L1 R1". No SDL and no file: tools/album-check.c holds it. */
+ * Kept in the handheld's database as the four names in the actions' order,
+ * "L2 R2 L1 R1". No SDL and no file: tools/album-check.c holds it. */
 #include "inbutton.h"
 
 #include <stdbool.h>
@@ -18,8 +18,6 @@
 typedef enum {
 	ABK_OUT,      /* Zoom Out: more pictures in a row; a picture smaller */
 	ABK_IN,       /* Zoom In */
-	ABK_FAV,      /* Favorite; Restore in Recently Deleted */
-	ABK_DELETE,   /* Delete; Delete Forever there */
 	ABK_PREV,     /* the tab before; in the viewer, the day before */
 	ABK_NEXT,     /* the tab after, the day after */
 	ABK_ACTS

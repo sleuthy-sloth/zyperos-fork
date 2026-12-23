@@ -289,9 +289,11 @@ def main():
         check(w.step('right', 'Album Library', shot[1]), 'Right: the next picture')
         check(w.step('a', 'Album Viewer', shot[1]), 'A opens it in the viewer')
         check(w.step('right', 'Album Viewer', shot[2]), 'Right there: the picture after')
-        check(w.step('menu', 'Album Sheet'), 'MENU opens its sheet')
-        check(w.step('b', 'Album Viewer', shot[2]), 'B closes the sheet')
-        check(w.step('x', 'Album Viewer', shot[3]), 'X deletes it at once, and the next takes its place')
+        w.press('y')
+        check(w.step('x', 'Album Sheet', 'Play Game'), 'Y does nothing, and X opens its More')
+        check(w.step('b', 'Album Viewer', shot[2]), 'B closes it')
+        check(w.step('x', 'Album Sheet') and w.to('down', 'Delete', 'Album Sheet') and (card / shot[2]).is_file() and w.step('a', 'Album Viewer', shot[3]),
+              'Delete in More: gone at once, and the next takes its place')
         check(w.text().count('album: read the card') == 1, 'and the card is read no second time for it')
         check(gone.is_file() and not (card / shot[2]).exists(), 'its file is in .album/deleted, under its own path')
         lst = card / '.album/deleted.txt'
@@ -309,13 +311,18 @@ def main():
                 break
         check(ok and w.at('Album Albums', 'Recently Deleted'), 'Recently Deleted is the last album')
         check(w.step('a', 'Album Recently Deleted', shot[2]), 'A opens it, on the deleted picture')
-        check(w.step('y', 'Album Recently Deleted', ''), 'Y restores it, and the album is empty')
+        check(w.step('x', 'Album Sheet', 'Restore') and w.step('a', 'Album Recently Deleted', ''), 'X, Restore: back, and the album is empty')
         check((card / shot[2]).is_file() and not gone.exists(), 'its file is back where it was')
         check(w.text().count('album: read the card') == 1, 'and the card is read no second time for that either')
         check(w.step('b', 'Album Albums'), 'B: the albums')
         check(w.step('b', 'systems'), 'B: the home')
         said = lambda what, n: dw.until(lambda: proc.poll() is not None or w.text().count(what) >= n) and w.text().count(what) == n
         check(w.step('a', 'Album Library', shot[0]) and w.step('right', 'Album Library', shot[1]), 'A: the page again, one to the right')
+        w.press('y')
+        check(w.step('x', 'Album Sheet', 'Play Game') and w.step('b', 'Album Library', shot[1]), 'on the page Y does nothing, X opens More, and B is the page again')
+        check(w.step('x', 'Album Sheet') and w.to('down', 'Add to Favorites', 'Album Sheet') and w.step('a', 'Album Library', shot[1])
+              and w.step('x', 'Album Sheet') and w.to('down', 'Remove from Favorites', 'Album Sheet') and w.step('x', 'Album Library', shot[1]),
+              'Add to Favorites in it: the page, with the picture a favorite; X closes it too')
         w.press('l2')
         check(said('album: zoom 2', 1) and w.at('Album Library', shot[1]), 'L2: the months, on the same picture')
         w.press('l2')
@@ -344,7 +351,7 @@ def main():
         w.press('a')
         check(dw.until(lambda: 'Press a button' in w.text()) and True, 'A on Zoom Out waits for a button')
         w.press('start')
-        check(said('album: shortcuts START R2 Y X L1 R1', 1), 'START is Zoom Out')
+        check(said('album: shortcuts START R2 L1 R1', 1), 'START is Zoom Out')
         check(w.step('b', 'Album') and w.step('b', 'Album Library', shot[1]), 'B, B: the page')
         w.press('l2')
         w.press('start')

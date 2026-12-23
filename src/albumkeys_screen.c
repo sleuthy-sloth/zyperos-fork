@@ -21,8 +21,7 @@
 #define WAIT_GLYPH 112
 #define WAIT_H (WAIT_GLYPH + DS_GRID * 8)
 
-static const str_id ACT[ABK_ACTS] = { S_ALBUM_ZOOM_OUT, S_ALBUM_ZOOM_IN, S_ALBUM_FAVORITE, S_GAMEMENU_DELETE_YES,
-                                      S_ALBUM_KEY_PREV, S_ALBUM_KEY_NEXT };
+static const str_id ACT[ABK_ACTS] = { S_ALBUM_ZOOM_OUT, S_ALBUM_ZOOM_IN, S_ALBUM_KEY_PREV, S_ALBUM_KEY_NEXT };
 
 typedef struct {
 	abk_keys *k;
@@ -178,7 +177,7 @@ void album_keys_shot(app *a, bool waiting)
 
 	abk_default(&k);
 	/* Two traded, for the changed values' color */
-	abk_give(&k, ABK_FAV, IN_START);
+	abk_give(&k, ABK_NEXT, IN_START);
 	page_init(&p, &k);
 	n = build(&p, rows, ABK_ACTS + 2, &heading);
 	ui_scrim(a->r, 0);

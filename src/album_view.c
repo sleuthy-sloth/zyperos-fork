@@ -46,6 +46,7 @@ typedef struct {
 	int i;                        /* the place on the screen */
 	bool bars_off;
 	bool sheet;
+	bool more;                    /* X on the page: More alone, and the page again after it */
 	int sel;
 	unsigned sheet_at;
 	SDL_Rect from;                /* the tile it grew out of, and goes back into */
@@ -354,7 +355,7 @@ static void draw_bars(viewer *v)
 	const int in = DS_ALBUM_BAR_IN;
 	SDL_Color plate = ui_col(theme()->surface, 237);
 	char name[192], place[48], zoom[24];
-	key_hint hints[5];
+	key_hint hints[4];
 	ui_glyph cloud = album_backup_mark(it);
 
 	/* The card: the name, and under it the system and when */
@@ -414,17 +415,9 @@ static void draw_bars(viewer *v)
 	}
 	SDL_RenderSetClipRect(r, NULL);
 	hints[nf++] = (key_hint){ "B", T(S_GAMES_BACK) };
-	/* Delete is in More too, and in Recently Deleted its words are long:
-	 * there it is said, and here the zoom */
-	if (st->list_del) {
-		hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_DELETE]), T(S_ALBUM_FOREVER) };
-		hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_FAV]), T(S_ALBUM_RESTORE) };
-	} else {
-		snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
-		if (it->kind != ALB_VIDEO) hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
-		if (!st->list_imm) hints[nf++] = (key_hint){ abk_name(st->keys.key[ABK_FAV]), T(it->fav ? S_ALBUM_UNFAVORITE : S_ALBUM_FAVORITE) };
-	}
-	hints[nf++] = (key_hint){ "MENU", T(S_ALBUM_MORE) };
+	snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
+	if (it->kind != ALB_VIDEO) hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
+	hints[nf++] = (key_hint){ "X", T(S_ALBUM_MORE) };
 	hints[nf++] = (key_hint){ "A", T(it->kind != ALB_VIDEO ? S_ALBUM_HIDE_BARS : video_moves(v) ? S_MP4_HINT_PAUSE : S_MP4_HINT_PLAY) };
 	keyhints_draw(r, hints, nf, DS_ALBUM_SIDE, W - DS_ALBUM_SIDE, H - (768 - DS_FOOT_Y), KEYHINTS_SPREAD, true, 255);
 }
@@ -567,7 +560,7 @@ static void view_draw(viewer *v)
 			album_play_mark(r, (float)W / 2 - 16, (float)H / 2, 44, (SDL_Color){ 255, 255, 255, 255 });
 		}
 	}
-	if (t >= 1 && !away && (!v->bars_off || v->sheet)) draw_bars(v);
+	if (t >= 1 && !away && !v->more && (!v->bars_off || v->sheet)) draw_bars(v);
 	if (v->sheet) {
 		rows_for(v);
 		draw_sheet(v, now);
@@ -619,7 +612,7 @@ static bool settle(viewer *v)
 	return true;
 }
 
-/* A row of the sheet, or its key on the picture. 1: done and still here;
+/* A row of the sheet, or START's on the picture. 1: done and still here;
  * 0: nothing is left to show; ALBUM_VIEW_PLAY: the game starts. */
 static int act(viewer *v, int row)
 {
@@ -683,8 +676,15 @@ static int act(viewer *v, int row)
 	}
 }
 
+static void sheet_open(viewer *v)
+{
+	v->sheet = true;
+	v->sel = 0;
+	v->sheet_at = anim_now();
+}
+
 /* This pass's keys: 1 to go on, 0 when the list emptied, ALBUM_VIEW_PLAY,
- * or 2 for B */
+ * 2 for B, or 3 for the page at once: More was opened from it, and is done */
 static int view_keys(viewer *v)
 {
 	album_state *st = v->st;
@@ -701,10 +701,13 @@ static int view_keys(viewer *v)
 			step_sound(a, in->pressed[IN_UP] || in->held[IN_UP] ? IN_UP : IN_DOWN, v->sel, to);
 			v->sel = to;
 		} else if (in->pressed[IN_ACCEPT]) {
-			return act(v, v->rows[v->sel]);
-		} else if (in->pressed[IN_BACK] || in->pressed[IN_MENU]) {
+			int k = act(v, v->rows[v->sel]);
+
+			return k == 1 && v->more && !v->sheet ? 3 : k;
+		} else if (in->pressed[IN_BACK] || in->pressed[IN_X] || in->pressed[IN_MENU]) {
 			uisound_play(DS_SOUND_BACK);
 			v->sheet = false;
+			return v->more ? 2 : 1;
 		}
 		return 1;
 	}
@@ -772,13 +775,11 @@ static int view_keys(viewer *v)
 		uisound_play(DS_SOUND_BACK);
 		return 2;
 	}
-	if (in->pressed[IN_MENU]) {
+	if (in->pressed[IN_X] || in->pressed[IN_MENU]) {
 		uisound_play(DS_SOUND_ACCEPT);
 		/* The sheet is over a recording that waits */
 		if (video_moves(v)) mp4c_toggle();
-		v->sheet = true;
-		v->sel = 0;
-		v->sheet_at = anim_now();
+		sheet_open(v);
 		return 1;
 	}
 	if (in_repeat(in, IN_LEFT) || in_repeat(in, IN_RIGHT)) {
@@ -812,13 +813,6 @@ static int view_keys(viewer *v)
 		else step_to(v, j, after ? IN_R1 : IN_L1);
 		return 1;
 	}
-	/* Nothing there changes from here */
-	if (st->list_imm && (in->pressed[k->key[ABK_FAV]] || in->pressed[k->key[ABK_DELETE]])) {
-		uisound_play(DS_SOUND_DENY);
-		return 1;
-	}
-	if (in->pressed[k->key[ABK_FAV]]) return act(v, st->list_del ? ROW_RESTORE : ROW_FAV);
-	if (in->pressed[k->key[ABK_DELETE]]) return act(v, st->list_del ? ROW_FOREVER : ROW_DELETE);
 	if (in->pressed[IN_START] && abk_of(k, IN_START) < 0) return act(v, ROW_SHOW);
 	return 1;
 }
@@ -835,7 +829,7 @@ static void view_open(viewer *v, album_state *st, int at, SDL_Rect from)
 	v->press_at = anim_now();
 }
 
-int album_view(album_state *st, int at, SDL_Rect from)
+int album_view(album_state *st, int at, SDL_Rect from, bool more)
 {
 	app *a = st->a;
 	viewer v;
@@ -846,6 +840,10 @@ int album_view(album_state *st, int at, SDL_Rect from)
 
 	view_open(&v, st, at, from);
 	v.open_at = anim_now();
+	if ((v.more = more)) {
+		v.bars_off = true;
+		sheet_open(&v);
+	}
 	g_base_page = view_base;
 	g_base_ctx = &v;
 	while (!want_quit && a->running) {
@@ -863,6 +861,7 @@ int album_view(album_state *st, int at, SDL_Rect from)
 		} else if ((k = view_keys(&v)) != 1) {
 			if (k == 0) { out = ALBUM_VIEW_EMPTY; break; }
 			if (k == ALBUM_VIEW_PLAY) { out = ALBUM_VIEW_PLAY; break; }
+			if (k == 3) { out = v.i; break; }
 			/* B: back into its tile, where the page now has it */
 			out = v.i;
 			v.from = album_cell_on_screen(st, v.i);
@@ -952,6 +951,7 @@ void album_view_shot(album_state *st, const char *name)
 		}
 		if (!strncmp(name, "sheet", 5)) {
 			v.sheet = true;
+			v.more = !strcmp(name, "sheet-page");   /* as X on the page opens it */
 			/* What its rows offer, for the checks that run a shot of it */
 			rows_for(&v);
 			fprintf(stderr, "album: sheet of [%s]:", album_at(st, at)->path);

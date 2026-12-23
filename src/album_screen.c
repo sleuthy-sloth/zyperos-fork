@@ -1310,16 +1310,9 @@ static void album_draw(album_state *st)
 
 	hints[nf++] = (key_hint){ "B", T(st->open >= 0 ? S_GAMES_BACK : S_GAMES_SYSTEMS) };
 	if (pics) {
-		const char *del = abk_name(st->keys.key[ABK_DELETE]), *fav = abk_name(st->keys.key[ABK_FAV]);
-
-		/* The server's photos are looked at, and nothing else */
-		if (!st->list_imm) hints[nf++] = (key_hint){ del, T(st->list_del ? S_ALBUM_FOREVER : S_GAMEMENU_DELETE_YES) };
-		if (!st->list_imm) hints[nf++] = (key_hint){ fav, T(st->list_del ? S_ALBUM_RESTORE : album_at(st, st->cur)->fav ? S_ALBUM_UNFAVORITE : S_ALBUM_FAVORITE) };
-		/* Recently Deleted's words are long, and its pictures few */
-		if (!st->list_del) {
-			snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
-			hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
-		}
+		snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
+		hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
+		hints[nf++] = (key_hint){ "X", T(S_ALBUM_MORE) };
 		hints[nf++] = (key_hint){ "A", T(S_GAMES_VIEW) };
 	} else {
 		hints[nf++] = (key_hint){ "A", T(S_GAMES_OPEN) };
@@ -1556,23 +1549,16 @@ static bool picture_keys(album_state *st)
 {
 	app *a = st->a;
 
-	if (a->in.pressed[IN_ACCEPT]) {
+	/* A opens it; X opens it with More up, and is back here as More closes */
+	if (a->in.pressed[IN_ACCEPT] || a->in.pressed[IN_X]) {
 		int to;
 
 		uisound_play(DS_SOUND_ACCEPT);
-		to = album_view(st, st->cur, album_cell_on_screen(st, st->cur));
+		to = album_view(st, st->cur, album_cell_on_screen(st, st->cur), a->in.pressed[IN_X]);
 		if (to == ALBUM_VIEW_PLAY) return false;
 		if (to >= 0) album_focus(st, to);
 		plat_input_flush();
 		memset(&a->in, 0, sizeof a->in);
-	} else if (st->list_imm && (a->in.pressed[st->keys.key[ABK_FAV]] || a->in.pressed[st->keys.key[ABK_DELETE]])) {
-		uisound_play(DS_SOUND_DENY);
-	} else if (a->in.pressed[st->keys.key[ABK_FAV]]) {
-		if (st->list_del) album_do_restore(st, st->cur);
-		else album_do_fav(st, st->cur);
-	} else if (a->in.pressed[st->keys.key[ABK_DELETE]]) {
-		if (st->list_del) album_do_forever(st, st->cur);
-		else album_do_delete(st, st->cur);
 	}
 	return true;
 }
