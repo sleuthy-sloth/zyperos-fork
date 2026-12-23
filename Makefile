@@ -602,7 +602,7 @@ build-native/immich-check: tools/immich-check.c $(IMMICH_PURE) src/immich.h src/
 IMMICHD_SRC := src/immich.c src/immichcache.c src/immichfind.c src/immichpics.c src/albumfit.c $(CARD2IO_SRC) src/rajson.c \
                src/shotname.c src/sha1.c src/syncfile.c src/syncgroups.c src/atomic.c src/db.c
 check-immich-server: build-native/immichd-check
-	@python3 tools/immich-server-check.py
+	@'$(PYIMG)' tools/immich-server-check.py
 
 build-native/immichd-check: tools/immichd-check.c src/immichd.c src/immichup.c src/net.c $(IMMICHD_SRC) $(wildcard src/immich*.h) src/net.h FORCE
 	@mkdir -p build-native
@@ -2053,7 +2053,7 @@ check-album-walk: native
 # Immich by its keys in the real launcher (tools/immich-walk-check.py), against
 # the stand-in for its server (tools/immich-fake.py)
 check-immich-walk: native
-	@python3 tools/immich-walk-check.py
+	@'$(PYIMG)' tools/immich-walk-check.py
 
 # MENU > System's rows as drawn are the rows its keys act on, with an FN
 # switch and without one (tools/fnswitch-walk-check.py): desk mode's dummy

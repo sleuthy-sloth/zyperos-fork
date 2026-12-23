@@ -240,10 +240,11 @@ class H(BaseHTTPRequestHandler):
         with lock:
             asked = {'on': on, 'key': bool(self.headers.get('x-api-key')), 'bearer': bool(self.headers.get('Authorization')), 'agent': self.headers.get('User-Agent', '')}
             W.asked.append(asked)
-            how = None
+            how = reached = None
             for f in W.fail:
                 if f['on'] == on and f.get('times', -1) != 0 and f.get('after', 0) <= 0:
                     how = f['how']
+                    reached = f.get('reached')
                     f['times'] = f.get('times', -1) - (f.get('times', -1) > 0)
                     break
                 if f['on'] == on and f.get('after', 0) > 0:
@@ -254,6 +255,8 @@ class H(BaseHTTPRequestHandler):
             return None
         # A refusal of a file comes before all of it is read, as a proxy's 413 does
         self.raw = self.rfile.read(n)
+        if reached:   # said to the check: this request is here, and has no answer yet
+            open(reached, 'w').close()
         if how == 'slow':
             time.sleep(1)
         elif how == 'hold':   # answered once the check lets it be

@@ -142,13 +142,18 @@ static bool told(void)
 	return atomic_load(&g_halt) || atomic_load(&g_job_stop_no) >= atomic_load(&g_job_no);
 }
 
-/* The Wi-Fi another one, 300 ms into the next job (the word `during`) */
+/* The Wi-Fi another one under the next job (the word `during`), once the
+ * server has the request it answers slowly: it makes the file IMMICH_REACHED */
 static const char *g_during;
 
 static void during(void)
 {
+	const char *reached = getenv("IMMICH_REACHED");
+	int k = 0;
+
 	if (!g_during) return;
-	usleep(300000);
+	while (reached && access(reached, F_OK) && k++ < 20000) usleep(1000);
+	if (!reached || k > 20000) printf("during: the request never came\n");
 	snprintf(g_facts.wifi, sizeof g_facts.wifi, "%s", g_during);
 	g_during = NULL;
 	immichd_tick(&g_facts, false);

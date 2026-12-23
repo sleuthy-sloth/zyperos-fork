@@ -88,6 +88,7 @@ class Bench:
                              'exec /usr/bin/curl "$@"\n')
         self.curl.chmod(0o755)
         self.said = ''        # everything every run printed or logged
+        self.reached = self.tmp / 'reached'   # made as a request answered slowly is here
 
     def set(self, **k):
         urllib.request.urlopen(urllib.request.Request(f'{self.url}/_fake/set', json.dumps(k).encode(), method='POST')).read()
@@ -116,6 +117,8 @@ class Handheld:
     def run(self, *words, cut=0, ok=True):
         env = dict(os.environ, IMMICH_CURL=str(self.b.curl), TZ='America/Sao_Paulo')
         env.pop('http_proxy', None)
+        env['IMMICH_REACHED'] = str(self.b.reached)
+        self.b.reached.unlink(missing_ok=True)
         if cut:
             env['IMMICH_CUT'] = str(cut)
         r = subprocess.run([str(BIN), str(self.card), str(self.user), *map(str, words)], env=env, capture_output=True, text=True, timeout=240)
@@ -385,6 +388,7 @@ def same_name(b):
         (h.card / path).write_bytes(data)
     (h.card / new[0][0]).chmod(0)
     out = h.run('net', 1, 'look', 'wait')
+    (h.card / new[0][0]).chmod(0o644)
     check('status: not-taken 1' in out, f'a picture that cannot be read is not said to be backed up: {out}')
 
 
@@ -443,7 +447,7 @@ def home_only(b):
 
 def home_moved(b):
     """The network changes under what is not a backup: nothing more goes out"""
-    slow = lambda on: b.set(asked=[], fail=[{'on': on, 'how': 'slow', 'times': 1}])
+    slow = lambda on: b.set(asked=[], fail=[{'on': on, 'how': 'slow', 'times': 1, 'reached': str(b.reached)}])
     said = lambda: [a['on'] for a in b.state()['asked'] if a['key'] or a['bearer']]
     b.set(reset=True)
     h = b.handheld(shots(3))
