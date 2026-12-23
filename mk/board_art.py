@@ -76,7 +76,7 @@ def svg(kind, lines=None, style="solid", mark=True):
     path = ("M25 10H175Q185 10 185 20V%s H%d V236 H142 V292 H58 V236 H%d V%s H15 V20 Q15 10 25 10Z"
             % ("98" if k.get("step") else "236", 200 - lo, lo, "98" if k.get("step") else "236"))
     add('<path d="%s" fill="%s" stroke="%s" stroke-width="%g" stroke-linejoin="round"/>'
-        % (path, k["mask"] if solid else "none", "#2c3034" if solid else ink, 1.5 if solid else 1.8))
+        % (path, k["mask"] if solid else "none", "#4d5359" if solid else ink, 1.5 if solid else 1.8))
     # Screw holes
     for x, y in ((25, 21), (175, 21), (lo + 9, 116), (191 - lo, 116)):
         add('<circle cx="%g" cy="%g" r="3.4" fill="%s" stroke="%s" stroke-width="1.3"/>' % (x, y, "#0c0d0e" if solid else "none", "#6d7278" if solid else ink))
@@ -142,27 +142,26 @@ def svg(kind, lines=None, style="solid", mark=True):
             % (x, x, x + 12.7, x + 25.3, "#7d8185" if solid else ink))
     part(60, 246, 9, 7, 1.2, PLUG)
     part(131, 246, 9, 7, 1.2, PLUG)
-    if k.get("labels"):
-        text(64.5, 260, "RIGHT", 3.8, 600)
-        text(135.5, 260, "LEFT", 3.8, 600)
     # The ports along the bottom
     add('<circle cx="100" cy="284" r="4.6" fill="%s" stroke="%s" stroke-width="1.2"/>' % ("#0a0b0c" if solid else "none", "#3b4045" if solid else ink))
     text(80, 288, "OTG", 4.2, 600)
     text(120, 288, "DC", 4.2, 600)
-    # The print: the loudest thing here
+    # The print: the loudest thing here. Each line is set to a width this
+    # knows (textLength), whatever font draws it, so the ring always holds it
     for where, look in k["prints"]:
         y = {"top": 27, "middle": 226, "bottom": 252}[where]
-        small = look == "small"
-        size = 5.4 if small else 11 if look == "bold" else 9.5
-        longest = max(len(s) for s in lines)
-        size = min(size, (50 if where == "bottom" else 150) / (longest * (.5 if look == "thin" else .62))) if not small else size
+        small, per = look == "small", .58 if look == "thin" else .64
+        shown = lines[:1] if small else lines
+        rel = [1 if i == 0 else .74 for i in range(len(shown))]
+        room = {"top": 112, "middle": 124, "bottom": 50}[where]
+        size = 5.4 if small else min(11 if look == "bold" else 9.5, room / (per * max(len(s) * f for s, f in zip(shown, rel))))
         step = size * 1.12
+        wide = max(len(s) * f for s, f in zip(shown, rel)) * size * per
         if mark and not small:
-            wide = longest * size * (.56 if look == "thin" else .64) + 7
-            box(100 - wide / 2, y - size - 3, wide, step * len(lines) + 5, 4, "none", ACCENT if solid else "currentColor", 1.8)
-        for i, s in enumerate(lines[:1] if small else lines):
-            first = i == 0
-            text(100, y + i * step, s, size if first else size * .74, (700 if look == "bold" else 400) if first else 500,
-                 extra=' data-line="%d"' % i + (' letter-spacing=".2"' if look == "thin" else ""))
+            box(100 - wide / 2 - 4.5, y - size - 3, wide + 9, step * len(shown) + 5, 4, "none", ACCENT if solid else "currentColor", 1.8)
+        for i, (s, f) in enumerate(zip(shown, rel)):
+            text(100, y + i * step, s, size * f, ((700 if look == "bold" else 400) if i == 0 else 500),
+                 extra=' textLength="%.1f" lengthAdjust="spacingAndGlyphs" data-line="%d" data-per="%.2f" data-max="%.1f"'
+                 % (len(s) * size * f * per, i, size * f * per, wide))
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s">%s</svg>'
             % (W, H, esc(" ".join(lines)), "".join(out)))
