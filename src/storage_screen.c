@@ -1391,6 +1391,14 @@ static void store_after(store_view *v)
 	store_refresh(v);
 }
 
+/* The library's games are not where they were: counted again, and the rows
+ * made again before anything reads one */
+static void library_moved(store_view *v)
+{
+	store_after(v);
+	store_rows(v);
+}
+
 static void store_said(app *a, const char *heading, unsigned long long bytes, str_id fmt)
 {
 	char sz[24], said[96];
@@ -1723,7 +1731,7 @@ static void store_act(store_view *v)
 		st_stop();
 		game_delete(a, sh, &sys_games(&a->view[sh])->items[r->index], said, sizeof said);
 		if (said[0] && a->running) result_message(a, T(S_GAMEMENU_DELETE), said);
-		store_after(v);
+		library_moved(v);
 		break;
 	}
 	default:
@@ -1748,7 +1756,7 @@ static void store_more(store_view *v)
 	 * Delete Game */
 	st_stop();
 	game_info_of(a, sh, &sys_games(&a->view[sh])->items[r->index], file, sizeof file);
-	store_after(v);
+	library_moved(v);
 }
 
 #ifdef ZYPEROS_DESK
@@ -1946,7 +1954,14 @@ void storage_screen(app *a)
 		aout_apply(false);
 		if (a->in.quit_requested) { a->running = false; break; }
 		if (a->in.pressed[IN_POWER] || idle_due(a)) { st_stop(); power_off(a); break; }
-		if (a->in.pressed[IN_SELECT]) mp4_open(a, NULL, NULL);
+		if (a->in.pressed[IN_SELECT]) {
+			const unsigned lib = g_mp4_gen;
+
+			mp4_open(a, NULL, NULL);
+			/* Rescan in MP4's menu reads every shelf again, and the rows
+			 * hold games by their place in one */
+			if (g_mp4_gen != lib) library_moved(v);
+		}
 		levels_keys(&a->in, BOOST_HIDE);
 
 		/* The second card's state, followed: Eject's answer, the card
