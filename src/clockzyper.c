@@ -300,14 +300,15 @@ static him zoomies(scene *s, float t)
 	} else if (t < 4700) {           /* back the other way */
 		z.dx = out - span(t, 2700, 4700) * (out - in);
 		z.left = true;
-		run(&z, z.dx);
+		/* His legs' beat goes on with the ground gone by, whichever way he runs */
+		run(&z, out - z.dx);
 		z.up = hop(t, 3500, 4000, 9);
 		z.p.air = z.up > 0;
 	} else if (t < 7000) {           /* and in once more, to a stop */
 		const float k = span(t, 4900, 7000);
 
 		z.dx = in * (1 - k) * (1 - k);
-		run(&z, z.dx);
+		run(&z, z.dx - in);
 		if (k > .93f) z.p.gait = ZY_BODY_STAND;
 	} else {
 		z.p.pant = .75f + .25f * sinf(t / 1000 * 3 * TAU);
