@@ -2784,7 +2784,11 @@ static menu_result gm_key(app *a, void *ctx, in_button key, int sel)
 	}
 	/* The game's cheats, each on or off at once (DESIGN.md 11.66) */
 	case GM_CHEATS:
-		cheats_page(a, c->bg);
+		/* X on the page is Quit, as on this menu's rows (gm_x_row) */
+		if (cheats_page(a, c->bg)) {
+			gm_quit();
+			return MENU_DONE;
+		}
 		break;
 	/* Screen Colors (DESIGN.md 11.42): MENU > Display's own page, over the
 	 * paused game with this menu's backdrop and power rule, each step on

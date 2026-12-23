@@ -159,7 +159,7 @@ vi = Đang hủy ghép nối...
 ko = 등록 해제 중...
 
 [bt.forget_heading]
-note = The heading of the question X asks on a paired headset (bt.forget_ask), as Wi-Fi's Forget asks. A heading, the action.
+note = The heading of the question Forget asks on a paired headset (bt.forget_ask), as Wi-Fi's Forget asks. A heading, the action.
 en = Forget Headset
 zh-Hans = 忘记耳机
 es = Olvidar audífono
@@ -172,7 +172,7 @@ vi = Hủy ghép nối tai nghe
 ko = 헤드셋 등록 해제
 
 [bt.forget_ask]
-note = The question X asks on a paired headset, under bt.forget_heading: %s is the headset's name. Cancel and bt.forget under it, the cursor on Cancel. Wrapped to the panel.
+note = The question Forget asks on a paired headset, under bt.forget_heading: %s is the headset's name. Cancel and bt.forget under it, the cursor on Cancel. Wrapped to the panel.
 en = Forget %s? Pair it again to use it.
 zh-Hans = 要忘记 %s 吗？需要重新配对才能使用。
 es = ¿Olvidar %s? Vuelve a emparejarlo para usarlo.
@@ -185,7 +185,7 @@ vi = Hủy ghép nối %s? Muốn dùng lại thì phải ghép nối lại.
 ko = %s 등록을 해제할까요? 다시 쓰려면 페어링해야 합니다.
 
 [bt.forget]
-note = The yes of bt.forget_ask: the headset is unpaired, as bt.forgetting says it. A button, short.
+note = The row in More (X) on a paired headset, and the yes of bt.forget_ask: the headset is unpaired, as bt.forgetting says it. A button, short.
 en = Forget
 zh-Hans = 忘记
 es = Olvidar

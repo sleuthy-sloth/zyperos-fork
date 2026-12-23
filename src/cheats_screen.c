@@ -43,6 +43,7 @@ static struct {
 static cheat_list    g_L;
 static char          g_state[CHEATS_MAX * 9 + 1];
 static SDL_Texture  *g_bg;
+static bool          g_quit;        /* X closed the page: the menu quits */
 static bool          g_on_first;
 static char          g_query[64];
 
@@ -406,9 +407,10 @@ static int build(void *ctx, menu_row *rows, int max, const char **heading)
 	rows[n] = (menu_row){ T(S_CHEATS_ALL_OFF), NULL, cheats_on_count(&g_L) > 0 };
 	g_map[n++] = ROW_ALL_OFF;
 
-	/* Y searches, X puts the ones that are on first and back */
+	/* Y searches, START puts the ones that are on first and back: a list's
+	 * order is START's (DESIGN.md 11.4), and X is Quit here */
 	h[0] = (key_hint){ "Y", T(S_CHEATS_SEARCH) };
-	h[1] = (key_hint){ "X", T(g_on_first ? S_CHEATS_IN_ORDER : S_CHEATS_ON_FIRST) };
+	h[1] = (key_hint){ "START", T(g_on_first ? S_CHEATS_IN_ORDER : S_CHEATS_ON_FIRST) };
 	rows[n++] = MENU_RULE;
 	rows[n++] = MENU_NOTE(keyhints_legend(h, 2));
 	return n;
@@ -435,8 +437,16 @@ static menu_result on_key(app *a, void *ctx, in_button key, int sel)
 	int i;
 
 	(void)ctx;
-	if (g_L.n == 0) return MENU_STAY;
+	/* X is Quit here too, as from any row of the in-game menu this page
+	 * opened from (DESIGN.md 11.28, gm_x_row), done by the menu's own Quit
+	 * once the page has closed */
 	if (key == IN_X) {
+		uisound_play(DS_SOUND_ACCEPT);
+		g_quit = true;
+		return MENU_DONE;
+	}
+	if (g_L.n == 0) return MENU_STAY;
+	if (key == IN_START) {
 		uisound_play(DS_SOUND_ACCEPT);
 		g_on_first = !g_on_first;
 		menu_cursor_to(0);
@@ -492,8 +502,9 @@ static void style(app *a)
 	note_band();
 }
 
-void cheats_page(app *a, SDL_Texture *bg)
+bool cheats_page(app *a, SDL_Texture *bg)
 {
+	g_quit = false;
 	g_app = a;
 	g_bg = bg;
 	g_query[0] = '\0';
@@ -503,6 +514,7 @@ void cheats_page(app *a, SDL_Texture *bg)
 	menu_run(a, &g_st, build, on_key, NULL);
 	cheats_free(&g_L);
 	g_bg = NULL;
+	return g_quit;
 }
 
 void cheats_rows_report(app *a)

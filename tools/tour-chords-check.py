@@ -122,7 +122,7 @@ def run(device, tmp, menu_alone):
             return res, logfile.read_text()
         time.sleep(1.0)
         for key, then in (('a', 'welcome'), ('a', 'move'), ('right', None), ('left', 'a'), ('a', 'b'),
-                          ('b', 'x'), ('x', 'y'), ('y', 'menu')):
+                          ('b', 'x'), ('x', 'fav'), ('a', 'menu')):
             ask(sock, f'tap {key} 40')
             if then:
                 to(then)

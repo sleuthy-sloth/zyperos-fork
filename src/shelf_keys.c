@@ -52,7 +52,7 @@ void enter_system(app *a)
 	prime_window(a, a->sys_cursor);
 }
 
-/* Y on a card: a favorite added is a reward, one taken away goes back, and a
+/* Favorite in a game's details: a favorite added is a reward, one taken away goes back, and a
  * list already full (FAV_MAX) is a press nothing can act on. */
 void fav_toggle_heard(const char *tag, const char *file)
 {
@@ -475,7 +475,7 @@ void update_games(app *a)
 	 * game off to the side and then slides across to the right one - and the
 	 * one-in-five is why it only happened sometimes.
 	 *
-	 * X and Y are the same shape: the info screen and a favorite toggle both
+	 * X and Y are the same shape: the info screen and a game's fresh start both
 	 * return from here too. B is the only one that got away with it, because
 	 * enter_system resets this coverflow on the way back in.
 	 *
@@ -521,12 +521,12 @@ void update_games(app *a)
 		shelf_into(a, v);
 		return;
 	}
-	/* X opens the game's details, where Y marks it a favorite. */
+	/* X opens the game's details, where Favorite is a row. */
 	if (a->in.pressed[IN_X] && n > 0) { uisound_play(DS_SOUND_ACCEPT); game_info_screen(a); return; }
 	/* Y starts the game under the cursor fresh, without its resume point
 	 * (2026-11-08): A continues it, Y starts over. A game with nothing to
 	 * resume has nothing to start over from, so Y does nothing there.
-	 * Favorites moved to the details page (X, then Y). */
+	 * Favorites moved to the details page (X, then its row). */
 	if (a->in.pressed[IN_Y] && n > 0) {
 		if (!(g_game_page.valid && g_game_page.resume)) { uisound_play(DS_SOUND_DENY); return; }
 		g_ctl_fresh = true;

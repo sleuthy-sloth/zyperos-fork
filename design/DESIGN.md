@@ -1303,7 +1303,7 @@ scraped title appears below, followed by play time and the achievement
 count. Missing metadata is omitted rather than invented.
 A is **Resume** only when the existing resume path is available, otherwise
 **Play**. B returns to systems, START steps the shelf's View on, Covers to Grid
-to List to Video and round (11.39, 11.47, 11.57), Y starts the game from the start, and X opens game details, whose
+to List to Video and round (11.39, 11.47, 11.57), Y starts the game from the start, and X opens game details (Favorite is a row there), whose
 facts end with the game's File, brackets and all (11.69), and whose last row is Delete Game (11.31). The foot spreads their hints from B at the
 left to X at the right (11.4).
 Long titles wrap or fit within their region, clear of the action and footer.
@@ -1736,8 +1736,9 @@ where it was.)*
 | **About** | About ZyperOS, Report a Bug (11.84), Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
-or a paired headset (Bluetooth) asks first, a question with two answers
-(above): **Forget Network**, "Forget Casa 5G?" (and "You are connected to
+or a paired headset (Bluetooth) opens **More** (11.4): its name over
+**Connect** (or **Disconnect**), as A does, and **Forget**. Forget asks
+first, a question with two answers (above): **Forget Network**, "Forget Casa 5G?" (and "You are connected to
 it and will lose the network." on the one the handheld is on), or **Forget
 Headset**, "Forget WH-1000XM4? Pair it again to use it.", Cancel and
 **Forget**, the cursor on Cancel, Forget in **warning**. *(Bluetooth's forgot
@@ -1809,6 +1810,38 @@ A screen hands a panel its list packed as a row's label
 checks read it back as text (tools/legend.h, `legend_text`). The words are
 keyhint.*, each language's as it wrote the old legend's. The older text
 form, "A: go   Y: by game", is gone.
+
+**What each button is, on every screen** (2026-12-23: a player learns a
+button once):
+
+| Button | What it is |
+|---|---|
+| A | does what the row says, or opens it |
+| B | back |
+| X | **More**: the details of what is under the cursor. Favorite, Forget, Remove, Delete and Sign Out are rows there, never a button. X again closes it. Where an item has nothing more, X plays **deny** and the foot does not name it |
+| Y | the screen's one second action, named at the foot: Search, Rescan, Systems, From the Start, a list's order. Never Favorite, and it deletes nothing |
+| START | the View on a shelf; Options, a list's order or Done on a page |
+| SELECT | MP4 |
+| MENU | the settings of the place, and closes every screen |
+| L1/R1 | the tab, the page or the track before and after |
+| L2/R2 | the song before and after |
+
+A list opens More with `more_list` (src/morelist.h), a panel with the item's
+name as its heading; a game's is its details page (11.31).
+
+It is another thing only where its reason stands:
+
+| Where | What differs | Why |
+|---|---|---|
+| A game, and the tutorial | every button is its own | the game reads the pad, and a lesson takes the button it teaches |
+| The keyboard (11.5) | X shift, Y the symbols, START Done | the pad types |
+| A menu in a game (11.28) | X is **Quit**, from any row and any page of it | leaving a game is the most used thing there |
+| MP4's player | X locks the screen, Y is the play mode or the speed, L1/R1 the track | a player's transport |
+| Buttons, a choice another button has (11.43) | Y takes it for both | the second answer of a question |
+
+`make check-buttonrule` holds it (tools/buttonrule-check.py): every place in
+the launcher that reads X or Y, and every hint that names one, is in its
+table with what it does, so a new screen says which of these it is or fails.
 
 ### 11.5 Keyboard
 The whole keyboard of src/keyboard.c, every decision in it kept because each
@@ -2432,8 +2465,8 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Move Around | D-pad, and L1/R1 lit on the handheld (and the left stick, where there is one) | the little shelf steps one card right and back; "L1/R1 jump 3 systems." under the line | two moves, LEFT or RIGHT, the d-pad's or the left stick's; the little shelf follows them as far as it has cards. L1/R1 jump it 3 cards as on the home, as far as it has cards (edge at its end), and are neither a wrong press nor a move. The player's first move or jump ends the step-right-and-back, which stops where it is, and the shelf goes on from there (tour_move_shelf_pos). UP, DOWN, the right stick and every other button are wrong presses: "That's Up. Try LEFT or RIGHT.", "That's Left on the right stick. Try LEFT or RIGHT." (pt-BR "Moveu o analógico direito à esquerda.", as a stick is moved) |
 | Open a Game | A | the focused card grows into a playing game | A |
 | Go Back | B | the game shrinks back to its card | B |
-| See the Details | X | the card turns into the details, the info screen in small: the game's name over a rule, Synopsis in focus, Year, and Favorite Off with Y's glyph | X |
-| Keep a Favorite | Y | in those details Favorite turns from Off to On, the row's own Y pressing with the glyph; the line says Y does it in the details | Y |
+| See the Details | X | the card turns into the details, the info screen in small: the game's name over a rule, Synopsis in focus, Year, and Favorite Off | X |
+| Keep a Favorite | A | in those details the cursor is on Favorite, which turns from Off to On; "In the details, press A on Favorite." | A |
 | Settings | MENU | a menu panel opens over the shelf; "MENU+L1 takes a screenshot." under the line | MENU, which opens nothing here; or the screenshot's chord, MENU+L1, whose shot is taken as on any screen |
 | Leave a Game | MENU, a comma and X (11.9's "one after the other"), MENU and X lit on the handheld | the stand-in game plays, MENU opens the in-game menu over it (its last row Quit, X's glyph at its right), X closes it as the game goes back into its card; "It picks up there next time." under the line | MENU, then X: MENU opens the menu on the stage (accept), puts the reward's check in small on the MENU glyph's top-left corner, and holds the menu for X, which lands the lesson and puts the same check on the X glyph's top-left corner, both glyphs checked through the reward; MENU or B closes it again (back), and so does 3 s with no X, the lesson starting over at MENU; X first is "That's X. Press MENU first." |
 | Lock the Screen | MENU, a plus and L2 (the lock's button as Hotkeys has it), both lit on the handheld | the shelf goes dark at the chord and the lock's panel shows in small (the padlock and its lines), then the shelf comes back; "On every screen, in a game too." under the line | the chord, which the tutorial takes in place of the lock: the stage goes dark with the lock's panel and stays so for the next lesson; the handheld is never locked. MENU alone is "Hold MENU, then press L2.", L2 alone "That's L2. Hold MENU too." |
@@ -2494,8 +2527,10 @@ favorite.)*
 the little shelf's card, where a favorite has had no heart since 2026-11-09,
 and the details X opened were a panel the info screen stopped being long
 ago, a cover beside the name, system, year and play time. Both are the info
-screen now, in its own words, and Y does there what it does on the
-handheld.)*
+screen now, in its own words.)*
+
+*(2026-12-23: the step is A on the Favorite row, as the details have it:
+Favorite has no button of its own any more (11.4).)*
 
 The demonstrations are drawn from shapes and tokens on the stage - a little
 shelf of five system-colored cards (Game Boy, NES, SNES, Game Boy Color, Neo
@@ -2756,7 +2791,7 @@ of the player's own goes on from wherever the loop was.
   the corner's comes up.
 - **A press of the wrong button**: **deny**, Zyper up from the bottom edge with
   the rig's failure, the right glyph pulsing twice (6%, in **tour-pulse**),
-  and his bubble saying "That's X. Try Y." for **hold-short**, after which he
+  and his bubble saying "That's X. Try A." for **hold-short**, after which he
   goes down. In the power step the bubble says it alone, his place taken by
   the stage's Zyper. A bubble too wide to keep 16 units clear of "START: Skip"
   takes its second sentence to a second line above. Where the bubble would
@@ -5298,20 +5333,19 @@ sizes, before the systems, from the cache too, so a page opened at once has
 them; a delete takes its row and its bytes out at once. B goes back to the
 card, on the folder's row.
 
-**The order**, X on every list of the page: the card's, a system's (the
-Ports shelf's with its folders), a media folder's *(2026-11-08: X changes
-the order: by size, A to Z or last
-played)*. X steps Size, A to Z, Last Played and round, with **move**'s
+**The order**, Y on every list of the page: the card's, a system's (the
+Ports shelf's with its folders), a media folder's *(X until 2026-12-23,
+when X became More everywhere, 11.4)*. Y steps Size, A to Z, Last Played and round, with **move**'s
 sound, and the cursor stays on its row. Size is the largest first; A to Z
 by the row's name, case not counting; Last Played the newest first (a
 system's by its newest game), then what was never played by size. A media
-folder has no Last Played, as MP4 keeps no record of what was played, so X
+folder has no Last Played, as MP4 keeps no record of what was played, so Y
 there steps Size and A to Z. Every order falls back to the others and then
 to the row's place, so a list never reshuffles between two draws (src/sort.h's
 rule). The recommendations stay first on the card, and Delete Video Snaps on
 a system's page. Each list keeps its order, as Sort By keeps a shelf's: the
 card's, each system's by its tag, each media folder's. Under the list at the
-right, on the more-rows mark's line, X's glyph and the order it is now
+right, on the more-rows mark's line, Y's glyph and the order it is now
 ("Size", "A to Z", "Last Played") in **meta** **text-dim**: the button and
 what it is, as the keyboard's action row names its keys (11.5). Up or Down
 is a row, pressed or held, as in every list: held, sooner the longer it is
@@ -5457,7 +5491,7 @@ card's (its size sold, used and free, the bar, the legend), then its rows:
   and is not the same file as its twin on the system card (device and
   inode); the game's own files go all of them or none, and each is deleted
   by its name in its opened folder.
-- A rule, then what is on the card by the list's order (X: Size and A to Z;
+- A rule, then what is on the card by the list's order (Y: Size and A to Z;
   no Last Played, as its games' play time is no shelf's when it is not used
   for games): each system with its home sprite, its size, and under the
   list its games and where they are on the card, "212 games · roms/psx";
@@ -5558,7 +5592,7 @@ stand-in second card of 256 GB from ROCKNIX, and `--press l1|r1` with
 `--shot-at` for a turn; on a handheld with one slot each is the page as it
 was. `tools/storage-shots.py` takes them all in both themes and every
 language. The numbers, the cache, the media pages' rows and their deletes,
-X's orders, the second card's numbers, cache and Games on Both Cards, the
+Y's orders, the second card's numbers, cache and Games on Both Cards, the
 tabs' turns and ends, and MENU's row with both cards are held by `make
 check-storage`; the tabs, Use for Games and Eject against a stand-in
 cardslot (its state file and FIFO) in the real launcher by `make
@@ -10238,8 +10272,9 @@ their names), then libretro's, each file under a seam named for its code type, t
 name after the game's ("GameShark"), or libretro. A, Left or Right turns a
 cheat over at once; its On is in **accent-ink**. Turn All Off is the last
 row. Under them, pinned: **Y Search** (the keyboard; the list shows what
-matches, its heading the word in quotes) and **X On First** (the ones that
-are on move to the top; again for In Order). B goes back.
+matches, its heading the word in quotes) and **START On First** (the ones
+that are on move to the top; again for In Order). X is Quit, as from any row
+of the in-game menu the page opened from (11.28). B goes back.
 
 **A game with none** says why, where the list would be: "libretro has no
 cheats for this game." when the Downloads page looked, or "No cheats on the
@@ -10624,7 +10659,7 @@ too). The menu's width is measured with the longer of On and Off.
   others share an initial: Down from "Zelda II", the last favorite, lands on
   "Zanac", the first of the others, and Up comes back. Each part is its own
   run of initials.
-- **A favorite marked or taken away** on the details page (X, then Y), or by
+- **A favorite marked or taken away** on the details page (X, then its row), or by
   File Transfer, sorts the shelf again as the page closes: the game goes up
   among the favorites, or back among the others at its place in the order,
   and the cursor goes with it, so the page closes onto the game it was
@@ -11468,8 +11503,8 @@ other button plays **deny**.
 never ends, so the right stick could never be reached.)* **Y**, from a
 stick's spin on (not in the rest, which has no stick yet), gives up the stick
 being measured, and the keys at the foot say **Skip Stick**. Y is the one
-face button free in the measure: B cancels, X is Reset where a calibration is
-kept, A is OK and a press of it by mistake would give a stick up, and START
+face button free in the measure: B cancels, X is More on every screen (11.4)
+and has nothing to show here, A is OK and a press of it by mistake would give a stick up, and START
 skips the whole of the tutorial; Y is where a screen's second action is
 (11.4's keyboard, Try It's other gains), and it is named as the handheld
 prints it, on every handheld that has the row. A skipped stick **keeps what
@@ -11484,7 +11519,8 @@ no Try It. Try It after one skip shows the skipped stick as it is,
 uncalibrated if it was. The shared rule is `stickcal_skip` and
 `stickcal_finish` (`src/stickcal.h`); no handheld is named.
 
-**Reset.** With a calibration kept, X is **Reset** in the keys. It asks first
+**Reset.** With a calibration kept, Y is **Reset** in the keys while the
+sticks rest, before the first spin; from the spin on it is Skip Stick. It asks first
 (11.3's question, the cursor on Cancel): **Reset Sticks**, "Put back the
 sticks as they came? Your calibration goes.", Reset in the warning color.
 Reset deletes the kept reaches and puts back the reader's own. On the R36S,
@@ -13067,7 +13103,7 @@ never under 416 units (52 grid steps); the words go on more lines in it
 large in every language. It keeps the room of the longest status, so
 nothing moves as the logs go; words too long for the two ends to fit apart
 put the status under the rest, and the panel grows. Under a rule the
-hints: **X** while the logs are on the card (below), **Y** What It Sends
+hints: **Y** while the logs are on the card (below), **X** What It Sends
 and **B** Back. Nothing else is on it. In English on a 4:3 canvas the tile
 is 424 units, the code 33 squares of 10 units (330 units, about 16 mm on
 the Pixel 2) and 37 of 9 with a ticket.
@@ -13131,11 +13167,11 @@ the line is **Logs sent**. **What It Sends** says **Logs**
 `zyperos-logs.tar.gz`, the file to find on the card (a row: the panel holds
 five and no more on an R36S family card with a Last Restart code).
 
-**What It Sends** (Y): a panel of rows, read-only as About's pages, no
+**What It Sends** (X): a panel of rows, read-only as About's pages, no
 legend: **Handheld** (the profile's name), **Board** (where the kernel names
 one: the id, or "Panel 4v22" for an older card), **Version**, **Last
 Restart** (where About has one) and, once sent, **Logs** with their size.
-B or Y goes back; the logs go on meanwhile.
+B or X goes back; the logs go on meanwhile.
 
 **Motion and sound.** Both open and close as every panel (8.2): **accept**
 on Y, **back** on B, **reward** when the Board has the logs.

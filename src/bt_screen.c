@@ -6,6 +6,7 @@
 #include "bt_menu.h"
 #include "design.h"
 #include "menu.h"
+#include "morelist.h"
 #include "mp4c.h"
 #include "panel.h"
 #include "ui.h"
@@ -72,7 +73,7 @@ void bt_screen(app *a)
 	menu_row rows[BT_VISIBLE + 4];
 	unsigned next_refresh = 0, scan_until = 0, note_until = 0;
 	int sel = 0;                  /* ROW space: 0 is the toggle, then devices */
-	bool done = false;
+	bool done = false, accept, forget;
 	int lv = panel_open();
 	float k;
 
@@ -140,10 +141,36 @@ void bt_screen(app *a)
 			note_until = 0;
 		}
 
-		if (a->in.pressed[IN_ACCEPT]) {
+		/* X is More on a paired headset, its name over Connect (or
+		 * Disconnect), as A does, and Forget; any other row has nothing
+		 * more */
+		accept = a->in.pressed[IN_ACCEPT];
+		forget = false;
+		if (a->in.pressed[IN_X]) {
+			const bool paired = u.cursor >= 0 && u.cursor < u.n && u.dev[u.cursor].bonded;
+
+			uisound_play(paired ? DS_SOUND_ACCEPT : DS_SOUND_DENY);
+			if (paired) {
+				const bt_device *d = &u.dev[u.cursor];
+				const menu_row more[2] = {
+					{ d->connected ? T(S_KEYHINT_DISCONNECT) : T(S_KEYHINT_CONNECT), NULL, true },
+					{ T(S_BT_FORGET), NULL, true },
+				};
+				const int did = more_list(a, d->name[0] ? d->name : d->mac, more, 2);
+
+				if (!a->running) return;
+				if (menu_closing()) done = true;
+				now = plat_now_ms();
+				accept = did == 0;
+				forget = did == 1;
+			}
+		}
+
+		if (accept) {
 			char err[64];
 
-			uisound_play(DS_SOUND_ACCEPT);
+			/* More's row was heard there */
+			if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_ACCEPT);
 			if (u.cursor < 0) {
 				bool want = u.state != BT_READY;
 
@@ -249,14 +276,11 @@ void bt_screen(app *a)
 			}
 		}
 
-		/* X forgets a paired headset, and only that, after asking as Wi-Fi's
-		 * Forget asks (CQ_BT_FORGET; my call, 2026-11-23): it has to be
-		 * paired again to be used */
-		if (a->in.pressed[IN_X])
-			uisound_play(u.cursor >= 0 && u.cursor < u.n && u.dev[u.cursor].bonded
-			             ? DS_SOUND_ACCEPT : DS_SOUND_DENY);
-		if (a->in.pressed[IN_X] && u.cursor >= 0 && u.cursor < u.n &&
-		    u.dev[u.cursor].bonded && bt_forget_asked(a, &u.dev[u.cursor])) {
+		/* Forget, and only that headset, after asking as Wi-Fi's Forget asks
+		 * (CQ_BT_FORGET; my call, 2026-11-23): it has to be paired again to
+		 * be used */
+		if (forget && bt_forget_asked(a, &u.dev[u.cursor])) {
+			now = plat_now_ms();   /* the question was up a while */
 			wait_panel(a, "Bluetooth", T(S_BT_FORGETTING));
 			wdog_hold("Bluetooth");
 			if (bt_forget(u.dev[u.cursor].mac)) {

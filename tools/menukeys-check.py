@@ -186,7 +186,7 @@ def tour(tmp, env):
             return
         time.sleep(1.0)
         for key, then in (('a', 'welcome'), ('a', 'move'), ('right', None), ('left', 'a'), ('a', 'b'),
-                          ('b', 'x'), ('x', 'y'), ('y', 'menu'), ('menu', 'quit')):
+                          ('b', 'x'), ('x', 'fav'), ('a', 'menu'), ('menu', 'quit')):
             ask(sock, f'tap {key} 40')
             if then:
                 to(then)

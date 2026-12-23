@@ -665,63 +665,54 @@ static void zoom(SDL_Renderer *r, float z, uint32_t now, const tour_hooks *hk)
  * small, as it is now (DESIGN.md 11.10), drawn once into a texture of its
  * own and drawn from there squashed across: SDL can scale a picture in x,
  * and the words on it turn with it. Its name over a rule in the system's
- * color, and three of its rows - Synopsis in focus, as the screen opens,
- * Year, and Favorite, Off or On with Y's glyph after it. Two textures, one
- * a word apart from the other: Favorite Off, and On, which Y crossfades to.
+ * color, and three of its rows - Synopsis, in focus as the screen opens,
+ * Year, and Favorite, Off or On. Three textures: as it opens, then the
+ * cursor on Favorite, Off, and On, which A crossfades to.
  * Its words are the info screen's own strings, so they say what it says in
  * every language. */
 #define DETAILS_W 504
 #define DETAILS_H 236
 /* Its rows: their pitch from the first's top, the plate inset, the words'
- * inset, and Y's glyph at a hint's size */
+ * inset */
 #define DET_ROW0  68.0f
 #define DET_ROW_H 52.0f
 #define DET_PLATE 12.0f
 #define DET_PAD   28.0f
-#define DET_KEY   32
-#define DET_KEY_GAP 10.0f
 
-static SDL_Texture *details_tex[2];
+enum { DET_OPEN, DET_FAV_OFF, DET_FAV_ON, DET_N };
+static SDL_Texture *details_tex[DET_N];
 static int details_theme = -1;
 static lang details_lang;   /* its words' language, with the theme its key */
 /* A render target that would not be made or set is not asked for again on
  * every frame, and is said once: the details are then not drawn. */
 static bool details_failed;
 
-/* Y's glyph on the Favorite row: its middle, in the sheet's units */
-static float det_key_x(void)
-{
-	return DETAILS_W - DET_PAD - ui_button_width("Y", DET_KEY) / 2.0f;
-}
-
 static float det_row_y(int i)
 {
 	return DET_ROW0 + DET_ROW_H * ((float)i + 0.5f);
 }
 
-static void details_paint(SDL_Renderer *r, bool fav)
+static void details_paint(SDL_Renderer *r, int which)
 {
 	const ds_theme *t = theme();
 	const float right = DETAILS_W - DET_PAD;
-	const float bw = (float)ui_button_width("Y", DET_KEY);
+	const int at = which == DET_OPEN ? 0 : 2;   /* the row in focus */
 
 	rr(r, 0, 0, DETAILS_W, DETAILS_H, DS_RADIUS_ROW, col(rgb(t->surface), 1.0f));
 	ring(r, 0, 0, DETAILS_W, DETAILS_H, DS_RADIUS_ROW, DS_FRAME, col(rgb(t->edge), 1.0f));
 	words(r, UI_F_META, "Chrono Trigger", DETAILS_W / 2.0f, 32, 0, t->text_soft, 1.0f);
 	rr(r, DET_PAD, 56, DETAILS_W - 2.0f * DET_PAD, DS_RULE, 0, col(ui_sys_mark(SNES), 1.0f));
-	/* Synopsis in focus: the accent plate, its word on-accent */
-	rr(r, DET_PLATE, DET_ROW0 + 2.0f, DETAILS_W - 2.0f * DET_PLATE, DET_ROW_H - 4.0f, 10.0f,
+	/* The row in focus: the accent plate, its words on-accent */
+	rr(r, DET_PLATE, det_row_y(at) - DET_ROW_H / 2.0f + 2.0f, DETAILS_W - 2.0f * DET_PLATE, DET_ROW_H - 4.0f, 10.0f,
 	   col(rgb(t->accent), 1.0f));
-	words(r, UI_F_META, T(S_GAMEMENU_SYNOPSIS), DET_PAD, det_row_y(0), -1, t->on_accent, 1.0f);
+	words(r, UI_F_META, T(S_GAMEMENU_SYNOPSIS), DET_PAD, det_row_y(0), -1, at == 0 ? t->on_accent : t->text_soft, 1.0f);
 	/* Year, a fact and no row to open: text-dim both sides */
 	words(r, UI_F_META, T(S_GAMEMENU_YEAR), DET_PAD, det_row_y(1), -1, t->text_dim, 1.0f);
 	words(r, UI_F_META, "1995", right, det_row_y(1), 1, t->text_dim, 1.0f);
-	/* Favorite, its state and Y's glyph after it */
-	words(r, UI_F_META, T(S_CONTROLS_FAVORITE), DET_PAD, det_row_y(2), -1, t->text_soft, 1.0f);
-	words(r, UI_F_META, T(fav ? S_MENU_ON_TITLE : S_MENU_OFF_TITLE), right - bw - DET_KEY_GAP,
-	      det_row_y(2), 1, t->text_dim, 1.0f);
-	ui_button(r, "Y", (int)lroundf(det_key_x()), (int)lroundf(det_row_y(2)), DET_KEY,
-	          UI_BUTTON_PLAIN);
+	/* Favorite and its state */
+	words(r, UI_F_META, T(S_CONTROLS_FAVORITE), DET_PAD, det_row_y(2), -1, at == 2 ? t->on_accent : t->text_soft, 1.0f);
+	words(r, UI_F_META, T(which == DET_FAV_ON ? S_MENU_ON_TITLE : S_MENU_OFF_TITLE), right, det_row_y(2), 1,
+	      at == 2 ? t->on_accent : t->text_dim, 1.0f);
 }
 
 static void details_make(SDL_Renderer *r)
@@ -729,12 +720,12 @@ static void details_make(SDL_Renderer *r)
 	const float was_op = g_op, was_x = g_ox, was_y = g_oy;
 	int i;
 
-	if (details_failed || (details_tex[0] && details_tex[1] && details_theme == theme_index() &&
+	if (details_failed || (details_tex[0] && details_tex[1] && details_tex[2] && details_theme == theme_index() &&
 	                       details_lang == i18n_lang()))
 		return;
 	g_op = 1.0f;
 	g_ox = g_oy = 0.0f;
-	for (i = 0; i < 2; i++) {
+	for (i = 0; i < DET_N; i++) {
 		if (!details_tex[i])
 			details_tex[i] = SDL_CreateTexture(r, PLAT_TARGET_FORMAT, SDL_TEXTUREACCESS_TARGET,
 			                                   DETAILS_W, DETAILS_H);
@@ -747,7 +738,7 @@ static void details_make(SDL_Renderer *r)
 		SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 		SDL_SetRenderDrawColor(r, 0, 0, 0, 0);
 		SDL_RenderClear(r);
-		details_paint(r, i == 1);
+		details_paint(r, i);
 	}
 	g_op = was_op;
 	g_ox = was_x;
@@ -758,15 +749,15 @@ static void details_make(SDL_Renderer *r)
 	details_lang = i18n_lang();
 }
 
-/* The sheet `sx` of its width, centered on the stage; `fav` its Favorite
- * On, at `op` of g_op over the Off one, and only that one lifted */
-static void details_at(SDL_Renderer *r, float sx, int fav, float op)
+/* The sheet `which` at `sx` of its width, centered on the stage, at `op` of
+ * g_op; the one that is On goes over the Off one, so it alone has no lift */
+static void details_at(SDL_Renderer *r, float sx, int which, float op)
 {
 	const float w = DETAILS_W * sx, x = 340.0f - w / 2.0f, y = 158.0f - DETAILS_H / 2.0f;
-	SDL_Texture *tex = details_tex[fav];
+	SDL_Texture *tex = details_tex[which];
 
 	if (details_failed || !tex || w <= 0.5f || op * g_op <= 0.004f) return;
-	if (!fav)
+	if (which != DET_FAV_ON)
 		ui_lift_k(r, &(SDL_Rect){ (int)lroundf(x + g_ox), (int)lroundf(y + g_oy), (int)lroundf(w),
 		                          DETAILS_H }, SNES, UI_LIFT_FOCUS_SMALL, g_op);
 	SDL_SetTextureAlphaMod(tex, (Uint8)(255.0f * clampf(op * g_op, 0.0f, 1.0f) + 0.5f));
@@ -775,23 +766,14 @@ static void details_at(SDL_Renderer *r, float sx, int fav, float op)
 
 static void details(SDL_Renderer *r, float sx)
 {
-	details_at(r, sx, 0, 1.0f);
+	details_at(r, sx, DET_OPEN, 1.0f);
 }
 
-/* Y in the details: Favorite's Off crossfades to On `a` of the way, and the
- * row's own Y presses with the big one, a selected key's (11.9) */
-static void details_fav(SDL_Renderer *r, float a, float press)
+/* A on Favorite in the details: its Off crossfades to On `a` of the way */
+static void details_fav(SDL_Renderer *r, float a)
 {
-	const ds_theme *t = theme();
-	const float x0 = 340.0f - DETAILS_W / 2.0f, y0 = 158.0f - DETAILS_H / 2.0f;
-	const float kx = x0 + det_key_x(), ky = y0 + det_row_y(2);
-
-	details_at(r, 1.0f, 0, 1.0f);
-	details_at(r, 1.0f, 1, a);
-	if (press <= 0.004f || details_failed || !details_tex[0]) return;
-	ellipse(r, kx, ky, DET_KEY / 2.0f + 2.0f, DET_KEY / 2.0f + 2.0f, col(rgb(t->surface), 1.0f));
-	ui_button_pressed(r, "Y", (int)lroundf(kx + g_ox), (int)lroundf(ky + g_oy), DET_KEY,
-	                  UI_BUTTON_PLAIN, press, 1.0f, g_op);
+	details_at(r, 1.0f, DET_FAV_OFF, 1.0f);
+	details_at(r, 1.0f, DET_FAV_ON, a);
 }
 
 /* A menu over the little shelf (MENU), open `z` of the way: 8.2's open, from
@@ -1091,12 +1073,12 @@ static void stage_at(SDL_Renderer *r, const tour *t, float a, uint32_t now, cons
 	switch (t->step) {
 	case TOUR_A: zoom(r, a, now, hk); break;
 	case TOUR_B: zoom(r, 1.0f - a, now, hk); break;
-	case TOUR_Y:
-		/* In the details X opened: Favorite turns On, as Y does there */
+	case TOUR_FAV:
+		/* In the details X opened, the cursor on Favorite: A turns it On */
 		o.dim = 0.25f;
 		o.hide_focus = true;
 		shelf(r, 0.0f, &o, hk);
-		details_fav(r, a, tour_part_press(t, TP_Y, now));
+		details_fav(r, a);
 		break;
 	case TOUR_X:
 		/* The card squashes across to nothing in the first half of turn,
@@ -2096,7 +2078,7 @@ void tour_draw(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hooks *h
 	if (!t || t->over) return;
 	/* Before anything is drawn to the screen: a texture drawn into is a
 	 * render target, and the screen is given back after it. */
-	if (t->step == TOUR_X || t->step == TOUR_Y) details_make(r);
+	if (t->step == TOUR_X || t->step == TOUR_FAV) details_make(r);
 	if (t->step == TOUR_SOUNDS || t->step == TOUR_MUSIC) tiles_make(r);
 	tourdev_make(r, t, now, device_op(t, now));
 	nclips = 0;
@@ -2132,7 +2114,7 @@ void tour_message(SDL_Renderer *r, const char *s, float op)
 
 void tour_draw_free(void)
 {
-	for (int k = 0; k < 2; k++) {
+	for (int k = 0; k < DET_N; k++) {
 		if (details_tex[k]) SDL_DestroyTexture(details_tex[k]);
 		details_tex[k] = NULL;
 	}

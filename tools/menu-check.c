@@ -142,7 +142,7 @@ static void scanned_state(void)
 	w.nets[0].known = true;
 	wifi_label(&w);
 	n = wifi_build(&w, rows, 64, &heading);
-	ck(!strcmp(legend_text(rows[3].label), "Y: Rescan   X: Forget"), "forget offered once saved");
+	ck(!strcmp(legend_text(rows[3].label), "Y: Rescan   X: More"), "More offered once saved");
 	ck(!strcmp(rows[1].value, "Strong - saved"), "a saved network in range shows both");
 }
 
@@ -2357,8 +2357,8 @@ static void info_rows(void)
 		fg.favorite = true;
 		fn = gi_rows(fr, &fg, true);
 		for (j = 0; j < fn; j++) if (!strcmp(fr[j].label, "Favorite")) at = j;
-		ck(fn == INFO_FULL && at >= 0 && fr[at].live && fr[at].value == MENU_KEY_Y_ON,
-		   "a game that can be a favorite has the Favorite row, live, with Y's glyph and On");
+		ck(fn == INFO_FULL && at >= 0 && fr[at].live && !strcmp(val(&fr[at]), "On"),
+		   "a game that can be a favorite has the Favorite row, live, On and no button of its own");
 	}
 	ck(!strcmp(rows[0].label, "Synopsis"), "what the game IS leads");
 	ck(rows[0].live, "and opens, because the prose does not fit on a row");

@@ -146,7 +146,7 @@ typedef struct {
 	/* Rename is offered (src/gamern.h): not for an arcade set, a BIOS set
 	 * or a port, whose names are what runs them */
 	bool  can_rename;
-	/* The Favorite row: Y on this page (and A on the row) marks it, since
+	/* The Favorite row: A on it marks it, since
 	 * Y on the shelf starts a game fresh (2026-11-08) */
 	bool  can_favorite;
 	bool  favorite;

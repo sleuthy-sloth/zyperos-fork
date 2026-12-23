@@ -71,8 +71,6 @@ static void menu_pass_end(void *ctx, const SDL_Rect *panel, mm_pose pose) { pane
 /* X's glyph at a row's right (MENU_KEY_X): the keyboard's action keys' 40,
  * DESIGN.md 11.9, which sits in a menu row as a hint's sits in its legend */
 #define MENU_KEY_SIZE 40
-/* Between On/Off and Y's glyph after it (MENU_KEY_Y_ON, MENU_KEY_Y_OFF) */
-#define MENU_KEY_GAP 16
 /* A quiet row's keys (a MENU_KEYS_MARK value on a row that is not live) at
  * this much of their opacity: the glyphs as dimmed as its words, so the row
  * reads as one that cannot be chosen (the Hotkeys list's Home) */
@@ -119,9 +117,6 @@ int menu_value_w(TTF_Font *fm, const char *v)
 	if (menu_glyph_is(v)) return MENU_GLYPH_SIZE + MENU_GLYPH_GAP + ui_text_width(fm, menu_glyph_words(v));
 	if (v == MENU_KEY_X) return ui_button_width("X", MENU_KEY_SIZE);
 	if (ds_scale_is(v)) return DS_SCALE_MIN_W + ds_scale_num_w();
-	if (v == MENU_KEY_Y_ON || v == MENU_KEY_Y_OFF)
-		return ui_text_width(fm, T(v == MENU_KEY_Y_ON ? S_MENU_ON_TITLE : S_MENU_OFF_TITLE)) + MENU_KEY_GAP
-		       + ui_button_width("Y", MENU_KEY_SIZE);
 	return v ? ui_text_width(fm, v) : 0;
 }
 
@@ -1335,7 +1330,7 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 			/* A value in words, for the host's check that it begins with a
 			 * capital (ui_fit_value): not a tick, a key or a scale */
 			if (rows[i].value && rows[i].value != MENU_TICK && rows[i].value != MENU_KEY_X &&
-			    rows[i].value != MENU_KEY_Y_ON && rows[i].value != MENU_KEY_Y_OFF && !row_is_scale(rows[i]))
+			    !row_is_scale(rows[i]))
 				ui_fit_value(rows[i].value);
 
 			/* WHICHEVER IS LONGER IS THE CONTENT, and the content is what
@@ -1381,17 +1376,6 @@ void menu_panel(app *a, const char *heading, const menu_row *rows,
 				if (ds_scale_parse(rows[i].value, &sk, &sv, &sr))
 					ds_scale_draw(a->r, &(SDL_Rect){ scale_x, y, content_x + content_w - scale_x, ROW_H(rows[i]) },
 					              sk, sv, sr, sel_w >= 0.5f);
-			} else if (rows[i].value == MENU_KEY_Y_ON || rows[i].value == MENU_KEY_Y_OFF) {
-				/* Y's glyph at the right, as X's is, and the state before it */
-				int bw = ui_button_width("Y", MENU_KEY_SIZE);
-
-				ui_button(a->r, "Y", content_x + content_w - bw / 2,
-				          y + ROW_H(rows[i]) / 2, MENU_KEY_SIZE,
-				          sel_w >= 0.5f ? UI_BUTTON_ON_ACCENT : UI_BUTTON_PLAIN);
-				ui_text(a->r, fm, T(rows[i].value == MENU_KEY_Y_ON ? S_MENU_ON_TITLE : S_MENU_OFF_TITLE),
-				        content_x + content_w - bw - MENU_KEY_GAP, ty, 1, vc);
-				ui_fit_text(fm, rows[i].label, lbl, sizeof lbl, content_w - vw - gap);
-				ui_text(a->r, fm, lbl, content_x, ty, -1, lc);
 			} else if (rows[i].value == MENU_KEY_X) {
 				ui_button(a->r, "X", content_x + content_w - vw / 2,
 				          y + ROW_H(rows[i]) / 2, MENU_KEY_SIZE,

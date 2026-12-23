@@ -662,7 +662,7 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 		 * nothing could ever change it. Games and Core are dead rows too and
 		 * they stay, because what they report is true - the shelf's count and
 		 * the core that will run it. The filter Show promised is on the shelf
-		 * already: Y marks a favorite and Favorites is its own shelf. */
+		 * already: a game's details mark a favorite and Favorites is its own shelf. */
 		/* full[SM_BUTTONS] = (menu_row){ "Button Mapping", NULL,    false }; */
 		/* Just this system: Downloads, the same page for this console (my
 		 * pick in the downloads lab: Box Art becomes Downloads). Live with no

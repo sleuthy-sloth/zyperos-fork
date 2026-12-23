@@ -64,7 +64,7 @@ static struct {
 	stickcal_run run;
 	int          raw[2][2];       /* the sticks' last reads, x and y */
 	uint32_t     now;
-	bool         kept;            /* a calibration kept: X resets */
+	bool         kept;            /* a calibration kept: Y resets while they rest */
 	/* the handheld: its lean toward the stick measured, and from where */
 	float        yaw_from, yaw_to, pitch_from, pitch_to;
 	uint32_t     lean_t0;
@@ -451,8 +451,9 @@ static void style_of(app *a, sc_page *p, const menu_style *over, void *ctx)
 	p->st.header_h = header_h();
 }
 
-/* The keys at the foot: X Reset while a calibration is kept, Y Skip Stick
- * from a stick's spin on, B Cancel; Try It's A Done and Y the other gains */
+/* The keys at the foot: Y, the page's one second action (DESIGN.md 11.4):
+ * Reset while the sticks rest and a calibration is kept, Skip Stick from a
+ * stick's spin on. B Cancel; Try It's A Done and Y the other gains */
 static const char *legend(void)
 {
 	key_hint h[3];
@@ -462,7 +463,7 @@ static const char *legend(void)
 		h[n++] = (key_hint){ "A", T(S_STICKS_KEY_DONE) };
 		h[n++] = (key_hint){ "Y", T(g_sc.before ? S_STICKS_CALIBRATED : S_STICKS_KEY_BEFORE) };
 	} else {
-		if (g_sc.kept) h[n++] = (key_hint){ "X", T(S_STICKS_RESET) };
+		if (g_sc.run.stage == SC_REST && g_sc.kept) h[n++] = (key_hint){ "Y", T(S_STICKS_RESET) };
 		/* Y gives up the stick being measured, from its spin on */
 		if (g_sc.run.stage != SC_REST) h[n++] = (key_hint){ "Y", T(S_STICKS_KEY_SKIP) };
 		h[n++] = (key_hint){ "B", T(S_PANEL_CANCEL) };
@@ -536,7 +537,7 @@ static bool measure(app *a, sc_page *p)
 		if (a->in.quit_requested) { a->running = false; put_back(p); break; }
 		if (a->in.pressed[IN_POWER] || idle_due(a)) { put_back(p); power(a, p); break; }
 		if (menu_leaving(a)) { put_back(p); break; }
-		if (a->in.pressed[IN_X] && g_sc.kept) {
+		if (a->in.pressed[IN_Y] && g_sc.run.stage == SC_REST && g_sc.kept) {
 			uisound_play(DS_SOUND_ACCEPT);
 			if (reset_ask(a, p)) break;
 			if (!a->running || menu_closing()) { put_back(p); break; }

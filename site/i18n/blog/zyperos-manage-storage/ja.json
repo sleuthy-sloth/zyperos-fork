@@ -26,7 +26,7 @@
  "Find large games or media": "大きなゲームやメディアを探す",
  "Select a system and press <kbd>A</kbd>.": "システムを選んで <kbd>A</kbd> を押します。",
  "Check each game's size and the details below the list.": "各ゲームのサイズと、一覧の下の詳細を確認します。",
- "Press <kbd>X</kbd> to change the order.": "<kbd>X</kbd> を押すと、並び順を変えられます。",
+ "The button shown under the list changes its order.": "リストの下に表示されるボタンで、並び順を変えられます。",
  "Press <kbd>B</kbd> to return to the card list.": "<kbd>B</kbd> を押すと、カードの一覧に戻ります。",
  "<strong>Size</strong> puts the largest first. <strong>A to Z</strong> sorts by name. <strong>Last Played</strong> puts recent games first. Each list remembers its order.": "<strong>サイズ</strong>は、大きいものから順に並べます。<strong>A〜Z</strong>は、名前順です。<strong>最終プレイ日</strong>は、最近遊んだゲームを先に並べます。どの一覧も、並び順を覚えています。",
  "Open <strong>Music</strong>, <strong>Videos</strong> or <strong>Audiobooks</strong> to inspect albums, films and books. These lists offer Size and A to Z. They have no Last Played order.": "<strong>音楽</strong>、<strong>動画</strong>、<strong>オーディオブック</strong>を開くと、アルバム、映画、本を確認できます。これらの一覧には、サイズと A〜Z があります。最終プレイ日の並び順はありません。",

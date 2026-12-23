@@ -36,9 +36,9 @@ const char *bt_menu_footer(const bt_ui *u)
 	if (u->cursor < 0) return legend(T(S_KEYHINT_TURN_OFF), T(S_KEYHINT_SEARCH), NULL);
 	if (u->cursor >= u->n) return legend(NULL, T(S_KEYHINT_SEARCH), NULL);
 	if (u->dev[u->cursor].connected)
-		return legend(T(S_KEYHINT_DISCONNECT), T(S_KEYHINT_SEARCH), T(S_KEYHINT_UNPAIR));
+		return legend(T(S_KEYHINT_DISCONNECT), T(S_KEYHINT_SEARCH), T(S_KEYHINT_MORE));
 	if (u->dev[u->cursor].bonded)
-		return legend(T(S_KEYHINT_CONNECT), T(S_KEYHINT_SEARCH), T(S_KEYHINT_UNPAIR));
+		return legend(T(S_KEYHINT_CONNECT), T(S_KEYHINT_SEARCH), T(S_KEYHINT_MORE));
 	return legend(T(S_KEYHINT_PAIR), T(S_KEYHINT_SEARCH), NULL);
 }
 

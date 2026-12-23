@@ -51,8 +51,8 @@ static const tour_loop LOOP_A = {
 	TP_A, 600, 760, 600, DS_MS_LAUNCH, TC_IN, 2500, false, 260, TC_FADE, 3400 };
 static const tour_loop LOOP_B = {
 	TP_B, 700, 860, 700, DS_MS_MOVE, TC_OUT, 2400, false, 260, TC_FADE, 3200 };
-static const tour_loop LOOP_Y = {
-	TP_Y, 600, 760, 600, DS_MS_QUICK, TC_OUT, 2200, false, DS_MS_FADE_OUT, TC_FADE, 3000 };
+static const tour_loop LOOP_FAV = {
+	TP_A, 600, 760, 600, DS_MS_QUICK, TC_OUT, 2200, false, DS_MS_FADE_OUT, TC_FADE, 3000 };
 static const tour_loop LOOP_X = {
 	TP_X, 600, 760, 600, DS_MS_TURN, TC_TURN, 2600, true, DS_MS_TURN, TC_TURN, 3600 };
 /* The menu opens at MENU's release: on the Pixel 2 that is when MENU comes
@@ -113,11 +113,10 @@ static const step_def STEPS[TOUR_STEPS] = {
 	                   NO_TEXT, NO_TEXT, NO_TEXT, TG_FACE, "B", NO_TEXT, "B", NULL, &LOOP_B },
 	[TOUR_X]       = { S_TOUR_X_TITLE, S_TOUR_X_LINE,
 	                   NO_TEXT, NO_TEXT, NO_TEXT, TG_FACE, "X", NO_TEXT, "X", NULL, &LOOP_X },
-	/* After the details, since Favorite is a row of theirs: Y on the shelf
-	 * starts a game without its resume point (2026-11-08). The heart that
-	 * pops is the one a favorite gets. */
-	[TOUR_Y]       = { S_TOUR_Y_TITLE, S_TOUR_Y_LINE,
-	                   NO_TEXT, NO_TEXT, NO_TEXT, TG_FACE, "Y", NO_TEXT, "Y", NULL, &LOOP_Y },
+	/* After the details, since Favorite is a row of theirs, and A on it
+	 * marks the game: no button of its own (DESIGN.md 11.4) */
+	[TOUR_FAV]     = { S_TOUR_FAV_TITLE, S_TOUR_FAV_LINE,
+	                   NO_TEXT, NO_TEXT, NO_TEXT, TG_FACE, "A", NO_TEXT, "A", NULL, &LOOP_FAV },
 	/* MENU's chords on every screen as its note (2026-11-22: in the
 	 * tutorial too), as the shoulders ride on Move Around and Music; the
 	 * handheld lights MENU alone, so it stays turned to MENU */
@@ -963,7 +962,7 @@ static const unsigned ANSWERS[TOUR_STEPS] = {
 	[TOUR_A]      = K(TK_A),
 	[TOUR_B]      = K(TK_B),
 	[TOUR_X]      = K(TK_X),
-	[TOUR_Y]      = K(TK_Y),
+	[TOUR_FAV]    = K(TK_A),
 	[TOUR_MENU]   = K(TK_MENU),
 	[TOUR_SELECT] = K(TK_SELECT),
 	[TOUR_VOL]    = K(TK_VOL),

@@ -6845,7 +6845,7 @@ void copy_file(const char *from, const char *to)
 /* By the step, so a step moved in src/tour.h keeps its name */
 const char *const TOUR_STEP_NAMES[TOUR_STEPS] = {
 	[TOUR_LANG] = "lang", [TOUR_WELCOME] = "welcome", [TOUR_MOVE] = "move", [TOUR_A] = "a",
-	[TOUR_B] = "b", [TOUR_X] = "x", [TOUR_Y] = "y", [TOUR_MENU] = "menu",
+	[TOUR_B] = "b", [TOUR_X] = "x", [TOUR_FAV] = "fav", [TOUR_MENU] = "menu",
 	[TOUR_QUIT] = "quit", [TOUR_LOCK] = "lock", [TOUR_UNLOCK] = "unlock",
 	[TOUR_SELECT] = "select", [TOUR_VOL] = "vol", [TOUR_BRIGHT] = "bright",
 	[TOUR_POWER] = "power", [TOUR_STICKS] = "sticks", [TOUR_THEME] = "theme", [TOUR_HOME] = "home",

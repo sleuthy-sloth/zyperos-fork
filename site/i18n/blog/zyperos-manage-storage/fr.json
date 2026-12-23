@@ -26,7 +26,7 @@
  "Find large games or media": "Trouver les gros jeux ou médias",
  "Select a system and press <kbd>A</kbd>.": "Choisissez un système et appuyez sur <kbd>A</kbd>.",
  "Check each game's size and the details below the list.": "Regardez la taille de chaque jeu et les détails sous la liste.",
- "Press <kbd>X</kbd> to change the order.": "Appuyez sur <kbd>X</kbd> pour changer l'ordre.",
+ "The button shown under the list changes its order.": "Le bouton affiché sous la liste change son ordre.",
  "Press <kbd>B</kbd> to return to the card list.": "Appuyez sur <kbd>B</kbd> pour revenir à la liste de la carte.",
  "<strong>Size</strong> puts the largest first. <strong>A to Z</strong> sorts by name. <strong>Last Played</strong> puts recent games first. Each list remembers its order.": "<strong>Taille</strong> met les plus gros en premier. <strong>A à Z</strong> trie par nom. <strong>Dernière partie</strong> met d'abord les jeux récents. Chaque liste retient son ordre.",
  "Open <strong>Music</strong>, <strong>Videos</strong> or <strong>Audiobooks</strong> to inspect albums, films and books. These lists offer Size and A to Z. They have no Last Played order.": "Ouvrez <strong>Musique</strong>, <strong>Vidéos</strong> ou <strong>Livres audio</strong> pour examiner albums, films et livres. Ces listes proposent Taille et A à Z. Elles n'ont pas d'ordre Dernière partie.",

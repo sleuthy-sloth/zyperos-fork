@@ -962,7 +962,7 @@ vi = Máy sẽ hỏi ở đây khi thiết bị đó kết nối tới.
 ko = 그 기기가 이 기기에 연결되면 여기서 물어봐요.
 
 [sync.hint_show_code]
-note = A button hint's word beside X on Pair From Away: show this handheld's code as text, to type it on a computer. Short.
+note = A button hint's word beside Y on Pair From Away: show this handheld's code as text, to type it on a computer. Short.
 en = Show the Code
 zh-Hans = 显示代码
 es = Ver el código
@@ -975,7 +975,7 @@ vi = Hiện mã
 ko = 코드 보기
 
 [sync.hint_hide_code]
-note = A button hint's word beside X while the code shows as text: back to the QR code. Short.
+note = A button hint's word beside Y while the code shows as text: back to the QR code. Short.
 en = Hide the Code
 zh-Hans = 隐藏代码
 es = Ocultar el código

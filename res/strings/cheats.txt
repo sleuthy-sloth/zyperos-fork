@@ -105,7 +105,7 @@ vi = Tắt tất cả
 ko = 모두 끄기
 
 [cheats.on_first]
-note = A key's word under the list (X): the cheats that are on move to the top. Short.
+note = A key's word under the list (START): the cheats that are on move to the top. Short.
 en = On First
 zh-Hans = 已开启在前
 es = Activados primero

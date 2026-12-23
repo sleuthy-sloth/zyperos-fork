@@ -581,7 +581,7 @@ vi = Tệp trong các thư mục không thuộc trò chơi nào
 ko = 게임에 속하지 않은 폴더 내 파일
 
 [storage.sort_size]
-note = The order of a Storage list, beside X under it: the largest first. tight
+note = The order of a Storage list, beside Y under it: the largest first. tight
 en = Size
 zh-Hans = 大小
 es = Tamaño

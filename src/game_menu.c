@@ -69,9 +69,9 @@ int gi_rows(menu_row *out, const game_info *gi, bool net)
 	out[n++] = (menu_row){ T(S_SYSMENU_CHEEVOS), gi->cheevos,
 	                       gi->has_cheevos || gi->cheevos_unchecked };
 	/* Favorite is back here, on 2026-11-08: Y on the shelf now starts a game
-	 * fresh, so marking one moved to this page, Y on it or A on the row */
+	 * fresh, so marking one moved to this page, A on the row */
 	if (gi->can_favorite)
-		out[n++] = (menu_row){ T(S_CONTROLS_FAVORITE), gi->favorite ? MENU_KEY_Y_ON : MENU_KEY_Y_OFF, true };
+		out[n++] = (menu_row){ T(S_CONTROLS_FAVORITE), T(gi->favorite ? S_MENU_ON_TITLE : S_MENU_OFF_TITLE), true };
 	/* Add to Collection (DESIGN.md 11.56) beside it, the other list of the
 	 * player's own: A opens the collections, a tick on each it is in, and
 	 * New Collection under them (src/collect_screen.c) */
@@ -97,11 +97,6 @@ int gi_rows(menu_row *out, const game_info *gi, bool net)
 	 * Box Art, as a count of bytes. The cover is on the shelf behind this
 	 * panel, so whether there is one is already answered by looking; Cover
 	 * and Video below says what is missing, and its page shows the rest.
-	 *
-	 * Favorite. Y does it from the shelf, on both screens that have a cursor,
-	 * and a second way to do the same thing is a second thing to keep working.
-	 * The row also had to rebuild the Favorites shelf under its own cursor and
-	 * decide whether the game it was describing had moved out from under it.
 	 *
 	 * Saves. The save carousel shows them when you load, which is the moment
 	 * anyone cares, and it shows the actual frames rather than a count. This

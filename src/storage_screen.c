@@ -458,7 +458,7 @@ static bool store_game_size(store_view *v, const char *folder, const game_entry 
 	return st_game(folder, g->file, out);
 }
 
-/* Each list's order, X's (src/storage.h's st_sort), kept as Sort By keeps
+/* Each list's order, Y's (src/storage.h's st_sort), kept as Sort By keeps
  * a shelf's (src/sort.h): the card's, each system's by its tag, each media
  * folder's. A shot's are --storage-sort's, and a shot writes none. */
 int g_store_sort_shot = -1;
@@ -810,7 +810,7 @@ static void store_rest(store_view *v, unsigned long long whole, unsigned long lo
 	r->icon = SP_ICON_NONE;
 }
 
-/* The page's rows from the numbers as they are, in the list's order (X's),
+/* The page's rows from the numbers as they are, in the list's order (Y's),
  * the cursor kept on the row it was on */
 static void store_rows(store_view *v)
 {
@@ -1953,10 +1953,11 @@ void storage_screen(app *a)
 
 			if (b != IN_NONE) v->pg.sel = list_step_heard(a, b, v->nrows, v->pg.sel);
 			if (a->in.pressed[IN_ACCEPT]) store_act(v);
-			/* X: the list's next order, the cursor kept on its row; a value
-			 * stepping round, heard as move (DESIGN.md 9) */
-			else if (a->in.pressed[IN_X]) {
-				step_sound(a, IN_X, 0, 1);
+			/* Y: the list's next order, the cursor kept on its row; a value
+			 * stepping round, heard as move (DESIGN.md 9). X is More on every
+			 * list (11.4) and never a list's order */
+			else if (a->in.pressed[IN_Y]) {
+				step_sound(a, IN_Y, 0, 1);
 				store_sort_step(v);
 				store_rows(v);
 			}

@@ -6,8 +6,6 @@
 
 const char MENU_TICK[] = "";
 const char MENU_KEY_X[] = "";
-const char MENU_KEY_Y_ON[] = "";
-const char MENU_KEY_Y_OFF[] = "";
 
 bool menu_keys_is(const char *label)
 {

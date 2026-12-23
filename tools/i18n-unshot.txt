@@ -211,11 +211,9 @@ keyhint.turn_on_boot
 keyhint.search
 keyhint.turn_off  # Bluetooth's toggle row legend (src/bt_menu.c), and no shot draws Bluetooth with an adapter; it was counted before only because Developer Mode's old legend had the same English words
 keyhint.disconnect
-keyhint.unpair
 keyhint.connect
 keyhint.pair
 keyhint.rescan
-keyhint.forget
 keyhint.go
 keyhint.by_game
 keyhint.window

@@ -195,9 +195,9 @@ static void gi_gather(app *a, int owner, const game_entry *g, game_info *gi)
 
 /* One game, and the two things you can do to it from here.
  *
- * X on the shelf, because Y is already favorite and the pair reads as a
- * unit - look at this one, or mark it. Nothing here is reachable during a
- * game: the in-game menu is about the session, this is about the file.
+ * X on the shelf, as X is More on every list (DESIGN.md 11.4): Favorite and
+ * Delete Game are rows here. Nothing here is reachable during a game: the
+ * in-game menu is about the session, this is about the file.
  *
  * A still, not a live view. Everything is read when the screen opens and
  * again after an action changes something, rather than every frame - these
@@ -214,7 +214,7 @@ typedef struct {
 	menu_style  st;   /* the accent follows the OWNING system, which can move */
 	/* Delete Game took the game: the page closes, and this is said after */
 	bool        deleted;
-	/* Y on the page (or A on Favorite) changed the favorite: the Favorites
+	/* A on Favorite changed the favorite: the Favorites
 	 * shelf is rebuilt once the page has closed */
 	bool        fav_changed;
 	/* Add to Collection changed a collection: Collections the same */
@@ -282,9 +282,9 @@ static menu_result info_key(app *a, void *ctx, in_button key, int sel)
 
 	/* X closes it, the same button that opened it. */
 	if (key == IN_X) { uisound_play(DS_SOUND_BACK); return MENU_DONE; }
-	/* Y, or A on the Favorite row: the favorite, written through at once */
-	if (c->gi.can_favorite && (key == IN_Y || (key == IN_ACCEPT && sel < n
-	    && !strcmp(rows[sel].label, T(S_CONTROLS_FAVORITE))))) {
+	/* A on the Favorite row: the favorite, written through at once */
+	if (c->gi.can_favorite && key == IN_ACCEPT && sel < n &&
+	    !strcmp(rows[sel].label, T(S_CONTROLS_FAVORITE))) {
 		const char *tag = a->sys.systems[c->owner].tag;
 
 		fav_toggle_heard(tag, c->g->file);

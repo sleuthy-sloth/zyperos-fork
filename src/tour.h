@@ -12,8 +12,8 @@
  * START skips the rest at any point.
  *
  * Thirteen steps, one per thing to learn, in the order a player needs them:
- * move, open (A), back (B), details (X), favorite (Y, on the details since
- * 2026-11-08, when Y on the shelf became "from the start"), settings (MENU),
+ * move, open (A), back (B), details (X), favorite (A on its row of the
+ * details, where everything a game has is), settings (MENU),
  * leaving a game (MENU, then X), locking the screen (MENU and L2; the Pixel 2
  * test of 1.1.1-test.2) and opening it again (SELECT and START held; its
  * test of 1.1.1-test.3: the lesson locked the real launcher, and taught no
@@ -73,7 +73,7 @@
 typedef enum {
 	TOUR_LANG,
 	TOUR_WELCOME,
-	TOUR_MOVE, TOUR_A, TOUR_B, TOUR_X, TOUR_Y,
+	TOUR_MOVE, TOUR_A, TOUR_B, TOUR_X, TOUR_FAV,
 	TOUR_MENU, TOUR_QUIT, TOUR_LOCK, TOUR_UNLOCK,
 	TOUR_SELECT, TOUR_VOL, TOUR_BRIGHT, TOUR_POWER,
 	TOUR_STICKS,

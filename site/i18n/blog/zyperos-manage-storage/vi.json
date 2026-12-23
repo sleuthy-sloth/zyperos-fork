@@ -26,7 +26,7 @@
  "Find large games or media": "Tìm game hoặc media lớn",
  "Select a system and press <kbd>A</kbd>.": "Chọn một hệ máy và nhấn <kbd>A</kbd>.",
  "Check each game's size and the details below the list.": "Xem kích thước từng game và chi tiết bên dưới danh sách.",
- "Press <kbd>X</kbd> to change the order.": "Nhấn <kbd>X</kbd> để đổi thứ tự.",
+ "The button shown under the list changes its order.": "Nút hiện dưới danh sách dùng để đổi thứ tự.",
  "Press <kbd>B</kbd> to return to the card list.": "Nhấn <kbd>B</kbd> để quay về danh sách thẻ.",
  "<strong>Size</strong> puts the largest first. <strong>A to Z</strong> sorts by name. <strong>Last Played</strong> puts recent games first. Each list remembers its order.": "<strong>Kích thước</strong> đặt cái lớn nhất lên đầu. <strong>A đến Z</strong> sắp theo tên. <strong>Chơi gần nhất</strong> đặt các game mới chơi lên đầu. Mỗi danh sách nhớ thứ tự của nó.",
  "Open <strong>Music</strong>, <strong>Videos</strong> or <strong>Audiobooks</strong> to inspect albums, films and books. These lists offer Size and A to Z. They have no Last Played order.": "Mở <strong>Nhạc</strong>, <strong>Video</strong> hoặc <strong>Sách nói</strong> để xem album, phim và sách. Các danh sách này có Kích thước và A đến Z. Chúng không có thứ tự Chơi gần nhất.",

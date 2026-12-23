@@ -137,7 +137,7 @@ it = Premi B per tornare indietro di un passo.
 vi = Nhấn B để lùi lại một bước.
 ko = B를 누르면 한 단계 뒤로 가요.
 
-[tour.y.title]
+[tour.fav.title]
 en = Keep a Favorite
 zh-Hans = 收藏游戏
 es = Marcar un favorito
@@ -149,18 +149,18 @@ it = Aggiungi un preferito
 vi = Lưu yêu thích
 ko = 즐겨찾기 등록
 
-[tour.y.line]
-note = Comes right after "Press X for a game's details.": the details are the page X opens, where Y favorites the game (Favorite is one of its rows). On the shelf itself Y starts a game from the start, so the line says "in the details". Favorites is the home's list of favorite games. One line, centered: keep it short.
-en = In the details, press Y to add a favorite.
-zh-Hans = 在详情中按 Y 加入收藏。
-es = Presiona Y en los detalles para marcarlo.
-pt-BR = Aperte Y nos detalhes para favoritar.
-fr = Dans les détails, Y l'ajoute aux Favoris.
-de = In den Details merkst du es mit Y.
-ja = 詳細の Y でお気に入りに追加します。
-it = Nei dettagli, premi Y per i Preferiti.
-vi = Trong phần chi tiết, nhấn Y để thêm vào yêu thích.
-ko = 게임 정보에서 Y를 누르면 즐겨찾기에 추가해요.
+[tour.fav.line]
+note = Comes right after "Press X for a game's details.": the details are the page X opens, Favorite is one of its rows (controls.favorite, written as there), and A on it marks the game. One line, centered: keep it short.
+en = In the details, press A on Favorite.
+zh-Hans = 在详情中选中“收藏”，按 A。
+es = En los detalles, presiona A en Favorito.
+pt-BR = Nos detalhes, aperte A em Favorito.
+fr = Dans les détails, choisissez Favori avec A.
+de = Drücke in den Details A auf Favorit.
+ja = 詳細の「お気に入り」で A を押します。
+it = Nei dettagli, premi A su Preferito.
+vi = Trong phần chi tiết, nhấn A ở Yêu thích.
+ko = 게임 정보의 즐겨찾기에서 A를 눌러요.
 
 [tour.x.title]
 en = See the Details

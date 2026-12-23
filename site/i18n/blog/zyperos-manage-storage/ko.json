@@ -26,7 +26,7 @@
  "Find large games or media": "큰 게임이나 미디어 찾기",
  "Select a system and press <kbd>A</kbd>.": "시스템을 고르고 <kbd>A</kbd>를 누르세요.",
  "Check each game's size and the details below the list.": "게임마다 크기와 목록 아래의 자세한 정보를 확인하세요.",
- "Press <kbd>X</kbd> to change the order.": "<kbd>X</kbd>를 눌러 순서를 바꾸세요.",
+ "The button shown under the list changes its order.": "목록 아래에 표시된 버튼으로 순서를 바꾸세요.",
  "Press <kbd>B</kbd> to return to the card list.": "<kbd>B</kbd>를 눌러 카드 목록으로 돌아가세요.",
  "<strong>Size</strong> puts the largest first. <strong>A to Z</strong> sorts by name. <strong>Last Played</strong> puts recent games first. Each list remembers its order.": "<strong>크기</strong>는 가장 큰 것부터, <strong>이름순</strong>은 이름으로, <strong>최근 플레이</strong>는 최근 게임부터 정렬해요. 목록마다 순서를 기억해요.",
  "Open <strong>Music</strong>, <strong>Videos</strong> or <strong>Audiobooks</strong> to inspect albums, films and books. These lists offer Size and A to Z. They have no Last Played order.": "<strong>음악</strong>, <strong>영상</strong>, <strong>오디오북</strong>을 열면 앨범, 영화, 책을 확인할 수 있어요. 이 목록은 크기순과 이름순을 지원하고, 최근 플레이순은 없어요.",

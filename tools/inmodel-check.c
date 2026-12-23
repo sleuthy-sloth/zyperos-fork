@@ -699,7 +699,7 @@ static outcome expect(const device_profile *p, tour_step s, in_button b)
 	if (s == TOUR_MOVE && (b == IN_L1 || b == IN_R1)) return X_JUMP;
 	if (s == TOUR_QUIT && b == IN_MENU) return X_ACCEPT;
 	if ((s == TOUR_A && b == IN_ACCEPT) || (s == TOUR_B && b == IN_BACK) || (s == TOUR_X && b == IN_X) ||
-	    (s == TOUR_Y && b == IN_Y) || (s == TOUR_MENU && b == IN_MENU) ||
+	    (s == TOUR_FAV && b == IN_ACCEPT) || (s == TOUR_MENU && b == IN_MENU) ||
 	    (s == TOUR_SELECT && b == IN_SELECT))
 		return X_DONE;
 	(void)p;

@@ -26,7 +26,7 @@
  "Find large games or media": "找出大的游戏或媒体",
  "Select a system and press <kbd>A</kbd>.": "选择一个系统，按 <kbd>A</kbd>。",
  "Check each game's size and the details below the list.": "查看每个游戏的大小，以及列表下方的详细信息。",
- "Press <kbd>X</kbd> to change the order.": "按 <kbd>X</kbd> 更改排序。",
+ "The button shown under the list changes its order.": "列表下方显示的按键可更改排序。",
  "Press <kbd>B</kbd> to return to the card list.": "按 <kbd>B</kbd> 回到卡的列表。",
  "<strong>Size</strong> puts the largest first. <strong>A to Z</strong> sorts by name. <strong>Last Played</strong> puts recent games first. Each list remembers its order.": "<strong>大小</strong>把最大的排在最前。<strong>A 到 Z</strong>按名称排序。<strong>上次游玩</strong>把最近玩的游戏排在最前。每个列表都会记住自己的排序。",
  "Open <strong>Music</strong>, <strong>Videos</strong> or <strong>Audiobooks</strong> to inspect albums, films and books. These lists offer Size and A to Z. They have no Last Played order.": "打开<strong>音乐</strong>、<strong>视频</strong>或<strong>有声书</strong>，查看专辑、电影和书。这些列表提供大小和 A 到 Z。它们没有上次游玩的排序。",

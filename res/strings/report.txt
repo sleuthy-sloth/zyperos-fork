@@ -282,7 +282,7 @@ vi = Wi-Fi đang tắt. Hãy bật lên để gửi nhật ký cùng báo cáo.
 ko = Wi-Fi가 꺼져 있어요. 켜면 로그가 신고와 함께 보내져요.
 
 [report.wifi_on]
-note = The question's right answer, and the hint by X on the screen while Wi-Fi is off: turn Wi-Fi on and join the saved network (with none saved, MENU > Wi-Fi's list opens). As pico8.wifi_on. tight
+note = The question's right answer, and the hint by Y on the screen while Wi-Fi is off: turn Wi-Fi on and join the saved network (with none saved, MENU > Wi-Fi's list opens). As pico8.wifi_on. tight
 en = Turn On Wi-Fi
 zh-Hans = 打开 Wi-Fi
 es = Activar Wi-Fi
