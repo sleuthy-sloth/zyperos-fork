@@ -284,6 +284,8 @@ def look(src, cut=None):
             bad.append(f"src/{f}: its page is not private")
     if "private_may_show()" not in fns["platform.c"].get("plat_overlay_present", (0, ""))[1]:
         bad.append("src/platform.c: plat_overlay_present asks private_may_show no more")
+    if "private_wants_frame()" not in fns["ingame_screen.c"].get("gm_resume", (0, ""))[1]:
+        bad.append("src/ingame_screen.c: gm_resume goes back to the game while the capture may still be hidden")
     if "private_wants_frame()" not in fns["platform.c"].get("plat_osd_until", (0, ""))[1]:
         bad.append("src/platform.c: plat_osd_until asks private_wants_frame no more: a still screen stays hidden for seconds")
     for f in GATED:
