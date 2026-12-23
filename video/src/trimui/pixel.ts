@@ -71,7 +71,7 @@ export function disc(c: Ctx, cx: number, cy: number, r: number, col: string) {
     for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++)
       if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) c.fillRect(x, y, 1, 1);
 }
-function crossShape(c: Ctx, cx: number, cy: number, half: number, arm: number, col: string) {
+export function crossShape(c: Ctx, cx: number, cy: number, half: number, arm: number, col: string) {
   c.fillStyle = col;
   c.fillRect(Math.round(cx - half), Math.round(cy - arm), Math.round(2 * half), Math.round(2 * arm));
   c.fillRect(Math.round(cx - arm), Math.round(cy - half), Math.round(2 * arm), Math.round(2 * half));
@@ -103,7 +103,7 @@ export function word3(c: Ctx, s: string, x: number, y: number, col: string) {
 
 /* ---------- keys, shared by both handhelds ---------- */
 /** A d-pad: its shadow, outline, cap and lit edge, the pressed arm darker, the arrows */
-function dpad(c: Ctx, dx: number, dy: number, half: number, arm: number, press: string | undefined,
+export function dpad(c: Ctx, dx: number, dy: number, half: number, arm: number, press: string | undefined,
   k: { cap: string; hi: string; lo: string; mark: string; shadow: string }) {
   crossShape(c, dx + 0.5, dy + 0.8, half + 1, arm + 1, k.shadow);
   crossShape(c, dx, dy, half + 1, arm + 1, C.ink);
@@ -126,7 +126,7 @@ function dpad(c: Ctx, dx: number, dy: number, half: number, arm: number, press: 
   });
 }
 /** A round key: shadow, outline, cap with a light, its letter */
-function roundKey(c: Ctx, x: number, y: number, r: number, down: boolean | undefined, g: string | undefined,
+export function roundKey(c: Ctx, x: number, y: number, r: number, down: boolean | undefined, g: string | undefined,
   k: { cap: string; hi: string; lo: string; mark: string; shadow: string }) {
   disc(c, x + 0.4, y + 0.7, r + 0.6, k.shadow);
   disc(c, x, y, r + 0.7, C.ink);

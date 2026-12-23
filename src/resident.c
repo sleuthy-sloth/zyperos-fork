@@ -73,6 +73,25 @@ static void dclose(void)
 	dused = 0;
 }
 
+/* Diatom is gone, but what it said before it went may still wait to be read:
+ * a core that dies as its game loads says ERROR code=crash and the socket
+ * closes behind it, while the launcher still sends the levels or draws the
+ * loading picture. Its lines are kept for dline, and the next connection
+ * starts without them (dconnect). */
+static void dgone(void)
+{
+	while (dsock >= 0 && dused < sizeof dbuf) {
+		struct pollfd p = { dsock, POLLIN, 0 };
+		ssize_t n;
+
+		if (poll(&p, 1, 0) <= 0) break;
+		if ((n = read(dsock, dbuf + dused, sizeof dbuf - dused)) <= 0) break;
+		dused += (size_t)n;
+	}
+	if (dsock >= 0) close(dsock);
+	dsock = -1;
+}
+
 /* The next RUN's own keys, and the stylus and the swap Diatom reports. See
  * platform.h. */
 /* RUN's keys beyond the usual: power, controller, stick, a DS game's
@@ -80,6 +99,9 @@ static void dclose(void)
 static char d_run_keys[1536];
 static char d_map[256];          /* plat_resident_map, for the next RUN */
 static char d_opt[128];         /* plat_resident_opt, "key\tvalue=..." */
+/* The state a game was to go on from that its core refused (Diatom's
+ * REFUSED, plat_resident_refused): taken by dline from wherever it comes */
+static char d_refused[1024];
 static bool d_stylus, d_swap;
 /* The game's core asked for the motor, as its last PAUSED said (rumble=1):
  * the in-game Controls tab's Rumble row. Off at every RUN. */
@@ -103,7 +125,25 @@ static bool dsend(const char *fmt, ...)
 	 * or a newer client displaced this one - killed the launcher outright,
 	 * and launch.sh had to bring it back. A closed socket is an answer here,
 	 * not a crash: the next call connects again. */
-	if (send(dsock, line, (size_t)n, MSG_NOSIGNAL) != n) { dclose(); return false; }
+	if (send(dsock, line, (size_t)n, MSG_NOSIGNAL) != n) { dgone(); return false; }
+	return true;
+}
+
+/* Diatom's REFUSED, first in the buffer: kept in d_refused and taken out.
+ * Said once, as a game starts, before or after its RUNNING by the core, so
+ * no wait that reads lines has to know it: dline and dpeek never give it. */
+static bool d_refused_take(void)
+{
+	char *nl = memchr(dbuf, '\n', dused);
+	size_t len;
+
+	if (!nl || dused < 13 || strncmp(dbuf, "REFUSED\tpath=", 13)) return false;
+	len = (size_t)(nl - dbuf) - 13;
+	if (len >= sizeof d_refused) len = sizeof d_refused - 1;
+	memcpy(d_refused, dbuf + 13, len);
+	d_refused[len] = '\0';
+	memmove(dbuf, nl + 1, dused - (size_t)(nl - dbuf) - 1);
+	dused -= (size_t)(nl - dbuf) + 1;
 	return true;
 }
 
@@ -113,10 +153,12 @@ static char *dline(int timeout_ms)
 	static char out[2048];
 
 	for (;;) {
-		char *nl = memchr(dbuf, '\n', dused);
 		struct pollfd p = { dsock, POLLIN, 0 };
 		ssize_t n;
+		char *nl;
 
+		while (d_refused_take()) { }
+		nl = memchr(dbuf, '\n', dused);
 		if (nl) {
 			size_t len = (size_t)(nl - dbuf);
 			if (len >= sizeof out) len = sizeof out - 1;
@@ -142,6 +184,7 @@ static const char *dpeek(int timeout_ms)
 		struct pollfd p = { dsock, POLLIN, 0 };
 		ssize_t n;
 
+		while (d_refused_take()) { }
 		if (memchr(dbuf, '\n', dused)) return dbuf;
 		if (dsock < 0) return NULL;
 		if (poll(&p, 1, timeout_ms) <= 0) return NULL;
@@ -248,7 +291,9 @@ static bool dconnect(void)
 	memset(&a, 0, sizeof a);
 	a.sun_family = AF_UNIX;
 	snprintf(a.sun_path, sizeof a.sun_path, "%s", path);
-	if (connect(dsock, (struct sockaddr *)&a, sizeof a) != 0) { dclose(); return false; }
+	/* A connection refused leaves the last one's lines to be read (dgone) */
+	if (connect(dsock, (struct sockaddr *)&a, sizeof a) != 0) { close(dsock); dsock = -1; return false; }
+	dused = 0;
 
 	while ((l = dline(400))) {
 		if (strncmp(l, "READY", 5) == 0) {
@@ -514,7 +559,7 @@ bool plat_resident_load_over(void)
 		if (dused >= sizeof dbuf || poll(&p, 1, 0) <= 0) break;
 		n = read(dsock, dbuf + dused, sizeof dbuf - dused);
 		if (n <= 0) {
-			dclose();
+			dgone();
 			return true;
 		}
 		dused += (size_t)n;
@@ -573,6 +618,12 @@ static void d_field(const char *line, const char *key, char *out, size_t n)
 	out[len] = '\0';
 }
 
+/* The code of the ERROR that came before RUNNING for the game last sent
+ * ("crash", "rom_unreadable", "bios_missing", "core_load"...), "" for none */
+static char d_errcode[24];
+
+const char *plat_resident_error(void) { return d_errcode; }
+
 /* An ERROR line that came before RUNNING: a core that would not load says
  * why (code=core_load, diatom/src/corefail.h) and the launcher keeps it for
  * the shelf to say. Any other refusal is left to the log. */
@@ -612,6 +663,7 @@ bool plat_resident_send(const plat_game_run *run)
 	 * menu and the answer must survive those. */
 	d_got_running = 0;
 	d_start_err_set = 0;
+	d_errcode[0] = '\0';
 	d_lock_asked = false;
 
 	{
@@ -1048,6 +1100,14 @@ void plat_resident_opt(const char *key, const char *value)
 		d_opt[0] = '\0';
 }
 
+bool plat_resident_refused(char *out, size_t n)
+{
+	if (!d_refused[0]) return false;
+	snprintf(out, n, "%s", d_refused);
+	d_refused[0] = '\0';
+	return true;
+}
+
 bool plat_resident_rumble_asked(void) { return d_rumble_asked; }
 bool plat_resident_stylus(void) { return d_stylus; }
 void plat_resident_note_stylus(bool on) { d_stylus = on; }
@@ -1301,7 +1361,7 @@ static int diatom_wait(void)
 	for (;;) {
 		char *l;
 
-		if (dsock < 0) return RES_DEAD;
+		if (dsock < 0 && !memchr(dbuf, '\n', dused)) return RES_DEAD;
 		/* THE MUTE SWITCH IS READ DURING A GAME TOO, and this is the half
 		 * that matters: a player reaching for it is almost always reaching
 		 * for it because a game is loud. plat_input_poll is not called from
@@ -1486,7 +1546,12 @@ static int diatom_wait(void)
 				 * engine in-kernel, and the supervisor powered the device
 				 * off. */
 				if (!d_got_running) {
+					d_field(l, "code", d_errcode, sizeof d_errcode);
 					d_note_start_error(l);
+					/* On its way out, as EXIT reason=crash above: kept,
+					 * the next game was sent to a Diatom that was gone
+					 * and no new one was started */
+					if (!strcmp(d_errcode, "crash")) dclose();
 					return RES_DEAD;
 				}
 			}

@@ -127,10 +127,14 @@ int gi_rows(menu_row *out, const game_info *gi, bool net)
 		out[n++] = (menu_row){ T(S_MEDIA_ROW),
 		                       !gi->has_art ? T(S_MEDIA_VALUE_NO_COVER)
 		                       : !gi->has_snap ? T(S_MEDIA_VALUE_NO_VIDEO) : NULL, true };
+	/* Which card PortMaster installs ports on, where there are two */
+	if (gi->pm_cards)
+		out[n++] = (menu_row){ T(S_PORTMASTER_PORTS_ON),
+		                       T(gi->pm_second ? S_CARD2_SECOND_CARD : S_CARD2_SYSTEM_CARD), true };
 	/* PortMaster's own page in its place, to put a fresh copy over the one
 	 * on the card (DESIGN.md 11.33): the way back from a PortMaster that
 	 * will not start, its ports and their saves kept */
-	else if (gi->can_reinstall)
+	if (gi->own_art && gi->can_reinstall)
 		out[n++] = (menu_row){ T(S_PORTMASTER_REINSTALL_TITLE), NULL, true };
 	/* Rename (DESIGN.md 11.41), a name typed on the keyboard for the game's
 	 * file and all that goes by it, for a name no scrape can find: above

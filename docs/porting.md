@@ -418,7 +418,11 @@ never guesses, each with where it came from.
   and GPU cores, one speaker or two, an FN switch, rumble, Screen Colors,
   Player 2 and the Link Cable. A feature is on when it was tried on one, not
   before.
-- **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`.
+- **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`,
+  and `throttle`, the trip of those zones that the tree's cooling maps hang
+  on, its degrees and Slow Down At's default (`DEV_THROTTLE_PX30(85)` on
+  an RK3326, whose trees all take px30.dtsi's zones), which MENU > System >
+  Slow Down At moves 5 or 10 C up; leave it out (no row) where the tree's trips are other.
 - **Card slots:** `card_slots`, 1, or 2 where a second microSD slot holds
   games beside the system card, and then `slot2_name`, the second slot's
   name as the case prints it ("TF2"). A second slot also needs its image's

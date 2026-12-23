@@ -2951,6 +2951,19 @@ bool plat_chip_temp(int *mc)
 	return true;
 }
 
+/* The same two zones' slow-down trip, px30.dtsi's 85 C (the profile's
+ * throttle), moved by MENU > System > Slow Down At (src/throttle.h): the
+ * kernel takes it in trip_point_1_temp and forgets it at a power-off */
+bool plat_throttle_set(int c)
+{
+	const device_profile *p = plat_profile();
+	int w, n = thermal_trip_set(p->thermal_zones, p->throttle.trip, c * 1000, NULL, &w);
+
+	if (n < 0) fprintf(stderr, "heat: trip %d of the chip's zones not set to %d C\n", p->throttle.trip, c);
+	else if (w) fprintf(stderr, "heat: trip %d of %d of the chip's zones written: %d C\n", p->throttle.trip, w, c);
+	return n > 0;
+}
+
 /* ---- charging ---- */
 
 #define RK817_ONLINE RK_CHARGER "/online"

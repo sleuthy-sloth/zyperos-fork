@@ -3374,6 +3374,16 @@ static bool start_paused(const diatom_session *sn)
 	return menu_pause(sn);
 }
 
+/* The state the game was to go on from, refused by the core: the game
+ * starts as it would with none, and the launcher hears which (REFUSED), so
+ * the auto state this game writes as it ends does not go over the one
+ * refused, and where it was left with it */
+static void state_refused(const char *path)
+{
+	printf("diatom: no usable state at %s; starting the game normally\n", path);
+	diatom_proto_send("REFUSED\tpath=%s", path);
+}
+
 static int run_session_inner(const diatom_session *sn)
 {
 	struct retro_system_av_info av;
@@ -3624,8 +3634,7 @@ static int run_session_inner(const diatom_session *sn)
 	 * warmup, below. */
 	if (sn->state_load && !diatom_hw_active()) diatom_loading_stage(LOADPIC_RESTORE);
 	if (sn->state_load && !diatom_hw_active() && !diatom_state_load(g_core, sn->state_load))
-		printf("diatom: no usable state at %s; starting the game normally\n",
-		       sn->state_load);
+		state_refused(sn->state_load);
 
 	/* Standalone's install. Socket mode did this in terminate_init before it
 	 * ever listened, and re-doing it here is idempotent; standalone has no
@@ -3856,8 +3865,7 @@ static int run_session_inner(const diatom_session *sn)
 	if (sn->state_load && diatom_hw_active() && diatom_state_load(g_core, sn->state_load))
 		diatom_cheats_apply(g_core);
 	else if (sn->state_load && diatom_hw_active())
-		printf("diatom: no usable state at %s; starting the game normally\n",
-		       sn->state_load);
+		state_refused(sn->state_load);
 	/* A core that keeps no state (FreeJ2ME-Plus, ScummVM) has no quick save
 	 * or load, so under SELECT its R1 and L1 are its own. Asked after the
 	 * warmup, when a core whose machine runs on a thread (flycast2021) has a

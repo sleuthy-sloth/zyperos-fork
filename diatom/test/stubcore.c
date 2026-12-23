@@ -48,6 +48,9 @@
  * hands them over, STUBCORE_MBC3=mgba or gambatte (see mbc3 below;
  * test/gbclock.py).
  *
+ * With STUBCORE_MGBA, a third option too, stubcore_start: start-crash dies in
+ * retro_load_game, before RUNNING, as a core's bad setting can.
+ *
  * And one core option, stubcore_probe (default "probe-default"), and what it
  * was handed for a game, printed on stderr as it loads - the option's value,
  * the content's path, size and first bytes, and GET_GAME_INFO_EXT's answer -
@@ -214,6 +217,12 @@ static struct retro_core_option_v2_definition mgba_defs[] = {
 	{ "mgba_sgb_borders", "Use Super Game Boy Borders (Restart)", NULL, NULL, NULL, NULL,
 	  { { "ON", "enabled" }, { "OFF", "disabled" }, { NULL, NULL } },
 	  "ON" },
+	/* And a setting that stops the game as it starts: start-crash dies in
+	 * retro_load_game, before RUNNING, as a core's bad setting can, for
+	 * ZyperOS's question after a start that failed (tools/coreopts-x-check.py) */
+	{ "stubcore_start", "Start (Test)", NULL, "Crash as the game loads", NULL, NULL,
+	  { { "start-ok", NULL }, { "start-crash", NULL }, { NULL, NULL } },
+	  "start-ok" },
 	{ NULL, NULL, NULL, NULL, NULL, NULL, { { NULL, NULL } }, NULL },
 };
 static struct retro_core_options_v2 mgba_opts = { NULL, mgba_defs };
@@ -682,6 +691,14 @@ bool retro_load_game(const struct retro_game_info *game)
 	/* Before RUNNING has gone out, so the frontend owes the launcher an ERROR
 	 * and must keep its hands off the display. */
 	if (!strcmp(crash_mode, "load")) *null_ptr = 1;
+	if (getenv("STUBCORE_MGBA")) {
+		struct retro_variable c = { "stubcore_start", NULL };
+
+		if (env && env(RETRO_ENVIRONMENT_GET_VARIABLE, &c) && c.value && !strcmp(c.value, "start-crash")) {
+			fprintf(stderr, "stubcore: start=start-crash, dying as the game loads\n");
+			*null_ptr = 1;
+		}
+	}
 	tclock_find();
 	{
 		const char *e = getenv("STUBCORE_FRAME_US");

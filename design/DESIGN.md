@@ -4537,8 +4537,9 @@ thermometer)*. The Pixel 2's kernel slows the CPU
 and GPU at 70 and 85 C and powers off at 115 C; at 85 C, the second step, a
 game gets visibly slower. src/heat.h: read every 5 s from the two thermal
 zones, the hotter counting; said after two readings in a row at 85 C or
-more; said again only once the chip has been under 80 C since, and never
-within 5 minutes of the last time. No sound: the slow-down is nothing the
+more (or at the trip Slow Down At gives, below); said again only once the
+chip has been 5 C under it since (80 C), and never within 5 minutes of the
+last time. No sound: the slow-down is nothing the
 player did.
 
 On the home and the shelves Zyper says it himself *(My pick, "Zyper's
@@ -4564,6 +4565,29 @@ At 115 C the kernel powers the handheld off in order (/sbin/poweroff): the
 system's shutdown ends the launcher and Diatom, Diatom saves the game and its
 state as it does for POWER, and the game stays marked so the next start goes
 back into it. The chip's own cut, at 120 C, is outside Linux.
+
+**Slow Down At** in MENU > System, under LED Lights and over Storage, moves
+that second trip *(2026-12-20: 85, 90 or 95 C; 2026-12-22: 90 C on a new R36S)*:
+**85°C**, the device tree's own; **90°C**; **95°C**. Until the player picks,
+it is the profile's default (`def_c`): 90°C on the R36S, 85°C on the others. Left and right step it round, A opens the three
+with one note under each, "Higher keeps games fast longer, but runs
+hotter.", heard as a ring, as Charge Limit is. Its value is
+written as On-Screen Stats writes the chip's temperature, "90°C". The kernel
+takes it in both zones' `trip_point_1_temp` (soc-thermal's on the CPU's
+cpufreq, gpu-thermal's on the GPU's devfreq; the 70 C trip has no cooling
+map and the 115 C critical trip is never touched) and forgets it at a
+power-off, so the launcher gives it at every start and at once when the row
+changes, writing a zone only where it holds another value: at 85°C nothing
+is written. "Getting hot" moves with it, said at the chosen trip and again
+once the chip has cooled 5 C under it, over a game, on the home and over a
+port (portkeys reads the same setting). On a genuine R36S at full load the
+chip passes 85 C in about 2 min 20 s, and the kernel then holds its CPU at
+1008 MHz about half the time; the GPU has one step there, so only the CPU
+slows. The row trades heat for that speed. Only where the profile names
+such a trip (`throttle`, src/throttle.h): every RK3326 handheld, whose trees
+all take px30.dtsi's zones. Not on the TrimUI handhelds or the RG35XX SP,
+whose trees slow their chips at other trips (the Brick's at 58 and 63 C,
+its critical trip at 90 C).
 
 ### 11.24 A battery too low to start
 A start at 2% or less off the charger (BATT_EMPTY_PCT, where a game already
@@ -5500,6 +5524,14 @@ card's (its size sold, used and free, the bar, the legend), then its rows:
   library", the card's mark): the answer is the card's, by its
   filesystem's serial (`card2_use_set`), and the library joins or drops its
   games when it sees it move. Until a card's first answer it reads Off.
+- **Use for PortMaster**, a switch as Use for Games is, under it while
+  PortMaster is on the system card and this card's games are in the library
+  (`pm_card2_offered`): "PortMaster installs ports on this card and shows
+  the ones on it." or "PortMaster installs ports on the system card.", Off
+  until it is turned. The pop-up: "PortMaster now uses this card" /
+  "PortMaster now uses the system card". The answer is the card's, by its
+  serial (`card2_pm_set`), and PortMaster's details page has the same one
+  (11.33's Install Ports On).
 - **Eject**, with Eject's mark (a triangle over a bar, `UI_GLYPH_EJECT`, the
   lab's), its line "Stops reading it, so it can leave TF2 safely." (the slot
   as the handheld prints it, `plat_slot2_name()`). A lets go of the card
@@ -5723,6 +5755,13 @@ Update's page (11.17) with its own words, and its own art.
   opens it again rather than a PortMaster about to be swapped.
   *(2026-11-12: a player's PortMaster closed at every start after its own
   update and a few ports, with no way back but deleting it.)*
+- **Install Ports On**, above Reinstall PortMaster on that details page
+  while a second card can be PortMaster's (`pm_card2_offered`): **System
+  Card** or **Second Card**, turned by A, Left or Right, heard as a move.
+  It is Storage's Use for PortMaster (11.32) said from PortMaster's side,
+  one answer in both. PortMaster is started on that card's Ports folder
+  (`card2_pm_dir`, launch.sh's `HM_PORTS_DIR` and `HM_SCRIPTS_DIR`); its
+  program, settings and runtimes stay on the system card.
 - **A PortMaster that closed with an error** opens this page by itself when
   the launcher comes back (launch.sh's `/tmp/zyperos_pm_ran`, its log read
   by `pm_failure`): the problem in full where the points go ("PortMaster
@@ -10041,7 +10080,9 @@ config/systems.cfg, the first its default: the Game Boy's and the Game Boy
 Color's, **mgba** or **gambatte** (1.0.7), beside the Nintendo 64's and the
 Dreamcast's. Two choices, so Left, Right or A turns it over; kept by the
 shelf's tag (`core.<TAG>`), and the next game started runs on it. Timing,
-Display, Shader and the buttons stay the system's, whatever the core.
+Display, Shader and the buttons stay the system's, whatever the core. Under
+Core and Timing, **Reset Core Settings** puts back the options of the core
+in the Core row, and only that core's, with no game running (11.65).
 
 - **A resume point is one core's own.** A game left on the other core
   starts fresh, and says so, as the N64's do (src/corestate.h: the state's
@@ -10330,8 +10371,9 @@ running and its bars moving. Left and Right step it round. Kept as
 The in-game menu's Game-tab **Core Settings** row opens one page while a
 game is running: every option that core offers (mapper, palette, sound
 cart, …), or only the keys listed for it in `config/coreopts-show.cfg`
-when that file names some. There is no shelf row: without a running core
-there is nothing to ask.
+when that file names some. There is no shelf row for the options: without
+a running core there is nothing to ask. Their reset works with no game
+(**With no game running**, below).
 
 **Where the list comes from.** Diatom's `OPTIONS` lines fill it live over
 the paused game. With none, the page says **No options.** Values the
@@ -10381,6 +10423,48 @@ starts changes at Reset or the next start, as one changed by hand does,
 which the question's second sentence says in the in-game menu's own word
 for Reset. *(`coreopts_own`, `coreopts_reset`, src/coreopts.h;
 check-coreopts, check-confirm, check-coreopts-x.)*
+
+**With no game running** *(1.1.3, a player on the Board: a Dreamcast core
+setting made every game stop at its start, and the reset was only inside a
+game)*. The same Reset two more ways, neither one asking a core:
+
+- **A system's menu's Reset Core Settings**, under Core, Game Language,
+  Super Game Boy and Timing (11.62): the in-game row's words and question,
+  without its second sentence (no game waits for a Reset), Cancel first,
+  Reset in **warning**. It forgets the picks of the core the system's games
+  run on now, its Core row's, and is live while that core has one, quiet
+  and passed by the cursor otherwise, as the in-game row is. Nothing is
+  sent: no core runs, and the next game is sent the defaults.
+- **The shelf asks once after a start that ended before its first frame**,
+  when all of these hold: the game's resident Diatom died with it before
+  RUNNING (its `ERROR code=crash`, or `EXIT reason=crash`) or refused it (any
+  other `ERROR` before `RUNNING`), and the standalone Diatom the launcher
+  runs after did not play it either: after a death, any exit but 0; after a
+  refusal, its own exit 3 or 4 (a signal there is no answer, as the game may
+  have run); it was not a core that would not load, which says so instead
+  (src/startfail.h), nor a start the player ended; the game's core has picks of the player's for its system;
+  and those picks, values and all, are not the ones the player kept after
+  this question last time. The question says what happened and never why,
+  as a missing BIOS or a damaged game stops a start too: heading **Reset
+  Core Settings**, "The game stopped before it started. Put back the default
+  core settings for every Dreamcast game?", **Cancel** first (the cursor on
+  it, B gives it), **Reset** in **warning**. Reset forgets the picks as the
+  menu's row does. Cancel keeps them and a print of them
+  (`coreopts.kept.<tag>.<core>`), so the question comes again only once a
+  pick is added, changed or forgotten.
+
+Which picks are a core's: on a shelf with one core that has options (the
+Dreamcast's flycast2021; Flycast 2.7 is a program of its own and has none),
+every row of the system's (`coreopt.<TAG>.<key>`); on a shelf of two (11.62),
+the ones that core declared the last time Core Settings opened on it (kept
+as `coreopts.keys.<core>`, every option it declared, before
+config/coreopts-show.cfg cuts the list), or, for a core never seen there,
+every pick no other core of the shelf declared. Every system's rows and
+another system's stay. *(`coreopts_core_picks`, `coreopts_start_asks`,
+`coreopts_start_kept`, src/coreopts.h; `coreopts_shelf_reset`,
+`coreopts_start_failed`, src/coreopts_page.h; check-coreopts, check-confirm,
+check-coreopts-x; host shots `system-menu-coreopts-reset`,
+`ask-coreopts-reset-shelf`, `ask-coreopts-start`.)*
 
 **The core's words for its values** *(1.1.1, for issue #507, LeroyGreen:
 "Is there currently a way in ZyperOS to change from MVS to AES mode?")*.
@@ -12475,10 +12559,11 @@ moved). The next start without it lists none of them.
 
 **A game on it at a power-off** *(2026-12-12, my pick: an R36H powered off
 by Auto Off in a game on TF2 started on the home)*: the start does not wait
-for the card. Its home comes as ever, and when the card's games join
-("Second card ready") the start goes back into the game, as it does into one
-on the system card, if the player is still on the home where the start put
-them; else the record waits for the next start. With the card not in, or
+for the card. Its home comes as ever, and once the card is mounted that
+game's shelf is read first, alone, and the start goes back into the game, as
+it does into one on the system card, if the player is still on the home where
+the start put them; else the record waits for the next start. The rest of the
+card's games join after the game ("Second card ready"). With the card not in, or
 its games not used, the record waits too; with its games read and the game
 not among them, the record is cleared.
 

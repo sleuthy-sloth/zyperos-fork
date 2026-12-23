@@ -399,6 +399,10 @@ int  charge_limit_saved(void);
 
 /* "Getting hot": the chip's temperature, read */
 void heat_tick(void);
+/* Slow Down At (src/throttle.h): offered where the profile has a slow-down
+ * trip; the degrees in force given to the kernel and "Getting hot" */
+bool throttle_offered(void);
+void throttle_apply(void);
 
 /* The status corner's clock, `t` as it shows it */
 bool status_clock(time_t t, char *out, size_t n);
@@ -613,6 +617,7 @@ extern const mp4_mode_name MP4_MODES[MUQ_MODES];
 void mp4_power(app *a);
 typedef struct {
 	int          album;
+	char         song[LIB_PATH];   /* a song of Singles, whose own cover it is; "" */
 	bool         done;
 	SDL_Texture *tex;
 	/* The cover's main color (src/covercolor.h), CFG_NO_COLOR for an album
@@ -620,7 +625,7 @@ typedef struct {
 	unsigned     rgb;
 } np_cover_state;
 extern np_cover_state g_np;
-void np_cover(app *a, int al);
+void np_cover(app *a, int al, const char *track);
 void zyperos_menu_for(app *a, int screen);
 /* MP4's covers: whether the card has answered every album's ask */
 bool cover_answers(void);

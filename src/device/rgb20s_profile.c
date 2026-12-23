@@ -93,6 +93,7 @@ const device_profile device_profile_rgb20s = {
 	 * on a unit with an RTL8821CU, as a hotspot and joining a network */
 	.wifi = DEV_WIFI_ADAPTER,
 	.thermal_zones = rgb20s_zones,
+	.throttle = DEV_THROTTLE_PX30(85),
 	.batt_empty_mv = 0,
 	.gpio = RGB20S_GPIO,
 	.n_gpio = (int)(sizeof RGB20S_GPIO / sizeof RGB20S_GPIO[0]),

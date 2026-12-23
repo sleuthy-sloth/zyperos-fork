@@ -173,6 +173,7 @@
 #include "dslang.h"
 #include "corestate.h"
 #include "dsbios.h"
+#include "gbabios.h"
 #include "dsresume.h"
 #include "ui.h"
 #include "ds/mark.h"    /* badges, switch marks, the progress bar */
@@ -183,6 +184,7 @@
 #include "zyperrig.h"
 #include "songpop.h"
 #include "heat.h"
+#include "throttle.h"
 #include "lowbatt.h"
 #include "charging.h"
 #include "app.h"
@@ -1092,6 +1094,61 @@ bool ds_bios_fresh(const system_cfg *s, const char *romfile, const char *st)
 	fprintf(stderr, "dsbios: %s: its auto state was made with %s, DSperate has %s here: "
 	        "starting it from its save\n", romfile, made == DSB_FREEBIOS ? "the free BIOS" : "other BIOS dumps",
 	        dumps ? "this card's dumps" : "the free BIOS");
+	return true;
+}
+
+/* mGBA's Use BIOS (mgba_use_bios) as the player has it for system `s`: its
+ * core options' value, or the core's own default, ON */
+const char *gba_use_bios(const system_cfg *s)
+{
+	int i, k = plat_coreopt_count(s->tag);
+
+	for (i = 0; i < k; i++) {
+		const char *kv = plat_coreopt(s->tag, i);
+
+		if (!strncmp(kv, GBB_USE_BIOS_KEY "=", sizeof GBB_USE_BIOS_KEY))
+			return kv + sizeof GBB_USE_BIOS_KEY;
+	}
+	return "ON";
+}
+
+/* A Game Boy Advance game's resume on mGBA, by the BIOS it was made with
+ * (src/gbabios.h): the Use BIOS the run needs for its auto state `st` in
+ * `use` ("ON" or "OFF"; "" when the player's own takes it), and true when
+ * no run on this card takes it, made with the official BIOS that Bios/ has
+ * not, so the game starts from its own save with the reason said */
+bool gba_bios_fresh(const system_cfg *s, const char *romfile, const char *st,
+                    char *use, size_t use_n)
+{
+	char dir[CFG_STR * 2];
+	uint32_t made, pc, file_sum = 0;
+	bool use_bios, file;
+
+	use[0] = '\0';
+	if (strcmp(s->core, "mgba") || !gbb_state_bios(st, &made, &pc)) return false;
+	snprintf(dir, sizeof dir, "%s/Bios", P_CARD);
+	use_bios = strcmp(gba_use_bios(s), "OFF") != 0;
+	file = gbb_card_bios(dir, &file_sum);
+	switch (gbb_resume(made, pc, use_bios, file, file_sum)) {
+	case GBB_AS_IS:
+		return false;
+	case GBB_FILE:
+		snprintf(use, use_n, "ON");
+		fprintf(stderr, "gbabios: %s: its auto state was made with Bios/" GBB_FILE_NAME
+		        " (%08X), Use BIOS is off: on for this resume\n", romfile, (unsigned)made);
+		return false;
+	case GBB_BUILTIN:
+		snprintf(use, use_n, "OFF");
+		fprintf(stderr, "gbabios: %s: its auto state was made without Bios/" GBB_FILE_NAME
+		        " (%08X, the CPU at %08X), this card's is %08X: mGBA's own BIOS for this resume\n",
+		        romfile, (unsigned)made, (unsigned)pc, (unsigned)file_sum);
+		return false;
+	case GBB_REFUSED:
+		break;
+	}
+	fprintf(stderr, "gbabios: %s: its auto state was made with the official BIOS (the CPU at %08X), "
+	        "%s: starting it from its save\n", romfile, (unsigned)pc,
+	        file ? "this card's Bios/" GBB_FILE_NAME " is another" : "Bios/ has none");
 	return true;
 }
 
@@ -3371,6 +3428,33 @@ void heat_said(const char *where)
 	        (g_heat.mc % 1000) / 100, where);
 }
 
+/* MENU > System > Slow Down At (src/throttle.h, DESIGN.md 11.23): the degrees
+ * at which the kernel starts to slow the chip down, the profile's default
+ * (90 C on the R36S, 85 C on the other RK3326 handhelds) until the player
+ * picks; 0 on a handheld with no such row (the profile's throttle). The kernel forgets it at a power-off,
+ * so it is given at every start, and "Getting hot" is said at the same
+ * degrees. */
+int g_throttle_c;
+
+bool throttle_offered(void)
+{
+	return plat_profile()->throttle.tree_c > 0;
+}
+
+static int throttle_load(void)
+{
+	const device_profile *p = plat_profile();
+
+	return throttle_valid(p->throttle.tree_c, p->throttle.def_c, db_get_int(db_dev(), THROTTLE_KEY, 0));
+}
+
+void throttle_apply(void)
+{
+	if (!g_throttle_c) return;
+	heat_set_trip(&g_heat, (unsigned)g_throttle_c * 1000u);
+	if (plat_throttle_set(g_throttle_c)) fprintf(stderr, "heat: the chip slows down at %d C\n", g_throttle_c);
+}
+
 /* The pop-ups over a game, further down */
 static void notice_pump(void);
 static void heat_notice(void);
@@ -3390,6 +3474,13 @@ static void on_game_tick(void)
 	tick_update_daily(true);
 	/* px2-open's status and quit, and an open that ends this game first */
 	if (g_ctl_app) ctl_poll(g_ctl_app, CTL_AT_GAME);
+	/* The resume its core refused (Diatom's REFUSED): kept now, before the
+	 * auto state this game writes as it ends goes over it */
+	{
+		char refused[1024];
+
+		if (plat_resident_refused(refused, sizeof refused)) keep_refused_resume(refused);
+	}
 	int rc;
 
 	/* MP4, bounded: read what has arrived, and send at most one PLAY when a
@@ -7524,6 +7615,9 @@ int main(int argc, char *argv[])
 		/* ...and the details with the cursor on its Buttons row, which a
 		 * scraped game's facts and its File put below the first screenful */
 		else if (!strcmp(argv[i], "--info-on-buttons")) shot_info = 6;
+		/* PortMaster's details with a second card in: the cursor on Install
+		 * Ports On, the second card chosen */
+		else if (!strcmp(argv[i], "--info-pm-cards")) shot_info = 7;
 		else if (!strcmp(argv[i], "--delete-ask")) shot_delete_ask = 1;
 		/* --gm-said K: Delete Game's and Rename's messages (shots.c's
 		 * GM_SAID: 0 the delete's wait, 1-6 Delete Game's, 7-10 Rename's) */
@@ -8947,6 +9041,8 @@ int main(int argc, char *argv[])
 		/* A full charge asked for ends with the cable out, here too */
 		if (!on_charger()) remove(CHG_FULL_ONCE);
 		charge_limit_apply();
+		g_throttle_c = throttle_load();
+		throttle_apply();
 		g_aout_policy = aout_load();
 		g_channels = channels_load();
 

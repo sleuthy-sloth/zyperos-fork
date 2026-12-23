@@ -106,7 +106,7 @@ function entry(e, r, p, o) {
   const v = viaLabel(e.via);
   const via = v === "MCP" ? html` <span class="via"${team ? html` title="${e.via}"` : ""}>${tr("via MCP")}</span>` : "";
   const when = timeTag(e.at);
-  const said = e.kind === "edit" || e.kind === "files" || e.kind === "interest" ? html`${e.who ? html`<b>${e.who}</b> ` : ""}${e.text}` : html`${trStored(e.text)}`;
+  const said = e.kind === "edit" || e.kind === "files" || e.kind === "interest" || e.kind === "urgent" ? html`${e.who ? html`<b>${e.who}</b> ` : ""}${e.text}${e.kind === "urgent" ? html` (${tr("only maintainers see this")})` : ""}` : html`${trStored(e.text)}`;
   const change = e.kind === "edit" && e.old !== undefined
     ? e.edit === "translate" ? html`<details><summary>${tr("Show the original")}</summary><p class="old">${e.old}</p></details>`
     : html`<details><summary>${tr("Show the change")}</summary><p class="old">${wordDiff(e.old, e.neu).map(d => { const sp = d.text.endsWith("\n") ? "" : " "; return d.op === "-" ? html`<del>${d.text}</del>${sp}` : d.op === "+" ? html`<ins>${d.text}</ins>${sp}` : html`${d.text}${sp}`; })}</p></details>` : "";
