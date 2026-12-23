@@ -14,13 +14,17 @@
 #   UNIX_DIAG             the program's local sockets
 #   PROC_PAGE_MONITOR     which of its pages to write
 #   SYSVIPC               its shared memory
+#   TIME_NS               the program's clocks go on from where they stood,
+#                         not from the new start (Linux 5.6; not the A133's
+#                         4.9, which has no such thing)
 # USER_NS stays off: nothing here makes one.
 #
-# Read for every handheld whose kernel says CHECKPOINT_RESTORE, so half a
-# set never ships, and for those on the A133 whatever they say. A kernel of
-# another line than the A133's 4.9 has the arm64 vDSO's mremap (Linux 4.14);
+# Read for every handheld in config/handhelds, whether it saves a port or a
+# Java game yet or not: a kernel is the part that cannot come later without a
+# new image. A kernel of another line than the A133's 4.9 has the arm64 vDSO's mremap (Linux 4.14);
 # there it is a patch, and without it a loaded program dies at its first
-# signal. Then the A133's kernels as they were before these patches fail.
+# signal. Then the RK3326's config with these off, as it was before, fails,
+# and so do the A133's kernels as they were before these patches.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 PLASTRON_BOARDS=plastron/buildroot/board
@@ -37,10 +41,13 @@ NEEDS="CHECKPOINT_RESTORE NAMESPACES CGROUPS FHANDLE UNIX_DIAG SYSVIPC"
 # fs/proc/Kconfig): a config may leave them out, never say no
 DEFAULTS="PID_NS UTS_NS IPC_NS NET_NS PROC_PAGE_MONITOR"
 
-# lacks CONFIGS...: what CRIU needs and they have not, each after a space
+# lacks SOC CONFIGS...: what CRIU needs and they have not, each after a space
 lacks() {
+	_more=TIME_NS
+	[ "$1" != a133 ] || _more=
+	shift
 	# shellcheck disable=SC2086 # one option a word
-	kernel_unset $NEEDS -- "$@"
+	kernel_unset $NEEDS $_more -- "$@"
 	for o in $DEFAULTS; do
 		[ "$(cat "$@" | grep -E "^(CONFIG_$o=|# CONFIG_$o is not set)" | tail -n 1)" = "# CONFIG_$o is not set" ] &&
 			printf ' %s' "$o"
@@ -50,7 +57,7 @@ lacks() {
 	return 0
 }
 
-echo "a kernel that can save a program whole has all that takes ($NEEDS $DEFAULTS)"
+echo "a kernel that can save a program whole has all that takes ($NEEDS $DEFAULTS, and TIME_NS but on the A133)"
 seen=0
 for name in $(kernel_handhelds); do
 	fl=$(flavor_of_device "$(handheld_image "$name")")
@@ -60,23 +67,32 @@ for name in $(kernel_handhelds); do
 		bad "$name: $KWHY"
 		continue
 	fi
-	# shellcheck disable=SC2086 # paths of plastron's, no spaces
-	[ "$soc" = a133 ] || [ -z "$(kernel_unset CHECKPOINT_RESTORE -- $KCFG)" ] || continue
 	seen=$((seen + 1))
-	# shellcheck disable=SC2086
-	miss=$(lacks $KCFG)
+	# shellcheck disable=SC2086 # paths of plastron's, no spaces
+	miss=$(lacks "$soc" $KCFG)
 	if [ -z "$miss" ]; then
 		ok "$name's kernel ($KWHAT) can write a program to files and make it again"
 	else
 		bad "$name's kernel ($KWHAT) lacks:$miss"
 	fi
 done
-[ "$seen" -gt 0 ] || bad "no handheld's kernel says CHECKPOINT_RESTORE and none is on the A133: this check read none"
+[ "$seen" -gt 0 ] || bad "no handheld in config/handhelds: this check read no kernel"
+
+# The RK3326's config as it was before states
+C=plastron/buildroot/board/px2/linux.config
+W="CHECKPOINT_RESTORE NAMESPACES CGROUPS UNIX_DIAG TIME_NS"
+sed -E "s/^CONFIG_($(echo "$W" | tr ' ' '|'))=y\$/# CONFIG_\\1 is not set/" "$C" > "$T/nostates"
+miss=$(lacks '' "$T/nostates")
+if [ "$miss" = " $W" ]; then
+	ok "the RK3326's kernel with these off fails on$miss"
+else
+	bad "the RK3326's kernel with these off lacks '$miss', not ' $W'"
+fi
 
 # before BOARD PATCH: that board's A133 kernel as it was before PATCH
 before() {
 	if f=$(kernel_a133 "$1" "$T/before-$1-$2" "$2"); then
-		miss=$(lacks "$f")
+		miss=$(lacks a133 "$f")
 		if [ "$miss" = " CHECKPOINT_RESTORE NAMESPACES CGROUPS FHANDLE UNIX_DIAG PROC_PAGE_MONITOR" ]; then
 			ok "$1's kernel before its patch ${2%-} fails on$miss"
 		else

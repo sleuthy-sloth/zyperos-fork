@@ -39,6 +39,9 @@
 # - for a save state of a port, whose process CRIU writes to files and makes
 #   again from them: CHECKPOINT_RESTORE and FHANDLE. The namespaces, the
 #   time one among them, UNIX_DIAG and cgroups were TrimUI's already.
+# The system call filter an app's box is held by (SECCOMP, SECCOMP_FILTER)
+# and TIME_NS, which Linux 5.15 turns on by itself, are said outright for
+# make check-appkernel and make check-savekernel, which read them here.
 CONFIG_AW_BSP=y
 CONFIG_AW_KERNEL_ORIGIN=y
 CONFIG_ARCH_SUN55I=y
@@ -130,6 +133,7 @@ CONFIG_CPUSETS=y
 CONFIG_CGROUP_DEVICE=y
 CONFIG_CGROUP_CPUACCT=y
 CONFIG_NAMESPACES=y
+CONFIG_TIME_NS=y
 CONFIG_CHECKPOINT_RESTORE=y
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_EXPERT=y
@@ -165,6 +169,8 @@ CONFIG_MODULE_UNLOAD=y
 CONFIG_CMA=y
 CONFIG_CMA_AREAS=32
 CONFIG_SWAP=y
+CONFIG_SECCOMP=y
+CONFIG_SECCOMP_FILTER=y
 CONFIG_ZSMALLOC=y
 CONFIG_NET=y
 CONFIG_PACKET=y
