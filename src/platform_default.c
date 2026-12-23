@@ -87,6 +87,8 @@ PLAT_DEFAULT void plat_ram_idle(bool idle) { (void)idle; }
 PLAT_DEFAULT const char *plat_battery_info_path(void) { return NULL; }
 /* No temperature read: no "Getting hot" */
 PLAT_DEFAULT bool plat_chip_temp(int *mc) { (void)mc; return false; }
+/* No thermal zones of its own: nothing slows it that a row could move */
+PLAT_DEFAULT bool plat_throttle_set(int c) { (void)c; return false; }
 /* No gauge for the charging screen to read */
 PLAT_DEFAULT bool plat_charge_read(struct ch_reading *r) { (void)r; return false; }
 PLAT_DEFAULT bool plat_charge_limit_supported(void) { return false; }

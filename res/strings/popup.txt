@@ -186,7 +186,7 @@ vi = Đã chơi lại từ đầu
 ko = 처음부터 시작했습니다
 
 [popup.bios_head]
-note = Over a Nintendo DS game as it starts, first line, when its resume point was made with other BIOS files than this handheld's Bios folder has (DS BIOS dumps, or none): the DS core cannot go on from it, so the game starts from its own in-game save (src/dsbios.h). Under it popup.bios_body. When the device that made it is known, popup.bios_head_from says it instead.
+note = Over a Nintendo DS or Game Boy Advance game as it starts, first line, when its resume point was made with other BIOS files than this handheld's Bios folder has (DS BIOS dumps or none; the GBA's official BIOS, gba_bios.bin, taken out since): the core cannot go on from it, so the game starts from its own in-game save (src/dsbios.h, src/gbabios.h). Under it popup.bios_body. When the device that made it is known, popup.bios_head_from says it instead.
 en = Resume made with other BIOS files
 zh-Hans = 进度是用其他 BIOS 文件存的
 es = Se guardó con otra BIOS

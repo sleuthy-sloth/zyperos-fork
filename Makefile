@@ -853,14 +853,16 @@ build-native/charging-check: tools/charging-check.c src/charging.c src/charging.
 	      -o $@ tools/charging-check.c src/charging.c $(I18N_SRC) -lm
 
 # "Getting hot" (src/heat.h): the 85 C trip, two readings in a row, the
-# hysteresis under 80 C, five quiet minutes, the poll's clock. Plain C.
+# hysteresis under 80 C, five quiet minutes, the poll's clock; and MENU >
+# System > Slow Down At's choices (src/throttle.h), the warning at the trip
+# it moves to and its hysteresis 5 C under it. Plain C.
 check-heat: build-native/heat-check
 	@./build-native/heat-check
 
-build-native/heat-check: tools/heat-check.c src/heat.c src/heat.h FORCE
+build-native/heat-check: tools/heat-check.c src/heat.c src/heat.h src/throttle.c src/throttle.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -g \
-	      -o $@ tools/heat-check.c src/heat.c
+	      -o $@ tools/heat-check.c src/heat.c src/throttle.c
 
 # A start slower than usual, on plastron's splash's own code and frames
 # (splash/src/slowline.h): the step from 5 s, the first line and the help from
@@ -1331,6 +1333,12 @@ build-native/splashbright-check: tools/splashbright-check.c plastron/buildroot/p
 
 check-bootbright:
 	@sh tools/bootbright-check.sh
+
+# A card with no room for the image's newer ZyperOS keeps its own and starts it
+# (plastron's zyperos.init, room_for and seed_over)
+.PHONY: check-full-card
+check-full-card:
+	@sh tools/full-card-check.sh
 
 # The boot's ZyperOS version compare (plastron's zyperos.init, version_of and
 # newer_seed): a version with a suffix (1.1.0-rc.1, -kit.N, -test.N) is a
@@ -1928,6 +1936,12 @@ check-lstick:
 # Pixel 2, one slot, nothing of it
 check-card2-walk: native
 	@python3 tools/card2-walk-check.py
+
+# PortMaster's ports on the second card (tools/pmcard-check.py): launch.sh's
+# run_port with stand-ins gives PortMaster that card's folder, and in the
+# real launcher Storage and PortMaster's details page turn the one answer
+check-pmcard: native
+	@python3 tools/pmcard-check.py
 
 # MENU > System > Storage with a tab for each card, in the real launcher
 # (tools/storage-walk-check.py): desk mode's dummy window as the R36S,
@@ -3151,10 +3165,10 @@ check-resident:
 		echo "check-resident: skipped, no SDL2"; \
 	fi
 
-build-native/resident-check: tools/resident-check.c src/resident.c src/powerhold.c src/wdog.c src/klog.c src/platform.h src/device.h FORCE
+build-native/resident-check: tools/resident-check.c src/resident.c src/powerhold.c src/wdog.c src/klog.c src/gamestall.c src/gamestall.h src/platform.h src/device.h FORCE
 	@mkdir -p build-native
 	@$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(sdl2-config --cflags) \
-	      -o $@ tools/resident-check.c src/resident.c src/powerhold.c src/wdog.c src/klog.c src/canvas.c $$(sdl2-config --libs) -lpthread
+	      -o $@ tools/resident-check.c src/resident.c src/powerhold.c src/wdog.c src/klog.c src/gamestall.c src/canvas.c $$(sdl2-config --libs) -lpthread
 
 # The launcher never stops on the USB controller, and says where it would
 # have (tools/usbhang-check.c): the controller's writes in a child with a
@@ -3189,10 +3203,10 @@ build-native/spawn-check: tools/spawn-check.c src/spawn.c src/spawn.h FORCE
 # The launcher's resident.c, the device stubbed, against a real Diatom: the
 # zone chosen in Date & Time reaches a game's clock (tools/gamezone-check.c).
 # Run by check-diatom, after Diatom's own build.
-build-native/gamezone-check: tools/gamezone-check.c src/resident.c src/powerhold.c src/wdog.c src/klog.c src/platform.h src/device.h FORCE
+build-native/gamezone-check: tools/gamezone-check.c src/resident.c src/powerhold.c src/wdog.c src/klog.c src/gamestall.c src/gamestall.h src/platform.h src/device.h FORCE
 	@mkdir -p build-native
 	@$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(sdl2-config --cflags) \
-	      -o $@ tools/gamezone-check.c src/resident.c src/powerhold.c src/wdog.c src/klog.c src/canvas.c $$(sdl2-config --libs) -lpthread
+	      -o $@ tools/gamezone-check.c src/resident.c src/powerhold.c src/wdog.c src/klog.c src/gamestall.c src/canvas.c $$(sdl2-config --libs) -lpthread
 
 build-native/clock-check: tools/clock-check.c src/clock.c src/clock.h src/menu.h $(I18N_SRC) FORCE
 	@mkdir -p build-native
@@ -3964,6 +3978,18 @@ build-native/seekstep-check: tools/seekstep-check.c src/seekstep.c src/seekstep.
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/seekstep-check.c src/seekstep.c
 
+# A video's place as the queue moves (src/vidplace.h, DESIGN.md 11.14): the
+# rules against rows in memory, then the real launcher in desk mode's dummy
+# window against a stand-in daemon.
+check-vidplace: build-native/vidplace-check native
+	@./build-native/vidplace-check
+	@python3 tools/vidplace-walk.py
+
+build-native/vidplace-check: tools/vidplace-check.c src/vidplace.c src/vidplace.h src/library.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc \
+	      -o $@ tools/vidplace-check.c src/vidplace.c -lm
+
 # MP4's Player Looks' motion (src/mp4look.h): bars up at once and down on
 # follow's tau at any frame rate, caps held for peak-hold and down with
 # gravity, every bar at rest after, the bands over a look's bars.
@@ -4008,6 +4034,17 @@ build-native/covercolor-check: tools/covercolor-check.c src/covercolor.c src/cov
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/covercolor-check.c src/covercolor.c -lm
+
+# A secret cleared before a function returns (src/wipe.h), at the -O2 the
+# launcher is built with; and no plain memset where the compiler would drop it.
+check-wipe: build-native/wipe-check
+	@./build-native/wipe-check
+	@python3 tools/wipe-check.py --selftest
+	@python3 tools/wipe-check.py
+
+build-native/wipe-check: tools/wipe-check.c src/wipe.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O2 -g -o $@ tools/wipe-check.c -lpthread
 
 # The daemon's bands for the bars (src/mp4d/bands.h): each band lit by a tone
 # at its own middle, silence dark, the window where the listener is and not
@@ -4514,6 +4551,11 @@ check-homesys-groups: native
 .PHONY: check-homesys-setup
 check-homesys-setup: native
 	@python3 tools/homesys-setup-check.py
+
+# What a command line typed over SSH does, and ends (tools/cli-check.py)
+.PHONY: check-cli
+check-cli: native
+	@python3 tools/cli-check.py build-native/zyperos
 
 # A program of its own (your PICO-8 and Splore, OpenBOR, a port) reaches
 # Recents and Played (src/stats.h): the session the launcher hands over with

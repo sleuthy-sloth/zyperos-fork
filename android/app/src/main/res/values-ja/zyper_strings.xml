@@ -78,15 +78,13 @@
     <string name="zy_board_group_other">その他の基板</string>
     <string name="zy_board_group_clone">クローン基板</string>
     <string name="zy_board_group_panel">パネル別</string>
-    <string name="zy_board_clone_hint">左上の Rockchip チップの隣に RAM チップが 1 つだけある基板はクローンです。R36S-V12 と印刷されていても同じです（本物の V12 には 2 つあります）。名前は dArkOS のものです。ZyperOS で動かした例はまだありません。</string>
+    <string name="zy_board_clone_hint">左上の Rockchip チップの隣に RAM チップが 1 つだけある基板はクローンです。R36S-V12 と印刷されていても同じです（本物の V12 には 2 つあります）。名前は dArkOS のものです。</string>
     <string name="zy_board_group_motor">振動モーター</string>
     <string name="zy_motor_title">このR36Sに追加した振動モーター</string>
     <string name="zy_motor_off">自分またはお店で内部に取り付けた場合のみ。これがないと、ずっと回り続けます。</string>
     <string name="zy_motor_on">ゲームが振動するときだけ回り、それ以外は止まっています。</string>
     <string name="zy_board_not_sure">わからない</string>
     <string name="zy_board_not_sure_desc">何も書き込みません。カードは標準のパネル %1$s を動かします。</string>
-    <string name="zy_board_clone_tested">dArkOS は動作します。ZyperOS ではまだ試していません。</string>
-    <string name="zy_board_clone_untested">ZyperOS でも dArkOS でもまだ試していません。</string>
     <string name="zy_board_hint_black">画面が真っ暗なままなら、別の基板を選んでもう一度インストールしてください。</string>
     <string name="zy_panel_title">お使いの %1$s の画面パネルはどちらですか？</string>
     <string name="zy_panel_sub">本体には 2 種類のパネルのどちらかが付いており、カードはお使いのものがどちらかを判別できません。画面が真っ暗なままなら、もう一方でもう一度インストールしてください。</string>
@@ -191,7 +189,7 @@
     <string name="zy_finished_update">カードを更新しました</string>
     <string name="zy_finished_written">カードに書き込みました</string>
     <string name="zy_finished_held">アプリがカードリーダーを保持しているため、スマホはカードに触れません。抜いて、カードを取り出せます。</string>
-    <string name="zy_finished_fresh_what">%1$s に入れて電源を入れてください。初回起動でゲーム用の ZYPEROS パーティションを作るため、少し時間がかかります。</string>
+    <string name="zy_finished_fresh_what">%1$s に入れて電源を入れてください。初回起動でゲーム用の ZYPEROS パーティションを作るため、少し時間がかかります。その後、ゲームの追加方法が表示されます。</string>
     <string name="zy_finished_update_what">%1$s に入れて電源を入れてください。ゲーム、音楽、セーブデータはそのままです。</string>
     <string name="zy_finished_put_in">ゲーム機に入れて電源を入れてください。</string>
     <string name="zy_finished_board">画面が真っ暗なままなら、別の基板を選んでもう一度インストールしてください。</string>

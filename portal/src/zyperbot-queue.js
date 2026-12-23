@@ -57,14 +57,18 @@ export async function ownToCheck(env) {
     WHERE ${ownCheck(now())} AND r.lang IS NOT NULL AND b.request_id IS NULL AND s.request_id IS NULL ORDER BY r.created_at`).all()).results;
 }
 export async function reviewStates(env) {
-  const on = await active(env);
-  const bot = Number(await getSetting(env.DB, "zyperbot_person")) || 0;
-  const { max } = conf(env), t = now();
-  const rows = (await env.DB.prepare(`SELECT r.id, r.lang, r.created_at, r.asked, r.asked_by, r.asked_at,
+  return statesOf(await reviewRows(env), { on: await active(env), bot: Number(await getSetting(env.DB, "zyperbot_person")) || 0, max: conf(env).max });
+}
+// The New posts as the database has them; where each is depends on the time
+// too, so that is asked of statesOf when it is shown
+export async function reviewRows(env) {
+  return (await env.DB.prepare(`SELECT r.id, r.lang, r.created_at, r.asked, r.asked_by, r.asked_at,
       b.request_id AS reviewed, b.action, b.error, b.created_at AS reviewed_at, b.requeued_at, s.request_id AS sent,
       ${byMaint} AS own,
       EXISTS (SELECT 1 FROM mcp_drafts d WHERE d.request_id = r.id AND d.status = 'waiting' AND d.client != ?) AS drafted
     FROM requests r LEFT JOIN bot_reviews b ON b.request_id = r.id LEFT JOIN bot_sent s ON s.request_id = r.id WHERE r.status = 'new'`).bind(NAME).all()).results;
+}
+export function statesOf(rows, { on, bot, max, t = now() }) {
   const out = new Map();
   for (const x of rows) {
     const asked = !!(x.reviewed && !x.requeued_at && x.action === "ask_reporter" && x.asked && bot && x.asked_by === bot);

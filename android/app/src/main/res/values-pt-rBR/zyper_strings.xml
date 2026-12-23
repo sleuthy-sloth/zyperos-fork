@@ -78,15 +78,13 @@
     <string name="zy_board_group_other">Outras placas</string>
     <string name="zy_board_group_clone">Placas clone</string>
     <string name="zy_board_group_panel">Por painel</string>
-    <string name="zy_board_clone_hint">Uma placa com um único chip de RAM no canto superior esquerdo, ao lado do chip Rockchip, é um clone, mesmo que esteja impressa R36S-V12 (uma V12 genuína tem dois). Os nomes são do dArkOS. Nenhuma rodou o ZyperOS ainda.</string>
+    <string name="zy_board_clone_hint">Uma placa com um único chip de RAM no canto superior esquerdo, ao lado do chip Rockchip, é um clone, mesmo que esteja impressa R36S-V12 (uma V12 genuína tem dois). Os nomes são do dArkOS.</string>
     <string name="zy_board_group_motor">Motor de vibração</string>
     <string name="zy_motor_title">Um motor de vibração adicionado a este R36S</string>
     <string name="zy_motor_off">Só se você ou uma loja instalou um dentro dele. Sem isso, ele funciona o tempo todo.</string>
     <string name="zy_motor_on">Ele funciona quando um jogo vibra e fica parado no resto do tempo.</string>
     <string name="zy_board_not_sure">Não sei</string>
     <string name="zy_board_not_sure_desc">Não grava nada: o cartão usa o painel %1$s, o padrão dele.</string>
-    <string name="zy_board_clone_tested">O dArkOS roda nela. Ainda não testada com o ZyperOS.</string>
-    <string name="zy_board_clone_untested">Ainda não testada com o ZyperOS nem com o dArkOS.</string>
     <string name="zy_board_hint_black">Se a tela ficar preta, escolha outra placa e instale de novo.</string>
     <string name="zy_panel_title">Qual painel de tela o seu %1$s tem?</string>
     <string name="zy_panel_sub">Os aparelhos vêm com um de dois painéis, e o cartão não sabe qual é o do seu. Se a tela ficar preta, instale de novo com o outro.</string>
@@ -191,7 +189,7 @@
     <string name="zy_finished_update">O cartão está atualizado</string>
     <string name="zy_finished_written">O cartão está gravado</string>
     <string name="zy_finished_held">O app mantém o leitor de cartão, então o celular deixa o cartão em paz. Você pode desconectá-lo e tirar o cartão.</string>
-    <string name="zy_finished_fresh_what">Coloque-o em %1$s e ligue. A primeira inicialização cria a partição ZYPEROS para os seus jogos, então demora um pouco mais.</string>
+    <string name="zy_finished_fresh_what">Coloque-o em %1$s e ligue. A primeira inicialização cria a partição ZYPEROS para os seus jogos, então demora um pouco mais. Depois, ele mostra como adicionar jogos.</string>
     <string name="zy_finished_update_what">Coloque-o em %1$s e ligue. Os jogos, a música e os saves estão como estavam.</string>
     <string name="zy_finished_put_in">Coloque-o no seu console e ligue.</string>
     <string name="zy_finished_board">Se a tela ficar preta, escolha outra placa e instale de novo.</string>

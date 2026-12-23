@@ -1,0 +1,21 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] Internet sockets without Android's group, as the Brick's.
+ board/brick/linux/patches/0068 turns ANDROID_PARANOID_NETWORK off in
+ brick_defconfig, for an app in its box that the player gave the internet.
+ smartpro_defconfig (0001 here) is a copy made before it. The same change,
+ here
+
+---
+diff --git a/arch/arm64/configs/smartpro_defconfig b/arch/arm64/configs/smartpro_defconfig
+index cffb79d..63da708 100644
+--- a/arch/arm64/configs/smartpro_defconfig
++++ b/arch/arm64/configs/smartpro_defconfig
+@@ -80,6 +80,7 @@ CONFIG_TCP_CONG_ADVANCED=y
+ # CONFIG_TCP_CONG_WESTWOOD is not set
+ # CONFIG_TCP_CONG_HTCP is not set
+ # CONFIG_IPV6 is not set
++# CONFIG_ANDROID_PARANOID_NETWORK is not set
+ CONFIG_BT=m
+ CONFIG_BT_RFCOMM=m
+ CONFIG_BT_RFCOMM_TTY=y

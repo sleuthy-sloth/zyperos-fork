@@ -7,6 +7,11 @@
 # (rk3326-gameconsole-r36s-zyperos.dts); the gauge shows each part as a
 # colour can say it (lights.h, lights_one).
 #
+# ONE_LIGHT_LOW: the light's other colour where it is an LED on a line of its
+# own, lit whenever red is not: the R36 Ultra's blue one, blue:status in its
+# overlay alone (board/r36s/overlays/clone-ultrav*.dts). No other board's tree
+# has it, and the gauge goes without.
+#
 # CHARGER: the DC port, the R36S's charging port. Its stock tree watches it
 # on a line of its own (the BSP charger's dc_det_gpio, gpio0 PB3, high with a
 # charger in), which the RK817's plug-in bit does not follow, so
@@ -16,4 +21,5 @@
 # the cable too. Its uevents wake the gauge as the RK817's do.
 MODE=/mnt/SDCARD/.userdata/r36s/side-lights
 ONE_LIGHT=/sys/class/leds/red:status/brightness
+ONE_LIGHT_LOW=/sys/class/leds/blue:status/brightness
 CHARGER=/sys/class/power_supply/dc-charger/online

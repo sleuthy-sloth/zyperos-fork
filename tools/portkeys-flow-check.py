@@ -22,6 +22,9 @@ fb_end = source.index('/* `extra` after the tag and the game', fb)
 # over proc_state
 wait = source.index('static int menu_waiting(bool lock)\n{')
 wait_end = source.index("/* A process's state letter", wait)
+# And the Bluetooth headset's volume, whole: headset_volume
+hs = source.index('static const char *headset;')
+hs_end = source.index('static void apply_volume(void)', hs)
 with tempfile.TemporaryDirectory(prefix='portkeys-flow-') as tmp:
     generated = Path(tmp) / 'portkeys-flow.inc'
     generated.write_text(
@@ -34,6 +37,8 @@ with tempfile.TemporaryDirectory(prefix='portkeys-flow-') as tmp:
         f'#line {source[:fb].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[fb:fb_end])
     (Path(tmp) / 'portkeys-menu-waiting.inc').write_text(
         f'#line {source[:wait].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[wait:wait_end])
+    (Path(tmp) / 'portkeys-headset.inc').write_text(
+        f'#line {source[:hs].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[hs:hs_end])
     binary = str(Path(tmp) / 'check')
     command = shlex.split(os.environ.get('CC', 'cc'))
     command += shlex.split(os.environ.get('PK_FLOW_CFLAGS', '-O2 -Wall -Wextra -Werror'))

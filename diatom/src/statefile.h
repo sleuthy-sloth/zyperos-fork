@@ -57,6 +57,7 @@
 #define SF_SAVEMARK       24u
 #define SF_SAVEMARK_KNOWN 1u      /* the game's battery save has a file name */
 #define SF_SAVEMARK_THERE 2u      /* and that file was there */
+#define SF_SAVEMARK_SHELF 4u      /* the game's kind came from its shelf (core.c) */
 
 typedef enum {
 	SF_OK,
@@ -79,6 +80,7 @@ typedef struct {
 	size_t         file_n;       /* the whole file's */
 	const uint8_t *prog;         /* NULL when there is none */
 	uint32_t       nprog;
+	bool           shelf;        /* its mark has SF_SAVEMARK_SHELF */
 	uint8_t       *own;          /* malloc'd: the unpacked payload */
 } sf_state;
 

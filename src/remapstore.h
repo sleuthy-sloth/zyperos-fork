@@ -50,7 +50,9 @@ bool rms_game_tidy(const system_cfg *s, const char *file);
 
 /* D-pad as Stick. Offered where the system has a `stick|` line. */
 bool rms_stick_offered(const system_cfg *s);
-bool rms_stick_default(const system_cfg *s);
+/* What game `file` starts with: the system's (NULL asks for that alone), or
+ * off for a game played with the d-pad alone (its `dpadgames|` line) */
+bool rms_stick_default(const system_cfg *s, const char *file);
 bool rms_stick_get(const system_cfg *s, const char *file);
 /* Deletes the key when `on` is the default */
 void rms_stick_put(const system_cfg *s, const char *file, bool on);

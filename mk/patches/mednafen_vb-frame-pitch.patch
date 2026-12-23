@@ -1,0 +1,41 @@
+mednafen_vb (libretro/beetle-vb-libretro d5ae54c): the picture's rows no
+longer 4096 bytes apart, which made every pixel of it a cache miss.
+
+The core writes the Virtual Boy's display as the machine scans it, a column
+at a time: 224 pixels, each one row down, for 384 columns and two eyes,
+172032 writes a frame. Since 65debc7 (2026-02-19, the side-by-side
+separation option) its buffer is 384 * 2 + 256 = 1024 pixels wide at 4 bytes
+each, so its rows are 4096 bytes apart, in every 3D mode. All 224 rows of a
+column then fall in the same few sets of the cache: two sets of the 32 KB,
+4-way data cache of a Cortex-A35 or A53 (8 lines), and at most 64 lines of
+the RK3326's 256 KB second level or 128 of the A133's 512 KB. No line lives
+until the next column needs it, so all 172032 writes go to memory. At 768
+pixels (3072 bytes), as before 65debc7, the second level held them.
+
+16 pixels more make the pitch 4160 bytes, an odd number of 64-byte lines, so
+the rows spread over all the sets and the first level holds them. A model of
+both chips' caches: 172032 second-level misses a frame at 4096 bytes, 10752
+(RK3326) and 0 (A133) at 4160. Timed on an arm64 Mac, one world drawn, the
+whole frame: 1.35 ms at 1024 pixels, 0.69 ms at 1040, and 0.92 ms at 768;
+the core before 65debc7 goes from 0.88 to 1.37 ms by the 1024 alone. The
+pictures are the same to the pixel in all five 3D modes, and the geometry
+the core reports does not change.
+
+On the handhelds, before: 26 to 31 ms a frame of the 19.9 the Virtual Boy's
+50.27 Hz gives, on the R36S and on the Brick.
+
+--- a/libretro.cpp
++++ b/libretro.cpp
+@@ -720,7 +720,11 @@
+ #define MEDNAFEN_CORE_GEOMETRY_MAX_H (224 * 2)
+ #define MEDNAFEN_CORE_GEOMETRY_ASPECT_RATIO (12.0 / 7.0)
+ /* The widest 3D mode, so a mode chosen at run time fits. */
+-#define FB_WIDTH MEDNAFEN_CORE_GEOMETRY_MAX_W
++/* The rows' pitch: 16 pixels wider than the widest picture, so never 4096
++ * bytes. The display is written column by column, one pixel a row, and rows
++ * 4096 bytes apart share one set of a small CPU's cache: every pixel written
++ * was a miss. */
++#define FB_WIDTH (MEDNAFEN_CORE_GEOMETRY_MAX_W + 16)
+ #define FB_HEIGHT 224 * 2
+ 
+ 

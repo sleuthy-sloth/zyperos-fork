@@ -108,7 +108,7 @@ ${error ? html`<p class="err" role="alert">${error}</p>` : ""}
 </form>
 <aside class="box helps">${zyper("", "small")}<h3>${tr("What helps")}</h3><ul class="checks">${(kind === "bug"
   ? [tk("One problem per post"), tk("The steps, one by one"), tk("What you expected instead"), tk("Your handheld and version"), tk("Your logs and pictures, after you send: the page says how")]
-  : [tk("One idea per post"), tk("When you would use it"), tk("Which handheld, if only one"), tk("Pictures, after you send")]).map(t => html`<li>${px("check")}<span>${tr(t)}</span></li>`)}</ul>
+  : [tk("One idea per post"), tk("When you would use it"), tk("Which handheld, if only one"), tk("Pictures, videos and files, after you send")]).map(t => html`<li>${px("check")}<span>${tr(t)}</span></li>`)}</ul>
 ${kind === "bug" ? html`<h3>${tr("If it is about")}</h3><dl class="topics">${[[tk("A game or port"), tk("Its system, and its file name with the type: .gba, .zip.")],
   [tk("A restart or freeze"), tk("The Last Restart code: MENU > About ZyperOS.")], [tk("The card or the Installer"), tk("The card's brand and size.")],
   [tk("Wi-Fi"), tk("Built in, or a USB adapter: its name.")]].map(([t, d]) => html`<dt>${tr(t)}</dt><dd>${tr(d)}</dd>`)}</dl>` : ""}</aside>

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Draw zyperos.com's icons and its social card from the art the README and
+# Draw zyperos.com's icons and the Board's social card from the art the README and
 # the device already use, so the browser tab, a phone's home screen, a search
 # result and a shared link all show the same Zyper:
 #
@@ -12,13 +12,14 @@
 #   site/apple-touch-icon.png  180 px; iOS rounds the corners itself
 #   site/icon-192.png, site/icon-512.png  the web manifest's icons
 #                            (these three on design/brand/icon.svg, 32 cells)
-#   site/og.png              1200 x 630, tools/site-og.html drawn
 #   design/brand/board-card.png  the Board's, 1200 x 630, tools/board-og.html
 #                            drawn: the Board serves it as /board/og.png
 #                            (portal/tools/gen-header.mjs copies it there),
 #                            and the blog's post about the Board shows it
 #
 #   sh design/tools/site-art.sh
+#
+# The site's own share pictures are tools/site-og.py's.
 #
 # Needs Google Chrome (CHROME= names another) and ImageMagick's magick. Run it
 # again after the head, the lockup or the Spotlight screenshot changes, and
@@ -56,9 +57,7 @@ zyper_tile 96 0 0 720 "$ROOT/site/favicon-96.png"
 for s in 16 32 48; do zyper_tile $s 0 0 720 "$TMP/favicon-$s.png"; done
 magick "$TMP/favicon-16.png" "$TMP/favicon-32.png" "$TMP/favicon-48.png" "$ROOT/site/favicon.ico"
 
-shot "$ROOT/tools/site-og.html" "$TMP/og.png" 1200 630
-magick "$TMP/og.png" -strip "$ROOT/site/og.png"
 shot "$ROOT/tools/board-og.html" "$TMP/board-og.png" 1200 630
 magick "$TMP/board-og.png" -strip "$ROOT/design/brand/board-card.png"
 
-echo "site-art: favicons and og.png in site/, the Board's card in design/brand/board-card.png"
+echo "site-art: favicons in site/, the Board's card in design/brand/board-card.png"

@@ -3,7 +3,7 @@
 // token before a request reaches it: ctx.props holds { personId, client },
 // ctx.auth the granted scopes. Every call loads the person again, so a block
 // or a lost role counts at once.
-import { now } from "../db.js";
+import { now, dbRefused } from "../db.js";
 import { withContext } from "../ctx.js";
 import { currentPerson } from "../auth/session.js";
 import { TOOLS, NOTE } from "./tools.js";
@@ -138,7 +138,9 @@ async function callTool(env, ctx, person, name, session, scope, t, p, rpcId) {
     if (out && out.error) return { isError: true, content: [{ type: "text", text: out.error }] };
     const data = { note: NOTE, ...out };
     return { content: [{ type: "text", text: JSON.stringify(data, null, 1) }], structuredContent: data };
-  } catch {
+  } catch (e) {
+    // The whole Board's answer (src/soft.js), which says until when
+    if (dbRefused(e)) throw e;
     return { isError: true, content: [{ type: "text", text: "That did not work. Try again later." }] };
   }
 }
