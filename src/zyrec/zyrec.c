@@ -9,6 +9,7 @@
  * crashes ends no game.
  *
  *     zyrec --out FILE.mp4 --rate HZ --fps N --aspect A [--min-free BYTES]
+ *     zyrec --finish .FILE.mp4.part     (one that was cut short, cut.h)
  *
  * --rate is the core's sound, frames a second, a fraction of one too; --fps
  * its pictures; --aspect the shape the screen shows them at, width over
@@ -30,6 +31,7 @@
  * Below the game in every way: a nice of 5, one thread, no descriptor of
  * Diatom's kept, and a card slow to write is this process's to wait for. */
 #include "../recproto.h"
+#include "cut.h"
 #include "h264.h"
 #include "picture.h"
 
@@ -84,6 +86,8 @@ static struct {
 	h264            *vc;
 	AVCodecContext  *ac;
 	AVStream        *vs, *as, *cs;
+	cut_head         is;      /* what the streams are */
+	cut             *cut;
 	AVPacket        *pkt;
 	bool             open, header;
 	int              lock;
@@ -167,6 +171,20 @@ static bool part_name(void)
 	return n > 0 && n < (int)sizeof Z.part;
 }
 
+/* A packet into the file, and into the list */
+static bool put_packet(AVStream *st)
+{
+	const int64_t at = avio_tell(Z.fmt->pb);
+	const int n = Z.pkt->size;
+	int r;
+
+	Z.pkt->stream_index = st->index;
+	r = av_write_frame(Z.fmt, Z.pkt);
+	if (r >= 0) cut_row(Z.cut, st->index, at, Z.pkt, n);
+	av_packet_unref(Z.pkt);
+	return r >= 0 || fail("write", r);
+}
+
 /* Every packet the sound's encoder has, into the file */
 static bool drain_sound(void)
 {
@@ -178,10 +196,7 @@ static bool drain_sound(void)
 		if (r == AVERROR(EAGAIN) || r == AVERROR_EOF) return true;
 		if (r < 0) return fail("sound", r);
 		av_packet_rescale_ts(Z.pkt, Z.ac->time_base, st->time_base);
-		Z.pkt->stream_index = st->index;
-		r = av_write_frame(Z.fmt, Z.pkt);
-		av_packet_unref(Z.pkt);
-		if (r < 0) return fail("write", r);
+		if (!put_packet(st)) return false;
 	}
 }
 
@@ -192,32 +207,21 @@ static bool open_video(int w, int h)
 	const AVRational px = fabs(sar - 1.0) < 0.01 ? (AVRational){ 1, 1 } : av_d2q(sar, 255);
 	const h264_ask ask = { .w = pic_even(w), .h = pic_even(h), .sar_n = px.num, .sar_d = px.den,
 	                       .fps = Z.fps, .key_s = KEY_S, .qp_min = Q_MIN, .qp_max = Q_MAX };
-	AVCodecParameters *cp;
-	const uint8_t *head;
 	const char *err;
-	int n;
 
 	Z.q = Q_START;
 	if (!(Z.vc = h264_open(&ask, &err))) return fail(err, 0);
-	if (!(Z.vs = avformat_new_stream(Z.fmt, NULL))) return fail("no memory", 0);
-	cp = Z.vs->codecpar;
-	head = h264_head(Z.vc, &n);
-	if (!(cp->extradata = av_mallocz((size_t)n + AV_INPUT_BUFFER_PADDING_SIZE))) return fail("no memory", 0);
-	memcpy(cp->extradata, head, (size_t)n);
-	cp->extradata_size = n;
-	cp->codec_type = AVMEDIA_TYPE_VIDEO;
-	cp->codec_id = AV_CODEC_ID_H264;
-	cp->profile = head[1];
-	cp->level = head[3];
-	cp->format = AV_PIX_FMT_YUV420P;
-	cp->width = ask.w;
-	cp->height = ask.h;
-	cp->sample_aspect_ratio = px;
-	cp->color_range = AVCOL_RANGE_MPEG;
-	cp->color_space = AVCOL_SPC_SMPTE170M;
-	Z.vs->time_base = (AVRational){ 1, TICKS };
-	Z.vs->avg_frame_rate = av_d2q(Z.fps, 100000);
-	Z.vs->sample_aspect_ratio = px;
+	Z.is.w = ask.w;
+	Z.is.h = ask.h;
+	Z.is.sar_n = px.num;
+	Z.is.sar_d = px.den;
+	Z.is.v_tick = TICKS;
+	{
+		const AVRational f = av_d2q(Z.fps, 100000);
+
+		Z.is.fps_n = f.num;
+		Z.is.fps_d = f.den;
+	}
 	if (!(Z.vf = av_frame_alloc())) return fail("no memory", 0);
 	Z.vf->format = AV_PIX_FMT_YUV420P;
 	Z.vf->width = ask.w;
@@ -254,9 +258,6 @@ static bool open_sound(void)
 	av_opt_set(Z.ac->priv_data, "aac_coder", "fast", 0);
 	if (Z.fmt->oformat->flags & AVFMT_GLOBALHEADER) Z.ac->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
 	if ((r = avcodec_open2(Z.ac, codec, NULL)) < 0) return fail("sound", r);
-	if (!(Z.as = avformat_new_stream(Z.fmt, NULL))) return fail("no memory", 0);
-	avcodec_parameters_from_context(Z.as->codecpar, Z.ac);
-	Z.as->time_base = Z.ac->time_base;
 	if ((r = swr_alloc_set_opts2(&Z.swr, &stereo, AV_SAMPLE_FMT_FLTP, Z.ac->sample_rate,
 	                             &stereo, AV_SAMPLE_FMT_S16, (int)(Z.rate + 0.5), 0, NULL)) < 0 ||
 	    (r = swr_init(Z.swr)) < 0)
@@ -270,18 +271,26 @@ static bool open_sound(void)
 	return av_frame_get_buffer(Z.af, 0) >= 0 || fail("no memory", 0);
 }
 
-/* The cover's stream, its picture written last (put_cover) */
-static bool open_cover(int w, int h)
+/* The file's three streams, and the list beside it for a cut one (cut.h) */
+static bool open_streams(int w, int h)
 {
-	if (!avcodec_find_encoder(AV_CODEC_ID_PNG)) return true;
-	if (!(Z.cs = avformat_new_stream(Z.fmt, NULL))) return fail("no memory", 0);
-	Z.cs->codecpar->codec_type = AVMEDIA_TYPE_VIDEO;
-	Z.cs->codecpar->codec_id = AV_CODEC_ID_PNG;
-	Z.cs->codecpar->width = w;
-	Z.cs->codecpar->height = h;
-	Z.cs->codecpar->format = AV_PIX_FMT_RGB24;
-	Z.cs->disposition = AV_DISPOSITION_ATTACHED_PIC;
-	Z.cs->time_base = (AVRational){ 1, TICKS };
+	const uint8_t *head = h264_head(Z.vc, &Z.is.v_head);
+
+	Z.is.rate = Z.ac->sample_rate;
+	Z.is.frame = Z.ac->frame_size;
+	Z.is.padding = Z.ac->initial_padding;
+	Z.is.bits = (int)Z.ac->bit_rate;
+	Z.is.profile = Z.ac->profile;
+	Z.is.a_head = Z.ac->extradata_size;
+	if (avcodec_find_encoder(AV_CODEC_ID_PNG)) {
+		Z.is.cover_w = w;
+		Z.is.cover_h = h;
+	}
+	if (!cut_streams(Z.fmt, &Z.is, head, Z.ac->extradata)) return fail("no memory", 0);
+	Z.vs = Z.fmt->streams[0];
+	Z.as = Z.fmt->streams[1];
+	Z.cs = Z.is.cover_w ? Z.fmt->streams[2] : NULL;
+	Z.cut = cut_open(Z.part, Z.lock, &Z.is, head, Z.ac->extradata);
 	return true;
 }
 
@@ -296,7 +305,7 @@ static bool open_file(int w, int h)
 	if (Z.lock < 0) return fail(strerror(errno), 0);
 	flock(Z.lock, LOCK_EX | LOCK_NB);
 	if ((r = avformat_alloc_output_context2(&Z.fmt, NULL, "mp4", Z.part)) < 0) return fail("no MP4 writer", r);
-	if (!open_video(w, h) || !open_sound() || !open_cover(w, h)) return false;
+	if (!open_video(w, h) || !open_sound() || !open_streams(w, h)) return false;
 	if ((r = avio_open(&Z.fmt->pb, Z.part, AVIO_FLAG_WRITE)) < 0) return fail("open", r);
 	if ((r = avformat_write_header(Z.fmt, NULL)) < 0) return fail("header", r);
 	Z.header = true;
@@ -331,7 +340,7 @@ static bool send_picture(int64_t pts)
 {
 	const uint8_t *p;
 	bool key;
-	int r, n;
+	int n;
 
 	if (!h264_put(Z.vc, Z.vf->data, Z.vf->linesize, pts, Z.q, &p, &n, &key)) return fail("video", 0);
 	Z.vpts = pts;
@@ -343,10 +352,7 @@ static bool send_picture(int64_t pts)
 	/* How long the last one stays: the others' ends are the next one's start */
 	Z.pkt->duration = (int64_t)(TICKS / Z.fps + 0.5);
 	av_packet_rescale_ts(Z.pkt, (AVRational){ 1, TICKS }, Z.vs->time_base);
-	Z.pkt->stream_index = Z.vs->index;
-	r = av_write_frame(Z.fmt, Z.pkt);
-	av_packet_unref(Z.pkt);
-	return r >= 0 || fail("write", r);
+	return put_packet(Z.vs);
 }
 
 static uint32_t rgb_of(const uint8_t *px, int bpp, size_t i)
@@ -557,6 +563,8 @@ static void look_at_card(int64_t now)
 
 	if (now < Z.space_next) return;
 	Z.space_next = now + TICKS;
+	avio_flush(Z.fmt->pb);
+	cut_give(Z.cut);
 #ifdef __linux__
 	/* What is written goes to the card as it comes, not all at the end */
 	sync_file_range(Z.lock, 0, 0, SYNC_FILE_RANGE_WRITE);
@@ -574,40 +582,15 @@ static bool put_cover(void)
 	/* The older, but for one with less to see than it takes and than the
 	 * newer has */
 	const int i = Z.still[0].have && (Z.still[0].shows >= SHOWS_ENOUGH || Z.still[0].shows >= Z.still[1].shows) ? 0 : 1;
-	const int w = Z.still[i].w, h = Z.still[i].h;
-	const AVCodec *codec = avcodec_find_encoder(AV_CODEC_ID_PNG);
-	AVCodecContext *c = NULL;
-	AVFrame *f = NULL;
-	bool ok = false;
+	bool ok;
 
 	if (!Z.cs || !Z.still[i].have) return true;
-	if (!(c = avcodec_alloc_context3(codec)) || !(f = av_frame_alloc())) goto out;
-	c->width = f->width = w;
-	c->height = f->height = h;
-	c->pix_fmt = AV_PIX_FMT_RGB24;
-	f->format = AV_PIX_FMT_RGB24;
-	c->time_base = (AVRational){ 1, 1 };
-	c->thread_count = 1;
-	if (av_frame_get_buffer(f, 0) < 0 || avcodec_open2(c, codec, NULL) < 0) goto out;
-	for (int y = 0; y < h; y++) {
-		const uint32_t *s = Z.still[i].px + (size_t)y * (size_t)w;
-		uint8_t *d = f->data[0] + (ptrdiff_t)y * f->linesize[0];
-
-		for (int x = 0; x < w; x++, d += 3) {
-			d[0] = (uint8_t)(s[x] >> 16);
-			d[1] = (uint8_t)(s[x] >> 8);
-			d[2] = (uint8_t)s[x];
-		}
-	}
-	if (avcodec_send_frame(c, f) < 0 || avcodec_receive_packet(c, Z.pkt) < 0) goto out;
+	if (!cut_png(Z.still[i].px, Z.still[i].w, Z.still[i].h, Z.pkt)) return fail("cover", 0);
 	Z.pkt->stream_index = Z.cs->index;
 	Z.pkt->pts = Z.pkt->dts = 0;
 	Z.pkt->flags |= AV_PKT_FLAG_KEY;
 	ok = av_write_frame(Z.fmt, Z.pkt) >= 0;
 	av_packet_unref(Z.pkt);
-out:
-	av_frame_free(&f);
-	avcodec_free_context(&c);
 	return ok || fail("cover", 0);
 }
 
@@ -635,6 +618,8 @@ static bool finish(void)
 	r = avio_closep(&Z.fmt->pb);
 	if (r < 0) return fail("close", r);
 	if (fsync(Z.lock) != 0 || rename(Z.part, Z.out) != 0) return fail(strerror(errno), 0);
+	cut_close(Z.cut, true);
+	Z.cut = NULL;
 	/* Its name on the card too, before SAVED says it is there. A file
 	 * system that syncs no folder is no failure. */
 	if ((dir = folder()) >= 0) {
@@ -731,6 +716,8 @@ int main(int argc, char **argv)
 	signal(SIGHUP, SIG_IGN);
 	signal(SIGPIPE, SIG_IGN);
 	setpriority(PRIO_PROCESS, 0, 5);
+	av_log_set_level(AV_LOG_ERROR);
+	if (argc == 3 && !strcmp(argv[1], "--finish")) return cut_finish(argv[2]);
 	for (int i = 1; i + 1 < argc; i += 2) {
 		if (!strcmp(argv[i], "--out")) Z.out = argv[i + 1];
 		else if (!strcmp(argv[i], "--rate")) Z.rate = atof(argv[i + 1]);
@@ -742,7 +729,6 @@ int main(int argc, char **argv)
 		fprintf(stderr, "usage: zyrec --out FILE.mp4 --rate HZ --fps N --aspect A [--min-free BYTES]\n");
 		return 2;
 	}
-	av_log_set_level(AV_LOG_ERROR);
 	if (!(Z.pkt = av_packet_alloc())) return 1;
 	look_first();
 	run();
@@ -752,6 +738,7 @@ int main(int argc, char **argv)
 		    Z.frames, stat(Z.out, &st) == 0 ? (long long)st.st_size : 0LL, cpu_ms());
 		return 0;
 	}
+	cut_close(Z.cut, true);
 	if (Z.open) unlink(Z.part);
 	if (!said) say("FAILED\twhy=%s", Z.why);
 	return 1;

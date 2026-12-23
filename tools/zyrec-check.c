@@ -415,6 +415,121 @@ static int in_folder(void)
 static bool one_in_three(int i) { return i % 3 == 1; }
 static bool all_but_first(int i) { return i > 0; }
 
+/* ---- a recording cut short ------------------------------------------------ */
+
+/* `zyrec --finish` on `part`: how it ended */
+static int finish_it(const char *part)
+{
+	char *argv[] = { (char *)g_zyrec, "--finish", (char *)part, NULL };
+	pid_t pid;
+	int st;
+
+	if (posix_spawn(&pid, g_zyrec, NULL, NULL, argv, environ) != 0 || waitpid(pid, &st, 0) != pid) return -1;
+	return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+static void copy_to(const char *from, const char *to)
+{
+	static char b[65536];
+	const int f = open(from, O_RDONLY), t = open(to, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	ssize_t n;
+
+	while ((n = read(f, b, sizeof b)) > 0)
+		if (write(t, b, (size_t)n) != n) break;
+	close(f);
+	close(t);
+}
+
+static off_t size_of(const char *p)
+{
+	struct stat st;
+
+	return stat(p, &st) == 0 ? st.st_size : -1;
+}
+
+/* The program ended in the middle, by a signal nothing catches, then what a
+ * card can have after the power went: less of the file than of the list, a
+ * tail of zeros, half a row, no list */
+static void cut_short(void)
+{
+	char part[600], list[600], p2[600], l2[600];
+	off_t was = -1, n;
+	job j;
+	got g;
+	int st, r, fd;
+
+	printf("the program gone in the middle of a recording\n");
+	g_scene.on = true;
+	g_scene.dark0 = 2.4;
+	g_scene.dark1 = 3.1;
+	start(&j, "cut.mp4", 32040.5, 60.0988, 4.0 / 3, NULL);
+	play(&j, 10, 256, 224, RECP_RGB565, NULL, 0, 0, 0);
+	snprintf(part, sizeof part, "%s/.cut.mp4.part", g_dir);
+	snprintf(list, sizeof list, "%s/.cut.mp4.list", g_dir);
+	for (int i = 0; i < 100 && (n = size_of(part)) != was; i++) was = n, usleep(300000);
+	r = finish_it(part);
+	ck(r == 3 && size_of(part) == was, "one still written is left alone", "exit %d", r);
+	kill(j.pid, SIGKILL);
+	waitpid(j.pid, &st, 0);
+	close(j.fd);
+	ck(exists(part) && exists(list) && !exists(j.out), "a file and its list are left", "%d %d %d", exists(part), exists(list), exists(j.out));
+	read_back(part, &g);
+	ck(!g.ok, "that nothing plays", "it does");
+	snprintf(p2, sizeof p2, "%s/.two.mp4.part", g_dir);
+	snprintf(l2, sizeof l2, "%s/.two.mp4.list", g_dir);
+	copy_to(part, p2);
+	copy_to(list, l2);
+
+	r = finish_it(part);
+	read_back(part, &g);
+	ck(r == 0 && g.ok && g.h264 && g.avcc && g.w == 256 && g.h == 224, "made whole, H.264 at its size", "exit %d, %d, %dx%d", r, g.ok, g.w, g.h);
+	ck(g.vlen > 8.5 && g.vlen <= 10.01 && near(g.vlen, g.alen, 0.15), "all but the last second and a bit, the sound to a tenth of its end", "picture %.3f, sound %.3f", g.vlen, g.alen);
+	ck(near(g.frames, g.vlen * 60.0988, 4), "every frame of it", "%d in %.3f s", g.frames, g.vlen);
+	ck(g.late == 0 && g.key > 1.9 && g.key < 2.1, "a key picture every two seconds, to seek by", "%d late, %.3f s", g.late, g.key);
+	ck(near((double)g.w * g.sar_n / g.sar_d / g.h, 4.0 / 3, 0.01), "in its shape", "%d:%d", g.sar_n, g.sar_d);
+	ck(near(g.hz, 440, 6), "the tone is the tone", "%.1f Hz", g.hz);
+	ck(g.cw == 256 && g.ch == 224 && (g.crgb & 0xff) >= 0x80, "with a cover, not the black one", "%dx%d %06x", g.cw, g.ch, g.crgb);
+	unlink(list);
+
+	n = size_of(p2);
+	copy_to(p2, part);
+	copy_to(l2, list);
+	(void)!truncate(part, n / 2 + 7);
+	r = finish_it(part);
+	read_back(part, &g);
+	ck(r == 0 && g.ok && g.vlen > 3 && g.vlen < 8 && near(g.vlen, g.alen, 0.15), "half of the file on the card: that half", "exit %d, %.3f %.3f", r, g.vlen, g.alen);
+
+	copy_to(p2, part);
+	copy_to(l2, list);
+	(void)!truncate(part, n * 3 / 4);
+	(void)!truncate(part, n);
+	fd = open(list, O_WRONLY | O_APPEND);
+	(void)!write(fd, "half a row", 10);
+	close(fd);
+	r = finish_it(part);
+	read_back(part, &g);
+	ck(r == 0 && g.ok && g.vlen > 5 && g.vlen < 9.5 && near(g.vlen, g.alen, 0.15), "its end never written, zeros: what is before them", "exit %d, %.3f %.3f", r, g.vlen, g.alen);
+
+	/* Ended in its turn, with half an index written */
+	copy_to(p2, part);
+	copy_to(l2, list);
+	finish_it(part);
+	(void)!truncate(part, size_of(part) - 900);
+	r = finish_it(part);
+	read_back(part, &g);
+	ck(r == 0 && g.ok && g.vlen > 8.5, "the finish cut short too: the next one does it", "exit %d, %.3f", r, g.vlen);
+
+	copy_to(p2, part);
+	(void)!truncate(list, 200);
+	ck(finish_it(part) == 1, "a list of nothing: no file", "it says there is one");
+	unlink(list);
+	ck(finish_it(part) == 1 && size_of(part) == n, "no list: no file, and nothing written", "it says there is one");
+	unlink(part);
+	unlink(p2);
+	unlink(l2);
+	g_scene.on = false;
+}
+
 int main(int argc, char **argv)
 {
 	char part[600];
@@ -454,6 +569,8 @@ int main(int argc, char **argv)
 	sscanf(j.said, "SAVED\tms=%lf", &ms);
 	ck(r == 0 && near(ms, 5000, 2), "saved, and says how long it is", "exit %d, %s", r, j.said);
 	ck(exists(j.out) && !exists(part), "in its place, the other name gone", "%d %d", exists(j.out), exists(part));
+	snprintf(part, sizeof part, "%s/.snes.mp4.list", g_dir);
+	ck(!exists(part), "and its list", "still there");
 	read_back(j.out, &g);
 	/* What a browser, a phone and a chat all play: MPEG-4 Part 2 has no picture in most browsers */
 	ck(g.h264 && g.avcc && (g.profile == 66 || g.profile == 77 || g.profile == 100) && g.level <= 41 && g.pix == AV_PIX_FMT_YUV420P,
@@ -532,6 +649,8 @@ int main(int argc, char **argv)
 	read_back(j.out, &g);
 	ck(r == 0 && g.ok && near(g.vlen, 2, 0.02) && near(g.alen, 2, 0.05), "what came is a whole file", "exit %d, %.3f %.3f", r, g.vlen, g.alen);
 	ck(near((double)g.w * g.sar_n / (g.sar_d ? g.sar_d : 1) / g.h, 1, 0.01), "a square one", "%d:%d", g.sar_n, g.sar_d);
+
+	cut_short();
 
 	printf("a card with no room left\n");
 	start(&j, "full.mp4", 32000, 60, 1, "999999999999999999");

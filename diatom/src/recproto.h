@@ -64,9 +64,11 @@ typedef struct {
 /* A recording is written beside its place, under a name nothing lists: a dot
  * before the file's own and this after it ("Zelda 2026-12-22 21.40.05.mp4" is
  * ".Zelda 2026-12-22 21.40.05.mp4.part"), locked (flock) while zyrec writes
- * it. One that is not locked was cut short, by a power-off: the launcher
- * takes it off the card as it counts the pictures, or gives it its name where
- * it is whole and only that was missing (src/album.c's part_end). */
+ * it. One that is not locked was cut short, by a power-off or a crash: as it
+ * counts the pictures the launcher has zyrec make it whole (--finish) from the
+ * list beside it, RECP_LIST in place of RECP_PART, and gives it its name, or
+ * takes it off the card where there is too little (src/album.c's part_end). */
 #define RECP_PART ".part"
+#define RECP_LIST ".list"
 
 #endif

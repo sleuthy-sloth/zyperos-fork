@@ -9937,10 +9937,14 @@ time the one it began at: H.264 video (Main profile, 4:2:0) and AAC sound in an
 MP4, what a browser, a phone and a chat all play, its pixels'
 shape said (a Super Nintendo game's are 7:6), with one of its frames in it as
 its cover. It is written under a name that starts with a dot and ends in
-`.part`, locked, and gets its own as it is whole; one a power-off cut short
-is taken off the card as the home counts the pictures, and one that is whole
-and lacks only its name gets it there. A game that crashes
-keeps what was recorded.
+`.part`, locked, and gets its own as it is whole. A game that crashes
+keeps what was recorded, and so do an empty battery and an encoder that
+crashes: about once a second what is recorded so far is put on the card, with a
+list of its packets beside it (`.list`), and as the home counts the pictures
+`zyrec --finish` writes the MP4's index from that list (src/zyrec/cut.h). The file
+is then as any other, with its length, its cover and a key picture every two
+seconds to seek by; what is lost is the last second or two. One with less than
+a second in it is taken off the card.
 
 **Who makes it** is `zyrec` (src/zyrec/), a program beside mp4d that Diatom
 starts for the length of one: Diatom links no FFmpeg, and an encoder that
