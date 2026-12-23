@@ -53,7 +53,7 @@ def main():
     fails = 0
     shutil.rmtree(base, ignore_errors=True)
 
-    def root(name, mesa=True, armhf=True, llvm=False, openal=True, **change):
+    def root(name, mesa=True, armhf=True, llvm=False, openal=True, vulkan=False, **change):
         """A root as the image has it, with change's files in place of its own
         (gallium64=None: not there) and its .config"""
         at = os.path.join(base, name)
@@ -66,6 +66,8 @@ def main():
             if mesa:
                 files["libgallium-26.2.6.so", "gallium"] = library(wide, ["libdrm.so.2", "libc.so.6"], ["dri_loader_get_extensions"])
                 files["libGLESv2.so.2", "gles"] = library(wide, ["libc.so.6"], GL + OES)
+                if vulkan and wide:
+                    files["libvulkan_panfrost.so", "vulkan"] = library(wide, ["libdrm.so.2"], ["vk_icdGetInstanceProcAddr"])
             if openal:
                 # what it takes from the C library is C++'s by name, and not an offer
                 files["libopenal.so.1", "openal"] = library(wide, ["libm.so.6"], ["alcOpenDevice"], ["__cxa_atexit"])
@@ -108,6 +110,10 @@ def main():
     passes("no 32-bit loader, not asked for the 32-bit ones", root("only64", armhf=False), "/usr/lib/libgallium")
     passes("no Mesa of plastron's (the A133 and A523 handhelds'), OpenAL alone", root("nomesa", mesa=False, armhf=False),
            "/usr/lib/libopenal.so.1")
+    passes("with Mesa's Vulkan driver", root("vulkan", vulkan=True), "/usr/lib/libvulkan_panfrost.so")
+    faults("the Vulkan driver asking for libstdc++.so.6",
+           root("vulkan-old", vulkan=True, vulkan64=library(True, [CXX], ["vk_icdGetInstanceProcAddr"])),
+           "/usr/lib/libvulkan_panfrost.so (Mesa's Vulkan driver) asks for libstdc++.so.6")
     passes("neither", root("neither", mesa=False, armhf=False, openal=False), "no Mesa")
 
     old = {}

@@ -17,6 +17,7 @@ Racing 3 and Trial Xtreme 3 stopped at their start on 1.1.2. So neither the
 driver nor OpenAL may ask for a libstdc++.so.6: each has the C++ library
 linked in (package/mesa3d-px2, external.mk's OpenAL lines). And neither may
 offer a C++ name of its own, or the port would get ours for its own code.
+Mesa's Vulkan driver, where an image has it, is held to the same.
 Mesa with LLVM (llvmpipe, QEMU's image) is the exception: LLVM's library
 speaks C++ with it, so both must use one libstdc++.so.6.
 
@@ -136,6 +137,8 @@ def main():
             for d in drivers:
                 own("%s/%s" % (folder, os.path.basename(d)), "Mesa's driver",
                     "BR2_PACKAGE_MESA3D_PX2_LLVMPIPE" in on)
+            for d in sorted(glob.glob(os.path.join(glob.escape(target), folder, "libvulkan_*.so"))):
+                own("%s/%s" % (folder, os.path.basename(d)), "Mesa's Vulkan driver", False)
             rel = folder + "/libGLESv2.so.2"
             got = look(rel)
             if got:
