@@ -4142,6 +4142,7 @@ void downloads_shot(app *a)
 	if (st == 11 || st == 44) {
 		push(&v, V_SYSTEMS);
 		top_of(&v)->col = st == 44 ? DLK_VIDEOS : DLK_NAMES;
+		if (st == 44) top_of(&v)->row = 1;   /* SNES: its videos are on the card, so X has its Details */
 	}
 	if (st == 12 || st == 13) {
 		push(&v, V_SYSTEMS);
@@ -4233,8 +4234,8 @@ void downloads_shot(app *a)
 			s.v = &v;
 			n = set_build(&s, rows, SET_ROWS, &h);
 		} else if (st == 44) {
-			rows[n++] = (menu_row){ T(S_DOWNLOADS_KEY_DELETE), "883 MB", true };
-			h = v.c->n ? v.c->s[0].name : "";
+			rows[n++] = (menu_row){ T(S_DOWNLOADS_KEY_DELETE), "175 MB", true };
+			h = v.c->n > 1 ? v.c->s[1].name : "";
 		} else if (st == 19) {
 			static room_ctx r;
 

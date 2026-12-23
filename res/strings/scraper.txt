@@ -441,8 +441,8 @@ vi = Tải
 ko = 받기
 
 [scraper.videos_for]
-note = A hint at the page's foot (X) and the heading of the question it opens: which games get videos
-en = Videos for
+note = A row of Downloads' Settings, its value the choice, and the heading of the question it opens: which games get videos. Title Case
+en = Videos For
 zh-Hans = 视频范围
 es = Vídeos de
 pt-BR = Vídeos de
