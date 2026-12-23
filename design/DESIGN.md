@@ -613,6 +613,10 @@ its own says why beside it.
 | **bottom-row-size** | 37 | ...its words' size |
 | **bottom-fill-in** | 26 | ...the focus fill from the panel's sides |
 | **bottom-foot** | 18 | ...the room under the last row |
+| **bottom-rows** | 6 | ...the most rows in sight; the more marks say there are others |
+| **bottom-more-up** | 1 | ...the more mark's top under the rule |
+| **bottom-more-down** | 3 | ...and the other's under the last row |
+| **bottom-value-gap** | 24 | ...between a row's words and its value, at the least |
 | **bottom-rise** | 90 | ...how far under its place it starts as it opens |
 | **badge** | 40 | a disc with a mark on a cover: its source, a video |
 | **badge-small** | 30 | the same on a small cover |
@@ -1717,13 +1721,20 @@ from the screen's foot, over the thing itself. It is one drawer,
   ellipsis: the thing itself is on the screen over it.
 - **Rows.** The one under the cursor has the **accent** fill,
   **bottom-fill-in** from the panel's sides. One that does nothing here is
-  **text-dim** and the cursor still stops on it.
+  **text-dim** and the cursor still stops on it. A row that is set to
+  something says what at its right end, **text-dim**, on **bottom-pad**, and
+  **on-accent** under the cursor; its words stop **bottom-value-gap** short of
+  it. Left and Right turn it with the menu still up.
+- **More rows** than **bottom-rows** (6) are gone through in a window of six,
+  so the panel never reaches a page's top line; the more marks (as a menu's)
+  say where there are others: under the rule, and under the last row.
 - **Motion.** It rises **bottom-rise** in **move**.
 - **The page under it** is the page's own, drawn first each frame: what moves
   on it goes on moving.
 
 `check-bottom-menu` holds its places: the foot on the screen's, nothing
-over anything else, and the most a page may give it on the lowest canvas.
+over anything else, the value clear of its words, and the cursor's row
+always among the six in sight.
 
 
 **MENU's tabs.** MENU is in six tabs, **Games**, **Display**, **Sound**,
