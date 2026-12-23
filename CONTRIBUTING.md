@@ -69,7 +69,7 @@ a fine answer, and someone who has that handheld can take it from there.
 feature's row in `tools/feature-matrix.py` and its lines in
 `config/feature-gaps`, run `make feature-matrix`, then
 `make check-feature-matrix`, which fails while a profile field, a build helper
-or a plastron package has no row, or a No has no reason.
+or a plastron package has no row, or a cell that is no Yes has no reason.
 
 ## The license of what you contribute
 
