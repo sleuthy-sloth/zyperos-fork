@@ -246,7 +246,7 @@ bool rec_start(const rec_spec *s)
 	R.most = (int64_t)((double)most * s->rate / 1000);
 	e = getenv("DIATOM_REC_MIN_FREE");
 	if (e && *e) snprintf(R.min_free, sizeof R.min_free, "%s", e);
-	else snprintf(R.min_free, sizeof R.min_free, "%llu", REC_MIN_FREE);
+	else snprintf(R.min_free, sizeof R.min_free, "%llu", RECP_MIN_FREE);
 	if (pthread_create(&R.th, NULL, run, NULL) != 0) {
 		free(R.ring);
 		R.ring = NULL;
