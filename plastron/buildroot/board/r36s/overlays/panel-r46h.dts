@@ -5,6 +5,7 @@
 /* the R46H's 4.0 in at 4:3 (V20): 81 x 61 mm, not the stock tree's size (PANEL_SIZE in r36s-panel.py says why) */
 &internal_display {
 	compatible = "rocknix,generic-dsi";
+	zyperos,init-lp-clock;
 	panel_description =
 		"G size=81,61 delays=20,150,20,120,20 format=rgb888 lanes=4 flags=0xe03",
 		"M clock=60000 horizontal=1024,80,60,86 vertical=768,16,8,8 default=1",

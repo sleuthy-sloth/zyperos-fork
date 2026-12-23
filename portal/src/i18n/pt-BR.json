@@ -1510,5 +1510,48 @@
  "{n} items in progress": {
   "one": "{n} item em andamento",
   "other": "{n} itens em andamento"
- }
+ },
+ "A session waits for you": "Uma sessão espera por você",
+ "A session is gone": "Uma sessão sumiu",
+ "Sessions": "Sessões",
+ "waits for an answer, {age}": "espera uma resposta, {age}",
+ "waits for a permission, {age}": "espera uma permissão, {age}",
+ "waits for a form, {age}": "espera um formulário, {age}",
+ "works for {age}": "trabalha há {age}",
+ "idle for {age}": "parada há {age}",
+ "stopped on an error, {age} ago": "parou com um erro há {age}",
+ "gone with no end, last seen {age} ago": "sumiu sem encerrar, vista há {age}",
+ "Answers: {list}": "Respostas: {list}",
+ "In the build queue: {run} run, {wait} wait": "Na fila de builds: {run} em execução, {wait} em espera",
+ "No session reports. Claude Code's hooks report them with {script}.": "Nenhuma sessão envia relatório. Os hooks do Claude Code as informam com {script}.",
+ "{n} sessions, the longest {age}": {
+  "one": "{n} sessão, a mais longa {age}",
+  "other": "{n} sessões, a mais longa {age}"
+ },
+ "{n} sessions stopped at work": {
+  "one": "{n} sessão parou no meio do trabalho",
+  "other": "{n} sessões pararam no meio do trabalho"
+ },
+ "Two sessions on one handheld": "Duas sessões em um console",
+ "a session": "uma sessão",
+ "a session in {folder}": "uma sessão em {folder}",
+ "a terminal": "um terminal",
+ "in use by {name}": "em uso por: {name}",
+ "held by {name} for {age}": "reservado por {name} há {age}",
+ "not connected": "não conectado",
+ "connected, last used {age} ago by {name}": "conectado, usado há {age} por {name}",
+ "connected, not used today": "conectado, sem uso hoje",
+ "Uses the processor now": "Usa o processador agora",
+ "{name}: {list}": "{name}: {list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "one": "de carga, em {n} núcleo",
+  "other": "de carga, em {n} núcleos"
+ },
+ "{n} calls, the last {age} ago": {
+  "one": "{n} chamada, há {age}",
+  "other": "{n} chamadas, a última há {age}"
+ },
+ "a step was refused": "um passo foi recusado",
+ "a step was refused: {what}": "um passo foi recusado: {what}"
 }

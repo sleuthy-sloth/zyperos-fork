@@ -1462,5 +1462,44 @@
  "In progress with no version": "Đang làm, chưa có phiên bản",
  "{n} items in progress": {
   "other": "{n} mục đang làm"
- }
+ },
+ "A session waits for you": "Có phiên đang chờ bạn",
+ "A session is gone": "Có phiên đã biến mất",
+ "Sessions": "Phiên",
+ "waits for an answer, {age}": "chờ câu trả lời, {age}",
+ "waits for a permission, {age}": "chờ cấp quyền, {age}",
+ "waits for a form, {age}": "chờ điền biểu mẫu, {age}",
+ "works for {age}": "đang làm {age}",
+ "idle for {age}": "đang nghỉ {age}",
+ "stopped on an error, {age} ago": "dừng vì lỗi {age} trước",
+ "gone with no end, last seen {age} ago": "biến mất không kết thúc, thấy lần cuối {age} trước",
+ "Answers: {list}": "Câu trả lời: {list}",
+ "In the build queue: {run} run, {wait} wait": "Trong hàng chờ build: {run} đang chạy, {wait} đang chờ",
+ "No session reports. Claude Code's hooks report them with {script}.": "Chưa có phiên nào báo cáo. Hook của Claude Code báo cáo bằng {script}.",
+ "{n} sessions, the longest {age}": {
+  "other": "{n} phiên, lâu nhất {age}"
+ },
+ "{n} sessions stopped at work": {
+  "other": "{n} phiên dừng khi đang làm"
+ },
+ "Two sessions on one handheld": "Hai phiên trên một máy",
+ "a session": "một phiên",
+ "a session in {folder}": "một phiên trong {folder}",
+ "a terminal": "một cửa sổ dòng lệnh",
+ "in use by {name}": "đang được dùng bởi: {name}",
+ "held by {name} for {age}": "{name} giữ đã {age}",
+ "not connected": "chưa kết nối",
+ "connected, last used {age} ago by {name}": "đã kết nối, {name} dùng lần cuối {age} trước",
+ "connected, not used today": "đã kết nối, hôm nay chưa dùng",
+ "Uses the processor now": "Đang dùng bộ xử lý",
+ "{name}: {list}": "{name}: {list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "other": "tải, trên {n} nhân"
+ },
+ "{n} calls, the last {age} ago": {
+  "other": "{n} lượt gọi, lượt cuối {age} trước"
+ },
+ "a step was refused": "một bước bị từ chối",
+ "a step was refused: {what}": "một bước bị từ chối: {what}"
 }
