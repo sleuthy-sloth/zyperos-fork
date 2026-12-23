@@ -9982,7 +9982,7 @@ piece(s) of sound dropped, the game at 100.0% of its speed, ...", the speed
 being the game's own clock against the real one while it recorded, with "(and
 fast forward)" where there was some. In a release a handheld keeps its list
 only where a log shows nothing dropped and the full speed; one that nobody
-measured has none. A system that is not on it: the hold takes the
+measured has none, and tools/release.sh stops a release that still has one. A system that is not on it: the hold takes the
 screenshot, and the pop-up says "Recording is not on for this system". A handheld with no list
 has no hold, and its screenshot is at the press, as it was. A file,
 `/tmp/zyperos_record_all`, turns every system on for a measurement, a GPU

@@ -36,6 +36,10 @@
 
 #define RECP_FD 3
 
+/* What stays free on the card for the player's own files, saves first: a
+ * recording ends there, and Album's kept pictures (src/immichcache.h) give way */
+#define RECP_MIN_FREE (200ull * 1000 * 1000)
+
 enum { RECP_FRAME = 1, RECP_SOUND = 2, RECP_END = 3 };
 
 /* recp_frame.fmt: a pixel is 2 bytes, or 4 with the top one unused */
