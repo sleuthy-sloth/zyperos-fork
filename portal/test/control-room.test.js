@@ -475,7 +475,7 @@ describe("the page", () => {
     expect(t.match(/data-sheet="\w+" hidden/g)).toHaveLength(10);
     expect(t).toContain('href="/board/control-room" data-st="triage" aria-expanded="true"');
     expect(t).toContain("Waits for a look");
-    expect(t).toContain('<a class="btn small" href="/board/inbox">Open To review</a>');
+    expect(t).toContain('<a class="btn small" href="/board/inbox" target="_blank" rel="noopener">Open To review<span class="sr"> Opens in a new tab</span></a>');
     // A station nobody knows opens nothing
     expect((await (await call("/board/control-room?open=nope", { cookie: c })).text()).match(/data-sheet="\w+" hidden/g)).toHaveLength(11);
   });

@@ -1642,5 +1642,22 @@
  "Somebody works on it. Then somebody who has the handheld tries it.": "已有人在处理，之后由拥有这款掌机的人试用。",
  "The hardware cannot": "硬件不支持",
  "The other handhelds": "其他掌机",
- "Works": "正常可用"
+ "Works": "正常可用",
+ "Suggested": "建议",
+ "Confirm": "确认",
+ "Add your thoughts": "补充你的想法",
+ "Your thoughts": "你的想法",
+ "Only your thoughts": "只有你的想法",
+ "Send only my thoughts": "只发送我的想法",
+ "Write your thoughts first.": "请先写下你的想法。",
+ "With the coordinator, {n}": "由协调者处理，{n}",
+ "Your coordinator takes these first. One that waits more than a day moves up to you.": "这些先由你的协调者处理。等待超过一天的会转给你。",
+ "It waited more than a day with the coordinator.": "它在协调者那里等了一天多。",
+ "Answered, {n}": "已回答，{n}",
+ "You said Not yet {age} ago. Something new came since.": "你在{age}前说了“还不行”。之后有了新动静。",
+ "You said Not yet more than two weeks ago.": "你在两周多以前说了“还不行”。",
+ "It comes back when {name} does something new, or after two weeks.": "{name} 有新动静时，或两周后，它会回来。",
+ "Out of your lists until something new comes.": "有新动静之前，不再出现在你的列表中。",
+ "It does not wait for you now.": "它现在没有在等你。",
+ "Not yet: {n}.": "还不行：{n}。"
 }

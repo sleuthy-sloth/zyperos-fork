@@ -1699,5 +1699,22 @@
  "Somebody works on it. Then somebody who has the handheld tries it.": "Qualcuno ci lavora. Poi la prova qualcuno che ha la console.",
  "The hardware cannot": "L'hardware non può",
  "The other handhelds": "Le altre console",
- "Works": "Funziona"
+ "Works": "Funziona",
+ "Suggested": "Suggerita",
+ "Confirm": "Conferma",
+ "Add your thoughts": "Aggiungi le tue osservazioni",
+ "Your thoughts": "Le tue osservazioni",
+ "Only your thoughts": "Solo le tue osservazioni",
+ "Send only my thoughts": "Invia solo le mie osservazioni",
+ "Write your thoughts first.": "Scrivi prima le tue osservazioni.",
+ "With the coordinator, {n}": "Dal coordinatore, {n}",
+ "Your coordinator takes these first. One that waits more than a day moves up to you.": "Il tuo coordinatore se ne occupa per primo. Ciò che aspetta più di un giorno passa a te.",
+ "It waited more than a day with the coordinator.": "Ha aspettato più di un giorno dal coordinatore.",
+ "Answered, {n}": "Con risposta, {n}",
+ "You said Not yet {age} ago. Something new came since.": "Hai detto «Non ancora» {age} fa. Da allora c'è qualcosa di nuovo.",
+ "You said Not yet more than two weeks ago.": "Hai detto «Non ancora» più di due settimane fa.",
+ "It comes back when {name} does something new, or after two weeks.": "Torna quando {name} fa qualcosa di nuovo, o dopo due settimane.",
+ "Out of your lists until something new comes.": "Fuori dalle tue liste finché non c'è qualcosa di nuovo.",
+ "It does not wait for you now.": "Ora non ti aspetta.",
+ "Not yet: {n}.": "Non ancora: {n}."
 }

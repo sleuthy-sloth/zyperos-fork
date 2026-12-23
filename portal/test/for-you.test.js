@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, signedIn, request } from "./helpers.js";
 import { toolToken, session, tool } from "./oauth-helpers.js";
-import { newMachine } from "../src/machines.js";
+import { newMachine, checkPayload } from "../src/machines.js";
 import { asksFor } from "../src/for-you.js";
 import { line } from "../src/control-room.js";
 
@@ -40,7 +40,7 @@ const train = held_by => ({ name: "Merge trains", kind: "train", running: [], wa
 describe("the lane's rows", () => {
   it("a contributor's pull request is one row, with all it waits for, from the oldest", () => {
     const r = rows({ gh: gh([pull(955, [{ what: "run", since: T - HOUR }, { what: "answer", since: T - 3 * DAY }]), pull(8), pull(9, [], { outside: false })]) });
-    expect(r).toEqual([{ id: "pr-955", kind: "pull", rank: 0, since: T - 3 * DAY, pr: 955, title: "PR 955", author: "helper", waits: [{ what: "answer", since: T - 3 * DAY }, { what: "run", since: T - HOUR }] }]);
+    expect(r).toEqual([{ id: "pr-955", kind: "pull", rank: 0, since: T - 3 * DAY, last: T - HOUR, pr: 955, title: "PR 955", author: "helper", waits: [{ what: "answer", since: T - 3 * DAY }, { what: "run", since: T - HOUR }], with: "you" }]);
   });
   it("a session that waits is a row on its owner's lane only, and only while it waits", () => {
     const others = machine([ses({ session: "s2" })], { id: 2, person_id: 8 });
@@ -68,12 +68,12 @@ describe("the lane's rows", () => {
   it("the posts that wait in To review are one row with their count, less those with a step that waits as a draft", () => {
     const states = new Map([[1, { state: "review", at: T - 2 * HOUR }], [2, { state: "review", at: T - 3 * HOUR }], [3, { state: "bot" }], [4, { state: "reporter" }], [5, { state: "review", at: T - 9 * HOUR }], [6, { state: "review", at: T - HOUR }]]);
     const o = { items: [1, 2, 3, 4, 5, 6].map(id => item(id)), states, forYou: { drafts: [draft(1, 5, MIN, { tool: "accept" }), draft(2, 6, MIN)], closes: [], decisions: [] } };
-    expect(rows(o).find(r => r.kind === "posts")).toEqual({ id: "posts", kind: "posts", rank: 2, since: T - 3 * HOUR, n: 3 });
+    expect(rows(o).find(r => r.kind === "posts")).toEqual({ id: "posts", kind: "posts", rank: 2, since: T - 3 * HOUR, n: 3, with: "you" });
     expect(rows({ ...o, items: [item(3), item(4), item(5)] }).some(r => r.kind === "posts")).toBe(false);
   });
   it("a reporter's ask to close is a row", () => {
     const c = { id: 261, kind: "bug", title: "Lamp", close_ask: "works", close_ask_note: null, close_ask_at: T - HOUR, name: "sami" };
-    expect(rows({ forYou: { drafts: [], closes: [c], decisions: [] } })).toEqual([{ id: "close-261", kind: "close", rank: 2, since: T - HOUR, ask: c }]);
+    expect(rows({ forYou: { drafts: [], closes: [c], decisions: [] } })).toEqual([{ id: "close-261", kind: "close", rank: 2, since: T - HOUR, ask: c, with: "you" }]);
   });
   it("an alarm is a row while it is on and its last note asks this maintainer by name", () => {
     const conflicts = Array.from({ length: 5 }, (_, i) => pull(i + 1, [], { outside: false, mergeable: "CONFLICTING" }));
@@ -104,6 +104,73 @@ describe("the lane's rows", () => {
   });
   it("with no viewer (the timer, a machine's report) there is no lane", () => {
     expect(line(snap({ viewer: {}, forYou: null, gh: gh([pull(1, [{ what: "review", since: T }])]) })).forYou).toEqual([]);
+  });
+});
+
+// ---- the coordinator's list
+const duty = (ago, o = {}) => ({ session: "co-1", host: "local_co", beat: iso(T - ago), ...o });
+const withDuty = (c, sessions = [], o = {}) => { const m = machine(sessions, o); m.state.coordinator = c; return m; };
+const whose = o => Object.fromEntries(rows(o).map(r => [r.id, r.up ? "up" : r.with]));
+
+describe("with a coordinator on duty", () => {
+  const sessions = [ses({ session: "asks" }), ses({ session: "box", host: "h2", why: "question" }), ses({ session: "stopped", host: "h3", state: "idle", why: "turn_end", refused: 1, refused_what: "x" }), ses({ session: "allow", host: "h4", why: "permission" }), ses({ session: "form", host: "h5", why: "form" }), ses({ session: "co-1", host: "local_co" })];
+  const all = c => ({ gh: gh([pull(9, [{ what: "run", since: T - HOUR }])]), machines: [withDuty(c, sessions)], items: [item(1)], states: new Map([[1, { state: "review", at: T - HOUR }]]),
+    alarms: alarmsWith("contributors", "needs Tarik: approve it?").alarms, notes: [], forYou: { drafts: [draft(1, 40, HOUR)], closes: [{ id: 3, kind: "bug", title: "x", close_ask: "works", close_ask_at: T - HOUR, name: "a" }],
+      decisions: [{ id: 5, kind: "choice", level: 1, rank: 2, since: T - 3 * DAY, now: "open", session: null, answers: [], facts: {} }] } });
+  const YOU = { "decision-5": "you", "alarm-contributors": "you", "session-allow": "you", "session-form": "you", "session-co-1": "you" }, ROUTINE = ["pr-9", "item-40", "posts", "close-3", "session-asks", "session-box", "session-stopped"];
+  it("the routine rows wait with it, and the rest with the maintainer; the order is the same", () => {
+    expect(whose(all(duty(5 * MIN)))).toEqual({ ...YOU, ...Object.fromEntries(ROUTINE.map(k => [k, "coordinator"])) });
+    expect(rows(all(duty(5 * MIN))).map(r => r.id)).toEqual(rows(all(null)).map(r => r.id));
+  });
+  it("its last beat counts for 90 minutes, also while its machine is silent; with none there is one list", () => {
+    const list = o => new Set(Object.values(whose(o)));
+    expect(list(all(duty(90 * MIN)))).toEqual(new Set(["you", "coordinator"]));
+    for (const c of [duty(91 * MIN), null, undefined]) expect(list(all(c))).toEqual(new Set(["you"]));
+    const drafts = { drafts: [draft(1, 40, HOUR)], closes: [], decisions: [] };
+    expect(whose({ machines: [withDuty(duty(80 * MIN), [], { silent: true })], forYou: drafts })).toEqual({ "item-40": "coordinator" });
+    expect(whose({ machines: [], forYou: drafts })).toEqual({ "item-40": "you" });
+    // One that never reported
+    expect(whose({ machines: [{ ...machine([]), silent: true, state: null }], forYou: drafts })).toEqual({ "item-40": "you" });
+  });
+  it("another maintainer's coordinator is not this one's; of two machines the newest beat counts", () => {
+    const drafts = { drafts: [draft(1, 40, HOUR)], closes: [], decisions: [] }, of = (...m) => line(snap({ machines: m, forYou: drafts }));
+    expect(of(withDuty(duty(MIN), [], { person_id: 8 })).duty).toBeNull();
+    expect(of(withDuty(duty(MIN), [], { person_id: 8 })).forYou[0].with).toBe("you");
+    expect(of(withDuty(duty(80 * MIN)), withDuty(duty(MIN, { session: "co-2" }), [], { id: 2 })).duty).toEqual({ session: "co-2", host: "local_co", until: T - MIN + 90 * MIN });
+  });
+  it("its own session is known by either id, and an empty one matches none", () => {
+    const of = (c, s) => rows({ machines: [withDuty(c, [ses(s)])] })[0].with;
+    expect(of(duty(MIN), { session: "new-1", host: "local_co" })).toBe("you");
+    expect(of(duty(MIN, { host: "" }), { session: "co-1", host: "" })).toBe("you");
+    expect(of(duty(MIN, { host: "" }), { session: "other", host: "" })).toBe("coordinator");
+  });
+  it("a row that waited more than a day moves up", () => {
+    const of = ago => whose({ machines: [withDuty(duty(MIN))], forYou: { drafts: [draft(1, 40, ago)], closes: [], decisions: [] } });
+    expect(of(DAY)).toEqual({ "item-40": "coordinator" });
+    expect(of(DAY + 1)).toEqual({ "item-40": "up" });
+  });
+});
+
+describe("an item that waits for its reporter", () => {
+  const asked = (ago, o = {}) => ({ items: [item(1, { asked: "logs", askedAt: T - ago }), item(2)], states: new Map([1, 2].map(id => [id, { state: "review", at: T - 9 * DAY }])), forYou: { drafts: [draft(1, 1, HOUR, { tool: "comment" }), draft(2, 2, HOUR, { tool: "comment" })], closes: [], decisions: [] }, ...o });
+  it("is in no list as a post until 7 days passed, and a draft on it is still a row", () => {
+    for (const machines of [[], [withDuty(duty(MIN))]]) {
+      const r = rows(asked(6 * DAY, { machines }));
+      expect(r.map(x => x.id).sort()).toEqual(["item-1", "item-2", "posts"]);
+      expect(r.find(x => x.id === "posts").n).toBe(1);
+    }
+    const late = rows(asked(7 * DAY));
+    expect(late.map(x => x.id).sort()).toEqual(["item-1", "item-2", "posts"]);
+    expect(late.find(x => x.id === "posts").n).toBe(2);
+  });
+  it("comes back with the answer, for a maintainer's own ask", async () => {
+    const [c] = await maint(), [s, sami] = await signedIn("sami"), id = await request({ title: "No sound", person_id: sami });
+    expect(idsOf(await pageOf(c))).toEqual(["posts"]);
+    await call(`/board/${id}/ask`, { method: "POST", cookie: c, form: { need: "logs" } });
+    expect(idsOf(await pageOf(c))).toEqual([]);
+    await call(`/board/${id}/comment`, { method: "POST", cookie: s, form: { body: "It is a Pixel" } });
+    expect((await env.DB.prepare("SELECT asked FROM requests WHERE id = ?").bind(id).first()).asked).toBeNull();
+    expect(idsOf(await pageOf(c))).toEqual(["posts"]);
   });
 });
 
@@ -142,8 +209,10 @@ describe("the lane on the page", () => {
     const r = rowOf(await pageOf((await everyKind()).c), "pr-955");
     expect(r).toContain('<span class="who">helper<small>waits 3 days</small></span><span class="q">Pull request #955 waits for: an answer, a run to approve<small>Cable &lt;serial&gt;</small></span>');
     expect(r).toContain('<span class="tg contributor">Contributor</span><span class="tg">GitHub</span>');
-    expect(r).toContain('<a class="btn pri" href="https://github.com/tarikbc/ZyperOS/pull/955">Open on GitHub</a>');
-    expect(r).not.toMatch(/<form|<button/);
+    expect(r).toContain('<a class="btn pri" href="https://github.com/tarikbc/ZyperOS/pull/955" target="_blank" rel="noopener">Open on GitHub<span class="sr"> Opens in a new tab</span></a>');
+    // Not yet is beside it, a plain button, and the only form
+    expect(r.match(/<form[^>]*>|<button[^>]*>[^<]*/g)).toEqual(['<form method="post" action="/board/control-room/pulls/955/hold" class="dec">', '<button class="btn">Not yet']);
+    expect(r).toMatch(/name="thoughts" rows="2" maxlength="1000">\n<\/textarea>\s*<div class="fya"><a class="btn pri"/);
   });
   it("a session's question shows its facts and is answered in its session: nothing to press", async () => {
     const r = rowOf(await pageOf((await everyKind()).c), "session-s1");
@@ -198,7 +267,7 @@ describe("the lane on the page", () => {
     const r = rowOf(await pageOf((await everyKind()).c), "posts");
     expect(r).toContain('<span class="who">1 new post<small>');
     expect(r).toContain("Review the posts that ZyperBot could not decide");
-    expect(r).toContain('<a class="btn pri" href="/board/inbox">Open To review</a>');
+    expect(r).toContain('<a class="btn pri" href="/board/inbox" target="_blank" rel="noopener">Open To review<span class="sr"> Opens in a new tab</span></a>');
   });
   it("a close ask says who and why, and is decided on the row", async () => {
     const { c, shared } = await everyKind(), r = rowOf(await pageOf(c), `close-${shared}`);
@@ -255,6 +324,79 @@ describe("who gets it", () => {
   });
 });
 
+describe("the coordinator's list on the page and for its tool", () => {
+  const TABLES = ["mcp_drafts", "decisions", "decision_steps", "machines", "requests", "comments", "events", "alarm_notes", "people"];
+  const whole = async () => JSON.stringify(await Promise.all(TABLES.map(async x => (await env.DB.prepare(`SELECT * FROM ${x}`).all()).results)));
+  const onDuty = (k, o = {}) => send(k.token, { lanes: [], sessions: [ses({}, Date.now())], coordinator: { session: "co-1", host: "local_co", beat: iso(Date.now() - MIN) }, ...o });
+  it("is folded under For you, out of the count, with the same rows and forms", async () => {
+    const k = await everyKind();
+    expect(await pageOf(k.c)).not.toContain("With the coordinator");
+    await run("DELETE FROM mcp_rate");
+    expect((await onDuty(k)).status).toBe(200);
+    const t = await pageOf(k.c), l = laneOf(t), fold = l.slice(l.indexOf('id="fy-aside"'));
+    // The pull request waits three days, so it moved up
+    expect(l).toContain('For you <span class="cnt some">2</span>');
+    expect(l).toContain('<details class="fold aside" id="fy-aside"><summary>With the coordinator, 4</summary><p>Your coordinator takes these first.');
+    expect(idsOf(t).filter(x => fold.includes(`id="fy-${x}"`))).toEqual(["aside", `close-${k.shared}`, "session-s1", expect.any(String), expect.any(String)]);
+    expect(rowOf(t, "pr-955")).toContain("<small>It waited more than a day with the coordinator.</small>");
+    expect(l.split("It waited more than a day")).toHaveLength(2);
+    expect(fold).toContain('action="/board/inbox/sessions"');
+    expect(fold).toContain(`action="/board/${k.shared}/close-ask"`);
+    // A link to a row in it opens both
+    expect(laneOf(await pageOf(k.c, "?row=session-s1"))).toMatch(/id="fy-aside" open>[^]*id="fy-session-s1" open>/);
+    // Another maintainer has no coordinator
+    const [ana] = await maint("ana", "ana");
+    expect(laneOf(await pageOf(ana))).not.toContain("With the coordinator");
+  });
+  it("is not drawn when it is empty", async () => {
+    const [c, me] = await maint(), { token } = await newMachine(env, me, "Mac");
+    await onDuty({ token }, { sessions: [] });
+    expect(laneOf(await pageOf(c))).not.toContain("coordinator");
+    expect(laneOf(await pageOf(c))).toContain('<span class="cnt">0</span>');
+  });
+  it("coordinator_rows reads it and changes nothing; control_room says with whom each row is", async () => {
+    const k = await everyKind(), { TOOLS } = await import("../src/mcp/tools.js");
+    expect(TOOLS.find(t => t.name === "coordinator_rows")).toMatchObject({ scope: "read", maint: true });
+    expect((await tool(k.tok, k.sid, "coordinator_rows")).data).toMatchObject({ on_duty: false, on_duty_until: null, rows: [] });
+    await run("DELETE FROM mcp_rate"); await onDuty(k);
+    const before = await whole(), { data } = await tool(k.tok, k.sid, "coordinator_rows");
+    expect(await whole()).toBe(before);
+    expect(data.on_duty).toBe(true);
+    expect(Date.parse(data.on_duty_until) - Date.now()).toBeGreaterThan(88 * MIN);
+    expect(data.rows.map(r => r.kind).sort()).toEqual(["close", "draft", "posts", "session"]);
+    for (const r of data.rows) expect([r.with, Date.parse(r.up_at)]).toEqual(["coordinator", Date.parse(r.since) + DAY]);
+    const lane = (await tool(k.tok, k.sid, "control_room")).data.for_you;
+    expect(lane.filter(r => r.with === "coordinator")).toEqual(data.rows);
+    expect(lane.filter(r => r.with === "you").map(r => [r.id, r.up_at])).toEqual([["pr-955", undefined], ["alarm-contributors", undefined]]);
+    const [dev] = await signedIn("dev", { github: "dev" }), tok = await toolToken(dev);
+    expect((await tool(tok, (await session(tok)).id, "coordinator_rows")).error).toBeTruthy();
+  });
+});
+
+describe("a report's coordinator", () => {
+  const C = { session: "co-1", host: "local_co", beat: iso(T - MIN) }, of = c => checkPayload({ lanes: [], coordinator: c }, T);
+  it("is checked as the rest is", () => {
+    expect(of({ ...C, pid: 7 }).state).toEqual({ lanes: [], coordinator: C });
+    expect(of({ session: "co-1", beat: C.beat }).state.coordinator).toEqual({ ...C, host: "" });
+    for (const c of [undefined, null]) expect(of(c).state).toEqual({ lanes: [] });
+    for (const [c, why] of [["co-1", /"coordinator" is an object/], [[], /is an object/], [{ ...C, session: "" }, /"session" is 1 to 80/], [{ ...C, session: "a b" }, /"session"/], [{ host: "x", beat: C.beat }, /"session"/], [{ ...C, host: "<b>" }, /"host" is at most 80/], [{ ...C, beat: "now" }, /"beat" is an ISO time/], [{ ...C, beat: T }, /"beat"/], [{ session: "co-1" }, /"beat"/], [{ ...C, beat: iso(T + 2 * MIN) }, /not in the future/]])
+      expect(of(c).error, JSON.stringify(c)).toMatch(why);
+  });
+  it("is remembered through a report that names none, until another is named", async () => {
+    const [, me] = await maint(), { id, token } = await newMachine(env, me, "Mac"), t = Date.now(), kept = async () => JSON.parse((await env.DB.prepare("SELECT state FROM machines WHERE id = ?").bind(id).first()).state);
+    const c = { session: "co-1", host: "local_co", beat: iso(t - MIN) };
+    await send(token, { lanes: [] });
+    expect(await kept()).toEqual({ lanes: [] });
+    await send(token, { lanes: [], sessions: [ses({}, t)], coordinator: c });
+    expect((await kept()).coordinator).toEqual(c);
+    await send(token, { lanes: [{ name: "Build <slots>", kind: "build" }], sessions: [] });
+    expect(await kept()).toEqual({ lanes: [{ name: "Build <slots>", kind: "build", running: [], waiting: [] }], sessions: [], coordinator: c });
+    expect((await send(token, { lanes: [], coordinator: { ...c, session: "" } })).status).toBe(400);
+    await send(token, { lanes: [], coordinator: { ...c, session: "co-2" } });
+    expect((await kept()).coordinator.session).toBe("co-2");
+  });
+});
+
 describe("control_room", () => {
   it("has the same rows in the same order, as for_you", async () => {
     const { c, tok, sid, id, shared } = await everyKind(), { data } = await tool(tok, sid, "control_room"), by = Object.fromEntries(data.for_you.map(r => [r.id, r]));
@@ -270,5 +412,24 @@ describe("control_room", () => {
   it("its description says to read it before a question", async () => {
     const { TOOLS } = await import("../src/mcp/tools.js");
     expect(TOOLS.find(t => t.name === "control_room").description).toContain("Read for_you before you ask this maintainer anything");
+  });
+});
+
+describe("a link of the Control Room", () => {
+  it("opens in a new tab when it leaves the room, and in this one when it stays", async () => {
+    const { c } = await everyKind(), stays = /^(#|\/board\/control-room([?#]|$))/, NEW = ' target="_blank" rel="noopener"';
+    for (const q of ["", "?open=prs", "?open=triage"]) {
+      const t = await pageOf(c, q), room = t.slice(t.indexOf("<main"), t.indexOf("</main>")), links = [...room.matchAll(/<a\b[^>]*>/g)].map(m => m[0]);
+      const href = a => a.match(/ href="([^"]*)"/)[1].replace(/&amp;/g, "&"), out = links.filter(a => !stays.test(href(a))), here = links.filter(a => stays.test(href(a)));
+      expect(out.filter(a => !a.includes(NEW))).toEqual([]);
+      expect(here.filter(a => a.includes("target="))).toEqual([]);
+      // The stations and the alarms stay; the lane's rows and the log lead out
+      expect(here.length).toBeGreaterThan(11);
+      expect(out.some(a => href(a).startsWith("https://github.com/"))).toBe(true);
+      expect(out.some(a => /^\/board\/\d+$/.test(href(a)))).toBe(true);
+      // What a screen reader hears, with nothing new to see
+      expect(room.split('<span class="sr"> Opens in a new tab</span></a>')).toHaveLength(out.length + 1);
+    }
+    expect(await pageOf(c, "?open=prs")).toContain(`<a class="mini" href="https://github.com/tarikbc/ZyperOS/pull/955"${NEW}>`);
   });
 });

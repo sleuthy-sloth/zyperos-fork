@@ -60,6 +60,7 @@ import { recordAlarms } from "./control-room.js";
 import { dropOldAlarms } from "./alarms.js";
 import { controlRoomPage, stampPage } from "./pages/control-room.js";
 import { answerPage, undoPage, dropOldDecisions } from "./decisions.js";
+import { holdPage, unholdPage, dropOldHolds } from "./pull-holds.js";
 
 // Asked each 15 seconds by an open Control Room: no page is drawn for it
 const STAMP = /^\/board\/control-room\/stamp$/;
@@ -107,6 +108,9 @@ export const ROUTES = [
   // A maintainer's answer to a decision, and taking it back (src/decisions.js)
   ["POST", /^\/board\/control-room\/decisions\/(\d+)$/, (req, env, ctx, m) => answerPage(req, env, Number(m[0]))],
   ["POST", /^\/board\/control-room\/decisions\/(\d+)\/undo$/, (req, env, ctx, m) => undoPage(req, env, Number(m[0]))],
+  // "Not yet" on a contributor's pull request, and taking it back (src/pull-holds.js)
+  ["POST", /^\/board\/control-room\/pulls\/(\d+)\/hold$/, (req, env, ctx, m) => holdPage(req, env, Number(m[0]))],
+  ["POST", /^\/board\/control-room\/pulls\/(\d+)\/hold\/undo$/, (req, env, ctx, m) => unholdPage(req, env, Number(m[0]))],
   ["POST", /^\/board\/control-room\/machines$/, (req, env) => machines.addMachine(req, env)],
   ["POST", /^\/board\/control-room\/machines\/(\d+)\/remove$/, (req, env, ctx, m) => machines.removeMachine(req, env, Number(m[0]))],
   ["POST", /^\/board\/machine$/, (req, env) => machines.machineReport(req, env)],
@@ -327,9 +331,9 @@ const board = {
     // one is a 401). A signed-out visitor's post, or one sent to sign in
     // first, changes nothing and moves nothing.
     // A language picked changes no page for anyone else, and neither does an
-    // answer to a decision, a machine's report, which comes once a minute, or what GitHub tells for
+    // answer in the Control Room's own lane, a machine's report, which comes once a minute, or what GitHub tells for
     // the Control Room only (its checks come by the hundred).
-    if (change && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "") && url.pathname !== "/board/lang" && url.pathname !== "/board/machine" && !url.pathname.startsWith("/board/control-room/decisions/")
+    if (change && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "") && url.pathname !== "/board/lang" && url.pathname !== "/board/machine" && !/^\/board\/control-room\/(decisions|pulls)\//.test(url.pathname)
       && !(url.pathname === "/board/hooks/github" && !["pull_request", "release"].includes(req.headers.get("X-GitHub-Event")))
       && (person || /^\/board\/(hooks\/github|admin\/(import|founding|past))$/.test(url.pathname))) await pagesChanged(env, { adds });
     if (key) keepLast(req, env, ctx, url, lang, res, began);
@@ -392,6 +396,7 @@ const board = {
     ]);
     await dropOldAlarms(env.DB, t);
     await dropOldDecisions(env.DB, t);
+    await dropOldHolds(env.DB, t);
     await indexMissing(env);
     await env.DB.prepare("DELETE FROM hits WHERE until < ?").bind(Date.now()).run();
   },

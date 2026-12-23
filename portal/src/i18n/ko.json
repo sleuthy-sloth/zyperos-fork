@@ -1642,5 +1642,22 @@
  "Somebody works on it. Then somebody who has the handheld tries it.": "누군가 작업 중이에요. 그다음 기기가 있는 사람이 써 봐요.",
  "The hardware cannot": "하드웨어가 지원하지 않음",
  "The other handhelds": "다른 기기",
- "Works": "작동함"
+ "Works": "작동함",
+ "Suggested": "추천",
+ "Confirm": "확인",
+ "Add your thoughts": "의견 덧붙이기",
+ "Your thoughts": "내 의견",
+ "Only your thoughts": "의견만 보냄",
+ "Send only my thoughts": "의견만 보내기",
+ "Write your thoughts first.": "먼저 의견을 써 주세요.",
+ "With the coordinator, {n}": "코디네이터가 맡음, {n}",
+ "Your coordinator takes these first. One that waits more than a day moves up to you.": "코디네이터가 먼저 처리해요. 하루 넘게 기다린 것은 내 차례로 올라와요.",
+ "It waited more than a day with the coordinator.": "코디네이터에게서 하루 넘게 기다렸어요.",
+ "Answered, {n}": "답변함, {n}",
+ "You said Not yet {age} ago. Something new came since.": "{age} 전에 ‘아직 안 돼요’라고 했어요. 그 뒤에 새 소식이 있어요.",
+ "You said Not yet more than two weeks ago.": "2주도 더 전에 ‘아직 안 돼요’라고 했어요.",
+ "It comes back when {name} does something new, or after two weeks.": "{name} 님이 새로 뭔가를 하거나 2주가 지나면 돌아와요.",
+ "Out of your lists until something new comes.": "새 소식이 있을 때까지 목록에서 빠져요.",
+ "It does not wait for you now.": "지금은 내 답변을 기다리지 않아요.",
+ "Not yet: {n}.": "아직 안 돼요: {n}."
 }

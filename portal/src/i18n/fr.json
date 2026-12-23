@@ -1699,5 +1699,22 @@
  "Somebody works on it. Then somebody who has the handheld tries it.": "Quelqu'un s'en occupe. Ensuite, une personne qui a la console l'essaie.",
  "The hardware cannot": "Le matériel ne le permet pas",
  "The other handhelds": "Les autres consoles",
- "Works": "Fonctionne"
+ "Works": "Fonctionne",
+ "Suggested": "Suggérée",
+ "Confirm": "Confirmer",
+ "Add your thoughts": "Ajoutez vos remarques",
+ "Your thoughts": "Vos remarques",
+ "Only your thoughts": "Vos remarques seulement",
+ "Send only my thoughts": "Envoyer seulement mes remarques",
+ "Write your thoughts first.": "Écrivez d'abord vos remarques.",
+ "With the coordinator, {n}": "Chez le coordinateur, {n}",
+ "Your coordinator takes these first. One that waits more than a day moves up to you.": "Votre coordinateur les traite en premier. Ce qui attend plus d'un jour remonte jusqu'à vous.",
+ "It waited more than a day with the coordinator.": "En attente depuis plus d'un jour chez le coordinateur.",
+ "Answered, {n}": "Répondues, {n}",
+ "You said Not yet {age} ago. Something new came since.": "Vous avez dit « Pas encore » il y a {age}. Il y a du nouveau depuis.",
+ "You said Not yet more than two weeks ago.": "Vous avez dit « Pas encore » il y a plus de deux semaines.",
+ "It comes back when {name} does something new, or after two weeks.": "Elle revient quand {name} fait quelque chose de nouveau, ou après deux semaines.",
+ "Out of your lists until something new comes.": "Hors de vos listes jusqu'à ce qu'il y ait du nouveau.",
+ "It does not wait for you now.": "Elle ne vous attend pas pour le moment.",
+ "Not yet: {n}.": "Pas encore : {n}."
 }

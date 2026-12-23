@@ -1642,5 +1642,22 @@
  "Somebody works on it. Then somebody who has the handheld tries it.": "担当者が作業中です。その後、本体を持っている人が試します。",
  "The hardware cannot": "ハードウェア非対応",
  "The other handhelds": "ほかの本体",
- "Works": "動作する"
+ "Works": "動作する",
+ "Suggested": "おすすめ",
+ "Confirm": "確定する",
+ "Add your thoughts": "コメントを添える",
+ "Your thoughts": "あなたのコメント",
+ "Only your thoughts": "コメントのみ",
+ "Send only my thoughts": "コメントだけ送る",
+ "Write your thoughts first.": "先にコメントを書いてください。",
+ "With the coordinator, {n}": "コーディネーターが対応中、{n} 件",
+ "Your coordinator takes these first. One that waits more than a day moves up to you.": "まずコーディネーターが対応します。1日を超えて待っているものは、あなたに回ります。",
+ "It waited more than a day with the coordinator.": "コーディネーターのところで1日以上待っていました。",
+ "Answered, {n}": "回答済み、{n} 件",
+ "You said Not yet {age} ago. Something new came since.": "{age}前に「まだです」と答えました。その後、新しい動きがありました。",
+ "You said Not yet more than two weeks ago.": "2週間以上前に「まだです」と答えました。",
+ "It comes back when {name} does something new, or after two weeks.": "{name} さんに新しい動きがあるか、2週間たつと戻ります。",
+ "Out of your lists until something new comes.": "新しい動きがあるまで、リストに出ません。",
+ "It does not wait for you now.": "今はあなたを待っていません。",
+ "Not yet: {n}.": "まだです：{n}。"
 }

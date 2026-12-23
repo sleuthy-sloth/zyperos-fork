@@ -14,8 +14,9 @@ Only sessions inside the folders named in ~/.config/zyperos/session-state.json
 written. The prompt a person types is never stored. "transcript" and "_seen_s"
 are for this machine only: the reporter does not send them.
 
-When a session begins to wait for a person, it starts the installed reporter (--kick), so the
-Control Room shows it at once, and does not wait for it.
+When a session begins to wait for a person, and when that wait ends, it starts the
+installed reporter (--kick), so the Control Room shows it at once, and does not
+wait for it.
 
     python3 tools/session-state.py --self-test   check the script itself
 
@@ -443,7 +444,7 @@ def run(ev):
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(st, f, ensure_ascii=False, sort_keys=True)
         os.replace(tmp, path)
-    if for_a_person(st) and not waited:
+    if for_a_person(st) != waited:
         kick()
 
 
@@ -530,6 +531,7 @@ def self_test():
     s = state()
     check("tools ran after the answer: working, question gone",
           s["state"] == "working" and s["ask"] == "" and s["answers"] == [])
+    check("and the end of the wait sends the report too", kicks(2) == ["--kick"] * 2)
     seen = s["seen"]
     s["seen"] = "x"
     with open(os.path.join(base, "sessions", sid + ".json"), "w") as f:
@@ -618,7 +620,7 @@ def self_test():
 
     send("UserPromptSubmit", prompt="x")
     denied = {"tool_name": "Bash", "tool_input": {"command": "a private line"}, "tool_use_id": "t1", "reason": "[Irreversible Local Destruction] token=abc1"}
-    n = len(kicks(4))
+    n = len(kicks(8))
     send("PermissionDenied", **denied)
     send("PermissionDenied", **dict(denied, tool_name="Edit", reason="[Protected " + "word " * 60))
     s = state()
@@ -635,12 +637,13 @@ def self_test():
     send("PermissionDenied")
     check("with no fields given it is counted all the same", state()["refused"] == 4 and state()["refused_what"] == "")
     send("UserPromptSubmit", prompt="x")
-    check("a new prompt clears it", "refused" not in state() and "refused_what" not in state())
-    n = len(kicks(5))
+    check("a new prompt clears it, and the report is sent", "refused" not in state() and "refused_what" not in state() and len(kicks(n + 2)) == n + 2)
+    send("UserPromptSubmit", prompt="x")
+    n = len(kicks(n + 3))
     os.environ["ZYPEROS_REPORTER"] = os.path.join(base, "none.py")
     send("UserPromptSubmit", prompt="x")
     send("PreToolUse", tool_name="AskUserQuestion", tool_input={"questions": [{"question": "Now?"}]})
-    check("with no reporter installed it still waits; only a new wait kicks", state()["state"] == "waits" and n == 5 and len(kicks(5)) == 5)
+    check("with no reporter installed it still waits; only the start and the end of a wait kick", state()["state"] == "waits" and n == 10 and len(kicks(10)) == 10)
     send("SessionEnd", reason="other")
     bad = sid
     sid = "../../x"

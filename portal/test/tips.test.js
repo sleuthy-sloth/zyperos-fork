@@ -468,9 +468,9 @@ describe("the owner's page", () => {
   it("has a button in the Control Room, for the owner alone, with the names that wait", async () => {
     const [me] = await signedIn("tarik", { github: "tarikbc", maint: true }), [maint] = await signedIn("m", { github: "other", maint: true });
     const read = async (cookie, path = "/board/control-room") => { const r = await call(path, { cookie }); expect(r.status).toBe(200); return r.text(); };
-    expect(await read(me)).toContain('<a class="btn small" href="/board/inbox/tips">Tips</a>');
+    expect(await read(me)).toContain('<a class="btn small" href="/board/inbox/tips" target="_blank" rel="noopener">Tips<span class="sr"> Opens in a new tab</span></a>');
     await show(1, { state: "asked", name: "Ana" });
-    expect(await read(me)).toContain('<a class="btn small" href="/board/inbox/tips">Tips <b class="cnt">1</b></a>');
+    expect(await read(me)).toContain('<a class="btn small" href="/board/inbox/tips" target="_blank" rel="noopener">Tips <b class="cnt">1</b><span class="sr"> Opens in a new tab</span></a>');
     expect(await read(maint)).not.toContain("/board/inbox/tips");
     expect(await read(me, "/board/inbox")).not.toContain("/board/inbox/tips");
   });

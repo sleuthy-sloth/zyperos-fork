@@ -56,6 +56,7 @@ export async function bigBoard(t = Date.now()) {
   range(80, i => add("INSERT INTO pending_interest (request_id, provider, provider_id, vote) VALUES (?, 'discord', ?, 1)", i, "waits" + i));
   range(14, i => add("INSERT INTO tickets (id, ip_hash, size, key, created_at, request_id) VALUES (?, 'h', 1, 'k', ?, ?)", "ticket" + i, t - i * HOUR, i % 2 ? 200 + i : null));
   range(30, i => add("INSERT INTO alarms (id, key, on_since, off_at) VALUES (?, 'queue', ?, ?)", i, t - i * 5 * HOUR, t - i * 5 * HOUR + HOUR));
+  range(12, i => add("INSERT INTO pull_holds (person_id, pr, seen, at) VALUES (1, ?, ?, ?)", 900 + i, t - i * HOUR, t - i * HOUR));
   range(92, i => add("INSERT INTO alarm_notes (alarm_id, step, via, note, created_at) VALUES (?, 'note', 'a tool', 'words', ?)", 1 + (i % 30), t - i * HOUR));
   for (let i = 0; i < list.length; i += 500) await db.batch(list.slice(i, i + 500));
 }

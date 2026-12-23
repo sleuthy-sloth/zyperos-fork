@@ -1389,22 +1389,35 @@ pre.welcome { white-space: pre-wrap; font: inherit; font-size: 14px; background:
 /* A decision of a session (src/decisions.js): its form, the held button of one
    that changes production, and the quiet row of an answered one */
 .dec { margin: 0; }
-.dec label { display: block; margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: var(--text-soft); }
+.dec > label { display: block; margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: var(--text-soft); }
 .dec textarea { margin: 0 0 10px; max-width: 92ch; min-height: 0; }
+/* Its answers: the suggested one is outlined, the picked one has the dot */
+.opts { display: grid; gap: 6px; min-width: 0; max-width: 92ch; margin: 0 0 12px; padding: 0; border: 0; }
+.opt { display: flex; align-items: flex-start; gap: 10px; color: var(--text); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--edge); cursor: pointer; }
+.opt:hover { border-color: var(--text-dim); }
+.opt.sug { border-color: var(--accent-ink); background: var(--surface); }
+.opt > span { min-width: 0; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.opt b { font-weight: 600; }
+.opt small { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.45; color: var(--text-soft); }
+.opt.sug .tg { display: inline-block; margin-left: 6px; background: var(--accent); border-color: var(--accent-ink); color: var(--on-accent); }
 .fold { max-width: 92ch; margin: 0 0 12px; border-radius: 12px; border: 1px solid var(--edge); }
 .fold > summary { padding: 10px 12px; font-size: 14px; font-weight: 600; color: var(--text-soft); cursor: pointer; border-radius: 12px; }
 .fold > summary:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 .fyb .fold > .exact, .foryou .fold > .log { margin: 0 12px 12px; }
 .foryou > .fold { max-width: none; margin: 10px 0 0; }
+/* What was answered, and what waits with the coordinator first: the same rows, folded */
+.aside > p { margin: 0 12px; font-size: 14px; color: var(--text-soft); }
+.aside > .fy { margin: 6px 8px 0; }
+.aside > p + .fy { margin-top: 10px; }
+.aside > .fy:last-child { margin-bottom: 8px; }
 .exch { display: grid; gap: 8px; margin: 0; padding: 0 12px 12px; list-style: none; max-height: 420px; overflow: auto; }
 .exch li { padding: 9px 12px; border-radius: 12px; border: 1px solid var(--edge); }
 .exch .me { background: var(--surface); }
 .exch b { font-size: 13.5px; overflow-wrap: anywhere; }
 .exch time { margin-left: 8px; font-size: 12.5px; color: var(--text-dim); }
 .exch p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fyb .chg, .gate { max-width: 92ch; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--warning); }
-.gate { margin: 0; }
-.fyb .chg p, .gate p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.45; }
+.fyb .chg, .dec .gate { max-width: 92ch; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--warning); }
+.fyb .chg p, .dec .gate p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.45; }
 .fyb .chg p.small { font-size: 13.5px; color: var(--text-soft); }
 .fyb .chg > :last-child { margin-bottom: 0; }
 .gate .hold { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -1417,7 +1430,7 @@ pre.welcome { white-space: pre-wrap; font: inherit; font-size: 14px; background:
 .fy .undo { min-height: 32px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 13.5px; color: var(--text-soft); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .fy .undo:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 0; }
 .fy .res { padding: 2px 9px; border-radius: 999px; background: var(--accent); border: 1px solid var(--accent-ink); font-size: 12.5px; font-weight: 600; color: var(--on-accent); }
-.fy .res:is(.is-answered, .is-work, .is-withdrawn) { background: none; border-color: var(--edge); color: var(--text-soft); }
+.fy .res:is(.is-answered, .is-noted, .is-work, .is-withdrawn) { background: none; border-color: var(--edge); color: var(--text-soft); }
 .fy .res.is-expired { background: none; border-color: var(--warning); color: var(--warning); }
 /* The strip: the line's state, the next release, in and out today */
 .crtop { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, .8fr); gap: 10px; margin: 0 0 10px; }
