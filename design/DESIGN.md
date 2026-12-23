@@ -5347,7 +5347,8 @@ asks it.
 - **Under the list**, the focused row's facts in **meta** **text-dim**, at
   most two balanced lines 40 apart, the last at cap y 720 (its box 28 from the screen's foot): "116 games · saves and states 1.3 GB · art 900 MB", "318 songs",
   what a recommendation is. Their room is the page's tallest caption, with
-  the more mark's and the sort key's line (22) right over it, and
+  the more mark's and the sort key's line (22) right over it, the line's
+  capitals 3 under the list's window, and
   the list keeps the whole rows that fit over it, laid out by rules (src/ds/flex.h):
   a page whose captions take two lines in a longer language shows a row
   fewer, the same while the cursor moves, and the sort key never meets them.
@@ -5400,6 +5401,10 @@ the shelf is read again after. The walk finds the rows with the roots'
 sizes, before the systems, from the cache too, so a page opened at once has
 them; a delete takes its row and its bytes out at once. B goes back to the
 card, on the folder's row.
+
+**Details**, X on a game of a system's page: its page (11.31), with
+Delete Game and Favorite in them; its key is at the left of the order's
+line while the cursor is on a game. On any other row X plays **deny**.
 
 **The order**, Y on every list of the page: the card's, a system's (the
 Ports shelf's with its folders), a media folder's *(X until 2026-12-23,

@@ -298,7 +298,7 @@ EXTRA = {
     "storage-snaps": ("demo", "PS1", ["--storage", "system", "0"]),
     "storage-rest": ("demo", "PS1", ["--storage", "system", "rest"]),
     "storage-never": ("demo", "PS1", ["--storage", "system", "5"]),
-    # The media pages, an album's question, and X's orders with their hint
+    # The media pages, an album's question, and Y's orders with their hint
     "storage-page-music": ("demo", "PS1", ["--storage", "music"]),
     "storage-page-videos": ("demo", "PS1", ["--storage", "videos"]),
     "storage-page-books": ("demo", "PS1", ["--storage", "books"]),
@@ -309,6 +309,8 @@ EXTRA = {
     "storage-main-az": ("demo", "PS1", ["--storage", "main", "--storage-sort", "az"]),
     "storage-main-last": ("demo", "PS1", ["--storage", "main", "--storage-sort", "last"]),
     "storage-system-last": ("demo", "PS1", ["--storage", "system", "--storage-sort", "last"]),
+    # A game under the cursor: X Details at the left, the longest order at the right
+    "storage-game-last": ("demo", "PS1", ["--storage", "system", "3", "--storage-sort", "last"]),
     "about-0": ("demo", "PS1", ["--about", "0"]),
     "about-1": ("demo", "PS1", ["--about", "1"]),
     "about-2": ("demo", "PS1", ["--about", "2"]),

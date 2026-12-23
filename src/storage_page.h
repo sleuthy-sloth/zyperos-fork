@@ -55,6 +55,7 @@ typedef struct {
 	char right[48];                 /* "7.4 GB free", "116 games" */
 	SDL_Texture *head_tex;          /* a design's still, left of the numbers */
 	const char *sort_label;         /* the list's order, beside Y under it */
+	const char *more_label;         /* X's word at that line's left, on a row with details; NULL for none */
 	sp_part part[SP_PARTS];
 	int nparts;
 	unsigned long long whole;       /* the bar's whole: the card, or the system */

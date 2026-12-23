@@ -87,13 +87,15 @@ READS = {
     "src/scraper_screen.c:scp_page": {"X": "owed", "Y": "second"},            # Systems, Stop
     "src/scraper_screen.c:scp_test": {"X": "names", "Y": "names"},
     "src/shelf_draw.c:empty_keys": {"Y": "second"},                           # Wi-Fi File Transfer
+    "src/search_page.c:search_page_run": {"X": "details", "Y": "second"},        # From the Start
+    "src/shelf_keys.c:shelf_move": {"X": "nothing", "Y": "nothing"},          # the jump's letter goes
     "src/shelf_keys.c:update_games": {"X": "details", "Y": "second"},         # From the Start
     "src/shots_screen.c:shots_hints": {"X": "names", "Y": "names"},
     "src/shots_screen.c:shots_keys": {"X": "owed", "Y": "nothing"},
     "src/stats_screen.c:stats_screen": {"Y": "second"},                       # By Game, By System
     "src/stickcal_screen.c:measure": {"Y": "second"},                         # Reset, then Skip Stick
     "src/stickcal_screen.c:try_it": {"Y": "second"},                          # the gains before
-    "src/storage_screen.c:storage_screen": {"Y": "second"},                   # the list's order
+    "src/storage_screen.c:storage_screen": {"X": "details", "Y": "second"},      # the list's order
     "src/sync_screen.c:page_input": {"Y": "second"},                          # Show Code
     "src/sysmenu_screen.c:sysmenu_key": {"X": "quit"},
     "src/tour.c:tour_key_of": {"X": "lesson", "Y": "lesson"},
@@ -241,8 +243,8 @@ def self_test(files):
         ("a hint that makes Favorite a button", any("S_CONTROLS_FAVORITE" in b for b in hold(said))),
         ("Y on the details page", any("info_key reads Y" in b for b in broken(
             "src/gameinfo_screen.c", "key == IN_ACCEPT && sel < n", "key == IN_Y && sel < n"))),
-        ("X on Storage", any("storage_screen reads X" in b for b in broken(
-            "src/storage_screen.c", "a->in.pressed[IN_Y]", "a->in.pressed[IN_X]"))),
+        ("X on a page without Details", any("rdl_page reads X" in b for b in broken(
+            "src/radl_screen.c", "a->in.pressed[IN_Y]", "a->in.pressed[IN_X]"))),
         ("X that asks at once", any("systems_keys: X asks" in b for b in hold(dict(files, **{
             "src/dl_screen.c": re.sub(r"sys_more_delete\([^)]*\) && ", "", files["src/dl_screen.c"])})))),
         ("X that says Forget", any("S_WIFI_FORGET" in b for b in broken(

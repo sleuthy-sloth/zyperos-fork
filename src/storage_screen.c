@@ -10,6 +10,7 @@
 #include "card2_shelf.h"
 #include "ds/pop.h"
 #include "gamedel_screen.h"
+#include "gameinfo_screen.h"
 #include "home.h"
 #include "i18n.h"
 #include "menumotion.h"
@@ -1336,6 +1337,7 @@ static void store_page(store_view *v)
 		store_part(p, s->games, ui_col(th->store_games, 255), T(S_STORAGE_CAT_GAMES), g, false);
 		store_part(p, s->saves + s->states, ui_col(th->store_saves, 255), T(S_STORAGE_CAT_SAVES), sv, false);
 		store_part(p, s->covers + s->snaps, ui_col(th->store_art, 255), T(S_STORAGE_CAT_ART), ar, false);
+		if (p->nrows > 0 && v->rows[p->sel].kind == SR_GAME) p->more_label = T(S_GAMES_DETAILS);
 	}
 	if (p->nrows > 0 && !p->measuring) p->sort_label = store_sort_label(v->sort);
 	if (p->nrows > 0 && v->cap_for != p->sel) {
@@ -1731,6 +1733,24 @@ static void store_act(store_view *v)
 	}
 }
 
+/* X: Details of the game under the cursor, with Delete Game and
+ * Favorite in them (DESIGN.md 11.4). No other row has more than A opens. */
+static void store_more(store_view *v)
+{
+	app *a = v->a;
+	const sp_row *r = &v->rows[v->pg.sel];
+	int sh = r->kind == SR_GAME ? store_shelf(a, v->c.sys[v->page].folder) : -1;
+	char file[sizeof((game_entry *)0)->file];
+
+	if (sh < 0 || r->index >= sys_games(&a->view[sh])->count) { uisound_play(DS_SOUND_DENY); return; }
+	uisound_play(DS_SOUND_ACCEPT);
+	/* The page deletes and renames, so the walk stops first, as for A's
+	 * Delete Game */
+	st_stop();
+	game_info_of(a, sh, &sys_games(&a->view[sh])->items[r->index], file, sizeof file);
+	store_after(v);
+}
+
 #ifdef ZYPEROS_DESK
 /* tools/desk's `state`, as a menu says its own: the tab on (or the page's
  * heading), the row under the cursor or, with none, what the tab says, and
@@ -1994,9 +2014,10 @@ void storage_screen(app *a)
 
 			if (b != IN_NONE) v->pg.sel = list_step_heard(a, b, v->nrows, v->pg.sel);
 			if (a->in.pressed[IN_ACCEPT]) store_act(v);
+			/* X: Details, a game's (DESIGN.md 11.4) */
+			else if (a->in.pressed[IN_X]) store_more(v);
 			/* Y: the list's next order, the cursor kept on its row; a value
-			 * stepping round, heard as move (DESIGN.md 9). X is Details on every
-			 * list (11.4) and never a list's order */
+			 * stepping round, heard as move (DESIGN.md 9) */
 			else if (a->in.pressed[IN_Y]) {
 				step_sound(a, IN_Y, 0, 1);
 				store_sort_step(v);
