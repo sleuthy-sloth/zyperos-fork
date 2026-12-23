@@ -393,6 +393,8 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	[PM_FNSWITCH]   = MENU_SND_RING,
 	[PM_CHARGE]     = MENU_SND_RING,
 	[PM_SAVER]      = MENU_SND_NO_A,
+	/* Clock, Game Videos, Album, round; A opens the list */
+	[PM_SAVER_SHOWS] = MENU_SND_RING,
 	[PM_APPEARANCE] = MENU_SND_RING,
 	[PM_SHADER]     = MENU_SND_RING,
 	/* Stops at 10% and 100%, heard after by whether it moved, as Auto Off */

@@ -2025,7 +2025,7 @@ check-storage-walk: native
 # mode's dummy window as the Pixel 2, from the home's group to the viewer, a
 # Delete into Recently Deleted, and a Restore
 check-album-walk: native
-	@python3 tools/album-walk-check.py
+	@'$(PYIMG)' tools/album-walk-check.py
 
 # MENU > System's rows as drawn are the rows its keys act on, with an FN
 # switch and without one (tools/fnswitch-walk-check.py): desk mode's dummy
