@@ -332,7 +332,7 @@ void retro_get_system_info(struct retro_system_info *info)
 	memset(info, 0, sizeof *info);
 	info->library_name     = getenv("STUBCORE_NAME") ? getenv("STUBCORE_NAME") : "diatom-stub";
 	info->library_version  = getenv("STUBCORE_VERSION") ? getenv("STUBCORE_VERSION") : "1";
-	info->valid_extensions = "stub";
+	info->valid_extensions = getenv("STUBCORE_EXTS") ? getenv("STUBCORE_EXTS") : "stub";
 	info->need_fullpath    = getenv("STUBCORE_FULLPATH") != NULL;
 	info->block_extract    = !getenv("STUBCORE_EXTRACT");
 }

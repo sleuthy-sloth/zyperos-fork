@@ -316,6 +316,71 @@ it = Tieni premuto
 vi = Giữ
 ko = 길게 누르기
 
+[sysmenu.power_turn_on]
+note = A row of Power Button's page: how long POWER is held to turn the handheld on. Its values are Press and Hold 0.5 s, Hold 1 s, Hold 2 s
+en = Turn On
+zh-Hans = 开机
+es = Encender
+pt-BR = Ligar
+fr = Allumer
+de = Einschalten
+ja = 電源を入れる
+it = Accensione
+vi = Bật máy
+ko = 켜기
+
+[sysmenu.power_turn_off]
+note = A row of Power Button's page: what turns the handheld off, Press or Hold
+en = Turn Off
+zh-Hans = 关机
+es = Apagar
+pt-BR = Desligar
+fr = Éteindre
+de = Ausschalten
+ja = 電源を切る
+it = Spegnimento
+vi = Tắt máy
+ko = 끄기
+
+[sysmenu.power_on_half]
+note = Turn On's value: POWER held for half a second turns the handheld on. Short, as Hold is; s is seconds
+en = Hold 0.5 s
+zh-Hans = 长按 0.5 秒
+es = Mantener 0,5 s
+pt-BR = Segurar 0,5 s
+fr = Maintenir 0,5 s
+de = 0,5 s halten
+ja = 0.5 秒長押し
+it = Tieni premuto 0,5 s
+vi = Giữ 0,5 giây
+ko = 0.5초 누르기
+
+[sysmenu.power_on_1]
+note = Turn On's value: POWER held for 1 second turns the handheld on. Short, as Hold is; s is seconds
+en = Hold 1 s
+zh-Hans = 长按 1 秒
+es = Mantener 1 s
+pt-BR = Segurar 1 s
+fr = Maintenir 1 s
+de = 1 s halten
+ja = 1 秒長押し
+it = Tieni premuto 1 s
+vi = Giữ 1 giây
+ko = 1초 누르기
+
+[sysmenu.power_on_2]
+note = Turn On's value: POWER held for 2 seconds turns the handheld on. Short, as Hold is; s is seconds
+en = Hold 2 s
+zh-Hans = 长按 2 秒
+es = Mantener 2 s
+pt-BR = Segurar 2 s
+fr = Maintenir 2 s
+de = 2 s halten
+ja = 2 秒長押し
+it = Tieni premuto 2 s
+vi = Giữ 2 giây
+ko = 2초 누르기
+
 [sysmenu.auto_off_mins]
 note = Auto Off's value in minutes (2 min). tight: 15 bytes at most
 en = %d min

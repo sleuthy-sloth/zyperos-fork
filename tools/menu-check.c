@@ -3998,11 +3998,8 @@ static void power_row(void)
 	sys_menu_build(&u, rows, &b, &heading);
 	ck(!strcmp(rows[PM_POWER].label, "Power Button") && rows[PM_POWER].live,
 	   "it is there and live on every device");
-	ck(!strcmp(val(&rows[PM_POWER]), "Press"), "Press when nothing is set, as it ships");
-	ck(b.sound[PM_POWER] == MENU_SND_RING, "switched on A too, heard as a ring");
-	u.power_hold = true;
-	sys_menu_build(&u, rows, &b, &heading);
-	ck(!strcmp(val(&rows[PM_POWER]), "Hold"), "Hold when it is set");
+	ck(!rows[PM_POWER].value && b.sound[PM_POWER] == 0,
+	   "a row that opens its page (Turn On and Turn Off): no value, and nothing to step in place");
 	u.tab = PT_SYSTEM;
 	n = sys_menu_tab_rows(&u, PT_SYSTEM, tab);
 	for (k = 0; k < n && tab[k] != PM_POWER; k++) ;

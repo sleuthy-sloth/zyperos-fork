@@ -164,7 +164,7 @@ const char *aout_bt_sink(void)
 	primed = true;
 	last = now;
 	sink[0] = g_bt_link[0] = '\0';
-	f = fopen("/tmp/zyperos_btsink", "r");
+	f = fopen(plat_flag("/tmp/zyperos_btsink"), "r");
 	if (f) {
 		if (fgets(sink, sizeof sink, f)) sink[strcspn(sink, "\r\n")] = '\0';
 		if (fgets(g_bt_link, sizeof g_bt_link, f))
@@ -201,12 +201,13 @@ aout_state aout_now(void)
 
 /* From a game's launch (aout_before_launch) until the shelf (aout_on_shelf):
  * the game's, the loading between and its in-game menu included, whatever
- * else routes meanwhile */
+ * else routes meanwhile. And over a port, stopped with the headset open
+ * (aout_port_headset), every screen of the launcher started for its menu */
 static bool g_aout_game;
 
 static aout_holder holder_now(void)
 {
-	return aout_headset_holder(mp4c_heard(), g_aout_game || g_game_ticking || g_in_game_menu);
+	return aout_headset_holder(mp4c_heard(), g_aout_game || g_game_ticking || g_in_game_menu || g_port_menu);
 }
 
 void aout_on_shelf(void) { g_aout_game = false; }

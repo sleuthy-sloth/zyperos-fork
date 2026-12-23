@@ -153,6 +153,7 @@ struct dma_buf_sync { __u64 flags; };
 #include <unistd.h>
 
 #include "battempty.h"
+#include "btvol.h"
 #include "heat.h"
 #include "throttle.h"
 #include "hud.h"
@@ -318,10 +319,23 @@ static int jack_in(void)
 	return HAS(sw, SW_HEADPHONE_INSERT) ? 1 : 0;
 }
 
+/* The Bluetooth headset the port plays on, by its PCM's name (launch.sh's
+ * ZYPEROS_PORT_HEADSET), NULL for the codec. Its volume is its own, over
+ * AVRCP, as the launcher keeps it (src/aout_route.c's bt_volume_follow): the
+ * codec's controls are not in its way, so the level and the mute go to both. */
+static const char *headset;
+
+static void headset_volume(void)
+{
+	if (!headset || L.vol < 0) return;
+	btvol_set(headset, pkdev_muted() ? 0 : (L.vol * 127 + PK_VOL_MAX / 2) / PK_VOL_MAX);
+}
+
 static void apply_volume(void)
 {
 	if (L.vol < 0) return;
 	pkdev_volume(mixer, L.vol, jack_in() != 0);
+	headset_volume();
 }
 
 /* A plug in or out, or a resync that read the jack's switch again: the other
@@ -2630,6 +2644,7 @@ static int menu_waiting(bool lock)
 		kill(-pg, SIGCONT);
 	}
 	pk_levels_load(db, pkdev_backlight_file, pkdev_ladder, &L);
+	headset_volume();
 	pk_boost_load(db, &L, &BO);
 	fprintf(stderr, "portkeys: %s %ld ms while the port started: %s\n",
 	        lock ? "locked" : "the menu was up", now_ms() - t0,
@@ -2815,6 +2830,7 @@ static int menu_show_fb(const char *extra)
 	port_input_flush(pg);
 	kill(-pg, SIGCONT);
 	pk_levels_load(db, pkdev_backlight_file, pkdev_ladder, &L);
+	headset_volume();
 	pk_boost_load(db, &L, &BO);
 	over_load();
 	keys_load();
@@ -2938,6 +2954,7 @@ static int menu_show_as(const char *extra)
 	 * the boosts it kept beside them, its gain written again (pkkeys.h);
 	 * and On-Screen Stats, as the menu left it */
 	pk_levels_load(db, pkdev_backlight_file, pkdev_ladder, &L);
+	headset_volume();
 	pk_boost_load(db, &L, &BO);
 	over_load();
 	/* And the hotkeys, which the menu's Controls may have changed, with
@@ -4279,6 +4296,11 @@ int main(int argc, char **argv)
 		pkset_text(db, FNS_KEY, job, sizeof job);
 		pkdev_switch_mutes = fns_job_parse(job, (fns_job)ZYPEROS_PROFILE.fn_switch_job) == FNS_MUTE;
 	}
+	/* And the headset at the level saved, or silent under the switch, before
+	 * the port's first sound */
+	headset = getenv("ZYPEROS_PORT_HEADSET");
+	if (headset && !headset[0]) headset = NULL;
+	headset_volume();
 	pkset_zone_load(argc > 2 ? argv[2] : NULL);
 	/* Night Mode: the launcher left the table right as the port started */
 	{

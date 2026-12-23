@@ -238,7 +238,7 @@ From 1.1.1, ZyperOS runs on the R36S, the cheap vertical handheld with two stick
 - **Its light.** One light, red or green, in **MENU > LED Lights**: Charging Bar, Low Battery, Files and Covers and Achievements. One light cannot show the battery's level or the volume's steps. **Color**, under them, picks the light's color when nothing else shows, its own other color or `Red`, as the stock firmware's "Change LED to Red" does; each part then shows in the other color (with Red, the other color while it charges and red when full), and the color stays from one start to the next. That other color is green on some boards and blue on others: ZyperOS Installer names it for the board you pick where it is known (`Green` on an R36S-V21, `Blue` on an R36S-V30 or V22 2534), and otherwise the row says `Green or Blue`. To name yours, take the `#` off `#zy_light=green` or `#zy_light=blue` in `r36s-boot.txt` on the card's `R36SBOOT` partition. The clone boards' light is one red LED, so they have no Color row.
 - **File Transfer over the USB cable.** Its port cannot tell a computer is there ([why](devices/r36s.md#what-the-port-can-tell)), so open **USB File Transfer** first, with nothing in the port, then plug the computer in with a USB-A to USB-C cable ([how](#plugging-into-a-computer)). Flash Drive starts from that screen, and Player 2 and Developer Mode's SSH over the cable go the same way. With Developer Mode on, its **SSH over USB** switch keeps the port a computer's for as long as the handheld is on, with no File Transfer open ([Developer Mode](#plugging-into-a-computer)); the port powers no adapter then.
   - On a board with a Wi-Fi chip of its own (the R36S-V22 and the R36S Plus), plug the computer's cable in before power-on for USB File Transfer, or use File Transfer over Wi-Fi with no cable in. The chip shares the port's lines, so with the cable in it is off, and Wi-Fi with it.
-- **A phone's [USB tethering](#plugging-something-in):** the R36S powers the phone without asking, and asks **Use the Phone's Internet** when its tethering comes on.
+- **A phone's [USB tethering](#plugging-something-in):** put a USB-C to USB-A adapter in the OTG port and the phone's own USB-A cable in that (a USB-C to USB-C cable does not connect the two). The R36S powers the phone without asking, and asks **Use the Phone's Internet** when its tethering comes on.
 - **What it does not have:** Bluetooth, a rumble motor, Wi-Fi of its own on most boards, and a Charge Limit, since its DC port charges through a charger of its own that ZyperOS cannot stop. A charger going in while it is off does not turn it on.
 
 I test it on my own R36S-V21, and players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it on theirs. If you have one, your logs help a lot (**Download logs** on Wi-Fi File Transfer's page, or the card's `.userdata/r36s/logs`). [Its page for developers](devices/r36s.md) has what is known about its hardware.
@@ -483,7 +483,7 @@ A game on more than one disc, such as Shenmue or Skies of Arcadia, goes in as an
 | **MENU+L2** | locks the handheld, on any screen, in a game and over a port or your PICO-8, with the same lock as MP4's Lock Screen: the game or the port pauses, the screen goes dark and every button but the volume does nothing. A press shows the lock over what was on the screen, blurred; in MP4 with something playing or paused, over Now Playing or the video as they play, and a video playing stays in sight. Hold **SELECT+START** to unlock, a bar with a padlock filling at the top while you hold them, the padlock opening as it unlocks; the game or the port goes on where it was. Both chords' buttons and how long you hold to unlock (0.5 to 5 s) are in **MENU > System > Hotkeys** |
 | **MENU+START**, held a second | **Force Quit**, as Hotkeys and the Controls pages name it: the way out of anything. Whatever runs ends (a game, saved as POWER saves it; a port; a screen that stopped answering) and the home comes back. Use it when a game or a port will not let you out. On the TrimUI Brick Pro and Smart Pro S, **HOME** does the same at a press |
 | **SELECT** | MP4, the music, audiobook and video player, from anywhere but a running game - the in-game menu included. Again to close it |
-| **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it, paused on the frame it was left at with its menu up: nothing of it moves or sounds until you go on. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port. **While music, a book or a video plays in MP4**, on either setting: a press locks the handheld (as MENU+L2 does) and the music or the video goes on, picture and sound, and POWER held for a second, the bar filling, powers off, from the lock too. It works in a game and over your PICO-8 too, as MP4 plays on behind them. With nothing playing, or paused (a paused video too), POWER does what the setting says |
+| **POWER** | powers off. In a game, the game is saved first, and the next start goes straight back into it, paused on the frame it was left at with its menu up: nothing of it moves or sounds until you go on. After a crash or a power cut, the next start is the home instead. With **MENU > Power Button > Turn Off** on **Hold**, POWER has to be held for a second, and a press alone does nothing: a bar at the top of the screen fills while it is held, on the home, in a game and over a port. **While music, a book or a video plays in MP4**, on either setting: a press locks the handheld (as MENU+L2 does) and the music or the video goes on, picture and sound, and POWER held for a second, the bar filling, powers off, from the lock too. It works in a game and over your PICO-8 too, as MP4 plays on behind them. With nothing playing, or paused (a paused video too), POWER does what the setting says. **On the TrimUI handhelds,** POWER held for 6 seconds turns the handheld off at once, with everything written to the card first: the way out when a game stops answering, without the card losing anything, before the handheld's own forced power-off at 10 seconds. **To turn the handheld on**, press POWER: a short press is enough, and **MENU > Power Button > Turn On** makes it a hold of half a second or more (the times your handheld's power chip has), for a handheld that starts by itself in a bag |
 
 **On the Pixel 2:**
 
@@ -623,12 +623,22 @@ Game take a game's buttons with them.
 
 **The d-pad as the stick.** The Pixel 2 has no analog stick, and some games
 need one. **D-pad as Stick**, On or Off for each game, makes the d-pad the
-left stick in Nintendo 64 games (On to start with), Dreamcast, PlayStation and
-PSP games. In a Nintendo 64 or Dreamcast game, SELECT then the d-pad is the
+left stick in Nintendo 64 games (On to start with, but Off in the three that are
+played with the d-pad alone: Kirby 64, Mischief Makers and Tetrisphere),
+Dreamcast, PlayStation and PSP games. In a Nintendo 64 or Dreamcast game, SELECT then the d-pad is the
 system's own d-pad (the tab's SELECT row says "C buttons" or "Held: D-pad"). On
 the PSP, R2 in the game turns it on and off, and the row agrees. A
 PlayStation game moves with the stick only in the pad's analog mode, which many
 games turn on themselves.
+
+**The sticks in a PlayStation game.** On a handheld with sticks, a game starts
+with the pad digital, as a real DualShock does, so the sticks do nothing until
+the pad is in its analog mode. Many games turn it on themselves. In the others,
+press **L3** and **R3** together (both sticks in), with no other button held; the
+same press turns it off again. A game made before the DualShock may have no use
+for the sticks at all. **D-pad as Stick** is not this switch: it makes the d-pad
+push the left stick. With **R3** or **L3** as the **MENU Button**, that button
+never reaches the game, so choose another one to press the two together.
 
 On those four systems any button but SELECT can turn the d-pad too: give it
 **Stick On/Off**, and each press turns the d-pad into the stick and back (a
@@ -809,6 +819,7 @@ than any one console:
 | **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2, the R36S and the G350 with an adapter in, and on the Brick, the Brick Pro and the Smart Pro) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time); where Flash Drive can start from there, it asks first: **Web Portal** (the page) or **Flash Drive** |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
+| **Power Button** | **A** opens its page. **Turn On** is how long POWER is held to start the handheld: `Press`, the shortest and what a new card has, or `Hold 0.5 s`, and `Hold 1 s` or `Hold 2 s` too on the TrimUI handhelds and the RG35XX SP, whose power chip has them. The handheld's power chip keeps the time, so it holds while the handheld is off; a battery run flat puts the chip's own back for one start. **Turn Off** is `Press`, what a new card has, or `Hold`, POWER held for a second - see [POWER](#controls-and-menus) |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a job runs in the background, and counts again from the start when the job ends: a download from **MENU > Downloads** (covers, videos, names and details, achievements, cheats), a System Update download or install, PortMaster's install or update, the library updating, the second card being read, checked or repaired, Storage measuring a card, files moving over File Transfer or a browser on its page, an SSH session or Developer Mode's SSH with a computer on the cable, album covers coming in MP4, and music playing. In a game the downloads from **MENU > Downloads** wait, and so Auto Off does not wait for them there. On the charger it does not power down; on the shelf the screen goes off instead, the downloads going on in the dark, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
 | **Screensaver** | `Off`, `30s`, `1m`, `2m`, `5m` or `10m` with nothing pressed on the shelf before the video snaps of random games play over the whole screen, each with its game's name and system. START boots the game on screen; any other button goes back. `1m` on a new device. It never starts in a game, a menu, MP4 or File Transfer, while music plays or a long job runs, or under 20% on battery; on battery it ends by itself after 10 minutes, and Auto Off still powers the device off at its own time. With no video snaps on the card it shows covers instead, and with neither, nothing - see **Screensaver** below |
 | **LED Lights** | the Pixel 2 and the TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S, whose LEDs also have **Color**, **Effect**, **Brightness** and a switch for each place (above), and the R36S (its one light has Charging Bar, Low Battery, Files and Covers and Achievements, and **Color**, `Red` or its other color (`Green`, `Blue`, or `Green or Blue` where the card does not say), its color when nothing else shows, [the R36S](#the-r36s)): a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
@@ -1720,8 +1731,10 @@ The address and the PIN stay at the top for the next browser.
 
 On the Pixel 2, an Android phone or handheld with USB tethering opens it too on the USB
 cable, with no adapter: answer **Phone** when the handheld asks what you
-plugged in, and turn on the phone's **USB tethering**. The R36S powers the
-phone without asking, so turn the tethering on, and it asks **Use the
+plugged in, and turn on the phone's **USB tethering**. The R36S takes the
+phone on a USB-C to USB-A adapter in its OTG port, with the phone's own USB-A
+cable (never a USB-C to USB-C one), and powers it without asking, so turn the
+tethering on, and it asks **Use the
 Phone's Internet**: **Go Online** (Cancel leaves the phone charging, and
 asks again the next time its tethering comes on). The phone shares its
 network over the cable and gives the handheld an address there, and the
@@ -2150,9 +2163,11 @@ When a port runs, ZyperOS steps aside to give it the memory, puts its own PortMa
 
 **Memory for big ports.** Every handheld keeps a swap in its own memory, compressed (zram), half the memory's size: about 490 MB on a 1 GB handheld. When a big port fills the memory, the pages used least are compressed and kept, where the port would otherwise be closed for lack of memory. While the memory is not full it costs nothing, and a game runs as it would without it; when it is full, compressing takes some of the CPU. A port that sets up a zram swap of its own does so over it, and the swap is back at the next start. [Download logs](#sending-the-logs) says the memory and the swap on the **Memory** line of its `about.txt`.
 
-If PortMaster closes with an error, ZyperOS says so when it comes back, with the line of PortMaster's log that tells what went wrong, and offers **Reinstall**. **Reinstall PortMaster** is also on PortMaster's details (**X** on its entry). It puts a fresh copy of PortMaster's latest stable release on the card: your ports, their saves, the runtimes and the themes you downloaded stay, and PortMaster's own settings start over. Before each start, ZyperOS also removes a PortMaster list or settings file that a cut-off write left half-written, so PortMaster makes it again instead of closing as it starts.
+If PortMaster closes with an error, ZyperOS says so when it comes back, with the line of PortMaster's log that tells what went wrong, and offers **Reinstall**. **Reinstall PortMaster** is also on PortMaster's details (**X** on its entry). It puts a fresh copy of PortMaster's latest stable release on the card: your ports, their saves, the runtimes and the themes you downloaded stay, and PortMaster's own settings start over. Before each start, ZyperOS also removes a PortMaster list or settings file that a cut-off write left half-written, so PortMaster makes it again instead of closing as it starts. A port whose `port.json` leaves something out no longer keeps PortMaster from opening either: ZyperOS puts the PortMaster team's own fix for it into the stable release, which does not have it yet.
 
 **OpenGL.** A port draws with OpenGL ES or with desktop OpenGL, whichever it was made for. From 1.1.2, on the GKD Pixel 2, the R36S (and the handhelds on its card) and the BatleXP G350, a port that asks for desktop OpenGL gets it from the handheld's GPU, as on other systems for these handhelds; before, it got OpenGL ES in its place, and a port that draws with desktop OpenGL could not start. The TrimUI Brick, the TrimUI Smart Pro and the TrimUI Smart Pro S have their GPU maker's closed driver, which has OpenGL ES alone: there, a port that needs desktop OpenGL starts only when it brings its own (many PortMaster ports bring gl4es, which draws desktop OpenGL with OpenGL ES).
+
+From 1.1.3, on the GKD Pixel 2, the R36S (and the handhelds on its card) and the BatleXP G350, Stardew Valley draws with the handheld's own OpenGL in place of the gl4es it brings, which takes less of the GPU for the same picture. Every other port keeps the one it brings.
 
 A port that does not start usually says why in its own log, `log.txt` in its folder under **ROMs > Ports**: a library, a runtime or a screen size it lacks. [Download logs](#sending-the-logs) carries it for the ten ports that ran last, with PortMaster's own log, so you can send it without taking the card out. When a port's first start sets itself up (converting its textures or patching its game files), the setup's own log goes in beside it too, where the step that failed is told.
 
@@ -2634,6 +2649,10 @@ program at a time, so it goes to a game from its start until you are back on
 the shelf, and to MP4 while it plays: the button sounds are quiet on the
 headset then, the in-game menu's included.
 
+**PortMaster and its ports play on the headset too**, from their start: connect
+it before you open one, as a headset that connects while a port runs is used from
+the next start. Your own PICO-8 stays on the speaker, as MP4 can play over it.
+
 **The volume keys set the headset's own volume**, through its absolute volume
 control, so there is still one volume and not two in series. The headset's
 volume buttons move the Brick's level the other way. On a few headsets, the
@@ -2774,7 +2793,7 @@ The Pixel 2 has no hardware video decoder that its Linux can use, so its four co
 any MP4 screen while something plays, pick Lock Screen in MP4's menu, or press
 **MENU+L2** there as on any screen: the same lock, over the same picture. With
 music, a book or a video playing, a press of **POWER** locks it too, anywhere, whatever
-**MENU > Power Button** says; the video does not pause. With
+**MENU > Power Button > Turn Off** says; the video does not pause. With
 music or a book the screen goes dark, which on a book playing measured about 6
 hours of listening becoming 10; a video playing stays in sight, and a paused
 one goes dark as music does. Every button is
@@ -2919,7 +2938,9 @@ on the whole screen with its sound, **Download** or **Replace** fetches it
 from ScreenScraper, and **Delete** removes it after a question. Download and
 Replace show only when ScreenScraper has a video to fetch; when there is none,
 a line beside the empty picture says why: no Wi-Fi, ScreenScraper not linked,
-or no video of that game. With no
+no video of that game, or nothing for that system. Ports are such a system:
+libretro and ScreenScraper have none of them, so their covers come from
+SteamGridDB, and with no key the page says where to link it. With no
 network the page still shows the cover, plays the video and puts Before back,
 and says to connect, or to add covers from a computer with File Transfer.
 ScreenScraper counts each of its pictures as a request on your account, so

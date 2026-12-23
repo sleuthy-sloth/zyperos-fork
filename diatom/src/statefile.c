@@ -124,9 +124,12 @@ sf_error sf_unpack(const uint8_t *file, size_t len, sf_state *st)
 		st->payload = file + at;
 	}
 
-	/* The achievement trailer, when there is one whole */
 	t = file + at + h.stored;
 	left = len - at - h.stored;
+	/* The save mark, the last bytes; a state from before it has none */
+	if (left >= SF_SAVEMARK && !memcmp(file + len - SF_SAVEMARK, SF_SAVEMARK_MAGIC, 4))
+		st->shelf = file[len - SF_SAVEMARK + 4] & SF_SAVEMARK_SHELF;
+	/* The achievement trailer, when there is one whole */
 	if (left >= SF_PROGRESS_HDR && !memcmp(t, SF_PROGRESS_MAGIC, 4)) {
 		uint32_t k = (uint32_t)t[4] | ((uint32_t)t[5] << 8) |
 		             ((uint32_t)t[6] << 16) | ((uint32_t)t[7] << 24);

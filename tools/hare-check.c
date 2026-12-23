@@ -180,7 +180,7 @@ static int req(const char *method, const char *path, const char *cookie,
 {
 	struct sockaddr_in a;
 	struct timeval tv = { WAIT_MS / 1000, 0 };
-	char head[1024], resp[65536];
+	char head[8192], resp[65536];
 	size_t got = 0, sent = 0;
 	int fd, n, status = 0;
 
@@ -1115,6 +1115,87 @@ int main(void)
 		      "rename failed");
 		CHECK(post("/api/delete?p=roms/NES/Renamed.nes", g_cookie) == 200,
 		      "delete failed");
+	}
+
+	/* A name in letters of three bytes, as the page sends it: nine characters
+	 * a letter, so 80 letters are 720 in the URL and 240 on the card. The
+	 * query was cut at 511 characters and a new name at 254, and the file
+	 * was stored under what was left, with no extension, or refused with
+	 * nothing about its length (Board #306, 2026-12-22). */
+	printf("  a long Japanese name arrives whole, and one too long is said so:\n");
+	{
+		static char url[8000], enc[4][1200], name[4][600], p[1200], body[65536];
+		static const char *const LETTER[4] = { "\xe3\x81\x82", "\xe3\x81\x84", "\xe3\x81\x86", "\xe3\x81\x88" };
+		static const int LETTERS[4] = { 80, 80, 80, 90 };   /* the last over the 254 bytes a name has */
+		static const char *const MORE = "&size=3&mod=1766400000000&from=0";
+		struct stat st;
+		int i, k;
+
+		for (i = 0; i < 4; i++) {
+			enc[i][0] = name[i][0] = '\0';
+			for (k = 0; k < LETTERS[i]; k++) {
+				strcat(name[i], LETTER[i]);
+				sprintf(enc[i] + strlen(enc[i]), "%%%02X%%%02X%%%02X", (unsigned char)LETTER[i][0],
+				        (unsigned char)LETTER[i][1], (unsigned char)LETTER[i][2]);
+			}
+		}
+
+		snprintf(url, sizeof url, "/api/file?p=roms%%2FNES%%2F%s.nes%s", enc[0], MORE);
+		CHECK(req("PUT", url, g_cookie, "ROM", 3, NULL, 0) == 200, "an upload with 80 letters was refused");
+		snprintf(p, sizeof p, "%s/NES/%s.nes", g_roms, name[0]);
+		CHECK(stat(p, &st) == 0 && st.st_size == 3, "an upload with 80 letters is not there by its name");
+		snprintf(url, sizeof url, "/api/file?p=roms%%2FNES%%2F%s.nes", enc[0]);
+		CHECK(req("GET", url, g_cookie, NULL, 0, body, sizeof body) == 200 && !strcmp(body, "ROM"),
+		      "a file of 80 letters did not come back");
+
+		snprintf(url, sizeof url, "/api/rename?p=roms%%2FNES%%2F%s.nes&to=%s.nes", enc[0], enc[1]);
+		CHECK(post(url, g_cookie) == 200, "a new name of 80 letters was refused");
+		snprintf(p, sizeof p, "%s/NES/%s.nes", g_roms, name[1]);
+		CHECK(stat(p, &st) == 0, "a file renamed to 80 letters is not there by its name");
+
+		snprintf(url, sizeof url, "/api/mkdir?p=roms%%2FNES%%2F%s", enc[2]);
+		CHECK(post(url, g_cookie) == 200, "a folder of 80 letters was refused");
+		snprintf(url, sizeof url, "/api/move?p=roms%%2FNES%%2F%s.nes&to=roms%%2FNES%%2F%s", enc[1], enc[2]);
+		CHECK(post(url, g_cookie) == 200, "a move between names of 80 letters was refused");
+		snprintf(p, sizeof p, "%s/NES/%s/%s.nes", g_roms, name[2], name[1]);
+		CHECK(stat(p, &st) == 0, "a file moved into a folder of 80 letters is not there");
+		snprintf(url, sizeof url, "/api/list?p=roms%%2FNES%%2F%s", enc[2]);
+		CHECK(req("GET", url, g_cookie, NULL, 0, body, sizeof body) == 200 && strstr(body, name[1]),
+		      "a folder of 80 letters did not list its file");
+
+		/* 90 letters are 270 bytes: no name on the card. Said as that by
+		 * each way to make one, and nothing stored under a part of it. */
+		snprintf(url, sizeof url, "/api/file?p=roms%%2FNES%%2F%s.nes%s", enc[3], MORE);
+		CHECK(req("PUT", url, g_cookie, "ROM", 3, body, sizeof body) == 400 &&
+		      strstr(body, "\nthat name is too long"), "an upload with 90 letters said \"%s\"", body);
+		snprintf(url, sizeof url, "/api/file?p=roms%%2FNES%%2F%s.nes", enc[3]);
+		CHECK(req("PUT", url, g_cookie, "ROM", 3, body, sizeof body) == 400 &&
+		      strstr(body, "\nthat name is too long"), "a plain upload with 90 letters said \"%s\"", body);
+		snprintf(url, sizeof url, "/api/upload?p=roms%%2FNES%%2F%s.nes&size=3&mod=1766400000000", enc[3]);
+		CHECK(req("GET", url, g_cookie, NULL, 0, body, sizeof body) == 400 &&
+		      strstr(body, "\nthat name is too long"), "what is here of 90 letters said \"%s\"", body);
+		snprintf(url, sizeof url, "/api/mkdir?p=roms%%2FNES%%2F%s", enc[3]);
+		CHECK(req("POST", url, g_cookie, NULL, 0, body, sizeof body) == 400 &&
+		      strstr(body, "\nthat name is too long"), "a folder of 90 letters said \"%s\"", body);
+		snprintf(url, sizeof url, "/api/rename?p=roms%%2FNES%%2F%s&to=%s", enc[2], enc[3]);
+		CHECK(req("POST", url, g_cookie, NULL, 0, body, sizeof body) == 400 &&
+		      strstr(body, "\nthat name is too long"), "a new name of 90 letters said \"%s\"", body);
+		/* A name with a letter a card cannot store is a bad name, as before */
+		CHECK(req("POST", "/api/rename?p=roms/NES/Contra.nes&to=a%3Ab", g_cookie, NULL, 0, body, sizeof body) == 400 &&
+		      !strstr(body, "that name is too long"), "a colon was said to be too long");
+		{
+			DIR *d;
+			struct dirent *e;
+
+			snprintf(p, sizeof p, "%s/NES", g_roms);
+			d = opendir(p);
+			while (d && (e = readdir(d)))
+				CHECK(strncmp(e->d_name, LETTER[3], 3) != 0, "a cut name is on the card: %s", e->d_name);
+			if (d) closedir(d);
+		}
+
+		snprintf(url, sizeof url, "/api/delete?p=roms%%2FNES%%2F%s&all=1", enc[2]);
+		CHECK(post(url, g_cookie) == 200, "a folder of 80 letters was not deleted");
 	}
 
 	/* Drag and drop on the page (2026-11-13): an entry into a folder, a

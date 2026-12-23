@@ -1063,7 +1063,8 @@ static unsigned g_net_due;      /* one to ask about on the shelf, 0 none */
 static void host_phone_follow(void)
 {
 	static char last[64];
-	static bool acted;                  /* plat_phone_link set it up */
+	static bool acted = true;           /* plat_phone_link set it up; true at first, as the
+	                                     * launcher before this one may have (a port ran) */
 	char ifname[32], ip[64];
 	unsigned idx;
 
@@ -1093,7 +1094,8 @@ void phone_link_follow(void)
 {
 	static unsigned looked;
 	static char last[64];
-	static bool acted;                  /* plat_phone_link set it up */
+	static bool acted = true;           /* plat_phone_link set it up; true at first, as the
+	                                     * launcher before this one may have (a port ran) */
 	static bool via;                    /* the route out was the phone's */
 	unsigned now = plat_now_ms();
 	char ifname[32], ip[64];

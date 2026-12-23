@@ -379,6 +379,45 @@ static void over_load(void) {}
 static void keys_load(void) {}
 static int mock_unlink(const char *p) { (void)p; return 0; }
 static int kbd = -1;
+/* The headset a port plays on, its volume set as portkeys sets it */
+static bool muted;
+static char bt_to[32];
+static int bt_level = -1, bt_sets;
+static bool pkdev_muted(void) { return muted; }
+static bool btvol_set(const char *sink, int level)
+{
+	snprintf(bt_to, sizeof bt_to, "%s", sink);
+	bt_level = level;
+	bt_sets++;
+	return true;
+}
+#define L levels
+#include "portkeys-headset.inc"
+#undef L
+static void headset_checks(void)
+{
+	pk_levels was = levels;
+
+	levels.vol = PK_VOL_MAX;
+	headset_volume();
+	ck(bt_sets == 0, "no headset: only the codec's volume is set");
+	headset = "bt_C0_86_B3_A7_48_7F";
+	headset_volume();
+	ck(bt_level == 127 && !strcmp(bt_to, headset), "a port on a headset: the top level is its loudest");
+	levels.vol = 10;
+	headset_volume();
+	ck(bt_level == 64, "the middle level is its middle, as the launcher sends it");
+	muted = true;
+	headset_volume();
+	ck(bt_level == 0, "the FN switch on Mute silences it");
+	muted = false;
+	levels.vol = -1;
+	bt_sets = 0;
+	headset_volume();
+	ck(bt_sets == 0, "a volume never saved is left as it is");
+	headset = NULL;
+	levels = was;
+}
 static void menu_fb_checks(void);
 static void menu_waiting_checks(void);
 
@@ -1111,6 +1150,7 @@ int main(void)
 	put(0, 1000000, EV_KEY, PK_BTN_MENU, 1); put(0, 1000050, EV_KEY, PK_BTN_MENU, 0);
 	run_loop();
 	ck(menu_shows == 0, "after MENU+START sent the port home, MENU let go opens no menu");
+	headset_checks();
 	menu_fb_checks();
 	menu_waiting_checks();
 	printf("portkeys-flow: %d checks, %d failed\n", checks, failures);

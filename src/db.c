@@ -12,6 +12,7 @@
 #include "brightseed.h"
 #include "db.h"
 #include "titletext.h"
+#include "wipe.h"
 #include "fnswitch.h"   /* FNS_KEY, for the boot env */
 
 struct db { sqlite3 *h; };
@@ -142,6 +143,21 @@ static const char GAMES_SCHEMA[] =
 	"  PRIMARY KEY(folder, file)"
 	");";
 
+/* The titles alone, for db_titles_load (DB_TITLES_SQL), which every start
+ * runs once a folder. A row holds its game's synopsis, so the rows of a
+ * library with details are nearly the whole file, and SQLite went through
+ * each one for its title: 2049 pages, 8.4 MB, for the 38 folders of a Pixel
+ * 2's library of 8589 games, which is every page that database has, read off
+ * the card in pieces before the first frame. From this index alone the same
+ * titles are 81 pages, 0.3 MB (2026-12-22, a copy of that card's file).
+ * Only the rows with a title, as the query asks. After the title column
+ * (games_schema): a card from before the column has none to index. A card
+ * from before the index gets it at its next open, which reads the table
+ * once, as every start did; an older ZyperOS on that card keeps it current
+ * without knowing it, as SQLite does for any index. */
+static const char GAMES_TITLES_INDEX[] =
+	"CREATE INDEX IF NOT EXISTS games_titles ON games(folder, file, title) WHERE title<>'';";
+
 /* The names the player gave games whose file keeps its name (Rename on an
  * arcade set or a port, db.h's db_user_title). A table of its own and not a
  * column of games: a row there is a game the library has details on, which
@@ -208,7 +224,8 @@ static bool games_schema(db *d)
 	return rc == SQLITE_DONE &&
 	       (has_title || run(d, "ALTER TABLE games ADD COLUMN title TEXT NOT NULL DEFAULT '';")) &&
 	       (has_renamed || run(d, "ALTER TABLE games ADD COLUMN renamed INTEGER;")) &&
-	       (has_es || run(d, "ALTER TABLE games ADD COLUMN es TEXT;"));
+	       (has_es || run(d, "ALTER TABLE games ADD COLUMN es TEXT;")) &&
+	       run(d, GAMES_TITLES_INDEX);
 }
 
 /* A database SQLite cannot read where it starts - not a database at all, or
@@ -378,10 +395,6 @@ void db_close(db *d)
 	free(d);
 }
 
-/* memset through a volatile pointer, which the compiler cannot see through,
- * so a wipe of a buffer nothing reads again is not dropped as a dead store. */
-static void *(*const volatile wipe)(void *, int, size_t) = memset;
-
 bool db_get_account(db *d, const char *user_key, char *user, size_t un,
                     const char *secret_key, char *secret, size_t sn)
 {
@@ -393,14 +406,14 @@ bool db_get_account(db *d, const char *user_key, char *user, size_t un,
 	db_get_str(d, user_key, u, sizeof u, "");
 	db_get_str(d, secret_key, s, sizeof s, "");
 	ok = un < sizeof u && sn < sizeof s && strlen(u) < un && strlen(s) < sn;
-	wipe(user, 0, un);
-	wipe(secret, 0, sn);
+	wipe(user, un);
+	wipe(secret, sn);
 	if (ok) {
 		memcpy(user, u, strlen(u) + 1);
 		memcpy(secret, s, strlen(s) + 1);
 	}
-	wipe(u, 0, sizeof u);
-	wipe(s, 0, sizeof s);
+	wipe(u, sizeof u);
+	wipe(s, sizeof s);
 	return ok;
 }
 
@@ -601,7 +614,7 @@ static bool titles_load(db *d, const char *sql, const char *folder, db_titles *o
 bool db_titles_load(db *d, const char *folder, db_titles *out)
 {
 	/* An empty title is no title (db_game_title's false), so it is not kept */
-	return titles_load(d, "SELECT file, title FROM games WHERE folder=? AND title<>'';", folder, out);
+	return titles_load(d, DB_TITLES_SQL, folder, out);
 }
 
 bool db_es_titles_load(db *d, const char *folder, db_titles *out)

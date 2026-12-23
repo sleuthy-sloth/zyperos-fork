@@ -11,7 +11,7 @@ import { award, giveToy, revokeAll } from "./bones.js";
 import { problemAccepted, waitingReports } from "./runs.js";
 import { html, redirect, done } from "./http.js";
 import { now, requestById, setStatus, addEvent, identitiesOf, VOTES, createRequest } from "./db.js";
-import { linkPr } from "./github.js";
+import { linkPr, settle } from "./github.js";
 import { inboxSeen } from "./discord.js";
 import { currentPerson } from "./auth/session.js";
 import { similar, versions, handhelds, cutTitle, BODY_MAX, BOARD_GROUPS, pickBoard } from "./requests.js";
@@ -382,7 +382,7 @@ export async function markCrash(req, env, ctx, id) {
   if (r && r.person_id && r.person_id !== p.id) await giveToy(env, ctx, r.person_id, "duck", `req:${id}`);
   return done(`/board/${id}`, "saved");
 }
-export async function setArea(req, env, id) {
+export async function setArea(req, env, ctx, id) {
   const p = await maint(req, env);
   if (!p) return notFound();
   const a = String((await req.formData()).get("area"));
@@ -390,6 +390,8 @@ export async function setArea(req, env, id) {
   if (AREAS[a]) {
     const r = await env.DB.prepare("UPDATE requests SET area = ? WHERE id = ? AND COALESCE(area, '') != ? RETURNING id").bind(a, id, a).first();
     if (r) await addEvent(env.DB, id, en("Area: {what}", { what: AREAS[a] }), p.id);
+    // Its fix can have merged while it was a firmware one, and then no release has it to wait for
+    if (r && a !== "firmware") await settle(env, ctx, id);
   }
   return done(`/board/${id}`, "saved");
 }
