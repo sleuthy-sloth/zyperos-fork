@@ -1633,7 +1633,7 @@ ZyperOS has two themes, Beard in light and Salt & Pepper in dark. **MENU > Displ
 
 ## Screen Colors and Night Mode
 
-On every handheld ZyperOS runs on: the GKD Pixel 2, the TrimUI Brick, the TrimUI Smart Pro and the R36S.
+On every handheld but the Anbernic RG35XX SP, whose kernel cannot set the screen's colors yet.
 
 ### Screen Colors
 
