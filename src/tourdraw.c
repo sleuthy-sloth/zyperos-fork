@@ -48,10 +48,10 @@
 #define TOUR_TOP ((float)canvas_row_y())
 #define TOUR_FOOT ((float)canvas_more_h())
 
-/* The stage, 11.10: 680 x 340 at (172, 84). */
-#define STAGE_X 172
+/* The stage, 11.10: 560 x 340 at (232, 84). */
+#define STAGE_X 232
 #define STAGE_Y 84
-#define STAGE_W 680
+#define STAGE_W 560
 #define STAGE_H 340
 /* The glyph on the stage's bottom edge, the lines under it. */
 #define GLYPH_Y 424
@@ -541,7 +541,7 @@ static float scl(float d)
 }
 
 /* The focused card at rest, on the stage. */
-#define CARD_X 265
+#define CARD_X ((STAGE_W - CARD_W) / 2.0f)
 #define CARD_Y 50
 #define CARD_W 150
 #define CARD_H 200
@@ -567,7 +567,7 @@ static void shelf(SDL_Renderer *r, float fpos, const shelf_opt *o, const tour_ho
 			if (a > 2.9f || focus != (pass == 1) || (focus && o->hide_focus)) continue;
 			op = a <= 2.0f ? 1.0f - 0.12f * a : fmaxf(0.0f, 0.76f - 0.76f * (a - 2.0f) / 0.9f);
 			if (!focus) op *= o->dim;
-			lcard(r, TOUR_LITTLE[i].rgb, 340.0f + off_x(d), 150.0f, scl(d), op, fmaxf(0.0f, 1.0f - a),
+			lcard(r, TOUR_LITTLE[i].rgb, STAGE_W / 2.0f + off_x(d), 150.0f, scl(d), op, fmaxf(0.0f, 1.0f - a),
 			      focus ? o->focus_sx : 1.0f);
 		}
 }
@@ -591,7 +591,7 @@ static void card_fill(SDL_Renderer *r, float x, float y, float w, float h, float
 
 /* A stand-in game, in shades of its system's color - content, not chrome:
  * a sky, two hills, ground tiles that scroll, a row of blocks, three coins
- * that spin and a hero who hops. In the stage's units, 680 x 340. */
+ * that spin and a hero who hops. In the stage's units. */
 static void game(SDL_Renderer *r, unsigned sys, uint32_t now)
 {
 	const unsigned white = 0xFFFFFF, black = 0x000000;
@@ -604,7 +604,7 @@ static void game(SDL_Renderer *r, unsigned sys, uint32_t now)
 	float px, jt, jump, hy;
 	int i, leg;
 
-	grad_rr(r, 0, 0, 680, 340, 0, 0, col(sky1, 1.0f), col(sky2, 1.0f));
+	grad_rr(r, 0, 0, STAGE_W, STAGE_H, 0, 0, col(sky1, 1.0f), col(sky2, 1.0f));
 	for (i = 0; i < 3; i++) {
 		float x = (float)(fmod(fmod(clouds[i][0] - t * (0.015 + 0.006 * i), 860.0) + 860.0, 860.0)) - 120.0f;
 
@@ -612,7 +612,7 @@ static void game(SDL_Renderer *r, unsigned sys, uint32_t now)
 	}
 	ellipse(r, -80 + 190, 180 + 190, 190, 190, col(hill, 1.0f));
 	ellipse(r, 360 + 230, 200 + 230, 230, 230, col(hill2, 1.0f));
-	rr(r, 0, 276, 680, 64, 0, col(dark, 1.0f));
+	rr(r, 0, 276, STAGE_W, 64, 0, col(dark, 1.0f));
 	for (i = -1; i < 19; i++) rr(r, i * 40.0f - scroll, 276, 36, 22, 0, col(mid, 1.0f));
 	px = (float)fmod(fmod(560.0 - t * 0.08, 900.0) + 900.0, 900.0) - 120.0f;
 	for (i = 0; i < 3; i++) {
@@ -762,7 +762,7 @@ static void details_make(SDL_Renderer *r)
  * On, at `op` of g_op over the Off one, and only that one lifted */
 static void details_at(SDL_Renderer *r, float sx, int fav, float op)
 {
-	const float w = DETAILS_W * sx, x = 340.0f - w / 2.0f, y = 158.0f - DETAILS_H / 2.0f;
+	const float w = DETAILS_W * sx, x = STAGE_W / 2.0f - w / 2.0f, y = 158.0f - DETAILS_H / 2.0f;
 	SDL_Texture *tex = details_tex[fav];
 
 	if (details_failed || !tex || w <= 0.5f || op * g_op <= 0.004f) return;
@@ -783,7 +783,7 @@ static void details(SDL_Renderer *r, float sx)
 static void details_fav(SDL_Renderer *r, float a, float press)
 {
 	const ds_theme *t = theme();
-	const float x0 = 340.0f - DETAILS_W / 2.0f, y0 = 158.0f - DETAILS_H / 2.0f;
+	const float x0 = STAGE_W / 2.0f - DETAILS_W / 2.0f, y0 = 158.0f - DETAILS_H / 2.0f;
 	const float kx = x0 + det_key_x(), ky = y0 + det_row_y(2);
 
 	details_at(r, 1.0f, 0, 1.0f);
@@ -810,7 +810,7 @@ static void menu_panel_x(SDL_Renderer *r, float z, float quit)
 {
 	static const float lab_w[5] = { 118, 96, 132, 108, 84 }, val_w[5] = { 0, 34, 70, 58, 46 };
 	const ds_theme *t = theme();
-	const float k = 0.96f + 0.04f * z, cx = 340.0f, cy = 172.0f;
+	const float k = 0.96f + 0.04f * z, cx = STAGE_W / 2.0f, cy = 172.0f;
 	const float was = g_op;
 	int i;
 
@@ -871,6 +871,7 @@ static void now_playing(SDL_Renderer *r, float z, uint32_t now)
  * stand-in the loop slides onto the stage, the pill's top left at (x, y);
  * and the unlock's, its hold's segments (OSDBAR_UNLOCK). */
 #define STANDIN_K 0.8f
+#define STANDIN_PILL 452
 static SDL_Texture *bar_tex;
 static int bar_key = -1;
 
@@ -902,9 +903,9 @@ static void standin_bar(SDL_Renderer *r, int kind, int level, float done, float 
 		bar_key = key;
 	}
 	SDL_SetTextureAlphaMod(bar_tex, (Uint8)(255.0f * clampf(op * g_op, 0.0f, 1.0f) + 0.5f));
-	/* The buffer's margin is 12 units each side of the pill, at 0.8 */
+	/* The pill stands in the middle of its buffer, 12 units over it */
 	SDL_RenderCopyF(r, bar_tex, NULL,
-	                &(SDL_FRect){ x - 12.0f * STANDIN_K + g_ox, y - 12.0f * STANDIN_K + g_oy,
+	                &(SDL_FRect){ x - (OSDBAR_W - STANDIN_PILL) / 2.0f * STANDIN_K + g_ox, y - 12.0f * STANDIN_K + g_oy,
 	                              (float)w, (float)h });
 }
 
@@ -927,9 +928,9 @@ static void power_demo(SDL_Renderer *r, float t, bool zyper_on, const tour_hooks
 	}
 	rr(r, 0, 0, STAGE_W, STAGE_H, 0, col(rgb(th->ground), 1.0f - shelf_op));
 	if (zyper_on && t > DS_MS_FADE_OUT && hk && hk->poweroff && g_op > 0.004f)
-		hk->poweroff(hk->ctx, (unsigned)(t - DS_MS_FADE_OUT), 340.0f + g_ox, 118.0f + g_oy,
+		hk->poweroff(hk->ctx, (unsigned)(t - DS_MS_FADE_OUT), STAGE_W / 2.0f + g_ox, 118.0f + g_oy,
 		             160.0f, -120.0f + g_ox, (Uint8)(255.0f * clampf(g_op, 0.0f, 1.0f) + 0.5f));
-	words(r, UI_F_META, T(S_TOUR_DEMO_SAVED), 340, 244, 0, th->text_soft,
+	words(r, UI_F_META, T(S_TOUR_DEMO_SAVED), STAGE_W / 2.0f, 244, 0, th->text_soft,
 	      clampf((t - 2.0f * DS_MS_FADE_OUT) / DS_MS_FADE_OUT, 0.0f, 1.0f));
 }
 
@@ -1078,7 +1079,7 @@ static void unlock_stage(SDL_Renderer *r, const tour *t, uint32_t now, const tou
 	 * real one, over the dark and the shelf coming back */
 	if (pill > 0.0f)
 		standin_bar(r, OSDBAR_UNLOCK, (int)(fill * OSDBAR_HOLD_STEPS + 0.0001f), open,
-		            (STAGE_W - 452.0f * STANDIN_K) / 2.0f, 22.0f - 14.0f * (1.0f - pin), pill);
+		            (STAGE_W - STANDIN_PILL * STANDIN_K) / 2.0f, 22.0f - 14.0f * (1.0f - pin), pill);
 }
 
 /* ---- a step's stage --------------------------------------------------------------- */
@@ -1152,7 +1153,7 @@ static void stage_inner(SDL_Renderer *r, const tour *t, uint32_t now, const tour
 		lv = (vol ? 11 : 6) + (tl >= 600) + (tl >= 1000);
 		if (in * (1.0f - out) > 0.0f)
 			standin_bar(r, vol ? OSDBAR_VOLUME : OSDBAR_BRIGHT, lv, 0.0f,
-			            (STAGE_W - 452.0f * STANDIN_K) / 2.0f, 22.0f - 14.0f * (1.0f - in),
+			            (STAGE_W - STANDIN_PILL * STANDIN_K) / 2.0f, 22.0f - 14.0f * (1.0f - in),
 			            in * (1.0f - out));
 		return;
 	}
@@ -1213,7 +1214,7 @@ static void progress(SDL_Renderer *r, int n, int cur, bool done)
 }
 
 /* The reward's check: a 76 **accent** disc with the **on-accent** check
- * centered on (cx, cy), a lesson's at the stage's top right, (852, 84), and a
+ * centered on (cx, cy), a lesson's at the stage's top right corner, and a
  * choice's on the kept one's top right corner. */
 static void check_at(SDL_Renderer *r, float cx, float cy, float op, float sc)
 {
@@ -1231,7 +1232,7 @@ static void check_at(SDL_Renderer *r, float cx, float cy, float op, float sc)
 
 static void check(SDL_Renderer *r, float op, float sc)
 {
-	check_at(r, 852.0f, 84.0f, op, sc);
+	check_at(r, STAGE_X + STAGE_W, STAGE_Y, op, sc);
 }
 
 /* The glyph part a key's name presses (TG_KEYS' halves) */
@@ -1559,8 +1560,10 @@ static void lesson(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hook
 	 * difference; with no handheld the block stands in the middle. */
 	const float lx = tourdev_shown(t) ? TOURDEV_SHIFT + 2.0f * TOUR_MID : TOUR_MID;
 
-	g_ox = lx;
+	/* The strip is the whole tutorial's, in the middle of the screen */
+	g_ox = TOUR_MID;
 	progress(r, tour_segments(t), tour_segment(t), t->done);
+	g_ox = lx;
 	/* The handheld: tourdev_make kept it at the frame's start */
 	tourdev_draw(r, t, now, device_op(t, now));
 

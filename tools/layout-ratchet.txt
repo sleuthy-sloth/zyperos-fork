@@ -52,8 +52,8 @@
 1 sys_menu.h
 1 theme.h
 2 topbar.h
-2 tourdevice.h
-41 tourdraw.c
+5 tourdevice.h
+40 tourdraw.c
 6 ui.c
 7 update_screen.c
 1 update_screen.h

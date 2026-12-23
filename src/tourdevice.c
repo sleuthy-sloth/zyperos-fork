@@ -1124,6 +1124,20 @@ static bool tour_has(const tour *t, float op)
 	return tourdev_shown(t) && op > 0.004f;
 }
 
+/* How much larger than its model's own sizes `m` is drawn in the tutorial,
+ * and where its middle goes, so what its views reach fills the column and
+ * stands in its middle (TOURDEV_COL_*) */
+static float tourdev_fit(const td_model *m, float *cx, float *cy)
+{
+	const td_box b = m->keep_tour;
+	const float w = TOURDEV_COL_W + 2.0f * canvas_col_x(), h = TOURDEV_COL_H;
+	const float k = fminf(w / b.w, h / b.h);
+
+	*cx = TOURDEV_COL_X + w / 2.0f + (TOURDEV_X - (b.l + b.w / 2.0f)) * k;
+	*cy = TOURDEV_COL_Y + canvas_row_y() + h / 2.0f + (TOURDEV_Y - (b.t + b.h / 2.0f)) * k;
+	return k;
+}
+
 /* The tutorial's pose for `t` at `now`, at `op`: `t`'s model turned to the
  * view its lesson's keys ask for (lesson_view) */
 static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
@@ -1157,10 +1171,7 @@ static void tourdev_pose(const tour *t, uint32_t now, float op, td_pose *out)
 	/* Cleared whole, padding too, so two poses compare as bytes */
 	memset(out, 0, sizeof *out);
 	out->model = m;
-	/* in the column, which a wider canvas widens by its difference */
-	out->cx = TOURDEV_X + canvas_col_x();
-	out->cy = TOURDEV_Y + canvas_row_y();
-	out->scale = p0.s + (p1.s - p0.s) * k;
+	out->scale = (p0.s + (p1.s - p0.s) * k) * tourdev_fit(m, &out->cx, &out->cy);
 	out->deg = deg;
 	/* ...and tilts back to show its top, or level again, in the same turn
 	 * (0 exactly between two level lessons) */
@@ -2203,7 +2214,13 @@ static void bk_ledge(const view *v, spot *spots, int *ns)
 	const float vis = shows(-v->cp);
 	SDL_FPoint pt[24];
 	int i, n, first = *ns;
+	/* Lit only as far as the back shows, as their rings and halos are: from
+	 * the front a lit one is a sliver of its end past the body's side */
+	view back = *v;
 
+	for (i = 0; i < 5; i++)
+		if (ORDER[i] != TD_KEYS) back.on[ORDER[i]] *= vis;
+	v = &back;
 	for (i = 0; i < 5; i++) {
 		const int k = ORDER[i];
 		float x0, x1;
@@ -3184,11 +3201,11 @@ static void draw_view(SDL_Renderer *r, view *vp)
  * presses, and in the first lesson's fade-in. Drawn every frame, its ~1,500
  * points cost the Pixel 2 ~15 ms a frame (a third of the lesson's frame
  * rate, though they cover ~200,000 pixels), so it is drawn into a texture
- * when its pose changes and copied the rest of the time. The Pixel 2's in
- * the tutorial is 304 x 382 (its model's keep_tour), the column's box: every vertex of the figure, a halo's faint
- * outer edge too, is in x 0 to 284 (on the screen), y 68 to 430 in every
- * pose and every frame of every turn, the top a lit shoulder's halo as the
- * handheld turns from Settings to Music and tilts back; 464 KB.
+ * when its pose changes and copied the rest of the time. The box in
+ * the tutorial is its model's keep_tour at the size it is drawn
+ * (tourdev_fit), 353 x 438 units on the Pixel 2: every vertex of the figure,
+ * a halo's faint outer edge too, is in it in every pose and every frame of
+ * every turn.
  * --handheld-box measures it (td_box_holds), and the Controls tab's. What a
  * texture holds is premultiplied - drawn with the blend into a clear texture
  * - so it is copied with the premultiplied blend. A renderer without that
@@ -3306,8 +3323,7 @@ bool td_box_holds(const char *what, const td_pose *p, SDL_Rect box, SDL_FRect *r
 
 	td_bounds(p, &b);
 	if (b.w < 0.0f) return true;
-	/* Off the screen nothing shows, kept or not: the tutorial's box starts
-	 * at its left edge, where Brightness's tabs reach past it */
+	/* Off the screen nothing shows, kept or not */
 	x0 = fmaxf(b.x, 0.0f);
 	y0 = fmaxf(b.y, 0.0f);
 	x1 = fminf(b.x + b.w, (float)ZYPEROS_SCREEN_W);
@@ -3385,8 +3401,13 @@ bool td_key_spot(const td_pose *p, td_key k, SDL_FRect *out)
 
 static td_keep *tour_keep(const td_model *m)
 {
-	g_tour_keep.box = (SDL_Rect){ m->keep_tour.l + canvas_col_x(), m->keep_tour.t + canvas_row_y(),
-	                              m->keep_tour.w, m->keep_tour.h };
+	float cx, cy, k;
+
+	k = tourdev_fit(m, &cx, &cy);
+	g_tour_keep.box.x = (int)floorf(cx + (m->keep_tour.l - TOURDEV_X) * k);
+	g_tour_keep.box.y = (int)floorf(cy + (m->keep_tour.t - TOURDEV_Y) * k);
+	g_tour_keep.box.w = (int)ceilf(m->keep_tour.w * k) + 1;
+	g_tour_keep.box.h = (int)ceilf(m->keep_tour.h * k) + 1;
 	return &g_tour_keep;
 }
 

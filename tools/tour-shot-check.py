@@ -90,10 +90,10 @@ TEXT_DIM = {"light": (90, 93, 90), "dark": (150, 153, 152)}     # **text-dim**
 TEXT_SOFT = {"light": (61, 64, 62), "dark": (195, 195, 186)}    # **text-soft**: a button hint's word
 
 CORNER = (20, 580, 172, 768)    # Zyper's corner, his hop and his bubble's start
-STAGE = (172, 84, 852, 424)     # the stage
+STAGE = (232, 84, 792, 424)     # the stage
 BUBBLE = (168, 600, 1000, 720)  # his bubble beside him, one line or two
 LEGEND = (600, 700, 1024, 750)  # START's hint, "(START) skip"
-CHECK = (852, 59)               # inside the check disc, above its tick
+CHECK = (792, 59)               # inside the check disc, above its tick
 HELLO = (100, 180, 440, 570)    # the finish's large Zyper, away from the corner
 GROUND = {"light": (230, 228, 218), "dark": (17, 19, 16)}         # **ground**
 
@@ -171,9 +171,9 @@ def first_start():
 # The handheld beside each lesson, on the Pixel 2 (--fn-volume): DESIGN.md 11.10
 # and src/tourdevice.h. Its column is left of the moved stage; a lesson's key
 # is lit in **accent** on the side of the column it is on.
-SHIFT = 104                     # TOURDEV_SHIFT
-COLUMN_L = (0, 82, 138, 442)    # the column's halves about the handheld's middle
-COLUMN_R = (138, 82, 276, 442)
+SHIFT = 144                     # TOURDEV_SHIFT
+COLUMN_L = (0, 60, 184, 540)    # the column's halves about the handheld's middle
+COLUMN_R = (184, 60, 360, 540)
 ON_ACCENT = (17, 19, 16)                                         # **on-accent**
 MENU_DOT = {"light": (61, 64, 62), "dark": (150, 153, 152)}      # text-soft, text-dim
 INSET = 24                      # **inset**: text from every screen edge
@@ -315,7 +315,7 @@ def pixel2():
                 continue
             ck(count(brick, ACCENT, (0, 82, 172, 442)) == 0,
                "%s %s: the host has no handheld at the left" % (th, step))
-            off = shifted_same(p2, brick, (STAGE[0], 20, STAGE[2] - 4, 660))
+            off = shifted_same(p2, brick, (STAGE[0], 60, STAGE[2] - 4, 660))
             ck(off == 0, "%s %s: the lesson block is the host's moved %d right (%d pixels "
                "differ)" % (th, step, SHIFT, off))
         # Zyper's corner, his bubble and START: skip stay where they were.
@@ -418,7 +418,7 @@ def brick():
                % (th, step, {"l": "left", "r": "right", "lr": "both sides", "c": "middle"}[side],
                   left, right))
             if th == "light":
-                glass = count(img, GLASS, (0, 82, 276, 442))
+                glass = count(img, GLASS, (0, 60, 360, 540))
                 ck(glass >= 400, "brick %s: facing front or a side, the glass showing (%d glass "
                    "pixels)" % (step, glass))
         for step in BRICK_SPIN:
@@ -430,7 +430,7 @@ def brick():
             ck(left > 30 and right > 30, "brick %s %s at %s ms: turned to its back, both shoulders "
                "lit (lit pixels left %d, right %d)" % (th, step, BRICK_BACK_MS, left, right))
             if th == "light":
-                glass = count(img, GLASS, (0, 82, 276, 442))
+                glass = count(img, GLASS, (0, 60, 360, 540))
                 ck(glass < 400, "brick %s at %s ms: turned round to its back, no glass (%d glass "
                    "pixels)" % (step, BRICK_BACK_MS, glass))
         # The block moved as for the Pixel 2: the host's own (no handheld)
@@ -441,7 +441,7 @@ def brick():
             host = shot("brick-%s-%s" % (step, th), "--theme", th, "--tour", step, "2000")
             if None in (own[step], host):
                 continue
-            off = shifted_same(own[step], host, (STAGE[0], 20, STAGE[2] - 4, 660))
+            off = shifted_same(own[step], host, (STAGE[0], 60, STAGE[2] - 4, 660))
             if step == "menu":
                 ck(off > 0, "brick %s menu: MENU is the word on the Brick's key, not the host's "
                    "three dots (%d pixels differ)" % (th, off))
@@ -556,7 +556,7 @@ def slab_lessons(dev, lit_side):
                                   "cr": "middle and right", "cl": "middle and left", "L": "left"}[side],
                   left, right))
             if th == "light":
-                glass = count(img, GLASS, down((0, 82, 276, 442), img))
+                glass = count(img, GLASS, down((0, 60, 360, 540), img))
                 ck(glass >= 400, "%s %s: facing front or a side, the glass showing (%d glass "
                    "pixels)" % (dev, step, glass))
         for step in BRICK_SPIN:
@@ -613,7 +613,7 @@ def quit_checks():
             ck(len(m) == 1, "%s %s: MENU counted, one check, MENU's (%s)" % (dev, th, m))
             ck(len(d) == 2 and m and d[0] == m[0],
                "%s %s: X landed, its check beside MENU's, both there (%s)" % (dev, th, d))
-            ck(count(done, ACCENT, (852 + dx, 40 + dy, 1000 + dx, 130 + dy)) > 1000,
+            ck(count(done, ACCENT, (792 + dx, 40 + dy, 940 + dx, 130 + dy)) > 1000,
                "%s %s: and the reward's check disc, at the stage's top right" % (dev, th))
 
 

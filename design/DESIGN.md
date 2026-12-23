@@ -2528,7 +2528,7 @@ of the player's own goes on from wherever the loop was.
 - **Progress**: a 40 x 6 segment for each lesson and each choice (17, or 16 without menu music), at the top center, y 32: done
   **accent-ink**, current **text**, to come **track**. In the volume and
   brightness steps the real bar covers it while it shows.
-- **Stage**: 680 x 340 at (172, 84), **ground** mixed a third toward
+- **Stage**: 560 x 340 at (232, 84), **ground** mixed a third toward
   **surface**, **radius.panel**, a 3-unit **edge** drawn over what plays in it.
 - The button glyph sits on the stage's bottom edge, centered at (512, 424).
 - Title in **title** **text** on y 516, line in **meta** **text-soft** on y 578,
@@ -2543,9 +2543,9 @@ of the player's own goes on from wherever the loop was.
   all on its sides - finds them. *(My pick in the tutorial-buttons lab,
   2026-11-05: "Turns to the key", over a figure that faces front with the
   side keys as tabs on its edges.)*
-  For it the lesson block - progress, stage, check, glyph, title and lines -
-  moves right 104 units, so every x above is 104 more; Zyper's corner, his
-  bubble and "START: Skip" stay. A title, line or note wider than that
+  For it the lesson block - stage, check, glyph, title and lines - moves
+  right 144 units, so every x above is 144 more; the progress, Zyper's
+  corner, his bubble and "START: Skip" stay. A title, line or note wider than that
   leaves keeps the **inset** from the right edge instead, ending where
   "START: Skip" ends (Music's line, wider than the stage, sits a little
   left of the stage's middle). On a device with no drawing (the host's
@@ -2615,8 +2615,17 @@ of the player's own goes on from wherever the loop was.
     brightness step's keys had no + and -; the model's chevrons are not
     drawn)*. The
     handheld's own green is not drawn: lime is the lit key's alone (3.3).
-  - **Turned to the key**: turned about its upright axis, its middle at
-    (138, 262), and seen in perspective by the one camera below, so a
+  - **As large as its column holds** *(2026-12-23)*: the column is 352 x 496
+    units from (8, 52), under the progress, 16 short of the stage and over the
+    lesson's lines; a wider canvas widens it by the whole difference. One rule
+    for every handheld (`tourdev_fit`): the sizes below are its model's own,
+    and the box its views reach in every lesson and turn (`keep_tour`) is
+    scaled to fill the column, by one factor for all its views, and stands in
+    the column's middle. The Pixel 2 is 1.2 times its model's sizes so, the
+    R36S and the Brick 1.38, the Smart Pro 1.65. A new handheld needs no size
+    of its own for the tutorial, only its box.
+  - **Turned to the key**: turned about its upright axis, and seen in
+    perspective by the one camera below, so a
     turned handheld's near side is larger than its far side; the units a
     millimetre are at its middle. A side shows only once the eye is past
     its plane. The D-pad, A, B, Y, X and SELECT: 10 degrees to
@@ -2743,7 +2752,7 @@ of the player's own goes on from wherever the loop was.
     the sounds' and the music's tiles are drawn once a theme into textures
     (drawn every frame, the four speakers held the Pixel 2 to 41.5 fps).
 - **Reward**: a 76-unit **accent** disc with an **on-accent** check at the
-  stage's top right, (852, 84), appearing in **quick** (out); Zyper, 120 high,
+  stage's top right corner, appearing in **quick** (out); Zyper, 120 high,
   comes up from under the bottom edge in **move** to (96, 684), hops and pants
   once he is up, and a bubble beside him at x 168 says a cheer ("Nice!", "Got
   it!", "Woof!", "Perfect!", "Good one!") in **meta**, **ground** on

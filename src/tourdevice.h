@@ -93,11 +93,22 @@ void td_bounds(const td_pose *p, SDL_FRect *out);
  * reaches, from the box's corner. */
 bool td_box_holds(const char *what, const td_pose *p, SDL_Rect box, SDL_FRect *reach);
 
-/* How far right the lesson block - progress, stage, check, glyph, title and
- * lines - moves to make room for the handheld, in units. */
-#define TOURDEV_SHIFT 104
+/* How far right the lesson block - stage, check, glyph, title and lines -
+ * moves to make room for the handheld, in units. */
+#define TOURDEV_SHIFT 144
 
-/* The handheld's middle, the column's, in the launcher's 1024x768 units. */
+/* The handheld's column in the launcher's 1024x768 units: from 8 in from the
+ * left edge to 16 short of the stage, and from under the progress strip to
+ * over the lesson's lines. A wider canvas widens it by its whole difference.
+ * Every handheld is drawn as large as its column holds (tourdev_fit): what
+ * its views reach (its model's keep_tour) is scaled to fill it, one factor
+ * for all its views, and stands in the column's middle. */
+#define TOURDEV_COL_X 8
+#define TOURDEV_COL_Y 52
+#define TOURDEV_COL_W 352
+#define TOURDEV_COL_H 496
+
+/* The middle the models' keep_tour boxes are measured about */
 #define TOURDEV_X 138
 #define TOURDEV_Y 262
 
