@@ -30,7 +30,14 @@ It reads, for every handheld in config/handhelds:
   - config/devices (a release carries it), the installers' data
     (android/app/src/main/assets/installer-data.json, which
     tools/installer-data.py writes from the installer's tables), its page
-    in docs/devices/ and its entry in site/devices.json.
+    in docs/devices/ and its entry in site/devices.json;
+  - its material, the group at the table's end: the parts of a complete
+    port as tools/port-complete.py looks for them (its 3D model, poster and
+    pictures, its page, its share picture, the README, the guide, a post),
+    so the table and make check-port-complete cannot say two things;
+  - config/feature-coming, by hand: the features that are in work and not
+    in main yet, each with where it is made and the file that says it has
+    come.
 
 Each row of ROWS is a feature: its name, the rule that makes each cell Yes,
 Partly or No (config/feature-gaps then says which kind of No it is), the
@@ -51,7 +58,11 @@ do, when:
   - a handheld contradicts itself: its profile says it has what its image
     lacks the part for (a row's `needs`), unless KNOWN names it with why;
     a KNOWN line no handheld meets any more fails too, so the list only
-    goes down."""
+    goes down;
+  - a feature of config/feature-coming is in main (the file it names is in
+    the tree): it gets its row and its rule here, and its block there goes,
+    so a coming row cannot stay by mistake."""
+import importlib.util
 import json
 import os
 import re
@@ -76,6 +87,7 @@ INSTALLER_DATA = ROOT / "android" / "app" / "src" / "main" / "assets" / "install
 ZYPEROS_MK = BR / "package" / "zyperos" / "zyperos.mk"
 
 GAPS = ROOT / "config" / "feature-gaps"
+COMING = ROOT / "config" / "feature-coming"
 
 YES, PARTLY, NO = "Yes", "Partly", "No"
 HARDWARE, CHOICE = "No (hardware)", "No (by choice)"
@@ -1100,6 +1112,54 @@ def site(h):
     return no("no entry in `site/devices.json`, and no page in `site/handhelds/`", why="the site does not show it yet")
 
 
+# ---- a port's material: the parts tools/port-complete.py looks for --------
+
+MATERIAL = "Material"
+_port = []
+
+
+def port_parts():
+    """tools/port-complete.py, its reading of the tree, the guide's table of a
+    complete port and config/port-gaps' reasons: read once"""
+    if not _port:
+        spec = importlib.util.spec_from_file_location("port_complete", ROOT / "tools" / "port-complete.py")
+        pc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pc)
+        try:
+            tree = pc.Tree(ROOT)
+            parts = pc.table(tree)
+        except pc.Bad as e:
+            raise SystemExit(f"feature-matrix: tools/port-complete.py cannot read the tree: {e}")
+        why = {}
+        for line in tree.read(pc.GAPS).splitlines():
+            got = line.split(None, 2)
+            if len(got) == 3 and not line.startswith("#"):
+                why[(got[0], got[1])] = got[2]
+        _port.append((pc, tree, parts, why))
+    return _port[0]
+
+
+def material(part, why, only=None, also=None):
+    """A cell from a part of "What a complete port has": Yes where the look
+    finds nothing missing. only: the missing files of the part that are this
+    row's. also: a second part, where it is for the handheld"""
+    def decide(h):
+        pc, tree, parts, known = port_parts()
+        mine = tree.all[h.id]
+        missing = []
+        for k in (part, also):
+            if k and parts[k][1](mine):
+                missing += [m for m in pc.PARTS[k](tree, mine) if only is None or only(m)]
+        if not missing:
+            return yes()
+        return no("`make check-port-complete` misses " + "; ".join(missing), why=known.get((h.id, part), why))
+    return decide
+
+
+def ends(*tails):
+    return lambda missing: missing.split(" (")[0].endswith(tails)
+
+
 # A row: its group and name, its rule in words, the function that makes
 # each cell, what it reads, what a port adds and checks for it, and the
 # guide's section. `reads` names what the rule reads, for the checks below:
@@ -1430,33 +1490,70 @@ ROWS = [
         usb_5v, ["usb_5v"],
         add="the profile's `usb_5v`, its tree's `regulator-name`", check="`make check-devtools`"),
 
-    row("The port", "Its 3D drawing",
+    row(MATERIAL, "Its 3D model",
+        "Yes where `design/handhelds/models/` has its own `.glb` and the script that makes it (the `model` part "
+        "of a complete port)",
+        material("model", "nobody has built its 3D model yet", ends(".glb", "-model.py")), [],
+        add="`design/handhelds/models/<id>.glb` and `tools/build-<id>-model.py` (step 5)",
+        check="`make check-port-complete`"),
+    row(MATERIAL, "Its 3D drawing (menu and tutorial)",
         "Yes where the profile has a `model` of its own",
         model, ["model", "model_borrowed"],
         add="`src/device/<id>_model.c`, its art in `src/tourdevice.c`, its rows in `tools/model-check.c` and "
             "`tools/tour-shot-check.py` (step 5)",
         check="`make check-model`, `make check-tour-shots`, `make check-controls-shots`"),
-    row("The port", "ZyperOS Installer",
-        "Yes where the installers' data has its row, or its image's boards or boot files name it",
-        installer, [],
-        add="its row in `installer/src-tauri/src/cards.rs` and `installer/ui/app.js`, then "
-            "`make installer-data` (step 8)",
-        check="`make check-installer`, `make check-installer-data`"),
-    row("The port", "In a release",
-        "Yes where `config/devices` lists it, or the image that carries it",
-        release, [],
-        add="its line in `config/devices` at its first release (step 10)",
-        check="`make check-release-devices`"),
-    row("The port", "Its developer page",
-        "Yes where `docs/devices/<id>.md` is there",
-        page, [],
-        add="`docs/devices/<id>.md`, laid out as `docs/devices/r36s.md`", check=""),
-    row("The port", "On the site",
+    row(MATERIAL, "Its poster and thumb",
+        "Yes where `design/handhelds/models/` has its own `-poster.webp` and `-thumb.png`",
+        material("model", "its poster and thumb come with its 3D model", ends("-poster.webp", "-thumb.png")), [],
+        add="`design/handhelds/models/<id>-poster.webp` and `<id>-thumb.png`, from its model's script",
+        check="`make check-port-complete`"),
+    row(MATERIAL, "Its picture in the Music player",
+        "Yes where `design/handhelds/models/` has its own `-music.png`",
+        material("model", "its picture for the Music player comes with its 3D model", ends("-music.png")), [],
+        add="`design/handhelds/models/<id>-music.png`, from its model's script",
+        check="`make check-port-complete`"),
+    row(MATERIAL, "Its page on the site",
         "Yes where `site/devices.json` has its entry, or `site/handhelds/` a page with its name",
         site, [],
         add="its entry in `site/devices.json` (`\"test\": true` until a release carries it) and its page in "
             "`site/handhelds/`",
         check="`make check-site-devices`"),
+    row(MATERIAL, "Its share picture",
+        "Yes where `site/og/` has the picture a link to its page shows, in each language (the `card` part)",
+        material("card", "nobody has drawn the picture a link to its page shows yet"), [],
+        add="`site/og/<language>/<page>.jpg`, which `tools/site-og.py` draws",
+        check="`make check-port-complete`"),
+    row(MATERIAL, "Its README pictures",
+        "Yes where README.md names it under \"The handhelds\", and `res/readme/` has the screenshots of a "
+        "handheld with its own image (the `readme` and `row` parts)",
+        material("readme", "the README does not show it yet", also="row"), [],
+        add="its cell under \"The handhelds\" in `README.md`, and its screenshots in `res/readme/<id>/`",
+        check="`make check-port-complete`, `make check-readme`"),
+    row(MATERIAL, "Its blog or launch article",
+        "Yes where a post of `site/blog/`, or a draft there, names it (the `blog` part)",
+        material("blog", "no article names it yet"), [],
+        add="its name in a post of `site/blog/`, or in the draft of its release's",
+        check="`make check-port-complete`, `make check-blog`"),
+    row(MATERIAL, "In the user guide",
+        "Yes where `docs/guide.md` names it (the `guide` part)",
+        material("guide", "the user guide does not name it yet"), [],
+        add="its name in `docs/guide.md`, with what its owner needs to know",
+        check="`make check-port-complete`"),
+    row(MATERIAL, "ZyperOS Installer",
+        "Yes where the installers' data has its row, or its image's boards or boot files name it",
+        installer, [],
+        add="its row in `installer/src-tauri/src/cards.rs` and `installer/ui/app.js`, then "
+            "`make installer-data` (step 8)",
+        check="`make check-installer`, `make check-installer-data`"),
+    row(MATERIAL, "Its developer page",
+        "Yes where `docs/devices/<id>.md` is there",
+        page, [],
+        add="`docs/devices/<id>.md`, laid out as `docs/devices/r36s.md`", check=""),
+    row(MATERIAL, "In a release",
+        "Yes where `config/devices` lists it, or the image that carries it",
+        release, [],
+        add="its line in `config/devices` at its first release (step 10)",
+        check="`make check-release-devices`"),
 ]
 
 
@@ -1525,7 +1622,7 @@ KNOWN = []
 # ---- what no source says: config/feature-gaps ----------------------------
 
 # The rows of a port's own steps: their No is work, never the hardware's
-OWN_WORDS = {"The port"}
+OWN_WORDS = {MATERIAL}
 
 
 LINK = re.compile(r"(board|pull)/\d+$")
@@ -1613,6 +1710,99 @@ def cells_of(hs):
     return out, fails
 
 
+# ---- what is in work and not in main yet: config/feature-coming ----------
+
+COMING_LINK = re.compile(r"(board|pull)/\d+$|branch/[\w./-]+$")
+# A handheld's own line in a block: the hardware cannot, it is left out
+# there on purpose, it is not built for it yet, or somebody tried it on one
+COMING_STATES = {"none": HARDWARE, "choice": CHOICE, "unbuilt": UNBUILT, "has": YES, "tried": "Tried"}
+IN_WORK = "In work"
+PLANNED = "it is planned, and nothing of it is written yet"
+
+
+def coming_group():
+    release = json.loads((ROOT / "site" / "release.json").read_text())
+    return "Coming in " + (release.get("candidate") or release.get("next") or "the next release")
+
+
+def coming():
+    """([a feature in work: its name, the group it joins, where it is made, the
+    file that says it is in main, and {handheld: (state, words, links)}], what
+    is wrong with the file)"""
+    out, bad = [], []
+    if not COMING.exists():
+        return out, bad
+    ids = [hid for hid, _ in handhelds.rows()]
+    groups = {r["group"] for r in ROWS} - OWN_WORDS
+    taken = {r["name"] for r in ROWS}
+    for n, line in enumerate(COMING.read_text().splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts, where = [p.strip() for p in line.split("|")], f"{rel(COMING)}:{n}"
+        if line.startswith("+"):
+            if len(parts) != 4 or not parts[0][1:].strip():
+                bad.append(f"{where}: a feature's line is `+ name | the group it joins | where it is made | the "
+                           "file that says it is in main`")
+                out.append(None)
+                continue
+            name, group, links, mark = parts[0][1:].strip(), parts[1], parts[2].split(), parts[3]
+            if name in taken:
+                bad.append(f"{where}: {name} is a row of the table already, or is here twice")
+            taken.add(name)
+            if group not in groups:
+                bad.append(f"{where}: {group} is no group of the table ({', '.join(sorted(groups))})")
+            made = any(x.startswith(("pull/", "branch/")) for x in links)
+            if not links or any(not COMING_LINK.match(x) for x in links):
+                bad.append(f"{where}: where it is made is its pull request or its branch, as `pull/1162` or "
+                           "`branch/mesh-net`, and its Board item after it, as `board/246`; one that is only "
+                           "planned has its Board item alone")
+            path, _, held = mark.partition(":")
+            if mark == "-":
+                if made:
+                    bad.append(f"{where}: a feature with a pull request or a branch names the file that says it "
+                               "is in main; `-` is for one that is only planned")
+            elif not made:
+                bad.append(f"{where}: a feature with no pull request and no branch is planned: its last part is `-`")
+            elif not re.fullmatch(r"[\w./-]+", path) or path.startswith("/"):
+                bad.append(f"{where}: its last part is a file that the feature adds, from the tree's root, or "
+                           "`file:words` for a file that is there already and gets those words")
+            elif (ROOT / path).is_file() and (not held or held in (ROOT / path).read_text(errors="replace")):
+                bad.append(f"{where}: {name} is in main now ({mark} is there). Give it its row and its rule in "
+                           f"ROWS (tools/feature-matrix.py), with a line in {rel(GAPS)} for each handheld without "
+                           f"it, and take its block out of {rel(COMING)}")
+            out.append({"name": name, "group": group, "links": links, "mark": mark, "made": made, "own": {}, "at": where})
+            continue
+        if not out:
+            bad.append(f"{where}: a handheld's line comes under its feature's `+` line")
+            continue
+        if out[-1] is None:
+            continue
+        who, state = parts[0].split(), parts[1] if len(parts) > 1 else ""
+        links = parts[3].split() if len(parts) > 3 else []
+        words, _, details = (parts[2] if len(parts) > 2 else "").partition(" // ")
+        if len(parts) not in (3, 4) or not who or any(h not in ids for h in who) or state not in COMING_STATES:
+            bad.append(f"{where} is no `handheld handheld | {', '.join(list(COMING_STATES)[:-1])} or tried | words`, "
+                       "with handhelds of config/handhelds")
+            continue
+        if not words or NOT_PLAIN.search(words):
+            bad.append(f"{where}: its words are the reason in one plain sentence, with no full stop; a file, a "
+                       "field or an option goes after ` // `")
+            continue
+        if any(not LINK.match(x) for x in links) or (state == "tried" and not links):
+            bad.append(f"{where}: {'a try has its record: ' if state == 'tried' else ''}the last part is the Board "
+                       "item or the pull request that says it, as `board/92 pull/978`")
+            continue
+        for h in who:
+            if h in out[-1]["own"]:
+                bad.append(f"{where} says {h} again for {out[-1]['name']}")
+            out[-1]["own"][h] = (state, words, details, links)
+    return [f for f in out if f], bad
+
+
+def row_id(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.split(" (")[0].lower().replace("'", "")).strip("-")
+
+
 # ---- the matrix ---------------------------------------------------------
 
 def load():
@@ -1655,6 +1845,8 @@ def matrix(hs):
         f"- **{UNBUILT}**: the handheld could have it, and ZyperOS does not do it there yet.",
         f"- **{HARDWARE}**: the handheld lacks the part it needs.",
         f"- **{CHOICE}**: it is left out on purpose, on every handheld.",
+        f"- **{IN_WORK}**, under \"{coming_group()}\": it is being made and is not in main yet (`config/feature-coming`). "
+        "**Tried** there: somebody tried it on that handheld, and its record says so.",
         "",
         "The goal is every feature on every handheld, so only the hardware closes a cell: every Not built yet and "
         "Not tried yet is open work, and help with one is welcome. Each says why, and what it waits for, under "
@@ -1674,12 +1866,39 @@ def matrix(hs):
         if r["group"] not in groups:
             groups.append(r["group"])
     cells, fails = cells_of(hs)
+    last = []     # a port's own material is the table's last group, after what is coming
     for g in groups:
-        out += [f"## {g}", "", "| Feature | " + " | ".join(esc(h.short) for h in hs) + " |",
-                "|---|" + "---|" * len(hs)]
+        to = last if g in OWN_WORDS else out
+        to += [f"## {g}", "", "| Feature | " + " | ".join(esc(h.short) for h in hs) + " |",
+               "|---|" + "---|" * len(hs)]
         for r in (r for r in ROWS if r["group"] == g):
-            out.append(f"| {esc(r['name'])} | " + " | ".join(esc(cells[(r['name'], h.id)].text) for h in hs) + " |")
+            to.append(f"| {esc(r['name'])} | " + " | ".join(esc(cells[(r['name'], h.id)].text) for h in hs) + " |")
+        to.append("")
+    soon, wrong = coming()
+    fails = fails + wrong
+    if soon:
+        out += [f"## {coming_group()}", "",
+                "In work, and not in main yet. A feature here gets its own row and its rule above when it is in main; "
+                "until then every cell says In work, but for a handheld with a line of its own in "
+                "`config/feature-coming`.", "",
+                "| Feature | " + " | ".join(esc(h.short) for h in hs) + " |", "|---|" + "---|" * len(hs)]
+        for f in soon:
+            out.append(f"| {esc(f['name'])} | " + " | ".join(
+                COMING_STATES[f["own"][h.id][0]] if h.id in f["own"] else IN_WORK if f["made"] else UNBUILT for h in hs) + " |")
         out.append("")
+        ref = lambda links: "".join(
+            f" ([{'Board' if a == 'board' else 'pull request'} #{n}]({LINK_AT[a]}{n}))" if a != "branch" else f" (branch `{n}`)"
+            for a, n in (x.split("/", 1) for x in links))
+        for f in soon:
+            out.append(f"- **{f['name']}** joins {f['group']}.{ref(f['links'])}")
+            alike = {}
+            for h in hs:
+                if h.id in f["own"]:
+                    state, words, _, links = f["own"][h.id]
+                    alike.setdefault((COMING_STATES[state], words, tuple(links)), []).append(h.name)
+            out += [f"  - {', '.join(who)} ({text}): {words}.{ref(links)}" for (text, words, links), who in alike.items()]
+        out.append("")
+    out += last
     out += ["## Why not", "",
             "The reason for each cell that is no Yes, for people who test; what the tool read for it is folded under it.", ""]
     for r in ROWS:
@@ -1722,7 +1941,7 @@ def states(hs):
     works, part (it has some of it), a word of config/feature-gaps, or unbuilt
     for a port's own step that is not done."""
     cells, _ = cells_of(hs)
-    out = {"form": 1, "handhelds": [], "rows": []}
+    out = {"form": 2, "handhelds": [], "rows": []}
     for h in hs:
         since = own_page(h).get("since")
         out["handhelds"].append({"id": h.id, "name": h.name, "short": h.short, **({"since": since} if since else {})})
@@ -1736,11 +1955,34 @@ def states(hs):
                 text = c.text[len(UNTRIED) + 2:-1]
             alike.setdefault((state, text, c.why or "", tuple(c.links)), []).append(h.id)
         out["rows"].append({
-            "id": re.sub(r"[^a-z0-9]+", "-", r["name"].split(" (")[0].lower().replace("'", "")).strip("-"),
+            "id": row_id(r["name"]),
             "group": r["group"], "name": r["name"], "rule": r["rule"], **({"since": r["since"]} if r["since"] else {}),
+            # A port's material is always in sight, with or without open work
+            **({"keep": True} if r["group"] in OWN_WORDS else {}),
             "cells": [{"on": on, "state": s, **({"text": t} if t else {}), **({"why": w} if w and s != "works" else {}),
                        **({"links": list(ls)} if ls else {})} for (s, t, w, ls), on in alike.items()],
             "how": [{"on": [h.id for h in who], "text": how} for how, who in hows(r, hs, cells)]})
+    # What is coming stands before a port's material, in a group of its own: coming is In work on the
+    # handhelds with no line of their own, and tried where a record says so
+    soon = []
+    for f in coming()[0]:
+        alike = {}
+        for h in hs:
+            state, words, _, links = f["own"].get(h.id, ("coming", "", "", ()) if f["made"] else ("unbuilt", PLANNED, "", ()))
+            alike.setdefault(({"has": "works"}.get(state, state), words, tuple(links)), []).append(h.id)
+        soon.append({"id": row_id(f["name"]), "group": coming_group(), "name": f["name"],
+                     "rule": f"In work, and not in main yet. It joins {f['group']} with a rule of its own when it is "
+                             f"in main (`{rel(COMING)}`)",
+                     "coming": True,
+                     "cells": [{"on": on, "state": s, **({"text" if s == "works" else "why": w} if w else {}),
+                                # Where the feature is made is the link of the handhelds it is made for: one
+                                # with a line of its own that says otherwise has its own record alone
+                                **({"links": list(ls) + [x for x in f["links"] if x not in ls and s in ("coming", "tried")]}
+                                   if ls or s in ("coming", "tried") else {})} for (s, w, ls), on in alike.items()],
+                     "how": [{"on": [h for h in f["own"] if f["own"][h][2] == d], "text": d}
+                             for d in dict.fromkeys(v[2] for v in f["own"].values() if v[2])]})
+    first = next((i for i, r in enumerate(out["rows"]) if r.get("keep")), len(out["rows"]))
+    out["rows"][first:first] = soon
     ids = [r["id"] for r in out["rows"]]
     if len(set(ids)) != len(ids):
         raise SystemExit("feature-matrix: two rows have one id in docs/feature-matrix.json: name one otherwise")
@@ -1892,7 +2134,7 @@ def check(hs, images):
             fails.append(f"KNOWN names {k[0]}'s \"{k[1]}\", which is no longer so: take it out")
     for f in fails:
         print("FAIL", f)
-    print(f"feature-matrix: {len(hs)} handhelds, {len(ROWS)} rows, {len(fails)} failed")
+    print(f"feature-matrix: {len(hs)} handhelds, {len(ROWS)} rows, {len(coming()[0])} coming, {len(fails)} failed")
     return 1 if fails else 0
 
 

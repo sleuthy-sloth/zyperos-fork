@@ -8,7 +8,7 @@ import { view, label, OPEN } from "../public/board/features.mjs";
 import { controlRoomData } from "../src/control-room.js";
 import real from "../../docs/feature-matrix.json";
 
-const FILE = { form: 1, handhelds: [{ id: "pixel2", name: "GKD Pixel 2", short: "Pixel 2", since: "1.0.0" }, { id: "g350", name: "BatleXP G350", short: "G350", since: "1.1.2" }, { id: "r46h", name: "R46H", short: "R46H", since: "1.1.2" }],
+const FILE = { form: 2, handhelds: [{ id: "pixel2", name: "GKD Pixel 2", short: "Pixel 2", since: "1.0.0" }, { id: "g350", name: "BatleXP G350", short: "G350", since: "1.1.2" }, { id: "r46h", name: "R46H", short: "R46H", since: "1.1.2" }],
   rows: [
     { id: "rumble", group: "Controls", name: "Rumble", rule: "Yes where the profile's `rumble` is true", since: "1.1.1",
       how: [{ on: ["pixel2"], text: "its motor is on a line of the power chip (`src/device/pixel2_profile.c`, `.rumble`)" }, { on: ["r46h"], text: "nobody has felt it <yet>" }],
@@ -87,6 +87,41 @@ describe("the label of a cell pointed at", () => {
   });
   it("is the cell's only words under the pointer: the browser's own tooltip is not there too", () => {
     expect(view(model(FILE, room()), { show: "all", h: "", row: "", cell: "", folds: [] })).not.toMatch(/class="fcell[^>]* title=/);
+  });
+});
+
+describe("what is coming, and a port's material", () => {
+  const SOON = { ...FILE, rows: [...FILE.rows,
+    { id: "album", group: "Coming in 1.1.3", name: "Album", rule: "In work", coming: true, how: [],
+      cells: [{ on: ["g350"], state: "coming", links: ["pull/1162", "board/57"] }, { on: ["pixel2"], state: "tried", why: "an earlier build was measured on one", links: ["pull/1162", "board/57"] }, { on: ["r46h"], state: "unbuilt", why: "its image cannot start it yet", links: ["pull/1162"] }] },
+    { id: "meshnet", group: "Coming in 1.1.3", name: "Private Network", rule: "In work", coming: true, how: [], cells: [{ on: ["pixel2", "g350"], state: "coming", links: ["branch/mesh-net"] }, { on: ["r46h"], state: "works", text: "Has it already" }] },
+    { id: "its-3d-model", group: "Material", name: "Its 3D model", rule: "Yes where its file is there", keep: true, how: [], cells: [{ on: ["pixel2", "g350", "r46h"], state: "works" }] }] };
+  it("is in work while its pull request is open, waits for a build once that is merged, and a branch is in work", () => {
+    expect(kind(model(SOON, room({ pulls: [{ n: 1162, draft: true }] })), "album", "g350")).toBe("work");
+    expect(kind(model(SOON, room()), "album", "g350")).toBe("build");
+    const m = model(SOON, room());
+    expect(kind(m, "meshnet", "g350")).toBe("work");
+    expect(m.rows.find(r => r.id === "meshnet").cells[0].links[0]).toMatchObject({ href: "https://github.com/tarikbc/ZyperOS/tree/mesh-net", text: "mesh-net", live: true });
+    expect(kind(m, "meshnet", "r46h")).toBe("works");
+  });
+  it("a try on record is somebody's word, with its own words for what is left", () => {
+    const m = model(SOON, room({ pulls: [{ n: 1162 }] }));
+    expect(kind(m, "album", "pixel2")).toBe("said");
+    expect(kind(m, "album", "r46h")).toBe("work");
+    const page = view(m, { show: "open", h: "", row: "album", cell: "pixel2", folds: [] });
+    expect(page).toContain(m.words.closeTried);
+    expect(page).not.toContain(m.words.closeSaid);
+  });
+  it("a port's material is in sight with no open work, and each group names what it folds", () => {
+    const m = model(SOON, room({ said: [[9, 1]] })), page = view(m, { show: "open", h: "", row: "", cell: "", folds: [] });
+    expect(page).toContain('data-row="its-3d-model"');
+    // Rumble works on two and is ready to test on one: open. Nothing here is folded but in a group of its own
+    const calm = model({ ...SOON, rows: [...SOON.rows, { id: "speakers", group: "Sound", name: "Speakers", rule: "r", how: [], cells: [{ on: ["pixel2", "g350", "r46h"], state: "works" }] }] }, room());
+    const quiet = view(calm, { show: "open", h: "", row: "", cell: "", folds: [] });
+    expect(quiet).not.toContain('data-row="speakers"');
+    expect(quiet).toMatch(new RegExp(`<tr class="fg"><th[^>]*>Sound</th></tr><tr class="fmore">.*${calm.words.folded}.*Speakers`));
+    expect(view(calm, { show: "all", h: "", row: "", cell: "", folds: [] })).toContain('data-row="speakers"');
+    expect(view(calm, { show: "all", h: "", row: "", cell: "", folds: [] })).not.toContain("fmore");
   });
 });
 

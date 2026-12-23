@@ -35,7 +35,7 @@ const count = (m, cell, h, show) => m.rows.filter(r => fits(cell(r, h).kind, sho
 function closes(m, c) {
   const w = m.words;
   switch (c.kind) {
-    case "said": return esc(w.closeSaid);
+    case "said": return esc(c.state === "tried" ? w.closeTried : w.closeSaid);
     case "today": return esc(w.closeToday);
     case "build": return esc(c.since ? fill(w.closeSince, { v: c.since }) : w.closeBuild);
     case "work": return esc(w.closeWork);
@@ -81,14 +81,16 @@ function detail(m, r, u, cell) {
 
 // Every handheld at once: its open work over its column, then the features
 function table(m, u, cell) {
-  const w = m.words, H = m.handhelds, rows = m.rows.filter(r => H.some(h => fits(cell(r, h).kind, u.show)));
-  let group = "";
-  const body = rows.map(r => {
-    const head = r.group !== group ? `<tr class="fg"><th colspan="${H.length + 1}" lang="en">${esc(r.group)}</th></tr>` : "", open = u.row === r.id;
-    group = r.group;
-    return `${head}<tr class="${open ? "fo" : ""}"><th scope="row"><button type="button" class="fn" data-row="${r.id}" aria-expanded="${open}" lang="en">${esc(r.name)}</button></th>${H.map(h => {
-      const c = cell(r, h), on = open && u.cell === h.id;
-      return `<td><button type="button" class="fcell${fits(c.kind, u.show) ? "" : " off"}${on ? " on" : ""}" data-row="${r.id}" data-cell="${h.id}" aria-label="${esc(`${r.name}, ${h.short}: ${w[c.kind]}`)}">${lamp(c.kind)}</button></td>`; }).join("")}</tr>${open ? `<tr class="fx"><td colspan="${H.length + 1}">${detail(m, r, u, cell)}</td></tr>` : ""}`;
+  // A row with open work, or one that is always in sight (a port's material); the others are folded,
+  // and each group names its own, so that nobody takes a folded feature for a missing one
+  const w = m.words, H = m.handhelds, shown = r => r.keep || H.some(h => fits(cell(r, h).kind, u.show)), rows = m.rows.filter(shown);
+  const line = r => { const open = u.row === r.id; return `<tr class="${open ? "fo" : ""}"><th scope="row"><button type="button" class="fn" data-row="${r.id}" aria-expanded="${open}" lang="en">${esc(r.name)}</button></th>${H.map(h => {
+    const c = cell(r, h), on = open && u.cell === h.id;
+    return `<td><button type="button" class="fcell${fits(c.kind, u.show) ? "" : " off"}${on ? " on" : ""}" data-row="${r.id}" data-cell="${h.id}" aria-label="${esc(`${r.name}, ${h.short}: ${w[c.kind]}`)}">${lamp(c.kind)}</button></td>`; }).join("")}</tr>${open ? `<tr class="fx"><td colspan="${H.length + 1}">${detail(m, r, u, cell)}</td></tr>` : ""}`; };
+  const body = [...new Set(m.rows.map(r => r.group))].map(g => {
+    const all = m.rows.filter(r => r.group === g), away = all.filter(r => !shown(r));
+    if (away.length === all.length && u.show !== "open") return "";
+    return `<tr class="fg"><th colspan="${H.length + 1}" lang="en">${esc(g)}</th></tr>${all.filter(shown).map(line).join("")}${away.length && u.show === "open" ? `<tr class="fmore"><td colspan="${H.length + 1}"><button type="button" data-show="all"><span>${esc(w.folded)}</span> <span lang="en">${away.map(r => esc(r.name)).join(", ")}</span></button></td></tr>` : ""}`;
   }).join("");
   const rest = m.rows.length - rows.length;
   return `<div class="fmx"><table><thead><tr><th scope="col"><span class="fhint">${esc(w.hint)}</span></th>${H.map(h => `<th scope="col"><button type="button" class="fh" data-hand="${h.id}" title="${esc(h.name)}">${stack(m, cell, h, u.show)}<b>${count(m, cell, h, u.show)}</b><span>${esc(h.short)}</span></button></th>`).join("")}</tr></thead><tbody>${body}</tbody></table>

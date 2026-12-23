@@ -1613,6 +1613,8 @@
  "{a} features on {b} handhelds, as main has them.": "{b} 款掌机上的 {a} 项功能，以 main 为准。",
  "{a} of the {b} features it can have work.": "它可支持的 {b} 项功能中，有 {a} 项可用。",
  "{n} more features have no open work.": "另有 {n} 项功能没有待办工作。",
+ "No open work:": "没有待办工作：",
+ "Somebody tried it on this handheld. It joins the table when it is in main.": "已有人在这款掌机上试过。进入 main 后会加入表格。",
  "{n} say it works": {
   "other": "{n} 人说已经正常"
  },

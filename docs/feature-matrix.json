@@ -1,5 +1,5 @@
 {
- "form": 1,
+ "form": 2,
  "handhelds": [
   {
    "id": "pixel2",
@@ -448,7 +448,7 @@
    "group": "Games and ports",
    "name": "Screen recording",
    "rule": "Yes where the profile's `rec_systems` lists the systems measured to run as well with a recording as without",
-   "cells": [{"on": ["pixel2"],"state": "unbuilt","why": "it is built and measured on the Pixel 2, and comes in with the Album","links": ["board/343"]},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "what a recording costs a game on it is to be measured first","links": ["board/343"]},{"on": ["r36s"],"state": "unbuilt","why": "it is built for the R36S, and comes in with the Album","links": ["board/343"]},{"on": ["g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "unbuilt","why": "it has the R36S's chip, and follows once a recording is measured on that","links": ["board/343"]}],
+   "cells": [{"on": ["pixel2"],"state": "unbuilt","why": "it is built and measured on the Pixel 2, and comes in with the Album","links": ["board/343"]},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "it comes with the Album, on in test versions only until a log shows that a recording loses nothing on it","links": ["board/343"]},{"on": ["r36s"],"state": "unbuilt","why": "it is built for the R36S, and comes in with the Album","links": ["board/343"]},{"on": ["g350","r36splus","r36h","rgb20s","r46h"],"state": "unbuilt","why": "it is built for the R36S's chip, and comes in with the Album","links": ["board/343"]},{"on": ["r36hpromax"],"state": "unbuilt","why": "it has the R36S's chip, and follows once a recording is measured on that","links": ["board/343"]}],
    "how": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"text": "no recorder in this tree: the profile has no `rec_systems`"}]
   },
   {
@@ -476,44 +476,283 @@
    "how": [{"on": ["smartpros"],"text": "The port's 5 V: none in this image. Its tree keeps the USB-C port the gadget's alone (plastron's board/smartpros dts: usbc0's usb_port_type 0, the HUSB311 Type-C chip and the OTG port's host off), so nothing gives 5 V out. (`src/device/smartpros_profile.c`, `.usb_5v`)"}]
   },
   {
+   "id": "private-network-with-meshnet",
+   "group": "Coming in 1.1.3",
+   "name": "Private Network with Meshnet",
+   "rule": "In work, and not in main yet. It joins Connections with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/mesh-net","board/246"]}],
+   "how": []
+  },
+  {
+   "id": "private-network-with-tailscale",
+   "group": "Coming in 1.1.3",
+   "name": "Private Network with Tailscale",
+   "rule": "In work, and not in main yet. It joins Connections with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/mesh-tailscale","board/246"]}],
+   "how": []
+  },
+  {
+   "id": "share-games",
+   "group": "Coming in 1.1.3",
+   "name": "Share Games",
+   "rule": "In work, and not in main yet. It joins Connections with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/901","board/19"]}],
+   "how": []
+  },
+  {
+   "id": "album-backup-to-immich",
+   "group": "Coming in 1.1.3",
+   "name": "Album backup to Immich",
+   "rule": "In work, and not in main yet. It joins Connections with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/album-pr4","board/57"]}],
+   "how": []
+  },
+  {
+   "id": "usb-wi-fi-adapter-turned-off-with-the-handheld",
+   "group": "Coming in 1.1.3",
+   "name": "USB Wi-Fi adapter turned off with the handheld",
+   "rule": "In work, and not in main yet. It joins Connections with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","r36s","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "coming","links": ["pull/1040","board/289"]},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "choice","why": "its Wi-Fi is built in, so it has no adapter to turn off"},{"on": ["g350"],"state": "tried","why": "it was tried on a real G350","links": ["pull/1040","board/289"]}],
+   "how": []
+  },
+  {
+   "id": "album",
+   "group": "Coming in 1.1.3",
+   "name": "Album",
+   "rule": "In work, and not in main yet. It joins Display with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2"],"state": "tried","why": "an earlier build was measured on one, with 10,031 pictures","links": ["pull/1162","board/57"]},{"on": ["brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1162","board/57"]}],
+   "how": []
+  },
+  {
+   "id": "clock-screensaver",
+   "group": "Coming in 1.1.3",
+   "name": "Clock screensaver",
+   "rule": "In work, and not in main yet. It joins Display with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/album-pr2","board/57"]}],
+   "how": []
+  },
+  {
+   "id": "psp-on-vulkan-with-opengl-es-to-fall-back-on",
+   "group": "Coming in 1.1.3",
+   "name": "PSP on Vulkan, with OpenGL ES to fall back on",
+   "rule": "In work, and not in main yet. It joins Display with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","r36s"],"state": "tried","why": "PSP's menu opened 12 times on one","links": ["pull/1091","board/140","board/95"]},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "it draws PSP with OpenGL ES, as before"},{"on": ["g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "coming","links": ["pull/1091","board/140","board/95"]}],
+   "how": []
+  },
+  {
+   "id": "music-player",
+   "group": "Coming in 1.1.3",
+   "name": "Music player",
+   "rule": "In work, and not in main yet. It joins Sound with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2"],"state": "tried","why": "its Library, its shelf and an album's page were opened on one","links": ["pull/1121","board/311"]},{"on": ["brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1121","board/311"]}],
+   "how": []
+  },
+  {
+   "id": "a-kernel-that-starts-sooner",
+   "group": "Coming in 1.1.3",
+   "name": "A kernel that starts sooner",
+   "rule": "In work, and not in main yet. It joins Power and lights with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2"],"state": "works","text": "Packed this way already"},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "this work is for the R36S's and the G350's images"},{"on": ["r36s","g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "coming","links": ["branch/r36s-lz4-kernel"]}],
+   "how": []
+  },
+  {
+   "id": "a-card-without-its-closed-files-says-what-to-do",
+   "group": "Coming in 1.1.3",
+   "name": "A card without its closed files says what to do",
+   "rule": "In work, and not in main yet. It joins Storage with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","r36s","rg35xxsp","g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "choice","why": "its card has no closed files, which only the TrimUI handhelds need"},{"on": ["brick","smartpro","smartpros","brickpro"],"state": "coming","links": ["pull/1218","board/344"]}],
+   "how": []
+  },
+  {
+   "id": "app-store",
+   "group": "Coming in 1.1.3",
+   "name": "App store",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/apps-113","board/124","pull/1221"]},{"on": ["rg35xxsp"],"state": "unbuilt","why": "its image cannot start apps yet"}],
+   "how": [{"on": ["rg35xxsp"],"text": "no portkeys there, so no zyapp (docs/apps.md on the branch)"}]
+  },
+  {
+   "id": "files-with-its-text-editor",
+   "group": "Coming in 1.1.3",
+   "name": "Files, with its text editor",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/tarikbc/app-files-551081","board/22"]},{"on": ["rg35xxsp"],"state": "unbuilt","why": "it is an app, and its image cannot start apps yet"}],
+   "how": []
+  },
+  {
+   "id": "book-reader",
+   "group": "Coming in 1.1.3",
+   "name": "Book reader",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/tarikbc/app-reader-17a8c8","board/253"]},{"on": ["rg35xxsp"],"state": "unbuilt","why": "it is an app, and its image cannot start apps yet"}],
+   "how": []
+  },
+  {
+   "id": "search-page-and-all-games",
+   "group": "Coming in 1.1.3",
+   "name": "Search page and All Games",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1111","board/27","board/90"]}],
+   "how": []
+  },
+  {
+   "id": "starter-games",
+   "group": "Coming in 1.1.3",
+   "name": "Starter games",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["branch/starter-games","board/292"]}],
+   "how": []
+  },
+  {
+   "id": "vulkan-for-ports",
+   "group": "Coming in 1.1.3",
+   "name": "Vulkan for ports",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","r36s","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "coming","links": ["branch/ports-vulkan"]},{"on": ["brick","smartpro","rg35xxsp","g350","smartpros","brickpro"],"state": "unbuilt","why": "its image does not build the part that these ports draw with"}],
+   "how": [{"on": ["brick","brickpro","smartpro","smartpros","rg35xxsp","g350"],"text": "FNA3D is in px2_defconfig and r36s_defconfig alone"}]
+  },
+  {
+   "id": "save-states-for-java-games",
+   "group": "Coming in 1.1.3",
+   "name": "Save states for Java games",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","r36s","g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "coming","links": ["branch/port-states","board/80"]},{"on": ["brick","smartpro","brickpro"],"state": "unbuilt","why": "its kernel cannot save a running program yet","links": ["pull/1221"]},{"on": ["rg35xxsp","smartpros"],"state": "unbuilt","why": "the launcher shows no rows for it there yet"}],
+   "how": [{"on": ["smartpros","rg35xxsp"],"text": "CRIU is in the px2, r36s and g350 defconfigs alone"}]
+  },
+  {
+   "id": "save-states-in-ports",
+   "group": "Coming in 1.1.3",
+   "name": "Save states in ports",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "unbuilt","why": "it is planned, and nothing of it is written yet"}],
+   "how": []
+  },
+  {
+   "id": "its-3d-model",
+   "group": "Material",
+   "name": "Its 3D model",
+   "rule": "Yes where `design/handhelds/models/` has its own `.glb` and the script that makes it (the `model` part of a complete port)",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","rgb20s","brickpro","r36hpromax"],"state": "works"},{"on": ["r36splus","r36h","r46h"],"state": "unbuilt","why": "shown with the R36S's model; its own is still to build"}],
+   "how": [{"on": ["r36splus"],"text": "`make check-port-complete` misses design/handhelds/models/r36splus.glb; tools/build-r36splus-model.py"},{"on": ["r36h"],"text": "`make check-port-complete` misses design/handhelds/models/r36h.glb; tools/build-r36h-model.py"},{"on": ["r46h"],"text": "`make check-port-complete` misses design/handhelds/models/r46h.glb; tools/build-r46h-model.py"}]
+  },
+  {
    "id": "its-3d-drawing",
-   "group": "The port",
-   "name": "Its 3D drawing",
+   "group": "Material",
+   "name": "Its 3D drawing (menu and tutorial)",
    "rule": "Yes where the profile has a `model` of its own",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "works"}],
+   "how": []
+  },
+  {
+   "id": "its-poster-and-thumb",
+   "group": "Material",
+   "name": "Its poster and thumb",
+   "rule": "Yes where `design/handhelds/models/` has its own `-poster.webp` and `-thumb.png`",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","rgb20s","brickpro","r36hpromax"],"state": "works"},{"on": ["r36splus","r36h","r46h"],"state": "unbuilt","why": "shown with the R36S's model; its own is still to build"}],
+   "how": [{"on": ["r36splus"],"text": "`make check-port-complete` misses design/handhelds/models/r36splus-poster.webp; design/handhelds/models/r36splus-thumb.png"},{"on": ["r36h"],"text": "`make check-port-complete` misses design/handhelds/models/r36h-poster.webp; design/handhelds/models/r36h-thumb.png"},{"on": ["r46h"],"text": "`make check-port-complete` misses design/handhelds/models/r46h-poster.webp; design/handhelds/models/r46h-thumb.png"}]
+  },
+  {
+   "id": "its-picture-in-the-music-player",
+   "group": "Material",
+   "name": "Its picture in the Music player",
+   "rule": "Yes where `design/handhelds/models/` has its own `-music.png`",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","rgb20s","brickpro","r36hpromax"],"state": "works"},{"on": ["r36splus","r36h","r46h"],"state": "unbuilt","why": "shown with the R36S's model; its own is still to build"}],
+   "how": [{"on": ["r36splus"],"text": "`make check-port-complete` misses design/handhelds/models/r36splus-music.png"},{"on": ["r36h"],"text": "`make check-port-complete` misses design/handhelds/models/r36h-music.png"},{"on": ["r46h"],"text": "`make check-port-complete` misses design/handhelds/models/r46h-music.png"}]
+  },
+  {
+   "id": "its-page-on-the-site",
+   "group": "Material",
+   "name": "Its page on the site",
+   "rule": "Yes where `site/devices.json` has its entry, or `site/handhelds/` a page with its name",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h"],"state": "works"},{"on": ["r36hpromax"],"state": "works","text": "Yes, In testing"}],
+   "how": []
+  },
+  {
+   "id": "its-share-picture",
+   "group": "Material",
+   "name": "Its share picture",
+   "rule": "Yes where `site/og/` has the picture a link to its page shows, in each language (the `card` part)",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "works"}],
+   "how": []
+  },
+  {
+   "id": "its-readme-pictures",
+   "group": "Material",
+   "name": "Its README pictures",
+   "rule": "Yes where README.md names it under \"The handhelds\", and `res/readme/` has the screenshots of a handheld with its own image (the `readme` and `row` parts)",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "works"}],
+   "how": []
+  },
+  {
+   "id": "its-blog-or-launch-article",
+   "group": "Material",
+   "name": "Its blog or launch article",
+   "rule": "Yes where a post of `site/blog/`, or a draft there, names it (the `blog` part)",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "works"}],
+   "how": []
+  },
+  {
+   "id": "in-the-user-guide",
+   "group": "Material",
+   "name": "In the user guide",
+   "rule": "Yes where `docs/guide.md` names it (the `guide` part)",
+   "keep": true,
    "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "works"}],
    "how": []
   },
   {
    "id": "zyperos-installer",
-   "group": "The port",
+   "group": "Material",
    "name": "ZyperOS Installer",
    "rule": "Yes where the installers' data has its row, or its image's boards or boot files name it",
+   "keep": true,
    "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","rgb20s","brickpro"],"state": "works"},{"on": ["r36splus","r36h","r46h","r36hpromax"],"state": "works","text": "On the R36S's card"}],
    "how": []
   },
   {
-   "id": "in-a-release",
-   "group": "The port",
-   "name": "In a release",
-   "rule": "Yes where `config/devices` lists it, or the image that carries it",
-   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h"],"state": "works"},{"on": ["r36hpromax"],"state": "unbuilt","why": "it comes with 1.1.3, and 1.1.2 is the newest release"}],
-   "how": [{"on": ["r36hpromax"],"text": "`site/release.json`'s `latest`, and its page's `since`"}]
-  },
-  {
    "id": "its-developer-page",
-   "group": "The port",
+   "group": "Material",
    "name": "Its developer page",
    "rule": "Yes where `docs/devices/<id>.md` is there",
+   "keep": true,
    "cells": [{"on": ["pixel2","brick"],"state": "unbuilt","why": "what is known about its hardware is on no page of its own yet"},{"on": ["smartpro","r36s","rg35xxsp","g350","smartpros","brickpro"],"state": "works"},{"on": ["r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "part","text": "On the R36S's","why": "what is known about its hardware is in the R36S's notes"}],
    "how": [{"on": ["pixel2"],"text": "no `docs/devices/pixel2.md`"},{"on": ["brick"],"text": "no `docs/devices/brick.md`"},{"on": ["r36splus"],"text": "no `docs/devices/r36splus.md`; `docs/devices/r36s.md` names the R36S Plus"},{"on": ["r36h"],"text": "no `docs/devices/r36h.md`; `docs/devices/r36s.md` names the R36H"},{"on": ["rgb20s"],"text": "no `docs/devices/rgb20s.md`; `docs/devices/r36s.md` names the Powkiddy RGB20S"},{"on": ["r46h"],"text": "no `docs/devices/r46h.md`; `docs/devices/r36s.md` names the R46H"},{"on": ["r36hpromax"],"text": "no `docs/devices/r36hpromax.md`; `docs/devices/r36s.md` names the R36H Pro Max"}]
   },
   {
-   "id": "on-the-site",
-   "group": "The port",
-   "name": "On the site",
-   "rule": "Yes where `site/devices.json` has its entry, or `site/handhelds/` a page with its name",
-   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h"],"state": "works"},{"on": ["r36hpromax"],"state": "works","text": "Yes, In testing"}],
-   "how": []
+   "id": "in-a-release",
+   "group": "Material",
+   "name": "In a release",
+   "rule": "Yes where `config/devices` lists it, or the image that carries it",
+   "keep": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h"],"state": "works"},{"on": ["r36hpromax"],"state": "unbuilt","why": "it comes with 1.1.3, and 1.1.2 is the newest release"}],
+   "how": [{"on": ["r36hpromax"],"text": "`site/release.json`'s `latest`, and its page's `since`"}]
   }
  ]
 }

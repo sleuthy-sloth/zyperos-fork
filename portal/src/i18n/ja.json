@@ -1613,6 +1613,8 @@
  "{a} features on {b} handhelds, as main has them.": "{b} 機種の {a} 個の機能（main の内容）。",
  "{a} of the {b} features it can have work.": "搭載できる {b} 個の機能のうち {a} 個が動作します。",
  "{n} more features have no open work.": "ほかの {n} 個の機能には未完了の作業はありません。",
+ "No open work:": "未完了の作業なし:",
+ "Somebody tried it on this handheld. It joins the table when it is in main.": "この本体で試した人がいます。main に入ると表に加わります。",
  "{n} say it works": {
   "other": "{n} 人が動作を確認"
  },

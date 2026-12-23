@@ -13,7 +13,7 @@ import { tr } from "./i18n.js";
 import { ASSET_V } from "./gen/assets.js";
 import { view } from "../public/board/features.mjs";
 
-const FORM = 1, DAY = 86400;
+const FORM = 2, DAY = 86400;
 const PATH = "/contents/docs/feature-matrix.json?ref=main";
 export async function featureFile(env, merge) {
   const repo = env.REPO || "tarikbc/ZyperOS", key = `https://zyperos.com/board/kept/feature-matrix?form=${FORM}&merge=${merge || 0}`;
@@ -35,6 +35,8 @@ export async function featureFile(env, merge) {
 // said: how many pressed Works on the item
 function linkOf(link, env, open, items, said) {
   const [where, n] = link.split("/");
+  // A feature with no pull request yet is made on a branch, which nothing here can ask about: it is in work
+  if (where === "branch") { const name = link.slice(7); return { href: `https://github.com/${env.REPO || "tarikbc/ZyperOS"}/tree/${name}`, text: name, live: true, says: tr("in progress") }; }
   if (where === "pull") {
     const p = open.get(Number(n));
     return { href: `https://github.com/${env.REPO || "tarikbc/ZyperOS"}/pull/${n}`, text: tr("Pull request #{n}", { n }), live: !!p, says: p ? (p.draft ? tr("draft") : tr("open")) : "" };
@@ -56,11 +58,16 @@ export function model(file, room, env = {}) {
       case "none": case "choice": return "no";
       // Somebody tried it and said so on its item: a person reads it and changes the table
       case "untried": return links.some(l => l.said) ? "said" : waits ? "build" : "today";
-      case "waiting": if (links.some(l => l.said)) return "said";
+      case "waiting": if (links.some(l => l.said)) return "said"; break;
+      // A feature that is not in main yet (config/feature-coming): somebody tried it on this handheld and
+      // its record says so; or it is in work while its pull request is open or it is on a branch, and
+      // once that is merged it waits for a build
+      case "tried": return "said";
+      case "coming": return links.some(l => l.live) ? "work" : "build";
     }
     return links.some(l => l.live) ? "work" : c.state === "waiting" ? "build" : "unbuilt";
   };
-  const rows = file.rows.map(r => ({ id: r.id, group: r.group, name: r.name, rule: r.rule, how: r.how || [], cells: r.cells.flatMap(c => {
+  const rows = file.rows.map(r => ({ id: r.id, group: r.group, name: r.name, rule: r.rule, how: r.how || [], ...(r.keep ? { keep: true } : {}), ...(r.coming ? { coming: true } : {}), cells: r.cells.flatMap(c => {
     const links = (c.links || []).map(l => linkOf(l, env, open, items, said)), sets = new Map();
     // The handhelds of one entry can wait for different versions
     for (const h of c.on) { const v = [r.since, since.get(h)].find(x => !out(x)) || "", k = c.state === "untried" ? v : ""; sets.set(k, [...(sets.get(k) || []), h]); }
@@ -72,7 +79,7 @@ const words = () => ({
   open: tr("Open work"), said: tr("A tester says it works"), today: tr("Ready to test"), build: tr("Needs a test build"), work: tr("In work"), unbuilt: tr("Not built yet"), works: tr("Works"), no: tr("Hardware cannot, or left out"), cannot: tr("The hardware cannot"), choice: tr("Left out on purpose"),
   filter: tr("Show"), pick: tr("Handheld"), hint: tr("Press a square for its reason, or a handheld for its list."), rest: tr("{n} more features have no open work."), every: tr("Show every feature"), onlyOpen: tr("Show open work only"),
   all: tr("All handhelds"), of: tr("{a} of the {b} features it can have work."), nothing: tr("Nothing here."), others: tr("The other handhelds"), elsewhere: tr("It works on every other handheld."), rule: tr("How the table knows"),
-  closeSaid: tr("Somebody pressed Works on its item. Read what they wrote, then change the table."),
+  closeSaid: tr("Somebody pressed Works on its item. Read what they wrote, then change the table."), closeTried: tr("Somebody tried it on this handheld. It joins the table when it is in main."), folded: tr("No open work:"),
   closeToday: tr("It is on. Anyone who has the handheld can try it and say so on the Board."), closeSince: tr("It comes with {v}. Anyone who has the handheld can try it on that test build."),
   closeBuild: tr("It needs a test build. Then somebody who has the handheld tries it."), closeWork: tr("Somebody works on it. Then somebody who has the handheld tries it."), closeUnbuilt: tr("It has to be built first. Then somebody who has the handheld tries it."),
 });

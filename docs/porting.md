@@ -1051,11 +1051,18 @@ For every handheld, whatever it has: its column comes by itself once it is in `c
 - **System Update.** Add `DEV_HELPER_UPDATE` in its build; at its first release, `res/update/min-system-<id>`. Check: `make check-sysupdate`, `make check-update`. Say it in [the guide](guide.md#system-update).
 - **GPIO page.** Add `src/device/<id>_gpio.h`, read from its device tree line by line; the profile's `gpio` and `n_gpio`. Check: `make check-devtools`, `make check-devtools-shots`.
 - **The USB port's 5 V.** Add the profile's `usb_5v`, its tree's `regulator-name`. Check: `make check-devtools`.
-- **Its 3D drawing.** Add `src/device/<id>_model.c`, its art in `src/tourdevice.c`, its rows in `tools/model-check.c` and `tools/tour-shot-check.py` (step 5). Check: `make check-model`, `make check-tour-shots`, `make check-controls-shots`.
+- **Its 3D model.** Add `design/handhelds/models/<id>.glb` and `tools/build-<id>-model.py` (step 5). Check: `make check-port-complete`.
+- **Its 3D drawing (menu and tutorial).** Add `src/device/<id>_model.c`, its art in `src/tourdevice.c`, its rows in `tools/model-check.c` and `tools/tour-shot-check.py` (step 5). Check: `make check-model`, `make check-tour-shots`, `make check-controls-shots`.
+- **Its poster and thumb.** Add `design/handhelds/models/<id>-poster.webp` and `<id>-thumb.png`, from its model's script. Check: `make check-port-complete`.
+- **Its picture in the Music player.** Add `design/handhelds/models/<id>-music.png`, from its model's script. Check: `make check-port-complete`.
+- **Its page on the site.** Add its entry in `site/devices.json` (`"test": true` until a release carries it) and its page in `site/handhelds/`. Check: `make check-site-devices`.
+- **Its share picture.** Add `site/og/<language>/<page>.jpg`, which `tools/site-og.py` draws. Check: `make check-port-complete`.
+- **Its README pictures.** Add its cell under "The handhelds" in `README.md`, and its screenshots in `res/readme/<id>/`. Check: `make check-port-complete`, `make check-readme`.
+- **Its blog or launch article.** Add its name in a post of `site/blog/`, or in the draft of its release's. Check: `make check-port-complete`, `make check-blog`.
+- **In the user guide.** Add its name in `docs/guide.md`, with what its owner needs to know. Check: `make check-port-complete`.
 - **ZyperOS Installer.** Add its row in `installer/src-tauri/src/cards.rs` and `installer/ui/app.js`, then `make installer-data` (step 8). Check: `make check-installer`, `make check-installer-data`.
-- **In a release.** Add its line in `config/devices` at its first release (step 10). Check: `make check-release-devices`.
 - **Its developer page.** Add `docs/devices/<id>.md`, laid out as `docs/devices/r36s.md`.
-- **On the site.** Add its entry in `site/devices.json` (`"test": true` until a release carries it) and its page in `site/handhelds/`. Check: `make check-site-devices`.
+- **In a release.** Add its line in `config/devices` at its first release (step 10). Check: `make check-release-devices`.
 
 <!-- The end of what a new handheld needs -->
 

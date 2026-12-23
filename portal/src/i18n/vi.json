@@ -1613,6 +1613,8 @@
  "{a} features on {b} handhelds, as main has them.": "{a} tính năng trên {b} máy, theo nhánh main.",
  "{a} of the {b} features it can have work.": "{a} trên {b} tính năng mà máy có thể có đã hoạt động.",
  "{n} more features have no open work.": "{n} tính năng khác không còn việc nào.",
+ "No open work:": "Không còn việc nào:",
+ "Somebody tried it on this handheld. It joins the table when it is in main.": "Đã có người thử trên máy này. Nó vào bảng khi đã có trong main.",
  "{n} say it works": {
   "other": "{n} người báo đã ổn"
  },

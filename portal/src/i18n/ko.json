@@ -1613,6 +1613,8 @@
  "{a} features on {b} handhelds, as main has them.": "기기 {b}종의 기능 {a}개, main 기준이에요.",
  "{a} of the {b} features it can have work.": "가능한 기능 {b}개 중 {a}개가 작동해요.",
  "{n} more features have no open work.": "다른 기능 {n}개에는 남은 작업이 없어요.",
+ "No open work:": "남은 작업 없음:",
+ "Somebody tried it on this handheld. It joins the table when it is in main.": "누군가 이 기기에서 써 봤어요. main에 들어가면 표에 추가돼요.",
  "{n} say it works": {
   "other": "{n}명이 잘 된다고 했어요"
  },

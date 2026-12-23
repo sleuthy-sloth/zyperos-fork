@@ -1669,6 +1669,8 @@
  "{a} features on {b} handhelds, as main has them.": "{a} recursos em {b} consoles, como estão na main.",
  "{a} of the {b} features it can have work.": "{a} dos {b} recursos que ele pode ter funcionam.",
  "{n} more features have no open work.": "Outros recursos sem trabalho pendente: {n}.",
+ "No open work:": "Sem trabalho pendente:",
+ "Somebody tried it on this handheld. It joins the table when it is in main.": "Alguém testou neste console. Entra na tabela quando estiver na main.",
  "{n} say it works": {
   "one": "{n} diz que funciona",
   "other": "{n} dizem que funciona"

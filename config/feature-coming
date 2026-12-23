@@ -1,0 +1,94 @@
+# What is in work and not in main yet, by hand: the features that people ask
+# about before they are merged. tools/feature-matrix.py reads it into the
+# table's "Coming in" group, and the Board's Control Room draws it.
+#
+# A feature is a block:
+#
+#   + its name | the group it joins | where it is made | the file that says it is in main
+#   handheld handheld | none, choice, unbuilt or tried | the reason, or who tried it | its record
+#
+# - where it is made: its pull request (pull/1162) or, with none yet, its
+#   branch (branch/mesh-net); its Board item after it (board/246).
+# - the file: one that the feature adds, or file:words for a file that is
+#   there already and gets those words. Once it is in the tree the feature
+#   is in main, and make check-feature-matrix fails until the feature has its
+#   own row and its rule in tools/feature-matrix.py and its block is out of
+#   here. So a row cannot stay "coming" by mistake. A feature that is only
+#   planned has its Board item alone and "-" here: every cell is Not built
+#   yet until it has a branch.
+# - a handheld with no line is In work, as the feature is: shared code is the
+#   same everywhere. A line says what is so on that handheld alone:
+#     none     its hardware cannot
+#     choice   it is left out there on purpose, or it does not apply to it
+#     unbuilt  it is not built for it yet
+#     has      it has it already
+#     tried    somebody tried it on one. Only from a record, which the last
+#              part names: a test on a Board item or the handheld's line in
+#              the pull request. Never a guess.
+#   The words are one plain sentence for people who test, with no full stop;
+#   a file or an option goes after " // ".
+
+# ---- Connections
+
++ Private Network with Meshnet | Connections | branch/mesh-net board/246 | src/meshsvc_meshnet.c
+
++ Private Network with Tailscale | Connections | branch/mesh-tailscale board/246 | src/meshsvc_tailscale.c
+
++ Share Games | Connections | pull/901 board/19 | src/sendplan.c
+
++ Album backup to Immich | Connections | branch/album-pr4 board/57 | src/album_immich.c
+
++ USB Wi-Fi adapter turned off with the handheld | Connections | pull/1040 board/289 | plastron/buildroot/board/px2/patches/linux/1-linux-wireless-0003-wifi-rtw88-usb-power-off-on-shutdown-and-disconnect.patch
+brick brickpro smartpro smartpros rg35xxsp | choice | its Wi-Fi is built in, so it has no adapter to turn off
+g350 | tried | it was tried on a real G350 | pull/1040
+
+# ---- Display
+
++ Album | Display | pull/1162 board/57 | src/album.c
+pixel2 | tried | an earlier build was measured on one, with 10,031 pictures | pull/1162
+
++ Clock screensaver | Display | branch/album-pr2 board/57 | src/clock_saver.c
+
++ PSP on Vulkan, with OpenGL ES to fall back on | Display | pull/1091 board/140 board/95 | diatom/src/vkhw.c
+brick brickpro smartpro smartpros rg35xxsp | unbuilt | it draws PSP with OpenGL ES, as before
+pixel2 r36s | tried | PSP's menu opened 12 times on one | pull/1091
+
+# ---- Sound
+
++ Music player | Sound | pull/1121 board/311 | src/mp4index.c
+pixel2 | tried | its Library, its shelf and an album's page were opened on one | pull/1121
+
+# ---- Power and lights
+
++ A kernel that starts sooner | Power and lights | branch/r36s-lz4-kernel | plastron/buildroot/board/r36s/r36s.flavor:SYSTEM_BOOT_LZ4
+pixel2 | has | Packed this way already
+brick brickpro smartpro smartpros rg35xxsp | unbuilt | this work is for the R36S's and the G350's images
+
+# ---- Storage
+
++ A card without its closed files says what to do | Storage | pull/1218 board/344 | plastron/buildroot/package/splash/src/closedpic.h
+pixel2 r36s rg35xxsp g350 r36splus r36h rgb20s r46h r36hpromax | choice | its card has no closed files, which only the TrimUI handhelds need
+
+# ---- Games and ports
+
++ App store | Games and ports | branch/apps-113 board/124 pull/1221 | src/store_screen.c
+rg35xxsp | unbuilt | its image cannot start apps yet // no portkeys there, so no zyapp (docs/apps.md on the branch)
+
++ Files, with its text editor | Games and ports | branch/tarikbc/app-files-551081 board/22 | apps/files/main.c
+rg35xxsp | unbuilt | it is an app, and its image cannot start apps yet
+
++ Book reader | Games and ports | branch/tarikbc/app-reader-17a8c8 board/253 | apps/reader/src/main.c
+rg35xxsp | unbuilt | it is an app, and its image cannot start apps yet
+
++ Search page and All Games | Games and ports | pull/1111 board/27 board/90 | src/search_page.c
+
++ Starter games | Games and ports | branch/starter-games board/292 | src/starter.c
+
++ Vulkan for ports | Games and ports | branch/ports-vulkan | src/portgfx.c
+brick brickpro smartpro smartpros rg35xxsp g350 | unbuilt | its image does not build the part that these ports draw with // FNA3D is in px2_defconfig and r36s_defconfig alone
+
++ Save states for Java games | Games and ports | branch/port-states board/80 | diatom/src/procstate.c
+brick brickpro smartpro | unbuilt | its kernel cannot save a running program yet | pull/1221
+smartpros rg35xxsp | unbuilt | the launcher shows no rows for it there yet // CRIU is in the px2, r36s and g350 defconfigs alone
+
++ Save states in ports | Games and ports | board/80 | -

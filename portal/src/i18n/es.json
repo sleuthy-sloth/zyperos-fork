@@ -1669,6 +1669,8 @@
  "{a} features on {b} handhelds, as main has them.": "{a} funciones en {b} consolas, tal como están en main.",
  "{a} of the {b} features it can have work.": "Funcionan {a} de las {b} funciones que puede tener.",
  "{n} more features have no open work.": "Más funciones sin trabajo pendiente: {n}.",
+ "No open work:": "Sin trabajo pendiente:",
+ "Somebody tried it on this handheld. It joins the table when it is in main.": "Alguien lo probó en esta consola. Entra en la tabla cuando esté en main.",
  "{n} say it works": {
   "one": "{n} dice que funciona",
   "other": "{n} dicen que funciona"

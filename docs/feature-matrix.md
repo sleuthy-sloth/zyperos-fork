@@ -10,6 +10,7 @@ Every handheld in `config/handhelds`, one column each, and what it has, made by 
 - **Not built yet**: the handheld could have it, and ZyperOS does not do it there yet.
 - **No (hardware)**: the handheld lacks the part it needs.
 - **No (by choice)**: it is left out on purpose, on every handheld.
+- **In work**, under "Coming in 1.1.3": it is being made and is not in main yet (`config/feature-coming`). **Tried** there: somebody tried it on that handheld, and its record says so.
 
 The goal is every feature on every handheld, so only the hardware closes a cell: every Not built yet and Not tried yet is open work, and help with one is welcome. Each says why, and what it waits for, under the tables.
 
@@ -106,15 +107,83 @@ The R36S's column holds for its clone boards too, which wear its profile: R36S-V
 | GPIO page | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | The USB port's 5 V | `otg_switch` | `axp2202-drivevbus` | `axp2202-drivevbus` | `vcc_host` | `usb0-vbus` | `otg_switch` | Not built yet | `vcc_host` | `vcc_host` | `vbus_otg` | `axp2202-drivevbus` | `vcc_host` | `vcc_host` |
 
-## The port
+## Coming in 1.1.3
+
+In work, and not in main yet. A feature here gets its own row and its rule above when it is in main; until then every cell says In work, but for a handheld with a line of its own in `config/feature-coming`.
 
 | Feature | Pixel 2 | Brick | Smart Pro | R36S | RG35XX SP | G350 | Smart Pro S | R36S Plus | R36H | RGB20S | Brick Pro | R46H | R36H Pro Max |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Its 3D drawing | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Private Network with Meshnet | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| Private Network with Tailscale | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| Share Games | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| Album backup to Immich | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| USB Wi-Fi adapter turned off with the handheld | In work | No (by choice) | No (by choice) | In work | No (by choice) | Tried | No (by choice) | In work | In work | In work | No (by choice) | In work | In work |
+| Album | Tried | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| Clock screensaver | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| PSP on Vulkan, with OpenGL ES to fall back on | Tried | Not built yet | Not built yet | Tried | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
+| Music player | Tried | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| A kernel that starts sooner | Yes | Not built yet | Not built yet | In work | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
+| A card without its closed files says what to do | No (by choice) | In work | In work | No (by choice) | No (by choice) | No (by choice) | In work | No (by choice) | No (by choice) | No (by choice) | In work | No (by choice) | No (by choice) |
+| App store | In work | In work | In work | In work | Not built yet | In work | In work | In work | In work | In work | In work | In work | In work |
+| Files, with its text editor | In work | In work | In work | In work | Not built yet | In work | In work | In work | In work | In work | In work | In work | In work |
+| Book reader | In work | In work | In work | In work | Not built yet | In work | In work | In work | In work | In work | In work | In work | In work |
+| Search page and All Games | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| Starter games | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| Vulkan for ports | In work | Not built yet | Not built yet | In work | Not built yet | Not built yet | Not built yet | In work | In work | In work | Not built yet | In work | In work |
+| Save states for Java games | In work | Not built yet | Not built yet | In work | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
+| Save states in ports | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet |
+
+- **Private Network with Meshnet** joins Connections. (branch `mesh-net`) ([Board #246](https://zyperos.com/board/246))
+- **Private Network with Tailscale** joins Connections. (branch `mesh-tailscale`) ([Board #246](https://zyperos.com/board/246))
+- **Share Games** joins Connections. ([pull request #901](https://github.com/tarikbc/ZyperOS/pull/901)) ([Board #19](https://zyperos.com/board/19))
+- **Album backup to Immich** joins Connections. (branch `album-pr4`) ([Board #57](https://zyperos.com/board/57))
+- **USB Wi-Fi adapter turned off with the handheld** joins Connections. ([pull request #1040](https://github.com/tarikbc/ZyperOS/pull/1040)) ([Board #289](https://zyperos.com/board/289))
+  - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro (No (by choice)): its Wi-Fi is built in, so it has no adapter to turn off.
+  - BatleXP G350 (Tried): it was tried on a real G350. ([pull request #1040](https://github.com/tarikbc/ZyperOS/pull/1040))
+- **Album** joins Display. ([pull request #1162](https://github.com/tarikbc/ZyperOS/pull/1162)) ([Board #57](https://zyperos.com/board/57))
+  - GKD Pixel 2 (Tried): an earlier build was measured on one, with 10,031 pictures. ([pull request #1162](https://github.com/tarikbc/ZyperOS/pull/1162))
+- **Clock screensaver** joins Display. (branch `album-pr2`) ([Board #57](https://zyperos.com/board/57))
+- **PSP on Vulkan, with OpenGL ES to fall back on** joins Display. ([pull request #1091](https://github.com/tarikbc/ZyperOS/pull/1091)) ([Board #140](https://zyperos.com/board/140)) ([Board #95](https://zyperos.com/board/95))
+  - GKD Pixel 2, R36S (Tried): PSP's menu opened 12 times on one. ([pull request #1091](https://github.com/tarikbc/ZyperOS/pull/1091))
+  - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro (Not built yet): it draws PSP with OpenGL ES, as before.
+- **Music player** joins Sound. ([pull request #1121](https://github.com/tarikbc/ZyperOS/pull/1121)) ([Board #311](https://zyperos.com/board/311))
+  - GKD Pixel 2 (Tried): its Library, its shelf and an album's page were opened on one. ([pull request #1121](https://github.com/tarikbc/ZyperOS/pull/1121))
+- **A kernel that starts sooner** joins Power and lights. (branch `r36s-lz4-kernel`)
+  - GKD Pixel 2 (Yes): Packed this way already.
+  - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro (Not built yet): this work is for the R36S's and the G350's images.
+- **A card without its closed files says what to do** joins Storage. ([pull request #1218](https://github.com/tarikbc/ZyperOS/pull/1218)) ([Board #344](https://zyperos.com/board/344))
+  - GKD Pixel 2, R36S, Anbernic RG35XX SP, BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H, R36H Pro Max (No (by choice)): its card has no closed files, which only the TrimUI handhelds need.
+- **App store** joins Games and ports. (branch `apps-113`) ([Board #124](https://zyperos.com/board/124)) ([pull request #1221](https://github.com/tarikbc/ZyperOS/pull/1221))
+  - Anbernic RG35XX SP (Not built yet): its image cannot start apps yet.
+- **Files, with its text editor** joins Games and ports. (branch `tarikbc/app-files-551081`) ([Board #22](https://zyperos.com/board/22))
+  - Anbernic RG35XX SP (Not built yet): it is an app, and its image cannot start apps yet.
+- **Book reader** joins Games and ports. (branch `tarikbc/app-reader-17a8c8`) ([Board #253](https://zyperos.com/board/253))
+  - Anbernic RG35XX SP (Not built yet): it is an app, and its image cannot start apps yet.
+- **Search page and All Games** joins Games and ports. ([pull request #1111](https://github.com/tarikbc/ZyperOS/pull/1111)) ([Board #27](https://zyperos.com/board/27)) ([Board #90](https://zyperos.com/board/90))
+- **Starter games** joins Games and ports. (branch `starter-games`) ([Board #292](https://zyperos.com/board/292))
+- **Vulkan for ports** joins Games and ports. (branch `ports-vulkan`)
+  - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, BatleXP G350, TrimUI Smart Pro S, TrimUI Brick Pro (Not built yet): its image does not build the part that these ports draw with.
+- **Save states for Java games** joins Games and ports. (branch `port-states`) ([Board #80](https://zyperos.com/board/80))
+  - TrimUI Brick, TrimUI Smart Pro, TrimUI Brick Pro (Not built yet): its kernel cannot save a running program yet. ([pull request #1221](https://github.com/tarikbc/ZyperOS/pull/1221))
+  - Anbernic RG35XX SP, TrimUI Smart Pro S (Not built yet): the launcher shows no rows for it there yet.
+- **Save states in ports** joins Games and ports. ([Board #80](https://zyperos.com/board/80))
+
+## Material
+
+| Feature | Pixel 2 | Brick | Smart Pro | R36S | RG35XX SP | G350 | Smart Pro S | R36S Plus | R36H | RGB20S | Brick Pro | R46H | R36H Pro Max |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Its 3D model | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not yet | Not yet | Yes | Yes | Not yet | Yes |
+| Its 3D drawing (menu and tutorial) | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Its poster and thumb | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not yet | Not yet | Yes | Yes | Not yet | Yes |
+| Its picture in the Music player | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not yet | Not yet | Yes | Yes | Not yet | Yes |
+| Its page on the site | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes, In testing |
+| Its share picture | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Its README pictures | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Its blog or launch article | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| In the user guide | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | ZyperOS Installer | Yes | Yes | Yes | Yes | Yes | Yes | Yes | On the R36S's card | On the R36S's card | Yes | Yes | On the R36S's card | On the R36S's card |
-| In a release | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not yet |
 | Its developer page | Not yet | Not yet | Yes | Yes | Yes | Yes | Yes | On the R36S's | On the R36S's | On the R36S's | Yes | On the R36S's | On the R36S's |
-| On the site | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes, In testing |
+| In a release | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not yet |
 
 ## Why not
 
@@ -758,9 +827,10 @@ Yes where its image's build carries `DEV_HELPER_P8FX`.
 ### Screen recording
 
 - **GKD Pixel 2** (Not built yet): it is built and measured on the Pixel 2, and comes in with the Album. ([Board #343](https://zyperos.com/board/343))
-- **TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro** (Not built yet): what a recording costs a game on it is to be measured first. ([Board #343](https://zyperos.com/board/343))
+- **TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro** (Not built yet): it comes with the Album, on in test versions only until a log shows that a recording loses nothing on it. ([Board #343](https://zyperos.com/board/343))
 - **R36S** (Not built yet): it is built for the R36S, and comes in with the Album. ([Board #343](https://zyperos.com/board/343))
-- **BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H, R36H Pro Max** (Not built yet): it has the R36S's chip, and follows once a recording is measured on that. ([Board #343](https://zyperos.com/board/343))
+- **BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H** (Not built yet): it is built for the R36S's chip, and comes in with the Album. ([Board #343](https://zyperos.com/board/343))
+- **R36H Pro Max** (Not built yet): it has the R36S's chip, and follows once a recording is measured on that. ([Board #343](https://zyperos.com/board/343))
 
 <details><summary>How the table knows</summary>
 
@@ -802,13 +872,105 @@ The regulator the profile's `usb_5v` names.
 
 </details>
 
-### Its 3D drawing
+### Its 3D model
+
+- **R36S Plus, R36H, R46H** (Not yet): shown with the R36S's model; its own is still to build.
+
+<details><summary>How the table knows</summary>
+
+Yes where `design/handhelds/models/` has its own `.glb` and the script that makes it (the `model` part of a complete port).
+
+- R36S Plus: `make check-port-complete` misses design/handhelds/models/r36splus.glb; tools/build-r36splus-model.py
+- R36H: `make check-port-complete` misses design/handhelds/models/r36h.glb; tools/build-r36h-model.py
+- R46H: `make check-port-complete` misses design/handhelds/models/r46h.glb; tools/build-r46h-model.py
+
+</details>
+
+### Its 3D drawing (menu and tutorial)
 
 Every handheld has it.
 
 <details><summary>How the table knows</summary>
 
 Yes where the profile has a `model` of its own.
+
+</details>
+
+### Its poster and thumb
+
+- **R36S Plus, R36H, R46H** (Not yet): shown with the R36S's model; its own is still to build.
+
+<details><summary>How the table knows</summary>
+
+Yes where `design/handhelds/models/` has its own `-poster.webp` and `-thumb.png`.
+
+- R36S Plus: `make check-port-complete` misses design/handhelds/models/r36splus-poster.webp; design/handhelds/models/r36splus-thumb.png
+- R36H: `make check-port-complete` misses design/handhelds/models/r36h-poster.webp; design/handhelds/models/r36h-thumb.png
+- R46H: `make check-port-complete` misses design/handhelds/models/r46h-poster.webp; design/handhelds/models/r46h-thumb.png
+
+</details>
+
+### Its picture in the Music player
+
+- **R36S Plus, R36H, R46H** (Not yet): shown with the R36S's model; its own is still to build.
+
+<details><summary>How the table knows</summary>
+
+Yes where `design/handhelds/models/` has its own `-music.png`.
+
+- R36S Plus: `make check-port-complete` misses design/handhelds/models/r36splus-music.png
+- R36H: `make check-port-complete` misses design/handhelds/models/r36h-music.png
+- R46H: `make check-port-complete` misses design/handhelds/models/r46h-music.png
+
+</details>
+
+### Its page on the site
+
+Every handheld has it.
+
+<details><summary>How the table knows</summary>
+
+Yes where `site/devices.json` has its entry, or `site/handhelds/` a page with its name.
+
+</details>
+
+### Its share picture
+
+Every handheld has it.
+
+<details><summary>How the table knows</summary>
+
+Yes where `site/og/` has the picture a link to its page shows, in each language (the `card` part).
+
+</details>
+
+### Its README pictures
+
+Every handheld has it.
+
+<details><summary>How the table knows</summary>
+
+Yes where README.md names it under "The handhelds", and `res/readme/` has the screenshots of a handheld with its own image (the `readme` and `row` parts).
+
+</details>
+
+### Its blog or launch article
+
+Every handheld has it.
+
+<details><summary>How the table knows</summary>
+
+Yes where a post of `site/blog/`, or a draft there, names it (the `blog` part).
+
+</details>
+
+### In the user guide
+
+Every handheld has it.
+
+<details><summary>How the table knows</summary>
+
+Yes where `docs/guide.md` names it (the `guide` part).
 
 </details>
 
@@ -819,18 +981,6 @@ Every handheld has it.
 <details><summary>How the table knows</summary>
 
 Yes where the installers' data has its row, or its image's boards or boot files name it.
-
-</details>
-
-### In a release
-
-- **R36H Pro Max** (Not yet): it comes with 1.1.3, and 1.1.2 is the newest release.
-
-<details><summary>How the table knows</summary>
-
-Yes where `config/devices` lists it, or the image that carries it.
-
-- R36H Pro Max: `site/release.json`'s `latest`, and its page's `since`
 
 </details>
 
@@ -853,12 +1003,14 @@ Yes where `docs/devices/<id>.md` is there.
 
 </details>
 
-### On the site
+### In a release
 
-Every handheld has it.
+- **R36H Pro Max** (Not yet): it comes with 1.1.3, and 1.1.2 is the newest release.
 
 <details><summary>How the table knows</summary>
 
-Yes where `site/devices.json` has its entry, or `site/handhelds/` a page with its name.
+Yes where `config/devices` lists it, or the image that carries it.
+
+- R36H Pro Max: `site/release.json`'s `latest`, and its page's `since`
 
 </details>
