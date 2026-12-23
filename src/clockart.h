@@ -20,6 +20,14 @@ static const struct { char letter; long rgb; } PIXEL_PALETTE[] = {
 	{'Y', 0xA87C0E},
 	{'X', -1},
 	{'x', -2},
+	{'o', 0xE8772E},
+	{'O', 0xB4541C},
+	{'r', 0xE2423A},
+	{'R', 0xA82C2A},
+	{'u', 0x4C8EE0},
+	{'U', 0x2F5FA8},
+	{'n', 0x8A5A3A},
+	{'N', 0x5E3B26},
 };
 
 /* glyphs/clock-0: 11 x 17 cells */
@@ -602,30 +610,30 @@ static const char *const PIXEL_THINGS_CLOCK_PALM[] = {
 #define PIXEL_THINGS_CLOCK_CAPYBARA_A_W 20
 #define PIXEL_THINGS_CLOCK_CAPYBARA_A_H 9
 static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_A[] = {
-	"...BBBBBBBBB...BB...",
-	"..BBBBBBBBBBBBBBBBB.",
-	".BBBBBBBBBBBBBBsBBBB",
-	".BBBBBBBBBBBBBBBBBBs",
-	".BBBBBBBBBBBBBBBBBBB",
-	".YBBBBBBBBBBBB.YYYY.",
-	"..YYYYYYYYYYY.......",
-	"..YY..YY..YY.YY.....",
-	".YY....YY.YY..YY....",
+	"...nnnnnnnnn...nn...",
+	"..nnnnnnnnnnnnnnnnn.",
+	".nnnnnnnnnnnnnnsnnnn",
+	".nnnnnnnnnnnnnnnnnns",
+	".nnnnnnnnnnnnnnnnnnn",
+	".Nnnnnnnnnnnnn.NNNN.",
+	"..NNNNNNNNNNN.......",
+	"..NN..NN..NN.NN.....",
+	".NN....NN.NN..NN....",
 };
 
 /* things/clock-capybara-b: 20 x 9 cells */
 #define PIXEL_THINGS_CLOCK_CAPYBARA_B_W 20
 #define PIXEL_THINGS_CLOCK_CAPYBARA_B_H 9
 static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_B[] = {
-	"...BBBBBBBBB...BB...",
-	"..BBBBBBBBBBBBBBBBB.",
-	".BBBBBBBBBBBBBBsBBBB",
-	".BBBBBBBBBBBBBBBBBBs",
-	".BBBBBBBBBBBBBBBBBBB",
-	".YBBBBBBBBBBBB.YYYY.",
-	"..YYYYYYYYYYY.......",
-	"...YYY.....YYY......",
-	"...YYY.....YYY......",
+	"...nnnnnnnnn...nn...",
+	"..nnnnnnnnnnnnnnnnn.",
+	".nnnnnnnnnnnnnnsnnnn",
+	".nnnnnnnnnnnnnnnnnns",
+	".nnnnnnnnnnnnnnnnnnn",
+	".Nnnnnnnnnnnnn.NNNN.",
+	"..NNNNNNNNNNN.......",
+	"...NNN.....NNN......",
+	"...NNN.....NNN......",
 };
 
 /* things/clock-sheep-a: 20 x 11 cells */

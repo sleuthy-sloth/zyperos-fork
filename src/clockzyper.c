@@ -364,7 +364,7 @@ static him visit(scene *s, float t)
 	z.p.bow = hop(t, 6300, 7900, 1);
 	z.up = hop(t, 9300, 9650, 4) + hop(t, 9800, 10150, 4);
 	z.p.air = z.up > 0;
-	thing(s, rows, w, h, (int)lroundf(x) - w / 2, ground(s, (int)x) - h, left, true, capy ? (rgb){ 226, 182, 160 } : PLAIN, 1);
+	thing(s, rows, w, h, (int)lroundf(x) - w / 2, ground(s, (int)x) - h, left, true, PLAIN, 1);
 	return z;
 }
 
