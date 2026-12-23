@@ -6,7 +6,9 @@
 #  1. their kernels (brick_defconfig and smartpro_defconfig as their patch
 #     series leave them, as scripts/build-brick-kernel.sh applies them): EHCI
 #     and OHCI on the first port, Allwinner's USB manager (otg_role) and
-#     usbnet's CDC NCM; and the gadget's own options, every one still there;
+#     usbnet's CDC NCM; the Brick's, whose port powers a phone, with the
+#     drivers for a phone's USB tethering (src/phonelink.c's: RNDIS and CDC
+#     ECM) built in; and the gadget's own options, every one still there;
 #  2. the AXP2202's drivers as the series leaves them: drivevbus and vmid
 #     registered (the boost onto the port), as Allwinner's BSP does, and the
 #     USB supply's Type-C state (its scope);
@@ -54,6 +56,12 @@ for b in brick smartpro; do
 	# CDC NCM is on by default with usbnet: only its absence or a "not set" would take it out
 	grep -q -e '^# CONFIG_USB_NET_CDC_NCM is not set' -e '^CONFIG_USB_NET_CDC_NCM=n' -e '^# CONFIG_USB_NET_DRIVERS is not set' "$f" &&
 		missing="$missing USB_NET_CDC_NCM"
+	# A phone's tethering, on the one whose port is ever a host (the Smart Pro's Type-C logic is off): RNDIS, and ECM,
+	# which RNDIS selects and usbnet has on by default
+	if [ $b = brick ]; then
+		grep -qx CONFIG_USB_NET_RNDIS_HOST=y "$f" || missing="$missing USB_NET_RNDIS_HOST"
+		grep -q '^# CONFIG_USB_NET_CDCETHER is not set' "$f" && missing="$missing USB_NET_CDCETHER"
+	fi
 	[ -z "$missing" ] && ok "the $n's kernel has the USB host: EHCI and OHCI on the first port, the USB manager, CDC NCM" ||
 		bad "the $n's kernel (${b}_defconfig after its patches) lacks:$missing"
 	missing=
