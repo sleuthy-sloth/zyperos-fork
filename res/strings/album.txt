@@ -301,34 +301,8 @@ it = L'immagine non è stata spostata. Controlla la scheda e riprova.
 vi = Ảnh chưa được chuyển. Hãy kiểm tra thẻ rồi thử lại.
 ko = 사진을 옮기지 못했어요. 카드를 확인하고 다시 해 보세요.
 
-[album.favorite]
-note = The hint by Y on a picture that is no favorite: make it one. A verb. tight
-en = Favorite
-zh-Hans = 收藏
-es = Favorita
-pt-BR = Favoritar
-fr = Favori
-de = Favorit
-ja = お気に入り
-it = Preferita
-vi = Yêu thích
-ko = 즐겨찾기
-
-[album.unfavorite]
-note = The hint by Y on a picture that is a favorite: take it off the favorites. A verb. tight
-en = Unfavorite
-zh-Hans = 取消收藏
-es = Quitar favorita
-pt-BR = Desfavoritar
-fr = Retirer
-de = Kein Favorit
-ja = お気に入り解除
-it = Togli preferita
-vi = Bỏ thích
-ko = 즐겨찾기 해제
-
 [album.restore]
-note = The hint by Y on a picture in Recently Deleted, and its row in the picture's menu: put it back where it was. A verb. tight
+note = In Recently Deleted: a row of the picture's menu, put it back where it was. A verb. tight
 en = Restore
 zh-Hans = 恢复
 es = Recuperar
@@ -367,7 +341,7 @@ vi = Cũ nhất trước
 ko = 오래된순
 
 [album.forever]
-note = In Recently Deleted: the hint by X on a picture, its row in the picture's menu, and the heading of the question it asks: take the picture off the card now, with no way back. tight
+note = In Recently Deleted: a row of the picture's menu, and the heading of the question it asks: take the picture off the card now, with no way back. tight
 en = Delete Forever
 zh-Hans = 永久删除
 es = Borrar para siempre
@@ -477,7 +451,7 @@ vi = Không hiển thị được ảnh này
 ko = 이 사진은 표시할 수 없어요
 
 [album.more]
-note = The hint by MENU in Album's viewer: the picture's menu (where it is, Play Game, Use as Cover, favorites, Delete). tight
+note = The hint by X on a picture in Album, on its page and in its viewer: the picture's menu (where it is, Play Game, Use as Cover, favorites, Delete). tight
 en = More
 zh-Hans = 更多
 es = Más
@@ -712,16 +686,16 @@ ko = 버튼을 누르세요
 
 [album.key_which]
 note = Under album.key_wait: the buttons it can be. The names are the buttons' own, never translated. One line.
-en = X, Y, L1, R1, L2, R2 or START.
-zh-Hans = X、Y、L1、R1、L2、R2 或 START。
-es = X, Y, L1, R1, L2, R2 o START.
-pt-BR = X, Y, L1, R1, L2, R2 ou START.
-fr = X, Y, L1, R1, L2, R2 ou START.
-de = X, Y, L1, R1, L2, R2 oder START.
-ja = X、Y、L1、R1、L2、R2、START
-it = X, Y, L1, R1, L2, R2 o START.
-vi = X, Y, L1, R1, L2, R2 hoặc START.
-ko = X, Y, L1, R1, L2, R2, START 중 하나.
+en = L1, R1, L2, R2 or START.
+zh-Hans = L1、R1、L2、R2 或 START。
+es = L1, R1, L2, R2 o START.
+pt-BR = L1, R1, L2, R2 ou START.
+fr = L1, R1, L2, R2 ou START.
+de = L1, R1, L2, R2 oder START.
+ja = L1、R1、L2、R2、START
+it = L1, R1, L2, R2 o START.
+vi = L1, R1, L2, R2 hoặc START.
+ko = L1, R1, L2, R2, START 중 하나.
 
 [album.key_back]
 note = Under album.key_which: B leaves with no change. One line.

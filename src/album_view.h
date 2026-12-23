@@ -11,10 +11,11 @@
  * My picks in the Album lab (2026-12-22):
  * 1. A hides the card and the band at once, and A or any other key brings
  *    them back. No zoom.
- * 2. X deletes at once (Recently Deleted keeps it 30 days).
- * 3. MENU opens the picture's sheet: where it is, and what can be done with
- *    it (Play Game, Use as Cover, favorites, Delete; Restore and Delete
- *    Forever in Recently Deleted). */
+ * 2. Delete is done at once (Recently Deleted keeps it 30 days).
+ * 3. X opens More, the picture's sheet, as X opens a game's details on a
+ *    shelf (2026-12-23; X had deleted and Y made a favorite until then):
+ *    where it is, and what can be done with it (Play Game, Use as Cover,
+ *    favorites, Delete; Restore and Delete Forever in Recently Deleted). */
 #include "album_state.h"
 
 #include <SDL.h>
@@ -27,11 +28,11 @@ enum {
 
 /* The viewer on place `at` of the pictures in sight, growing out of `from`
  * (its tile on the screen). Returns the place to stand on when it closes,
- * or one of the two above. */
-int album_view(album_state *st, int at, SDL_Rect from);
+ * or one of the two above. `more`: with its sheet up, and closed with it. */
+int album_view(album_state *st, int at, SDL_Rect from, bool more);
 
 /* --album viewer, viewer-bars-off, viewer-photo, viewer-broken, sheet,
- * sheet-deleted: one frame of it, for a shot */
+ * sheet-page, sheet-deleted: one frame of it, for a shot */
 void album_view_shot(album_state *st, const char *name);
 
 #endif

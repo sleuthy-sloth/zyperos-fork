@@ -149,22 +149,23 @@ static void shortcuts(void)
 	char s[64];
 
 	abk_default(&d);
-	ck(d.key[ABK_OUT] == IN_L2 && d.key[ABK_IN] == IN_R2 && d.key[ABK_FAV] == IN_Y && d.key[ABK_DELETE] == IN_X &&
+	ck(d.key[ABK_OUT] == IN_L2 && d.key[ABK_IN] == IN_R2 &&
 	   d.key[ABK_PREV] == IN_L1 && d.key[ABK_NEXT] == IN_R1, "as they ship: L2 and R2 zoom");
 	abk_text(&d, s, sizeof s);
-	ck(!strcmp(s, "L2 R2 Y X L1 R1") && abk_read(&k, s) && !memcmp(&k, &d, sizeof k), "written and read back");
-	ck(abk_of(&d, IN_X) == ABK_DELETE && abk_of(&d, IN_START) == -1, "what a button does, and one that does nothing");
+	ck(!strcmp(s, "L2 R2 L1 R1") && abk_read(&k, s) && !memcmp(&k, &d, sizeof k), "written and read back");
+	ck(abk_of(&d, IN_L1) == ABK_PREV && abk_of(&d, IN_START) == -1, "what a button does, and one that does nothing");
 	k = d;
 	abk_give(&k, ABK_OUT, IN_START);
 	ck(k.key[ABK_OUT] == IN_START && abk_of(&k, IN_L2) == -1, "a free button is given, and the old one is free");
-	abk_give(&k, ABK_IN, IN_X);
-	ck(k.key[ABK_IN] == IN_X && k.key[ABK_DELETE] == IN_R2, "one another shortcut has: the two trade");
-	ck(!abk_can(IN_ACCEPT) && !abk_can(IN_BACK) && !abk_can(IN_MENU) && !abk_can(IN_SELECT) && !abk_can(IN_UP) && abk_can(IN_START),
-	   "A, B, MENU, SELECT and the d-pad are never one");
+	abk_give(&k, ABK_IN, IN_L1);
+	ck(k.key[ABK_IN] == IN_L1 && k.key[ABK_PREV] == IN_R2, "one another shortcut has: the two trade");
+	ck(!abk_can(IN_ACCEPT) && !abk_can(IN_BACK) && !abk_can(IN_MENU) && !abk_can(IN_SELECT) && !abk_can(IN_UP) &&
+	   !abk_can(IN_X) && !abk_can(IN_Y) && abk_can(IN_START), "A, B, X, Y, MENU, SELECT and the d-pad are never one");
 	abk_give(&k, ABK_IN, IN_BACK);
-	ck(k.key[ABK_IN] == IN_X, "nor by being given");
-	ck(!abk_read(&k, "L2 L2 Y X L1 R1") && !memcmp(&k, &d, sizeof k), "one button twice: as they ship");
-	ck(!abk_read(&k, "L2 R2") && !abk_read(&k, "L2 R2 Y X L1 B") && !abk_read(&k, NULL) && !abk_read(&k, "L2 R2 Y X L1 R1 START") &&
+	abk_give(&k, ABK_IN, IN_X);
+	ck(k.key[ABK_IN] == IN_L1, "nor by being given");
+	ck(!abk_read(&k, "L2 L2 L1 R1") && !memcmp(&k, &d, sizeof k), "one button twice: as they ship");
+	ck(!abk_read(&k, "L2 R2") && !abk_read(&k, "L2 R2 L1 X") && !abk_read(&k, NULL) && !abk_read(&k, "L2 R2 L1 R1 START") &&
 	   !memcmp(&k, &d, sizeof k), "too few, too many, one that cannot be, none: as they ship");
 }
 
