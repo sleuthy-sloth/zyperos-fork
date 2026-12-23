@@ -238,7 +238,7 @@ From 1.1.1, ZyperOS runs on the R36S, the cheap vertical handheld with two stick
 - **Its light.** One light, red or green, in **MENU > LED Lights**: Charging Bar, Low Battery, Files and Covers and Achievements. One light cannot show the battery's level or the volume's steps. **Color**, under them, picks the light's color when nothing else shows, its own other color or `Red`, as the stock firmware's "Change LED to Red" does; each part then shows in the other color (with Red, the other color while it charges and red when full), and the color stays from one start to the next. That other color is green on some boards and blue on others: ZyperOS Installer names it for the board you pick where it is known (`Green` on an R36S-V21, `Blue` on an R36S-V30 or V22 2534), and otherwise the row says `Green or Blue`. To name yours, take the `#` off `#zy_light=green` or `#zy_light=blue` in `r36s-boot.txt` on the card's `R36SBOOT` partition. The clone boards' light is one red LED, so they have no Color row.
 - **File Transfer over the USB cable.** Its port cannot tell a computer is there ([why](devices/r36s.md#what-the-port-can-tell)), so open **USB File Transfer** first, with nothing in the port, then plug the computer in with a USB-A to USB-C cable ([how](#plugging-into-a-computer)). Flash Drive starts from that screen, and Player 2 and Developer Mode's SSH over the cable go the same way. With Developer Mode on, its **SSH over USB** switch keeps the port a computer's for as long as the handheld is on, with no File Transfer open ([Developer Mode](#plugging-into-a-computer)); the port powers no adapter then.
   - On a board with a Wi-Fi chip of its own (the R36S-V22 and the R36S Plus), plug the computer's cable in before power-on for USB File Transfer, or use File Transfer over Wi-Fi with no cable in. The chip shares the port's lines, so with the cable in it is off, and Wi-Fi with it.
-- **A phone's [USB tethering](#plugging-something-in):** the R36S powers the phone without asking, and asks **Use the Phone's Internet** when its tethering comes on.
+- **A phone's [USB tethering](#plugging-something-in):** put a USB-C to USB-A adapter in the OTG port and the phone's own USB-A cable in that (a USB-C to USB-C cable does not connect the two). The R36S powers the phone without asking, and asks **Use the Phone's Internet** when its tethering comes on.
 - **What it does not have:** Bluetooth, a rumble motor, Wi-Fi of its own on most boards, and a Charge Limit, since its DC port charges through a charger of its own that ZyperOS cannot stop. A charger going in while it is off does not turn it on.
 
 I test it on my own R36S-V21, and players on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) test it on theirs. If you have one, your logs help a lot (**Download logs** on Wi-Fi File Transfer's page, or the card's `.userdata/r36s/logs`). [Its page for developers](devices/r36s.md) has what is known about its hardware.
@@ -1729,8 +1729,10 @@ The address and the PIN stay at the top for the next browser.
 
 On the Pixel 2, an Android phone or handheld with USB tethering opens it too on the USB
 cable, with no adapter: answer **Phone** when the handheld asks what you
-plugged in, and turn on the phone's **USB tethering**. The R36S powers the
-phone without asking, so turn the tethering on, and it asks **Use the
+plugged in, and turn on the phone's **USB tethering**. The R36S takes the
+phone on a USB-C to USB-A adapter in its OTG port, with the phone's own USB-A
+cable (never a USB-C to USB-C one), and powers it without asking, so turn the
+tethering on, and it asks **Use the
 Phone's Internet**: **Go Online** (Cancel leaves the phone charging, and
 asks again the next time its tethering comes on). The phone shares its
 network over the cable and gives the handheld an address there, and the

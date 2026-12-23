@@ -30,6 +30,7 @@ import http.server
 import importlib.util
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -147,6 +148,13 @@ def fakes(count):
 COMMUNITY = json.dumps({"cards": "3.7k", "discord": 379, "stars": 93, "contributors": 10, "at": 0}).encode()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # Python lets five connections wait to be taken. Chrome opens six at once,
+    # each picture a new one, and macOS resets a connection past the line's end:
+    # the picture then does not load. As long a line as the system gives.
+    request_queue_size = socket.SOMAXCONN
+
+
 def serve(folder):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
@@ -165,7 +173,7 @@ def serve(folder):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
+    server = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 

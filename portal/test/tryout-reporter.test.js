@@ -123,7 +123,7 @@ describe("15: your page says how messages arrive, and you can change your name",
 describe("16: pictures are offered plainly", () => {
   it("the post form says pictures come after; the request page has a picture button", async () => {
     expect(await text(call("/board/new?kind=bug"))).toContain("Your logs and pictures, after you send");
-    expect(await text(call("/board/new?kind=idea"))).toContain("Pictures, after you send");
+    expect(await text(call("/board/new?kind=idea"))).toContain("Pictures, videos and files, after you send");
     const [c, p] = await aged("sami");
     const id = await request({ person_id: p, status: "accepted" });
     expect(await text(call(`/board/${id}`, { cookie: c }))).toContain("Add a picture or a video");

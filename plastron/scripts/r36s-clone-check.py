@@ -75,6 +75,11 @@ def P(name):
 # porch, sync, back porch), the one nearest 60 Hz in each stock tree
 MODE_A = '30000 640,168,8,161 480,16,2,14'
 MODE_B = '30000 640,150,40,135 480,20,6,12'
+# And a board on its stock tree's other mode, 58.5 Hz, whose screen is right
+# only so and with a DSI clock that never stops (r36s-panel.py's STOCK_LINK;
+# Board 212): the overlay leaves out MIPI_DSI_CLOCK_NON_CONTINUOUS
+MODE_B585 = '30000 640,150,50,150 480,20,6,12'
+CLOCK_STOPS = 0x400
 
 # The sound cards an overlay turns on, by where the board's stock kernel
 # plays its speaker (the clone tree's dts says why): an amplifier fed from
@@ -109,7 +114,7 @@ BOARDS = {
     # playing on SPKO, on two units (1.1.2)
     'v1p8a': dict(stock='R36S-V12 2023-08-18 Variant 1 Panel 8 A', reset=P('gpio3 PD3'),
                   switch=P('gpio3 PA3'), rail=None, sticks=P('gpio2 PB3'), amp=P('gpio3 PA7'),
-                  card=CLASSD_AMP, mah=3124, init=24, mode=MODE_B),
+                  card=CLASSD_AMP, mah=3124, init=24, mode=MODE_B585, steady=True),
     'v2p1': dict(stock='R36S-V12 2023-08-18 Variant 2 Panel 1', reset=P('gpio3 PD3'),
                  switch=None, rail='vcc3v0_dvp', sticks=P('gpio2 PB4'), amp=None,
                  card=SIMPLE, mah=2808, init=24, mode=MODE_B),
@@ -446,6 +451,9 @@ def check_overlay(oid, b):
     m = next((l for l in desc if l.startswith('M ')), '')
     got = re.match(r'M clock=(\d+) horizontal=([\d,]+) vertical=([\d,]+)', m)
     check(got and ' '.join(got.groups()) == b['mode'], 'its mode %s' % b['mode'])
+    flags = re.search(r'^G .* flags=(0x[0-9a-f]+)$', next((l for l in desc if l.startswith('G ')), ''))
+    check(flags and bool(int(flags.group(1), 16) & CLOCK_STOPS) != b.get('steady', False),
+          'its DSI clock %s' % ('never stops' if b.get('steady') else 'stops between lines'))
     check(sum(1 for l in desc if l.startswith('I ')) == b['init'], 'its %d init commands' % b['init'])
     if b.get('tree') == 'y3506':
         # Its panel, its sound card and its battery alone: the Y3506 tree

@@ -91,7 +91,10 @@ _spec.loader.exec_module(cc)
 check, load, nodes, Overlay, pins_held = cc.check, cc.load, cc.nodes, cc.Overlay, cc.pins_held
 
 PLASTRON = os.path.join(HERE, '..')
-REPO = os.path.join(PLASTRON, '..')
+# The repository round plastron/, for read(): main() sets it for the
+# repository's own check alone. An image build has plastron/ and nothing round
+# it (/src), so what runs there too goes by PLASTRON
+REPO = None
 BOARD = os.path.join(PLASTRON, 'buildroot', 'board', 'r36s')
 OVERLAYS = os.path.join(BOARD, 'overlays')
 DTC = 'dtc'
@@ -143,7 +146,8 @@ BOARD_PERIOD = {'r45hv22'}
 LP_CLOCK = 'zyperos,init-lp-clock'
 LP_PANELS = {'r46h': ['G size=81,61 delays=20,150,20,120,20 format=rgb888 lanes=4 flags=0xa03',
                       'M clock=52272 horizontal=1024,24,8,33 vertical=768,16,8,8 default=1']}
-LP_PATCH = 'plastron/buildroot/board/px2/patches/linux/9-dw-mipi-dsi-panel-init-lp-clock.patch'
+LP_PATCH = os.path.join(PLASTRON, 'buildroot', 'board', 'px2', 'patches', 'linux',
+                        '9-dw-mipi-dsi-panel-init-lp-clock.patch')
 
 # The battery's properties a board's overlay gives it
 BATTERY_PROPS = ['charge-full-design-microamp-hours', 'ocv-capacity-table-0']
@@ -221,7 +225,8 @@ def check_panels():
             name, 'in LP-11 for its init sequence' if name in LP_PANELS else 'as every other panel\'s'))
         if name in LP_PANELS:
             check((panel.texts('panel_description') or [])[:2] == LP_PANELS[name], 'panel-%s: its flags and mode' % name)
-    check('"%s"' % LP_CLOCK in read(LP_PATCH), 'the kernel patch reads %s' % LP_CLOCK)
+    with open(LP_PATCH) as f:
+        check('"%s"' % LP_CLOCK in f.read(), 'the kernel patch reads %s' % LP_CLOCK)
 
 
 def check_overlay(bid, b):
@@ -448,6 +453,7 @@ def check_source():
 
 
 def read(rel):
+    assert REPO, 'read(%r) in a part that an image build runs too: use PLASTRON' % rel
     with open(os.path.join(REPO, rel)) as f:
         return f.read()
 
@@ -756,7 +762,7 @@ def main():
     ap.add_argument('--tree')
     ap.add_argument('--board', choices=sorted(BOARDS))
     a = ap.parse_args()
-    global DTC
+    global DTC, REPO
     DTC = a.dtc
     if a.tree:
         check_tree(a.tree, a.board or 'r36xx')
@@ -773,6 +779,7 @@ def main():
                 check_applied(bid, b, a.base, a.fdtoverlay)
             check_light_applied(a.base, a.fdtoverlay)
         else:
+            REPO = os.path.join(PLASTRON, '..')
             check_source()
             check_wiring()
     if cc.failed:

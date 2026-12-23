@@ -229,7 +229,7 @@ Then run `/mcp`, pick the Board and sign in in your browser. Other tools take th
 **Desk mode** is the launcher itself, in a window drawn as the handheld, at 60 frames a second ([the walk-through](https://zyperos.com/blog/try-zyperos-on-mac/)). With Xcode's command-line tools and [Homebrew](https://brew.sh):
 
 ```sh
-brew install sdl2 sdl2_image sdl2_ttf xz
+brew install pkg-config sdl2 sdl2_image sdl2_ttf xz
 git clone https://github.com/tarikbc/ZyperOS && cd ZyperOS
 make desk          # the GKD Pixel 2; make desk-brick or make desk-r36s for the others
 ```

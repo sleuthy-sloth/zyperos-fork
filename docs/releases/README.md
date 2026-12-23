@@ -2,7 +2,8 @@
 
 Every ZyperOS version is one release on GitHub, tagged `v<version>`, with
 these files for each device in [`config/devices`](../../config/devices)
-(`<id>` is its id: `pixel2`, `brick`, `r36s` and `smartpro`):
+(`<id>` is its id: `pixel2`, `brick`, `r36s`, `smartpro`, `g350`, `smartpros`
+and `rg35xxsp`):
 
 | File | What |
 |---|---|

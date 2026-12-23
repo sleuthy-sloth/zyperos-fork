@@ -154,7 +154,7 @@
       "missing": {},
       "lines": {
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter. A computer can use a USB cable and keyboard: open Player 2, then plug it in.",
-        "wifi-faq": "For Wi-Fi, yes: most R36S boards have none built in, and take a USB Wi-Fi adapter in the OTG port, which gives Wi-Fi and its own hotspot. File Transfer also works over the USB cable, and USB tethering from an Android phone gives it the internet with no adapter."
+        "wifi-faq": "For Wi-Fi, yes: most R36S boards have none built in, and take a USB Wi-Fi adapter in the OTG port, which gives Wi-Fi and its own hotspot. File Transfer also works over the USB cable, and USB tethering from an Android phone gives it the internet too, with a USB-C to USB-A adapter in that port and the phone's own USB-A cable."
       }
     },
     {
@@ -257,6 +257,7 @@
         "thumb": "models/r36hpromax-thumb.png",
         "music": "models/r36hpromax-music.png",
         "poster_px": [1720, 880],
+        "screen_px": [[475, 147], [1206, 136], [1207, 718], [475, 708]],
         "frame_mm": 99.92,
         "label": "White R36H Pro Max",
         "studio": { "env": 0.97, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
