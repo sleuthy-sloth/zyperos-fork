@@ -105,10 +105,11 @@ def under_viewer(binary, desk, rs, dw, fake, tmp):
     env = desk.card_env(card, None)
     for s in ('tour.done=1', 'startup_system=Album'):
         subprocess.run([str(binary), '--set', s], env=env, check=True, stdout=subprocess.DEVNULL)
-    # Connected already: the account as the launcher keeps it
+    # Connected already, on the network the desk is on: the account as the
+    # launcher keeps it
     with sqlite3.connect(card / 'userdata/zyperos.db') as db:
         for k, v in (('url', f'http://127.0.0.1:{fake.PORT}'), ('key', 'made-for-the-check'), ('keyid', key['id']), ('user', sam), ('name', 'Sam'),
-                     ('version', '4.0.1'), ('show', 'some'), ('albums', al['id']), ('backup', '0')):
+                     ('version', '4.0.1'), ('show', 'some'), ('albums', al['id']), ('backup', '0'), ('wifi', 'Desk')):
             db.execute('insert or replace into settings (key, value) values (?, ?)', (f'immich.{k}', v))
     sock = Path(tempfile.gettempdir()) / f'zyimmich-v-{os.getpid()}.sock'
     sock.unlink(missing_ok=True)
