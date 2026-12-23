@@ -94,6 +94,7 @@ extern const dev_default dev_coreopts_r36s[];
 	 * takes one (docs/devices/r36s.md, "The R46H") */ \
 	.wifi = DEV_WIFI_ADAPTER, \
 	.thermal_zones = r46h_zones, \
+	.throttle = DEV_THROTTLE_PX30(85), \
 	.batt_empty_mv = 0, \
 	/* The port's 5 V: the R36S tree's vcc_host, its controller's \
 	 * vbus-supply */ \

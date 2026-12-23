@@ -88,7 +88,7 @@ export async function runDraft(env, ctx, person, draftId, edited = {}, shown = n
 // cannot be edited (a close's reason) as a quote. Two or more: Approve all.
 const EDIT = { body: tk("Text"), note: tk("Note"), add: tk("Done means line"), title: tk("Title") };
 const ROW = { merge: a => tr("Merge into #{into}", { into: a.into }), done_item: () => tr("Add a Done means line") };
-const rowAct = (d, a) => !d.request_id ? (ACT[d.tool] || ACT.post)(a) : ROW[d.tool] ? ROW[d.tool](a) : (DEFS[d.tool] && DEFS[d.tool].title) || "Post";
+const rowAct = (d, a) => !d.request_id ? (ACT[d.tool] || ACT.post)(a) : ROW[d.tool] ? ROW[d.tool](a) : tr((DEFS[d.tool] && DEFS[d.tool].title) || "Post");
 function draftRow(d, many) {
   const a = JSON.parse(d.args), { f } = changeFields(d.tool, a);
   const edit = (TEXT[d.tool] || []).filter(k => a[k] !== undefined), editing = new Set(edit.map(k => EDIT[k]));

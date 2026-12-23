@@ -66,7 +66,7 @@ bool cover_file(int al, char *out, size_t n)
 	ml_cover_base(g_mp4_root, &g_mp4, al, base, sizeof base);
 	if (!base[0]) return false;
 	/* Singles' is its own, the one put there for it or one put in its place,
-	 * never a song's: its songs have nothing to do with one another, and the
+	 * never a song's, which Now Playing alone shows (song_cover): its songs have nothing to do with one another, and the
 	 * first one's picture became the album's (2026-10-05). So it is looked
 	 * for each time and MP4 is never asked. */
 	if (g_mp4.albums[al].singles) {
@@ -124,6 +124,40 @@ void cover_recheck(int al)
 	}
 }
 
+/* The song of Singles that Now Playing asked its own picture for: the base it
+ * is kept at, whether the answer is awaited, and that its file carries none */
+static struct {
+	char     base[LIB_PATH * 2];
+	bool     asked, none;
+	unsigned asked_ms;
+} g_song;
+
+/* The picture song `track` carries, on the card from an earlier play or asked
+ * of the daemon, as cover_file does for an album: 1 with where in `out`, 0
+ * while it is asked, -1 when the file carries none. */
+static int song_cover(const char *track, char *out, size_t n)
+{
+	char base[LIB_PATH * 2];
+	unsigned now = plat_now_ms();
+
+	ml_file_cover_base(g_mp4_root, track, base, sizeof base);
+	if (strcmp(g_song.base, base)) {
+		memset(&g_song, 0, sizeof g_song);
+		snprintf(g_song.base, sizeof g_song.base, "%s", base);
+	}
+	snprintf(out, n, "%s.jpg", base);
+	if (file_nonempty(out)) return 1;
+	snprintf(out, n, "%s.png", base);
+	if (file_nonempty(out)) return 1;
+	if (g_song.none) return -1;
+	if (g_song.asked && now - g_song.asked_ms < 5000) return 0;
+	if (mp4c_cover_ask(track, base)) {
+		g_song.asked = true;
+		g_song.asked_ms = now;
+	}
+	return 0;
+}
+
 /* What the daemon said about the covers it was asked for. Matched by path, not
  * by album number, so an answer that lands after a rescan finds the album it
  * was about or none at all. True when anything landed, so a shelf that only
@@ -138,6 +172,11 @@ bool cover_answers(void)
 	while (mp4c_cover_take(base, sizeof base, file, sizeof file)) {
 		landed = true;
 		fl = strlen(file);
+		if (g_song.asked && !strcmp(g_song.base, base)) {
+			g_song.asked = false;
+			g_song.none = fl == 0;
+			continue;
+		}
 		for (i = 0; g_cov && i < g_mp4.nalbums; i++) {
 			char pic[LIB_PATH * 2 + 8];
 
@@ -205,19 +244,39 @@ void np_forget(void)
 	if (g_np.tex) SDL_DestroyTexture(g_np.tex);
 	g_np.tex = NULL;
 	g_np.album = -1;
+	g_np.song[0] = '\0';
 	g_np.done = false;
 	g_np.rgb = CFG_NO_COLOR;
 }
 
 /* Bring the Now Playing cover up to date with album `al`, which may be -1 for
- * nothing. Called every frame; it costs a comparison once the cover is in. */
-void np_cover(app *a, int al)
+ * nothing, and the song playing from it (NULL: the album's cover alone). A
+ * song of Singles shows the picture its own file carries, since its songs
+ * share no record, and Singles' cover when it carries none. Called every
+ * frame; it costs a comparison once the cover is in. */
+void np_cover(app *a, int al, const char *track)
 {
 	char path[LIB_PATH * 2 + 8];
+	const char *song = al >= 0 && track && g_mp4.albums[al].singles ? track : "";
 	int w, h;
 
-	if (al != g_np.album) { np_forget(); g_np.album = al; }
+	if (al != g_np.album || strcmp(song, g_np.song)) {
+		np_forget();
+		g_np.album = al;
+		snprintf(g_np.song, sizeof g_np.song, "%s", song);
+	}
 	if (g_np.done || al < 0) return;
+	if (song[0]) {
+		int got = song_cover(song, path, sizeof path);
+
+		if (!got) return;
+		if (got > 0) {
+			g_np.tex = load_cover(a->r, path, &g_np.rgb);
+			g_np.done = g_np.tex != NULL;
+			if (g_np.done) return;
+		}
+		/* None, or not a picture: Singles' cover */
+	}
 	if (cover_file(al, path, sizeof path)) {
 		unsigned t0 = plat_now_ms();
 

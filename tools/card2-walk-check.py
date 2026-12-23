@@ -350,7 +350,12 @@ def main():
         dw.write_whole(state, again)
         tidepool = str(c2 / 'roms/gbc/Tidepool (USA).gbc')
         check(dw.until(lambda: roms() == [tidepool], 20),
-              f'its games joined: back into Tidepool from the second card ({roms()})')
+              f'its shelf read: back into Tidepool from the second card ({roms()})')
+        check(drawn(w, 'Second card ready: 3 games joined'), 'after the game: the rest of its games joined')
+        said = s.log.read_text(errors='replace')
+        first, back, rest = (said.find(t) for t in ('card2: 1 games read', 'launch: ', 'card2: 3 games read'))
+        check(0 <= first < back < rest,
+              'the game started on its own shelf\'s read, the other shelves read after it')
         s.stop()
 
         # The second card not in at this start: the record is kept, for the
