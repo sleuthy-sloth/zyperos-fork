@@ -27,6 +27,24 @@ int keyhints_rows(const key_hint *h, int n, int maxw, int gap, keyhint_width_fn 
 	return rows;
 }
 
+int keyhints_one_row(key_hint *h, int n, int maxw, int gap, keyhint_width_fn width,
+                     const char *first_out)
+{
+	if (n > KEYHINTS_MAX) n = KEYHINTS_MAX;
+	while (n > 1) {
+		int i, w = (n - 1) * gap, out = n - 1;
+
+		for (i = 0; i < n; i++) w += width(h[i].key, h[i].label);
+		if (w <= maxw) break;
+		for (i = 0; first_out && i < n; i++)
+			if (h[i].key && !strcmp(h[i].key, first_out)) { out = i; break; }
+		first_out = NULL;
+		memmove(&h[out], &h[out + 1], (size_t)(n - 1 - out) * sizeof h[0]);
+		n--;
+	}
+	return n;
+}
+
 size_t keyhints_pack(const key_hint *h, int n, char *out, size_t on)
 {
 	size_t used;

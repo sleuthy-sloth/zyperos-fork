@@ -3,8 +3,8 @@
 """check-mp4views: START on MP4's shelf turns its View (DESIGN.md 11.67), on
 the real launcher: desk mode in SDL's dummy window, as check-desk runs it, so
 no window opens, on the README's media card, driven over its control socket.
-SELECT opens MP4 from the home; START let go turns Covers to Grid to List and round (never Video: an album
-has no snap), each kept as view.MP4 in the handheld's database; SELECT with
+SELECT opens MP4 from the home, on its Library (DESIGN.md 11.92), whose Albums row is the shelf; START let
+go there turns Covers to Grid to List and round (never Video: an album has no snap), each kept as view.MP4 in the handheld's database; SELECT with
 START, in either order, is the lock's pair and turns nothing, and its SELECT
 closes nothing either. build-native/zyperos must be built (make native)."""
 import importlib.machinery
@@ -114,8 +114,16 @@ def run(desk, rs, tmp, device):
             print((tmp / f'{device}.log').read_text()[-2000:])
             return
         settle(sock)
-        # SELECT opens MP4 from the home, as from anywhere
+        # SELECT opens MP4 from the home, as from anywhere: the Library, a
+        # page that draws when it changes (no frames to wait for), then its
+        # third row (Playlists, Artists, Albums), the shelf
         tap(sock, 'select')
+        time.sleep(0.5)
+        tap(sock, 'down')
+        time.sleep(0.3)
+        tap(sock, 'down')
+        time.sleep(0.3)
+        tap(sock, 'a')
         settle(sock)
         check(view(card) == 'covers', f'{device}: MP4 opens on Covers, as it ships')
         for want in ('grid', 'list', 'covers', 'grid'):

@@ -122,6 +122,8 @@
 #include "message.h"
 #include "menusnap.h"
 #include "mp4c.h"
+#include "mp4idx.h"
+#include "music_screen.h"
 #include "mp4lock.h"
 #include "menukeys_screen.h"
 #include "mp4resume.h"   /* MP4 back after a power-off (DESIGN.md 11.67) */
@@ -1876,6 +1878,31 @@ static void video_keep(bool now, bool ran_out)
  * All's names no album. A queue that plays out to its end leaves none. */
 static mp4resume_seen g_rs;
 static mr_queue g_rs_queue = MR_ALBUM;
+static bool g_rs_list_new;      /* a list's songs are not in its file yet (MP4RESUME_LIST) */
+
+/* A list's songs into their file, as they stand now: before its row */
+static void resume_list_keep(void)
+{
+	char path[LIB_PATH * 2], dir[LIB_PATH * 2];
+	mp4hand h;
+
+	if (!mp4c_hand_out(&h)) return;
+	snprintf(dir, sizeof dir, "%s/Music/.media", P_CARD);
+	mkdir(dir, 0755);
+	snprintf(path, sizeof path, "%s/" MP4RESUME_LIST, P_CARD);
+	if (mp4hand_write(path, &h)) g_rs_list_new = false;
+	mp4hand_free(&h);
+}
+
+/* A song put into the queue or taken out of it: the queue is a list from
+ * now on, kept as it is at the next write */
+void mp4_queue_edited(void)
+{
+	if (mp4c_is_book() || mp4c_is_videos()) return;
+	g_rs_queue = MR_LIST;
+	g_rs_list_new = true;
+	g_rs = (mp4resume_seen){ 0 };
+}
 
 void resume_clear(void)
 {
@@ -1894,6 +1921,7 @@ static void resume_keep(bool now, bool ran_out)
 
 	if (ran_out) { resume_clear(); return; }
 	if (!mp4resume_due(&g_rs, heard, playing, track, at, now)) return;
+	if (g_rs_queue == MR_LIST && g_rs_list_new) resume_list_keep();
 	snprintf(r.track, sizeof r.track, "%s", track);
 	if (mp4resume_format(&r, v, sizeof v)) db_set_str(db_dev(), MP4RESUME_KEY, v);
 	mp4resume_wrote(&g_rs, playing, track, at);
@@ -1942,6 +1970,9 @@ void mp4_quit(void)
 void mp4_poll(void)
 {
 	mp4c_poll();
+	mp4idx_step();
+	music_heard();
+	music_sleep_step();
 	book_keep(false);
 	/* Menu music is quiet while MP4 is heard, or about to be */
 	bgm_hold(BGM_HOLD_MP4, mp4c_heard());
@@ -2005,9 +2036,20 @@ void mp4_play(const char *const *paths, int n, int start, double at,
 	book_keep(true);
 	g_bk.al = -1;
 	g_vk.track[0] = '\0';
-	/* A new queue: kept at once (resume_keep), Shuffle All's naming no album */
+	/* A new queue: kept at once (resume_keep). One that names no album is
+	 * every song on the card, Shuffle All's, or fewer: a list, kept by its
+	 * songs (src/mp4resume.h) */
 	g_rs = (mp4resume_seen){ 0 };
-	g_rs_queue = !artist && !album ? MR_ALL : MR_ALBUM;
+	if (artist || album) {
+		g_rs_queue = MR_ALBUM;
+	} else {
+		int i, songs = 0;
+
+		for (i = 0; i < g_mp4.nalbums; i++)
+			if (g_mp4.albums[i].kind == ML_MUSIC) songs += g_mp4.albums[i].n;
+		g_rs_queue = n >= songs ? MR_ALL : MR_LIST;
+	}
+	g_rs_list_new = g_rs_queue == MR_LIST;
 	mp4c_play(paths, n, start, at, book, speed, artist, album);
 }
 
@@ -2040,6 +2082,32 @@ static bool resume_start(void)
 
 	if (!db_get_str(db_dev(), MP4RESUME_KEY, v, sizeof v, NULL) || !mp4resume_parse(v, &r) || !r.playing)
 		return false;
+	/* A list: its songs from their file, in their order, on the one it was
+	 * on. Songs of a folder outside the library too (Menu Music's). Without
+	 * the file, or the song in it, the song's album as below. */
+	if (r.queue == MR_LIST) {
+		char path[LIB_PATH * 2];
+		mp4hand h;
+
+		snprintf(path, sizeof path, "%s/" MP4RESUME_LIST, P_CARD);
+		if (mp4hand_read(path, &h)) {
+			for (i = 0; i < h.n && start < 0; i++)
+				if (!strcmp(h.track[i], r.track)) start = i;
+			if (start >= 0) {
+				mp4c_hold_next();
+				mp4_play((const char *const *)h.track, h.n, start, r.at, false, 1.0, NULL, NULL);
+				/* A list still, however many songs it has, and its file
+				 * is the one just read */
+				g_rs_queue = MR_LIST;
+				g_rs_list_new = false;
+				mp4hand_free(&h);
+				fprintf(stderr, "mp4: resumed %s at %.1f in its list, paused, after a power-off\n", r.track, r.at);
+				return true;
+			}
+			mp4hand_free(&h);
+		}
+		r.queue = MR_ALBUM;
+	}
 	al = ml_album_of(&g_mp4, r.track);
 	if (al < 0 || !(paths = calloc((size_t)(g_mp4.ntracks > 0 ? g_mp4.ntracks : 1), sizeof *paths))) {
 		fprintf(stderr, "mp4: %s is not on the card, nothing to resume\n", r.track);
@@ -2233,7 +2301,10 @@ bool mp4_hand_take(void)
 	g_vk.track[0] = '\0';
 	/* Kept at its first poll, as a new queue is (resume_keep) */
 	g_rs = (mp4resume_seen){ 0 };
-	g_rs_queue = h.all ? MR_ALL : MR_ALBUM;
+	/* A queue that names each song's own album and is not every song is
+	 * a list (mp4_play), kept by its songs again from here */
+	g_rs_queue = h.all ? MR_ALL : h.names_each && !h.book && !h.videos ? MR_LIST : MR_ALBUM;
+	g_rs_list_new = g_rs_queue == MR_LIST;
 	any = h.n > 0;
 	fprintf(stderr, "mp4: took over %d track%s, %s, at %d\n", h.n, h.n == 1 ? "" : "s",
 	        h.state == MH_PLAYING ? "playing" : h.state == MH_PAUSED ? "paused" : "stopped",
@@ -7435,6 +7506,16 @@ int main(int argc, char *argv[])
 				shot_np_at = (float)atof(argv[++i]);
 		}
 		else if (!strcmp(argv[i], "--paused")) shot_np_paused = 1;
+		/* --music PAGE [N [ROW]] draws one of MP4's music pages (DESIGN.md
+		 * 11.92): library, artists, songs, artist N or album N (the artist's
+		 * place by name, the album's in the scan), its cursor on ROW */
+		else if (!strcmp(argv[i], "--music") && i + 1 < argc) {
+			shot_music = argv[++i];
+			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9')
+				shot_music_arg = atoi(argv[++i]);
+			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9')
+				shot_music_row = atoi(argv[++i]);
+		}
 		/* --np-look cover|classic|spectrum...: Now Playing and MENU's
 		 * Player Look in that look, for the shot only, never saved */
 		else if (!strcmp(argv[i], "--np-look") && i + 1 < argc) np_look_shot(mp4l_from_key(argv[++i]));

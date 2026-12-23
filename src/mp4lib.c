@@ -12,13 +12,11 @@
 
 #include "i18n.h"
 #include "macfiles.h"
+#include "mp4ext.h"
 
-/* What FFmpeg on the device was measured playing, plus the containers those
- * codecs arrive in. An .mp4 is the same container as an .m4a, often with
- * nothing but sound in it; a video in one plays its sound alone. */
-static const char *AUDIO[] = {
-	"mp3", "m4a", "m4b", "mp4", "aac", "flac", "ogg", "oga", "opus", "wav", NULL
-};
+/* The sound MP4 plays, by extension: src/mp4ext.h's list, the daemon's
+ * index's too */
+static const char *AUDIO[] = { MP4_AUDIO_EXTS, NULL };
 
 /* The containers the device's FFmpeg opens that carry pictures people keep:
  * MP4 and its relatives, Matroska and WebM, AVI, MPEG program and transport

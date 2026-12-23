@@ -10,7 +10,7 @@
  *
  * One row in the handheld's database, MP4RESUME_KEY, beside a book's and a
  * video's places: whether it was playing or paused, the queue (an album's, a
- * book's or a series' files, or Shuffle All's every song), the second, and
+ * book's or a series' files, Shuffle All's every song, or a list), the second, and
  * the file by its path on the card, so a file added later moves nothing.
  *
  * Written as a book's place is (src/main.c's book_keep): when a queue starts,
@@ -31,7 +31,16 @@
 #define MP4RESUME_EVERY 30.0
 #define MP4RESUME_PATH  512
 
-typedef enum { MR_ALBUM, MR_ALL } mr_queue;
+/* The queue to make again: the file's album (a book, a series), every song
+ * on the card (Shuffle All), or a list - a playlist, an artist's songs,
+ * what Search found, Menu Music's folder, an album with a song put in or
+ * taken out - whose songs are kept in a file of their own beside the row,
+ * MP4RESUME_LIST under the card's Music folder, written when the list
+ * starts and when it changes (src/mp4hand.h's format: the songs, their
+ * order, the mode). A list whose file is gone comes back as its file's
+ * album. */
+typedef enum { MR_ALBUM, MR_ALL, MR_LIST } mr_queue;
+#define MP4RESUME_LIST "Music/.media/resume-queue"
 
 typedef struct {
 	bool     playing;               /* false: paused */

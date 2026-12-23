@@ -195,6 +195,8 @@ extern int shot_slot_sel;
 extern int shot_slots;
 extern int shot_jump;
 extern int shot_np_paused;
+extern const char *shot_music;
+extern int shot_music_arg, shot_music_row;
 extern int shot_np;
 extern int shot_np_track;
 extern int shot_locked;

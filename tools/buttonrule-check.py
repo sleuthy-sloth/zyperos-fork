@@ -39,8 +39,8 @@ EXCEPT = {
         "src/link_screen.c:link_lost_ask",      # the link lost
         "src/sysmenu_screen.c:sysmenu_key",     # MP4's MENU
     },
-    # A player's transport: lock, the play mode, the speed
-    "player": {"src/nowplaying_screen.c:mp4_keys", "src/nowplaying_screen.c:mp4_now_screen_run"},
+    # A player's transport: the lock over a video, the play mode, the speed
+    "player": {"src/nowplaying_screen.c:keys_lock", "src/nowplaying_screen.c:mp4_now_screen_run"},
     # No key of a screen's: the pad's own table, a walk's or a shot's key by name
     "names": {"src/ctltab_screen.c:a table", "src/dl_screen.c:dl_test", "src/main.c:main",
               "src/scraper_screen.c:scp_test", "src/shots_screen.c:shots_hints"},
@@ -72,8 +72,13 @@ READS = {
     "src/main.c:main": {"X": "names", "Y": "names"},
     "src/menu_runner.c:wifi_key": {"X": "more", "Y": "second"},               # Rescan
     "src/morelist.c:more_key": {"X": "close"},
-    "src/nowplaying_screen.c:mp4_keys": {"X": "player"},
-    "src/nowplaying_screen.c:mp4_now_screen_run": {"Y": "player"},
+    "src/music_screen.c:more_key": {"X": "more"},                             # closes it
+    "src/music_screen.c:page_run": {"X": "more", "Y": "second"},              # the page's own, or deny
+    "src/music_screen.c:pl_more_key": {"X": "more"},                          # closes it
+    "src/nowplaying_screen.c:keys_lock": {"X": "player"},                     # a video's
+    "src/nowplaying_screen.c:keys_more": {"X": "more"},                       # Lock Screen
+    "src/nowplaying_screen.c:lockmore_key": {"X": "more"},                    # closes it
+    "src/nowplaying_screen.c:mp4_now_screen_run": {"X": "more", "Y": "player"},
     "src/player2_screen.c:player2_page": {"X": "quit", "Y": "second"},        # Switch Wi-Fi
     "src/powerscreens.c:charging_run": {"Y": "second"},                       # Charge to 100%
     "src/radl_screen.c:rdl_page": {"Y": "second"},                            # Account, Stop

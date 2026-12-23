@@ -13,7 +13,7 @@ bool mp4resume_format(const mp4resume *r, char *out, size_t n)
 
 	if (!r || !out || !r->track[0] || strpbrk(r->track, "\t\n") || !(r->at >= 0)) return false;
 	k = snprintf(out, n, "%s\t%s\t%.1f\t%s", r->playing ? "playing" : "paused",
-	             r->queue == MR_ALL ? "all" : "album", r->at, r->track);
+	             r->queue == MR_ALL ? "all" : r->queue == MR_LIST ? "list" : "album", r->at, r->track);
 	return k > 0 && (size_t)k < n;
 }
 
@@ -35,6 +35,7 @@ bool mp4resume_parse(const char *s, mp4resume *out)
 	if (!strncmp(f[0], "playing\t", 8)) out->playing = true;
 	else if (strncmp(f[0], "paused\t", 7)) return false;
 	if (!strncmp(f[1], "all\t", 4)) out->queue = MR_ALL;
+	else if (!strncmp(f[1], "list\t", 5)) out->queue = MR_LIST;
 	else if (!strncmp(f[1], "album\t", 6)) out->queue = MR_ALBUM;
 	else return false;
 	out->at = strtod(f[2], &end);

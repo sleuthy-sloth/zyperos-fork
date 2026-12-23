@@ -51,6 +51,7 @@
 typedef enum {
 	TASK_TRANSFER,      /* File Transfer: bytes moving, a browser, an SSH session, a phone */
 	TASK_COVERS,        /* MP4's album covers coming */
+	TASK_LYRICS,        /* MP4's lyrics coming (Get Lyrics) */
 	TASK_STORAGE,       /* Storage's walk of a card, and a repair of the second */
 	TASK_SSH,           /* Developer Mode's SSH: somebody signed in, over Wi-Fi above all */
 	TASK_CARD2,         /* the second card read, checked or repaired, or its games listed */

@@ -37,6 +37,9 @@ static void row(void)
 	snprintf(r.track, sizeof r.track, "Audiobooks/A Long Name/Part 1.m4b");
 	ck(!mp4resume_format(&r, s, 20), "nor one that does not fit");
 	ck(!mp4resume_parse("", &b), "an empty row is none");
+	r.queue = MR_LIST;
+	ck(mp4resume_format(&r, s, sizeof s) && strstr(s, "\tlist\t") && mp4resume_parse(s, &b) && b.queue == MR_LIST,
+	   "a list's row says list, and reads back a list");
 	ck(!mp4resume_parse("playing\talbum\t83.4", &b), "nor one with no file");
 	ck(!mp4resume_parse("playing\talbum\t83.4\t", &b), "nor an empty file");
 	ck(!mp4resume_parse("stopped\talbum\t83.4\tMusic/a.mp3", &b), "nor a state it does not know");

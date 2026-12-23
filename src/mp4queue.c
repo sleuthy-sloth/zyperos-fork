@@ -162,6 +162,50 @@ int muq_upcoming(const muq *q)
 	return -1;
 }
 
+bool muq_insert(muq *q, int at, bool next)
+{
+	int *bigger, i, where;
+
+	if (at < 0 || at > q->n) return false;
+	bigger = realloc(q->order, sizeof *q->order * (size_t)(q->n + 1));
+	if (!bigger) return false;
+	q->order = bigger;
+	for (i = 0; i < q->n; i++)
+		if (q->order[i] >= at) q->order[i]++;
+	if (q->n == 0) {
+		q->order[0] = at;
+		q->pos = 0;
+		q->n = 1;
+		return true;
+	}
+	where = next ? q->pos + 1 : q->n;
+	for (i = q->n; i > where; i--) q->order[i] = q->order[i - 1];
+	q->order[where] = at;
+	q->n++;
+	return true;
+}
+
+int muq_remove(muq *q, int pos)
+{
+	int t, i;
+
+	if (pos < 0 || pos >= q->n || pos == q->pos) return -1;
+	t = q->order[pos];
+	for (i = pos; i + 1 < q->n; i++) q->order[i] = q->order[i + 1];
+	q->n--;
+	for (i = 0; i < q->n; i++)
+		if (q->order[i] > t) q->order[i]--;
+	if (pos < q->pos) q->pos--;
+	return t;
+}
+
+int muq_jump(muq *q, int pos)
+{
+	if (pos < 0 || pos >= q->n) return -1;
+	q->pos = pos;
+	return q->order[pos];
+}
+
 muq_mode muq_video_repeat_next(muq_mode m)
 {
 	switch (m) {

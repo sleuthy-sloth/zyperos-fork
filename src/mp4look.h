@@ -4,9 +4,10 @@
 
 /* MP4's Player Looks (DESIGN.md 11.64, my picks in the Sound lab,
  * 2026-11-19): how Now Playing draws a song. Cover, the album's cover
- * large, is the default and was the only one; the others are drawn by
+ * large, was the only one; the others are drawn by
  * src/nowplaying_looks.c from what this holds, which is the part with no
  * SDL in it, so tools/mp4look-check.c can hold the motion to its numbers.
+ * Cassette is the default since 1.1.3: MP4L_DEFAULT.
  *
  * The bars are the sound (src/mp4d/bands.h): 32 bands from the daemon, 30
  * times a second, each bar the loudest of the bands under it. A bar rises at
@@ -27,9 +28,13 @@ typedef enum {
 	MP4L_COUNT
 } mp4l_id;
 
+/* The look a card has until it says another, and for a word no longer
+ * known */
+#define MP4L_DEFAULT MP4L_CASSETTE
+
 /* The setting's word for a look ("cover", "classic", ...), kept as a word
  * so the list's order can change without a card's choice moving; and back,
- * Cover for one it does not know */
+ * MP4L_DEFAULT for one it does not know */
 const char *mp4l_key(mp4l_id id);
 mp4l_id     mp4l_from_key(const char *key);
 
@@ -83,8 +88,17 @@ bool mp4l_spin_moving(const mp4l_spin *s);
  *
  * Where the tape is (0 the song's start, 1 its end) and each reel's angle.
  * Playing it follows the song; a seek's jump it winds to on **follow** (tau
- * DS_MS_WIND), the reels spinning with it; a new song rewinds it to the
- * start over **rewind** (on **turn**). Each reel turns at the tape's speed
+ * DS_MS_WIND); a new song rewinds it to the start over **rewind** (on
+ * **turn**).
+ *
+ * A seek is the deck's fast wind (2026-12-22: Left or Right held turned the
+ * reels a tooth a step, as nothing winds): while the tape is on its way to
+ * where a seek put the song, the wind motor runs, forward or back, and the
+ * reels turn for it at the wind's speed, MP4L_WIND_RAD_S at an empty hub,
+ * however little of the song the seek moved. It comes up and goes down on
+ * **follow** (tau DS_MS_WIND), so a step held is one long wind and a single
+ * step a short whirr, and the playing turn comes back over **spin-up**
+ * after it. Each reel turns at the tape's speed
  * over its pack's radius, so the near-empty one turns fast: the left pack
  * empties as the song plays, the right one fills, the pack's area going
  * with the tape. Radii and the tape's speed in the caller's units. */
@@ -94,9 +108,16 @@ typedef struct {
 	float t;                 /* ms into a rewind; < 0 none */
 	float ang[2];            /* the reels' angles, degrees clockwise */
 	float up;                /* ms of spin-up the playing turn has still to come, after a wind */
+	float motor;             /* the wind motor, -1 back to 1 forward: a seek's fast wind */
 	int   song;              /* the song the tape is on (its place in the queue) */
 	bool  known;
 } mp4l_tape;
+
+/* The wind motor's speed: an empty hub's turn, radians a second. 4.3 turns
+ * a second, 26 degrees a frame at 60: the most a hub of six teeth shows
+ * as turning the way it turns (30 would stand still), and a rewind's own
+ * fastest (src/nowplaying_looks.c's CAS_WIND). */
+#define MP4L_WIND_RAD_S 27.0f
 
 /* A pack's radius with the tape at `f`: reel 0 the left (full at the
  * start), 1 the right */

@@ -30,6 +30,8 @@ unsigned np_draw_now(app *a, const mu_now *mn, const char *next);
  * can happen here */
 void mp4_ask_lock(void);
 void mp4_ask_shuffle(void);
+/* Every song on the card, shuffled, playing; false with none */
+bool mp4_shuffle_all(void);
 /* MENU's Quit (or X there): MP4 closes after its menu */
 void mp4_ask_quit(void);
 bool lock_allowed(void);
@@ -44,6 +46,7 @@ bool mp4_keys(app *a);
  * (src/menukeys_screen.h's one lock, over MP4's live picture) */
 void lock_panel(app *a, const mp4lock *l);
 void mp4_locked(app *a);
+bool mp4_keys_chord(app *a);
 /* Whether MP4's screens are up (src/mp4_screen.c's mp4_shelf_screen and
  * everything over it); and MP4's picture for the lock while they are and
  * something is loaded, playing or paused (what SELECT opens Now Playing

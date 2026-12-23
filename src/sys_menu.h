@@ -305,12 +305,20 @@ int sys_menu_coll_rows(bool inside, sm_coll_row *out);
  * (src/mp4look.h, Pinstripe by default), live only while the look is Cassette
  * (my pick in the Tape Styles lab, 2026-11-23).
  *
+ * Sleep Timer, under Shuffle All and on the same shelves (DESIGN.md 11.92):
+ * Off, 15, 30 or 60 minutes or End of Song, round either way and with A; its
+ * value the minutes it has left.
+ *
+ * Get Lyrics, under Album Art and on the same shelves (DESIGN.md 11.92): the
+ * words of the songs that have none, over Wi-Fi; gone with no Wi-Fi at all,
+ * as Album Art is.
+ *
  * View, under Sort By on every kind: the shelf's Covers, Grid or List, as a
  * system's View row, START's turn of it on the shelf (DESIGN.md 11.67); no
  * Video, which plays a game's snap. */
 typedef enum { SMM_COUNT, SMM_SHOW, SMM_SORT, SMM_SHUFFLE, SMM_LOOK, SMM_EQ, SMM_LOCK, SMM_ART,
-               SMM_RESCAN, SMM_QUIT, SMM_REPEAT, SMM_VIEW, SMM_TAPE } sm_mp4_row;
-#define SM_MP4_ROWS 13
+               SMM_RESCAN, SMM_QUIT, SMM_REPEAT, SMM_VIEW, SMM_TAPE, SMM_LYRICS, SMM_SLEEP } sm_mp4_row;
+#define SM_MP4_ROWS 15
 
 /* MP4's rows in order, for the kind its shelf shows - 0 music, 1 books,
  * 2 videos, mp4lib.h's ml_kind, and 3 all of them with music among them
@@ -410,6 +418,7 @@ typedef struct {
 	const char *mp4_tape;   /* Tape Style's value: the style that is on */
 	bool mp4_tape_live;     /* and the look is Cassette, so it does something */
 	const char *mp4_repeat; /* videos' Repeat, as its row says it */
+	const char *mp4_sleep;  /* the Sleep Timer's value: Off, the minutes left, End of Song */
 
 	/* What the device HAS, rather than what state it is in. A radio that is
 	 * merely off keeps its rows, saying "needs Wi-Fi", because turning it on

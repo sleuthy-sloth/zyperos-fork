@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "nowplaying_screen.h"
+#include "music_screen.h"
+#include "ds/pop.h"
+#include "mp4_screen.h"
 #include "seekstep.h"
 #include "menukeys_screen.h"
 
@@ -128,7 +131,7 @@ unsigned np_draw(app *a, const mu_now *mn, const char *next)
 	 * under the cover (DESIGN.md 7, focus-small). */
 	ui_lift(r, &(SDL_Rect){ 0, ZYPEROS_SCREEN_H - 240, ZYPEROS_SCREEN_W, 480 },
 	        rgb, UI_LIFT_WASH);
-	ui_lift(r, &cov, rgb, UI_LIFT_FOCUS_SMALL);
+	npl_pix_frame(r, &cov);
 	if (g_np.tex) SDL_RenderCopy(r, g_np.tex, NULL, &cov);
 
 	/* Title, artist and album slide together when they are too long, on one
@@ -200,8 +203,7 @@ unsigned np_draw(app *a, const mu_now *mn, const char *next)
 	 * right, because the question is usually how long until the next one. */
 	bar = NP_Y + NP_SIDE - 132;
 	fill = (int)(NP_TW * (k < 0 ? 0 : k > 1 ? 1 : k) + 0.5);
-	ds_bar_in(r, &(SDL_Rect){ NP_TX, bar, NP_TW, UI_BAR_H }, fill, ui_col(theme()->track, 255),
-	          state ? ui_fade(acc, 0.45f) : acc);
+	npl_pix_bar(r, &(SDL_Rect){ NP_TX, bar, NP_TW, UI_BAR_H }, fill, state != NULL);
 	/* Tabular, so the clock ticking does not move what sits beside it. */
 	mmss(t0, sizeof t0, mn->at);
 	ty = ui_line_y(UI_F_META, bar + 16);
@@ -301,7 +303,7 @@ static bool g_shuffle_asked;             /* MENU's Shuffle All, for mp4_menu */
 
 void mp4_ask_shuffle(void) { g_shuffle_asked = true; }
 
-static bool mp4_shuffle_all(void)
+bool mp4_shuffle_all(void)
 {
 	const char **paths = calloc((size_t)(g_mp4.ntracks > 0 ? g_mp4.ntracks : 1), sizeof *paths);
 	int i, t, n = 0;
@@ -358,9 +360,80 @@ void mp4_input_reset(void)
 	g_mp4_said = MP4C_NONE;
 }
 
+/* X where a screen has nothing of a row's to offer but the lock (a book's Now
+ * Playing, an album's old track list, MP4's cover shelves): its More, as X is
+ * everywhere, with Lock Screen as its row. Over `under`'s picture, or the
+ * screen the launcher is on with none. */
+typedef struct {
+	bool   picked;
+	void (*under)(app *a, void *ctx);
+} lockmore;
+
+static int lockmore_build(void *ctx, menu_row *rows, int max, const char **heading)
+{
+	(void)ctx; (void)max;
+	*heading = mp4c_now()->title;
+	rows[0] = (menu_row){ T(S_SYSMENU_MP4_LOCK), NULL, true };
+	return 1;
+}
+
+static menu_result lockmore_key(app *a, void *ctx, in_button key, int sel)
+{
+	lockmore *x = ctx;
+
+	(void)a; (void)sel;
+	if (key == IN_X) return MENU_DONE;
+	if (key != IN_ACCEPT) return MENU_STAY;
+	x->picked = true;
+	return MENU_DONE;
+}
+
+static void lockmore_backdrop(app *a, void *ctx, float scrim)
+{
+	lockmore *x = ctx;
+
+	x->under(a, NULL);
+	ui_scrim_k(a->r, 0, scrim);
+}
+
+/* A panel of mp4_keys' was up: the screen under it is to be drawn again */
+bool g_mp4_keys_panel;
+
+static bool keys_more(app *a, void (*under)(app *, void *))
+{
+	in_state *in = &a->in;
+
+	levels_keys(in, BOOST_OPEN);
+	if (in->pressed[IN_X]) {
+		lockmore x = { false, under };
+
+		if (!lock_allowed()) { uisound_play(DS_SOUND_DENY); return false; }   /* nothing playing to lock over */
+		uisound_play(DS_SOUND_ACCEPT);
+		menu_run(a, &(menu_style){ .accent = ZYPEROS_ACCENT, .fixed_w = menu_std_width(a),
+		                           .backdrop = under ? lockmore_backdrop : NULL }, lockmore_build, lockmore_key, &x);
+		plat_input_flush();
+		memset(&a->in, 0, sizeof a->in);
+		mp4_input_reset();
+		g_mp4_keys_panel = true;
+		return x.picked && a->running && !g_mp4_gone && lock_allowed();
+	}
+	if (g_mp4_said == MP4C_LOCK) {
+		if (lock_allowed()) { uisound_play(DS_SOUND_ACCEPT); return true; }
+		uisound_play(DS_SOUND_DENY);
+	}
+	return false;
+}
+
 /* The volume and brightness keys on an MP4 screen, X, and SELECT with START.
  * True when the screen should lock. */
 bool mp4_keys(app *a)
+{
+	return keys_more(a, NULL);
+}
+
+/* The same on a video, where X is still the lock itself: a video's More
+ * comes with its own pages */
+static bool keys_lock(app *a)
 {
 	in_state *in = &a->in;
 
@@ -368,6 +441,21 @@ bool mp4_keys(app *a)
 	if (in->pressed[IN_X] || g_mp4_said == MP4C_LOCK) {
 		if (lock_allowed()) { uisound_play(DS_SOUND_ACCEPT); return true; }
 		uisound_play(DS_SOUND_DENY);       /* nothing playing to lock over */
+	}
+	return false;
+}
+
+static void np_under(app *a, void *ctx);
+
+/* The same on a screen where X is the screen's own (MP4's music pages, where
+ * X is a song's More, DESIGN.md 11.92): SELECT with START still locks, and
+ * so does a short press on POWER */
+bool mp4_keys_chord(app *a)
+{
+	levels_keys(&a->in, BOOST_OPEN);
+	if (g_mp4_said == MP4C_LOCK) {
+		if (lock_allowed()) { uisound_play(DS_SOUND_ACCEPT); return true; }
+		uisound_play(DS_SOUND_DENY);
 	}
 	return false;
 }
@@ -752,7 +840,9 @@ static void np_next_name(char *next, size_t n)
 #define NPV_BAR_GAP  16
 
 /* What the buttons do on Now Playing, listed most needed first: A, B, X,
- * then Y and L1/R1, then the d-pad. `kind`: 0 music, 1 a book. On a video
+ * then Y and L1/R1, then the d-pad. The foot is one row in every language
+ * (DESIGN.md 12): where the words do not fit it, B's Back leaves, which
+ * every screen has, then the last (keyhints_one_row). `kind`: 0 music, 1 a book. On a video
  * Y is Repeat (MP4's MENU > Repeat: Off, One, All), its mark beside the
  * time when it is not Off. */
 int np_hint_list(key_hint *h, bool playing, int kind, int count, bool video)
@@ -761,24 +851,26 @@ int np_hint_list(key_hint *h, bool playing, int kind, int count, bool video)
 
 	h[n].key = "A";  h[n++].label = playing ? T(S_MP4_HINT_PAUSE) : T(S_MP4_HINT_PLAY);
 	h[n].key = "B";  h[n++].label = T(S_CONTROLS_BACK);
-	h[n].key = "X";  h[n++].label = T(S_MP4_HINT_LOCK);
+	/* X is More (DESIGN.md 11.92): a song's, or a book's, where the lock
+	 * is its row. A video keeps the lock on it until it has its own */
+	h[n].key = "X";  h[n++].label = T(video ? S_MP4_HINT_LOCK : S_KEYHINT_MORE);
 	if (video) {
 		h[n].key = "Y"; h[n++].label = T(S_SYSMENU_MP4_REPEAT);
 		if (count > 1) { h[n].key = "L1/R1"; h[n++].label = T(S_MP4_HINT_VIDEO); }
 	} else {
-		h[n].key = "Y";     h[n++].label = kind == 1 ? T(S_MP4_HINT_SPEED) : T(S_MP4_HINT_MODE);
+		h[n].key = "Y";     h[n++].label = kind == 1 ? T(S_MP4_HINT_SPEED)
+		                                  : T(S_MP4_HINT_MODE);
 		h[n].key = "L1/R1"; h[n++].label = !mp4c_is_book() ? T(S_MP4_HINT_TRACK)
 		                                  : mp4c_chapters() > 1 ? T(S_MP4_HINT_CHAPTER)
 		                                                         : T(S_MP4_HINT_FILE);
 	}
 	h[n].key = KEYHINT_LEFT_RIGHT; h[n++].label = T(S_MP4_HINT_SEEK);
-	return n;
+	return keyhints_one_row(h, n, ZYPEROS_SCREEN_W - 2 * DS_MARGIN, KEYHINTS_GAP_SPREAD, keyhints_width, "B");
 }
 
 /* The foot of the music view: the hints as the shelves' hints are drawn
- * (page_hint: a glyph and a word), spread from x 64 to 960, a row that does
- * not fit its language's words going on to a second one above it, never cut
- * (DESIGN.md 12). `cy` is the last row's middle (0 for a shelf's foot,
+ * (page_hint: a glyph and a word), spread from x 64 to 960 on one row
+ * (np_hint_list keeps it to one; DESIGN.md 12). `cy` is the last row's middle (0 for a shelf's foot,
  * DS_FOOT_Y, every screen's), `alpha` how much of it shows. */
 static void np_hints(SDL_Renderer *r, bool playing, int kind, int count, int cy,
                      bool video, Uint8 alpha)
@@ -1081,6 +1173,16 @@ static void tape_click(ds_sound s, bool video)
 /* MP4_CLOSE for SELECT and the power button, which leave MP4 altogether;
  * MP4_BACK for B, which is the album's tracks underneath; MP4_REBUILT when
  * MENU's Rescan Folder replaced the library. MENU otherwise comes back here. */
+/* Now Playing as what is under a panel (the song's More) */
+static void np_under(app *a, void *ctx)
+{
+	char next[128];
+
+	(void)ctx;
+	np_next_name(next, sizeof next);
+	np_draw_now(a, mp4c_now(), next);
+}
+
 static mp4_exit mp4_now_screen_run(app *a)
 {
 	struct {
@@ -1129,9 +1231,12 @@ static mp4_exit mp4_now_screen_run(app *a)
 			continue;
 		}
 		if (a->in.pressed[IN_POWER] || idle_due(a)) { mp4_power(a); how = MP4_CLOSE; break; }
+		/* A song, with its pages: not a book, a video or a folder of them */
+		const bool music = !video && !mp4c_is_book() && !mp4c_is_videos();
+
 		if (a->in.pressed[IN_BACK] || mp4_select()) uisound_play(DS_SOUND_BACK);
 		if (a->in.pressed[IN_BACK]) break;
-		if (mp4_select()) { how = MP4_CLOSE; break; }
+		if (mp4_select()) { how = g_mp4_paged ? MP4_BACK : MP4_CLOSE; break; }
 		if (a->in.pressed[IN_MENU]) {
 			mp4c_video_show(false);
 			how = mp4_menu(a);
@@ -1148,11 +1253,13 @@ static mp4_exit mp4_now_screen_run(app *a)
 		 * mode says, its speed; on a video, Repeat: Off, One, All and round,
 		 * as MP4's MENU > Repeat turns it, kept, its mark beside the time as
 		 * the controls come up (2026-11-19: Y changes it) */
+		/* A song's favorite is a row of its More, as everything that is
+		 * done to a row is (X); Y is how it plays */
 		if (a->in.pressed[IN_Y]) {
 			uisound_play(DS_SOUND_ACCEPT);
 			if (video)                 video_cycle_repeat();
 			else if (mp4c_is_book())  book_cycle_speed();
-			else if (!mp4c_is_videos()) mp4_cycle_mode();
+			else { mp4_cycle_mode(); memset(&drawn, 0, sizeof drawn); }
 		}
 		/* START turns the Player Look, round as MENU's row does, kept at
 		 * once (DESIGN.md 11.67); as it is let go, since SELECT with START
@@ -1167,24 +1274,43 @@ static mp4_exit mp4_now_screen_run(app *a)
 				memset(&drawn, 0, sizeof drawn);
 			}
 		}
-		/* Up and Down step the tape's style on Cassette, round the kept
-		 * ones, kept at once, its name said a moment (my pick in the Tape
-		 * Styles lab, 2026-11-23); nothing on another look, a book or a
-		 * video */
-		if ((a->in.pressed[IN_UP] || a->in.pressed[IN_DOWN]) && !video && np_look_for() == MP4L_CASSETTE) {
-			uisound_play(DS_SOUND_MOVE);
-			np_tape_set(mp4t_step(np_tape(), a->in.pressed[IN_DOWN] ? 1 : -1));
-			npl_tape_said();
+		/* A song's pages (DESIGN.md 11.92, my picks in the Music Player lab,
+		 * 2026-12-22): Lyrics are over the tape, Up from it, Up Next is
+		 * under it, Down from it, and X is the song's More. Up and Down stepped the tape's style here (the
+		 * Tape Styles lab, 2026-11-23); the style is MENU's Tape Style row
+		 * alone now. A book and a video have neither page. */
+		if (music && (a->in.pressed[IN_UP] || a->in.pressed[IN_DOWN] || a->in.pressed[IN_X])) {
+			mp4_exit got;
+
+			uisound_play(a->in.pressed[IN_X] ? DS_SOUND_ACCEPT : DS_SOUND_MOVE);
+			got = a->in.pressed[IN_X] ? music_more_now(a, np_under, NULL)
+			    : a->in.pressed[IN_UP] ? music_lyrics(a) : music_up_next(a);
+			if (got == MP4_REBUILT || (got == MP4_CLOSE && (g_mp4_gone || !a->running))) { how = got; break; }
+			plat_input_flush();
+			memset(&a->in, 0, sizeof a->in);
+			mp4_input_reset();
 			memset(&drawn, 0, sizeof drawn);
+			continue;
 		}
 		if (in_repeat(&a->in, IN_L1))       { moved_sound(a, IN_L1); tape_click(DS_SOUND_TAPE_WIND, video); mp4c_prev(); }
 		if (in_repeat(&a->in, IN_R1))       { moved_sound(a, IN_R1); tape_click(DS_SOUND_TAPE_WIND, video); mp4c_next(); }
 		if (in_repeat(&a->in, IN_LEFT))     { moved_sound(a, IN_LEFT); mp4c_seek_by(-seek_step(&a->in, IN_LEFT)); }
 		if (in_repeat(&a->in, IN_RIGHT))    { moved_sound(a, IN_RIGHT); mp4c_seek_by(+seek_step(&a->in, IN_RIGHT)); }
-		if (mp4_keys(a)) {
+		/* X: a song's More above; a book's More, with the lock in it; on a
+		 * video the lock itself */
+		if (music ? mp4_keys_chord(a) : video ? keys_lock(a) : keys_more(a, np_under)) {
+			g_mp4_keys_panel = false;
 			mp4_locked(a);
 			if (!a->running || g_mp4_gone) { how = MP4_CLOSE; break; }
 			memset(&drawn, 0, sizeof drawn);   /* the screen is back: draw it */
+			ctl_drawn = -1;
+			grow_drawn = -1;
+			continue;
+		}
+		if (g_mp4_keys_panel) {
+			g_mp4_keys_panel = false;
+			if (!a->running || g_mp4_gone) { how = MP4_CLOSE; break; }
+			memset(&drawn, 0, sizeof drawn);   /* the panel is gone: the screen again */
 			ctl_drawn = -1;
 			grow_drawn = -1;
 			continue;
@@ -1290,6 +1416,20 @@ static mp4_exit mp4_now_screen_run(app *a)
 		if (touched || memcmp(&shown, &drawn, sizeof shown) || (int)(now - due) >= 0) {
 			unsigned wait = np_draw_now(a, mn, next);
 			Uint32 osd;
+
+			/* A song's two pages, said in the top bar's middle: the d-pad's
+			 * up and down, Lyrics over the tape and Up Next under it */
+			if (music) {
+				char words[120];
+				int w;
+
+				snprintf(words, sizeof words, "%s \xc2\xb7 %s", T(S_MP4_LYRICS), T(S_MP4_UP_NEXT));
+				w = page_hint_width("^ v", words, false);
+				page_hint_fade(a->r, "^ v", words, (ZYPEROS_SCREEN_W - w) / 2, DS_MARGIN, false, false, 255);
+			}
+			/* What a press said ("Added to Favorites"), while it is up */
+			ds_pop_draw(a->r, now);
+			if (ds_pop_up(now)) wait = 0;
 
 			/* Asked after the draw, which is what retires a line whose
 			 * time is up - asked before, it names a moment already past. */

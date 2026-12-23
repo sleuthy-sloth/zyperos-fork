@@ -68,6 +68,26 @@ void muq_set_mode(muq *q, muq_mode m);
  * there. */
 int muq_upcoming(const muq *q);
 
+/* Up Next (DESIGN.md 11.92): the queue changed under the track playing,
+ * which none of these changes.
+ *
+ * A track put in: it is track `at` of the queue as handed over, the tracks
+ * from `at` on each one further (the caller puts it there in its own list),
+ * and it plays right after the one playing (`next`) or last. An empty queue
+ * takes it as its one track, playing. False when there was no memory, and
+ * the queue is then as it was. */
+bool muq_insert(muq *q, int at, bool next);
+
+/* The track at place `pos` of the order taken out, and its number as it
+ * was: the tracks after that number are each one nearer (the caller takes
+ * it out of its own list). -1, and nothing taken, for the one playing or a
+ * place that is not there. */
+int muq_remove(muq *q, int pos);
+
+/* The order's place `pos` is the one playing now: its track, or -1 for a
+ * place that is not there */
+int muq_jump(muq *q, int pos);
+
 /* Videos' Repeat (MP4's MENU > Repeat, Y on a video): the mode after `m`,
  * Off (in order), One, All and round, the row's own order; a mode Repeat
  * has not (shuffle, music's) goes on to One */

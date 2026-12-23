@@ -48,6 +48,7 @@
 #include "notice.h"
 #include "nowplaying_looks.h"
 #include "nowplaying_screen.h"
+#include "music_screen.h"
 #include "homesys_screen.h"
 #include "signin_screen.h"
 #include "shots_screen.h"
@@ -676,6 +677,8 @@ int shot_slots, shot_slot_sel;
 int shot_jump;               /* letter-jumps to apply before drawing */
 /* --nowplaying ALBUM [TRACK [SECONDS]], and --paused with it. */
 int   shot_np = -1, shot_np_track, shot_np_paused;
+const char *shot_music;                  /* --music PAGE [N [ROW]]: a music page */
+int   shot_music_arg, shot_music_row;
 /* --locked: the lock screen over it, its hold three fifths done. --video
  * [full|controls]: Now Playing as a video, a test picture for the frame;
  * --video-size WxH that picture's size (640x360), --video-at K G the
@@ -1277,6 +1280,7 @@ static void shot_ask_text(cq_id q, const char *item, char *out, size_t n)
 	/* a test build's first start: its version */
 	case CQ_TEST_START: cq_text(q, out, n, item ? item : "1.1.2-rc.3"); break;
 	case CQ_COLLECT_DELETE: cq_text(q, out, n, item ? item : "Couch Co-op"); break;
+	case CQ_PLAYLIST_DELETE: cq_text(q, out, n, item ? item : "Road Trip"); break;
 	case CQ_DL_DELETE_VIDEOS: cq_text(q, out, n, mb525); break;
 	case CQ_DL_DELETE_SETS: cq_text(q, out, n, mb38); break;
 	case CQ_DL_SYS_VIDEOS: cq_text(q, out, n, item ? item : "Game Boy", mb525); break;
@@ -2300,6 +2304,7 @@ static void shot_compose_once(app *a)
 		menu_draw(a, "ScreenScraper", rows, n, 0, menu_std_width(a), MENU_ZYPEROS);
 	}
 	if (shot_np >= 0) np_shot(a);
+	if (shot_music) music_shot(a, shot_music, shot_music_arg, shot_music_row);
 	if (shot_usb >= 0) {
 		/* The question a computer gets, at rest, as usb_ask asks it: all three tiles,
 		 * or with --usb-ask N plain the two a card without the development image has. In the language that is on, since the

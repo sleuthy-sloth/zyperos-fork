@@ -296,8 +296,12 @@ def home_press(binary, desk, tmp):
     try:
         if not (home(L) and lg.to_now_playing(L)):
             return
+        # SELECT closes Now Playing back to the album's page it was opened
+        # from; B from there is the shelf, the Library and the home
         L.key('select')
-        if not L.waited(lambda: L.state().get('screen') == 'systems', 'SELECT: MP4 closed, the home back'):
+        for _ in range(3):
+            L.key('b')
+        if not L.waited(lambda: L.state().get('screen') == 'systems', 'SELECT, then B: MP4 closed, the home back'):
             return
         mark, n = len(L.daemon.got), L.count(LOCKED)
         L.click()
@@ -337,12 +341,25 @@ def now_playing_hold(binary, desk, tmp):
         L.end()
 
 
+def to_shelf(L):
+    """SELECT opens MP4 on its Library; Albums, its third row with nothing
+    playing (Playlists, Artists, Albums), is the shelf, whose START word only
+    it draws"""
+    L.key('select')
+    ok = L.waited(lambda: L.drawn('MP4 / Library'), 'SELECT: MP4\'s Library drawn')
+    if ok:
+        L.key('down')
+        L.key('down')
+        L.key('a')
+        ok = L.waited(lambda: L.drawn('Grid'), 'Albums: MP4\'s shelf drawn')
+    return ok
+
+
 def to_video(L):
     """The stand-in daemon says its file has a picture (META's video=), so
     A on the first song opens the video player (VIDEO show=1)"""
     L.daemon.video = '640x360'
-    L.key('select')
-    ok = L.waited(lambda: L.drawn('MP4 / All'), 'SELECT: MP4\'s shelf drawn')
+    ok = to_shelf(L)
     if ok:
         L.key('a')
         ok = L.waited(lambda: L.drawn('Open Road'), 'A: the album\'s tracks drawn')

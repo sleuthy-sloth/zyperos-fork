@@ -263,6 +263,17 @@ mp4.art_all_crisp
 mp4.art_albums
 mp4.art_counts
 mp4.art_counts_failed
+mp4.lyr_none_left  # Get Lyrics' run, as Album Art's: it asks LRCLIB, which no shot can hold still
+mp4.lyr_busy
+mp4.pl_name  # New Playlist's keyboard and what it says of a name it cannot use, and Search's of words that find nothing: after typing, as search.none
+mp4.pl_name_bad
+mp4.search_none
+mp4.lib_title  # drawn inside a heading or the top bar's hint, a line of several strings ("MP4 / Library", "Now Playing / Up Next", "Lyrics · Up Next"), which the check reads whole: music-library, music-upnext and np-cassette draw them
+mp4.up_next
+mp4.lyrics
+mp4.n_albums.one  # a plural's form the stand-in card has none of: its one artist has three albums, and no list of it is an hour long
+mp4.n_artists.other
+mp4.len_h_min
 
 # musiclib: no shot draws it yet
 musiclib.sort_artist

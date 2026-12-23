@@ -440,6 +440,7 @@ EXTRA = {
     # MP4's Player Looks (DESIGN.md 11.64): each on Now Playing, Classic
     # paused too (its panel says so where the time's words would), and
     # MENU's Player Look list with its picture, the look under the cursor
+    "np-cover": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cover"]),
     "np-cassette": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cassette"]),
     "np-vinyl": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "vinyl"]),
     "np-classic": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "classic"]),
@@ -469,7 +470,9 @@ EXTRA = {
     # its Album Art row, under the fold since Repeat and Equalizer (opened, it
     # asks MusicBrainz, which no shot can hold still)
     "mp4-menu-art": ("media", "MP4", ["--screen", "games", "--menu", "Album Art"]),
-    "mp4-locked": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked"]),
+    # ...and Get Lyrics under it (opened, it asks LRCLIB)
+    "mp4-menu-lyrics": ("media", "MP4", ["--screen", "games", "--menu", "Get Lyrics"]),
+    "mp4-locked": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--np-look", "cover", "--locked"]),
     # ...with music playing: how to turn off, POWER held, under how to unlock
     "mp4-locked-music": ("demo", "MP4", ["--nowplaying", "0", "0", "83", "--locked-music"]),
     # MENU+L2's lock on any screen (src/menukeys_screen.h), its unlock held
@@ -636,6 +639,15 @@ EXTRA = {
     # stopped, On the Card, RetroAchievements' account, a console's page,
     # Videos for and Cheats' page
     "downloads": ("demo", "PS1", ["--downloads", "0"]),
+    # its Music row under the cursor, on a card with songs: the rows under Download gone up by one
+    # (Covers out, the mark of more over them), what the row gets over the keys
+    "downloads-music": ("demo", "PS1", ["--downloads", "40"]),
+    # ...its lane going (how far it has got in the row's value), and a run of the music lane alone,
+    # the song it asks about where a game's name stands
+    "downloads-music-running": ("demo", "PS1", ["--downloads", "42"]),
+    # ...and Music turned off (Left or Right on its row): Off, the row dim
+    "downloads-music-off": ("demo", "PS1", ["--downloads", "40"]),
+    "downloads-music-run": ("demo", "PS1", ["--downloads", "43"]),
     "downloads-running": ("demo", "PS1", ["--downloads", "1"]),
     "downloads-done": ("demo", "PS1", ["--downloads", "2"]),
     "downloads-offline": ("demo", "PS1", ["--downloads", "3"]),
@@ -808,7 +820,7 @@ CONFIRM_QUESTIONS = (
     "pico8-reset", "game-reset", "splore-wifi", "cheats-crash", "cheats-first", "hotkeys-swap",
     "hotkeys-reset-game", "hotkeys-reset-system", "hotkeys-reset-every", "storage-unused-art",
     "storage-old-states", "storage-ds-copies", "storage-system-snaps", "storage-media-folder", "storage-media-file",
-    "storage-orphan-port", "game-delete", "port-delete", "update-rollback", "collection-delete",
+    "storage-orphan-port", "game-delete", "port-delete", "update-rollback", "collection-delete", "playlist-delete",
     "screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
@@ -916,6 +928,7 @@ SHOT_SETTINGS = {**R.SHOT_SETTINGS,
                  "screens-scanlines-shelf": {"launcher_shader": "scanlines"},
                  "screens-lcd-menu": {"launcher_shader": "lcd", "launcher_strength": "50"},
                  "menu-saver-off": {"saver": "0"},
+                 "downloads-music-off": {"dl.off.music": "1"},
                  "mp4-grid": {"view.MP4": "grid"},
                  "mp4-list": {"view.MP4": "list"}}
 
@@ -934,6 +947,64 @@ for _name, _files, _off in (("music-page-mine", _THREE, False), ("music-page-min
     if _off:
         SHOT_SETTINGS[_name] = {"bgm.builtin": "off"}
 EXTRA.setdefault("music-page-none", ("demo", "PS1", ["--music-page", "foot"]))
+# MP4's music pages (DESIGN.md 11.92, src/music_screen.c's music_shot): the
+# Library with its cursor on each row that says a fact of its own, and with a
+# song playing; the artists, an artist, an album, every song; the playlists
+# with one of the card's own and Menu Music's row; a list ZyperOS keeps, empty
+# and with songs; Up Next and Lyrics on the song that plays; a song's More on
+# a page, on Now Playing in each mode and with each kind of Sleep Timer, and
+# on a playlist's page with the song a favorite; what each key says in its
+# pill; and what Search found
+_NOW = ["--nowplaying", "0", "0", "83"]
+_FAVS = ("Music/Playlists/Favorites.m3u8",
+         "#EXTM3U\n../Demo Library/First Light/01 First Light.mp3\n../Demo Library/First Light/02 Open Road.mp3\n"
+         "../Demo Library/First Light/03 Home Again.mp3\n")
+_ROAD = ("Music/Playlists/Road Trip.m3u8", "#EXTM3U\n../Demo Library/First Light/02 Open Road.mp3\n"
+         "../Demo Library/First Light/01 First Light.mp3\n../Demo Library/First Light/03 Home Again.mp3\n")
+_WORDS = ("Music/Demo Library/First Light/01 First Light.lrc",
+          "[00:08.00]Kettle on, the street is still\n[01:20.00]Blue behind the window sill\n"
+          "[01:26.00]Nobody up but the birds and me\n[01:32.00]First light over the factory\n")
+for _name, _args, _files in (
+        ("music-library", ["--music", "library", "0", "0"], None),
+        ("music-library-now", ["--music", "library", "0", "0"] + _NOW, None),
+        ("music-library-artists", ["--music", "library", "0", "1"], None),
+        ("music-library-albums", ["--music", "library", "0", "2"], None),
+        ("music-library-songs", ["--music", "library", "0", "3"], None),
+        ("music-library-search", ["--music", "library", "0", "6"], None),
+        ("music-library-shuffle", ["--music", "library", "0", "7"], None),
+        ("music-artists", ["--music", "artists"], None),
+        ("music-artist", ["--music", "artist", "0", "0"], None),
+        ("music-album", ["--music", "album", "0", "0"], None),
+        ("music-album-playing", ["--music", "album", "0", "1"] + _NOW, [_FAVS]),
+        ("music-songs", ["--music", "songs"], None),
+        ("music-playlists", ["--music", "playlists"], [_FAVS, _ROAD, "Menu Music/01 Title Theme.mp3"]),
+        # ...and its last row, New Playlist, the list moved down to it
+        ("music-playlists-new", ["--music", "playlists", "0", "6"], [_FAVS, _ROAD, "Menu Music/01 Title Theme.mp3"]),
+        ("music-playlist-empty", ["--music", "playlist", "0"], None),
+        ("music-playlist-added", ["--music", "playlist", "1"], None),
+        ("music-playlist-own", ["--music", "playlist", "4"], [_ROAD]),
+        ("music-upnext", ["--music", "upnext"] + _NOW, None),
+        ("music-upnext-next", ["--music", "upnext", "0", "1"] + _NOW, None),
+        ("music-lyrics", ["--music", "lyrics"] + _NOW, [_WORDS]),
+        ("music-lyrics-none", ["--music", "lyrics"] + _NOW, None),
+        ("music-more", ["--music", "more", "0"], None),
+        ("music-more-list", ["--music", "more", "2"], [_FAVS, _ROAD]),
+        # a song that waits on Up Next: Remove from Up Next first
+        ("music-more-upnext", ["--music", "more", "3"], None),
+        # ...its cursor on Move Down, under the fold, and X on the playlist itself: Rename and Delete
+        ("music-more-list-down", ["--music", "more", "2", "6"], [_FAVS, _ROAD]),
+        ("music-playlist-more", ["--music", "playlist-more"], [_ROAD]),
+        ("music-search", ["--music", "search"], None)):
+    EXTRA.setdefault(_name, ("media", "MP4", _args))
+    if _files:
+        SHOT_FILES[_name] = _files
+# ...Now Playing's More: the mode and the Sleep Timer's kind turned together (TURN = mode + 4 x kind)
+for _turn in (0, 5, 10, 15, 16):
+    EXTRA.setdefault("music-more-now-%d" % _turn, ("media", "MP4", ["--music", "more", "1", str(_turn)] + _NOW))
+for _k in range(8):
+    EXTRA.setdefault("music-said-%d" % _k, ("media", "MP4", ["--music", "said", str(_k)]))
+# MP4's menu with its cursor on the Sleep Timer
+EXTRA.setdefault("mp4-menu-sleep", ("media", "MP4", ["--screen", "games", "--menu", "Sleep Timer"]))
 # A Famicom Disk System game with no disksys.rom (config/systems.cfg's
 # bios|NES|disksys.rom|fds), first on the NES shelf: the shelf says it under
 # the name, in **warning**, in each view

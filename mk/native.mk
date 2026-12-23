@@ -34,7 +34,7 @@ MAIN_SRC := src/main.c src/about_screen.c src/aout_route.c src/bgm_screen.c src/
             src/devtools_text.c src/dl_screen.c src/dlcount.c src/gamedel_screen.c src/gameinfo_screen.c \
             src/gamern_screen.c src/hotkeys_screen.c src/hover_sweep.c src/hudmenu_screen.c src/ingame_screen.c src/coreopts_page.c src/launch_screen.c \
             src/lights_screen.c src/media_screen.c src/menu_panel.c src/menu_runner.c src/menukeys_screen.c src/morelist.c \
-            src/mp4_screen.c src/nowplaying_looks.c src/nowplaying_screen.c src/place.c src/player2_screen.c src/link_screen.c \
+            src/mp4_screen.c src/music_screen.c src/musicdl.c src/mp4idx.c src/mp4thumb.c src/nowplaying_looks.c src/nowplaying_screen.c src/place.c src/player2_screen.c src/link_screen.c \
             src/portload.c src/loadstate.c src/powerscreens.c src/premap_home.c src/radl_screen.c src/raqueue.c \
             src/report_screen.c src/reportsend.c src/saver_screen.c src/testbuild_screen.c \
             src/scraper_screen.c src/search_screen.c src/shelf_draw.c src/shelf_keys.c \

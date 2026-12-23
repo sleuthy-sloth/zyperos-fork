@@ -41,7 +41,7 @@ SKIP_RE = re.compile(r"(_data\.h|_glyphs?\.h|^i18n_)")
 # measured on photos or the maker's drawings, which its 3D drawing and the tutorial's art are made
 # from (the R36S Plus's, the R36H's, the TrimUI Brick Pro's): every one of them, by its name, so a
 # new handheld's needs no line here
-ART = {"tourdevice.c", "zypermark.h", "cassette.h", "pixtape.c", "pixtape.h", "vinyl.c", "vinyl.h", "zyperbody.c"}
+ART = {"tourdevice.c", "zypermark.h", "cassette.h", "pixtape.c", "pixtape.h", "pixvinyl.c", "pixvinyl.h", "vinyl.c", "vinyl.h", "zyperbody.c"}
 ART_RE = re.compile(r"^device/[a-z0-9]+_measures\.h$")
 
 SUFFIX = r"(?:X|Y|W|H|TOP|GAP|PAD|CX|CY|X0|X1|Y0|Y1|ROW|STEP|INSET|MARGIN|LEFT|RIGHT|DX|DY)"

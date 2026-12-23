@@ -654,6 +654,10 @@ its own says why beside it.
 | **look-cover** | 192 | Spectrum: the cover beside the names |
 | **look-record** | 448 | Vinyl: the platter, a 12-inch record and its rim, 424 and 12 each side |
 | **look-tape-h** | 608 | Cassette: the full-screen tape at its highest, 960 x 608 (a C-cassette's 100.4 x 63.8 mm on the 16-unit grid); 544 over two rows of keys |
+| **rows-thumb** | 56 | A page's rows (src/ds/rows.h): the picture before a row's name, in a list-row of 72 (MP4's artists, albums and playlists) |
+| **rows-lead-gap** | 20 | ...and from it, or from a row's number, to the name |
+| **rows-plate-out** | 24 | A page's rows: the focus plate past the words at each side, as the List view's |
+| **music-cover** | 320 | MP4's album page: the cover beside its songs |
 <!-- /generated:layout -->
 
 ---
@@ -1836,7 +1840,7 @@ It is another thing only where its reason stands:
 | A game, and the tutorial | every button is its own | the game reads the pad, and a lesson takes the button it teaches |
 | The keyboard (11.5) | X shift, Y the symbols, START Done | the pad types |
 | A menu in a game (11.28), and MP4's MENU | X is **Quit**, from any row and any page of it: Cheats, Core Settings, Player 2, Link Cable | leaving is the most used thing there |
-| MP4's player | X locks the screen, Y is the play mode or the speed, L1/R1 the track | a player's transport |
+| MP4's player | Y is the play mode or the speed, L1/R1 the track, and over a video X locks the screen (over a song and a book X is More, with Lock Screen in it) | a player's transport |
 | Buttons, a choice another button has (11.43) | Y takes it for both | the second answer of a question |
 
 `make check-buttonrule` holds it (tools/buttonrule-check.py): every place in
@@ -3253,9 +3257,8 @@ keyed by the file, not the tag, and keep their names.
   16:9 under the header's band (the clock, the title in its row, the marks)
   on **ground**, the same size in every language; over its foot, on
   **surface** at 92%, the bar with the time played and the time left at its
-  two ends on one row, and the keys under it on every screen's foot. The band
-  is as tall as the keys need: a language whose words take a second row
-  makes it taller, never the picture smaller. The controls come up on any
+  two ends on one row, and the keys under it on every screen's foot, one row
+  in every language (below). The controls come up on any
   key, which also does what it does (the first press too, as a remote's
   would), stay for **hold-controls** after the last press and for as long
   as it is paused, in over **quick** and out over **fade-out**. Y turns
@@ -3303,10 +3306,12 @@ keyed by the file, not the tag, and keep their names.
   1440x1080 at 24 fps, 1280x720 at 60 and 1920x1080 at 30; 1920x1080 at 60
   is too big.
   The keys are hints as the shelves draw them (`page_hint`: a glyph and a word,
-  **chrome** type, **text-soft**), from x 64 to 960 with the room shared out, and
-  on a second row above where a language's words need it, never cut: A, B,
+  **chrome** type, **text-soft**), from x 64 to 960 with the room shared out, on
+  one row in every language, no hint cut: A, B,
   X, L1/R1 (a folder of more than one), the d-pad with its sides lit
-  (11.4). Now Playing's music view keeps Y (its mode or a book's speed).
+  (11.4). Where a language's words do not fit the row, B's Back leaves it,
+  which every screen has, then the last hint, the least needed
+  (`keyhints_one_row`, since 1.1.3; a second row before). Now Playing's music view keeps Y (its mode or a book's speed).
   The picture is drawn under the screen at the panel's own resolution
   (plat_video_under), so nothing scales it twice. A video keeps its place
   as a book does, per file; none is kept in its first or last minute.
@@ -3351,8 +3356,8 @@ keyed by the file, not the tag, and keep their names.
 - **Shuffle All.** MENU on the music shelf: every song on the card, the mode
   set to shuffle and kept.
 - **Player Look.** MENU on the music shelf, under Shuffle All: how Now
-  Playing shows a song. Cover, the cover large as it always was, is the
-  default; the others are 11.64's.
+  Playing shows a song. Cassette is the default (since 1.1.3; Cover, the
+  cover large as it always was, before); the looks are 11.64's.
 - **Repeat.** MP4's MENU on the shelves with videos (Videos, and All):
   videos' own play mode, **Off** (each once, in order, as before), **One**
   (the video playing, again and again) or **All** (its folder, round
@@ -7881,7 +7886,8 @@ the tiles' style is read off a name.
 | Layout tokens | `design/tools/designdef.py` → `src/ds/layout.h` | where the launcher's own parts sit (section 5, Layout): `DS_PAGE_*`, `DS_TILE_*`, `DS_LIST_*`, `DS_BADGE*`, `DS_MARK_*`, `DS_HINT*` |
 | Primitives | `src/ui.c`, `src/ui.h` | text and its faces, the rounded rect, the panel's slab (`ui_panel`), lift, scrim, the rail, button glyphs (`ui_button`, 11.9), the generated cards |
 | Layout engine | `src/ds/flex.c`, `flex.h` | boxes laid out by rules (section 5, The system): `ds_flex_begin`, `ds_flex_add`, `ds_flex_solve`, `ds_flex_rect`; `check-flex` holds its rules |
-| Stroke marks | `src/ds/glyph.c`, `glyph.h` | the `ui_glyph` marks (33) and their cache; `check-glyphs` holds each to 32 strokes and 4 arrowheads |
+| Stroke marks | `src/ds/glyph.c`, `glyph.h` | the `ui_glyph` marks (39) and their cache; `check-glyphs` holds each to 32 strokes and 4 arrowheads |
+| A page's rows | `src/ds/rows.c`, `rows.h` | a list on the ground, each row a picture or a number, a name and words at its end, the plate and the window gliding as the List view's (`ds_rows_draw`, `ds_rows_reset`, `ds_rows_window`): MP4's music pages (11.92) |
 | A row of tabs | `src/ds/tabs.c`, `tabs.h` | 11.3's tab row: `ds_tabs_draw` (the L1 and R1 glyphs, the tab on in **label**, the others in **meta** **text-dim**, the move between two), `ds_tabs_bar` (the **accent-ink** bar under the name on), `ds_tabs_turn`, `ds_tabs_p`. A row that goes round (MENU's, the in-game menu's) or one that ends at its first and last tab (Storage's cards, 11.32) |
 | Page frame | `src/ds/page.c`, `page.h` | `ds_page_frame_of`, one column of boxes on the layout engine (the heading's band **page-body-y** tall, the body with two tiles and a line of words **page-news-drop** under them, the line of marks **page-line-over** over the keys, the keys on the foot inset); the heading (`ds_page_head`: `DS_HEAD_BALANCED`, `DS_HEAD_TWO`, `DS_HEAD_SUB`); the line of marks over the keys (`ds_page_line`, its tones `DS_TONE_*`); a line of words under the tiles (`ds_page_meta`); the foot (`ds_page_foot`). `page_top` (`src/usbdrive_screen.c`) draws the ground and Zyper and hands back the frame. |
 | A question with two answers | `src/ds/confirm.c`, `confirm.h`; the questions `src/confirmq.c`, `confirmq.h` | 11.3: `ds_confirm_layout`, `ds_confirm_draw` (the heading, the question wrapped, the two slabs, the fill, B's glyph, the press). In `src/main.c`, `confirm_ask` runs one (`PANEL_CONFIRM`, its press kept in the panel's copy) and `confirm_preview` draws one for a shot. `check-confirm` |
@@ -8363,6 +8369,46 @@ clock and `about 12 min`, the Wi-Fi mark and `Needs Wi-Fi`, a tick and
 body, one line over the keys, the keys. A console's menu has the same page
 for that console alone where Box Art was (its row is **Downloads**, its
 value the console's count), its name as the heading.
+
+**Music, the hub's last row** (a note), on a card with songs: what MP4's
+songs lack, a cover for each album with none (or one too small) and the
+words of each song with none. It is no kind of the page - its downloads are
+of songs, not of games - so it has no system and no page of its own (Y
+denies). Its value is a kind's: what there is to ask about ("12 to look up",
+the albums and the songs together, counted a few songs a frame while the
+page is open: `musicdl_count_step`), **Complete**, **Off**, and while its
+lane runs how far it has got ("37%"). Left and Right take it into the
+Download run or out of it (`dl.off.music`; in until it is turned off). A
+opens a list of MP4's own two runs, **Album Art** and **Get Lyrics**
+(11.92), each saying "Needs Wi-Fi" with none - or, while its lane runs, the
+run. Over the keys the row says what it gets ("Album covers and lyrics for
+your songs"); its keys are A Open, Left and Right On/Off, START Settings, B
+Close. Under Download and its rule the page holds five rows (more on a
+taller canvas): with Music there are six, so those rows go by as a list's
+do, the mark of more (`ds_more`, **text-dim**) on the rule while a row is
+above them and under the last row while one is below, and the line over the
+keys keeps its place. A card with no music has the five kinds as before; a
+card of songs alone has the page with its rows, never the empty state.
+
+**The music lane** (`src/musicdl.h`, `src/musicseq.h`): Download gets the
+music with everything else, by the one press and behind the screens, on a
+lane and a network slot of its own beside the other three - never with one
+kind's or one system's download. One run of two parts, Album Art's and then
+Get Lyrics', as the two screens run them, with one count ("12 / 40"); a
+part that stops for a reason (the network gone, the lyrics service busy)
+ends the lane there and is the done page's second line where nothing else
+is. Download's value and the heading's time take the longer of the games'
+and the music's (a second an album, two songs a second), and with nothing
+but music to get Download says how much ("12 to look up"). On the run page
+the counts over the keys have the music's after the kinds', a note and the
+covers and lyrics got together; with the music lane alone the heading is
+the album or the song it asks about, a record or a note where a system's
+tile stands. Six counts and the time left are more than the line holds
+once the numbers are large: they go in **meta** a section apart then, and
+without the time where that is still too wide. Y stops it with the others.
+While it runs, MP4's own Album Art and Get Lyrics deny: the lane has their
+run. What arrives is MP4's - a cover on its shelf, a song's words on its
+Lyrics page - and the run's wall stays the games'.
 
 **The hub.** A list in rows DS_LINE_MENU tall on the ground, the focus fill
 (**accent**, **radius-row**) gliding over **quick**: **Download**, a rule,
@@ -9975,9 +10021,9 @@ Diatom and in the launcher's hash, and is not done.
 
 **Player Look**, in MP4's MENU on the music shelf (and on All when the card
 has songs) under Shuffle All, is how Now Playing shows a song
-(src/mp4look.h, src/nowplaying_looks.c). **Cover**, the cover large as it
-always was, is the default; **Cassette**, **Vinyl**, **Classic** and
-**Spectrum** beside it. A opens the list, its picture the look under the
+(src/mp4look.h, src/nowplaying_looks.c). **Cassette** is the default
+(`MP4L_DEFAULT`, since 1.1.3; Cover before); **Cover**, the cover large as
+it always was, **Vinyl**, **Classic** and **Spectrum** beside it. A opens the list, its picture the look under the
 cursor playing (src/ds/preview.h's column): Now Playing drawn whole at the
 screen's size into a texture, halved, then drawn into the box - the song
 that plays, or with none the shelf's album's first song in show, its clock
@@ -10050,16 +10096,49 @@ running and its bars moving. Left and Right step it round. Kept as
   follow (tau **wind**): then the reels turn for the wind alone, as a
   deck's motor does, so a rewind turns both back (clockwise) the whole way,
   the right pack unwinding into the left, though the next song already
-  plays; after it the playing turn comes back over **spin-up**.
+  plays; after it the playing turn comes back over **spin-up**. A seek is
+  the deck's fast wind: while the tape is on its way to where Left or Right
+  put the song, the wind motor runs that way and the reels turn at its
+  speed, 4.3 turns a second at an empty hub (the most six teeth show as
+  turning the way they turn), however little of the song a step moved; so a
+  direction held is one long wind, forward or back, and a single step a
+  short whirr. The motor comes up and runs down on follow (tau **wind**).
+- **Every look is pixel art, in the Cassette's hand** (2026-12-22): what a
+  look draws by itself is on the Cassette's grid of cells (a cell the
+  design's grid: 5 whole pixels on the Pixel 2, 8 on the Brick), by its
+  rules: one dark outline cell round each part (near black on Salt &
+  Pepper, the home's dark navy on Beard), its top row and left column a
+  tone lighter and its foot and right column a tone darker, flat tones, a
+  round corner one cell cut off, an ordered dither (4 x 4) where a smooth
+  drawing would fade, and a hard shadow a cell down and right in place of
+  a soft one. Words stay in the type roles, and a cover stays a picture.
+  **The bars**: each two cells wide and a whole number tall, so a bar
+  steps a cell at a time as a meter of lamps does, **accent-ink** with its
+  top row lit and its right column in shade; its cap a row of **text-dim**
+  a cell over where the bar last reached; Spectrum's reflection the bars
+  upside down in a dither that thins to nothing. **The song's bar**: a row
+  of cells, **track** with its fill in **accent-ink** (the ground's tone
+  mixed in while the song is paused), the fill's last cell lit. **A
+  panel** (Classic's two): **surface** in its outline, lit and shaded half
+  as much as a part, on its hard shadow; the list's row under the song
+  **accent** with its corners cut and its top row lit. **A cover**
+  (Spectrum's, Cover's): the picture in an outline a cell wide on its hard
+  shadow. **Vinyl's turntable** (src/pixvinyl.h): the platter in **raised**
+  and the record in their outlines, 56 and 53 cells across; the grooves
+  rings of two tones a cell wide, a gap between two songs the darkest; the
+  light on them two wedges of a lighter tone in the dither; the label the
+  cover a cell a texel, turning; the spindle four cells of steel; the
+  tonearm blocks of cells with no outline, turned on its pivot. A frame is
+  drawn into a stage of cells and the stage copied to the screen a cell a
+  block (nearest), so what turns lands on the grid as the rest does.
 - **Vinyl**: a 12-inch record, 302 mm across, on its platter
   (**look-record**, the theme's **raised** in its **edge**), pressed in
   the cover's main color darkened to a fifth of its lightness and its
   saturation held to 55%, so its grooves read (my pick; the accent's for
   an album with no cover), the cover itself its label. Its face is a
   drawing in millimetres (src/vinyl.h): the lead-in, the grooves from 146
-  to 60 mm out, satin with a fine ring every 5 units (under 4%, so it never
-  moires at 0.625), the album's songs shared evenly over them with a gap
-  of smooth dark vinyl between each two, the lead-out, the label 100 mm
+  to 60 mm out, the album's songs shared evenly over them with a gap
+  of dark vinyl between each two, the lead-out, the label 100 mm
   across with its edge's shadow, the spindle's steel. The light on it, a
   bow tie of two opposite wedges brightest four fifths out, stays where it
   is while the record turns under it. The tonearm has a Technics'
@@ -10073,7 +10152,7 @@ running and its bars moving. Left and Right step it round. Kept as
 - **The record's motion**: it turns clockwise at 33 1/3 a minute, 200
   degrees a second, up over **spin-up** and down over **spin-down** as the
   cassette's reels do; the label turns with it (the cover drawn as a disc
-  of 96 triangles whose picture turns, so it is round with no mask), the
+  of triangles whose picture turns, into the stage of cells), the
   grooves and the light do not need to. The needle is on the song's place:
   the song's own ring, moving in as it plays (about 15 units a song on an
   album of eight, 9 pixels on the Pixel 2), gliding to a new song's ring or
@@ -10416,8 +10495,16 @@ resumed: it was not heard.
 
 - **Kept** in one row of the handheld's database, `mp4.resume`, beside a
   book's and a video's places: playing or paused, the queue (an album's,
-  a book's or a series' files, or Shuffle All's), the second, the file by
-  its path on the card, so a file added later moves nothing.
+  a book's or a series' files, Shuffle All's, or a list), the second, the
+  file by its path on the card, so a file added later moves nothing.
+- **A list** - a playlist, an artist's songs, what Search found, Menu
+  Music's folder, an album with a song put in or taken out - is a queue
+  that names no one album and is not every song. Its songs are kept beside
+  the row in a file of their own, `Music/.media/resume-queue` (the
+  hand-over's format, src/mp4hand.h: the songs, their order, the mode),
+  written when the list starts and when it changes, and the start plays
+  that list again from its song. With the file gone, the song's album
+  comes back.
 - **Written** as a book's place is, by the same calls (book_keep): when a
   queue starts, when its file changes, when it pauses or plays, every 30 s
   of playing, and at once when the launcher powers off or restarts - so a
@@ -13325,3 +13412,211 @@ from `tools/designdef.py`; the pictures from `tools/board-art.py`.
 **Checks.** `portal/test/notify.test.js` (the news, the marks, the language, a
 title that is markup, and nothing a mail program refuses) and
 `portal/test/email.test.js` (the sign-in letter).
+
+### 11.92 MP4's music pages
+
+MP4 opened on its shelf of albums, and an album was the only way to a song.
+Music now has a first page, and pages behind it, picked in the Music Player
+lab (2026-12-22): a Library, with a row for each way to browse; Up and Down
+on Now Playing for a song's two pages; X for a song's More, with its
+favorite inside. `src/music_screen.c`; the shelf is 11.67's, reached as Albums.
+
+**What the pages are built from.** The card's folders are still the library
+(`src/mp4lib.h`): an album is a folder and a song a file in it. What the tags
+say is read once by MP4's own program, which is the one that can read them,
+on a thread of its own behind the music, and kept beside the covers in
+`Music/.media/index.tsv` (`src/mp4index.h`, `src/mp4d/index.h`): a song's
+title, artist, album artist, number, disc, year, genre and length. A song
+whose size and time are still its file's is not read again. The run is asked
+for when MP4 opens, once for each time the library was read off the card,
+never at a start. The pages' model (`src/mp4songs.h`) dresses the folders
+with the index: an album is by the album artist its songs agree on, failing
+that the artist they agree on, failing that its folder; its songs play by
+their numbers when every one has one, else in the folder's order; Singles'
+songs are each by their own artist. **No page waits for the index**: a song
+it does not have yet is its file's name with no length.
+
+**The Library** (`MP4 / Library`) is MP4's front on a card with music; a
+card of books or videos alone opens on their shelf as before. The List
+view's two columns (11.39, `gl_boxes_for`): at the left the rows, a mark and
+a word each with its count at the end, in this order and only those the card
+has: **Now Playing** while something plays or is paused, **Playlists**,
+**Artists**, **Albums**, **Songs**, **Audiobooks**, **Videos**, **Search**,
+**Shuffle All**. At the
+right, in the media's box, what the focused row holds: the cover that plays,
+or four of the row's covers; over its foot, on the ground at 91%, A's hint
+lit with its word (Open; Play for Shuffle All) and one fact in **chrome**
+**text-soft** ("8 artists", the song and who it is by; for Songs and
+Shuffle All how long every song plays, "5 h 12 min", their count being at
+the row's end already, and the count in words where no length is known). The foot: B Back and MENU Settings.
+
+**A page of rows** (`src/ds/rows.h`): the heading and the place on the
+shelf's line (`games_frame`), then rows from margin to margin, the focus the
+look's Highlight as on every list, gliding in **move**; a row is a picture
+or a number (**rows-thumb** 56 in a **list-row** of 72, or a number in
+**look-list-num**), its name in **meta**, sliding while focused where it is
+longer than its room, and words at its end in **chrome** **text-dim**, a
+mark before them in **accent-ink** (the song that plays; a favorite).
+- **Artists** (`Music / Artists`): each with its latest album's cover and
+  how many albums it has (its songs, for one with singles alone).
+- **An artist** (`Artists / <name>`): All Songs first, then its albums,
+  oldest first, each with its year and its songs.
+- **Songs** (`Music / Songs`): every song by title, who it is by at its end,
+  rows of 56 with no picture.
+- **An album** (`<artist> / <album>`): the cover, **music-cover** 320, at
+  the left with the album, who it is by and its facts under it ("2021 · 9
+  songs · 36 min"; where one line does not hold the three, how long it
+  plays is on a line of its own under the others, never cut), and at the
+  right its songs in the order they play, each
+  with its number and its length. All Songs and a playlist are the same page.
+- **Playlists** (`Music / Playlists`): the four ZyperOS keeps by itself,
+  each a mark on a tile of **raised** (**Favorites** a heart, **Recently
+  Added** a record, **Recently Played** a clock, **Most Played** a cup),
+  then the card's own by name, then **New Playlist**; each with how many
+  songs it has. A playlist opens as an album's page does, "Playlist" where
+  the artist stands; one with no songs says "No songs yet" in its rows'
+  place, its mark on a tile where a cover would be. On a playlist's page a
+  song's More has **Move Up** and **Move Down** (where a song is over or
+  under it), and the cursor goes with the song. X on one of the card's own
+  playlists opens a list under its name, **Rename Playlist** (the keyboard,
+  its name in it) and **Delete Playlist**, which asks first ("Delete Road
+  Trip? Its songs stay on the card.", Cancel under the cursor) and takes
+  the file away, never a song; the lists ZyperOS keeps, the favorites and
+  Menu Music have no X.
+- **Up Next** (`Now Playing / Up Next`): the song that plays, then the songs
+  that will, each with its cover and who it is by.
+
+**The keys**, on every page: A opens or plays; B goes back; Up and Down go
+round, and held stop at the end; L1 and R1 jump a letter in a list by name
+(Artists, Songs) and a page elsewhere; **X is the focused song's More**,
+and what is done to a song is a row of it: **Favorite** makes it one, or no
+longer one, heard as a game's favorite is (reward, back) and said in the
+pill. Y does nothing on a row of songs (2026-12-23: X is More on every
+screen, and a favorite is never a key of its own);
+SELECT opens Now Playing while something plays or is paused, and on Now
+Playing closes it back to the page (opened straight onto Now Playing, MP4
+closes, one button in and the same button out); MENU is MP4's menu; SELECT
+with START, and a short press on POWER, lock. A on the song that plays opens
+Now Playing and does not start it over.
+
+**More** is a panel over the page, headed with the song: **Play Next** and
+**Add to Up Next** (left out for the song that plays), **Add to Playlist**,
+**Favorite** (Remove Favorite on one), **Remove from Playlist** on a
+playlist's own page, **Go to Artist**, **Go to Album**, and for the song that
+plays **Mode**, whose value turns on A where it is read (In Order, Repeat
+All, Repeat One, Shuffle). Add to Playlist opens the card's playlists as a
+list of choices (11.3), New Playlist first; New Playlist asks its name with
+the keyboard (11.5), a capital first, and a name a file cannot have or a
+playlist has already is said and asked again. X closes what X opened. A song put in the queue is said in
+the pop-up pill (`src/ds/pop.h`): "Plays next", "Added to Up Next". With
+nothing playing to put it after, it plays.
+
+**Now Playing** keeps its looks (11.64). On a song, X is More, with
+Favorite inside; Y is the play mode, as it was (More has a Mode row too);
+**Up is Lyrics** and **Down
+is Up Next**: the words are over the tape and the queue under it, as pages
+on a phone. The top bar's middle says so, as a hint: the d-pad with its up
+and down lit and "Lyrics · Up Next". From Lyrics, Down, B or SELECT go back
+to the tape; from Up Next, Up on its first row, B or SELECT go back to the
+tape. The tape's style, which Up and Down stepped, is MENU's Tape Style row
+alone. In Up Next A plays the focused song now, the list going on from it,
+and X opens the song's More, as on every list of songs: on a song that waits
+its first row is Remove from Up Next ("Removed from Up Next"), and it has no
+Add to Up Next; on the song that plays it is Now Playing's More, and A pauses
+and plays. A book and a video have neither page. Where X was the lock
+itself - a book's Now Playing, an album's old track list, the cover shelves -
+it opens More, what plays for its heading and **Lock Screen** for its row
+(`mp4_keys`); with nothing playing there is nothing to lock over, and X says
+so with a sound. A video keeps the lock on X until it has a More of its own.
+SELECT with START, MENU+L2 and POWER lock as before.
+
+**Lyrics** (`music_lyrics`, `src/lyrics.h`): the song and who it is by on
+the shelf's line with its time at the end ("1:23 / 3:56"), the words from
+margin to margin in the rows' room, and under them the bar, **track** with
+its fill in **accent-ink**. Words with a time for each line (an .lrc file):
+the line that is sung stands in the middle in **menu** type and **text**, on
+two lines balanced where one does not hold it, never cut; the lines before
+and after in **meta** **text-dim**, a **list-row** apart; and the sung line
+glides to the middle in **move** as the song reaches it, a seek taking the
+words with it. Words with no times (what a song's tags usually carry): every
+line **meta** **text-soft**, **look-list-row** apart, going by with the
+share of the song that has played. The words come from the song's own
+`.lrc` file beside it first, then from its tags, which MP4 writes out for
+the page when it is asked (`LYRICS`, to `/tmp`, never to the card). A song
+with neither says "No lyrics for this song" in the lines' place, once that is
+known, and under it in **text-dim**, on a handheld with Wi-Fi, where to get
+them ("MENU > Get Lyrics looks for them over Wi-Fi"). A pauses and plays, L1
+and R1 change the song, Left and Right seek.
+
+**Get Lyrics** (`music_lyrics_get`, `src/lyrrun.h`, `src/lyrfetch.h`): MP4's
+menu row under Album Art, on the same shelves and with the same "Needs
+Wi-Fi", gone with no Wi-Fi at all. It asks LRCLIB (lrclib.net, no account)
+for the words of every song that has none, by its title and artist and,
+where they are known, its album and length, and writes what it gets beside
+the song as its `.lrc` file: the lines with their times where LRCLIB has
+them, else the plain words. It is Album Art's panel: the song being asked
+about under the heading, **Songs** with "214 / 573", **Lyrics** with
+"180 found · 34 not found", and B to stop, then to close. One request at a
+time, 400 ms apart, with the launcher's own User-Agent, as LRCLIB asks; told
+to slow down (429) it waits a minute once, then stops and says the service
+is busy; three requests in a row with no answer stop it as Album Art's are
+stopped. A song that has its `.lrc` file is never asked about, nor one
+whose tags carry words; a song LRCLIB has no words for is remembered
+(`Music/.media/lyrics-asked.tsv`) and not asked about again for 30 days.
+Auto Off waits while it runs (`TASK_LYRICS`).
+
+**MENU on a page** is MP4's menu over that page (`g_base_page`), whatever
+system SELECT was pressed on: MP4 is the system in front for as long as its
+Library is.
+
+**Search** (`lib_search`, `src/search.h`): the Library's row over Shuffle
+All. The on-screen keyboard takes the words; a song is found when every word
+is in its title, or in its artist, album and title together, accents and
+case aside, the best first as Search Games ranks games. What it found is a
+list of songs as any other (`Music / Search`, the words typed under the
+cover, "Search" and the count under them): A plays the list from the song, X
+is More, Y the favorite. B on the list is the keyboard again with the words
+in it; nothing found says so (`No songs match "..."`) and asks again.
+
+**Sleep Timer** (`src/mp4sleep.h`): a row of MP4's menu under Shuffle All,
+and the last row of Now Playing's More. Off, 15 min, 30 min, 60 min, End of
+Song, round with Left and Right and on with A, as a ring row turns. Its
+value is the minutes it has left. When it is due the music pauses, and is
+not stopped: the song is where it was, and Auto Off turns the handheld off
+from there as with any paused music. End of Song pauses in the song's last
+350 ms, so the next song is never heard, and waits through a song changed
+by hand. It is Off after a restart.
+
+**Menu Music in the player** (Board 18): where the card's Menu Music folder
+has songs (`src/bgm.h`), Playlists has a **Menu Music** row under the card's
+playlists, the note its mark and its count at the end. A plays the folder's
+songs from the first and opens Now Playing; they need not be in Music too.
+They are no songs of the library: no page lists them, they are no favorite
+(Y denies), and their More has Mode and Sleep Timer alone.
+
+**The queue** (`src/mp4queue.h`, `src/mp4c.h`): a song put in plays right
+after the one playing or last, and the one playing never changes under it.
+In a shuffled queue it is the next to be heard all the same. From then on
+the queue names each song's own artist and album.
+
+**Playlists are files** (`src/playlist.h`): an .m3u8 in `Music/Playlists`,
+a song a line by its path from the file's folder, so a computer's player
+reads what the handheld writes and the handheld reads a computer's (an .m3u
+too, its notes passed over, its backslashes read). The favorites are one of
+them, `Favorites.m3u8`. A song that is no longer on the card is left out of
+the page and kept in the file. **Recently Added** is the fifty songs whose
+files are newest by the index; **Recently Played** and **Most Played** are
+the fifty last started and most started, from a record of what was played
+kept beside the index (`Music/.media/plays.tsv`, `src/mp4plays.h`), a song
+counted as it starts.
+
+**Covers** on these pages are decoded on a thread of their own and made
+small there (`src/mp4thumb.h`): a row's box is **track** until its cover is
+in, and a list never waits for one. An album with no picture has the cover
+ZyperOS draws.
+
+**Checks.** `check-mp4index` (the index's file), `check-mp4songs` (the
+model), `check-mp4queue` (the queue's order under Up Next), `check-playlist`
+(a playlist's file), `check-mp4plays` (the record of what was played),
+`check-lyrics` (a song's words, timed and plain), and
+`check-music-pages`, the pages walked on the real launcher.

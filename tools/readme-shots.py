@@ -183,7 +183,7 @@ SHOTS={
     # so Your Own is in it (the blog's Border guide)
     'border':('demo','GB',['--screen','games','--menu','Border','--press','a','--pick-en','Handheld']),
     'mp4':('media','MP4',['--screen','games']),
-    'nowplaying':('demo','MP4',['--nowplaying','0','0','83']),
+    'nowplaying':('demo','MP4',['--nowplaying','0','0','83','--np-look','cover']),
     # The same song in the Cassette look, its tape filling the screen: the
     # landing page's music section shows it on each handheld (tools/build-<id>-model.py)
     'nowplaying-cassette':('demo','MP4',['--nowplaying','0','0','83','--np-look','cassette']),

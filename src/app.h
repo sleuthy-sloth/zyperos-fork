@@ -372,6 +372,9 @@ void book_keep(bool now);
 /* MP4's resume row gone (src/mp4resume.h): a port about to take the sound,
  * after which nothing should open by itself */
 void resume_clear(void);
+/* A song put into MP4's queue or taken out: the queue is kept by its songs
+ * from now on (src/mp4resume.h's list) */
+void mp4_queue_edited(void);
 /* MP4's Quit on something paused: it stops, a book's or a video's place kept */
 void mp4_quit(void);
 void mp4_poll(void);

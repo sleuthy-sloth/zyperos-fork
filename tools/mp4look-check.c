@@ -49,11 +49,12 @@ int main(void)
 
 	memset(full, 255, sizeof full);
 
-	/* The words: each look's, round; one nobody knows is Cover */
+	/* The words: each look's, round; one nobody knows is the default, Cassette */
 	for (look = 0; look < MP4L_COUNT; look++)
 		if ((int)mp4l_from_key(mp4l_key((mp4l_id)look)) != look) fail("a look's word back", look, look);
-	if (mp4l_from_key("tape-deck") != MP4L_COVER || mp4l_from_key(NULL) != MP4L_COVER)
-		fail("an unknown word is Cover", 1, 0);
+	if (MP4L_DEFAULT != MP4L_CASSETTE) fail("the default look is Cassette", MP4L_DEFAULT, MP4L_CASSETTE);
+	if (mp4l_from_key("tape-deck") != MP4L_DEFAULT || mp4l_from_key(NULL) != MP4L_DEFAULT)
+		fail("an unknown word is the default", 1, 0);
 	if (mp4l_bars(MP4L_COVER) != 0) fail("Cover has bars", mp4l_bars(MP4L_COVER), 0);
 	if (mp4l_bars(MP4L_SPECTRUM) != 32) fail("Spectrum's bars", mp4l_bars(MP4L_SPECTRUM), 32);
 
@@ -394,6 +395,50 @@ int main(void)
 				if (tp.f < f0 && d <= 0) fwd++;
 			}
 			if (fwd) fail("a seek back playing: frames the left reel turned the playing way", fwd, 0);
+		}
+		{
+			/* Right held, a step of the song every 100 ms as the keys
+			 * repeat: the deck's fast wind. The reels turn the playing
+			 * way at the wind motor's speed for as long as it is held,
+			 * whole turns a second and never a tooth a step; let go, the
+			 * motor runs down and the playing turn is back. Left held
+			 * turns them the other way as far. */
+			int dir;
+
+			for (dir = 1; dir >= -1; dir -= 2) {
+				mp4l_tape tp = { 0 };
+				float at = dir > 0 ? 0.2f : 0.8f, sum = 0, worst = 0, after = 0;
+				int k;
+
+				mp4l_tape_step(&tp, 0, 0, at, 1, CAS_SPEED, 63.4f, 148.0f, 800);
+				for (k = 0; k < 120; k++) {            /* two seconds held */
+					float was = tp.ang[1], d;
+
+					if (k % 6 == 0) at += (float)dir * 0.02f;
+					mp4l_tape_step(&tp, 1000.0f / 60, 0, at, 1, CAS_SPEED, 63.4f, 148.0f, 800);
+					d = fmodf(tp.ang[1] - was + 540.0f, 360.0f) - 180.0f;
+					if (k >= 60) {                      /* its second second: at speed */
+						sum += d;
+						if (fabsf(d) > worst) worst = fabsf(d);
+					}
+				}
+				/* forward is back on the clockwise angle */
+				if ((float)dir * sum > -720.0f)
+					fail(dir > 0 ? "Right held a second: degrees the right reel turned" : "Left held a second: degrees the right reel turned",
+					     sum, (double)dir * -720.0);
+				if (worst >= 30.0f) fail("a held seek: the most a reel turned in a frame, which six teeth do not show", worst, 30.0);
+				if (!mp4l_tape_moving(&tp, at)) fail("a held seek: the tape said to be at rest", 0, 1);
+				for (k = 0; k < 120; k++) {            /* let go: two seconds on */
+					float was = tp.ang[1];
+
+					mp4l_tape_step(&tp, 1000.0f / 60, 0, at, 1, CAS_SPEED, 63.4f, 148.0f, 800);
+					after = fmodf(tp.ang[1] - was + 540.0f, 360.0f) - 180.0f;
+				}
+				if (tp.motor != 0) fail("a seek let go: the wind motor still runs two seconds on", tp.motor, 0);
+				near("...and the reel turns at the playing speed again",
+				     after, -(double)CAS_SPEED / 60.0 / mp4l_tape_r(at, 1, 63.4f, 148.0f) * 57.29578, 0.01);
+				if (mp4l_tape_moving(&tp, at)) fail("a seek let go: the tape still said to move", 1, 0);
+			}
 		}
 	}
 

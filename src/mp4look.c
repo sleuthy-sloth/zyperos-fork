@@ -33,7 +33,7 @@ mp4l_id mp4l_from_key(const char *key)
 
 	for (i = 0; key && i < MP4L_COUNT; i++)
 		if (!strcmp(key, LOOKS[i].key)) return (mp4l_id)i;
-	return MP4L_COVER;
+	return MP4L_DEFAULT;
 }
 
 int mp4l_bars(mp4l_id id)
@@ -166,7 +166,7 @@ float mp4l_tape_r(float f, int reel, float hub_r, float full_r)
 void mp4l_tape_step(mp4l_tape *t, float dt, int song, float target, float spin, float speed,
                     float hub_r, float full_r, float wind)
 {
-	float f0, moved = 0;
+	float f0, moved = 0, seek = 0;
 	bool wound = false;
 	int k;
 
@@ -177,6 +177,7 @@ void mp4l_tape_step(mp4l_tape *t, float dt, int song, float target, float spin, 
 		t->song = song;
 		t->f = target;
 		t->t = -1;
+		t->motor = 0;
 	} else if (song != t->song) {
 		/* A new song: back to the start, from wherever the tape is */
 		t->song = song;
@@ -206,11 +207,19 @@ void mp4l_tape_step(mp4l_tape *t, float dt, int song, float target, float spin, 
 		if (on) t->f = target;
 		else t->f += gap * (1.0f - expf(-dt / (float)DS_MS_WIND));
 		if (fabsf(target - t->f) < TAPE_NEAR) t->f = target;
+		/* A seek's wind is the motor's (below), not the tape's own length:
+		 * a step of a few seconds is a hair of tape, and would turn a reel
+		 * a tooth */
 		if (!on) {
-			moved = t->f - f0;
+			seek = gap > 0 ? 1.0f : -1.0f;
 			wound = true;
 		}
 	}
+	/* The wind motor: up to its speed the seek's way, and down when the
+	 * tape is where the song is; under a hundredth it has stopped */
+	t->motor += (seek - t->motor) * (dt > 0 ? 1.0f - expf(-dt / (float)DS_MS_WIND) : 0.0f);
+	if (seek == 0 && fabsf(t->motor) < 0.01f) t->motor = 0;
+	if (t->motor != 0) wound = true;
 	/* Rewinding or winding, the motor turns the reels for the wind alone:
 	 * the playing turn on top of it would turn them forward wherever the
 	 * wind is slow (a rewind's ends, a rewind from a song's start, a seek's
@@ -224,7 +233,8 @@ void mp4l_tape_step(mp4l_tape *t, float dt, int song, float target, float spin, 
 		 * climbs onto the right one: both turn counterclockwise, which is
 		 * back on SDL's clockwise angle. Wound, the reels turn for the tape
 		 * the wind moved, the same way for forward. */
-		float turn = (spin * speed * dt / 1000.0f + moved * wind) / r;
+		float turn = (spin * speed * dt / 1000.0f + moved * wind
+		              + t->motor * MP4L_WIND_RAD_S * hub_r * dt / 1000.0f) / r;
 
 		t->ang[k] = fmodf(t->ang[k] - turn * 57.29578f, 360.0f);
 	}
@@ -232,7 +242,7 @@ void mp4l_tape_step(mp4l_tape *t, float dt, int song, float target, float spin, 
 
 bool mp4l_tape_moving(const mp4l_tape *t, float target)
 {
-	return t->t >= 0 || fabsf(target - t->f) >= TAPE_NEAR;
+	return t->t >= 0 || t->motor != 0 || fabsf(target - t->f) >= TAPE_NEAR;
 }
 
 /* ---- the record ---------------------------------------------------------------- */

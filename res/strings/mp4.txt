@@ -434,3 +434,780 @@ it = %d trovate · %d non trovate · %d errori
 vi = %d tìm thấy · %d không thấy · %d lỗi
 ko = 찾음 %d · 없음 %d · 실패 %d
 
+
+# MP4's music pages (src/music_screen.c, DESIGN.md 11.92): the Library, its
+# lists and an album's page.
+
+[mp4.lib_now]
+note = The Library's first row while something plays or is paused, and SELECT's word on the foot of a music page: opens Now Playing. Title Case
+en = Now Playing
+zh-Hans = 正在播放
+es = Reproduciendo
+pt-BR = Tocando Agora
+fr = En lecture
+de = Läuft gerade
+ja = 再生中
+it = In riproduzione
+vi = Đang phát
+ko = 지금 재생 중
+
+[mp4.lib_artists]
+note = A row of the Library, and the heading of the page it opens: the card's artists. Title Case
+en = Artists
+zh-Hans = 艺人
+es = Artistas
+pt-BR = Artistas
+fr = Artistes
+de = Künstler
+ja = アーティスト
+it = Artisti
+vi = Nghệ sĩ
+ko = 아티스트
+
+[mp4.lib_songs]
+note = A row of the Library, and the heading of the page it opens: every song on the card, A to Z. Title Case
+en = Songs
+zh-Hans = 歌曲
+es = Canciones
+pt-BR = Músicas
+fr = Titres
+de = Titel
+ja = 曲
+it = Brani
+vi = Bài hát
+ko = 노래
+
+[mp4.all_songs]
+note = The first row of an artist's page: every song by the artist, album after album. Title Case
+en = All Songs
+zh-Hans = 全部歌曲
+es = Todas las canciones
+pt-BR = Todas as Músicas
+fr = Tous les titres
+de = Alle Titel
+ja = すべての曲
+it = Tutti i brani
+vi = Tất cả bài hát
+ko = 모든 노래
+
+[mp4.n_songs]
+note = A count at a row's end or under a cover: how many songs. %d is the number
+en.one = %d song
+en.other = %d songs
+zh-Hans = %d 首歌曲
+es.one = %d canción
+es.other = %d canciones
+pt-BR.one = %d música
+pt-BR.other = %d músicas
+fr.one = %d titre
+fr.other = %d titres
+de.one = %d Titel
+de.other = %d Titel
+ja = %d 曲
+it.one = %d brano
+it.other = %d brani
+vi = %d bài hát
+ko = 노래 %d곡
+
+[mp4.n_albums]
+note = A count at an artist's row's end: how many albums. %d is the number
+en.one = %d album
+en.other = %d albums
+zh-Hans = %d 张专辑
+es.one = %d álbum
+es.other = %d álbumes
+pt-BR.one = %d álbum
+pt-BR.other = %d álbuns
+fr.one = %d album
+fr.other = %d albums
+de.one = %d Album
+de.other = %d Alben
+ja = アルバム %d 枚
+it.one = %d album
+it.other = %d album
+vi = %d album
+ko = 앨범 %d장
+
+[mp4.n_artists]
+note = A count under the Library's picture: how many artists. %d is the number
+en.one = %d artist
+en.other = %d artists
+zh-Hans = %d 位艺人
+es.one = %d artista
+es.other = %d artistas
+pt-BR.one = %d artista
+pt-BR.other = %d artistas
+fr.one = %d artiste
+fr.other = %d artistes
+de.one = %d Künstler
+de.other = %d Künstler
+ja = アーティスト %d 組
+it.one = %d artista
+it.other = %d artisti
+vi = %d nghệ sĩ
+ko = 아티스트 %d명
+
+[mp4.len_min]
+note = How long an album or a list plays, under its cover: minutes. %d is the number; keep it short
+en = %d min
+zh-Hans = %d 分钟
+es = %d min
+pt-BR = %d min
+fr = %d min
+de = %d Min.
+ja = %d 分
+it = %d min
+vi = %d phút
+ko = %d분
+
+[mp4.len_h_min]
+note = How long a list plays when it is an hour or more: hours, then minutes. The two %d are the numbers; keep it short
+en = %d h %d min
+zh-Hans = %d 小时 %d 分钟
+es = %d h %d min
+pt-BR = %d h %d min
+fr = %d h %d min
+de = %d Std. %d Min.
+ja = %d 時間 %d 分
+it = %d h %d min
+vi = %d giờ %d phút
+ko = %d시간 %d분
+
+[mp4.hint_letter]
+note = The word by L1/R1 on the foot of a long list (Artists, Songs): they jump to the next letter. Short
+en = A to Z
+zh-Hans = 按字母
+es = A a Z
+pt-BR = A a Z
+fr = A à Z
+de = A bis Z
+ja = 頭文字
+it = A-Z
+vi = A đến Z
+ko = 가나다
+
+[mp4.more_next]
+note = A row of a song's More list: the song plays right after the one playing. Title Case
+en = Play Next
+zh-Hans = 下一首播放
+es = Reproducir a continuación
+pt-BR = Tocar a Seguir
+fr = Lire ensuite
+de = Als Nächstes spielen
+ja = 次に再生
+it = Riproduci dopo
+vi = Phát tiếp theo
+ko = 다음에 재생
+
+[mp4.more_add]
+note = A row of a song's More list: the song goes to the end of the list of songs that will play (Up Next). Title Case
+en = Add to Up Next
+zh-Hans = 添加到待播
+es = Añadir a la cola
+pt-BR = Adicionar à Fila
+fr = Ajouter à la file
+de = Zur Warteschlange
+ja = キューに追加
+it = Aggiungi alla coda
+vi = Thêm vào hàng chờ
+ko = 대기열에 추가
+
+[mp4.up_next]
+note = The page of the songs that will play, opened with Down on Now Playing; its heading and its word in the top bar. Title Case
+en = Up Next
+zh-Hans = 待播
+es = A continuación
+pt-BR = A Seguir
+fr = À suivre
+de = Als Nächstes
+ja = 次に再生
+it = In coda
+vi = Tiếp theo
+ko = 다음 곡
+
+[mp4.more_artist]
+note = A row of a song's More list: opens the page of the song's artist. Title Case
+en = Go to Artist
+zh-Hans = 前往艺人
+es = Ir al artista
+pt-BR = Ir para o Artista
+fr = Voir l'artiste
+de = Zum Künstler
+ja = アーティストへ
+it = Vai all'artista
+vi = Đến nghệ sĩ
+ko = 아티스트로 이동
+
+[mp4.more_album]
+note = A row of a song's More list: opens the page of the song's album. Title Case
+en = Go to Album
+zh-Hans = 前往专辑
+es = Ir al álbum
+pt-BR = Ir para o Álbum
+fr = Voir l'album
+de = Zum Album
+ja = アルバムへ
+it = Vai all'album
+vi = Đến album
+ko = 앨범으로 이동
+
+[mp4.more_unqueue]
+note = The first row of a song's More list on Up Next, the page of the songs that will play: takes the song out of that list; the song stays on the card. "Up Next" is mp4.up_next's words. Title Case
+en = Remove from Up Next
+zh-Hans = 从待播中移除
+es = Quitar de A continuación
+pt-BR = Remover de A Seguir
+fr = Retirer de À suivre
+de = Aus „Als Nächstes“ entfernen
+ja = 「次に再生」から削除
+it = Rimuovi dalla coda
+vi = Xóa khỏi Tiếp theo
+ko = 다음 곡에서 제거
+
+[mp4.said_next]
+note = A short notice at the top after Play Next: the song will play after the one playing. A capital first
+en = Plays next
+zh-Hans = 将在下一首播放
+es = Sonará a continuación
+pt-BR = Toca a seguir
+fr = Sera lu ensuite
+de = Wird als Nächstes gespielt
+ja = 次に再生します
+it = Verrà riprodotto dopo
+vi = Sẽ phát tiếp theo
+ko = 다음에 재생됩니다
+
+[mp4.said_added]
+note = A short notice at the top after Add to Up Next. A capital first
+en = Added to Up Next
+zh-Hans = 已添加到待播
+es = Añadido a la cola
+pt-BR = Adicionada à fila
+fr = Ajouté à la file
+de = Zur Warteschlange hinzugefügt
+ja = キューに追加しました
+it = Aggiunto alla coda
+vi = Đã thêm vào hàng chờ
+ko = 대기열에 추가됨
+
+[mp4.said_removed]
+note = A short notice at the top after X on Up Next: the song was taken out of the list of songs that will play. A capital first
+en = Removed from Up Next
+zh-Hans = 已从待播移除
+es = Quitado de la cola
+pt-BR = Removida da fila
+fr = Retiré de la file
+de = Aus der Warteschlange entfernt
+ja = キューから削除しました
+it = Rimosso dalla coda
+vi = Đã xóa khỏi hàng chờ
+ko = 대기열에서 제거됨
+
+[mp4.lib_title]
+note = The heading of MP4's first page, after "MP4 / ": the list of what there is to browse (Artists, Albums, Songs, Audiobooks, Videos). Title Case
+en = Library
+zh-Hans = 资料库
+es = Biblioteca
+pt-BR = Biblioteca
+fr = Bibliothèque
+de = Mediathek
+ja = ライブラリ
+it = Libreria
+vi = Thư viện
+ko = 보관함
+
+# MP4's playlists, favorites and the play mode in More (src/music_screen.c, DESIGN.md 11.92)
+
+[mp4.lib_playlists]
+note = A row of the Library, and the heading of the page it opens: the card's playlists. Title Case
+en = Playlists
+zh-Hans = 播放列表
+es = Listas
+pt-BR = Playlists
+fr = Playlists
+de = Playlists
+ja = プレイリスト
+it = Playlist
+vi = Danh sách phát
+ko = 재생목록
+
+[mp4.pl_favorites]
+note = The playlist of the songs marked as favorites, the first row of Playlists. Title Case
+en = Favorites
+zh-Hans = 收藏
+es = Favoritos
+pt-BR = Favoritos
+fr = Favoris
+de = Favoriten
+ja = お気に入り
+it = Preferiti
+vi = Yêu thích
+ko = 즐겨찾기
+
+[mp4.pl_added]
+note = A playlist ZyperOS keeps by itself: the songs put on the card last. Title Case
+en = Recently Added
+zh-Hans = 最近添加
+es = Añadido recientemente
+pt-BR = Recém-adicionadas
+fr = Ajouts récents
+de = Zuletzt hinzugefügt
+ja = 最近追加した曲
+it = Aggiunti di recente
+vi = Mới thêm gần đây
+ko = 최근 추가
+
+[mp4.pl_played]
+note = A playlist ZyperOS keeps by itself: the songs played last. Title Case
+en = Recently Played
+zh-Hans = 最近播放
+es = Reproducido recientemente
+pt-BR = Tocadas Recentemente
+fr = Écoutés récemment
+de = Zuletzt gespielt
+ja = 最近再生した曲
+it = Ascoltati di recente
+vi = Phát gần đây
+ko = 최근 재생
+
+[mp4.pl_most]
+note = A playlist ZyperOS keeps by itself: the songs played most often. Title Case
+en = Most Played
+zh-Hans = 最常播放
+es = Más reproducido
+pt-BR = Mais Tocadas
+fr = Les plus écoutés
+de = Meistgespielt
+ja = よく再生する曲
+it = I più ascoltati
+vi = Phát nhiều nhất
+ko = 가장 많이 재생
+
+[mp4.pl_new]
+note = The last row of Playlists, and the first of Add to Playlist's list: makes a playlist, its name asked with the keyboard. Title Case
+en = New Playlist
+zh-Hans = 新建播放列表
+es = Nueva lista
+pt-BR = Nova Playlist
+fr = Nouvelle playlist
+de = Neue Playlist
+ja = 新規プレイリスト
+it = Nuova playlist
+vi = Danh sách phát mới
+ko = 새 재생목록
+
+[mp4.pl_name]
+note = The keyboard's heading when a new playlist's name is asked. Title Case
+en = Playlist Name
+zh-Hans = 播放列表名称
+es = Nombre de la lista
+pt-BR = Nome da Playlist
+fr = Nom de la playlist
+de = Name der Playlist
+ja = プレイリスト名
+it = Nome della playlist
+vi = Tên danh sách phát
+ko = 재생목록 이름
+
+[mp4.pl_name_bad]
+note = A message after a new playlist's name that a file cannot have, or that a playlist has already. Sentences
+en = That name cannot be used. Try another.
+zh-Hans = 无法使用此名称，请换一个。
+es = No se puede usar ese nombre. Prueba otro.
+pt-BR = Esse nome não pode ser usado. Tente outro.
+fr = Ce nom ne peut pas être utilisé. Essayez-en un autre.
+de = Dieser Name geht nicht. Versuche einen anderen.
+ja = この名前は使えません。別の名前にしてください。
+it = Questo nome non si può usare. Provane un altro.
+vi = Không dùng được tên này. Hãy thử tên khác.
+ko = 이 이름은 사용할 수 없습니다. 다른 이름을 입력하세요.
+
+[mp4.pl_kind]
+note = Under a playlist's cover on its page, where an album says its artist: what this is. One word
+en = Playlist
+zh-Hans = 播放列表
+es = Lista
+pt-BR = Playlist
+fr = Playlist
+de = Playlist
+ja = プレイリスト
+it = Playlist
+vi = Danh sách phát
+ko = 재생목록
+
+[mp4.pl_empty]
+note = In place of the rows of a playlist with no songs. A capital first
+en = No songs yet
+zh-Hans = 还没有歌曲
+es = Aún no hay canciones
+pt-BR = Nenhuma música ainda
+fr = Aucun titre pour l'instant
+de = Noch keine Titel
+ja = まだ曲がありません
+it = Ancora nessun brano
+vi = Chưa có bài hát
+ko = 아직 노래가 없습니다
+
+[mp4.more_addto]
+note = A row of a song's More list: opens the list of playlists to add the song to. Title Case
+en = Add to Playlist
+zh-Hans = 添加到播放列表
+es = Añadir a una lista
+pt-BR = Adicionar à Playlist
+fr = Ajouter à une playlist
+de = Zur Playlist hinzufügen
+ja = プレイリストに追加
+it = Aggiungi a una playlist
+vi = Thêm vào danh sách phát
+ko = 재생목록에 추가
+
+[mp4.more_fav]
+note = A row of a song's More list, and the word by Y on the foot of a list of songs and of Now Playing: marks the song as a favorite. One word
+en = Favorite
+zh-Hans = 收藏
+es = Favorito
+pt-BR = Favorita
+fr = Favori
+de = Favorit
+ja = お気に入り
+it = Preferito
+vi = Yêu thích
+ko = 즐겨찾기
+
+[mp4.more_unfav]
+note = A row of a song's More list, for a song that is a favorite. Title Case
+en = Remove Favorite
+zh-Hans = 取消收藏
+es = Quitar de favoritos
+pt-BR = Remover dos Favoritos
+fr = Retirer des favoris
+de = Aus Favoriten entfernen
+ja = お気に入りから削除
+it = Rimuovi dai preferiti
+vi = Bỏ yêu thích
+ko = 즐겨찾기 해제
+
+[mp4.more_unlist]
+note = A row of a song's More list on a playlist's page: takes the song out of that playlist. Title Case
+en = Remove from Playlist
+zh-Hans = 从播放列表移除
+es = Quitar de la lista
+pt-BR = Remover da Playlist
+fr = Retirer de la playlist
+de = Aus Playlist entfernen
+ja = プレイリストから削除
+it = Rimuovi dalla playlist
+vi = Xóa khỏi danh sách phát
+ko = 재생목록에서 제거
+
+[mp4.said_fav]
+note = A short notice at the top after a song is marked as a favorite. A capital first
+en = Added to Favorites
+zh-Hans = 已收藏
+es = Añadido a favoritos
+pt-BR = Adicionada aos favoritos
+fr = Ajouté aux favoris
+de = Zu Favoriten hinzugefügt
+ja = お気に入りに追加しました
+it = Aggiunto ai preferiti
+vi = Đã thêm vào yêu thích
+ko = 즐겨찾기에 추가됨
+
+[mp4.said_unfav]
+note = A short notice at the top after a song stops being a favorite. A capital first
+en = Removed from Favorites
+zh-Hans = 已取消收藏
+es = Quitado de favoritos
+pt-BR = Removida dos favoritos
+fr = Retiré des favoris
+de = Aus Favoriten entfernt
+ja = お気に入りから削除しました
+it = Rimosso dai preferiti
+vi = Đã bỏ yêu thích
+ko = 즐겨찾기에서 제거됨
+
+[mp4.said_listed]
+note = A short notice at the top after a song was added to a playlist. %s is the playlist's name
+en = Added to %s
+zh-Hans = 已添加到 %s
+es = Añadido a %s
+pt-BR = Adicionada a %s
+fr = Ajouté à %s
+de = Zu %s hinzugefügt
+ja = %s に追加しました
+it = Aggiunto a %s
+vi = Đã thêm vào %s
+ko = %s에 추가됨
+
+[mp4.said_already]
+note = A short notice at the top: the song is in that playlist already. %s is the playlist's name
+en = Already in %s
+zh-Hans = 已在 %s 中
+es = Ya está en %s
+pt-BR = Já está em %s
+fr = Déjà dans %s
+de = Schon in %s
+ja = すでに %s にあります
+it = Già in %s
+vi = Đã có trong %s
+ko = 이미 %s에 있음
+
+[mp4.said_unlisted]
+note = A short notice at the top after a song was taken out of a playlist. %s is the playlist's name
+en = Removed from %s
+zh-Hans = 已从 %s 移除
+es = Quitado de %s
+pt-BR = Removida de %s
+fr = Retiré de %s
+de = Aus %s entfernt
+ja = %s から削除しました
+it = Rimosso da %s
+vi = Đã xóa khỏi %s
+ko = %s에서 제거됨
+
+[mp4.mode_order]
+note = The play mode's value in More's Mode row: the songs play in their order, once. Title Case
+en = In Order
+zh-Hans = 顺序播放
+es = En orden
+pt-BR = Em Ordem
+fr = Dans l'ordre
+de = Der Reihe nach
+ja = 順番に再生
+it = In ordine
+vi = Theo thứ tự
+ko = 순서대로
+
+[mp4.mode_all]
+note = The play mode's value in More's Mode row: all the songs, round again. Title Case
+en = Repeat All
+zh-Hans = 全部循环
+es = Repetir todo
+pt-BR = Repetir Tudo
+fr = Tout répéter
+de = Alle wiederholen
+ja = すべてリピート
+it = Ripeti tutto
+vi = Lặp lại tất cả
+ko = 전체 반복
+
+[mp4.mode_one]
+note = The play mode's value in More's Mode row: the same song again and again. Title Case
+en = Repeat One
+zh-Hans = 单曲循环
+es = Repetir una
+pt-BR = Repetir Uma
+fr = Répéter le titre
+de = Titel wiederholen
+ja = 1曲リピート
+it = Ripeti brano
+vi = Lặp lại một bài
+ko = 한 곡 반복
+
+[mp4.mode_shuffle]
+note = The play mode's value in More's Mode row: a random order. One word
+en = Shuffle
+zh-Hans = 随机播放
+es = Aleatorio
+pt-BR = Aleatório
+fr = Aléatoire
+de = Zufällig
+ja = シャッフル
+it = Casuale
+vi = Ngẫu nhiên
+ko = 셔플
+
+[mp4.lyrics]
+note = The page of a song's words, opened with Up on Now Playing; its word in the top bar beside the d-pad's mark. One word, Title Case
+en = Lyrics
+zh-Hans = 歌词
+es = Letra
+pt-BR = Letra
+fr = Paroles
+de = Songtext
+ja = 歌詞
+it = Testo
+vi = Lời bài hát
+ko = 가사
+
+[mp4.lyrics_none]
+note = On the Lyrics page, in the lines' place, for a song with no words on the card. A capital first, no period
+en = No lyrics for this song
+zh-Hans = 这首歌没有歌词
+es = Esta canción no tiene letra
+pt-BR = Esta música não tem letra
+fr = Pas de paroles pour ce titre
+de = Kein Songtext für diesen Titel
+ja = この曲の歌詞はありません
+it = Nessun testo per questo brano
+vi = Bài hát này không có lời
+ko = 이 노래의 가사가 없습니다
+
+[mp4.lyr_none_left]
+note = Under the Get Lyrics heading when there is nothing to ask about: every song has its lyrics, or was asked about lately. A capital first, no period
+en = No more lyrics to get
+zh-Hans = 没有可获取的歌词
+es = No hay más letras que obtener
+pt-BR = Não há mais letras para baixar
+fr = Plus de paroles à obtenir
+de = Keine weiteren Songtexte zu laden
+ja = 取得できる歌詞はありません
+it = Nessun altro testo da scaricare
+vi = Không còn lời bài hát nào để tải
+ko = 가져올 가사가 더 없습니다
+
+[mp4.lyr_busy]
+note = Under the Get Lyrics heading: the lyrics service asked to slow down twice, so the run stopped. Sentences
+en = The lyrics service is busy. Try again later.
+zh-Hans = 歌词服务繁忙，请稍后再试。
+es = El servicio de letras está ocupado. Inténtalo más tarde.
+pt-BR = O serviço de letras está ocupado. Tente mais tarde.
+fr = Le service de paroles est occupé. Réessayez plus tard.
+de = Der Songtext-Dienst ist ausgelastet. Versuche es später erneut.
+ja = 歌詞サービスが混み合っています。後でもう一度お試しください。
+it = Il servizio dei testi è occupato. Riprova più tardi.
+vi = Dịch vụ lời bài hát đang bận. Hãy thử lại sau.
+ko = 가사 서비스가 혼잡합니다. 나중에 다시 시도하세요.
+
+[mp4.lyrics_none_how]
+note = On the Lyrics page under "No lyrics for this song", on a handheld with Wi-Fi: where to get them. "Get Lyrics" is MP4's menu row (sysmenu.mp4_lyrics), named as that row is. A capital first, no period
+en = MENU > Get Lyrics looks for them over Wi-Fi
+zh-Hans = MENU > 获取歌词 可通过 Wi-Fi 查找
+es = MENU > Obtener letras las busca por Wi-Fi
+pt-BR = MENU > Baixar Letras procura por Wi-Fi
+fr = MENU > Obtenir les paroles les cherche en Wi-Fi
+de = MENU > Songtexte laden sucht sie über WLAN
+ja = MENU > 歌詞を取得 で Wi-Fi から探せます
+it = MENU > Scarica testi li cerca via Wi-Fi
+vi = MENU > Tải lời bài hát sẽ tìm qua Wi-Fi
+ko = MENU > 가사 가져오기로 Wi-Fi에서 찾을 수 있습니다
+
+[mp4.sleep]
+note = A row of MP4's menu and of Now Playing's More list: the music pauses by itself after a time. Its value is Off, minutes left ("15 min") or "End of Song". tight: a menu row beside its value. Title Case
+en = Sleep Timer
+zh-Hans = 睡眠定时
+es = Temporizador
+pt-BR = Timer de Repouso
+fr = Minuteur de veille
+de = Sleep-Timer
+ja = スリープタイマー
+it = Timer sonno
+vi = Hẹn giờ tắt
+ko = 취침 타이머
+
+[mp4.sleep_song]
+note = The Sleep Timer row's value: the music pauses when the song that plays ends. tight. Title Case
+en = End of Song
+zh-Hans = 歌曲结束时
+es = Fin de la canción
+pt-BR = Fim da música
+fr = Fin du morceau
+de = Ende des Titels
+ja = 曲の終わり
+it = Fine del brano
+vi = Hết bài hát
+ko = 곡이 끝나면
+
+[mp4.search]
+note = A row of MP4's Library, the on-screen keyboard's title while a song is looked for, and the end of the heading over what it found ("Music / Search"): find a song by its title, artist or album. Title Case
+en = Search
+zh-Hans = 搜索
+es = Buscar
+pt-BR = Buscar
+fr = Rechercher
+de = Suchen
+ja = 検索
+it = Cerca
+vi = Tìm kiếm
+ko = 검색
+
+[mp4.search_none]
+note = A message when no song matches what was typed in the Library's Search: %s is what was typed
+en = No songs match "%s"
+zh-Hans = 没有与“%s”匹配的歌曲
+es = Ninguna canción coincide con "%s"
+pt-BR = Nenhuma música corresponde a "%s"
+fr = Aucun morceau ne correspond à «\u00a0%s\u00a0»
+de = Kein Titel passt zu „%s“
+ja = 「%s」に一致する曲はありません
+it = Nessun brano corrisponde a "%s"
+vi = Không có bài hát nào khớp "%s"
+ko = "%s"와 일치하는 노래가 없습니다
+
+[mp4.search_kind]
+note = Under the words typed, beside the songs the Library's Search found, where an album's page names its artist: what the list is. A capital first
+en = Search
+zh-Hans = 搜索
+es = Búsqueda
+pt-BR = Busca
+fr = Recherche
+de = Suche
+ja = 検索
+it = Ricerca
+vi = Tìm kiếm
+ko = 검색
+
+[mp4.pl_rename]
+note = A row of the list X opens on one of the card's own playlists (MP4, Playlists), and the on-screen keyboard's title for its new name. Title Case
+en = Rename Playlist
+zh-Hans = 重命名播放列表
+es = Renombrar lista
+pt-BR = Renomear Playlist
+fr = Renommer la playlist
+de = Playlist umbenennen
+ja = プレイリスト名を変更
+it = Rinomina playlist
+vi = Đổi tên danh sách phát
+ko = 재생목록 이름 변경
+
+[mp4.pl_delete]
+note = A row of the list X opens on one of the card's own playlists: delete that playlist (its file), never its songs. Also the heading of the question it asks. Title Case
+en = Delete Playlist
+zh-Hans = 删除播放列表
+es = Borrar lista
+pt-BR = Apagar Playlist
+fr = Supprimer la playlist
+de = Playlist löschen
+ja = プレイリストを削除
+it = Elimina playlist
+vi = Xóa danh sách phát
+ko = 재생목록 삭제
+
+[mp4.pl_delete_ask]
+note = The question Delete Playlist asks, over its two answers (Delete, Cancel); %s is the playlist's name. Says the songs stay.
+en = Delete %s? Its songs stay on the card.
+zh-Hans = 删除“%s”？其中的歌曲会留在存储卡上。
+es = ¿Borrar %s? Sus canciones se quedan en la tarjeta.
+pt-BR = Apagar %s? As músicas dela ficam no cartão.
+fr = Supprimer %s ? Ses morceaux restent sur la carte.
+de = %s löschen? Die Songs bleiben auf der Karte.
+ja = 「%s」を削除しますか？曲はカードに残ります。
+it = Eliminare %s? I suoi brani restano sulla scheda.
+vi = Xóa %s? Bài hát vẫn còn trên thẻ nhớ.
+ko = %s 재생목록을 삭제할까요? 노래는 카드에 남습니다.
+
+[mp4.more_up]
+note = A row of a song's More list on a playlist's page: move the song one place up in that playlist. Title Case
+en = Move Up
+zh-Hans = 上移
+es = Subir
+pt-BR = Mover para Cima
+fr = Monter
+de = Nach oben
+ja = 上へ移動
+it = Sposta su
+vi = Chuyển lên
+ko = 위로 이동
+
+[mp4.more_down]
+note = A row of a song's More list on a playlist's page: move the song one place down in that playlist. Title Case
+en = Move Down
+zh-Hans = 下移
+es = Bajar
+pt-BR = Mover para Baixo
+fr = Descendre
+de = Nach unten
+ja = 下へ移動
+it = Sposta giù
+vi = Chuyển xuống
+ko = 아래로 이동

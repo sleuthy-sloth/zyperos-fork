@@ -55,6 +55,39 @@ static void rows(void)
 	CHECK(keyhints_rows(h, 0, 300, KEYHINTS_GAP, width, start) == 0, "no hints, a row");
 }
 
+/* A foot of one row: all stay when they fit; B's Back leaves first, then the
+ * last; the order holds and one always stays */
+static void one_row(void)
+{
+	key_hint all[6] = {
+		{ "A", "Pausar" }, { "B", "Voltar" }, { "X", "Bloquear" }, { "Y", "Modo" },
+		{ "L1/R1", "Faixa" }, { KEYHINT_LEFT_RIGHT, "Avancar" },
+	};
+	key_hint h[6];
+	int n, i, w, full = 5 * 16;
+
+	for (i = 0; i < 6; i++) full += width(all[i].key, all[i].label);
+	memcpy(h, all, sizeof h);
+	n = keyhints_one_row(h, 6, full, 16, width, "B");
+	CHECK(n == 6 && !memcmp(h, all, sizeof h), "six that fit: %d stay", n);
+	n = keyhints_one_row(h, 6, full - 1, 16, width, "B");
+	CHECK(n == 5 && !strcmp(h[0].key, "A") && !strcmp(h[1].key, "X") && !strcmp(h[4].key, KEYHINT_LEFT_RIGHT),
+	      "one unit short: %d stay, the second is %s", n, h[1].key);
+	for (i = 0, w = 4 * 16; i < n; i++) w += width(h[i].key, h[i].label);
+	CHECK(w <= full - 1, "the row is %d wide in %d", w, full - 1);
+	memcpy(h, all, sizeof h);
+	n = keyhints_one_row(h, 6, 400, 16, width, "B");
+	CHECK(n >= 1 && n < 5 && !strcmp(h[0].key, "A") && !strcmp(h[n - 1].key, n > 1 ? all[n].key : "A"),
+	      "a narrow room: %d stay, the last is %s", n, h[n - 1].key);
+	for (i = 0, w = (n - 1) * 16; i < n; i++) w += width(h[i].key, h[i].label);
+	CHECK(w <= 400, "the narrow row is %d wide in 400", w);
+	memcpy(h, all, sizeof h);
+	CHECK(keyhints_one_row(h, 6, 10, 16, width, "B") == 1 && !strcmp(h[0].key, "A"), "no room: one stays");
+	memcpy(h, all, sizeof h);
+	n = keyhints_one_row(h, 6, full - 1, 16, width, NULL);
+	CHECK(n == 5 && !strcmp(h[1].key, "B") && !strcmp(h[4].key, "L1/R1"), "none named: the last leaves, %d stay", n);
+}
+
 /* The three questions' hints in each language, packed and read back */
 static void packed(void)
 {
@@ -96,6 +129,7 @@ static void packed(void)
 int main(void)
 {
 	rows();
+	one_row();
 	packed();
 	if (fails) {
 		fprintf(stderr, "keyhints-check: %d failed\n", fails);

@@ -1360,7 +1360,7 @@ fr = Tout en aléatoire
 de = Alle zufällig
 ja = すべてシャッフル
 it = Riproduzione casuale
-vi = Phát ngẫu nhiên tất cả
+vi = Phát ngẫu nhiên
 ko = 전체 무작위 재생
 
 [sysmenu.mp4_look]
@@ -1377,7 +1377,7 @@ vi = Giao diện trình phát
 ko = 플레이어 모양
 
 [sysmenu.look_cover]
-note = Player Look's first choice and the default: the album's cover large beside the song, as Now Playing always was. Begun with a capital
+note = Player Look's first choice: the album's cover large beside the song, as Now Playing always was. Begun with a capital
 en = Cover
 zh-Hans = 封面
 es = Portada
@@ -2315,3 +2315,16 @@ ja = ビデオ
 it = Video
 vi = Video
 ko = 영상
+
+[sysmenu.mp4_lyrics]
+note = MP4's menu row, under Album Art: get the lyrics of the songs that have none, over Wi-Fi. tight: its value may be "needs Wi-Fi". Title Case
+en = Get Lyrics
+zh-Hans = 获取歌词
+es = Obtener letras
+pt-BR = Baixar Letras
+fr = Obtenir les paroles
+de = Songtexte laden
+ja = 歌詞を取得
+it = Scarica testi
+vi = Tải lời bài hát
+ko = 가사 가져오기

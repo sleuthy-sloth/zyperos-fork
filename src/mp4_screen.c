@@ -8,7 +8,10 @@
 #include "i18n.h"
 #include "covercolor.h"
 #include "mp4art.h"
+#include "musicdl.h"
 #include "mp4c.h"
+#include "mp4idx.h"
+#include "music_screen.h"
 #include "net.h"
 #include "nowplaying_screen.h"
 #include "panel.h"
@@ -106,6 +109,14 @@ bool cover_file(int al, char *out, size_t n)
  * the music carries. The transfer screen's: files there come and go under the
  * launcher, and a cover moved off the card stayed "a JPG" until a restart, so
  * its embedded picture was never copied out again (2026-10-05). */
+/* Album `al` has no picture of its own, on the card or in its music: its
+ * cover is the one ZyperOS draws (ui_make_cover). False while that is not
+ * known yet. */
+bool cover_none(int al)
+{
+	return g_cov && al >= 0 && al < g_mp4.nalbums && g_cov[al].st == COV_NONE;
+}
+
 void cover_recheck(int al)
 {
 	char base[LIB_PATH * 2], p[LIB_PATH * 2 + 8];
@@ -333,6 +344,7 @@ void video_cycle_repeat(void)
  * game's frame rather than a shelf it is not on, and power stops the game
  * rather than the device - which is what that menu's power rule does, and why
  * it has one. MP4 is modal and never opens itself, so one of each is enough. */
+bool              g_mp4_paged;   /* see mp4_screen.h */
 const menu_style *g_mp4_over;
 void             *g_mp4_over_ctx;
 bool              g_mp4_gone;    /* that rule ended what was underneath */
@@ -528,7 +540,7 @@ static mp4_exit mp4_tracks(app *a, int album, bool now)
 		}
 		if (a->in.pressed[IN_BACK] || mp4_select()) uisound_play(DS_SOUND_BACK);
 		if (a->in.pressed[IN_BACK]) done = 1;
-		if (mp4_select()) { how = MP4_CLOSE; break; }
+		if (mp4_select()) { how = g_mp4_paged ? MP4_BACK : MP4_CLOSE; break; }
 		if (a->in.pressed[IN_POWER] || idle_due(a)) { mp4_power(a); how = MP4_CLOSE; break; }
 		/* After a rescan `al` is gone with the old library: not one more
 		 * frame from it. */
@@ -571,8 +583,13 @@ static mp4_exit mp4_tracks(app *a, int album, bool now)
  *
  * `over` is the menu it opened over, or NULL for the shelf and the screens
  * that draw it. True when that menu's power rule ended it too. */
+static void mp4_front(app *a, bool now);
+
 bool mp4_open(app *a, const menu_style *over, void *ctx)
 {
+	/* From a panel of MP4's own (its menu, a song's More): MP4 is up
+	 * already, and is not opened inside itself */
+	if (mp4_up()) return false;
 	snap_off();
 	const mu_now *mn = mp4c_now();
 
@@ -582,7 +599,7 @@ bool mp4_open(app *a, const menu_style *over, void *ctx)
 	g_mp4_over = over;
 	g_mp4_over_ctx = ctx;
 	g_mp4_gone = false;
-	mp4_shelf_screen(a, mn->state == MU_PLAYING || mn->state == MU_PAUSED);
+	mp4_front(a, mn->state == MU_PLAYING || mn->state == MU_PAUSED);
 	g_mp4_over = NULL;
 	g_mp4_over_ctx = NULL;
 	/* Nothing MP4 did closes the menu it may have been opened over. */
@@ -600,7 +617,7 @@ void mp4_resume_open(app *a)
 	g_mp4_over = NULL;
 	g_mp4_over_ctx = NULL;
 	g_mp4_gone = false;
-	mp4_shelf_screen(a, true);
+	mp4_front(a, true);
 	g_menu_closing = false;
 }
 
@@ -653,6 +670,8 @@ static mp4_exit mp4_album(app *a, const sysview *v, int k)
 	if (!v->album || k < 0 || k >= v->list.count) return MP4_BACK;
 	if (g_mp4.albums[v->album[k]].book) return mp4_book(a, v->album[k]);
 	if (g_mp4.albums[v->album[k]].solo) return mp4_film(a, v->album[k]);
+	/* An album of music has its page (src/music_screen.h) */
+	if (g_mp4.albums[v->album[k]].kind == ML_MUSIC) return music_album_page(a, v->album[k]);
 	return mp4_tracks(a, v->album[k], false);
 }
 
@@ -709,19 +728,31 @@ static int g_mp4_up;
 
 bool mp4_up(void) { return g_mp4_up > 0; }
 
-void mp4_shelf_screen(app *a, bool now)
+/* `kind`: the shelf of that kind, under the Library; -1 the shelf as it was
+ * left, MP4's front on a card with no music */
+static mp4_exit mp4_shelf_run(app *a, bool now, int kind)
 {
 	int prev_screen = a->screen, prev_sys = a->sys_cursor;
 	sysview *v;
+	void (*const base_page)(app *, void *) = g_base_page;
+	void *const base_ctx = g_base_ctx;
 	int mp4 = -1, i, playing, base;
 	bool done = false;
+	mp4_exit left = MP4_BACK;
 
 	for (i = 0; i < a->sys.count; i++)
 		if (is_mp4(&a->sys.systems[i])) { mp4 = i; break; }
-	if (mp4 < 0 || a->view[mp4].list.count <= 0) return;
+	if (mp4 < 0) return MP4_BACK;
+	if (kind >= 0 && mp4_kind_shown() != (ml_kind)kind) mp4_show(&a->view[mp4], (ml_kind)kind);
+	if (a->view[mp4].list.count <= 0) return MP4_BACK;
 
 	g_mp4_up++;
+	mp4idx_open();
 	a->sys_cursor = mp4;
+	/* The shelf is what its panels are over, not the Library page it may
+	 * have been opened from (g_base_page) */
+	g_base_page = NULL;
+	g_base_ctx = NULL;
 	mp4_input_reset();
 	enter_system(a);                      /* the screen, the coverflow, the window */
 	v = &a->view[mp4];
@@ -730,7 +761,7 @@ void mp4_shelf_screen(app *a, bool now)
 	/* On the album that is playing, so SELECT lands where the music is - on
 	 * the books when it is a book. */
 	playing = mp4_playing_album(NULL);
-	if (playing >= 0 && mp4_kind_shown() != ML_ALL &&
+	if (kind < 0 && playing >= 0 && mp4_kind_shown() != ML_ALL &&
 	    g_mp4.albums[playing].kind != mp4_kind_shown())
 		mp4_show(v, g_mp4.albums[playing].kind);
 	if (playing >= 0) {
@@ -750,11 +781,11 @@ void mp4_shelf_screen(app *a, bool now)
 		mp4_exit how = g_mp4.albums[playing].solo ? mp4_now_screen(a)
 		                                            : mp4_tracks(a, playing, true);
 
-		if (how == MP4_CLOSE || g_mp4_gone) done = true;
+		if (how == MP4_CLOSE || g_mp4_gone) { done = true; left = MP4_CLOSE; }
 		else if (how == MP4_REBUILT) {
 			sysview *nv = mp4_shelf_refind(a);
 
-			if (nv) v = nv; else done = true;
+			if (nv) v = nv; else { done = true; left = MP4_REBUILT; }
 		}
 	}
 
@@ -774,13 +805,33 @@ void mp4_shelf_screen(app *a, bool now)
 			redraw_now();
 			continue;
 		}
-		if (a->in.pressed[IN_POWER] || idle_due(a)) { mp4_power(a); break; }
+		if (a->in.pressed[IN_POWER] || idle_due(a)) { mp4_power(a); left = MP4_CLOSE; break; }
 		/* B and SELECT both leave, which is the rule everywhere in MP4: one
 		 * button in, the same button out, and B for the level below. SELECT
-		 * as it is let go, and not with START, which locks (mp4_input). */
-		if (a->in.pressed[IN_BACK] || mp4_select()) {
+		 * as it is let go, and not with START, which locks (mp4_input).
+		 * Under the Library B goes back to it and SELECT is Now Playing,
+		 * as on the Library's own pages (src/music_screen.c). */
+		if (a->in.pressed[IN_BACK] || (kind < 0 && mp4_select())) {
 			uisound_play(DS_SOUND_BACK);
+			left = a->in.pressed[IN_BACK] ? MP4_BACK : MP4_CLOSE;
 			break;
+		}
+		if (mp4_select()) {
+			const mu_now *mn = mp4c_now();
+			mp4_exit how;
+
+			if (mn->state != MU_PLAYING && mn->state != MU_PAUSED) { uisound_play(DS_SOUND_DENY); continue; }
+			uisound_play(DS_SOUND_ACCEPT);
+			how = mp4_now_screen(a);
+			if (how == MP4_CLOSE) { left = MP4_CLOSE; break; }
+			if (how == MP4_REBUILT) {
+				sysview *nv = mp4_shelf_refind(a);
+
+				if (!nv) { left = MP4_REBUILT; break; }
+				v = nv;
+			}
+			mp4_input_reset();
+			continue;
 		}
 
 		/* Moved as a games shelf moves in the same View: the row of
@@ -803,7 +854,7 @@ void mp4_shelf_screen(app *a, bool now)
 		}
 		if (mp4_keys(a)) {
 			mp4_locked(a);
-			if (!a->running || g_mp4_gone) break;
+			if (!a->running || g_mp4_gone) { left = MP4_CLOSE; break; }
 			continue;
 		}
 
@@ -814,12 +865,11 @@ void mp4_shelf_screen(app *a, bool now)
 
 			uisound_play(DS_SOUND_ACCEPT);
 			how = mp4_album(a, v, v->cursor);
-
-			if (how == MP4_CLOSE || g_mp4_gone) break;
+			if (how == MP4_CLOSE || g_mp4_gone || !a->running) { left = MP4_CLOSE; break; }
 			if (how == MP4_REBUILT) {
 				sysview *nv = mp4_shelf_refind(a);
 
-				if (!nv) break;
+				if (!nv) { left = MP4_REBUILT; break; }
 				v = nv;
 			}
 		} else if (a->in.pressed[IN_MENU]) {
@@ -827,8 +877,8 @@ void mp4_shelf_screen(app *a, bool now)
 			 * Folder rebuilds it, so it is found again either way. */
 			sysview *nv;
 
-			if (mp4_menu(a) == MP4_CLOSE) break;
-			if (!(nv = mp4_shelf_refind(a))) break;
+			if (mp4_menu(a) == MP4_CLOSE) { left = MP4_CLOSE; break; }
+			if (!(nv = mp4_shelf_refind(a))) { left = MP4_REBUILT; break; }
 			v = nv;
 		}
 
@@ -845,10 +895,47 @@ void mp4_shelf_screen(app *a, bool now)
 
 	panel_base_close(base);
 	evict_far(v, TEX_KEEP_FAR);
+	g_base_page = base_page;
+	g_base_ctx = base_ctx;
 	a->screen = prev_screen;
 	a->sys_cursor = prev_sys;
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
+	g_mp4_up--;
+	return left;
+}
+
+void mp4_shelf_screen(app *a, bool now)
+{
+	mp4_shelf_run(a, now, -1);
+}
+
+mp4_exit mp4_shelf_kind(app *a, ml_kind kind)
+{
+	return mp4_shelf_run(a, false, (int)kind);
+}
+
+/* MP4's front: the Library on a card with music (src/music_screen.h); on
+ * one with books or videos alone, their shelf, as it always was */
+static void mp4_front(app *a, bool now)
+{
+	const screen_id prev_screen = a->screen;
+	const int prev_sys = a->sys_cursor;
+	int i;
+
+	g_mp4_up++;
+	if (ml_count_kind(&g_mp4, ML_MUSIC) > 0) {
+		/* MP4 is the system in front for as long as the Library is, as it
+		 * is on its shelf (mp4_shelf_run): MENU on a page of the Library
+		 * is MP4's menu, whatever system SELECT was pressed on */
+		for (i = 0; i < a->sys.count; i++)
+			if (is_mp4(&a->sys.systems[i])) { a->sys_cursor = i; a->screen = SCREEN_GAMES; break; }
+		music_library(a, now);
+		a->screen = prev_screen;
+		a->sys_cursor = prev_sys;
+	} else {
+		mp4_shelf_run(a, now, -1);
+	}
 	g_mp4_up--;
 }
 
@@ -1065,6 +1152,12 @@ void xfer_after_write(const char *abs)
 /* Album Art, from MP4's menu: MusicBrainz and the Cover Art Archive, for the
  * albums mp4art_jobs chooses. The covers change on the shelf behind the panel
  * as they arrive. B stops. */
+/* Album Art's two halves for a run that is not this screen's (Downloads'
+ * music lane, src/musicdl.h): the albums to ask about, and a cover that
+ * arrived */
+int mp4_art_jobs(mp4art_job *jobs, int max) { return mp4art_jobs(jobs, max); }
+void mp4_art_landed(app *a, int al, const char *rg) { album_art_landed(a, al, rg); }
+
 void album_art_screen(app *a)
 {
 	mp4art_job *jobs;
@@ -1081,6 +1174,9 @@ void album_art_screen(app *a)
 		timed_message(a, T(S_MP4_ART_TITLE), &row, 1, 0, ZYPEROS_ACCENT);
 		return;
 	}
+	/* Downloads' music lane is getting the covers behind the screens
+	 * (src/musicdl.h): its run is the one, and this panel's would end it */
+	if (musicdl_running()) { uisound_play(DS_SOUND_DENY); return; }
 	jobs = calloc((size_t)(g_mp4.nalbums > 0 ? g_mp4.nalbums : 1), sizeof *jobs);
 	if (!jobs) return;
 	n = mp4art_jobs(jobs, g_mp4.nalbums);

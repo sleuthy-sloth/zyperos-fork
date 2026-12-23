@@ -1186,3 +1186,29 @@ it.one = trucchi per %d gioco
 it.other = trucchi per %d giochi
 vi = Mã gian lận của %d trò chơi
 ko = 게임 %d개의 치트
+
+[downloads.music]
+note = The Downloads page's last row, on a card with music: A opens Album Art and Get Lyrics, which get covers and lyrics for MP4's songs. Also the heading of the list it opens. Title Case
+en = Music
+zh-Hans = 音乐
+es = Música
+pt-BR = Música
+fr = Musique
+de = Musik
+ja = ミュージック
+it = Musica
+vi = Nhạc
+ko = 음악
+
+[downloads.music_facts]
+note = Downloads: the line over the keys with the cursor on the Music row: what it gets. A capital first, no period
+en = Album covers and lyrics for your songs
+zh-Hans = 为你的歌曲获取专辑封面和歌词
+es = Portadas y letras para tus canciones
+pt-BR = Capas de álbum e letras para suas músicas
+fr = Pochettes et paroles pour vos morceaux
+de = Albumcover und Songtexte für deine Songs
+ja = 曲のアルバムアートと歌詞
+it = Copertine e testi per i tuoi brani
+vi = Ảnh album và lời cho các bài hát của bạn
+ko = 내 노래의 앨범 표지와 가사

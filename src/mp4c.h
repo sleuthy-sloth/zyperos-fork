@@ -77,6 +77,10 @@ void mp4c_names_by(void (*fn)(const char *track, char *artist, size_t an,
  * leaves no queue. */
 bool mp4c_hand_out(mp4hand *h);
 void mp4c_hand_in(const mp4hand *h);
+/* A shot's song, with no daemon: `paths` the queue in order, `index` the
+ * one that plays, `mode` what the mode row says, `now` what the daemon
+ * would have said. For --shot alone. */
+void mp4c_shot_now(const char *const *paths, int n, int index, muq_mode mode, const mu_now *now);
 
 /* Whether the file playing has a picture: MP4's video. */
 bool mp4c_video(void);
@@ -210,6 +214,17 @@ void mp4c_on_before_heard(void (*fn)(void));
  * relative to the music root, or NULL past either end. */
 const char *mp4c_track(int i);
 
+/* Up Next (DESIGN.md 11.92). A song (relative to the music root) put into
+ * the queue that plays: right after the song playing (`next`), or last.
+ * False with no queue of songs to put it in (nothing loaded, or a book or
+ * videos playing): the caller plays it as a queue of its own. From then on
+ * the queue names each track's own artist and album (mp4c_names_by). */
+bool mp4c_queue_put(const char *path, bool next);
+/* The queue's track `i` in PLAY order taken out; false for the one playing */
+bool mp4c_queue_remove(int i);
+/* ...played now, the queue going on from it */
+bool mp4c_queue_jump(int i);
+
 /* What plays when this track finishes, or NULL when that is nothing or not yet
  * decided - see muq_upcoming. For "Next:", which has to follow the mode. */
 const char *mp4c_upcoming(void);
@@ -253,5 +268,27 @@ bool mp4c_artist_take(char *dir, size_t dn, char *name, size_t nn);
  * with mp4c_length_take, `dir` as it was asked */
 bool mp4c_length_ask(const char *dir);
 bool mp4c_length_take(char *dir, size_t dn, double *s);
+
+/* Ask for the words `track` (relative to the music root) carries in its
+ * tags, written to `file` (src/mp4d/tags.h). False when it could not be
+ * asked, as mp4c_cover_ask. The answer is collected with mp4c_lyrics_take:
+ * `track` as it was asked, and whether the file was written. */
+bool mp4c_lyrics_ask(const char *track, const char *file);
+bool mp4c_lyrics_take(char *track, size_t n, bool *ok);
+
+/* The music index's run (src/mp4index.h): the daemon reads every song's
+ * tags under the root's Music folder, on a thread of its own behind the
+ * music, and writes the index. Asked once; a daemon that was not up yet, or
+ * went away halfway, is asked again by mp4c_poll until a run has ended. */
+void mp4c_index_ask(void);
+typedef struct {
+	bool wanted;       /* asked for, and not ended yet */
+	int  done, n;      /* songs read of the songs to read; n 0 until it says */
+	int  songs;        /* songs the index holds so far */
+} mp4c_index_run;
+void mp4c_index_now(mp4c_index_run *out);
+/* True once for each run that ended: `changed`, that the file was written
+ * again and is to be loaded again */
+bool mp4c_index_take(bool *changed);
 
 #endif

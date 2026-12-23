@@ -15,7 +15,7 @@ LAUNCHER = ("src/main.c", "src/about_screen.c", "src/aout_route.c", "src/bgm_scr
             "src/gamedel_screen.c",
             "src/gameinfo_screen.c", "src/gamern_screen.c", "src/ingame_screen.c",
             "src/launch_screen.c", "src/lights_screen.c", "src/media_screen.c",
-            "src/menu_panel.c", "src/menu_runner.c", "src/mp4_screen.c",
+            "src/menu_panel.c", "src/menu_runner.c", "src/mp4_screen.c", "src/music_screen.c", "src/musicdl.c",
             "src/nowplaying_looks.c", "src/nowplaying_screen.c", "src/place.c", "src/player2_screen.c", "src/link_screen.c",
             "src/portload.c", "src/loadstate.c", "src/powerscreens.c", "src/raqueue.c", "src/saver_screen.c",
             "src/scraper_screen.c", "src/search_screen.c", "src/shelf_draw.c",

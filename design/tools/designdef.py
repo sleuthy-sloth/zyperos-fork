@@ -426,6 +426,10 @@ LAYOUT = [
     ("look-cover",      192, "Spectrum: the cover beside the names"),
     ("look-record",     448, "Vinyl: the platter, a 12-inch record and its rim, 424 and 12 each side"),
     ("look-tape-h",     608, "Cassette: the full-screen tape at its highest, 960 x 608 (a C-cassette's 100.4 x 63.8 mm on the 16-unit grid); 544 over two rows of keys"),
+    ("rows-thumb",      56,  "A page's rows (src/ds/rows.h): the picture before a row's name, in a list-row of 72 (MP4's artists, albums and playlists)"),
+    ("rows-lead-gap",   20,  "...and from it, or from a row's number, to the name"),
+    ("rows-plate-out",  24,  "A page's rows: the focus plate past the words at each side, as the List view's"),
+    ("music-cover",     320, "MP4's album page: the cover beside its songs"),
 ]
 
 # ---- elevation -----------------------------------------------------------------

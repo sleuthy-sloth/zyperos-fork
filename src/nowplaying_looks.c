@@ -35,6 +35,7 @@
 #include "nowplaying_screen.h"
 #include "panel.h"
 #include "pixtape.h"
+#include "pixvinyl.h"
 #include "platform.h"
 #include "shots.h"
 #include "theme.h"
@@ -59,7 +60,7 @@ mp4l_id np_look(void)
 
 	if (g_look_shot < MP4L_COUNT) return (mp4l_id)g_look_shot;
 	if (g_look < 0) {
-		db_get_str(db_dev(), "mp4.look", k, sizeof k, mp4l_key(MP4L_COVER));
+		db_get_str(db_dev(), "mp4.look", k, sizeof k, mp4l_key(MP4L_DEFAULT));
 		g_look = mp4l_from_key(k);
 	}
 	return (mp4l_id)g_look;
@@ -204,7 +205,10 @@ typedef struct {
 static void frame_layout(npl_frame *F, const key_hint *h, int nh)
 {
 	static ds_flex L;
-	int kh = keyhints_height(h, nh, ZYPEROS_SCREEN_W - 2 * DS_MARGIN);
+	/* The rows the foot draws: a spread row's gap, as keyhints_draw's */
+	int start[KEYHINTS_MAX + 1];
+	int kh = keyhints_rows(h, nh, ZYPEROS_SCREEN_W - 2 * DS_MARGIN, KEYHINTS_GAP_SPREAD, keyhints_width,
+	                       start) * KEYHINTS_ROW;
 	int root, content, prog, bar, times, keys;
 
 	kh = (kh + DS_GRID - 1) / DS_GRID * DS_GRID;
@@ -249,8 +253,7 @@ static void frame_time(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, bo
 	char t0[16], t1[16], line[20];
 	int ty = ui_line_y(UI_F_META, F->times.y), left, right;
 
-	ds_bar_in(r, &F->bar, (int)(F->bar.w * (k < 0 ? 0 : k > 1 ? 1 : k) + 0.5),
-	          ui_col(theme()->track, 255), state ? ui_fade(acc, 0.45f) : acc);
+	npl_pix_bar(r, &F->bar, (int)(F->bar.w * (k < 0 ? 0 : k > 1 ? 1 : k) + 0.5), state != NULL);
 	mmss(t0, sizeof t0, mn->at);
 	left = F->times.x + ui_text_tabular(r, fs, t0, F->times.x, ty, -1, UI_TEXT_SOFT);
 	right = F->times.x + F->times.w;
@@ -299,50 +302,160 @@ static int count_mark(SDL_Renderer *r, const mu_now *mn, int x, int top, int anc
 	return w;
 }
 
+/* ---- pixel art, as the Cassette's (src/pixtape.h, 2026-12-22: every look
+ * in the Cassette's hand) ----------------------------------------------------
+ *
+ * What a look draws by itself is on a grid of cells, PIX units a side (the
+ * design's grid: 5 whole pixels on the Pixel 2, 8 on the Brick), in flat
+ * tones with no soft edge: a part's top row and left column a tone lighter
+ * (PIX_LIGHT toward white), its right column and foot a tone darker
+ * (PIX_DARK toward black), as the tape's shell is lit; and an ordered
+ * dither, the tape's 4 x 4, where a smooth drawing would fade. */
+#define PIX       DS_GRID
+#define PIX_LIGHT 0.22f
+#define PIX_DARK  0.28f
+
+static const float PIX_BAYER[4][4] = {
+	{  0.0f / 16,  8.0f / 16,  2.0f / 16, 10.0f / 16 },
+	{ 12.0f / 16,  4.0f / 16, 14.0f / 16,  6.0f / 16 },
+	{  3.0f / 16, 11.0f / 16,  1.0f / 16,  9.0f / 16 },
+	{ 15.0f / 16,  7.0f / 16, 13.0f / 16,  5.0f / 16 },
+};
+
+static SDL_Color pix_mix(SDL_Color a, SDL_Color b, float t)
+{
+	return (SDL_Color){ (Uint8)lroundf((float)a.r + ((float)b.r - (float)a.r) * t),
+	                    (Uint8)lroundf((float)a.g + ((float)b.g - (float)a.g) * t),
+	                    (Uint8)lroundf((float)a.b + ((float)b.b - (float)a.b) * t), 255 };
+}
+
+static SDL_Color pix_light(SDL_Color c) { return pix_mix(c, (SDL_Color){ 255, 255, 255, 255 }, PIX_LIGHT); }
+static SDL_Color pix_dark(SDL_Color c) { return pix_mix(c, (SDL_Color){ 0, 0, 0, 255 }, PIX_DARK); }
+
+/* Cells (i, j) to (i + w, j + h) from the screen's corner, one tone */
+static void pix_fill(SDL_Renderer *r, int i, int j, int w, int h, SDL_Color c)
+{
+	if (w <= 0 || h <= 0) return;
+	SDL_SetRenderDrawColor(r, c.r, c.g, c.b, 255);
+	SDL_RenderFillRect(r, &(SDL_Rect){ i * PIX, j * PIX, w * PIX, h * PIX });
+}
+
+/* The outline: near black on the dark ground, and round a light thing the
+ * dark navy the home's art has (src/pixtape.c's, src/pixvinyl.c's) */
+static SDL_Color pix_ink(void)
+{
+	return theme_index() == DS_DARK ? (SDL_Color){ 9, 9, 11, 255 } : (SDL_Color){ 42, 46, 58, 255 };
+}
+
+/* A block of cells with its four corner cells off, the round corner a
+ * cell makes */
+static void pix_block(SDL_Renderer *r, int i, int j, int w, int h, SDL_Color c)
+{
+	pix_fill(r, i + 1, j, w - 2, h, c);
+	pix_fill(r, i, j + 1, w, h - 2, c);
+}
+
+/* What stands on the ground throws a hard shadow a cell down and right:
+ * the ground a tone darker, no blur */
+static void pix_shadow(SDL_Renderer *r, int i, int j, int w, int h)
+{
+	const SDL_Color ground = { UI_BG_R, UI_BG_G, UI_BG_B, 255 };
+
+	pix_block(r, i + 1, j + 1, w, h, pix_mix(ground, (SDL_Color){ 0, 0, 0, 255 }, 0.20f));
+}
+
+void npl_pix_panel(SDL_Renderer *r, const SDL_Rect *q)
+{
+	const SDL_Color face = ui_col(theme()->surface, 255);
+	const int i = q->x / PIX, j = q->y / PIX, w = q->w / PIX, h = q->h / PIX;
+
+	if (w < 4 || h < 4) return;
+	pix_shadow(r, i, j, w, h);
+	pix_block(r, i, j, w, h, pix_ink());
+	pix_block(r, i + 1, j + 1, w - 2, h - 2, face);
+	/* Lit along its top and left, in shade along its foot and right: half
+	 * a part's tones, a panel being a sheet and no block */
+	pix_fill(r, i + 2, j + 1, w - 4, 1, pix_mix(face, (SDL_Color){ 255, 255, 255, 255 }, PIX_LIGHT / 2));
+	pix_fill(r, i + 1, j + 2, 1, h - 4, pix_mix(face, (SDL_Color){ 255, 255, 255, 255 }, PIX_LIGHT / 2));
+	pix_fill(r, i + 2, j + h - 2, w - 4, 1, pix_mix(face, (SDL_Color){ 0, 0, 0, 255 }, PIX_DARK / 2));
+	pix_fill(r, i + w - 2, j + 2, 1, h - 4, pix_mix(face, (SDL_Color){ 0, 0, 0, 255 }, PIX_DARK / 2));
+}
+
+void npl_pix_frame(SDL_Renderer *r, const SDL_Rect *pic)
+{
+	const int i = pic->x / PIX - 1, j = pic->y / PIX - 1;
+	const int w = (pic->x + pic->w + PIX - 1) / PIX + 1 - i, h = (pic->y + pic->h + PIX - 1) / PIX + 1 - j;
+
+	pix_shadow(r, i, j, w, h);
+	pix_block(r, i, j, w, h, pix_ink());
+}
+
+void npl_pix_row(SDL_Renderer *r, const SDL_Rect *q, SDL_Color c)
+{
+	const int i = q->x / PIX, j = q->y / PIX, w = q->w / PIX, h = q->h / PIX;
+
+	if (w < 4 || h < 3) return;
+	pix_block(r, i, j, w, h, c);
+	pix_fill(r, i + 1, j, w - 2, 1, pix_light(c));
+	pix_fill(r, i + 1, j + h - 1, w - 2, 1, pix_mix(c, (SDL_Color){ 0, 0, 0, 255 }, PIX_DARK / 2));
+}
+
+void npl_pix_bar(SDL_Renderer *r, const SDL_Rect *track, int fill, bool dim)
+{
+	const SDL_Color ground = { UI_BG_R, UI_BG_G, UI_BG_B, 255 };
+	const SDL_Color way = ui_col(theme()->track, 255);
+	SDL_Color ink = ui_col(theme()->accent_ink, 255);
+	const int i = track->x / PIX, j = track->y / PIX, w = track->w / PIX;
+	int n = (fill + PIX / 2) / PIX;
+
+	if (dim) ink = pix_mix(ground, ink, 0.45f);
+	if (n > w) n = w;
+	if (fill > 0 && n < 1) n = 1;
+	pix_fill(r, i, j, w, 1, way);
+	pix_fill(r, i, j, n, 1, ink);
+	/* Where the song is: the fill's last cell, lit */
+	if (n > 0) pix_fill(r, i + n - 1, j, 1, 1, pix_light(pix_light(ink)));
+}
+
 /* The bars from `x`, their feet on `foot`, `h` the most they reach with
- * their caps: accent-ink bars, text-dim caps (each a pill a cap's height,
- * a cap's height over its bar), and under the feet, `refl` tall, the bars
- * again in reflection, upside down and fading to nothing. */
+ * their caps, in cells: each bar two cells wide and a whole number of them
+ * tall, accent-ink with its top row and left column lit and its right
+ * column in shade; its cap a row of text-dim, a cell over where the bar
+ * last reached; and under the feet, `refl` tall, the bars again upside
+ * down in a dither that thins to nothing. A bar steps a cell at a time, as
+ * a meter of lamps does. */
 static void bars(SDL_Renderer *r, const mp4l_bars_t *b, int x, int foot, int h, int refl)
 {
-	SDL_Color ink = ui_col(theme()->accent_ink, 255), cap = ui_col(theme()->text_dim, 255);
-	int reach = h - 2 * DS_LOOK_CAP, i;
+	const SDL_Color ink = ui_col(theme()->accent_ink, 255), cap = ui_col(theme()->text_dim, 255);
+	const SDL_Color lit = pix_light(ink), shade = pix_dark(ink);
+	const SDL_Color ground = { UI_BG_R, UI_BG_G, UI_BG_B, 255 }, ghost = pix_mix(ground, ink, 0.45f);
+	const int bw = DS_LOOK_BAR_W / PIX, step = (DS_LOOK_BAR_W + DS_LOOK_BAR_GAP) / PIX;
+	const int i0 = x / PIX, j0 = foot / PIX, reach = h / PIX - 2, deep = refl / PIX;
+	int i, c, j;
 
 	for (i = 0; i < b->n; i++) {
-		int bx = x + i * (DS_LOOK_BAR_W + DS_LOOK_BAR_GAP);
-		int bh = (int)(b->lv[i] * (float)reach + 0.5f);
-		int cy = foot - (int)(b->cap[i] * (float)reach + 0.5f) - 2 * DS_LOOK_CAP;
+		const int bi = i0 + i * step;
+		const int n = (int)(b->lv[i] * (float)reach + 0.5f);
+		const int cj = j0 - (int)(b->cap[i] * (float)reach + 0.5f) - 2;
 
-		/* Round at the top and flat on the foot, where the reflection
-		 * goes on from it: the top's corners, then the rest square over
-		 * the round rect's lower ones */
-		if (bh > DS_RADIUS_BAR) {
-			int th = bh < 2 * DS_RADIUS_BAR ? bh : 2 * DS_RADIUS_BAR;
-
-			ui_round_rect(r, &(SDL_Rect){ bx, foot - bh, DS_LOOK_BAR_W, th }, DS_RADIUS_BAR, ink);
-			SDL_SetRenderDrawColor(r, ink.r, ink.g, ink.b, ink.a);
-			SDL_RenderFillRect(r, &(SDL_Rect){ bx, foot - bh + DS_RADIUS_BAR, DS_LOOK_BAR_W,
-			                                   bh - DS_RADIUS_BAR });
-		} else if (bh > 0) {
-			SDL_SetRenderDrawColor(r, ink.r, ink.g, ink.b, ink.a);
-			SDL_RenderFillRect(r, &(SDL_Rect){ bx, foot - bh, DS_LOOK_BAR_W, bh });
+		if (n > 0) {
+			pix_fill(r, bi, j0 - n, bw, n, ink);
+			if (bw > 1) pix_fill(r, bi + bw - 1, j0 - n, 1, n, shade);
+			if (bw > 2) pix_fill(r, bi, j0 - n, 1, n, lit);
+			pix_fill(r, bi, j0 - n, bw, 1, lit);
 		}
-		ui_round_rect(r, &(SDL_Rect){ bx, cy, DS_LOOK_BAR_W, DS_LOOK_CAP }, DS_LOOK_CAP / 2, cap);
-		if (refl > 0 && bh > 0) {
-			/* The bar's reflection: as tall a part of `refl` as the bar is
-			 * of its reach, 22% at its foot and fading to nothing at
-			 * `refl` (the lab's) */
-			float k = b->lv[i], a0 = 0.22f * 255.0f, a1 = a0 * (1.0f - k);
-			int rh = (int)(k * (float)refl + 0.5f);
-			SDL_Vertex v[4] = {
-				{ { (float)bx, (float)foot }, { ink.r, ink.g, ink.b, (Uint8)a0 }, { 0, 0 } },
-				{ { (float)(bx + DS_LOOK_BAR_W), (float)foot }, { ink.r, ink.g, ink.b, (Uint8)a0 }, { 0, 0 } },
-				{ { (float)(bx + DS_LOOK_BAR_W), (float)(foot + rh) }, { ink.r, ink.g, ink.b, (Uint8)a1 }, { 0, 0 } },
-				{ { (float)bx, (float)(foot + rh) }, { ink.r, ink.g, ink.b, (Uint8)a1 }, { 0, 0 } },
-			};
-			static const int idx[6] = { 0, 1, 2, 0, 2, 3 };
+		pix_fill(r, bi, cj, bw, 1, cap);
+		if (deep > 0 && n > 0) {
+			/* As deep a part of `refl` as the bar is of its reach, half
+			 * its cells at the foot and thinning to none at its end */
+			const int rn = (int)(b->lv[i] * (float)deep + 0.5f);
 
-			SDL_RenderGeometry(r, NULL, v, 4, idx, 6);
+			for (j = 0; j < rn; j++) {
+				const float want = 0.5f * (1.0f - (float)j / (float)deep);
+
+				for (c = 0; c < bw; c++)
+					if (want > PIX_BAYER[j % 4][(bi + c) % 4]) pix_fill(r, bi + c, j0 + j, 1, 1, ghost);
+			}
 		}
 	}
 }
@@ -458,7 +571,7 @@ static unsigned classic(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, u
 	lr = at(&L, list, F->content.x, F->content.y);
 
 	/* The clock's panel */
-	ds_panel_slab(r, &pr, CFG_NO_COLOR, true);
+	npl_pix_panel(r, &pr);
 	{
 		int th = ui_font_line(UI_F_META), ms = th * 3 / 5, x = sr.x;
 		const char *word = mn->state == MU_PLAYING ? T(S_MP4_PLAYING)
@@ -493,7 +606,7 @@ static unsigned classic(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, u
 	/* The album's tracks: as many rows as the panel holds, the song's in
 	 * view and as near the middle as the list allows, its row the
 	 * accent's fill */
-	ds_panel_slab(r, &lr, CFG_NO_COLOR, true);
+	npl_pix_panel(r, &lr);
 	al = song_album(mn, &place);
 	if (al >= 0) {
 		const ml_album *A = &g_mp4.albums[al];
@@ -513,8 +626,8 @@ static unsigned classic(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, u
 			int ty = ui_cap_y(fs, y + DS_LOOK_LIST_ROW / 2);
 
 			if (on)
-				ui_round_rect(r, &(SDL_Rect){ lr.x + DS_RELATED, y, lr.w - 2 * DS_RELATED, DS_LOOK_LIST_ROW },
-				              DS_RADIUS_ROW, ui_col(theme()->accent, 255));
+				npl_pix_row(r, &(SDL_Rect){ lr.x + DS_RELATED, y, lr.w - 2 * DS_RELATED, DS_LOOK_LIST_ROW },
+				            ui_col(theme()->accent, 255));
 			snprintf(num, sizeof num, "%d", k + 1);
 			ui_text_tabular(r, fs, num, x + DS_LOOK_LIST_NUM - DS_GRID * 2, ty, 1,
 			                on ? c : UI_TEXT_DIM);
@@ -557,8 +670,9 @@ static unsigned spectrum(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, 
 	wr = at(&L, artist, x, F->content.y);
 	ar = at(&L, area, x, F->content.y);
 
-	/* The cover in the light a cover in MP4 gets (DESIGN.md 7) */
-	ui_lift(r, &cr, ZYPEROS_ACCENT, UI_LIFT_FOCUS_SMALL);
+	/* The cover in its frame of cells */
+	cr.y = cr.y / PIX * PIX;
+	npl_pix_frame(r, &cr);
 	if (g_np.tex) SDL_RenderCopy(r, g_np.tex, NULL, &cr);
 	count_mark(r, mn, ct.x, ct.y, -1);
 	line(r, UI_F_TITLE, mn->title, tt.x, tt.y, tt.w, phase, UI_TEXT, &wait);
@@ -590,7 +704,7 @@ static float song_frac(const mu_now *mn)
 static mp4l_spin g_spin;
 static mp4l_tape g_tape;
 static mp4l_disc g_disc;
-static vin_tex   g_vin;
+static pv_tex    g_pix_vin;
 
 /* The label's words, and the last song's leaving as a new one's arrive:
  * they go in **exit** (in), up a grid step and out, and the new ones come
@@ -1132,37 +1246,10 @@ static unsigned cassette(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, 
 
 /* ---- Vinyl ------------------------------------------------------------------------ */
 
-/* The label: the cover itself as a disc of triangles round (cx, cy), its
- * picture turned `ang` degrees clockwise - the record's angle - by turning
- * where each edge point reads it from, inside the picture's square so its
- * corners never show. The light's shadow round the label's edge, over it,
- * softens the triangles' straight sides. */
-#define LABEL_STEPS 96
-
-static void label_draw(SDL_Renderer *r, SDL_Texture *cover, float cx, float cy, float rad, float ang)
-{
-	SDL_Vertex v[LABEL_STEPS + 1];
-	int idx[LABEL_STEPS * 3], i;
-	float turn = ang * (float)M_PI / 180.0f;
-	const SDL_Color white = { 255, 255, 255, 255 };
-
-	v[0] = (SDL_Vertex){ { cx, cy }, white, { 0.5f, 0.5f } };
-	for (i = 0; i < LABEL_STEPS; i++) {
-		float a = 2.0f * (float)M_PI * (float)i / LABEL_STEPS;
-
-		v[i + 1] = (SDL_Vertex){ { cx + rad * cosf(a), cy + rad * sinf(a) }, white,
-		                         { 0.5f + 0.5f * cosf(a - turn), 0.5f + 0.5f * sinf(a - turn) } };
-		idx[i * 3] = 0;
-		idx[i * 3 + 1] = 1 + i;
-		idx[i * 3 + 2] = 1 + (i + 1) % LABEL_STEPS;
-	}
-	SDL_RenderGeometry(r, cover, v, LABEL_STEPS + 1, idx, LABEL_STEPS * 3);
-}
-
 /* A record turning at 33 1/3, pressed in the cover's main color and
  * darkened, the cover its label, the album's songs its rings; the tonearm's
  * needle on the song's place among them; the names and the bars beside it
- * (the lab's, my pick). */
+ * (the lab's, my pick). In pixel art, as every look is (src/pixvinyl.h). */
 static unsigned vinyl(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, unsigned phase)
 {
 	static ds_flex L;
@@ -1170,9 +1257,8 @@ static unsigned vinyl(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, uns
 	unsigned wait = (unsigned)-1, rgb = g_np.rgb != CFG_NO_COLOR ? g_np.rgb : ui_rgb(th->accent);
 	int root, rec, col, names, count, title, artist, area, place, al, n;
 	SDL_Rect rr, cr, ct, tt, wr, ar;
-	float cx, cy, px, py, a = VIN_PIVOT_A * (float)M_PI / 180.0f;
+	float cx, cy, px, a = VIN_PIVOT_A * (float)M_PI / 180.0f;
 	int col_x, ox, room;
-	const int plate = (int)ceilf(VIN_PLATTER_R) * 2 + 4, face = (int)ceilf(VIN_R) * 2 + 4;
 
 	al = song_album(mn, &place);
 	n = al >= 0 ? g_mp4.albums[al].n : mn->count;
@@ -1190,7 +1276,6 @@ static unsigned vinyl(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, uns
 	cx = (float)rr.x + DS_LOOK_RECORD / 2.0f;
 	cy = (float)rr.y + DS_LOOK_RECORD / 2.0f;
 	px = cx + VIN_PIVOT_D * cosf(a);
-	py = cy + VIN_PIVOT_D * sinf(a);
 	col_x = ((int)ceilf(px) + 38 + DS_SECTION + DS_GRID - 1) / DS_GRID * DS_GRID;
 
 	root = ds_flex_begin(&L, F->content.x + ox + room - col_x, DS_LOOK_RECORD,
@@ -1211,24 +1296,14 @@ static unsigned vinyl(SDL_Renderer *r, const npl_frame *F, const mu_now *mn, uns
 	ar = at(&L, area, col_x, rr.y);
 	(void)cr;
 
-	if (!vin_ready(r, &g_vin, th, theme_index() == DS_DARK, cover_rgb_darken(rgb, 0.20f, 0.55f), n))
+	/* In pixel art (src/pixvinyl.h): the platter, the record's face, its
+	 * label turning, the light that does not, the spindle, and the tonearm
+	 * on its base, turned to put its needle on the song. The record's
+	 * middle is on the grid, so every cell is whole pixels. */
+	if (!pv_ready(r, &g_pix_vin, th, theme_index() == DS_DARK, cover_rgb_darken(rgb, 0.20f, 0.55f), n))
 		return wait;
-	/* The platter, the record's face, its label turning, the light that
-	 * does not, the spindle */
-	SDL_RenderCopyF(r, g_vin.deck, NULL, &(SDL_FRect){ cx - plate / 2.0f, cy - plate / 2.0f, plate, plate });
-	SDL_RenderCopyF(r, g_vin.face, NULL, &(SDL_FRect){ cx - face / 2.0f, cy - face / 2.0f, face, face });
-	if (g_np.tex) label_draw(r, g_np.tex, cx, cy, VIN_LABEL_R, g_disc.ang);
-	SDL_RenderCopyF(r, g_vin.light, NULL, &(SDL_FRect){ cx - face / 2.0f, cy - face / 2.0f, face, face });
-	/* The tonearm on its base, turned to put its needle on the song */
-	{
-		int bw, bh, aw, ah;
-
-		SDL_QueryTexture(g_vin.base, NULL, NULL, &bw, &bh);
-		SDL_QueryTexture(g_vin.arm, NULL, NULL, &aw, &ah);
-		SDL_RenderCopyF(r, g_vin.base, NULL, &(SDL_FRect){ px - bw / 2.0f, py - bh / 2.0f, bw, bh });
-		SDL_RenderCopyExF(r, g_vin.arm, NULL, &(SDL_FRect){ px - VIN_ARM_PX, py - VIN_ARM_PY, aw, ah },
-		                  vin_arm_angle(g_disc.arm), &(SDL_FPoint){ VIN_ARM_PX, VIN_ARM_PY }, SDL_FLIP_NONE);
-	}
+	pv_draw(r, &g_pix_vin, (int)cx / PIX * PIX, (int)cy / PIX * PIX, g_np.tex, g_disc.ang,
+	        vin_arm_angle(g_disc.arm));
 
 	/* The names, and the bars at the column's foot */
 	count_mark(r, mn, ct.x, ct.y, -1);

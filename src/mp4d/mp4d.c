@@ -74,6 +74,7 @@
 #include "bands.h"
 #include "cover.h"
 #include "dec.h"
+#include "index.h"
 #include "../eqdsp.h"
 #include "pcm.h"
 #include "tags.h"
@@ -635,6 +636,17 @@ static void announce(int fd, int all)
 	pthread_mutex_unlock(&S.mu);
 }
 
+/* The index run's progress, to the client: what moved since it was last
+ * told, or where it stands for a client that has just come (`all`) */
+static void index_say(int fd, int all)
+{
+	index_status st;
+
+	if (index_take(&st, all != 0))
+		send_line(fd, "INDEX\tdone=%d\tn=%d\tsongs=%d\tend=%d\tchanged=%d", st.done, st.n, st.songs,
+		          st.end ? 1 : 0, st.changed ? 1 : 0);
+}
+
 static void command(int fd, const char *line)
 {
 	static qcmd q;
@@ -757,6 +769,28 @@ static void command(int fd, const char *line)
 		arg(line, "dir", dir, sizeof dir);
 		if (!dir[0]) return;
 		send_line(fd, "LENGTH\tdir=%s\ts=%.1f", clean(dir, a, sizeof a), tags_folder_length(dir));
+		return;
+	}
+	if (!strncmp(line, "LYRICS", 6)) {
+		/* As COVER: read from the file's header, written where the
+		 * launcher asks, answered at once */
+		char file[PATH_MAX_], a[PATH_MAX_ + 8];
+
+		arg(line, "path", q.path, sizeof q.path);
+		arg(line, "file", file, sizeof file);
+		if (!q.path[0] || !file[0]) return;
+		send_line(fd, "LYRICS\tpath=%s\tok=%d", clean(q.path, a, sizeof a), tags_lyrics_to(q.path, file) > 0 ? 1 : 0);
+		return;
+	}
+	if (!strncmp(line, "INDEX", 5)) {
+		/* The music index's run (index.h): started or stopped here, done
+		 * on a thread of its own, and told of by index_say */
+		char card[PATH_MAX_];
+
+		arg(line, "stop", v, sizeof v);
+		if (atoi(v)) { index_stop(); return; }
+		arg(line, "card", card, sizeof card);
+		if (card[0]) index_start(card, wake);
 		return;
 	}
 	if (!strncmp(line, "PLAY", 4)) {
@@ -995,11 +1029,13 @@ int main(void)
 				g_bands_on = 0;           /* until this one asks */
 				send_line(cfd, "READY\tproto=7");
 				announce(cfd, 1);
+				index_say(cfd, 1);
 			}
 		}
 		if (p[1].revents & POLLIN) {
 			while (read(g_wake[0], buf, sizeof buf) > 0) { }
 			announce(cfd, 0);
+			index_say(cfd, 0);
 		}
 		if (cfd >= 0 && (p[2].revents & (POLLIN | POLLHUP | POLLERR))) {
 			ssize_t got = recv(cfd, buf + have, sizeof buf - have - 1, 0);

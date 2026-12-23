@@ -27,4 +27,28 @@ int tags_folder_artist(const char *dir, char *out, size_t n);
  * 90 (src/mp4look.h, mp4t_tape_no). 0 when none could be read. */
 double tags_folder_length(const char *dir);
 
+/* One song's tags, for the music index (index.h, src/mp4index.h): what its
+ * file says of itself, "" and 0 where it says nothing. `date` is the tag as
+ * written ("2021-03-05"); `lyrics` whether the file carries its words (an
+ * ID3 USLT frame, an MP4 lyrics atom, a Vorbis LYRICS or UNSYNCEDLYRICS
+ * comment). `ms` from the header, the stream probed where the header has
+ * none, as tags_folder_length. */
+typedef struct {
+	char title[256], artist[256], album_artist[256], album[256], genre[128];
+	char track[32], disc[32], date[64];
+	int  ms;
+	int  lyrics;
+} tags_song;
+
+/* 1 read; 0 the file has no sound in it, so it is no song; -1 it could not
+ * be opened */
+int tags_of_song(const char *path, tags_song *out);
+
+/* The words a song carries in its tags (what tags_song's `lyrics` says is
+ * there), written to `file` as they are, for MP4's Lyrics page
+ * (src/lyrics.h reads them): through a temporary name and a rename, so the
+ * launcher never reads half of them. 1 written, 0 the song carries none, -1
+ * the song could not be read or the file not written. */
+int tags_lyrics_to(const char *path, const char *file);
+
 #endif

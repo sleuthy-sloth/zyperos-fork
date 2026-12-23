@@ -310,13 +310,58 @@ static void field(const char *line, const char *key, char *out, size_t n)
 
 static bool adopt_state(const char *line, const char *state);
 
+/* The last answer about a song's words (mp4c_lyrics_ask), not yet taken */
+static char g_lyr_path[LIB_PATH * 2];
+static bool g_lyr_ok, g_lyr_got;
+
+/* The music index's run: asked for, where it stands, and its end to take */
+static struct {
+	bool wanted, sent, heard, ended, changed;
+	unsigned sent_ms;
+	int  done, n, songs;
+} g_idx;
+
+/* Asked again when nothing was heard of it: a line the socket had no room
+ * for is not sent (sendf), and a run already under way takes a second
+ * asking as nothing */
+#define INDEX_ASK_AGAIN_MS 5000
+
+static void index_send(void)
+{
+	if (g_fd < 0 || !g_idx.wanted) return;
+	if (g_idx.sent && (g_idx.heard || plat_now_ms() - g_idx.sent_ms < INDEX_ASK_AGAIN_MS)) return;
+	g_idx.sent = true;
+	g_idx.sent_ms = plat_now_ms();
+	sendf("INDEX\tcard=%s", g_root);
+}
+
 static void event(const char *line)
 {
 	char v[256];
 
 	if (!strncmp(line, "READY", 5)) {
 		show_send();
+		/* A daemon started anew knows of no run */
+		g_idx.sent = g_idx.heard = false;
+		index_send();
 		if (g_pending) play_current();
+	} else if (!strncmp(line, "LYRICS", 6)) {
+		field(line, "path", g_lyr_path, sizeof g_lyr_path);
+		field(line, "ok", v, sizeof v);
+		g_lyr_ok = atoi(v) != 0;
+		g_lyr_got = true;
+	} else if (!strncmp(line, "INDEX", 5)) {
+		g_idx.heard = true;
+		field(line, "done", v, sizeof v);  g_idx.done = atoi(v);
+		field(line, "n", v, sizeof v);     g_idx.n = atoi(v);
+		field(line, "songs", v, sizeof v); g_idx.songs = atoi(v);
+		field(line, "end", v, sizeof v);
+		if (atoi(v) && g_idx.wanted) {
+			field(line, "changed", v, sizeof v);
+			g_idx.changed = atoi(v) != 0;
+			g_idx.ended = true;
+			g_idx.wanted = g_idx.sent = false;
+		}
 	} else if (!strncmp(line, "BANDS", 5)) {
 		/* 32 levels, two hex digits each: anything else is not taken */
 		const char *v = strstr(line, "\tv=");
@@ -558,9 +603,10 @@ void mp4c_poll(void)
 	 * finish the track it was on and stop, because its END went to a socket
 	 * nobody was reading. */
 	if (g_fd < 0) {
-		if ((!g_pending && g_qn == 0 && !g_snap_want[0]) || !connected()) return;
+		if ((!g_pending && g_qn == 0 && !g_snap_want[0] && !g_idx.wanted) || !connected()) return;
 	}
 	snap_send();
+	index_send();
 	for (;;) {
 		got = recv(g_fd, g_in + g_have, sizeof g_in - g_have - 1, MSG_DONTWAIT);
 		if (got == 0) { drop("closed by MP4", 0); return; }
@@ -979,6 +1025,49 @@ bool mp4c_artist_take(char *dir, size_t dn, char *name, size_t nn)
 	return true;
 }
 
+bool mp4c_lyrics_ask(const char *track, const char *file)
+{
+	if (strpbrk(track, "\t\n\r") || strpbrk(file, "\t\n\r")) return false;
+	if (!connected()) return false;
+	sendf("LYRICS\tpath=%s/%s\tfile=%s", g_root, track, file);
+	return g_fd >= 0;
+}
+
+bool mp4c_lyrics_take(char *track, size_t n, bool *ok)
+{
+	size_t root = strlen(g_root);
+	const char *p = g_lyr_path;
+
+	if (!g_lyr_got) return false;
+	g_lyr_got = false;
+	if (!strncmp(p, g_root, root) && p[root] == '/') p += root + 1;
+	snprintf(track, n, "%s", p);
+	*ok = g_lyr_ok;
+	return true;
+}
+
+void mp4c_index_ask(void)
+{
+	if (g_idx.wanted) return;
+	g_idx.wanted = true;
+	g_idx.sent = g_idx.heard = g_idx.ended = false;
+	g_idx.done = g_idx.n = g_idx.songs = 0;
+	if (connected()) index_send();
+}
+
+void mp4c_index_now(mp4c_index_run *out)
+{
+	*out = (mp4c_index_run){ g_idx.wanted, g_idx.done, g_idx.n, g_idx.songs };
+}
+
+bool mp4c_index_take(bool *changed)
+{
+	if (!g_idx.ended) return false;
+	g_idx.ended = false;
+	if (changed) *changed = g_idx.changed;
+	return true;
+}
+
 bool mp4c_length_ask(const char *dir)
 {
 	if (strpbrk(dir, "\t\n")) return false;
@@ -1002,9 +1091,73 @@ bool mp4c_length_take(char *dir, size_t dn, double *s)
 	return true;
 }
 
+void mp4c_shot_now(const char *const *paths, int n, int index, muq_mode mode, const mu_now *now)
+{
+	int i;
+
+	for (i = 0; i < g_qn; i++) free(g_q[i]);
+	free(g_q);
+	g_qn = 0;
+	if (!(g_q = calloc((size_t)(n > 0 ? n : 1), sizeof *g_q))) return;
+	for (i = 0; i < n; i++)
+		if ((g_q[g_qn] = strdup(paths[i]))) g_qn++;
+	muq_free(&g_order);
+	/* In order whatever `mode` says, so a shot is the same every time */
+	muq_init(&g_order, g_qn, index >= 0 && index < g_qn ? index : 0, MUQ_IN_ORDER, 1);
+	g_mode = mode;
+	g_now = *now;
+	g_now.index = g_order.pos;
+	g_now.count = g_qn;
+}
+
 const char *mp4c_track(int i)
 {
 	return i >= 0 && i < g_qn ? g_q[g_order.order[i]] : NULL;
+}
+
+bool mp4c_queue_put(const char *path, bool next)
+{
+	char **bigger, *copy;
+	int at, i;
+
+	/* A tab or a line's end in a path would be another field or another
+	 * command to MP4: no such song is queued, as mp4c_play queues none */
+	if (g_qn <= 0 || g_book || g_videos || !path || !path[0] || strpbrk(path, "\t\n\r")) return false;
+	/* Where it goes in the list: after the track playing when the order
+	 * is the list's own, so the list stays the order; at its end when it
+	 * is shuffled, or put last */
+	at = next && g_order.mode != MUQ_SHUFFLE ? muq_current(&g_order) + 1 : g_qn;
+	if (!(copy = strdup(path))) return false;
+	if (!(bigger = realloc(g_q, sizeof *g_q * (size_t)(g_qn + 1)))) { free(copy); return false; }
+	g_q = bigger;
+	if (!muq_insert(&g_order, at, next)) { free(copy); return false; }
+	for (i = g_qn; i > at; i--) g_q[i] = g_q[i - 1];
+	g_q[at] = copy;
+	g_qn++;
+	g_names_each = true;
+	g_now.index = g_order.pos;
+	g_now.count = g_qn;
+	return true;
+}
+
+bool mp4c_queue_remove(int i)
+{
+	int t = muq_remove(&g_order, i), k;
+
+	if (t < 0 || t >= g_qn) return false;
+	free(g_q[t]);
+	for (k = t; k + 1 < g_qn; k++) g_q[k] = g_q[k + 1];
+	g_qn--;
+	g_now.index = g_order.pos;
+	g_now.count = g_qn;
+	return true;
+}
+
+bool mp4c_queue_jump(int i)
+{
+	if (g_book || g_videos || i == g_order.pos || muq_jump(&g_order, i) < 0) return false;
+	play_current();
+	return true;
 }
 
 const char *mp4c_upcoming(void)

@@ -370,6 +370,51 @@ static void g_build(ui_glyph g, g_shape *s)
 		g_line(s, 0.765f, 0.575f, 0.765f, 0.90f, 0.025f);
 		return;
 	}
+	if (g == UI_GLYPH_NOTE) {
+		/* Two notes on a beam: the songs. A head is a stroke of no length. */
+		g_line(s, 0.36f, 0.72f, 0.36f, 0.24f, G_W);
+		g_line(s, 0.80f, 0.62f, 0.80f, 0.14f, G_W);
+		g_line(s, 0.36f, 0.24f, 0.80f, 0.14f, 0.075f);
+		g_line(s, 0.26f, 0.74f, 0.26f, 0.74f, 0.125f);
+		g_line(s, 0.70f, 0.64f, 0.70f, 0.64f, 0.125f);
+		return;
+	}
+	if (g == UI_GLYPH_PERSON) {
+		/* A head and shoulders: the artists. The head is a stroke of no
+		 * length, so the mark keeps to its strokes. */
+		g_line(s, 0.50f, 0.30f, 0.50f, 0.30f, 0.17f);
+		g_arc(s, 0.50f, 0.86f, 0.34f, pi, 1.5f * pi);
+		g_arc(s, 0.50f, 0.86f, 0.34f, 1.5f * pi, 2.0f * pi);
+		g_line(s, 0.16f, 0.86f, 0.84f, 0.86f, G_W);
+		return;
+	}
+	if (g == UI_GLYPH_LIST) {
+		/* Three lines, a dot before each: a list of songs */
+		int k;
+
+		for (k = 0; k < 3; k++) {
+			const float y = 0.26f + 0.24f * (float)k;
+
+			g_line(s, 0.14f, y, 0.14f, y, 0.075f);
+			g_line(s, 0.36f, y, 0.88f, y, G_W);
+		}
+		return;
+	}
+	if (g == UI_GLYPH_DISC) {
+		/* A record: its rim and its label, a stroke of no length - the
+		 * albums */
+		int q;
+
+		for (q = 0; q < 4; q++) g_arc(s, 0.50f, 0.50f, 0.40f, q * 0.5f * pi, (q + 1) * 0.5f * pi);
+		g_line(s, 0.50f, 0.50f, 0.50f, 0.50f, 0.13f);
+		return;
+	}
+	if (g == UI_GLYPH_PLUS) {
+		/* A plus: something new made (New Playlist) */
+		g_line(s, 0.50f, 0.18f, 0.50f, 0.82f, 0.07f);
+		g_line(s, 0.18f, 0.50f, 0.82f, 0.50f, 0.07f);
+		return;
+	}
 	if (g == UI_GLYPH_EJECT) {
 		/* Eject, as a computer marks it: a triangle pointing up over a bar,
 		 * from the second card's lab (MENU > System > Storage's Eject).

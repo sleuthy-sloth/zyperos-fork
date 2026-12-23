@@ -50,6 +50,14 @@ typedef int (*keyhint_width_fn)(const char *key, const char *label);
 int keyhints_rows(const key_hint *h, int n, int maxw, int gap, keyhint_width_fn width,
                   int start[KEYHINTS_MAX + 1]);
 
+/* A foot that keeps to one row (Now Playing's): the hints of `h` that fit
+ * `maxw` with `gap` between them, in their order. While they do not fit one
+ * leaves: first the hint of the button `first_out` (B's Back, which every
+ * screen has; NULL for none), then the last, the least needed. One hint
+ * always stays. `h` is rewritten; returns how many stay. */
+int keyhints_one_row(key_hint *h, int n, int maxw, int gap, keyhint_width_fn width,
+                     const char *first_out);
+
 /* A list as one string, and back: "\x1b" "keys" then key, \x1f, label, \x1e
  * for each. unpack returns how many, 0 when `text` is no packed list (a
  * legend written as text). `buf` holds the pieces `out` points into. */

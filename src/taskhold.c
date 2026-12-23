@@ -10,6 +10,7 @@ static bool     g_set[TASK_COUNT];
 static const char *const NAME[TASK_COUNT] = {
 	[TASK_TRANSFER] = "File Transfer",
 	[TASK_COVERS]   = "album covers",
+	[TASK_LYRICS]   = "lyrics",
 	[TASK_STORAGE]  = "Storage",
 	[TASK_SSH]      = "SSH session",
 	[TASK_CARD2]    = "Second card",

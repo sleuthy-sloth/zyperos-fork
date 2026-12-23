@@ -4,8 +4,8 @@
 
 /* MP4's Player Looks drawn (DESIGN.md 11.64): Now Playing as the look MENU >
  * Player Look has on, for music. The looks and their motion are
- * src/mp4look.h's; Cover, the default, is src/nowplaying_screen.c's np_draw
- * as it always was. */
+ * src/mp4look.h's; Cover is src/nowplaying_screen.c's np_draw as it always
+ * was. */
 #include "app.h"
 #include "keyhints.h"
 #include "mp4look.h"
@@ -13,7 +13,7 @@
 
 #include <stdbool.h>
 
-/* The look that is on (the setting mp4.look, Cover until it is changed),
+/* The look that is on (the setting mp4.look, MP4L_DEFAULT until it is changed),
  * and setting it */
 mp4l_id np_look(void);
 void    np_look_set(mp4l_id id);
@@ -46,6 +46,16 @@ unsigned npl_draw(app *a, mp4l_id look, const mu_now *mn);
 /* Under the lock nothing moves (DESIGN.md 11.64): the bars rest and the
  * daemon stops measuring, until it is let go */
 void npl_still(bool still);
+
+/* The looks' parts in pixel art, on the grid of cells the Cassette is drawn
+ * on (DESIGN.md 11.64), for Now Playing's Cover too: a panel, the surface
+ * in its outline with a hard shadow; the frame round a picture; a list's
+ * row under the cursor; and the song's bar, `fill` units of `track`, dim
+ * while the song is paused */
+void npl_pix_panel(SDL_Renderer *r, const SDL_Rect *q);
+void npl_pix_frame(SDL_Renderer *r, const SDL_Rect *pic);
+void npl_pix_row(SDL_Renderer *r, const SDL_Rect *q, SDL_Color c);
+void npl_pix_bar(SDL_Renderer *r, const SDL_Rect *track, int fill, bool dim);
 
 /* MENU > Player Look's picture of `look` in the box (x, y, w, h): Now
  * Playing in small, playing - the song that plays, or the shelf's album's

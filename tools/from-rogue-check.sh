@@ -40,7 +40,8 @@ TABLE=$(sh "$T" --table) || { echo "FAIL $T --table" >&2; exit 1; }
 SHELVES=$(awk -F'|' '$1 == "sys" { print $3 "|" $8 "|" $9 }' "$CFG")
 shelf_exts() { printf '%s\n' "$SHELVES" | awk -F'|' -v f="$1" '$1 == f { gsub(/,/, " ", $2); print " " $2 " " }'; }
 bgm_dir=$(sed -n 's/^#define BGM_CARD_DIR "\(.*\)"/\1/p' src/bgm.h)
-music_types=$(awk '/static const char \*AUDIO\[\]/,/NULL/' src/mp4lib.c | tr -c 'a-z0-9\n' ' ')
+music_types=$(sed -n 's/^#define MP4_AUDIO_EXTS //p' src/mp4ext.h | tr -c 'a-z0-9\n' ' ')
+[ -n "$(printf '%s' "$music_types" | tr -d ' \n')" ] || { echo "FAIL src/mp4ext.h: no MP4_AUDIO_EXTS list" >&2; exit 1; }
 
 mkdir -p build-native
 printf '%s\n' "$TABLE" | grep -v '^#' > build-native/from-rogue-table.txt

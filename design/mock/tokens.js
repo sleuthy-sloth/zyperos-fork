@@ -262,7 +262,11 @@ window.ZYPER_TOKENS = {
     "line-clock": 128,
     "look-cover": 192,
     "look-record": 448,
-    "look-tape-h": 608
+    "look-tape-h": 608,
+    "rows-thumb": 56,
+    "rows-lead-gap": 20,
+    "rows-plate-out": 24,
+    "music-cover": 320
   },
   "motion": {
     "press": {

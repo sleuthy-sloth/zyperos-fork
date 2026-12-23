@@ -363,12 +363,14 @@ int sys_menu_mp4_rows(int kind, bool both, bool no_wifi, sm_mp4_row *out)
 	out[n++] = SMM_SORT;
 	out[n++] = SMM_VIEW;
 	if (kind == 0 || kind == 3) out[n++] = SMM_SHUFFLE;
+	if (kind == 0 || kind == 3) out[n++] = SMM_SLEEP;
 	if (kind == 0 || kind == 3) out[n++] = SMM_LOOK;
 	if (kind == 0 || kind == 3) out[n++] = SMM_TAPE;
 	if (kind == 2 || kind == 3) out[n++] = SMM_REPEAT;
 	out[n++] = SMM_EQ;
 	out[n++] = SMM_LOCK;
 	if ((kind == 0 || kind == 3) && !no_wifi) out[n++] = SMM_ART;
+	if ((kind == 0 || kind == 3) && !no_wifi) out[n++] = SMM_LYRICS;
 	out[n++] = SMM_RESCAN;
 	out[n++] = SMM_QUIT;
 	return n;
@@ -431,7 +433,8 @@ static const unsigned char SM_SOUND[SM_ROWS] = {
 };
 static unsigned char smm_sound(sm_mp4_row r)
 {
-	return r == SMM_SHOW || r == SMM_VIEW || r == SMM_LOOK || r == SMM_TAPE || r == SMM_REPEAT || r == SMM_EQ
+	return r == SMM_SHOW || r == SMM_VIEW || r == SMM_LOOK || r == SMM_TAPE || r == SMM_REPEAT || r == SMM_EQ ||
+	       r == SMM_SLEEP
 	       ? MENU_SND_RING
 	     : r == SMM_SORT ? MENU_SND_RING | MENU_SND_NO_A : 0;
 }
@@ -580,6 +583,10 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 				case SMM_SHUFFLE:
 					out[k] = (menu_row){ T(S_SYSMENU_MP4_SHUFFLE), NULL, true };
 					break;
+				case SMM_SLEEP:
+					out[k] = (menu_row){ T(S_MP4_SLEEP), u->mp4_sleep ? u->mp4_sleep
+					                     : T(S_MENU_OFF_TITLE), true };
+					break;
 				case SMM_LOOK:
 					out[k] = (menu_row){ T(S_SYSMENU_MP4_LOOK), u->mp4_look ? u->mp4_look
 					                     : T(S_SYSMENU_LOOK_COVER), true };
@@ -602,6 +609,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 					break;
 				case SMM_ART:
 					out[k] = (menu_row){ T(S_SYSMENU_MP4_ART), NEEDS_WIFI(fetch), fetch };
+					break;
+				case SMM_LYRICS:
+					out[k] = (menu_row){ T(S_SYSMENU_MP4_LYRICS), NEEDS_WIFI(fetch), fetch };
 					break;
 				case SMM_RESCAN:
 					out[k] = (menu_row){ T(S_SYSMENU_RESCAN), NULL, true };
