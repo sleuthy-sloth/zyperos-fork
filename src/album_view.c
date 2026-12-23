@@ -315,7 +315,7 @@ static void draw_sheet(viewer *v, unsigned now)
 	else snprintf(where, sizeof where, "%s", T(S_ALBUM_ON_CARD));
 	m.line[0] = size;
 	m.line[1] = where;
-	for (int k = 0; k < v->nrows; k++) row[k] = (ds_bottom_row){ row_word(v, v->rows[k]), v->dead[k] };
+	for (int k = 0; k < v->nrows; k++) row[k] = (ds_bottom_row){ row_word(v, v->rows[k]), v->dead[k], NULL };
 	ds_bottom_menu_draw(st->a->r, &m, now);
 }
 
