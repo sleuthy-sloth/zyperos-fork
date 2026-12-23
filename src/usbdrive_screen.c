@@ -378,6 +378,19 @@ void usb_drive_start(void)
 		fprintf(stderr, "usb: the second card is still held from Flash Drive, and no cardslot reads its requests\n");
 }
 
+/* "Eject it on the computer to finish." on the news line in **meta**
+ * **text-soft**, one line or two; how many */
+static int ud_eject_line(SDL_Renderer *r, TTF_Font *f, int y)
+{
+	char lines[2][LB_LINE];
+	int n = ui_balance_lines(f, T(S_USBDRIVE_EJECT), ZYPEROS_SCREEN_W - 2 * DS_INSET, 2, lines), k;
+
+	if (n > 1) ui_fit_drawn(T(S_USBDRIVE_EJECT));
+	for (k = 0; k < n; k++)
+		ui_text(r, f, lines[k], ZYPEROS_SCREEN_W / 2, ui_cap_y(f, y + k * DS_LINE_META), 0, UI_TEXT_SOFT);
+	return n;
+}
+
 /* One of the pages: Zyper beside the heading, as on the empty home, unless
  * the look has him off.
  * Connected: two **raised** tiles (**radius-card**) side by side, to the
@@ -409,8 +422,11 @@ void usb_drive_draw(app *a, int which)
 		for (k = 0; k < n; k++)
 			ui_text(a->r, fm, lines[k], ZYPEROS_SCREEN_W / 2,
 			        ui_cap_y(fm, q.y + q.h / 2 + (2 * k - (n - 1)) * 26), 0, UI_TEXT_SOFT);
-		if (which == UD_CONFIRM)
+		if (which == UD_CONFIRM) {
+			/* The safe way out under the question, where the page had it */
+			ud_eject_line(a->r, fs, pf.news_y);
 			ud_foot(a->r, "A", T(S_USBDRIVE_EJECT_KEY), "B", T(S_USBDRIVE_KEEP));
+		}
 		return;
 	}
 	{
@@ -457,11 +473,7 @@ void usb_drive_draw(app *a, int which)
 		ui_balance_lines(fs, T(S_USBDRIVE_EJECT), ZYPEROS_SCREEN_W - 2 * DS_INSET, 1, lines);
 		ui_text(a->r, fs, lines[0], ZYPEROS_SCREEN_W / 2, ui_cap_y(fs, eject_y), 0, UI_TEXT_DIM);
 	} else {
-		n = ui_balance_lines(fs, T(S_USBDRIVE_EJECT), ZYPEROS_SCREEN_W - 2 * DS_INSET, 2, lines);
-		if (n > 1) ui_fit_drawn(T(S_USBDRIVE_EJECT));
-		for (k = 0; k < n; k++)
-			ui_text(a->r, fs, lines[k], ZYPEROS_SCREEN_W / 2, ui_cap_y(fs, pf.news_y + k * DS_LINE_META), 0,
-			        UI_TEXT_SOFT);
+		n = ud_eject_line(a->r, fs, pf.news_y);
 		/* Under it, quieter: ZyperOS Installer on the computer puts an update
 		 * on the card from here (docs/updates.md, "Over Flash Drive"). Another
 		 * line of words under the tiles, so the page's step to it, as File

@@ -15,7 +15,7 @@ vi = Đã kết nối như ổ USB
 ko = USB 저장 장치로 연결됨
 
 [usbdrive.eject]
-note = Under the card while the card is the computer's, quieter: what to do to get the handheld back. Up to two balanced lines.
+note = Under the card while the card is the computer's, quieter: what to do to get the handheld back. Under B's question (usbdrive.confirm_body) too: the safe way. Up to two balanced lines.
 en = Eject it on the computer to finish.
 zh-Hans = 在电脑上弹出它即可结束。
 es = Expúlsalo en la computadora para terminar.

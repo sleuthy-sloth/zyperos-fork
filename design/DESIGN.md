@@ -3870,7 +3870,8 @@ the card yet, or usbdrive cannot read the gadget's counters at all, it asks
 first, on a page of the same make:
 "Eject anyway?" over "The computer may still be copying to the card." in
 the wide tile, A "Eject" and B "Keep" at the foot. Ejecting on the computer
-stays the way the eject line names. FUNCTION and volume step the
+stays the way the eject line names, and that line stays under the question
+too, where the page had it. FUNCTION and volume step the
 brightness on its usual rungs, and the brightness bar (11.6) shows at the
 top as everywhere, pre-drawn at every rung by the launcher on the ground
 it sits on (bright.raw), up for 1.5 s; the rung is kept as the launcher
