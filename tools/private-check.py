@@ -47,6 +47,9 @@ SECRETS = {
     r"syncd_incoming\((?!NULL)": "syncd.c",
     r"reportsend_ticket\(": "reportsend.c",
     r"sgdb_secret\(": "sgdb.c",
+    # Private Network's sign-in (src/mesh_screen.c): its code, link and PIN
+    r"\bv->url\b": None,
+    r"\bv->pin\b": None,
 }
 # What gives a name
 NAMES = {
@@ -66,6 +69,10 @@ NAMES = {
     r"syncd_away_pending\(": "syncd.c",
     r"sgdb_key_masked\(": "sgdb.c",
     r"sgdb_key_tail\(": "sgdb.c",
+    # and its devices, this one too: a service can name it by the account
+    r"\bown_name\(": None,
+    r"\bwhose\(": None,
+    r"\bst\.(?:dev\[[^\]]+\]\.)?(?:name|addr)\b": None,
 }
 # The words over a secret
 WORDS = r'S_[A-Z0-9_]*(?:PASSWORD|_PIN\b|_PIN_)[A-Z0-9_]*|"PIN\b|PIN %s'
