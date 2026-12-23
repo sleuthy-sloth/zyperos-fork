@@ -29,8 +29,9 @@ Pictures/. The home starts on Album's group. Then:
 Delete reads the card no second time: the page reads it once, as it opens.
 
 Then a second card, with fifteen photos of 12 megapixels in Pictures/, slow
-to read: A opens the page and MENU opens its menu before they are in. The
-pictures in sight are all read while the menu is up, as they are with none.
+to read: A opens the page, SELECT opens MP4 over it and B closes that, and
+MENU opens its menu, before they are in. The pictures in sight are all read
+while the menu is up, as they are with none.
 
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the screen and the focus desk's `state` says.
@@ -116,6 +117,10 @@ def under_menu(binary, desk, rs, dw, tmp):
     try:
         check(w.up('systems'), 'photos: the home is up, on Album')
         check(w.step('a', 'Album Library', 'Pictures/Photo 14.jpg'), 'A opens its page, on the newest photo')
+        # MP4 lets go of what the workers have, and the page asks again after
+        w.press('select')
+        check(dw.until(lambda: not w.at('Album Library')), 'SELECT: MP4, before they are in')
+        check(w.step('b', 'Album Library', 'Pictures/Photo 14.jpg'), 'B: the page again')
         if read in w.text():
             print('  note the photos were read before MENU was pressed: nothing to see under the menu')
         check(w.step('menu', 'Album'), 'MENU opens its menu')

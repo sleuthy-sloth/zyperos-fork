@@ -11,6 +11,7 @@
 #include "mp4c.h"
 #include "net.h"
 #include "nowplaying_screen.h"
+#include "device/desk.h"
 #include "panel.h"
 #include "taskhold.h"
 #include "usbdrive_screen.h"
@@ -715,11 +716,17 @@ void mp4_shelf_screen(app *a, bool now)
 	sysview *v;
 	int mp4 = -1, i, playing, base;
 	bool done = false;
+	void (*was_page)(app *, void *) = g_base_page;
+	void *was_ctx = g_base_ctx;
 
 	for (i = 0; i < a->sys.count; i++)
 		if (is_mp4(&a->sys.systems[i])) { mp4 = i; break; }
 	if (mp4 < 0 || a->view[mp4].list.count <= 0) return;
 
+	/* Over a page that draws itself (Album, Storage), that page is put
+	 * aside: draw_shelf would draw it in place of MP4's own shelf */
+	g_base_page = NULL;
+	g_base_ctx = NULL;
 	g_mp4_up++;
 	a->sys_cursor = mp4;
 	mp4_input_reset();
@@ -837,6 +844,9 @@ void mp4_shelf_screen(app *a, bool now)
 		/* As the main loop draws a shelf: the cover row's no-art sweep
 		 * plays here as on any shelf (draw_shelf_live) */
 		draw_shelf_live(a);
+#ifdef ZYPEROS_DESK
+		desk_note_focus("MP4", v->cursor, v->list.count > 0 ? v->list.items[v->cursor].title : "");
+#endif
 		panel_leave_draw(a, 0);
 		plat_draw_osd(a->r);
 		plat_present();
@@ -847,6 +857,8 @@ void mp4_shelf_screen(app *a, bool now)
 	evict_far(v, TEX_KEEP_FAR);
 	a->screen = prev_screen;
 	a->sys_cursor = prev_sys;
+	g_base_page = was_page;
+	g_base_ctx = was_ctx;
 	plat_input_flush();
 	memset(&a->in, 0, sizeof a->in);
 	g_mp4_up--;
