@@ -144,6 +144,13 @@ int ur_demand_set(ur_demand *d, int on, int vbus, int dev_held, int bat_mv);
 /* The battery is too low, or unreadable, for the port's 5 V: to stay on while the port is wanted,
  * to turn on otherwise. Never with no limit (bat_min 0). */
 int ur_demand_low(const ur_demand *d, int bat_mv);
+/* What the launcher may hear of `want` ("host" or at rest), the port's own 5 V being `own5v` (1 on,
+ * 0 off, -1 unreadable), so that it never says to charge into a port that still gives power: nothing
+ * yet while the port goes to rest with it on; the role; or the role and that the battery is low. */
+#define UR_TELL_NOTHING 0
+#define UR_TELL_ROLE    1
+#define UR_TELL_LOW     2
+int ur_demand_tell(const ur_demand *d, const char *want, int bat_mv, int own5v);
 
 /* Decide role ("host", "device", or "none") for ROLE=demand. At rest, and
  * back from a computer or an accessory unplugged, d->idle ("none" when NULL). */

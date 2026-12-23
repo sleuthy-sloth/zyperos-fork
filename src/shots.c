@@ -2364,10 +2364,12 @@ static void shot_compose_once(app *a)
 		menu_draw(a, T(S_SYSMENU_USB_ACCESSORIES), rows, n, -1, menu_std_width(a), MENU_ZYPEROS);
 	}
 	if (shot_usb_low) {
-		menu_row rows[2];
+		char lines[3][LB_LINE];
+		menu_row rows[4];
+		int n = usb_batt_rows(a, lines, rows);
 
 		ui_scrim(a->r, 0);
-		menu_draw(a, T(S_SYSMENU_USB_ACCESSORIES), rows, usb_batt_rows(rows), -1, menu_std_width(a), MENU_ZYPEROS);
+		menu_draw(a, T(S_SYSMENU_USB_ACCESSORIES), rows, n, -1, menu_std_width(a), MENU_ZYPEROS);
 	}
 	if (shot_usb_offer) {
 		/* Zyper's offer of Automatic, as usb_offer_show lays it out, the

@@ -373,9 +373,11 @@ static void run_dir(void)
 	read_mode();                   /* the setting the launcher left, if any */
 }
 
+/* ROLE=demand: the battery too low for the port's 5 V, and that off
+ * (ur_demand_tell) */
+static int batt_low;
 /* The state for the launcher, when it changed: written beside and renamed,
  * so it is read whole */
-static int batt_low;   /* ROLE=demand: too low for the port's 5 V (ur_demand_low) */
 static void write_state(const ur_sense *in, const char *role)
 {
 	static char last[128];
@@ -467,6 +469,7 @@ static void usb_bus_scan(int *accessory, int *bus_any, int *computer)
 
 static int device_asked(void);
 static int battery_mv(void);
+static int own_5v(void);
 
 /* The launcher's USB Accessory (or host demand on/off): read once and deleted */
 static void read_request(void)
@@ -979,6 +982,15 @@ static int battery_mv(void)
 	return power_read(&p, 0) ? ur_bat_rest(&p) : -1;
 }
 
+/* The RK817's OTG switch, the port's own 5 V: 1 on, 0 off, -1 unreadable */
+static int own_5v(void)
+{
+	unsigned char v;
+	int addr, fd = pmic_bus(&addr);
+
+	return fd < 0 || !pmic_read(fd, addr, 0xb4, &v, 1) ? -1 : v >> 2 & 1;
+}
+
 /* Why the RK817 started this time and why it was off before, and what it
  * turns itself off at, in one line at usbrole's start: a restart that is the
  * supply's giving way says so here, at the next start. The values as they
@@ -1252,7 +1264,8 @@ static unsigned follow_demand(char *role, size_t role_n)
 	char udc[32], vbus[8], line[200];
 	const char *want, *why;
 	ur_sense in = { 0 };
-	int fd, held, link_busy, bat = battery_mv(), acc = 0, bus_any = 0, comp = 0;
+	int fd, held, link_busy, tell, bat = battery_mv(), acc = 0, bus_any = 0, comp = 0;
+	static int on_said;
 
 	in.vbus = read_line(vbus_in, vbus, sizeof vbus) < 0 ? -1 : !strcmp(vbus, "1");
 	udc_state(udc, sizeof udc);
@@ -1281,8 +1294,6 @@ static unsigned follow_demand(char *role, size_t role_n)
 	rule.plug = 0;
 	rule.can_ask = 0;
 	rule.computer = demand.computer;
-	batt_low = ur_demand_low(&demand, bat);
-	write_state(&in, !strcmp(want, "host") ? "host" : "device");
 	if (strcmp(role, want) && (fd = open(role_file, O_WRONLY | O_CLOEXEC)) >= 0) {
 		if (write(fd, want, strlen(want)) > 0) {
 			snprintf(line, sizeof line, "usbrole: %s: %s (the gadget controller %s)\n",
@@ -1294,9 +1305,19 @@ static unsigned follow_demand(char *role, size_t role_n)
 	}
 	if (strcmp(role, "host") && link_on && gadget_link.s.host)
 		ul_io_host(&gadget_link, 0);
+	/* The launcher after the port: the controller's driver turns the 5 V
+	 * off a moment after the role's write returns */
+	tell = ur_demand_tell(&demand, want, bat, demand.bat_min ? own_5v() : -1);
+	if (tell != UR_TELL_NOTHING) {
+		batt_low = tell == UR_TELL_LOW;
+		write_state(&in, !strcmp(want, "host") ? "host" : "device");
+	} else if (!on_said) {
+		log_to_kernel("usbrole: the port's 5 V is still on: the launcher is told once it is off\n");
+	}
+	on_said = tell == UR_TELL_NOTHING;
 	log_facts();
 	log_power(!strcmp(role, "host"));
-	return FACTS_MS;
+	return tell == UR_TELL_NOTHING ? 50 : FACTS_MS;
 }
 
 /* The port's facts, rule.c's answer, and the role switch set to it. How

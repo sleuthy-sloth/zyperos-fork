@@ -6063,8 +6063,10 @@ the device, 2026-11-10). Told to usbrole in
 (the R36S boards printed Y3506), a low battery cannot power an accessory:
 the handheld would restart. The row then stays **Off**, and an accessory in
 use loses its power, each with one message, **USB Accessories**, "Battery
-too low" and "Plug in a charger.", the low battery start's own words. The
-limit is usbrole's (`UR_BAT_MIN_MV`), told in its state as `batt=low`.
+too low" and "Take the accessory out, then charge.": the board charges
+through the pin the port's power comes out of. The limit is usbrole's
+(`UR_BAT_MIN_MV`), told in its state as `batt=low`, only once the port's 5 V
+is off.
 
 **The offer.** The same Wi-Fi adapter, plugged in again and again, was
 asked about every time (until 2026-11-13, when Zyper learned to remember). So
