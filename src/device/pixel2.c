@@ -648,6 +648,14 @@ bool plat_save_screen_hidden(const char *path)
 	return ok;
 }
 
+/* The panel as it is seen: plat_save_screen_hidden's picture, turned back */
+bool plat_save_size(int *w, int *h)
+{
+	*w = panel_turn ? panel_h : panel_w;
+	*h = panel_turn ? panel_w : panel_h;
+	return true;
+}
+
 /* show_screen's picture, read back from the panel's own buffer before it is
  * presented, so the file is what the panel shows: 480x640, turned (640x480
  * on a landscape display). */

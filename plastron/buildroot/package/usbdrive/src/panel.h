@@ -12,6 +12,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* How a landscape picture `w` x `h` goes on a panel scanning `pw` x `ph`: 0
+ * as it is, 1 turned (the panel mounted portrait), -1 not at all, being
+ * neither's size. A square one fits both ways, and goes the way the
+ * handheld's facts say (DEV_TURNED), as the pictures were read. */
+static inline int panel_way(int pw, int ph, int w, int h, bool turned)
+{
+	const bool flat = pw == w && ph == h, side = pw == h && ph == w;
+
+	if (flat && side) return turned;
+	return flat ? 0 : side ? 1 : -1;
+}
+
 /* The landscape picture `w` x `h` up on the panel. False when there is no
  * display to take, or it is neither the picture's size nor turned to it. */
 bool panel_open(const uint32_t *page, int w, int h);

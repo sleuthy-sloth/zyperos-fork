@@ -124,8 +124,8 @@ int usb_ask_tiles(menu_row tiles[4], int what[4], int marks[4], bool dev)
 #define UD_SPEED_H   80          /* the speed's slot: the title face's line */
 #define UD_TOTAL_CY  488
 #define UD_TOTAL_H   48          /* the total's: the meta face's */
-/* The saved pictures (usbdrive_screen.h's UD_SAVE_W and UD_SAVE_H): the
- * canvas at 480 rows, 640 x 480 on a 4:3 one; a place on them in units
+/* The saved pictures (usbdrive_pics.h's UD_SAVE_W and UD_SAVE_H): the
+ * canvas at 480 rows, 640 x 480 on a 4:3 one, or the panel's own; a place on them in units
  * (UD_PX) and a length up to the pixel it ends in (UD_PX_UP) */
 
 /* The tokens of a number, as plastron's usbdrive makes them (its
@@ -501,7 +501,7 @@ void usb_drive_draw(app *a, int which)
  * the speeds' face and in the totals', and each way's mark moving and idle,
  * on the tiles' color, each from an edge that is a multiple of 8, saved as
  * atlas.raw beside the pages, and atlas.txt saying where they and the
- * page's slots are in the saved 640 x 480. A shot (`shot`, --usb-drive 3)
+ * page's slots are in the saved picture. A shot (`shot`, --usb-drive 3)
  * prints atlas.txt there and saves nothing. */
 bool usb_drive_atlas(app *a, const char *raw, const char *txt, FILE *shot)
 {
@@ -570,28 +570,29 @@ bool usb_drive_atlas(app *a, const char *raw, const char *txt, FILE *shot)
 #define UD_BAR_Y UD_PX(OSDBAR_Y)
 #define UD_BAR_W UD_PX_UP(OSDBAR_W)
 #define UD_BAR_H UD_PX_UP(OSDBAR_H)
-/* The bar's pixels a unit there, and the most it is: 0.625 a unit, a
- * canvas being 768 high at the least */
+/* The bar's pixels a unit there */
 #define UD_BAR_K ((float)UD_SAVE_H / (float)ZYPEROS_SCREEN_H)
-#define UD_BAR_MOST (((OSDBAR_W * 5 + 7) / 8) * ((OSDBAR_H * 5 + 7) / 8))
 
 static bool usb_drive_bright(const char *txt, const char *raw)
 {
-	static uint32_t px[UD_BAR_MOST];
+	const int bw = UD_BAR_W, bh = UD_BAR_H;
 	const ds_theme *t = theme();
+	uint32_t *px;
 	FILE *f;
 	int k, i;
+	bool ok = true;
 
 	if (plat_brightness_raw(0) < 0 || !(f = fopen(txt, "w"))) return false;
 	fprintf(f, "zyperos-drive-bright 1\nlevel %d\nladder", plat_brightness_get());
 	for (k = 0; k <= PLAT_BRIGHT_MAX; k++) fprintf(f, " %d", plat_brightness_raw(k));
-	fprintf(f, "\nbar %d %d %d %d\n", UD_BAR_X, UD_BAR_Y, UD_BAR_W, UD_BAR_H);
+	fprintf(f, "\nbar %d %d %d %d\n", UD_BAR_X, UD_BAR_Y, bw, bh);
 	if (fclose(f) != 0 || !(f = fopen(raw, "wb"))) return false;
-	for (k = 0; k <= PLAT_BRIGHT_MAX; k++) {
-		osdbar_render(px, UD_BAR_W, UD_BAR_H, UD_BAR_W, UD_BAR_K, theme_index(), OSDBAR_BRIGHT, k,
+	if (!(px = malloc((size_t)bw * bh * 4))) ok = false;
+	for (k = 0; ok && k <= PLAT_BRIGHT_MAX; k++) {
+		osdbar_render(px, bw, bh, bw, UD_BAR_K, theme_index(), OSDBAR_BRIGHT, k,
 		              PLAT_BRIGHT_MAX, 1.0f, false);
 		/* Over the ground, as the page has it there */
-		for (i = 0; i < UD_BAR_W * UD_BAR_H; i++) {
+		for (i = 0; i < bw * bh; i++) {
 			uint32_t c = px[i], al = c >> 24;
 			uint32_t r = ((c >> 16 & 255) * al + t->ground.r * (255 - al) + 127) / 255;
 			uint32_t g = ((c >> 8 & 255) * al + t->ground.g * (255 - al) + 127) / 255;
@@ -599,12 +600,10 @@ static bool usb_drive_bright(const char *txt, const char *raw)
 
 			px[i] = 0xFF000000u | r << 16 | g << 8 | b;
 		}
-		if (fwrite(px, 4, (size_t)UD_BAR_W * UD_BAR_H, f) != (size_t)UD_BAR_W * UD_BAR_H) {
-			fclose(f);
-			return false;
-		}
+		ok = fwrite(px, 4, (size_t)bw * bh, f) == (size_t)bw * bh;
 	}
-	return fclose(f) == 0;
+	free(px);
+	return fclose(f) == 0 && ok;
 }
 
 void usb_drive(app *a)

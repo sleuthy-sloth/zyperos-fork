@@ -490,23 +490,22 @@ bool plat_save_screen(const char *path) { (void)path; return false; }
 /* usbdrive's pictures' size: src/usbdrive_pics.h's UD_SAVE_W and
  * UD_SAVE_H, the units its atlas is written in (a file's format, not a
  * place on this screen) */
-#define SAVE_W UD_SAVE_W
-#define SAVE_H UD_SAVE_H
 bool plat_save_screen_hidden(const char *path)
 {
+	const int save_w = UD_SAVE_W, save_h = UD_SAVE_H;
 	const int w = ZYPEROS_SCREEN_W, h = ZYPEROS_SCREEN_H;
-	uint32_t *in = malloc((size_t)w * h * 4), *out = malloc((size_t)SAVE_W * SAVE_H * 4);
+	uint32_t *in = malloc((size_t)w * h * 4), *out = malloc((size_t)save_w * save_h * 4);
 	bool ok = false;
 	FILE *f;
 	int x, y;
 
 	if (in && out && SDL_RenderReadPixels(ren, NULL, SDL_PIXELFORMAT_XRGB8888, in, w * 4) == 0) {
-		for (y = 0; y < SAVE_H; y++) {
+		for (y = 0; y < save_h; y++) {
 			/* The source rows the picture's row covers: its two edges */
-			int y0 = y * h / SAVE_H, y1 = ((y + 1) * h - 1) / SAVE_H;
+			int y0 = y * h / save_h, y1 = ((y + 1) * h - 1) / save_h;
 
-			for (x = 0; x < SAVE_W; x++) {
-				int x0 = x * w / SAVE_W, x1 = ((x + 1) * w - 1) / SAVE_W;
+			for (x = 0; x < save_w; x++) {
+				int x0 = x * w / save_w, x1 = ((x + 1) * w - 1) / save_w;
 				uint32_t a = in[(size_t)y0 * w + x0], b = in[(size_t)y0 * w + x1];
 				uint32_t c = in[(size_t)y1 * w + x0], d = in[(size_t)y1 * w + x1];
 				uint32_t v = 0;
@@ -514,11 +513,11 @@ bool plat_save_screen_hidden(const char *path)
 
 				for (k = 0; k < 24; k += 8)
 					v |= (((a >> k & 255) + (b >> k & 255) + (c >> k & 255) + (d >> k & 255) + 2) / 4) << k;
-				out[(size_t)y * SAVE_W + x] = v;
+				out[(size_t)y * save_w + x] = v;
 			}
 		}
 		if ((f = fopen(path, "wb"))) {
-			ok = fwrite(out, 4, (size_t)SAVE_W * SAVE_H, f) == (size_t)SAVE_W * SAVE_H;
+			ok = fwrite(out, 4, (size_t)save_w * save_h, f) == (size_t)save_w * save_h;
 			if (fclose(f) != 0) ok = false;
 		}
 	}

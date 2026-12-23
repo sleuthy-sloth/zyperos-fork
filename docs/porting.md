@@ -221,7 +221,8 @@ what is not tried.
 **Flash Drive** (the image's `usbdrive`, `HAS_USBDRIVE=1`) has the Pixel 2's
 facts built in. Another board states its own in
 `plastron/buildroot/board/<id>/usbdrive.h` (its games partition, gadget,
-panel turn, link owner and keys), as the R36S's and the G350's do.
+panel turn, link owner, backlight and keys), as the R36S's, the G350's and
+the Smart Pro S's do.
 
 **PortMaster's facts.** An image that runs ports has
 `sd/<id>/portmaster.txt`, which PortMaster's `control.txt`

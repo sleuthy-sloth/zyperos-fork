@@ -81,7 +81,7 @@
 #define PART       DEV_PART
 #define GADGET     DEV_GADGET
 #define PART_STAT  DEV_PART_STAT
-#define BACKLIGHT  "/sys/class/backlight/backlight/brightness"
+#define BACKLIGHT  DEV_BACKLIGHT
 #define GAUGE_FIFO "/run/gauge"   /* the side lights' gauge (package/gauge) */
 #define BRIGHT_OUT "/tmp/zyperos_usbdrive_bright"   /* the rung, for ZyperOS to keep */
 #define BAR_MS     1500u                            /* the bar up this long after a press */

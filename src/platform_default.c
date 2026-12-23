@@ -34,6 +34,7 @@
 /* No still for plastron's splash to hold while a port loads */
 PLAT_DEFAULT bool plat_save_screen(const char *path) { (void)path; return false; }
 PLAT_DEFAULT bool plat_save_screen_hidden(const char *path) { (void)path; return false; }
+PLAT_DEFAULT bool plat_save_size(int *w, int *h) { (void)w; (void)h; return false; }
 /* Nothing keeps the frame on the panel */
 PLAT_DEFAULT SDL_Texture *plat_shown(void) { return NULL; }
 /* No pictures of the panel to load */

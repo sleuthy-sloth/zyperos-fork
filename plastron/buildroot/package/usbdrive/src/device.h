@@ -56,6 +56,12 @@
 #define DEV_LINK_OWNER NULL
 #endif
 
+/* The panel's backlight, where it is a backlight class device (the Brick's
+ * is its display engine's): the brightness steps on the page */
+#ifndef DEV_BACKLIGHT
+#define DEV_BACKLIGHT  "/sys/class/backlight/backlight/brightness"
+#endif
+
 /* The joypad's A and B caps and FUNCTION (the launcher's MENU) as its
  * driver sends them, unless the handheld's facts say otherwise: the Pixel
  * 2's and the Brick's */

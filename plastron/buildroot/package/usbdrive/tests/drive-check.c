@@ -8,6 +8,7 @@
 #include "../src/drive.h"
 #include "../src/drivestat.h"
 #include "../src/atlas.h"
+#include "../src/panel.h"
 
 static int fails;
 
@@ -276,6 +277,16 @@ int main(void)
 		dst_step(&d, 10 + 42000000, 20, 12500);
 		CHECK(!dst_lights_line(&d, line, 8), "a cut line said");
 	}
+
+	/* A picture's way onto a DRM panel (panel.h): the Pixel 2's and the
+	 * Smart Pro S's portrait ones turned, a landscape one not, a square one
+	 * as the handheld's facts say, one of another size not at all */
+	CHECK(panel_way(480, 640, 640, 480, true) == 1, "the Pixel 2's panel not turned");
+	CHECK(panel_way(720, 1280, 1280, 720, true) == 1, "the Smart Pro S's panel not turned");
+	CHECK(panel_way(1024, 768, 1024, 768, false) == 0, "a landscape panel turned");
+	CHECK(panel_way(720, 720, 720, 720, false) == 0, "a square panel turned against its facts");
+	CHECK(panel_way(720, 720, 720, 720, true) == 1, "a square panel mounted turned not turned");
+	CHECK(panel_way(720, 1280, 854, 480, true) == -1, "a picture not the panel's size taken");
 
 	/* The atlas (atlas.h): read, and a row drawn into its slot */
 	{
