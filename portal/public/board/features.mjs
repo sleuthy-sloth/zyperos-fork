@@ -43,6 +43,14 @@ function closes(m, c) {
   }
   return "";
 }
+// A cell's state in the page's words
+const says = (m, c) => (c.kind === "works" ? c.text || m.words.works : c.kind === "no" ? (c.state === "choice" ? m.words.choice : m.words.cannot) : m.words[c.kind]);
+// The label of a cell pointed at: its handheld and its feature, its state, and
+// the reason a press shows, in one line
+export function label(m, row, hand) {
+  const r = m.rows.find(x => x.id === row), h = m.handhelds.find(x => x.id === hand), c = r && h && grid(m)(r, h);
+  return c ? `<div class="ftip" id="ftip" role="tooltip"><b>${esc(h.short)}, <span lang="en">${esc(r.name)}</span></b>${c.kind === "works" && c.text ? `<span lang="en">${prose(c.text)}</span>` : `<span>${esc(says(m, c))}</span>`}${c.why ? `<span class="fwhy" lang="en">${prose(c.why)}.</span>` : ""}</div>` : "";
+}
 const links = c => (c.links || []).map(l => `<a class="fk${l.live ? " live" : ""}" href="${esc(l.href)}">${esc(l.text)}${l.says ? ` <span>${esc(l.says)}</span>` : ""}</a>`).join("");
 
 // The filters are the key too: each has its mark, its words and its number
@@ -67,7 +75,7 @@ function detail(m, r, u, cell) {
   const w = m.words, picked = m.handhelds.find(h => h.id === u.cell), one = picked && cell(r, picked);
   const said = r.cells.filter(c => c !== one || c.on.length > 1).filter(c => c.kind !== "works" || c.text);
   const names = c => m.handhelds.filter(h => c.on.includes(h.id) && h !== picked).map(h => h.short).join(", ");
-  const first = picked ? `<div class="fd1"><h4>${lamp(one.kind)}${esc(picked.name)}<span>${esc(one.kind === "works" ? one.text || w.works : one.kind === "no" ? (one.state === "choice" ? w.choice : w.cannot) : w[one.kind])}</span></h4>${one.why ? `<p lang="en">${prose(one.why)}.</p>` : ""}${closes(m, one) ? `<p class="fc">${closes(m, one)}</p>` : ""}${links(one) ? `<p class="fks">${links(one)}</p>` : ""}</div>` : "";
+  const first = picked ? `<div class="fd1"><h4>${lamp(one.kind)}${esc(picked.name)}<span>${esc(says(m, one))}</span></h4>${one.why ? `<p lang="en">${prose(one.why)}.</p>` : ""}${closes(m, one) ? `<p class="fc">${closes(m, one)}</p>` : ""}${links(one) ? `<p class="fks">${links(one)}</p>` : ""}</div>` : "";
   return `<div class="fd">${first}<div class="fd2"><h4>${esc(picked ? w.others : r.name)}</h4><ul>${said.filter(names).map(c => `<li>${lamp(c.kind)}<div><b>${esc(names(c))}</b>${c.kind === "works" ? ` ${esc(c.text)}.` : c.why ? ` <span lang="en">${prose(c.why)}.</span>` : ""}${links(c) ? ` ${links(c)}` : ""}</div></li>`).join("") || `<li class="none">${esc(w.elsewhere)}</li>`}</ul><details class="fr"><summary>${esc(w.rule)}</summary><p lang="en">${prose(r.rule)}.</p>${how(m, r)}</details></div></div>`;
 }
 
@@ -80,7 +88,7 @@ function table(m, u, cell) {
     group = r.group;
     return `${head}<tr class="${open ? "fo" : ""}"><th scope="row"><button type="button" class="fn" data-row="${r.id}" aria-expanded="${open}" lang="en">${esc(r.name)}</button></th>${H.map(h => {
       const c = cell(r, h), on = open && u.cell === h.id;
-      return `<td><button type="button" class="fcell${fits(c.kind, u.show) ? "" : " off"}${on ? " on" : ""}" data-row="${r.id}" data-cell="${h.id}" aria-label="${esc(`${r.name}, ${h.short}: ${w[c.kind]}`)}" title="${esc(`${h.short}: ${c.text || w[c.kind]}`)}">${lamp(c.kind)}</button></td>`; }).join("")}</tr>${open ? `<tr class="fx"><td colspan="${H.length + 1}">${detail(m, r, u, cell)}</td></tr>` : ""}`;
+      return `<td><button type="button" class="fcell${fits(c.kind, u.show) ? "" : " off"}${on ? " on" : ""}" data-row="${r.id}" data-cell="${h.id}" aria-label="${esc(`${r.name}, ${h.short}: ${w[c.kind]}`)}">${lamp(c.kind)}</button></td>`; }).join("")}</tr>${open ? `<tr class="fx"><td colspan="${H.length + 1}">${detail(m, r, u, cell)}</td></tr>` : ""}`;
   }).join("");
   const rest = m.rows.length - rows.length;
   return `<div class="fmx"><table><thead><tr><th scope="col"><span class="fhint">${esc(w.hint)}</span></th>${H.map(h => `<th scope="col"><button type="button" class="fh" data-hand="${h.id}" title="${esc(h.name)}">${stack(m, cell, h, u.show)}<b>${count(m, cell, h, u.show)}</b><span>${esc(h.short)}</span></button></th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
@@ -121,11 +129,77 @@ export function start(root = document) {
   const draw = focus => {
     const el = box();
     if (!el || !model) return;
+    const was = at;
+    at = "";
     el.querySelector(".fbody").innerHTML = view(model, u);
+    names();
     const again = focus && [...el.querySelectorAll(focus)].find(x => x.offsetParent);
     if (again) again.focus({ preventScroll: true });
+    // The cell that was pointed at is a new element now: its marks go to it
+    const same = was && !at && el.querySelector(`.fcell[data-row="${was.split("/")[0]}"][data-cell="${was.split("/")[1]}"]`);
+    if (same) point(same);
   };
+
+  // ---- a cell pointed at, by the pointer, the keyboard's focus or a finger:
+  // its row and its column in a band that meets at it, its handheld's name
+  // bright, and a label with the three in words and the reason a press shows
+  let at = "", touch = false;
+  const frame = () => { const el = box(); return el && el.querySelector(".fmany .fmx"); };
+  function clear() {
+    const mx = frame();
+    at = "";
+    if (!mx) return;
+    for (const x of mx.querySelectorAll(".fat, .frow, .fcol")) x.classList.remove("fat", "frow", "fcol");
+    for (const x of mx.querySelectorAll(".ftip, .fband")) x.remove();
+    for (const x of mx.querySelectorAll("[aria-describedby]")) x.removeAttribute("aria-describedby");
+  }
+  function place() { // over the cell, or under it where the names or the screen's top are too near; never out of the table
+    const mx = frame(), b = mx && mx.querySelector(".fat"), tip = mx && mx.querySelector(".ftip");
+    if (!b || !tip) return;
+    const c = b.getBoundingClientRect(), f = mx.getBoundingClientRect(), top = Math.max(0, mx.querySelector("thead th").getBoundingClientRect().bottom);
+    const x = Math.max(6, Math.min(c.left + c.width / 2 - tip.offsetWidth / 2 - f.left, f.width - tip.offsetWidth - 6));
+    tip.style.left = x + "px";
+    tip.style.top = (c.top - tip.offsetHeight - 6 >= top ? c.top - tip.offsetHeight - 6 : c.bottom + 6) - f.top + "px";
+  }
+  function point(b) {
+    const key = b.dataset.row + "/" + b.dataset.cell, mx = frame();
+    if (!mx || !mx.contains(b) || (at === key && b.classList.contains("fat"))) return;
+    clear();
+    const td = b.parentNode, table = mx.querySelector("table"), body = table.tBodies[0];
+    at = key;
+    b.classList.add("fat"); td.parentNode.classList.add("frow"); table.tHead.rows[0].cells[td.cellIndex].classList.add("fcol");
+    // The column's band is one piece from its name to the table's end
+    mx.insertAdjacentHTML("beforeend", `<i class="fband" style="left:${table.offsetLeft + td.offsetLeft}px;width:${td.offsetWidth}px;top:${table.offsetTop + body.offsetTop}px;height:${body.offsetHeight}px"></i>${label(model, b.dataset.row, b.dataset.cell)}`);
+    b.setAttribute("aria-describedby", "ftip");
+    place();
+  }
+  // The handhelds' names stay at the screen's top while the table passes under
+  // them: what is over each number goes, the number and the name stay
+  function names() {
+    const mx = frame(), b = mx && mx.querySelector("thead .fh b");
+    if (!b || !b.offsetParent) return;
+    const table = mx.querySelector("table");
+    // measured in the name's own cell, which moves with it once it is held at the top
+    table.style.setProperty("--lift", Math.max(0, Math.round(b.getBoundingClientRect().top - b.closest("th").getBoundingClientRect().top - 8)) + "px");
+    mx.classList.add("fstick");
+    stuck();
+  }
+  function stuck() {
+    const mx = frame();
+    if (!mx || !mx.offsetParent) return;
+    const table = mx.querySelector("table");
+    mx.classList.toggle("fstuck", table.tHead.rows[0].cells[0].getBoundingClientRect().top > table.getBoundingClientRect().top + 1);
+    place();
+  }
+  const cellOf = t => (t && t.closest ? t.closest("#features .fmany .fcell") : null);
+  root.addEventListener("pointerover", e => { if (e.pointerType !== "mouse" || !at && !cellOf(e.target)) return; const b = cellOf(e.target); if (b) point(b); else clear(); });
+  root.addEventListener("focusin", e => { const b = cellOf(e.target); if (b) point(b); });
+  root.addEventListener("focusout", e => { if (cellOf(e.target) && !cellOf(e.relatedTarget)) clear(); });
+  root.addEventListener("keydown", e => { if (e.key === "Escape" && at) clear(); });
+  root.addEventListener("pointerdown", e => { touch = e.pointerType !== "mouse"; if (touch && at && !cellOf(e.target)) clear(); }, true);
+  if (typeof addEventListener !== "undefined") { addEventListener("scroll", stuck, { passive: true }); addEventListener("resize", names); }
   read();
+  names();
   root.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("#features button");
     if (!b || !model) return;
@@ -136,6 +210,7 @@ export function start(root = document) {
       const cell = d.cell || "", same = u.row === d.row && u.cell === cell;
       u = { ...u, row: same ? "" : d.row, cell: same ? "" : cell };
       draw(cell ? `[data-row="${d.row}"][data-cell="${cell}"]` : `.fn[data-row="${d.row}"]`);
+      if (touch && same) clear();
     }
   });
   root.addEventListener("toggle", e => {

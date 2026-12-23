@@ -56,6 +56,32 @@
 .frest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px; padding: 14px 0 0; border-top: 1px solid var(--edge); font-size: 14px; color: var(--text-soft); }
 .feats .btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
 
+/* A cell pointed at (features.mjs): its row and its column in one band that
+ * meets at the cell, the cell outlined, its handheld's name bright, and the
+ * Board's tooltip with the handheld, the feature, the state and the reason */
+.fmx { position: relative; }
+.fmx table { position: relative; z-index: 1; }
+.fband { position: absolute; z-index: 0; background: var(--ground); pointer-events: none; }
+.fmx tbody tr.frow { background: var(--ground); }
+.fmx tr.frow > th { box-shadow: inset 3px 0 0 var(--accent-ink); }
+.fmx thead th.fcol { background: var(--ground); box-shadow: inset 0 -3px 0 var(--accent-ink); }
+.fmx th.fcol .fh span:last-child { color: var(--text); }
+.feats .fcell.fat { background: var(--raised); box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.feats .fcell.on.fat { box-shadow: inset 0 0 0 2px var(--text); }
+.feats .fcell.fat:focus-visible { box-shadow: none; }
+.ftip { position: absolute; z-index: 3; left: 0; top: 0; display: grid; gap: 1px; width: max-content; max-width: min(380px, calc(100% - 12px)); padding: 8px 12px; border-radius: var(--radius-row); background: var(--text); color: var(--ground); box-shadow: var(--small-lift); font-size: 13.5px; line-height: 1.4; text-align: left; pointer-events: none; }
+.ftip b { font-weight: 600; }
+.ftip .fwhy { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: .78; }
+.ftip code.in { color: inherit; }
+
+/* The handhelds' names stay at the screen's top while the table passes under
+ * them (features.mjs measures what is over the numbers, which goes) */
+.fmx.fstick thead th { position: sticky; top: calc(0px - var(--lift, 0px)); z-index: 2; background: var(--surface); }
+.fmx.fstick thead th.fcol { background: var(--ground); }
+.fmx.fstuck thead th { box-shadow: 0 1px 0 var(--edge); }
+.fmx.fstuck thead th.fcol { box-shadow: inset 0 -3px 0 var(--accent-ink), 0 1px 0 var(--edge); }
+.fmx.fstick .fcell, .fmx.fstick .fn { scroll-margin: 110px 0 12px; }
+
 /* A row, opened */
 .fmx .fx > td { padding: 0 0 14px; background: var(--ground); text-align: left; }
 .fd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px 34px; padding: 10px 12px 4px; animation: crin var(--t-move) var(--ease-out); }

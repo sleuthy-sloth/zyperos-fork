@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, signedIn, request } from "./helpers.js";
 import { model, confirmed } from "../src/features.js";
-import { view, OPEN } from "../public/board/features.mjs";
+import { view, label, OPEN } from "../public/board/features.mjs";
 import { controlRoomData } from "../src/control-room.js";
 import real from "../../docs/feature-matrix.json";
 
@@ -70,6 +70,23 @@ describe("the repository's own file", () => {
       const page = view(m, { show: "all", h, row: m.rows[0].id, cell: "", folds: ["works", "no"] });
       expect(page).not.toMatch(/undefined|\[object/);
     }
+  });
+});
+
+describe("the label of a cell pointed at", () => {
+  it("names the handheld and the feature, says the state in the page's words and gives the reason a press shows", () => {
+    const m = model(FILE, room());
+    const tip = label(m, "rumble", "r46h");
+    expect(tip).toContain('<b>R46H, <span lang="en">Rumble</span></b>');
+    expect(tip).toContain(`<span>${m.words.today}</span>`);
+    expect(tip).toContain('<span class="fwhy" lang="en">Nobody has felt it yet.</span>');
+    expect(label(model(FILE, room({ said: [[7, 1]] })), "rumble", "r46h")).toContain(`<span>${m.words.said}</span>`);
+    // One that works has no reason: its state alone
+    expect(label(m, "rumble", "pixel2")).toBe(`<div class="ftip" id="ftip" role="tooltip"><b>Pixel 2, <span lang="en">Rumble</span></b><span>${m.words.works}</span></div>`);
+    expect(label(m, "rumble", "none")).toBe("");
+  });
+  it("is the cell's only words under the pointer: the browser's own tooltip is not there too", () => {
+    expect(view(model(FILE, room()), { show: "all", h: "", row: "", cell: "", folds: [] })).not.toMatch(/class="fcell[^>]* title=/);
   });
 });
 
