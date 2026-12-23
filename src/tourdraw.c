@@ -2016,7 +2016,7 @@ static void choice(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hook
 				rr(r, b.x, b.y, b.w, b.h, b.rad, col(rgb(th->surface), 1.0f));
 			}
 			ring(r, b.x, b.y, b.w, b.h, b.rad, DS_FRAME, col(rgb(th->edge), 1.0f));
-		} else if (t->step == TOUR_SAVER && hk->saver) {
+		} else if (t->step == TOUR_SAVER && hk && hk->saver) {
 			const SDL_Rect at = { (int)lroundf(b.x + g_ox), (int)lroundf(b.y + g_oy), (int)b.w, (int)b.h };
 
 			hk->saver(r, i, &at);

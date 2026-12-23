@@ -4027,7 +4027,7 @@ static void homesys_rows(void)
 {
 	static const char *const names[3] = { "PlayStation", "Ports", "Game Boy" };
 	static const char *const tags[3] = { "PS1", "PRT", "GB" };
-	homesys_ui hu = { names, tags, 3, true };
+	homesys_ui hu = { names, tags, 3, true, false };
 	menu_row rows[HS_ROWS], all[MENU_MAX_ROWS];
 	const char *ids[HS_ROWS];
 	menu_bufs b;
