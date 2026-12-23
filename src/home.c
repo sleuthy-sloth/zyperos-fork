@@ -109,6 +109,7 @@ const char *home_label(const char *key, const char *canonical)
     if (key && !strcmp(key, "RECENT")) return T(S_HOME_RECENTS);
     if (key && !strcmp(key, "COLL")) return T(S_HOME_COLLECTIONS);
     if (key && !strcmp(key, "SHOT")) return T(S_HOME_SCREENSHOTS);
+    if (key && !strcmp(key, "ALL")) return T(S_HOME_ALL_GAMES);
     for (unsigned i = 0; key && i < sizeof labels / sizeof *labels; i++)
         if (!strcmp(key, labels[i].key)) return labels[i].name;
     /* Unknown long names use their tag at the same readable size. */
@@ -163,6 +164,7 @@ unsigned char home_group_key(const char *tag, const char *core, const char *name
     if (!strcmp(tag, "RECENT")) return 3;
     if (!strcmp(tag, "COLL")) return 4;
     if (!strcmp(tag, "SHOT")) return 5;
+    if (!strcmp(tag, "ALL")) return 6;
     if (!strcmp(core, "port")) return 2;
     for (const char *p = name; *p; p++) {
         unsigned char c = (unsigned char)*p;
@@ -216,6 +218,7 @@ static int asset_for(const char *key)
     else if (key && !strcmp(key,"RECENT")) key="RECENTS";
     else if (key && !strcmp(key,"COLL")) key="COLLECTIONS";
     else if (key && !strcmp(key,"SHOT")) key="SCREENSHOTS";
+    else if (key && !strcmp(key,"ALL")) key="ALLGAMES";
     for (int i=0; i<(int)SA_ASSET_COUNT; i++)
         if (key && !strcmp(key,SA_ASSETS[i].key)) return i;
     return -1;

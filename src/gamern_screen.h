@@ -11,6 +11,6 @@
 
 /* The keyboard on the game's name, then the rename: true when it was
  * renamed; `said` the message either way, empty for none */
-bool game_rename(app *a, int owner, const game_entry *g, char *said, size_t n);
+bool game_rename(app *a, int owner, const game_entry *g, char *said, size_t n, char *now, size_t nown);
 
 #endif

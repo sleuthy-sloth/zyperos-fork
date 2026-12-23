@@ -415,6 +415,37 @@ static void g_build(ui_glyph g, g_shape *s)
 		g_line(s, 0.18f, 0.50f, 0.82f, 0.50f, 0.07f);
 		return;
 	}
+	if (g == UI_GLYPH_SHIFT || g == UI_GLYPH_SHIFT_ON) {
+		/* An arrow up, its head as wide as the mark: hollow, or filled */
+		static const float p[][2] = {
+			{ 0.50f, 0.12f }, { 0.90f, 0.52f }, { 0.68f, 0.52f }, { 0.68f, 0.86f },
+			{ 0.32f, 0.86f }, { 0.32f, 0.52f }, { 0.10f, 0.52f },
+		};
+		int i;
+
+		for (i = 0; i < 7; i++)
+			g_line(s, p[i][0], p[i][1], p[(i + 1) % 7][0], p[(i + 1) % 7][1], G_W);
+		if (g == UI_GLYPH_SHIFT_ON) {
+			g_fill(s, (g_tri){ 0.50f, 0.12f, 0.90f, 0.52f, 0.10f, 0.52f });
+			g_fill(s, (g_tri){ 0.32f, 0.52f, 0.68f, 0.52f, 0.68f, 0.86f });
+			g_fill(s, (g_tri){ 0.32f, 0.52f, 0.68f, 0.86f, 0.32f, 0.86f });
+		}
+		return;
+	}
+	if (g == UI_GLYPH_DELETE) {
+		/* A tag pointing left, where the letter goes, and a cross in it */
+		static const float p[][2] = {
+			{ 0.06f, 0.50f }, { 0.34f, 0.20f }, { 0.94f, 0.20f },
+			{ 0.94f, 0.80f }, { 0.34f, 0.80f },
+		};
+		int i;
+
+		for (i = 0; i < 5; i++)
+			g_line(s, p[i][0], p[i][1], p[(i + 1) % 5][0], p[(i + 1) % 5][1], G_W);
+		g_line(s, 0.50f, 0.38f, 0.74f, 0.62f, G_W);
+		g_line(s, 0.74f, 0.38f, 0.50f, 0.62f, G_W);
+		return;
+	}
 	if (g == UI_GLYPH_EJECT) {
 		/* Eject, as a computer marks it: a triangle pointing up over a bar,
 		 * from the second card's lab (MENU > System > Storage's Eject).

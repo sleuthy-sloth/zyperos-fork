@@ -294,9 +294,10 @@ int sys_menu_lights_one_rows(side_lights on, side_one colors, menu_row *out, int
 
 int sys_menu_homesys_rows(const homesys_ui *u, menu_row *out, const char **ids)
 {
-	static const char *const groups[HS_GROUPS] = { HOMESYS_FAV, HOMESYS_RECENT, HOMESYS_COLL, HOMESYS_SHOT };
+	static const char *const groups[HS_GROUPS] = { HOMESYS_FAV, HOMESYS_RECENT, HOMESYS_COLL, HOMESYS_SHOT,
+	                                               HOMESYS_ALL };
 	static const str_id names[HS_GROUPS] = { S_LIBRARY_FAVORITES, S_LIBRARY_RECENTS, S_LIBRARY_COLLECTIONS,
-	                                         S_LIBRARY_SCREENSHOTS };
+	                                         S_LIBRARY_SCREENSHOTS, S_LIBRARY_ALL_GAMES };
 	int n = 0, i, on = 0;
 
 	for (i = 0; i < HS_GROUPS; i++) {
@@ -484,6 +485,25 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 			if (u->sm_choice) b->choice[0] = u->sm_choice[SM_SORT];
 			if (u->sm_choice) b->choice[1] = u->sm_choice[SM_VIEW];
 			return SM_SHOT_ROWS;
+		}
+		/* All Games' own six (SM_ALL_ROWS) */
+		if (u->all) {
+			out[SMA_GAMES]    = (menu_row){ T(S_SYSMENU_GAMES), b->a, false };
+			out[SMA_SEARCH]   = (menu_row){ T(S_SYSMENU_SEARCH), NULL, u->game_count > 0 };
+			out[SMA_RANDOM]   = (menu_row){ T(S_SYSMENU_RANDOM_GAME), NULL, u->game_count > 0 };
+			out[SMA_SORT]     = (menu_row){ T(S_SYSMENU_SORT_BY), u->sort ? u->sort : T(S_SORT_NAME), true };
+			out[SMA_FAVFIRST] = (menu_row){ T(S_SYSMENU_FAVORITES_FIRST),
+			                                T(u->fav_first ? S_MENU_ON_TITLE : S_MENU_OFF_TITLE), true };
+			out[SMA_VIEW]     = (menu_row){ T(S_SYSMENU_VIEW),
+			                                T(u->listed ? S_SYSMENU_VIEW_LIST : u->grid ? S_SYSMENU_VIEW_GRID
+			                                  : u->video ? S_SYSMENU_VIEW_VIDEO : S_SYSMENU_VIEW_COVERS), true };
+			b->sound[SMA_RANDOM] = SM_SOUND[SM_RANDOM];
+			b->sound[SMA_SORT] = SM_SOUND[SM_SORT];
+			b->sound[SMA_FAVFIRST] = SM_SOUND[SM_FAVFIRST];
+			b->sound[SMA_VIEW] = SM_SOUND[SM_VIEW];
+			if (u->sm_choice) b->choice[SMA_SORT] = u->sm_choice[SM_SORT];
+			if (u->sm_choice) b->choice[SMA_VIEW] = u->sm_choice[SM_VIEW];
+			return SM_ALL_ROWS;
 		}
 		/* A shelf of favorites gets the two rows that are true of it and
 		 * nothing else - not even the enum's order, since Core sits between

@@ -14,6 +14,19 @@ it = Preferiti
 vi = Yêu thích
 ko = 즐겨찾기
 
+[library.all_games]
+note = The name of the shelf of every game on the card, from every system, where a system's name goes over the shelf, and its row in Home Systems (its name on the home is home.all_games)
+en = All Games
+zh-Hans = 所有游戏
+es = Todos los juegos
+pt-BR = Todos os jogos
+fr = Tous les jeux
+de = Alle Spiele
+ja = すべてのゲーム
+it = Tutti i giochi
+vi = Mọi trò chơi
+ko = 모든 게임
+
 [library.recents]
 note = The name of the shelf of the 10 games played last, where a system's name goes on the home and over the shelf (beside Favorites)
 en = Recents

@@ -35,5 +35,8 @@ void xfer_after_write(const char *abs);
  * (src/musicdl.h). */
 int  mp4_art_jobs(mp4art_job *jobs, int max);
 void mp4_art_landed(app *a, int al, const char *rg);
+/* Album Art's own panel is open, with its run or about to start it: the
+ * lane starts no run of its own under it (there is one run, src/mp4art.h) */
+bool mp4_art_panel(void);
 
 #endif

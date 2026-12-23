@@ -210,6 +210,14 @@ static void gl_row(SDL_Renderer *r, const gl_info *in, void *ctx, int i, int y,
 			           focus && on_fill ? ui_col(theme()->on_accent, 255) : ui_col(theme()->favorite, 255));
 			end -= (int)(hr * 2) + 16;
 		}
+		/* All Games (DESIGN.md 11.88): the game's system's short name at
+		 * the row's end, before a favorite's heart, in **text-dim** */
+		if (in->label_of && in->label_of(ctx, i)) {
+			const char *lab = in->label_of(ctx, i);
+
+			ui_text(r, small, lab, end, ui_cap_y(small, cy), 1, dim);
+			end -= ui_text_width(small, lab) + 24;
+		}
 	}
 	/* None (Highlight): no plate, so the focused name stands in a little,
 	 * in **text** */
@@ -550,6 +558,11 @@ uint32_t gl_draw(gl_motion *m, SDL_Renderer *r, const gl_info *in,
 			SDL_SetTextureAlphaMod(t, (Uint8)lroundf(was * (1 - k)));
 			if (k < 1) SDL_RenderCopyF(r, t, NULL, &dst);
 			SDL_SetTextureAlphaMod(t, was);
+			/* All Games' pill on it, as large as on a cover (DESIGN.md
+			 * 11.88), fading as its snap comes */
+			if (k < 1 && in->label_of && in->label_of(ctx, in->cursor))
+				ab_pill_draw_at(r, in->label_of(ctx, in->cursor), dst.x, dst.y, dst.w / (float)GAMES_COVER_W,
+				                (Uint8)lroundf(255 * (1 - k)));
 			if (k > 0) {
 				/* The cover turns into its video, as on the cover row: the
 				 * snap, whole at its own shape in the box, through a frame

@@ -25,6 +25,13 @@
 
 #define MI_FILE ".media/index.tsv"   /* under Music/ */
 
+/* The most a line's numbers may be. The reader refuses a file with a number
+ * out of them, so the writer writes 0, not known, in its place: a song
+ * whose file says an impossible length cannot cost the card its index */
+#define MI_MS_MAX   (1 << 30)
+#define MI_NO_MAX   999999     /* a track's number, a disc's */
+#define MI_YEAR_MAX 2999
+
 /* Where a song's words are (the lyrics column) */
 enum { MI_LYRICS_NONE, MI_LYRICS_TAG };
 

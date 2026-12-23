@@ -1,7 +1,7 @@
 #!/bin/sh
 # Whether the installer's page still wears ZyperOS's design, as the rest of
-# this repository has it: ui/style.css's color block against the one
-# design/tools/designdef.py writes into res/web/app.css (make design), and
+# this repository has it: ui/style.css's color block against res/web/app.css's
+# (design/tools/designdef.py writes both, make design), and
 # every file the page takes from design/, res/web and site/ there to take
 # (tools/design-files.py, which copies them into ui/ before each build).
 set -eu
@@ -20,7 +20,7 @@ if [ ! -s "$A" ]; then
 elif ! cmp -s "$A" "$B"; then
 	echo "check-design: ui/style.css's colors differ from $RES/web/app.css:" >&2
 	diff "$A" "$B" >&2 || true
-	echo "check-design: copy the block between /* generated:tokens */ and /* /generated:tokens */ over" >&2
+	echo "check-design: run python3 design/tools/designdef.py, which writes both" >&2
 	fail=1
 fi
 [ $fail = 0 ] && echo "check-design: the installer has ZyperOS's colors"

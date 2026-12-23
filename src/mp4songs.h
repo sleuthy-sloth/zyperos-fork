@@ -58,7 +58,7 @@ typedef struct {
 	ms_album  *albums;   int nalbums;     /* one for each of ml_lib.albums */
 	ms_artist *artists;  int nartists;    /* by name */
 	int       *albums_of;                 /* the artists' albums, ml_lib album each */
-	int        total_ms;                  /* every song's length that is known */
+	long long  total_ms;                  /* every song's length that is known: past an int's on a card of some 9,000 songs */
 	char      *names;                     /* the artists' names */
 } ms_lib;
 

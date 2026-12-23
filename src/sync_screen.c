@@ -972,7 +972,7 @@ static bool game_names(app *a, int sys, int cursor, const system_cfg **s, const 
 	if (cursor < 0 || cursor >= v->list.count) return false;
 	o = shelf_owner(a, sys, cursor);
 	*s = &a->sys.systems[o];
-	*ge = &v->list.items[cursor];
+	*ge = sv_game(v, cursor);
 	base = strrchr((*ge)->file, '/');
 	base = base ? base + 1 : (*ge)->file;
 	dot = strrchr(base, '.');

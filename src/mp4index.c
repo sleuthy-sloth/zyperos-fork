@@ -67,6 +67,13 @@ static void put_text(FILE *f, const char *s)
 	}
 }
 
+/* A number as the reader takes it (mi_load): one out of its range is not
+ * known, never a line that makes the whole file no index */
+static int known(int v, int most)
+{
+	return v > 0 && v <= most ? v : 0;
+}
+
 bool mi_write(const char *file, const mi_song *songs, int n)
 {
 	FILE *f = atomic_open(file, 0644);
@@ -79,8 +86,9 @@ bool mi_write(const char *file, const mi_song *songs, int n)
 
 		fputs("song\t", f);
 		put_text(f, s->path);
-		fprintf(f, "\t%lld\t%lld\t%d\t%d\t%d\t%d\t%d\t", s->size, s->mtime, s->ms, s->track,
-		        s->disc, s->year, s->lyrics);
+		fprintf(f, "\t%lld\t%lld\t%d\t%d\t%d\t%d\t%d\t", s->size > 0 ? s->size : 0, s->mtime > 0 ? s->mtime : 0,
+		        known(s->ms, MI_MS_MAX), known(s->track, MI_NO_MAX), known(s->disc, MI_NO_MAX),
+		        known(s->year, MI_YEAR_MAX), known(s->lyrics, MI_LYRICS_TAG));
 		put_text(f, s->title);
 		fputc('\t', f);
 		put_text(f, s->artist);
@@ -231,8 +239,8 @@ bool mi_load(const char *file, mi_index *out)
 		memset(g, 0, sizeof *g);
 		if (!(g->path = field(&s)) || !g->path[0] ||
 		    !number(&s, (long long)1 << 62, &g->size) || !number(&s, (long long)1 << 62, &g->mtime) ||
-		    !small(&s, 1 << 30, &g->ms) || !small(&s, 999999, &g->track) || !small(&s, 999999, &g->disc) ||
-		    !small(&s, 2999, &g->year) || !small(&s, MI_LYRICS_TAG, &g->lyrics) ||
+		    !small(&s, MI_MS_MAX, &g->ms) || !small(&s, MI_NO_MAX, &g->track) || !small(&s, MI_NO_MAX, &g->disc) ||
+		    !small(&s, MI_YEAR_MAX, &g->year) || !small(&s, MI_LYRICS_TAG, &g->lyrics) ||
 		    !(g->title = field(&s)) || !(g->artist = field(&s)) || !(g->album_artist = field(&s)) ||
 		    !(g->album = field(&s)) || !(g->genre = field(&s)) || s)
 			goto bad;

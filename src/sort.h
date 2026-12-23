@@ -71,10 +71,14 @@ static const int SORT_COLL_ORDERS[] = { SORT_LIST, 0, 2, SORT_SYSTEM };
  * (src/shots_screen.c's shots_sort) */
 static const int SORT_SHOTS_ORDERS[] = { 3, 0, SORT_SYSTEM };
 #define SORT_SHOTS ((int)(sizeof SORT_SHOTS_ORDERS / sizeof SORT_SHOTS_ORDERS[0]))
+/* All Games' (DESIGN.md 11.88): a games shelf's four, Name first as it
+ * ships, and System, the home's order of the systems, A to Z in each */
+static const int SORT_ALL_ORDERS[] = { 0, 1, 2, 3, SORT_SYSTEM };
+#define SORT_ALL ((int)(sizeof SORT_ALL_ORDERS / sizeof SORT_ALL_ORDERS[0]))
 /* Which orders a shelf's Sort By steps round: a games shelf's, a
- * collection's or Screenshots' (sort_choices' `set`; true is a
+ * collection's, Screenshots' or All Games' (sort_choices' `set`; true is a
  * collection's, as it was a flag) */
-enum { SORT_SET_SHELF, SORT_SET_COLL, SORT_SET_SHOTS };
+enum { SORT_SET_SHELF, SORT_SET_COLL, SORT_SET_SHOTS, SORT_SET_ALL };
 
 /* Order i's label in the language that is on, what the row shows; past the
  * ends, by name's */
@@ -96,7 +100,8 @@ static inline int sort_index(const char *name)
 /* How many orders the shelf's Sort By offers: set SORT_SET_*'s */
 static inline int sort_choices(int set)
 {
-	return set == SORT_SET_SHOTS ? SORT_SHOTS : set == SORT_SET_COLL ? SORT_COLL : SORT_SHELF;
+	return set == SORT_SET_SHOTS ? SORT_SHOTS : set == SORT_SET_COLL ? SORT_COLL
+	     : set == SORT_SET_ALL ? SORT_ALL : SORT_SHELF;
 }
 
 /* Its k-th, the order's index in SORTS */
@@ -105,7 +110,8 @@ static inline int sort_choice(int set, int k)
 	int n = sort_choices(set);
 
 	k = (k % n + n) % n;
-	return set == SORT_SET_SHOTS ? SORT_SHOTS_ORDERS[k] : set == SORT_SET_COLL ? SORT_COLL_ORDERS[k] : k;
+	return set == SORT_SET_SHOTS ? SORT_SHOTS_ORDERS[k] : set == SORT_SET_COLL ? SORT_COLL_ORDERS[k]
+	     : set == SORT_SET_ALL ? SORT_ALL_ORDERS[k] : k;
 }
 
 /* Where order `i` is in the shelf's row; its first when it offers none */
@@ -312,6 +318,90 @@ static inline bool sort_apply_owned(game_entry *v, int *owner, int n, int order,
 	for (i = 0; i < n; i++) { v[i] = p[i].e; owner[i] = p[i].owner; }
 	free(p);
 	return true;
+}
+
+
+/* The same for All Games (DESIGN.md 11.88), whose games are places: a
+ * pointer to each game where its own system keeps it (sysview.ref) and its
+ * system (owner). Only the places move, 12 bytes each, never a game: the
+ * keys are read into the games themselves, under each one's own system's
+ * tag, as sort_apply_owned reads them, and its System order is the home's
+ * order of the systems, A to Z in each. False when there was no memory,
+ * and nothing moved. */
+struct sort_place { game_entry *e; int owner; };
+
+static int sort_place_by(const void *pa, const void *pb)
+{
+	const struct sort_place *a = pa, *b = pb;
+
+	return sort_by_name(a->e, b->e);
+}
+#define SORT_PLACE_CMP(fn, inner) \
+	static int fn(const void *pa, const void *pb) \
+	{ \
+		const struct sort_place *a = pa, *b = pb; \
+		return inner(a->e, b->e); \
+	}
+SORT_PLACE_CMP(sort_place_played, sort_by_played)
+SORT_PLACE_CMP(sort_place_recent, sort_by_recent)
+SORT_PLACE_CMP(sort_place_added, sort_by_added)
+#undef SORT_PLACE_CMP
+
+static int sort_place_system(const void *pa, const void *pb)
+{
+	const struct sort_place *a = pa, *b = pb;
+
+	if (a->owner != b->owner) return a->owner < b->owner ? -1 : 1;
+	return sort_by_name(a->e, b->e);
+}
+
+static inline bool sort_apply_places(game_entry **g, int *owner, int n, int order,
+                                     const char *const *tags)
+{
+	struct sort_place *p;
+	int i;
+
+	if (!g || !owner || n <= 0) return true;
+	if (order < 0 || order >= SORT_COUNT) order = 0;
+	if (sort_needs_stats(order)) {
+		stats_summarize(STATS_ALL, false, (long)time(NULL));
+		for (i = 0; i < n; i++) {
+			g[i]->play_secs = 0;
+			g[i]->last_played = 0;
+			stats_lookup(tags[owner[i]], g[i]->file, &g[i]->play_secs, &g[i]->last_played);
+		}
+	}
+	if (!(p = malloc(sizeof *p * (size_t)n))) return false;
+	for (i = 0; i < n; i++) { p[i].e = g[i]; p[i].owner = owner[i]; }
+	qsort(p, (size_t)n, sizeof *p,
+	      order == 1 ? sort_place_played : order == 2 ? sort_place_recent
+	    : order == 3 ? sort_place_added  : order == SORT_SYSTEM ? sort_place_system
+	    : sort_place_by);
+	for (i = 0; i < n; i++) { g[i] = p[i].e; owner[i] = p[i].owner; }
+	free(p);
+	return true;
+}
+
+/* Favorites First on All Games: its favorites, each by its own system's
+ * tag, ahead of its other games, the order inside each part kept, as
+ * sort_favorites_first does a console's shelf. How many lead; 0 when
+ * there was no memory, and nothing moved. */
+static inline int sort_favorites_first_places(game_entry **g, int *owner, int n,
+                                              const char *const *tags)
+{
+	struct sort_place *p;
+	int i, k = 0, w;
+
+	if (!g || !owner || n <= 0) return 0;
+	if (!(p = malloc(sizeof *p * (size_t)n))) return 0;
+	for (i = 0; i < n; i++)
+		if (fav_is(tags[owner[i]], g[i]->file)) p[k++] = (struct sort_place){ g[i], owner[i] };
+	w = k;
+	for (i = 0; i < n; i++)
+		if (!fav_is(tags[owner[i]], g[i]->file)) p[w++] = (struct sort_place){ g[i], owner[i] };
+	for (i = 0; i < n; i++) { g[i] = p[i].e; owner[i] = p[i].owner; }
+	free(p);
+	return k;
 }
 
 #endif

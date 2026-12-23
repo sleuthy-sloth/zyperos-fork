@@ -41,10 +41,14 @@ static int      g_covers_done, g_covers_found;
 
 static int covers_begin(void)
 {
-	mp4art_job *jobs = calloc((size_t)(g_mp4.nalbums > 0 ? g_mp4.nalbums : 1), sizeof *jobs);
+	mp4art_job *jobs;
 	int n = 0;
 
-	if (!jobs) return 0;
+	/* Album Art's panel is open over the lane (its turn came while the
+	 * panel ran): the panel's run is the one, and a second start would end
+	 * it and leave two loops on one run */
+	if (mp4_art_panel()) return 0;
+	if (!(jobs = calloc((size_t)(g_mp4.nalbums > 0 ? g_mp4.nalbums : 1), sizeof *jobs))) return 0;
 	n = mp4_art_jobs(jobs, g_mp4.nalbums);
 	if (n > 0 && !mp4art_begin(jobs, n, "/tmp/zyperos-musicbrainz-lane.json")) n = 0;
 	free(jobs);
@@ -89,6 +93,10 @@ static int lyrics_begin(void)
 	lyrrun_job *jobs;
 	int n = 0;
 
+	/* Get Lyrics' panel is open over the lane: its run is the one, as the
+	 * covers' is (covers_begin), and its list of songs asked about stays
+	 * open for it */
+	if (music_lyrics_panel()) return 0;
 	if (!(jobs = music_lyrics_jobs(&n)) || n <= 0 ||
 	    !lyrrun_begin(jobs, n, "/tmp/zyperos-lrclib-lane.json", base && base[0] ? base : LF_BASE,
 	                  T(S_MUSICLIB_ART_NO_NETWORK), T(S_MP4_LYR_BUSY))) {

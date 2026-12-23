@@ -160,14 +160,13 @@ static void check_pad(void)
 	int r, c, x, y, row, col;
 
 	printf("the number pad:\n");
-	ck(KP_COLS * KP_KEY_W + (KP_COLS - 1) * KB_KEY_GAP == KB_GRID_W,
+	ck(KP_COLS * KP_KEY_W + (KP_COLS - 1) * KP_GAP == KB_GRID_W,
 	   "three keys and two gaps are the keyboard's width, to the unit");
-	ck(KP_KEY_W == 274, "each key is 274 wide");
-	ck(KP_GRID_H == KB_ROWS * (KB_KEY_H + KB_KEY_GAP) + KB_KEY_H,
+	ck(KP_KEY_W == 256, "each key is 256 wide");
+	ck(KP_GRID_H == KB_KEYS_H,
 	   "the pad's rows take the room of the keyboard's five, so the panel is the keyboard's");
-	ck(KP_KEY_H == 76 && KP_ROWS * KP_KEY_H + (KP_ROWS - 1) * KB_KEY_GAP <= KP_GRID_H &&
-	   KP_GRID_H - (KP_ROWS * KP_KEY_H + (KP_ROWS - 1) * KB_KEY_GAP) < KP_ROWS,
-	   "four rows of 76 and three gaps fill it, short by less than a unit a row");
+	ck(KP_ROWS * KP_KEY_H + (KP_ROWS - 1) * KP_GAP == KP_GRID_H,
+	   "four rows and three gaps fill it, to the unit");
 	for (r = 0; r < KP_ROWS; r++)
 		for (c = 0; c < KP_COLS; c++) {
 			kb_action act;
@@ -180,7 +179,7 @@ static void check_pad(void)
 			ck(ok, what);
 			kp_key_at(r, c, &x, &y);
 			snprintf(what, sizeof what, "key (%d, %d) is a key and a gap on from the last", r, c);
-			ck(x == c * (KP_KEY_W + KB_KEY_GAP) && y == r * (KP_KEY_H + KB_KEY_GAP), what);
+			ck(x == c * (KP_KEY_W + KP_GAP) && y == r * (KP_KEY_H + KP_GAP), what);
 		}
 	ck(kp_key(KP_OPEN_ROW, KP_OPEN_COL, NULL) == '1', "the pad opens on 1");
 	ck(kp_key(-3, 9, NULL) == '3' && kp_key(9, -3, NULL) == '\0',
@@ -234,25 +233,27 @@ int main(void)
 	 * somebody has to agree with. */
 	static const int under_col[KB_COLS] = {
 		KB_ACT_SHIFT, KB_ACT_SHIFT, KB_ACT_SYMBOLS, KB_ACT_SYMBOLS,
-		KB_ACT_SPACE, KB_ACT_DELETE, KB_ACT_DELETE, KB_ACT_DELETE,
+		KB_ACT_SPACE, KB_ACT_SPACE, KB_ACT_DELETE, KB_ACT_DELETE,
 		KB_ACT_DONE, KB_ACT_DONE,
 	};
-	static const int over_act[KB_ACTIONS] = { 1, 3, 4, 6, 8 };
-	static const int flex[KB_ACTIONS] = { 22, 17, 14, 22, 25 };   /* tenths */
+	static const int over_act[KB_ACTIONS] = { 1, 3, 5, 7, 9 };
 	char what[128];
 	int a, c, r, x, w, nx, nw, row, col;
 
 	printf("layout:\n");
-	ck(KB_GRID_W == 834, "the grid is ten 78-unit keys and nine 6-unit gaps");
+	ck(KB_GRID_W == 792, "the grid is ten 72-unit keys and nine 8-unit gaps");
+	ck(KB_KEY_W % 8 == 0 && KB_KEY_H % 8 == 0 && KB_KEY_GAP % 8 == 0 &&
+	   KB_ACT_DROP % 8 == 0 && KB_KEYS_H % 8 == 0,
+	   "every key, gap and row is on the grid of 8");
 	kb_action_span(0, &x, &w);
 	ck(x == 0, "the action row starts where the grid does");
 	for (a = 0; a < KB_ACTIONS; a++) {
-		int want = (KB_GRID_W - (KB_ACTIONS - 1) * KB_KEY_GAP) * flex[a] / 100;
+		int left = a * KB_ACT_COLS * (KB_KEY_W + KB_KEY_GAP);
+		int right = left + KB_ACT_COLS * (KB_KEY_W + KB_KEY_GAP) - KB_KEY_GAP;
 
 		kb_action_span(a, &x, &w);
-		snprintf(what, sizeof what, "action %d is %d wide, the lab's %d.%d of ten",
-		         a, w, flex[a] / 10, flex[a] % 10);
-		ck(abs(w - want) <= 1, what);
+		snprintf(what, sizeof what, "action %d's edges are its two letters'", a);
+		ck(x == left && x + w == right, what);
 		if (a + 1 < KB_ACTIONS) {
 			kb_action_span(a + 1, &nx, &nw);
 			snprintf(what, sizeof what, "action %d starts one gap after %d", a + 1, a);
@@ -339,18 +340,16 @@ int main(void)
 	}
 
 	printf("labels:\n");
-	ck(streq(kb_action_label(KB_ACT_SHIFT, 0), "Shift"), "X's key is shift on the letters");
-	ck(streq(kb_action_label(KB_ACT_SHIFT, 1), "Unshift"), "and unshift on the capitals");
-	ck(streq(kb_action_label(KB_ACT_SHIFT, 2), "Shift"), "and shift on the symbols");
 	ck(streq(kb_action_label(KB_ACT_SYMBOLS, 0), "#+="), "Y's key is #+= on the letters");
 	ck(streq(kb_action_label(KB_ACT_SYMBOLS, 1), "#+="), "and on the capitals");
 	ck(streq(kb_action_label(KB_ACT_SYMBOLS, 2), "abc"), "and abc on the symbols");
 	for (r = 0; r < 3; r++) {
-		snprintf(what, sizeof what, "space has no word on layer %d: it is the mark", r);
-		ck(streq(kb_action_label(KB_ACT_SPACE, r), ""), what);
-		snprintf(what, sizeof what, "delete and done are the same on layer %d", r);
-		ck(streq(kb_action_label(KB_ACT_DELETE, r), "Delete") &&
-		   streq(kb_action_label(KB_ACT_DONE, r), "Done"), what);
+		snprintf(what, sizeof what, "shift, space and delete have no word on layer %d: each is a mark", r);
+		ck(streq(kb_action_label(KB_ACT_SHIFT, r), "") &&
+		   streq(kb_action_label(KB_ACT_SPACE, r), "") &&
+		   streq(kb_action_label(KB_ACT_DELETE, r), ""), what);
+		snprintf(what, sizeof what, "done is OK on layer %d", r);
+		ck(streq(kb_action_label(KB_ACT_DONE, r), "OK"), what);
 	}
 	ck(streq(kb_action_button(KB_ACT_SHIFT), "X"), "shift is X");
 	ck(streq(kb_action_button(KB_ACT_SYMBOLS), "Y"), "symbols is Y");

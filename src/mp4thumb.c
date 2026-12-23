@@ -22,6 +22,10 @@ typedef struct { int slot, side; unsigned serial; char path[LIB_PATH * 2 + 8]; }
 typedef struct { int slot; unsigned serial; SDL_Surface *s; } th_done;
 
 #define TH_QUEUE 16
+/* The covers that can be done before they are taken: every one that waits,
+ * and the one being read. With room for all, none is dropped, and no slot
+ * waits for a cover that will not come */
+#define TH_DONE (TH_QUEUE + 1)
 
 static th_slot    g_slot[MP4THUMB_KEEP];
 static unsigned   g_serial, g_clock;
@@ -31,7 +35,7 @@ static SDL_Thread *g_thread;
 static SDL_mutex  *g_mu;
 static SDL_cond   *g_cond;
 static th_job      g_jobs[TH_QUEUE];
-static th_done     g_out[TH_QUEUE];
+static th_done     g_out[TH_DONE];
 static int         g_njobs, g_nout;
 
 /* The picture at `path`, square, `side` across at most; NULL when it will
@@ -81,7 +85,7 @@ static int worker(void *arg)
 		s = decode(j.path, j.side);
 
 		SDL_LockMutex(g_mu);
-		if (g_nout < TH_QUEUE) g_out[g_nout++] = (th_done){ j.slot, j.serial, s };
+		if (g_nout < TH_DONE) g_out[g_nout++] = (th_done){ j.slot, j.serial, s };
 		else if (s) SDL_FreeSurface(s);
 		SDL_UnlockMutex(g_mu);
 	}
@@ -108,7 +112,7 @@ static void land(app *a, int slot, unsigned serial, SDL_Surface *s)
 
 static void collect(app *a)
 {
-	th_done out[TH_QUEUE];
+	th_done out[TH_DONE];
 	int n, i;
 
 	if (!g_mu) return;

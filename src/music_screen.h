@@ -36,6 +36,9 @@ void music_lyrics_get(app *a);
 lyrrun_job *music_lyrics_jobs(int *count);
 void music_lyrics_took(const lyrrun_status *st);
 void music_lyrics_end(bool asked_any);
+/* Get Lyrics' own panel is open, with its run or about to start it: the lane
+ * starts no run of its own under it (there is one run, src/lyrrun.h) */
+bool music_lyrics_panel(void);
 /* MENU > Downloads' Music row: Album Art and Get Lyrics in a list, each
  * its own run (DESIGN.md 11.53) */
 void music_downloads(app *a);

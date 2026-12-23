@@ -561,7 +561,7 @@ static unsigned load_band_fit(app *a, const load_layout *L, unsigned mark, float
 SDL_Texture *loading_cover(app *a, int i, int *tw, int *th, float *cb, bool *own)
 {
 	sysview *v = &a->view[a->sys_cursor];
-	const char *title = v->list.items[i].title;
+	const char *title = sv_game(v, i)->title;
 	int o = shelf_owner(a, a->sys_cursor, i);
 	SDL_Texture *cover = game_get_tex(a, i, tw, th, cb);
 
@@ -573,9 +573,9 @@ SDL_Texture *loading_cover(app *a, int i, int *tw, int *th, float *cb, bool *own
 		char art[LIB_PATH * 3], prev[LIB_PATH * 3];
 
 		/* PortMaster's own cover in this theme, else the box art */
-		if (!own_cover_path(a, o, &v->list.items[i], theme_index(), art, sizeof art))
-			box_art_path(P_ROMS, a->sys.systems[o].folder, v->list.items[i].name, art, sizeof art);
-		preview_path(a, o, &v->list.items[i], prev, sizeof prev);
+		if (!own_cover_path(a, o, sv_game(v, i), theme_index(), art, sizeof art))
+			box_art_path(P_ROMS, a->sys.systems[o].folder, sv_game(v, i)->name, art, sizeof art);
+		preview_path(a, o, sv_game(v, i), prev, sizeof prev);
 		cover = load_image(a->r, art, tw, th, cb);
 		if (!cover) cover = load_image(a->r, prev, tw, th, cb);
 		if (!cover) {
@@ -630,7 +630,7 @@ float loading_worst(app *a, const SDL_Rect *q, SDL_Color c)
 bool port_loading_draw(app *a, const system_cfg *s, int i)
 {
 	sysview *v = &a->view[a->sys_cursor];
-	const char *title = v->list.items[i].title;
+	const char *title = sv_game(v, i)->title;
 	int tw = 0, th = 0, role, k, steps = 0;
 	int moved = 0;
 	float cb = 1.0f, floor = 0.0f, top, out = 0.0f;

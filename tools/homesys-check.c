@@ -94,6 +94,31 @@ int main(void)
 		ck(!homesys_setup_word("xhidden=GB\n# hidden=GB\n", out, sizeof out), "the key only at a line's start");
 		ck(!homesys_setup_word("", out, sizeof out), "an empty file: false");
 	}
+	/* All Games (DESIGN.md 11.88): Off as it ships, in a word of its own,
+	 * never in home.hidden's, and no count of the tags turned off */
+	{
+		char w[HOMESYS_WORD];
+
+		homesys_parse("");
+		homesys_all_parse(NULL);
+		ck(!homesys_shown(HOMESYS_ALL) && homesys_shown(HOMESYS_FAV) && !strcmp(homesys_all_word(), "off"),
+		   "All Games is off as it ships, every other shelf on");
+		homesys_all_parse("");
+		ck(!homesys_shown(HOMESYS_ALL), "an empty word is off");
+		homesys_all_parse("yes");
+		ck(!homesys_shown(HOMESYS_ALL), "a word that is not \"on\" is off");
+		ck(homesys_set(HOMESYS_ALL, true) && homesys_shown(HOMESYS_ALL) && !strcmp(homesys_all_word(), "on"),
+		   "turned on, its word \"on\"");
+		ck(!homesys_set(HOMESYS_ALL, true), "on again changes nothing");
+		homesys_word(w, sizeof w);
+		ck(!w[0] && homesys_hidden_count() == 0, "turning it on or off never writes home.hidden");
+		ck(homesys_set(HOMESYS_ALL, false) && !homesys_shown(HOMESYS_ALL), "turned off again");
+		homesys_word(w, sizeof w);
+		ck(!w[0] && homesys_hidden_count() == 0, "...and home.hidden still empty");
+		homesys_parse("ALL,PRT");
+		homesys_all_parse("on");
+		ck(homesys_shown(HOMESYS_ALL) && !homesys_shown("PRT"), "an ALL in home.hidden is not its switch");
+	}
 	printf("homesys: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

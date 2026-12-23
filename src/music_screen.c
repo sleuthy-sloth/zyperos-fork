@@ -54,6 +54,7 @@
 #include "mp4sleep.h"
 #include "mp4songs.h"
 #include "mp4thumb.h"
+#include "musicdl.h"
 #include "net.h"
 #include "nowplaying_screen.h"
 #include "panel.h"
@@ -107,9 +108,9 @@ static bool loaded(void)
 }
 
 /* How long something plays, as words: "36 min", "6 h 12 min"; "" for 0 */
-static void length_words(int ms, char *out, size_t n)
+static void length_words(long long ms, char *out, size_t n)
 {
-	int min = (ms + 30000) / 60000;
+	const int min = (int)((ms + 30000) / 60000);
 
 	out[0] = '\0';
 	if (ms <= 0) return;
@@ -535,6 +536,14 @@ static pl_list *favs(void)
 	return &g_fav;
 }
 
+/* A playlist's file was written from a copy of its own (a song moved, taken
+ * out or added on a list's page): where it is the favorites, the copy kept
+ * here is old, and the next favorite would write it over the file */
+static void list_written(const char *name)
+{
+	if (name && !strcmp(name, PL_FAVORITES)) g_fav_ok = false;
+}
+
 static bool song_fav(const char *path)
 {
 	return path && pl_find(favs(), path) >= 0;
@@ -551,7 +560,9 @@ static void song_fav_flip(const char *path)
 	at = pl_find(f, path);
 	if (at >= 0) pl_remove(f, at);
 	else if (!pl_add(f, path)) { uisound_play(DS_SOUND_DENY); return; }
-	pl_write(g_mp4_root, PL_FAVORITES, f);
+	/* The card did not take the file (full, or read only): the favorites are
+	 * what the file says, read again, and nothing says otherwise */
+	if (!pl_write(g_mp4_root, PL_FAVORITES, f)) { g_fav_ok = false; uisound_play(DS_SOUND_DENY); return; }
 	uisound_play(at >= 0 ? DS_SOUND_BACK : DS_SOUND_REWARD);
 	say(UI_GLYPH_HEART, T(at >= 0 ? S_MP4_SAID_UNFAV : S_MP4_SAID_FAV));
 }
@@ -585,6 +596,10 @@ void music_heard(void)
 	snprintf(last, sizeof last, "%s", path);
 	al = ml_album_of(&g_mp4, path);
 	if (al < 0 || g_mp4.albums[al].kind != ML_MUSIC) return;
+	/* Read again first: beside PICO-8 another launcher counts too, and each
+	 * writes the whole file */
+	mp_free(&g_plays);
+	g_plays_ok = false;
 	if (!mp_bump(plays(), path, (long long)time(NULL))) return;
 	snprintf(file, sizeof file, "%s/Music/.media", g_mp4_root);
 	mkdir(file, 0755);
@@ -768,17 +783,28 @@ static int artist_of_song(const ms_lib *m, int song)
  * its file made with no songs */
 static bool new_playlist(app *a, char *out)
 {
-	pl_list none = { 0 }, was;
+	pl_list none = { 0 };
 	char *end;
 
 	for (;;) {
+		kb_result kr;
+
 		out[0] = '\0';
 		kb_capital_next();
-		if (keyboard_prompt(a, T(S_MP4_PL_NAME), out, PL_NAME - (int)sizeof PL_EXT) != KB_ACCEPT) return false;
+		kr = keyboard_prompt(a, T(S_MP4_PL_NAME), out, PL_NAME - (int)sizeof PL_EXT);
+		if (kr == KB_POWER) power_off(a);
+		if (kr != KB_ACCEPT) return false;
 		for (end = out + strlen(out); end > out && end[-1] == ' '; ) *--end = '\0';
-		/* A name a file cannot have, or one a playlist has: said, and asked again */
-		if (pl_name_ok(out) && !pl_read(g_mp4_root, out, &was)) break;
-		pl_free(&was);
+		/* A name a file cannot have, or one a playlist has: said, and asked
+		 * again. The list is read only for a name a file can have, so it is
+		 * empty until then, and freed whether it was read or not */
+		if (pl_name_ok(out)) {
+			pl_list was = { 0 };
+			const bool taken = pl_read(g_mp4_root, out, &was);
+
+			pl_free(&was);
+			if (!taken) break;
+		}
 		if (!result_message(a, T(S_MP4_PL_NEW), T(S_MP4_PL_NAME_BAD)) && !a->running) return false;
 	}
 	return pl_write(g_mp4_root, out, &none);
@@ -808,10 +834,19 @@ static mp4_exit add_to_playlist(app *a, more_ctx *c)
 		to = names[pick - 1];
 	}
 	pl_read(g_mp4_root, to, &l);
-	if (pl_add(&l, c->path) && pl_write(g_mp4_root, to, &l)) snprintf(said, sizeof said, T(S_MP4_SAID_LISTED), to);
-	else snprintf(said, sizeof said, T(S_MP4_SAID_ALREADY), to);
+	if (!pl_add(&l, c->path)) {
+		snprintf(said, sizeof said, T(S_MP4_SAID_ALREADY), to);
+	} else if (pl_write(g_mp4_root, to, &l)) {
+		snprintf(said, sizeof said, T(S_MP4_SAID_LISTED), to);
+		list_written(to);
+	} else {
+		/* The card did not take the file (full, or read only): the list is
+		 * as it was, and nothing says the song is in it */
+		said[0] = '\0';
+		uisound_play(DS_SOUND_DENY);
+	}
 	pl_free(&l);
-	say(UI_GLYPH_LIST, said);
+	if (said[0]) say(UI_GLYPH_LIST, said);
 	return MP4_BACK;
 }
 
@@ -869,6 +904,7 @@ static mp4_exit more_run(app *a, const char *path, bool now, const char *in_list
 		pl_list l;
 
 		if (pl_read(g_mp4_root, in_list, &l) && pl_remove(&l, pl_find(&l, c.path)) && pl_write(g_mp4_root, in_list, &l)) {
+			list_written(in_list);
 			snprintf(said, sizeof said, T(S_MP4_SAID_UNLISTED), in_list);
 			say(UI_GLYPH_LIST, said);
 		}
@@ -884,6 +920,7 @@ static mp4_exit more_run(app *a, const char *path, bool now, const char *in_list
 			const int at = pl_find(&l, c.path);
 
 			if (pl_move(&l, at, at + d) && pl_write(g_mp4_root, in_list, &l)) {
+				list_written(in_list);
 				g_more_moved = d;
 				uisound_play(DS_SOUND_MOVE);
 			}
@@ -1672,7 +1709,10 @@ static bool lists_x(app *a, mpage *p, mp4_exit *how)
 	if (x.picked == 0) {
 		for (;;) {
 			snprintf(to, sizeof to, "%s", name);
-			if (keyboard_prompt(a, T(S_MP4_PL_RENAME), to, PL_NAME - (int)sizeof PL_EXT) != KB_ACCEPT) break;
+			const kb_result kr = keyboard_prompt(a, T(S_MP4_PL_RENAME), to, PL_NAME - (int)sizeof PL_EXT);
+
+			if (kr == KB_POWER) power_off(a);
+			if (kr != KB_ACCEPT) break;
 			for (end = to + strlen(to); end > to && end[-1] == ' '; ) *--end = '\0';
 			/* The same name: nothing to do. A name a file cannot have, or
 			 * one a playlist has: said, and asked again */
@@ -2156,7 +2196,23 @@ void music_lyrics_end(bool asked_any)
 	g_asked_unsaved = 0;
 }
 
+static bool g_lyr_panel;
+
+bool music_lyrics_panel(void)
+{
+	return g_lyr_panel;
+}
+
+static void lyrics_get(app *a);
+
 void music_lyrics_get(app *a)
+{
+	g_lyr_panel = true;
+	lyrics_get(a);
+	g_lyr_panel = false;
+}
+
+static void lyrics_get(app *a)
 {
 	const char *base = getenv("ZYPEROS_LRCLIB_URL");
 	char head[400], fit[200], where[64], counts[160];
@@ -2173,9 +2229,11 @@ void music_lyrics_get(app *a)
 		timed_message(a, T(S_SYSMENU_MP4_LYRICS), &row, 1, 0, ZYPEROS_ACCENT);
 		return;
 	}
-	/* Downloads' lane is getting them behind the screens: its run is the
-	 * one, and this panel would ask the same songs beside it */
-	if (g_asked_open) { uisound_play(DS_SOUND_DENY); return; }
+	/* Downloads' music lane is on behind the screens (src/musicdl.h): its
+	 * run is the one. On its lyrics this panel would ask the same songs
+	 * beside it; on its covers the lane would start its lyrics under this
+	 * panel, and the two would step one run */
+	if (g_asked_open || musicdl_running()) { uisound_play(DS_SOUND_DENY); return; }
 	if (!(jobs = music_lyrics_jobs(&n))) { music_lyrics_end(false); return; }
 	/* The one async slot, which another screen's request may still hold
 	 * (album_art_screen gives it up first too) */

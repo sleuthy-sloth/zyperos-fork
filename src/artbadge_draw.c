@@ -12,8 +12,11 @@
 #include "artbadge_draw.h"
 
 #include "theme.h"
+#include "ui.h"
 
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
 
 #define AB_CACHE 48
 #define AB_MAX_SIDE (AB_D * 2 + AB_PAD * 2)
@@ -88,4 +91,90 @@ void ab_draw_at(SDL_Renderer *r, ab_kind kind, float x, float y, float k, Uint8 
 
 	ab_center(x, y, k, &cx, &cy);
 	ab_draw(r, kind, cx, cy, k, alpha);
+}
+
+/* ---- All Games' system pill (DESIGN.md 11.88) -------------------------------
+ *
+ * The art badge's ground as a stadium with the system's short name on it,
+ * Lexend SemiBold at **chrome** (24) in **text**: one texture a (name,
+ * theme) at a focused card's size, painted once and kept, and drawn smaller
+ * with the card, as the card is. A shelf shows a dozen systems: AB_PILLS
+ * holds them in both themes with room; past it the one used longest ago
+ * makes way. */
+#define AB_PILLS 40
+#define AB_PILL_TEXT DS_TYPE_CHROME
+/* The widest pill a buffer is kept for: a short name is a few letters */
+#define AB_PILL_MOST 320
+
+static struct {
+	SDL_Texture *tex;
+	SDL_Renderer *r;
+	char label[32];
+	int theme, w, h;
+	uint32_t text, disc;
+	unsigned used;
+} pills[AB_PILLS];
+
+static SDL_Texture *pill_tex(SDL_Renderer *r, const char *label, int theme, int *w, int *h)
+{
+	static uint32_t px[(AB_PILL_MOST + AB_PAD * 2) * (AB_D + AB_PAD * 2)];
+	TTF_Font *f = ui_face_at(AB_PILL_TEXT, true);
+	ds_rgb tc = theme_at(theme)->text;
+	uint32_t text = rgb_of(tc), disc = rgb_of(ab_disc_color(theme));
+	SDL_Surface *words, *ground;
+	int i, slot = -1, pw, bw, bh = AB_D + AB_PAD * 2;
+
+	for (i = 0; i < AB_PILLS; i++) {
+		if (pills[i].tex && pills[i].r == r && pills[i].theme == theme && pills[i].text == text &&
+		    pills[i].disc == disc && !strcmp(pills[i].label, label)) {
+			pills[i].used = ++clock_;
+			*w = pills[i].w;
+			*h = pills[i].h;
+			return pills[i].tex;
+		}
+		if (slot < 0 || (pills[slot].tex && (!pills[i].tex || pills[i].used < pills[slot].used))) slot = i;
+	}
+	if (!f || !(words = TTF_RenderUTF8_Blended(f, label, (SDL_Color){ tc.r, tc.g, tc.b, 255 }))) return NULL;
+	pw = words->w + AB_PILL_PAD * 2;
+	if (pw < AB_D) pw = AB_D;
+	if (pw > AB_PILL_MOST) { SDL_FreeSurface(words); return NULL; }
+	bw = pw + AB_PAD * 2;
+	ab_render_pill(px, pw, bw, theme);
+	ground = SDL_CreateRGBSurfaceWithFormatFrom(px, bw, bh, 32, bw * 4, SDL_PIXELFORMAT_ARGB8888);
+	if (!ground) { SDL_FreeSurface(words); return NULL; }
+	/* The words on the stadium's middle line, by their capitals */
+	SDL_SetSurfaceBlendMode(words, SDL_BLENDMODE_BLEND);
+	SDL_BlitSurface(words, NULL, ground,
+	                &(SDL_Rect){ (bw - words->w) / 2, ui_cap_y(f, bh / 2), words->w, words->h });
+	if (pills[slot].tex) SDL_DestroyTexture(pills[slot].tex);
+	pills[slot].tex = SDL_CreateTextureFromSurface(r, ground);
+	SDL_FreeSurface(ground);
+	SDL_FreeSurface(words);
+	if (!pills[slot].tex) return NULL;
+	SDL_SetTextureBlendMode(pills[slot].tex, SDL_BLENDMODE_BLEND);
+	pills[slot].r = r;
+	snprintf(pills[slot].label, sizeof pills[slot].label, "%s", label);
+	pills[slot].theme = theme;
+	pills[slot].w = *w = bw;
+	pills[slot].h = *h = bh;
+	pills[slot].text = text;
+	pills[slot].disc = disc;
+	pills[slot].used = ++clock_;
+	return pills[slot].tex;
+}
+
+void ab_pill_draw(SDL_Renderer *r, const char *label, float x, float y, float k, Uint8 alpha)
+{
+	SDL_Texture *t;
+	int w, h;
+
+	if (!label || !*label || !alpha || !ab_diameter(k)) return;
+	if (!(t = pill_tex(r, label, theme_index(), &w, &h))) return;
+	SDL_SetTextureAlphaMod(t, alpha);
+	SDL_RenderCopyF(r, t, NULL, &(SDL_FRect){ x - AB_PAD * k, y - AB_PAD * k, w * k, h * k });
+}
+
+void ab_pill_draw_at(SDL_Renderer *r, const char *label, float x, float y, float k, Uint8 alpha)
+{
+	ab_pill_draw(r, label, x + AB_INSET * k, y + AB_INSET * k, k, alpha);
 }

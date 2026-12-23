@@ -143,8 +143,8 @@ static int shelf_collection(app *a, sysview **vout)
 	v = &a->view[s];
 	if (vout) *vout = v;
 	if (v->dir[0]) return coll_find(v->dir);
-	if (v->cursor < 0 || v->cursor >= v->list.count || !v->list.items[v->cursor].folder) return -1;
-	return coll_find(v->list.items[v->cursor].file);
+	if (v->cursor < 0 || v->cursor >= v->list.count || !sv_game(v, v->cursor)->folder) return -1;
+	return coll_find(sv_game(v, v->cursor)->file);
 }
 
 /* After a collection left the top (deleted, or its last game taken out), the
@@ -158,7 +158,7 @@ static void cursor_after(app *a, const char *gone)
 	v = &a->view[s];
 	if (v->dir[0]) return;
 	for (i = 0; i < v->list.count; i++)
-		if (strcasecmp(v->list.items[i].file, gone) > 0) break;
+		if (strcasecmp(sv_game(v, i)->file, gone) > 0) break;
 	v->cursor = i < v->list.count ? i : v->list.count - 1;
 	if (v->cursor < 0) v->cursor = 0;
 	cf_reset(&v->cf, v->cursor);
@@ -184,7 +184,7 @@ bool collect_rename_screen(app *a)
 	/* Kept by its new name: in it, the shelf stays in it; on the top, the
 	 * cursor stays on its card */
 	if (v->dir[0]) snprintf(v->dir, sizeof v->dir, "%s", coll_name(at));
-	else snprintf(v->list.items[v->cursor].file, sizeof v->list.items[v->cursor].file, "%s", coll_name(at));
+	else snprintf(sv_game(v, v->cursor)->file, sizeof sv_game(v, v->cursor)->file, "%s", coll_name(at));
 	refresh_collections_shelf(a);
 	return true;
 }
@@ -198,12 +198,12 @@ void collect_remove_game(app *a)
 	if (c < 0 || !v->dir[0] || v->cursor < 0 || v->cursor >= v->list.count) return;
 	o = v->owner[v->cursor];
 	snprintf(name, sizeof name, "%s", coll_name(c));
-	if (!coll_remove(c, a->sys.systems[o].folder, v->list.items[v->cursor].file)) {
+	if (!coll_remove(c, a->sys.systems[o].folder, sv_game(v, v->cursor)->file)) {
 		uisound_play(DS_SOUND_DENY);
 		result_message(a, T(S_COLLECT_REMOVE), T(S_COLLECT_FAILED));
 		return;
 	}
-	fprintf(stderr, "coll: %s/%s out of %s\n", a->sys.systems[o].folder, v->list.items[v->cursor].file, name);
+	fprintf(stderr, "coll: %s/%s out of %s\n", a->sys.systems[o].folder, sv_game(v, v->cursor)->file, name);
 	refresh_collections_shelf(a);
 	/* Its last game: the shelf on its top, on the collection after it */
 	cursor_after(a, name);
@@ -241,11 +241,11 @@ void collect_page_preview(app *a, int sel)
 	const char *heading;
 	int owner, n;
 
-	if (v->list.count == 0 || v->list.items[v->cursor].folder) return;
+	if (v->list.count == 0 || sv_game(v, v->cursor)->folder) return;
 	owner = shelf_owner(a, a->sys_cursor, v->cursor);
 	memset(&c, 0, sizeof c);
 	snprintf(c.folder, sizeof c.folder, "%s", a->sys.systems[owner].folder);
-	snprintf(c.file, sizeof c.file, "%s", v->list.items[v->cursor].file);
+	snprintf(c.file, sizeof c.file, "%s", sv_game(v, v->cursor)->file);
 	n = cp_build(&c, rows, COLL_MAX + 2, &heading);
 	if (sel < 0 || sel >= n || !rows[sel].live) sel = 0;
 	draw_shelf(a);

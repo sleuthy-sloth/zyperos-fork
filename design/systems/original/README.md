@@ -1,14 +1,14 @@
 # Original ZyperOS system art
 
-The set contains 61 designs: 50 systems and shelves, PortMaster, two generic folders, and eight card folders.
-Four of them, Recents, Collections, Screenshots and the SG-1000, are placeholders drawn by scripts (see Placeholders).
+The set contains 63 designs: 52 systems and shelves, PortMaster, two generic folders, and eight card folders.
+Five of them, Recents, Collections, Screenshots, All Games and the SG-1000, are placeholders drawn by scripts (see Placeholders).
 Every animated design has a 256 × 256 atlas and a separate still image.
 The folders also have standalone PNGs for their actual display sizes.
 
 ## View
 
 Open `gallery.html` through a local HTTP server to view the exported animations.
-The gallery includes all 61 designs, pause, and a dark background.
+The gallery includes all 63 designs, pause, and a dark background.
 It starts paused when the system requests reduced motion.
 
 ```sh
@@ -94,7 +94,7 @@ Their pixel regression check protects nearby lettering and the symbols' colors.
 
 ## Placeholders
 
-A placeholder holds a shelf's place until it has a design made like the others. There are four.
+A placeholder holds a shelf's place until it has a design made like the others. There are five.
 Recents (`RECENTS`), the home's shelf of the games played last, is one.
 `placeholders/recents.py` draws it with Python and Pillow on a 32-cell grid, each cell 8 pixels, from simple shapes.
 It uses no image generation, no other artist's work, and no photograph.
@@ -117,6 +117,14 @@ Its two poses, 400 ms each, fire the camera's flash.
 
 ```sh
 /usr/bin/python3 design/systems/original/placeholders/screenshots-card.py design/systems/original/animations
+```
+
+All Games (`ALLGAMES`), the home's group of every game on the card, is another, made the same way.
+`placeholders/allgames-card.py` draws it on the same grid: a crate of four cartridges, one with ZyperOS's lime label, and a disc at the back.
+Its two poses, 400 ms each, pop the lime cartridge up out of the crate.
+
+```sh
+/usr/bin/python3 design/systems/original/placeholders/allgames-card.py design/systems/original/animations
 ```
 
 The SG-1000 (`SG1000`) is the last.

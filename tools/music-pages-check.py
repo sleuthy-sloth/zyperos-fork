@@ -58,6 +58,7 @@ quit_check = module('mp4quit_check', ROOT / 'tools/mp4quit-check.py')
 walk = quit_check.walk
 CEILING = walk.CEILING
 FOOT = quit_check.FOOT
+NAME_BAD = 'That name cannot be used. Try another.'   # res/strings/mp4.txt, mp4.pl_name_bad
 
 
 def run(desk, tmp, card):
@@ -96,6 +97,16 @@ def run(desk, tmp, card):
         def ok():
             seen.append(quit_check.rows(shot(tag), *FOOT))
             return any(seen[-1]) and len(seen) > 1 and seen[-2] == seen[-1]
+        return ok
+
+    def on_screen_not(tag, was):
+        """As on_screen, and its foot is no longer `was`: the screen before
+        the key went, and the next one stands"""
+        seen = []
+
+        def ok():
+            seen.append(quit_check.rows(shot(tag), *FOOT))
+            return any(seen[-1]) and seen[-1] != was and len(seen) > 1 and seen[-2] == seen[-1]
         return ok
 
     def foot_of(tag):
@@ -265,7 +276,28 @@ def run(desk, tmp, card):
                 key('b')
                 ok = waited(on_screen('lists'), 'B: the playlists again')
             if ok:
+                # New Playlist, the last row: Up from the favorites goes round to it. A name a
+                # file cannot have, here none at all, is said, and the name is asked for again:
+                # MENU on that keyboard gives the playlist up. No list was read for such a
+                # name, and what was not read must not be freed
                 key('up')
+                key('a')
+                ok = waited(lambda: drawn('Playlist Name'), 'A on New Playlist: the keyboard')
+            if ok:
+                asked = quit_check.rows(shot('name'), *FOOT)
+                key('start')
+                ok = (waited(lambda: drawn(NAME_BAD), 'START with no name: said') and
+                      waited(on_screen_not('name-bad', asked), 'the message over the keyboard'))
+            check(ok, 'New Playlist says a name a file cannot have')
+            if ok:
+                said = quit_check.rows(shots['name-bad'], *FOOT)
+                key('a')
+                ok = waited(on_screen_not('name-again', said), 'A on the message: the keyboard again')
+            if ok:
+                again = quit_check.rows(shots['name-again'], *FOOT)
+                key('menu')
+                ok = waited(on_screen_not('lists-again', again), 'MENU on the keyboard: the playlists again')
+            if ok:
                 key('up')
                 key('a')
                 ok = waited(played(4, 'Tune A.mp3'), 'A on Menu Music: PLAY sent for its first song')

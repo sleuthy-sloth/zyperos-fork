@@ -335,6 +335,16 @@ uint32_t games_draw(games_row *row,SDL_Renderer *r,const games_info *info,
          * favorite. Scaled with the cover as games_cover_rect scales it, and
          * fading as the snap mark does when the snap takes the cover's place,
          * so it never sits over the video. */
+        /* Its system's pill there instead, on All Games (DESIGN.md
+         * 11.88), at the turned corner the same way */
+        if(info->label_of && k<1 && info->label_of(ctx,slots[i].item)) {
+            const char *lab=info->label_of(ctx,slots[i].item);
+            if(turned) {
+                float in=AB_INSET*pose.scale,bx,by,bk;
+                cover_point(&pose,-pose.hw+in,-pose.hh+in,&bx,&by,&bk);
+                ab_pill_draw(r,lab,bx,by,pose.scale*bk,a);
+            } else ab_pill_draw_at(r,lab,dst.x,dst.y,pose.scale,(Uint8)lroundf(a*(1-k)));
+        }
         if(info->badge_of && k<1) {
             int kind=info->badge_of(ctx,slots[i].item);
             if(kind!=AB_NONE && turned) {

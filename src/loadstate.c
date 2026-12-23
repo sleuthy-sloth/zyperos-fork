@@ -164,7 +164,7 @@ static bool game_open(app *a, int sys, int cursor, ls_game *g)
 	g->cover = loading_cover(a, cursor, &g->tw, &g->th, &g->cb, &g->own);
 	g->grid = loading_backdrop_read(a, g->cover, g->tw, g->th);
 	g->accent = a->sys.systems[shelf_owner(a, sys, cursor)].accent;
-	g->title = v->list.items[cursor].title;
+	g->title = sv_game(v, cursor)->title;
 	return true;
 }
 

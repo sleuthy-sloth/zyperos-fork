@@ -2176,7 +2176,7 @@ static void source_does_not_wrap(void)
 		"src/gamern_screen.c",
 		"src/media_screen.c", "src/menu_panel.c", "src/nowplaying_screen.c",
 		"src/place.c", "src/portload.c", "src/powerscreens.c", "src/raqueue.c",
-		"src/search_screen.c", "src/shelfbuild.c", "src/stats_screen.c",
+		"src/search_page.c", "src/search_screen.c", "src/shelfbuild.c", "src/stats_screen.c",
 		"src/storage_screen.c", "src/update_screen.c", "src/zyperdraw.c",
 	};
 	char line[512];
@@ -4140,40 +4140,49 @@ static void homesys_rows(void)
 	ck(!strcmp(val(&all[PM_HOMESYS]), "4 of 5"), "and what it is given");
 
 	homesys_parse("");
+	homesys_all_parse(NULL);
 	n = sys_menu_homesys_rows(&hu, rows, ids);
-	ck(n == 9 && !strcmp(rows[0].label, "Favorites") && !strcmp(rows[1].label, "Recents") &&
-	   !strcmp(rows[2].label, "Collections") && !rows[3].label && !strcmp(rows[4].label, "PlayStation") &&
-	   !strcmp(rows[6].label, "Game Boy") && !rows[7].label && ROW_IS_NOTE(rows[8]),
-	   "Favorites, Recents, Collections, a rule, the three systems, a rule, the note");
-	ck(!strcmp(ids[0], "FAV") && !strcmp(ids[1], "RECENT") && !strcmp(ids[2], "COLL") && !ids[3] &&
-	   !strcmp(ids[5], "PRT") && !ids[7] && !ids[8],
+	ck(n == 10 && !strcmp(rows[0].label, "Favorites") && !strcmp(rows[1].label, "Recents") &&
+	   !strcmp(rows[2].label, "Collections") && !strcmp(rows[3].label, "All Games") && !rows[4].label &&
+	   !strcmp(rows[5].label, "PlayStation") && !strcmp(rows[7].label, "Game Boy") && !rows[8].label &&
+	   ROW_IS_NOTE(rows[9]),
+	   "Favorites, Recents, Collections, All Games, a rule, the three systems, a rule, the note");
+	ck(!strcmp(ids[0], "FAV") && !strcmp(ids[1], "RECENT") && !strcmp(ids[2], "COLL") && !strcmp(ids[3], "ALL") &&
+	   !ids[4] && !strcmp(ids[6], "PRT") && !ids[8] && !ids[9],
 	   "each switch names its tag; the rule and the note none");
-	ck(!strcmp(val(&rows[0]), "On") && !strcmp(val(&rows[2]), "On") && !strcmp(val(&rows[5]), "On") &&
-	   rows[5].live, "all On as they ship");
+	ck(!strcmp(val(&rows[0]), "On") && !strcmp(val(&rows[2]), "On") && !strcmp(val(&rows[6]), "On") &&
+	   rows[6].live, "all On as they ship");
+	ck(!strcmp(val(&rows[3]), "Off") && rows[3].live, "but All Games, Off as it ships (DESIGN.md 11.88)");
+	homesys_all_parse("on");
+	n = sys_menu_homesys_rows(&hu, rows, ids);
+	ck(!strcmp(val(&rows[3]), "On"), "All Games On by its own word, home.all");
+	homesys_all_parse(NULL);
 	homesys_parse("PRT,RECENT,COLL");
 	n = sys_menu_homesys_rows(&hu, rows, ids);
-	ck(!strcmp(val(&rows[1]), "Off") && !strcmp(val(&rows[2]), "Off") && !strcmp(val(&rows[5]), "Off") &&
-	   !strcmp(val(&rows[4]), "On"), "Ports, Recents and Collections Off, as the word says");
+	ck(!strcmp(val(&rows[1]), "Off") && !strcmp(val(&rows[2]), "Off") && !strcmp(val(&rows[6]), "Off") &&
+	   !strcmp(val(&rows[5]), "On"), "Ports, Recents and Collections Off, as the word says");
 	homesys_parse("PRT,GB");
 	n = sys_menu_homesys_rows(&hu, rows, ids);
-	ck(n == 10 && !rows[4].live && rows[5].live && ROW_IS_NOTE(rows[9]),
+	ck(n == 11 && !rows[5].live && rows[6].live && ROW_IS_NOTE(rows[10]),
 	   "one system left on: its row is dead, and a second note says why");
 	/* With no collection on the card, no Collections row, as a system with
 	 * no games has none */
 	hu.coll = false;
 	homesys_parse("");
 	n = sys_menu_homesys_rows(&hu, rows, ids);
-	ck(n == 8 && !strcmp(rows[1].label, "Recents") && !rows[2].label && !strcmp(ids[1], "RECENT") &&
-	   !strcmp(rows[3].label, "PlayStation"), "no collection: Favorites, Recents, a rule, the systems");
+	ck(n == 9 && !strcmp(rows[1].label, "Recents") && !strcmp(rows[2].label, "All Games") && !rows[3].label &&
+	   !strcmp(ids[1], "RECENT") && !strcmp(rows[4].label, "PlayStation"),
+	   "no collection: Favorites, Recents, All Games, a rule, the systems");
 	/* A shot on the card (DESIGN.md 11.68): Screenshots' row after
-	 * Collections, as Collections' after Recents */
+	 * Collections, as Collections' after Recents; All Games after it */
 	hu.coll = true;
 	hu.shots = true;
 	homesys_parse("SHOT");
 	n = sys_menu_homesys_rows(&hu, rows, ids);
-	ck(n == 10 && !strcmp(rows[3].label, "Screenshots") && !strcmp(ids[3], "SHOT") && rows[3].live &&
-	   !strcmp(val(&rows[3]), "Off") && !rows[4].label && !strcmp(rows[5].label, "PlayStation"),
-	   "a shot on the card: Screenshots after Collections, Off as the word says");
+	ck(n == 11 && !strcmp(rows[3].label, "Screenshots") && !strcmp(ids[3], "SHOT") && rows[3].live &&
+	   !strcmp(val(&rows[3]), "Off") && !strcmp(rows[4].label, "All Games") && !rows[5].label &&
+	   !strcmp(rows[6].label, "PlayStation"),
+	   "a shot on the card: Screenshots after Collections, Off as the word says, then All Games");
 	homesys_parse("");
 }
 
@@ -4201,6 +4210,38 @@ static void shots_menu(void)
 	u.video = true;
 	n = sys_menu_build(&u, rows, &b, &heading);
 	ck(!strcmp(val(&rows[0]), "Name") && !strcmp(val(&rows[1]), "Video"), "each says what it is on");
+}
+
+/* All Games' menu (DESIGN.md 11.88): Games, Search Games, Random Game,
+ * Sort By (Name as it ships), Favorites First, View (List as it ships) */
+static void all_menu(void)
+{
+	sys_ui u;
+	menu_row rows[MENU_MAX_ROWS];
+	menu_bufs b;
+	const char *heading;
+	int n;
+
+	printf("All Games' menu:\n");
+	memset(&u, 0, sizeof u);
+	u.games = true;
+	u.all = true;
+	u.sys_name = "All Games";
+	u.game_count = 10312;
+	u.listed = true;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	ck(n == SM_ALL_ROWS && n == 6 && !strcmp(heading, "All Games"), "six rows under its name");
+	ck(!strcmp(rows[SMA_GAMES].label, "Games") && !strcmp(val(&rows[SMA_GAMES]), "10312") &&
+	   !rows[SMA_GAMES].live, "Games, its count, a row to read");
+	ck(!strcmp(rows[SMA_SEARCH].label, "Search Games") && rows[SMA_SEARCH].live, "Search Games under it");
+	ck(!strcmp(rows[SMA_RANDOM].label, "Random Game") && rows[SMA_RANDOM].live, "Random Game");
+	ck(!strcmp(rows[SMA_SORT].label, "Sort By") && !strcmp(val(&rows[SMA_SORT]), "Name"), "Sort By, Name as it ships");
+	ck(!strcmp(rows[SMA_FAVFIRST].label, "Favorites First") && !strcmp(val(&rows[SMA_FAVFIRST]), "Off"),
+	   "Favorites First, Off");
+	ck(!strcmp(rows[SMA_VIEW].label, "View") && !strcmp(val(&rows[SMA_VIEW]), "List"), "View, the List");
+	u.game_count = 0;
+	n = sys_menu_build(&u, rows, &b, &heading);
+	ck(!rows[SMA_SEARCH].live && !rows[SMA_RANDOM].live, "with no game, nothing to search or pick");
 }
 
 static void lights_row(void)
@@ -4616,6 +4657,7 @@ int main(void)
 	lstick_not_in_menu();
 	homesys_rows();
 	shots_menu();
+	all_menu();
 	lights_row();
 	throttle_row();
 	row_sounds();

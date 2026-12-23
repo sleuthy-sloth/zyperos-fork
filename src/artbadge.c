@@ -177,3 +177,41 @@ void ab_render(uint32_t *px, int side, int stride, int d, int theme, ab_kind kin
 			px[(size_t)y * stride + x] = pa << 24 | pr << 16 | pg << 8 | pb;
 		}
 }
+
+void ab_render_pill(uint32_t *px, int pw, int stride, int theme)
+{
+	const ds_theme *th;
+	const int w = pw + AB_PAD * 2, h = AB_D + AB_PAD * 2;
+	const float rad = AB_D / 2.0f, half = pw / 2.0f - rad, cx = w / 2.0f, cy = h / 2.0f;
+	float sh_a;
+	ds_rgb disc;
+	int x, y;
+
+	if (pw < AB_D) return;
+	for (y = 0; y < h; y++) memset(px + (size_t)y * stride, 0, (size_t)w * sizeof *px);
+	if (theme < 0 || theme >= DS_THEMES) theme = DS_LIGHT;
+	th = theme_at(theme);
+	sh_a = (theme == DS_DARK ? AB_SHADOW_DARK : AB_SHADOW_LIGHT) / 255.0f;
+	disc = ab_disc_color(theme);
+	for (y = 0; y < h; y++)
+		for (x = 0; x < w; x++) {
+			float fx = x + 0.5f - cx, fy = y + 0.5f - cy;
+			/* The stadium's signed distance: a segment `half` either side
+			 * of the middle, `rad` round it */
+			float ax = fabsf(fx) - half, sx = ax > 0 ? ax : 0;
+			float sd = sqrtf(sx * sx + fy * fy) - rad;
+			float sy = fy - AB_SHADOW_Y, sd_sh = sqrtf(sx * sx + sy * sy) - rad;
+			float o[4] = { 0, 0, 0, 0 }, a = sh_a * clamp01(0.5f - sd_sh / AB_SHADOW_BLUR);
+			float cov = clamp01(0.5f - sd);
+			uint32_t pr, pg, pb, pa;
+
+			if (a > 0) over(o, th->ink, a);
+			if (cov > 0) over(o, disc, cov);
+			if (o[3] <= 0) continue;
+			pr = (uint32_t)(clamp01(o[0] / o[3]) * 255 + 0.5f);
+			pg = (uint32_t)(clamp01(o[1] / o[3]) * 255 + 0.5f);
+			pb = (uint32_t)(clamp01(o[2] / o[3]) * 255 + 0.5f);
+			pa = (uint32_t)(clamp01(o[3]) * 255 + 0.5f);
+			px[(size_t)y * stride + x] = pa << 24 | pr << 16 | pg << 8 | pb;
+		}
+}

@@ -37,6 +37,14 @@
 /* Screenshots (src/shotname.h, DESIGN.md 11.68): the Screenshot hotkey's
  * pictures, after Collections, once the card has one */
 #define HOMESYS_SHOT    "SHOT"
+/* All Games (DESIGN.md 11.88): every game on the card in one shelf, after
+ * the other groups. The one shelf that is Off as it ships (my ask,
+ * 2026-12-12: "Off by default"), so it is never in home.hidden, whose
+ * tags are the ones turned OFF: its switch is a word of its own,
+ * HOMESYS_ALL_KEY, "on" when it is on and anything else or nothing when
+ * it is off. homesys_shown and homesys_set take its tag as the others'. */
+#define HOMESYS_ALL     "ALL"
+#define HOMESYS_ALL_KEY "home.all"
 /* What Recents holds: the games played last, newest first */
 #define HOMESYS_RECENTS 10
 /* Tags the word can hold, and the word's longest */
@@ -57,8 +65,13 @@ bool homesys_shown(const char *tag);
 /* Turn it on or off; true when that changed the setting */
 bool homesys_set(const char *tag, bool shown);
 
-/* How many tags are off */
+/* How many tags are off (All Games' own switch not among them) */
 int homesys_hidden_count(void);
+
+/* All Games' switch from its word (HOMESYS_ALL_KEY's value, NULL for none),
+ * and as its word */
+void homesys_all_parse(const char *word);
+const char *homesys_all_word(void);
 
 /* ZyperOS Installer's Systems step (installer/src-tauri/src/home.rs): an
  * erase puts the tags it turned off in zyperos-home.txt on the card's boot

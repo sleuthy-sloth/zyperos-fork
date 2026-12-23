@@ -89,7 +89,7 @@ static int group_games(app *a, const char *tag, premap_game *out, int n, int cap
 		if (!v->owner || strcmp(a->sys.systems[i].tag, tag)) continue;
 		for (k = 0; k < v->list.count && n < cap; k++) {
 			out[n].sys = v->owner[k];
-			out[n].core = own_of(v->owner[k], v->list.items[k].file);
+			out[n].core = own_of(v->owner[k], sv_game(v, k)->file);
 			n++;
 		}
 		break;
@@ -102,7 +102,12 @@ static void gather(app *a, premap_list *out)
 	static premap_sys sys[CFG_MAX_SYSTEMS];
 	static premap_game first[HOMESYS_RECENTS + FAV_MAX], own[OWN_MAX];
 	int i, n = sys_kept(a), nfirst = 0, homes = 0;
+	/* All Games on the home (DESIGN.md 11.88) holds every system's games,
+	 * the systems turned off it too: each of them is the home's then */
+	bool all = false;
 
+	for (i = 0; i < a->sys.count; i++)
+		if (a->view[i].ref) all = true;
 	if (n > CFG_MAX_SYSTEMS) n = CFG_MAX_SYSTEMS;
 	g_nown = 0;
 	for (i = 0; i < n; i++) {
@@ -110,7 +115,7 @@ static void gather(app *a, premap_list *out)
 
 		/* On the home: before sys.count (the systems turned off are after
 		 * it, app.parked), and a system's shelf, not a group's or MP4's */
-		sys[i] = (premap_sys){ s->tag, s->core, i < a->sys.count && !a->view[i].owner && !is_mp4(s) };
+		sys[i] = (premap_sys){ s->tag, s->core, (i < a->sys.count || all) && !a->view[i].owner && !is_mp4(s) };
 		homes += sys[i].home;
 		if (!a->view[i].owner && !is_mp4(s) && cfg_core_count(s) > 1) {
 			char prefix[CFG_STR + 8];

@@ -72,6 +72,16 @@ typedef struct {
 	 * is under, the accent, and where the save state lives all follow from
 	 * it, and every one of them would be wrong if taken from the shelf. */
 	int *owner;
+	/* All Games only (DESIGN.md 11.88), NULL on every other shelf: where
+	 * each of its games is, a pointer into its own system's games
+	 * (sys_games), with `owner` the system. Its `list.items` is NULL and
+	 * `list.count` how many: a game is read where it is, never copied, so
+	 * 10,000 games cost 32 bytes each here and not 1,120 (my pick in the
+	 * All Games lab, 2026-12-16: places). Read a shelf's game with
+	 * sv_game, never list.items. A system's games moved or let go
+	 * (sort_shelf, a scan, a delete, a rename) take All Games' places with
+	 * them: allgames_follow builds it again (src/shelfbuild.h). */
+	game_entry **ref;
 	/* MP4's shelf only, NULL on every other: the album card k is. A card's
 	 * cover, a fetched cover landing on it, and A on it all go by the album,
 	 * and with two orders a card's place is no longer its album's number. */
@@ -124,6 +134,19 @@ static inline game_list *sys_games(sysview *v)
 static inline const game_list *sys_games_c(const sysview *v)
 {
 	return v->all ? v->all : &v->list;
+}
+
+/* Game `i` of a shelf as it shows it: in its list, or on All Games where
+ * its place says (sysview.ref) */
+static inline game_entry *sv_game(const sysview *v, int i)
+{
+	return v->ref ? v->ref[i] : &v->list.items[i];
+}
+/* Game `k` of every game of a shelf, sys_games's index (a folder's games
+ * too): on All Games, whose places are every game it has, its place `k` */
+static inline game_entry *sys_game(sysview *v, int k)
+{
+	return v->ref ? v->ref[k] : &sys_games(v)->items[k];
 }
 
 /* Diatom's display modes, in the order ZyperOS offers them: the sensible
@@ -365,6 +388,11 @@ void card_frame_path(app *a, int s, const game_entry *g, char *out, size_t n);
 void state_path(app *a, int s, const game_entry *g, char *out, size_t n);
 int  shelf_owner(app *a, int sysidx, int item);
 void box_art_path(const char *roms, const char *folder, const char *name, char *out, size_t n);
+/* Game `g` of system `o`'s cover asked of the art workers as slot (sys, idx),
+ * where a game's card finds it (its own, then EmulationStation's); a game
+ * with none comes back with no picture, and no card is drawn for it. False
+ * with no workers (a shot): `*now` is it, the caller's to free, or NULL */
+bool game_cover_ask(app *a, int sys, int idx, int o, const game_entry *g, SDL_Surface **now);
 SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb);
 
 /* MP4: the place in a book or a film kept, and the player polled */
@@ -508,7 +536,11 @@ void popup_say(const char *head, const char *body);
 #define RUN_PREFIX   "run:"
 /* A game Random Game, Search Games or px2-open picked, started once the
  * menu has gone (main.c's pick_launch) */
-typedef struct { int shelf, game; unsigned hold_ms; } game_pick;
+typedef struct {
+	int shelf, game;
+	unsigned hold_ms;
+	bool fresh;    /* from its beginning, without its resume point (the Search page's Y) */
+} game_pick;
 extern game_pick g_pick;
 void pick_launch(app *a);
 

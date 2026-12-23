@@ -24,7 +24,7 @@
 2 games.h
 1 home.c
 2 kbnav.h
-5 keyboard.c
+4 keyboard.c
 3 listbox.c
 1 listbox.h
 5 mediapage.c

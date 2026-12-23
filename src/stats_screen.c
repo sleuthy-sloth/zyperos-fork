@@ -248,7 +248,7 @@ bool stats_screen(app *a)
 						shelf_reveal(a, si, file);
 					else if (!by_sys)
 						for (gi = 0; gi < a->view[si].list.count; gi++)
-							if (!strcmp(a->view[si].list.items[gi].file, file)) {
+							if (!strcmp(sv_game(&a->view[si], gi)->file, file)) {
 								a->view[si].cursor = gi;
 								break;
 							}

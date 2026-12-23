@@ -276,6 +276,11 @@ EXTRA = {
     # Favorites First under Sort By, On (DESIGN.md 11.70), its longer value
     # in most languages, over a shelf of its favorites first
     "system-menu-favfirst": ("demo", "PS1", ["--screen", "games", "--menu", "Favorites First"]),
+    # What Search Games finds, its first game open, its last, and none
+    # (DESIGN.md 11.89)
+    "search": ("demo", "PS1", ["--search", "a"]),
+    "search-end": ("demo", "PS1", ["--search", "a", "99"]),
+    "search-none": ("demo", "PS1", ["--search", "zelxq"]),
     "storage-art": ("demo", "PS1", ["--storage", "art"]),
     "storage-states": ("demo", "PS1", ["--storage", "states"]),
     "storage-ds": ("demo", "PS1", ["--storage", "ds"]),
@@ -1419,6 +1424,29 @@ for _name, _flags in (("home-recents", []), ("shelf-recents", ["--screen", "game
                         "shelf-recents-days": "Metal Gear Solid (USA).chd"}.get(
         _name, "The Legend of Zelda - The Minish Cap (USA).gba")
 
+
+# All Games (DESIGN.md 11.88), turned on: the home on its group, in Spotlight
+# and in the Grid, whose tile has less room for its name, its shelf in
+# the List as it ships (each row's system at its end), in Covers and the Grid
+# with each card's system pill, its menu on Search Games, the letter a jump
+# lands on (Right in the List, the frame 400 ms on), and Home Systems' page
+# on its row, Off as it ships
+_ALL_ON = {"home.all": "on"}
+for _name, _flags in (("home-allgames", []),
+                      ("home-allgames-grid", ["--home", "grid"]),
+                      ("shelf-allgames", ["--screen", "games"]),
+                      ("shelf-allgames-covers", ["--screen", "games", "--view", "covers"]),
+                      ("shelf-allgames-grid", ["--screen", "games", "--view", "grid"]),
+                      ("allgames-menu", ["--screen", "games", "--menu", "Search Games"]),
+                      ("allgames-letter", ["--screen", "games", "--shelf-press", "right", "--shot-at", "400"])):
+    EXTRA.setdefault(_name, ("demo", "ALL", _flags))
+    SHOT_SETTINGS[_name] = _ALL_ON
+EXTRA.setdefault("homesys-page-all", ("demo", "PS1", ["--homesys-page", "2"]))
+# The letter a jump lands on, on a console's shelf as on every shelf (DESIGN.md
+# 11.39): Down on its covers, Right in its List, each 400 ms on
+EXTRA.setdefault("shelf-letter", ("demo", "PS1", ["--screen", "games", "--shelf-press", "down", "--shot-at", "400"]))
+EXTRA.setdefault("shelf-letter-list", ("demo", "PS1", ["--screen", "games", "--view", "list",
+                                                       "--shelf-press", "right", "--shot-at", "400"]))
 
 # Collections (src/collect.h, DESIGN.md 11.56): three lists on the card, one
 # naming a game in a folder of games and one with a note line, as the files

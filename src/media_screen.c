@@ -827,7 +827,7 @@ void media_shot(app *a)
 
 		made = true;
 		if (sv->list.count == 0) return;
-		media_open(&v, a, shelf_owner(a, a->sys_cursor, sv->cursor), &sv->list.items[sv->cursor]);
+		media_open(&v, a, shelf_owner(a, a->sys_cursor, sv->cursor), sv_game(sv, sv->cursor));
 		mf_begin(v.folder, v.file, v.stem, v.exts, v.roms, net_online());
 		media_read_card(&v);
 		mt_stop();               /* decoded here, so the frame has them all */
@@ -876,7 +876,7 @@ void media_shot(app *a)
 		made = true;
 		if (sv->list.count == 0) return;
 		owner = shelf_owner(a, a->sys_cursor, sv->cursor);
-		media_open(&v, a, owner, &sv->list.items[sv->cursor]);
+		media_open(&v, a, owner, sv_game(sv, sv->cursor));
 		v.shot = true;
 		v.fix_asking = AS_NONE;
 		for (i = 0; i < AS_SOURCES; i++) v.fix.q[i] = MFQ_DONE;

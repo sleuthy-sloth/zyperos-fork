@@ -1,58 +1,20 @@
-# The on-screen keyboard (src/keyboard.c, src/kbnav.c): its action keys'
-# names, a capital first as every hint's (DESIGN.md 11.4), and the line under it.
-# abc and #+= name the layers by their marks and are not here.
-
-[keyboard.shift]
-note = The X key's name on the letters: capitals next. tight: about 124 units beside the X glyph
-en = Shift
-zh-Hans = 大写
-es = Mayús.
-pt-BR = Maiús.
-fr = Maj
-de = Groß
-ja = 大文字
-it = Maiusc
-vi = Hoa
-ko = 대문자
-
-[keyboard.unshift]
-note = The X key's name on the capitals: small letters next. tight: about 124 units beside the X glyph
-en = Unshift
-zh-Hans = 小写
-es = Minús.
-pt-BR = Minús.
-fr = Min
-de = Klein
-ja = 小文字
-it = Minusc
-vi = Nhỏ
-ko = 소문자
-
-[keyboard.delete]
-note = The B key's name: delete the letter before the cursor. tight: about 124 units beside the B glyph
-en = Delete
-zh-Hans = 删除
-es = Borrar
-pt-BR = Apaga
-fr = Suppr.
-de = Entf.
-ja = 削除
-it = Canc.
-vi = Xóa
-ko = 지우기
+# The on-screen keyboard (src/keyboard.c, src/kbnav.c): its OK key and
+# the line under it, a capital first as every hint's (DESIGN.md 11.4). Shift,
+# space and delete are drawn as marks, and abc and #+= name the layers by
+# theirs, so they are not here.
 
 [keyboard.done]
-note = The START key's name: the text is done. tight: about 90 units beside the START pill, so OK where done is long
-en = Done
-zh-Hans = 完成
-es = Listo
+note = The START key's name: the text is done. OK in every language. tight: about 56 units beside the START pill
+en = OK
+zh-Hans = OK
+es = OK
 pt-BR = OK
 fr = OK
 de = OK
-ja = 完了
-it = Fatto
-vi = Xong
-ko = 완료
+ja = OK
+it = OK
+vi = OK
+ko = OK
 
 [keyboard.cursor]
 note = The line under the keyboard: L1/R1 move the cursor

@@ -3452,6 +3452,8 @@ static void fake_start(dl_view *v, int n)
 	for (s = 0; s < v->a->sys.count && g_fake.ngames < DL_FAKE_MAX; s++) {
 		const game_list *l = sys_games_c(&v->a->view[s]);
 
+		/* All Games' are places in other systems' lists, no list of its own */
+		if (v->a->view[s].ref) continue;
 		for (k = 0; k < l->count && g_fake.ngames < DL_FAKE_MAX; k++) {
 			snprintf(g_fake.g[g_fake.ngames].folder, sizeof g_fake.g[0].folder, "%s", v->a->sys.systems[s].folder);
 			snprintf(g_fake.g[g_fake.ngames].name, sizeof g_fake.g[0].name, "%s", l->items[k].name);

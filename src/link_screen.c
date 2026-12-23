@@ -573,7 +573,7 @@ static const char *game_title(app *a)
 	sysview *sv = &a->view[a->sys_cursor];
 
 	if (sv->list.count <= 0 || sv->cursor < 0 || sv->cursor >= sv->list.count) return "";
-	return sv->list.items[sv->cursor].title;
+	return sv_game(sv, sv->cursor)->title;
 }
 
 /* This handheld's address for its names: the adapter's, else one made from
@@ -1009,16 +1009,16 @@ bool link_restart_on_core(app *a)
 	if (o < 0) return false;
 	s = &a->sys.systems[o];
 	if (!core_ready(s, LINK_CORE)) return false;
-	snprintf(rom, sizeof rom, "%s/%s/%s", game_roms_root(s, &sv->list.items[sv->cursor]),
-	         game_folder(s, &sv->list.items[sv->cursor]), sv->list.items[sv->cursor].file);
+	snprintf(rom, sizeof rom, "%s/%s/%s", game_roms_root(s, sv_game(sv, sv->cursor)),
+	         game_folder(s, sv_game(sv, sv->cursor)), sv_game(sv, sv->cursor)->file);
 	/* This game's own core from now on (my pick, 2026-11-27): the
 	 * shelf and its other games stay as they are; the game's details page
 	 * steps it back (its Core row) */
-	core_game_set(s, sv->list.items[sv->cursor].file, LINK_CORE);
-	fprintf(stderr, "link: %s now runs on %s, starting again on it\n", sv->list.items[sv->cursor].file,
+	core_game_set(s, sv_game(sv, sv->cursor)->file, LINK_CORE);
+	fprintf(stderr, "link: %s now runs on %s, starting again on it\n", sv_game(sv, sv->cursor)->file,
 	        LINK_CORE);
 	ctl_open_after(rom, LINK_CORE);
-	snprintf(g_page_file, sizeof g_page_file, "%s", sv->list.items[sv->cursor].file);
+	snprintf(g_page_file, sizeof g_page_file, "%s", sv_game(sv, sv->cursor)->file);
 	g_page_next = true;
 	plat_resident_line("STOP");
 	return true;

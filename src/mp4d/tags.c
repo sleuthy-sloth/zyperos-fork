@@ -2,6 +2,8 @@
 /* See tags.h. */
 #include "tags.h"
 
+#include "../mp4index.h"   /* MI_MS_MAX: the longest the index keeps */
+
 #include <dirent.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -128,8 +130,13 @@ int tags_of_song(const char *path, tags_song *out)
 	if (!out->date[0]) tag_of(f, si, "year", out->date, sizeof out->date);
 	out->lyrics = lyrics_of(f, si) != NULL;
 	if (f->duration == AV_NOPTS_VALUE) avformat_find_stream_info(f, NULL);
-	if (f->duration != AV_NOPTS_VALUE && f->duration > 0)
-		out->ms = (int)(f->duration / (AV_TIME_BASE / 1000));
+	if (f->duration != AV_NOPTS_VALUE && f->duration > 0) {
+		const int64_t ms = f->duration / (AV_TIME_BASE / 1000);
+
+		/* A damaged header can say any length: one the index does not
+		 * keep is not known, as a file that says none */
+		if (ms <= MI_MS_MAX) out->ms = (int)ms;
+	}
 	avformat_close_input(&f);
 	return 1;
 }

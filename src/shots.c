@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "jumppop.h"
 #include "lastboot.h"
 #include "ds/hover.h"
 #include "shots.h"
@@ -70,6 +71,8 @@
 #include "scraper_screen.h"
 #include "shelf_draw.h"
 #include "storage_screen.h"
+#include "search_page.h"
+#include "search_screen.h"
 #include "stickcal_screen.h"
 #include "sysmenu_screen.h"
 #include "devmode_screen.h"
@@ -306,7 +309,7 @@ static void gm_said_preview(app *a, int k)
 	 * check holds as a string (a copy of it is data, whose cut English is
 	 * let off) */
 	if (id == S_GAMEMENU_DELETE_PORT_UNKNOWN)
-		snprintf(said, sizeof said, T(id), v->list.items[v->cursor].title);
+		snprintf(said, sizeof said, T(id), sv_game(v, v->cursor)->title);
 	else if (id == S_GAMEMENU_DELETE_BIOS)
 		snprintf(said, sizeof said, T(id), "neogeo");
 	else {
@@ -463,7 +466,7 @@ void shot_card2_set(app *a)
 		return;
 	}
 	if (strncmp(shot_card2, "pop-", 4) && v && v->list.count > 0) {
-		if (second) v->list.items[v->cursor].card = 1;
+		if (second) sv_game(v, v->cursor)->card = 1;
 		card2_shelf_pose(true, grey, false);
 		free_all_textures(a);
 	}
@@ -1018,7 +1021,7 @@ static void shot_draw_gamemenu(app *a)
 		const sysview *cv = &a->view[a->sys_cursor];
 
 		cheats_shot_game(&a->sys.systems[shelf_owner(a, a->sys_cursor, cv->cursor)],
-		                 cv->list.items[cv->cursor].file, false);
+		                 sv_game(cv, cv->cursor)->file, false);
 	}
 	gm_gather(a, &u);
 	if (shot_cheats_page >= 0 && !u.port) {
@@ -1973,6 +1976,10 @@ static void shot_compose_once(app *a)
 		media_shot(a);
 		return;
 	}
+	if (shot_search) {
+		search_shot(a);
+		return;
+	}
 	if (shot_storage) {
 		storage_shot(a);
 		return;
@@ -2175,7 +2182,7 @@ static void shot_compose_once(app *a)
 		static char plain[LIB_NAME];
 
 		if (shot_kb_rename_shown && v->list.count > 0) {
-			const game_entry *e = &v->list.items[v->cursor];
+			const game_entry *e = sv_game(v, v->cursor);
 
 			gr_shown_plain(a->sys.systems[shelf_owner(a, a->sys_cursor, v->cursor)].folder,
 			               e->file, e->name, plain, sizeof plain);
@@ -2231,7 +2238,7 @@ static void shot_compose_once(app *a)
 	if (shot_collect_said >= 0) collect_said_preview(a, shot_collect_said);
 	/* --zip-said: a zip whose game Diatom cannot unpack, said under its name */
 	if (shot_zip_said && a->view[a->sys_cursor].list.count > 0)
-		result_preview(a, a->view[a->sys_cursor].list.items[a->view[a->sys_cursor].cursor].title,
+		result_preview(a, sv_game(&a->view[a->sys_cursor], a->view[a->sys_cursor].cursor)->title,
 		               T(S_LAUNCH_ZIP_METHOD));
 	if (g_p8_said_shot >= 0) p8_said_shot(a, g_p8_said_shot);
 	if (shot_controls >= 0 && (shot_press != SHOT_SWAP || shot_pressed)) {
@@ -2270,7 +2277,7 @@ static void shot_compose_once(app *a)
 		ctl_set_chords(&plat_profile()->chords);
 		if (shot_hk_game && sv->list.count > 0) {
 			hs = &a->sys.systems[shelf_owner(a, a->sys_cursor, sv->cursor)];
-			hf = sv->list.items[sv->cursor].file;
+			hf = sv_game(sv, sv->cursor)->file;
 		}
 		if (shot_glyph_warm) {
 			/* The SemiBold sizes the Pixel 2 opened over every screen the
@@ -2653,7 +2660,7 @@ static void shot_compose_once(app *a)
 		game_meta m;
 
 		if (v->list.count > 0 &&
-		    db_game_get(db_lib(), game_folder(s, &v->list.items[v->cursor]), v->list.items[v->cursor].file, &m) &&
+		    db_game_get(db_lib(), game_folder(s, sv_game(v, v->cursor)), sv_game(v, v->cursor)->file, &m) &&
 		    m.synopsis[0]) {
 			char lines[SYN_WRAP_LINES][CHV_WRAP_COLS];
 			menu_row rows[SYN_ROWS];
@@ -2662,7 +2669,7 @@ static void shot_compose_once(app *a)
 			int nl = syn_layout(m.synopsis, fixed, lines, rows, &loop_at);
 
 			ui_scrim(a->r, 0);
-			menu_draw_ex(a, v->list.items[v->cursor].title, rows, nl, -1, fixed,
+			menu_draw_ex(a, sv_game(v, v->cursor)->title, rows, nl, -1, fixed,
 			             s->accent, NULL, false, loop_at);
 		}
 	}
@@ -3198,10 +3205,13 @@ void shot_motion(app *a)
 		sysview *v = &a->view[a->sys_cursor];
 
 		shot_compose(a);
-		if (v->list.count > 1) {
+		/* the step the shot's time runs over, but --shelf-press's own
+		 * presses are the motion when it has some */
+		if (v->list.count > 1 && !shot_shelf_press) {
 			v->cursor = (v->cursor + 1) % v->list.count;
 			cf_set_cursor_dir(&v->cf, v->cursor, v->list.count, +1);
 		}
+		jumppop_again(t0);
 	} else {
 		shot_compose(a);
 		if (a->sys.count > 1) {
@@ -3291,7 +3301,7 @@ static void shot_flip_theme(app *a)
 		if (!v->tex[i]) {
 			fprintf(stderr, "  BLANK: %s had no card on the frame after the "
 			        "turn, so the shelf had a hole until its card came back\n",
-			        v->list.items[i].title);
+			        sv_game(v, i)->title);
 			shot_failed = 1;
 		}
 	}
@@ -3310,7 +3320,7 @@ static const char *shot_cards_have_feet(const app *a)
 		const sysview *v = &a->view[i];
 
 		for (int k = 0; v->tex && v->cb && k < v->list.count; k++)
-			if (v->tex[k] && !(v->cb[k] > 0.0f)) return v->list.items[k].title;
+			if (v->tex[k] && !(v->cb[k] > 0.0f)) return sv_game(v, k)->title;
 	}
 	return NULL;
 }
@@ -3333,8 +3343,8 @@ void shot_portload_take(app *a)
 
 			if (pass == 0 && !is_port(&a->sys.systems[si])) continue;
 			for (k = 0; k < v->list.count; k++)
-				if (!strcmp(v->list.items[k].title, shot_portload) ||
-				    !strcmp(v->list.items[k].name, shot_portload)) {
+				if (!strcmp(sv_game(v, k)->title, shot_portload) ||
+				    !strcmp(sv_game(v, k)->name, shot_portload)) {
 					a->sys_cursor = si;
 					gi = k;
 					break;
@@ -3370,7 +3380,7 @@ void shot_portload_take(app *a)
 	IMG_SavePNG(out, shot_path);
 	SDL_FreeSurface(out);
 	fprintf(stderr, "wrote %s  [portload] %s\n", shot_path,
-	        a->view[a->sys_cursor].list.items[gi].title);
+	        sv_game(&a->view[a->sys_cursor], gi)->title);
 }
 
 /* --loadstate start|continue|load|reset: a game's loading picture as Diatom
@@ -3654,7 +3664,7 @@ void take_shot(app *a)
 		{
 			sysview *v = &a->view[a->sys_cursor];
 			const char *what = a->screen == SCREEN_GAMES && v->list.count > 0
-			                 ? v->list.items[v->cursor].title
+			                 ? sv_game(v, v->cursor)->title
 			                 : a->sys.systems[a->sys_cursor].name;
 			/* Checked rather than assumed. This line once named a focused
 			 * game on a shot with no cards in it. A card drawn on the frame

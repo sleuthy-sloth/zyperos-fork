@@ -56,14 +56,34 @@ void homesys_word(char *out, size_t n)
 	}
 }
 
+/* All Games' switch: off as it ships */
+static bool g_all;
+
+void homesys_all_parse(const char *word)
+{
+	g_all = word && !strcmp(word, "on");
+}
+
+const char *homesys_all_word(void)
+{
+	return g_all ? "on" : "off";
+}
+
 bool homesys_shown(const char *tag)
 {
+	if (tag && !strcmp(tag, HOMESYS_ALL)) return g_all;
 	return find(tag) < 0;
 }
 
 bool homesys_set(const char *tag, bool shown)
 {
 	int i = find(tag);
+
+	if (tag && !strcmp(tag, HOMESYS_ALL)) {
+		if (g_all == shown) return false;
+		g_all = shown;
+		return true;
+	}
 
 	if (!tag || !tag[0] || strlen(tag) >= TAG_LEN) return false;
 	if (shown) {

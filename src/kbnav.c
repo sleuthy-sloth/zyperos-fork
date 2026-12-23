@@ -28,29 +28,16 @@ float kb_pop_scale(kb_pop *p, unsigned now)
 	return p->from + (1.0f - p->from) * ds_out((float)elapsed / DS_MS_PRESS);
 }
 
-/* The action keys' widths, in tenths of the row less its gaps: the keyboard
- * lab's 2.2 / 1.7 / 1.4 / 2.2 / 2.5. Each is as wide as a button glyph and its
- * label at **meta** need (DESIGN.md 11.5), "unshift" and "done" beside START
- * the widest, and space, which carries only its mark, the narrowest. */
-static const int FLEX[KB_ACTIONS] = { 22, 17, 14, 22, 25 };
-
 #define PITCH (KB_KEY_W + KB_KEY_GAP)
 
-/* Laid out by the running sum of the widths, each edge rounded once, so the
- * five keys and their four gaps come to exactly the grid's width and no
- * rounding is left over to land on the last key. */
+/* Each action key stands under its own letters (KB_ACT_COLS), edge under
+ * edge, so the five and their gaps come to the grid's width. */
 void kb_action_span(int a, int *x, int *w)
 {
-	const int room = KB_GRID_W - (KB_ACTIONS - 1) * KB_KEY_GAP;
-	int i, sum = 0, e0, e1;
-
 	if (a < 0) a = 0;
 	if (a >= KB_ACTIONS) a = KB_ACTIONS - 1;
-	for (i = 0; i < a; i++) sum += FLEX[i];
-	e0 = (room * sum + 50) / 100;
-	e1 = (room * (sum + FLEX[a]) + 50) / 100;
-	*x = e0 + a * KB_KEY_GAP;
-	*w = e1 - e0;
+	*x = a * KB_ACT_COLS * PITCH;
+	*w = KB_ACT_COLS * PITCH - KB_KEY_GAP;
 }
 
 /* Each key owns half of the gap on either side of it. */
@@ -156,22 +143,19 @@ int kb_layer_typed(int layer, bool *first, char c)
 	return layer == 1 ? 0 : layer;
 }
 
-/* Copy as DESIGN.md 12 has it: lowercase verbs, as the action row of the
- * keyboard lab says them. Shift's and symbols' name the layer the press goes
- * to, so they are worked out from kb_layer_after and cannot disagree with
- * what the key does. */
+/* Symbols' names the layer the press goes to, so it is worked out from
+ * kb_layer_after and cannot disagree with what the key does. Shift, space and
+ * delete are drawn as marks and have no word. */
 const char *kb_action_label(kb_action a, int layer)
 {
 	switch (a) {
-	case KB_ACT_SHIFT:
-		return T(kb_layer_after(layer, a) == 0 ? S_KEYBOARD_UNSHIFT : S_KEYBOARD_SHIFT);
 	case KB_ACT_SYMBOLS:
 		return kb_layer_after(layer, a) == 0 ? "abc" : "#+=";
-	case KB_ACT_DELETE:
-		return T(S_KEYBOARD_DELETE);
 	case KB_ACT_DONE:
 		return T(S_KEYBOARD_DONE);
+	case KB_ACT_SHIFT:
 	case KB_ACT_SPACE:
+	case KB_ACT_DELETE:
 	default:
 		return "";
 	}
@@ -228,8 +212,8 @@ void kp_move(int *row, int *col, kb_dir d)
 void kp_key_at(int row, int col, int *x, int *y)
 {
 	kp_clamp(&row, &col);
-	*x = col * (KP_KEY_W + KB_KEY_GAP);
-	*y = row * (KP_KEY_H + KB_KEY_GAP);
+	*x = col * (KP_KEY_W + KP_GAP);
+	*y = row * (KP_KEY_H + KP_GAP);
 }
 
 bool kp_room(int len, int cap, int places)

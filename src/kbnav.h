@@ -45,12 +45,16 @@ typedef enum {
 	KB_ACTIONS
 } kb_action;
 
-/* The layout, in units, from the keyboard lab (design/mock/kit.css,
- * .kb2.wide): ten 78-unit keys with 6 between them, and the action row the
- * same width under them. */
-#define KB_KEY_W   78
-#define KB_KEY_H   60
-#define KB_KEY_GAP 6
+/* The layout, in units, all of it on DESIGN.md 5's grid of 8: ten 72-unit
+ * keys with 8 between them, 45 and 5 whole pixels on the Pixel 2, and the
+ * action row the same width under them, a step further down so it reads as a
+ * row of its own. An action key is two letters wide, so its edges are theirs. */
+#define KB_KEY_W   72
+#define KB_KEY_H   56
+#define KB_KEY_GAP 8
+#define KB_ACT_COLS 2            /* the letters an action key is as wide as */
+#define KB_ACT_DROP 16           /* the grid's foot to the action row */
+#define KB_KEYS_H  (KB_ROWS * KB_KEY_H + (KB_ROWS - 1) * KB_KEY_GAP + KB_ACT_DROP + KB_KEY_H)
 #define KB_GRID_W  (KB_COLS * KB_KEY_W + (KB_COLS - 1) * KB_KEY_GAP)
 
 /* Where action key `a` is: `x` from the grid's left edge, `w` wide. */
@@ -96,9 +100,9 @@ int kb_layer_after(int layer, kb_action a);
  * Y ends the wait (kb_prompt), so a Shift chosen by hand stays, as always. */
 int kb_layer_typed(int layer, bool *first, char c);
 
-/* What action key `a` says on `layer`: what pressing it does next, so X's is
- * "unshift" on the capitals and Y's "abc" on the symbols. Space says "": it
- * is drawn as the space mark. */
+/* The word on action key `a` on `layer`: "OK", and what pressing Y does next,
+ * so "abc" on the symbols. Shift, space and delete say "": each is drawn as a
+ * mark (src/ds/glyph.h), the same in every language. */
 const char *kb_action_label(kb_action a, int layer);
 
 /* The button whose glyph the key carries, as printed on the handheld, or
@@ -114,13 +118,14 @@ const char *kb_action_button(kb_action a);
  * keyboard's own room: three keys a row across its width, so the title and
  * the field above them keep the room they have over the letters, and four
  * rows down the height of its five, so the panel is the keyboard's to the
- * unit (what a whole row's division leaves, 2 units, under the last row).
+ * unit. The keys are larger, so the gap is too: 12, which fills both ways.
  * Every edge wraps, as a list goes round. */
 #define KP_COLS 3
 #define KP_ROWS 4
-#define KP_GRID_H (KB_ROWS * (KB_KEY_H + KB_KEY_GAP) + KB_KEY_H)
-#define KP_KEY_W ((KB_GRID_W - (KP_COLS - 1) * KB_KEY_GAP) / KP_COLS)
-#define KP_KEY_H ((KP_GRID_H - (KP_ROWS - 1) * KB_KEY_GAP) / KP_ROWS)
+#define KP_GRID_H KB_KEYS_H
+#define KP_GAP (KB_KEY_GAP + KB_KEY_GAP / 2)
+#define KP_KEY_W ((KB_GRID_W - (KP_COLS - 1) * KP_GAP) / KP_COLS)
+#define KP_KEY_H ((KP_GRID_H - (KP_ROWS - 1) * KP_GAP) / KP_ROWS)
 /* Where the pad opens: on 1, the first digit of every code */
 #define KP_OPEN_ROW 0
 #define KP_OPEN_COL 0

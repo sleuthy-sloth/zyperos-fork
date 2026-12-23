@@ -79,6 +79,15 @@ int ab_buf_side(int d);
  * else draws DS_LIGHT. The disc's center is the buffer's. */
 void ab_render(uint32_t *px, int side, int stride, int d, int theme, ab_kind kind);
 
+/* All Games' system pill (DESIGN.md 11.88, my pick in its lab: the system's
+ * short name on every card): the badge's ground and shadow as a stadium
+ * AB_D tall and `pw` long, its words drawn on it by the caller (the
+ * launcher's font, src/artbadge_draw.c). AB_PILL_PAD, two grid steps, of
+ * ground either side of the words; the buffer is pw + AB_PAD * 2 by AB_D + AB_PAD * 2, the
+ * stadium in its middle, cleared first. */
+#define AB_PILL_PAD (DS_GRID * 2)
+void ab_render_pill(uint32_t *px, int pw, int stride, int theme);
+
 /* The glyph's color for `kind` in `theme`, and the disc's: for the checks'
  * contrast, which they owe 3:1 as a mark does (DESIGN.md 1). */
 ds_rgb ab_glyph_color(ab_kind kind, int theme);

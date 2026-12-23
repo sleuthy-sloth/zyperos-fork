@@ -16,13 +16,15 @@ typedef struct { char folder[64], tag[16]; } system_cfg;
 typedef struct { int cursor; } coverflow;
 /* A shelf with folders (src/shelfdir.h) has every game in `all` and its
  * folders first in `list`; these have none */
-typedef struct { game_list list; game_list *all; int *owner; int sort, cursor, dropped, nfold; coverflow cf;
+typedef struct { game_list list; game_list *all; int *owner; game_entry **ref; int sort, cursor, dropped, nfold; coverflow cf;
                  bool fav_first; int fav_from, nfav; } sysview;
 typedef struct { struct { int count; system_cfg systems[4]; } sys; sysview view[4]; int parked; int sys_cursor; bool running; } app;
 /* src/app.h's: the home's shelves and the systems turned off it (app.parked) */
 static inline int sys_kept(const app *a) { return a->sys.count + a->parked; }
 /* src/app.h's: every game of a system, its folders' too */
 static inline game_list *sys_games(sysview *v) { return v->all ? v->all : &v->list; }
+/* src/app.h's: a shelf's game, on All Games where its place says */
+static inline game_entry *sv_game(const sysview *v, int i) { return v->ref ? v->ref[i] : &v->list.items[i]; }
 typedef enum { MENU_STAY, MENU_CHANGED, MENU_FAILED } menu_result;
 static int failures;
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "FAIL %d: %s\n", __LINE__, #c); failures++; } } while (0)
@@ -46,6 +48,13 @@ static void mp4_order_view(sysview *v) { (void)v; failures++; }
 static bool shots_shelf(app *a, int s) { (void)a; (void)s; return false; }
 static void shots_sort(app *a, int s) { (void)a; (void)s; failures++; }
 static int shelf_owner(app *a, int s, int i) { return a->view[s].owner ? a->view[s].owner[i] : s; }
+/* All Games' places (src/shelfbuild.h), stubbed: when they are read before a
+ * system's games move, and how often they follow once they have */
+static int marks, follows;
+static bool held;
+static void allgames_mark(const app *a) { (void)a; marks++; }
+static void allgames_hold(bool hold) { held = hold; }
+static void allgames_follow(app *a) { (void)a; if (!held) follows++; }
 static void free_view_textures(sysview *v) { v->dropped++; }
 static void cf_reset(coverflow *cf, int cursor) { cf->cursor = cursor; }
 /* The shelf told the card's media changed (src/snapshelf.h), stubbed */
@@ -158,6 +167,55 @@ int main(void)
 		refresh_game_titles(&b);
 		CHECK(!strcmp(pce[0].title, "Bonk's Adventure") && !strcmp(pce[1].title, "Boxyboy") &&
 		      !strcmp(pce[2].title, "PC Genjin"));
+	}
+	/* All Games (DESIGN.md 11.88): its games are its systems' own, in
+	 * places. A new name on a system shows in it with nothing copied, its
+	 * places follow once however many systems changed, and the refresh
+	 * leaves the shelf itself alone */
+	{
+		game_entry gb[2], gg[2], ggdir[2], gone;
+		game_entry *ref[5] = {&gb[0], &gb[1], &gg[0], &gg[1], &gone};
+		int own[5] = {1, 1, 2, 2, 1};
+		game_list ggall = {.items = gg, .count = 2};
+		app c = {0};
+		game_meta g = {0};
+
+		c.sys.count = 3;
+		strcpy(c.sys.systems[0].tag, "ALL");
+		strcpy(c.sys.systems[1].tag, "GB"); strcpy(c.sys.systems[1].folder, "GB");
+		strcpy(c.sys.systems[2].tag, "GG"); strcpy(c.sys.systems[2].folder, "GG");
+		put(&gb[0], "One", "one.gb"); put(&gb[1], "Two", "two.gb");
+		put(&gg[0], "Four", "four.gg"); put(&gg[1], "Three", "three.gg");
+		/* A place its system's list does not have: named again only if
+		 * the refresh read All Games itself */
+		put(&gone, "Gone", "gone.gb");
+		strcpy(g.title, "Named");
+		CHECK(db_game_set(db_lib(), "GB", "gone.gb", &g));
+		c.view[0].ref = ref; c.view[0].owner = own; c.view[0].list.count = 5; c.view[0].cursor = 3;
+		c.view[1].list = (game_list){.items = gb, .count = 2};
+		/* The Game Gear's shelf has folders: its list is copies of `all` */
+		ggdir[0] = gg[0]; ggdir[1] = gg[1];
+		c.view[2].list = (game_list){.items = ggdir, .count = 2}; c.view[2].all = &ggall;
+		marks = follows = 0;
+		refresh_game_titles(&c);
+		CHECK(follows == 0 && c.view[0].dropped == 0); /* nothing named: nothing moves */
+		strcpy(g.title, "Zed");
+		CHECK(db_game_set(db_lib(), "GB", "one.gb", &g));
+		CHECK(db_game_set(db_lib(), "GG", "four.gg", &g));
+		refresh_game_titles(&c);
+		CHECK(!strcmp(gb[1].file, "one.gb") && !strcmp(gb[1].title, "Zed"));
+		CHECK(!strcmp(gg[0].title, "Zed") && !strcmp(ggdir[1].title, "Zed"));
+		CHECK(marks == 1 && follows == 1 && !held);
+		CHECK(!strcmp(gone.title, "Gone") && c.view[0].dropped == 0 && c.view[0].cursor == 3);
+		/* Only a system with folders named: its games did not move, and
+		 * All Games' order goes by their names all the same */
+		strcpy(g.title, "Alpha");
+		CHECK(db_game_set(db_lib(), "GG", "three.gg", &g));
+		refresh_game_titles(&c);
+		CHECK(!strcmp(gg[1].title, "Alpha") && follows == 2);
+		/* Its own sort moves the places, each with its owner, never a game */
+		sort_shelf(&c, 0);
+		CHECK(ref[0] == &gg[1] && own[0] == 2 && !strcmp(gb[0].file, "two.gb") && !strcmp(gg[1].file, "three.gg"));
 	}
 	/* The selected SNES copy must stay selected when NES gets a new title. */
 	a.view[0].cursor = lib_find_entry(&a.view[0].list, owners, 2, "same.zip");

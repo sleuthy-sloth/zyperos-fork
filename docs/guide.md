@@ -456,7 +456,7 @@ A game on more than one disc, such as Shenmue or Skies of Arcadia, goes in as an
 | | |
 |---|---|
 | **Left/Right** | move left or right along the shelf |
-| **Up/Down** | jump to the previous or next initial on the games shelf. On a shelf shown as a list (MENU > View), Up and Down step along it and Left and Right jump an initial; in the grid, Up and Down move a row and stop at the top and bottom |
+| **Up/Down** | jump to the previous or next initial on the games shelf, and the letter you land on shows big for a moment. On a shelf shown as a list (MENU > View), Up and Down step along it and Left and Right jump an initial; in the grid, Up and Down move a row and stop at the top and bottom |
 | **L1/R1** | jump three systems on the systems row, a screenful on a games shelf, coming round at the ends. In the grid and the list, a screenful or to the last game, then round to the first |
 | **L2/R2** | the previous / next song on the systems row and a games shelf: MP4's while it plays (a book's chapter, as L1/R1 in MP4), else the menu music's. Zyper pops up with its name |
 | **A** | open a system, a folder of games, or start a game |
@@ -573,7 +573,11 @@ list carries on past its end, while a held button stops at the end.
 
 **Search Games and Random Game.** **MENU > Search Games** finds any game by a
 few letters of its name, on any system, and lists every game it finds, the
-best first. **Random Game** picks one and starts
+best first, each with its cover. The one you are on opens to show its system,
+year and genre, how long you played it, its achievements and the collections
+it is in. **A** starts it, **X** opens its details without starting it, **Y**
+starts it from the beginning when it would resume, and **B** goes back to the
+keyboard. **Random Game** picks one and starts
 it, from every system in MENU or from one shelf in that system's menu.
 
 **MENU > Controls** lists the buttons on six pages, each drawn as your
@@ -1252,6 +1256,25 @@ path from the card's root: `/Roms/SNES/Chrono Trigger (USA).sfc`. This is the fo
 NextUI use, so a list from another handheld, or one you write by hand, shows up after a rescan.
 A line for a game that is not on the card stays in the file and comes back with the game. Lines
 starting with `#` are notes. ZyperOS reads up to 36 collections.
+
+### All Games
+
+**All Games** is one shelf with every game on the card, from every system, in one list. It is off
+until you turn it on: **MENU > Display > Home Systems**, then **All Games**. It sits on the home
+after Favorites, Recents, Collections and Screenshots, before the first system.
+
+It has the games of the systems you turned off the home too, and a second card's games with the
+rest. It opens as a list, A to Z by name; START turns it into covers, a grid or the video view, as
+on any shelf. Each game shows its system: its short name (GBA, SNES, PS1) on its cover, and at
+the end of its row in the list. A game that is on two systems is there twice, each with its
+system.
+
+To get across a big library, Left and Right in the list (Up and Down on the covers) jump a letter,
+and the letter shows big as it lands, as on every shelf. Held, Up and Down go faster the longer you
+hold them, and the letter you are running through shows too. **MENU > Search Games** on the shelf finds a game by a few letters of its name, and A puts
+the cursor on it. MENU on the shelf also has **Random Game**, **Sort By** (Name, Play Time, Last
+Played, Recently Added or System), **Favorites First** and **View**. In the System order, the jump
+goes a system at a time.
 
 ### Screenshots
 

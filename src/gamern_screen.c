@@ -64,7 +64,7 @@ static bool rename_shown(app *a, int owner, const game_entry *g, char *said, siz
 	return true;
 }
 
-bool game_rename(app *a, int owner, const game_entry *g, char *said, size_t n)
+bool game_rename(app *a, int owner, const game_entry *g, char *said, size_t n, char *now, size_t nown)
 {
 	const system_cfg *s = &a->sys.systems[owner];
 	char tag[sizeof s->tag], folder[CFG_STR], core[CFG_STR], exts[CFG_STR], roms[LIB_PATH];
@@ -77,6 +77,8 @@ bool game_rename(app *a, int owner, const game_entry *g, char *said, size_t n)
 	gr_done done;
 	int no = 0, cap = 0, i, k;
 
+	/* Its file after: the same, but for a rename of the file itself */
+	if (now) snprintf(now, nown, "%s", g->file);
 	if (gr_shown_only(s->core, g->file, g->dir)) return rename_shown(a, owner, g, said, n);
 	/* Copies: the shelf's entries move once the game takes its name */
 	snprintf(tag, sizeof tag, "%s", s->tag);
@@ -165,6 +167,7 @@ bool game_rename(app *a, int owner, const game_entry *g, char *said, size_t n)
 	        gr_follow(folder, tag, file, name, plan->new_file, plan->new_name));
 	/* and its lines in the collections (src/collect.h) */
 	fprintf(stderr, "rename: %d collection%s\n", coll_follow(folder, file, plan->new_file), "s followed");
+	if (now) snprintf(now, nown, "%s", plan->new_file);
 	shelf_rename_game(a, tag, file, plan->new_file, plan->new_name);
 	/* On Favorites, the game where its copy went */
 	{
@@ -172,7 +175,7 @@ bool game_rename(app *a, int owner, const game_entry *g, char *said, size_t n)
 
 		if (v->owner)
 			for (k = 0; k < v->list.count; k++)
-				if (!strcmp(v->list.items[k].file, plan->new_file) &&
+				if (!strcmp(sv_game(v, k)->file, plan->new_file) &&
 				    !strcmp(a->sys.systems[v->owner[k]].tag, tag)) {
 					v->cursor = k;
 					cf_reset(&v->cf, k);

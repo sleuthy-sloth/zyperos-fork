@@ -58,3 +58,55 @@ ja = 「%s」に一致するゲームはありません
 it = Nessun gioco corrisponde a "%s"
 vi = Không có trò chơi nào khớp "%s"
 ko = "%s" 검색 결과 없음
+
+[search.none_tip]
+note = Under the message when no game matches, on the results page: what to try
+en = Try fewer letters, or one word of the name.
+zh-Hans = 试试少输入几个字母，或只输入名称中的一个词。
+es = Prueba con menos letras o con una sola palabra del nombre.
+pt-BR = Tente menos letras ou uma só palavra do nome.
+fr = Essayez moins de lettres, ou un seul mot du nom.
+de = Versuche es mit weniger Buchstaben oder nur einem Wort des Namens.
+ja = 文字数を減らすか、名前の一語だけで試してください。
+it = Prova con meno lettere o con una sola parola del nome.
+vi = Thử ít chữ hơn, hoặc chỉ một từ trong tên.
+ko = 글자 수를 줄이거나 이름의 한 단어만 입력해 보세요.
+
+[search.keyboard]
+note = The hint by B on the results page: back to the keyboard, with what was typed still in it
+en = Keyboard
+zh-Hans = 键盘
+es = Teclado
+pt-BR = Teclado
+fr = Clavier
+de = Tastatur
+ja = キーボード
+it = Tastiera
+vi = Bàn phím
+ko = 키보드
+
+[search.not_played]
+note = In the open row of a game found that has no play time, no achievements and is in no collection
+en = Not played yet
+zh-Hans = 还没玩过
+es = Aún sin jugar
+pt-BR = Ainda não jogado
+fr = Pas encore joué
+de = Noch nicht gespielt
+ja = 未プレイ
+it = Non ancora giocato
+vi = Chưa chơi
+ko = 아직 플레이하지 않음
+
+[search.in]
+note = In the open row of a game found: the player's collections it is in, by name, with commas (In Pinball, Play Next)
+en = In %s
+zh-Hans = 收藏于 %s
+es = En %s
+pt-BR = Em %s
+fr = Dans %s
+de = In %s
+ja = コレクション：%s
+it = In %s
+vi = Trong %s
+ko = 모음: %s

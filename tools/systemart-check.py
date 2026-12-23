@@ -169,6 +169,7 @@ class BuildTests(unittest.TestCase):
         export(art, "RECENTS", moving, [(0, 400), (1, 400)])
         export(art, "COLLECTIONS", moving, [(0, 400), (1, 400)])
         export(art, "SCREENSHOTS", moving, [(0, 400), (1, 400)])
+        export(art, "ALLGAMES", moving, [(0, 400), (1, 400)])
         export(art, "MP4", moving, [(0, 400), (1, 400)])
         export(art, "FOLDER_SMALL", [pose()], [(0, 1000)])
         for key in ("ROMS", "MUSIC", "BOOKS", "VIDEOS", "BIOS", "SAVES", "STATES", "BGM"):
@@ -182,10 +183,10 @@ class BuildTests(unittest.TestCase):
         program = r'''
 #include "systemart_data.h"
 #include <string.h>
-_Static_assert(SA_ASSET_COUNT == 15, "every shelf, the folder and the card's folders, nothing else");
+_Static_assert(SA_ASSET_COUNT == 16, "every shelf, the folder and the card's folders, nothing else");
 _Static_assert(SA_CELL == 256 && SA_STILL == 128, "cell and still sizes");
 int main(void) {
-    const sa_asset *a = &SA_ASSETS[6], *f = &SA_ASSETS[5], *b = &SA_ASSETS[0];
+    const sa_asset *a = &SA_ASSETS[7], *f = &SA_ASSETS[6], *b = &SA_ASSETS[1];
     if (strcmp(a->key, "GB") || strcmp(a->atlas, "system-icons/GB.png") ||
         strcmp(a->still, "system-icons/GB-still.png")) return 1;
     if (a->cell != 256 || a->cols != 2 || a->rows != 1 || a->nframes != 3 ||
@@ -195,13 +196,14 @@ int main(void) {
     if (a->rx != 100 || a->ry != 60 || a->rw != 10 || a->rh != 8) return 4;
     if (strcmp(f->key, "FOLDER") || f->rw || f->nframes != 1 || f->duration_ms) return 5;
     if (strcmp(b->key, "BGM") || strcmp(b->still, "system-icons/BGM-still.png") || b->rw) return 6;
-    const sa_asset *m = &SA_ASSETS[8], *mp4 = &SA_ASSETS[7];
+    const sa_asset *m = &SA_ASSETS[9], *mp4 = &SA_ASSETS[8];
     if (strcmp(m->key, "MUSIC") || strcmp(m->still, "system-icons/MUSIC-still.png") ||
         m->rw || m->nframes != 1 || m->duration_ms) return 7;
     if (strcmp(mp4->key, "MP4") || mp4->nframes != 2) return 8;
-    if (strcmp(SA_ASSETS[9].key, "RECENTS") || SA_ASSETS[9].nframes != 2) return 9;
-    if (strcmp(SA_ASSETS[3].key, "COLLECTIONS") || SA_ASSETS[3].nframes != 2) return 10;
-    if (strcmp(SA_ASSETS[12].key, "SCREENSHOTS") || SA_ASSETS[12].nframes != 2) return 11;
+    if (strcmp(SA_ASSETS[10].key, "RECENTS") || SA_ASSETS[10].nframes != 2) return 9;
+    if (strcmp(SA_ASSETS[4].key, "COLLECTIONS") || SA_ASSETS[4].nframes != 2) return 10;
+    if (strcmp(SA_ASSETS[13].key, "SCREENSHOTS") || SA_ASSETS[13].nframes != 2) return 11;
+    if (strcmp(SA_ASSETS[0].key, "ALLGAMES") || SA_ASSETS[0].nframes != 2) return 12;
     return 0;
 }
 '''

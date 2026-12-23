@@ -12,6 +12,8 @@
  *   - the shadow falls below the disc, not above it;
  *   - the heart is the same both sides of its middle;
  *   - the four badges are four different pictures at every size.
+ *   - All Games' system pill (11.88): a stadium AB_D tall, whole surface
+ *     along its middle, round at its ends, shadowed below, in both themes.
  *
  * Plain C: links src/artbadge.c and nothing else. */
 #include "../src/artbadge.h"
@@ -158,6 +160,41 @@ int main(void)
 	ab_render(px[0], ab_buf_side(0), ab_buf_side(0), 0, DS_LIGHT, AB_FAVORITE);
 	for (d = 0; d < ab_buf_side(0) * ab_buf_side(0); d++)
 		CHECK(!px[0][d], "a badge of no size drew something");
+
+	/* All Games' system pill (DESIGN.md 11.88): its ground a stadium AB_D
+	 * tall, whole surface along its middle, its ends round (clear past
+	 * them), its shadow below it, in both themes; nothing for one shorter
+	 * than it is tall */
+	for (theme = 0; theme < DS_THEMES; theme++) {
+		static uint32_t pill[(120 + AB_PAD * 2) * (AB_D + AB_PAD * 2)];
+		const int pw = 120, w = pw + AB_PAD * 2, h = AB_D + AB_PAD * 2;
+		int x, y, flat = 1;
+		unsigned above = 0, below = 0;
+
+		ab_render_pill(pill, pw, w, theme);
+		for (x = AB_PAD + AB_D / 2; x < AB_PAD + pw - AB_D / 2; x++)
+			for (y = AB_PAD + 2; y < AB_PAD + AB_D - 2; y++)
+				if (alpha_of(pill[y * w + x]) != 255 || !rgb_near(pill[y * w + x], ab_disc_color(theme), 3))
+					flat = 0;
+		CHECK(flat, "the pill in %s is not whole surface along its middle", DS_THEME[theme].name);
+		CHECK(alpha_of(pill[(AB_PAD + 1) * w + AB_PAD + 1]) < 64,
+		      "the pill in %s is not round at its end (its corner is %u)", DS_THEME[theme].name,
+		      alpha_of(pill[(AB_PAD + 1) * w + AB_PAD + 1]));
+		CHECK(!pill[0] && !pill[w - 1], "the pill in %s drew past its buffer's corner", DS_THEME[theme].name);
+		for (x = 0; x < w; x++) {
+			above += alpha_of(pill[(AB_PAD - 2) * w + x]);
+			below += alpha_of(pill[(h - AB_PAD + 1) * w + x]);
+		}
+		CHECK(below > above * 2, "the pill's shadow in %s is not below it (%u above, %u below)",
+		      DS_THEME[theme].name, above, below);
+	}
+	{
+		static uint32_t short_pill[(AB_D + AB_PAD * 2) * (AB_D + AB_PAD * 2)];
+
+		memset(short_pill, 0x55, sizeof short_pill);
+		ab_render_pill(short_pill, AB_D - 1, AB_D + AB_PAD * 2, DS_LIGHT);
+		CHECK(short_pill[0] == 0x55555555u, "a pill shorter than it is tall drew something");
+	}
 
 	if (fails) {
 		printf("%d failed\n", fails);

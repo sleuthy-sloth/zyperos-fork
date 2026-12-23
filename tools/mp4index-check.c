@@ -4,6 +4,7 @@
  * the characters a name can carry; a path is found and one not there is not;
  * a file cut short, a foreign one and a bad line are no index; and the
  * numbers a tag gives ("3/12", "2021-03-05") are read as MP4 shows them. */
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -66,6 +67,41 @@ static void round_trip(void)
 	/* None at all is an index too: an empty Music folder's */
 	CHECK(mi_write(g_file, in, 0) && mi_load(g_file, &ix) && ix.n == 0, "an index of no songs");
 	CHECK(!mi_find(&ix, in[0].path), "an empty index found a song");
+	mi_free(&ix);
+}
+
+/* A damaged file can say any length, number or year. The reader refuses a
+ * file with one out of its range, so the writer must never write one: it
+ * is written as not known, and the other songs keep their index */
+static void impossible_numbers(void)
+{
+	mi_song in[3] = {
+		{ "Music/A/B/01 Negative.m4a", -5, -7, -1, -3, -1, -2021, -1, "Negative", "A", "A", "B", "" },
+		{ "Music/A/B/02 Huge.mp3", 10, 20, INT_MAX, INT_MAX, MI_NO_MAX + 1, MI_YEAR_MAX + 1, MI_LYRICS_TAG + 1,
+		  "Huge", "A", "A", "B", "" },
+		{ "Music/A/B/03 Most.mp3", 10, 20, MI_MS_MAX, MI_NO_MAX, MI_NO_MAX, MI_YEAR_MAX, MI_LYRICS_TAG,
+		  "Most", "A", "A", "B", "" },
+	};
+	mi_index ix;
+	int i;
+
+	CHECK(mi_write(g_file, in, 3), "songs with impossible numbers were not written");
+	CHECK(mi_load(g_file, &ix), "one song with an impossible number made the file no index");
+	CHECK(ix.n == 3, "%d songs read back of three with impossible numbers", ix.n);
+	for (i = 0; i < 2 && i < ix.n; i++) {
+		const mi_song *g = &ix.songs[i];
+
+		CHECK(!g->ms && !g->track && !g->disc && !g->year && !g->lyrics && g->size >= 0 && g->mtime >= 0,
+		      "song %d kept a number the reader refuses: %d ms, track %d, disc %d, year %d", i, g->ms, g->track,
+		      g->disc, g->year);
+		CHECK(!strcmp(g->title, in[i].title), "song %d lost its title with its numbers", i);
+	}
+	if (ix.n == 3) {
+		const mi_song *g = &ix.songs[2];
+
+		CHECK(g->ms == MI_MS_MAX && g->track == MI_NO_MAX && g->disc == MI_NO_MAX && g->year == MI_YEAR_MAX &&
+		      g->lyrics == MI_LYRICS_TAG, "the largest numbers the reader takes did not come back");
+	}
 	mi_free(&ix);
 }
 
@@ -145,6 +181,7 @@ int main(void)
 	snprintf(g_file, sizeof g_file, "%s/index.tsv", g_dir);
 	{ char cmd[300]; snprintf(cmd, sizeof cmd, "mkdir -p '%s'", g_dir); if (system(cmd)) return 2; }
 	round_trip();
+	impossible_numbers();
 	many();
 	not_an_index();
 	numbers();

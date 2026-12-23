@@ -13,6 +13,7 @@
  */
 #include "hwreport.h"
 #include "crashrec.h"   /* the launcher's own crash, in the log and crashlog's report */
+#include "jumppop.h"
 #include "lastboot.h"
 #include "atomic.h"
 #include "autozone.h"
@@ -49,6 +50,7 @@
 #include "btvol.h"
 #include "bt_menu.h"
 #include "db.h"
+#include "homesys.h"
 #include "stats.h"
 #include "sort.h"
 #include "sync_screen.h"
@@ -224,6 +226,7 @@
 #include "rmtree.h"
 #include "radl_screen.h"
 #include "scraper_screen.h"
+#include "search_page.h"
 #include "gameinfo_screen.h"
 #include "lights_screen.h"
 #include "shots.h"
@@ -1377,7 +1380,20 @@ static bool view_is(const char *tag, const char *want)
 	return db_get_str(db_dev(), key, v, sizeof v, NULL) && !strcmp(v, want);
 }
 
-bool view_listed(const char *tag) { return view_is(tag, "list"); }
+/* All Games' View is the List as it ships (DESIGN.md 11.88, my pick in its
+ * lab): its tag with no View kept is listed */
+static bool view_kept(const char *tag)
+{
+	char key[CFG_STR + 16], v[16];
+
+	snprintf(key, sizeof key, "view.%s", tag);
+	return db_get_str(db_dev(), key, v, sizeof v, NULL);
+}
+
+bool view_listed(const char *tag)
+{
+	return view_is(tag, "list") || (!strcmp(tag, HOMESYS_ALL) && !view_kept(tag));
+}
 bool view_grid(const char *tag)   { return view_is(tag, "grid"); }
 bool view_video(const char *tag)  { return view_is(tag, "video"); }
 
@@ -1597,11 +1613,11 @@ void sort_shelf(app *a, int sys)
 	 * folder (Favorites' from its owner's), where the scan left them unknown */
 	if (sort_needs_added(v->sort))
 		for (int i = v->nfold; i < v->list.count; i++)
-			if (v->list.items[i].added == LIB_ADDED_UNKNOWN)
-				v->list.items[i].added = lib_added(
-					game_roms_root(&a->sys.systems[v->owner ? v->owner[i] : sys], &v->list.items[i]),
-					game_folder(&a->sys.systems[v->owner ? v->owner[i] : sys], &v->list.items[i]),
-					v->list.items[i].file, v->list.items[i].dir);
+			if (sv_game(v, i)->added == LIB_ADDED_UNKNOWN)
+				sv_game(v, i)->added = lib_added(
+					game_roms_root(&a->sys.systems[v->owner ? v->owner[i] : sys], sv_game(v, i)),
+					game_folder(&a->sys.systems[v->owner ? v->owner[i] : sys], sv_game(v, i)),
+					sv_game(v, i)->file, sv_game(v, i)->dir);
 	if (v->owner) {
 		const char *tags[CFG_MAX_SYSTEMS];
 		int i;
@@ -1609,11 +1625,22 @@ void sort_shelf(app *a, int sys)
 		/* Every owner's, the systems off the home too (app.parked) */
 		for (i = 0; i < sys_kept(a) && i < CFG_MAX_SYSTEMS; i++)
 			tags[i] = a->sys.systems[i].tag;
+		/* All Games' places (DESIGN.md 11.88): the places move, never a
+		 * game; Favorites First on top of the order, each game a favorite
+		 * by its own system's tag */
+		if (v->ref) {
+			sort_apply_places(v->ref, v->owner, v->list.count, v->sort, tags);
+			v->fav_from = 0;
+			v->nfav = v->fav_first ? sort_favorites_first_places(v->ref, v->owner, v->list.count, tags) : 0;
+			return;
+		}
 		/* Collections' top is its folders alone, A to Z (src/collect.h) */
 		sort_apply_owned(v->list.items + v->nfold, v->owner + v->nfold,
 		                 v->list.count - v->nfold, v->sort, tags);
 		return;
 	}
+	/* Its games are about to move: the one All Games is on, read first */
+	if (!v->all) allgames_mark(a);
 	/* A shelf's folders stay first, A to Z (src/shelfdir.h): the order is
 	 * its games' */
 	sort_apply(v->list.items + v->nfold, v->list.count - v->nfold, v->sort,
@@ -1632,10 +1659,14 @@ void sort_shelf(app *a, int sys)
 		int at = v->nfold;
 
 		splore_pin(v->list.items + v->nfold, v->list.count - v->nfold);
-		if (v->nfav && at < v->list.count && splore_file(v->list.items[at].file) &&
-		    !fav_is(a->sys.systems[sys].tag, v->list.items[at].file))
+		if (v->nfav && at < v->list.count && splore_file(sv_game(v, at)->file) &&
+		    !fav_is(a->sys.systems[sys].tag, sv_game(v, at)->file))
 			v->fav_from++;
 	}
+	/* Its games moved: All Games' places in them follow (src/shelfbuild.h).
+	 * Not a folder of a shelf with folders, which is a copy of its games
+	 * (sys_games is `all`, unsorted) */
+	if (!v->all) allgames_follow(a);
 }
 
 /* Favorites First (DESIGN.md 11.70) is a console shelf's: Favorites is
@@ -1644,7 +1675,7 @@ void sort_shelf(app *a, int sys)
 bool fav_first_offered(app *a, int sys)
 {
 	return sys >= 0 && sys < a->sys.count && !is_mp4(&a->sys.systems[sys]) &&
-	       !a->view[sys].owner && !shots_shelf(a, sys);
+	       (!a->view[sys].owner || a->view[sys].ref) && !shots_shelf(a, sys);
 }
 
 /* Shelf `sys` sorted again with the cursor on the game it was on, not on
@@ -1659,7 +1690,7 @@ void sort_shelf_keep(app *a, int sys)
 
 	keep[0] = '\0';
 	if (v->cursor >= 0 && v->cursor < v->list.count) {
-		snprintf(keep, sizeof keep, "%s", v->list.items[v->cursor].file);
+		snprintf(keep, sizeof keep, "%s", sv_game(v, v->cursor)->file);
 		/* On Favorites a file name is not enough: the same one can be on
 		 * the shelf twice, from two systems. */
 		if (v->owner) keep_owner = v->owner[v->cursor];
@@ -1668,7 +1699,7 @@ void sort_shelf_keep(app *a, int sys)
 	free_view_textures(v);
 	v->cursor = 0;
 	for (i = 0; i < v->list.count; i++)
-		if (!strcmp(v->list.items[i].file, keep) && (!v->owner || v->owner[i] == keep_owner)) {
+		if (!strcmp(sv_game(v, i)->file, keep) && (!v->owner || v->owner[i] == keep_owner)) {
 			v->cursor = i;
 			break;
 		}
@@ -1693,7 +1724,15 @@ void sort_all(app *a)
 {
 	int i;
 
-	for (i = 0; i < a->sys.count; i++) sort_shelf(a, i);
+	/* All Games' places follow once, after every system's order */
+	allgames_hold(true);
+	for (i = 0; i < a->sys.count; i++)
+		if (!a->view[i].ref) sort_shelf(a, i);
+	allgames_hold(false);
+	allgames_follow(a);
+	/* ...and it opens on its first game, as every shelf just built does: the
+	 * one its cursor was on was only the first of its places unsorted */
+	if ((i = shelf_all_at(a)) >= 0) allgames_land(a, i, 0);
 }
 
 /* ---------- textures ----------------------------------------------------- */
@@ -2729,7 +2768,7 @@ void grid_note(app *a, int s, int i, SDL_Surface *surf, bool generated)
 
 	/* MP4's shelf too, since it has the Grid (DESIGN.md 11.67) */
 	if (i < 0 || i >= v->list.count || !v->tex[i]) return;
-	gg_note(&v->gart, a->r, v->list.count, i, v->tex[i], gg_key(v->list.items[i].file),
+	gg_note(&v->gart, a->r, v->list.count, i, v->tex[i], gg_key(sv_game(v, i)->file),
 	        surf, generated);
 }
 
@@ -2773,6 +2812,27 @@ void game_card_order(app *a, int o, const game_entry *g, ui_card_order *card)
 	ui_card_order_game(card, sc->tag, art, frames);
 }
 
+bool game_cover_ask(app *a, int sys, int idx, int o, const game_entry *g, SDL_Surface **now)
+{
+	const system_cfg *sc = &a->sys.systems[o];
+	const char *roms = game_roms_root(sc, g), *folder = game_folder(sc, g);
+	char art[LIB_PATH * 3], es[LIB_PATH * 3];
+
+	*now = NULL;
+	if (own_cover_path(a, o, g, theme_index(), art, sizeof art)) {
+		if (texload_want_art(sys, idx, art, NULL, theme_index())) return true;
+		if (!g_loads_held) *now = load_surface(art);
+		return false;
+	}
+	box_art_path(roms, folder, g->name, art, sizeof art);
+	es_cover_key(roms, folder, g, es, sizeof es);
+	if (texload_want(sys, idx, art, es)) return true;
+	if (g_loads_held) return true;
+	*now = load_surface(art);
+	if (!*now && es_cover_late(es + 1, es, sizeof es)) *now = load_surface(es);
+	return false;
+}
+
 SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb)
 {
 	app *a = ctx;
@@ -2787,21 +2847,21 @@ SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb)
 
 	if (is_mp4(&a->sys.systems[s]) && game_card_wanted(v, i)) {
 		mp4_card_want(a, s, i);
-	} else if (game_card_wanted(v, i) && v->list.items[i].folder) {
+	} else if (game_card_wanted(v, i) && sv_game(v, i)->folder) {
 		/* A folder on the shelf (src/shelfdir.h): its own card, no art, in
 		 * its system's color or Folder Color's (look_folder_rgb) */
 		ui_card_order card;
 		const unsigned frgb = look_folder_rgb(a->sys.systems[o].accent);
 
-		ui_card_order_folder(&card, v->list.items[i].title, frgb, v->list.items[i].folder);
+		ui_card_order_folder(&card, sv_game(v, i)->title, frgb, sv_game(v, i)->folder);
 		if (!texload_want_or_draw(s, i, NULL, NULL, &card) && !g_loads_held) {
 			if (v->tex[i]) SDL_DestroyTexture(v->tex[i]);
-			v->tex[i] = ui_make_folder_card(a->r, v->list.items[i].title, frgb,
-			                                v->list.items[i].folder, &v->tw[i], &v->th[i]);
+			v->tex[i] = ui_make_folder_card(a->r, sv_game(v, i)->title, frgb,
+			                                sv_game(v, i)->folder, &v->tw[i], &v->th[i]);
 			v->cb[i] = 1.0f;
 		}
 	} else if (game_card_wanted(v, i) &&
-	           own_cover_path(a, o, &v->list.items[i], theme_index(), pm, sizeof pm)) {
+	           own_cover_path(a, o, sv_game(v, i), theme_index(), pm, sizeof pm)) {
 		/* An entry's own cover (PortMaster's, Splore's), in the theme that
 		 * is on, made a card of that theme as a generated one is, so a
 		 * change of theme asks for the other (src/shelfbuild.h) */
@@ -2819,7 +2879,7 @@ SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb)
 			}
 		}
 	} else if (game_card_wanted(v, i) &&
-	           screen_card_paths(a, s, o, &v->list.items[i], pm, sizeof pm, pmc, sizeof pmc)) {
+	           screen_card_paths(a, s, o, sv_game(v, i), pm, sizeof pm, pmc, sizeof pmc)) {
 		/* Recents' Last Screen (DESIGN.md 11.48), and a shot (11.68):
 		 * made on a worker, art of no theme, so a change of theme keeps
 		 * it; a game with no cover has its generated card small in the
@@ -2827,8 +2887,8 @@ SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb)
 		ui_card_order card;
 		const ui_card_order *co = shots_shelf(a, s) && !SHOTS_CARD_COVER ? NULL : &card;
 
-		ui_card_order_set(&card, v->list.items[i].title, a->sys.systems[o].accent, false);
-		game_card_order(a, o, &v->list.items[i], &card);
+		ui_card_order_set(&card, sv_game(v, i)->title, a->sys.systems[o].accent, false);
+		game_card_order(a, o, sv_game(v, i), &card);
 		if (!texload_want_screen(s, i, pm, pmc, co) && !g_loads_held) {
 			SDL_Surface *sf = screen_card_make(pm, pmc, co, false);
 
@@ -2849,20 +2909,20 @@ SDL_Texture *game_get_tex(void *ctx, int i, int *w, int *h, float *cb)
 		char es[LIB_PATH * 3];
 
 		/* On the game's own card (src/card2_shelf.h) */
-		box_art_path(game_roms_root(&a->sys.systems[o], &v->list.items[i]),
-		             game_folder(&a->sys.systems[o], &v->list.items[i]), v->list.items[i].name,
+		box_art_path(game_roms_root(&a->sys.systems[o], sv_game(v, i)),
+		             game_folder(&a->sys.systems[o], sv_game(v, i)), sv_game(v, i)->name,
 		             art, sizeof art);
 		/* and EmulationStation's, for a game with none of its own */
-		es_cover_key(game_roms_root(&a->sys.systems[o], &v->list.items[i]),
-		             game_folder(&a->sys.systems[o], &v->list.items[i]), &v->list.items[i], es, sizeof es);
+		es_cover_key(game_roms_root(&a->sys.systems[o], sv_game(v, i)),
+		             game_folder(&a->sys.systems[o], sv_game(v, i)), sv_game(v, i), es, sizeof es);
 		/* Hand it to the worker and draw what the slot holds this frame:
 		 * nothing, or the card of the theme that was until its replacement
 		 * lands (theme_changed). Asking is cheap and ignores a card already
 		 * in hand, so callers ask every frame. With the card to draw if
 		 * there is no box art, so that is the worker's to draw as well. */
-		ui_card_order_set(&card, v->list.items[i].title,
+		ui_card_order_set(&card, sv_game(v, i)->title,
 		                  a->sys.systems[o].accent, false);
-		game_card_order(a, o, &v->list.items[i], &card);
+		game_card_order(a, o, sv_game(v, i), &card);
 		bool asked = texload_want_or_draw(s, i, art, es, &card);
 
 		if (!asked && !g_loads_held) {
@@ -2908,6 +2968,11 @@ void shelf_put(void *ctx, texload_got *g)
 		shots_view_put(a, i, surf, g->card);
 		return;
 	}
+	/* A row's cover on the Search page (src/search_page.h) */
+	if (s == SEARCH_LOADER_SYS) {
+		search_page_put(i, surf);
+		return;
+	}
 	/* The focused card's sharp one (src/focusfx.h), asked for apart */
 	if (s <= SHELF_SHARP_SYS(0)) {
 		shelf_focus_sharp_put(a, SHELF_SHARP_SYS(0) - s, i, surf, g->card, g->theme);
@@ -2935,7 +3000,7 @@ void shelf_put(void *ctx, texload_got *g)
 	}
 	/* A second card's game while its card is out: its picture grey
 	 * (DESIGN.md "A second card") */
-	if (surf && !is_mp4(&a->sys.systems[s]) && card2_shelf_grey(&v->list.items[i]))
+	if (surf && !is_mp4(&a->sys.systems[s]) && card2_shelf_grey(sv_game(v, i)))
 		card2_grey_surface(surf);
 	if (surf && g->card) {
 		/* The generated card, drawn on the worker: only its texture is
@@ -2975,16 +3040,16 @@ void shelf_put(void *ctx, texload_got *g)
 		if (is_mp4(&a->sys.systems[s])) {
 			mp4_album_card_order(a, s, i, a->sys.systems[o].accent, &card);
 		} else {
-			ui_card_order_set(&card, v->list.items[i].title, a->sys.systems[o].accent, false);
-			game_card_order(a, o, &v->list.items[i], &card);
+			ui_card_order_set(&card, sv_game(v, i)->title, a->sys.systems[o].accent, false);
+			game_card_order(a, o, sv_game(v, i), &card);
 		}
-		v->tex[i] = v->list.items[i].folder
-		          ? ui_make_folder_card(a->r, v->list.items[i].title,
+		v->tex[i] = sv_game(v, i)->folder
+		          ? ui_make_folder_card(a->r, sv_game(v, i)->title,
 		                                look_folder_rgb(a->sys.systems[o].accent),
-		                                v->list.items[i].folder, &v->tw[i], &v->th[i])
+		                                sv_game(v, i)->folder, &v->tw[i], &v->th[i])
 		          : ui_make_card_for(a->r, &card, &v->tw[i], &v->th[i], &ground);
 		v->cb[i] = 1.0f;
-		grid_note(a, s, i, ground, !v->list.items[i].folder);
+		grid_note(a, s, i, ground, !sv_game(v, i)->folder);
 		if (ground) SDL_FreeSurface(ground);
 	}
 }
@@ -3147,7 +3212,7 @@ void shelf_open_dir(app *a, int s, const char *dir, const char *select)
 	sort_shelf(a, s);
 	v->cursor = 0;
 	for (i = 0; select && i < v->list.count; i++)
-		if (!strcmp(v->list.items[i].file, select)) { v->cursor = i; break; }
+		if (!strcmp(sv_game(v, i)->file, select)) { v->cursor = i; break; }
 	v->lm.set = false;                   /* the list finds its window again */
 	v->gm.set = false;                   /* ...and the grid its window and shape */
 	cf_reset(&v->cf, v->cursor);
@@ -3173,7 +3238,7 @@ void shelf_into(app *a, sysview *v)
 {
 	char dir[LIB_PATH];
 
-	snprintf(dir, sizeof dir, "%s", v->list.items[v->cursor].file);
+	snprintf(dir, sizeof dir, "%s", sv_game(v, v->cursor)->file);
 	fprintf(stderr, "shelf: into %s/%s\n", a->sys.systems[a->sys_cursor].folder, dir);
 	shelf_open_dir(a, a->sys_cursor, dir, NULL);
 }
@@ -5688,7 +5753,8 @@ bool random_pick(app *a, bool all, int *shelf, int *game)
 		gl = sys_games(&a->view[*shelf]);
 		if (*game < 0 || *game >= gl->count) break;
 		own = a->view[*shelf].all ? *shelf : shelf_owner(a, *shelf, *game);
-		if (!splore_is_entry(a, own, &gl->items[*game]) && !pm_is_offer(a, own, &gl->items[*game]))
+		if (!splore_is_entry(a, own, sys_game(&a->view[*shelf], *game)) &&
+		    !pm_is_offer(a, own, sys_game(&a->view[*shelf], *game)))
 			break;
 	}
 	last_shelf = *shelf;
@@ -6338,10 +6404,13 @@ void tiles_panel(app *a, int kind, const char *heading, const menu_row *tiles,
 void refresh_game_titles(app *a)
 {
 	int si, i;
+	bool named = false;
 
 	/* The systems off the home too, whose games Favorites copies again: the
 	 * systems' own shelves first (pass 0), then the shelves of games from
-	 * many (pass 1), which take each game's title from its system's */
+	 * many (pass 1), which take each game's title from its system's. All
+	 * Games' places follow once, at the end. */
+	allgames_hold(true);
 	for (int pass = 0; pass < 2; pass++)
 	for (si = 0; si < sys_kept(a); si++) {
 		sysview *v = &a->view[si];
@@ -6350,11 +6419,14 @@ void refresh_game_titles(app *a)
 		bool changed = false;
 
 		if ((v->owner != NULL) != (pass == 1)) continue;
+		/* Not All Games: its games are its systems' own, named in pass 0,
+		 * and its order follows them at the end (allgames_follow) */
+		if (v->ref) continue;
 		/* Not Screenshots: an entry's file is its picture's, and its title
 		 * is its game's as the shelf was read (DESIGN.md 11.68) */
 		if (is_mp4(&a->sys.systems[si]) || shots_shelf(a, si) || v->list.count <= 0) continue;
 		owner = shelf_owner(a, si, v->cursor);
-		snprintf(file, sizeof file, "%s", v->list.items[v->cursor].file);
+		snprintf(file, sizeof file, "%s", sv_game(v, v->cursor)->file);
 		if (!v->owner) {
 			/* A system's own shelf: every game of it, two of one title told
 			 * apart again across all of them (lib_titles_apart), and on a
@@ -6375,7 +6447,7 @@ void refresh_game_titles(app *a)
 			 * it, told apart there (pass 0) */
 			for (i = 0; i < v->list.count; i++) {
 				int o = shelf_owner(a, si, i), at;
-				game_entry *e = &v->list.items[i];
+				game_entry *e = sv_game(v, i);
 				const game_list *sys;
 
 				if (e->folder) continue;
@@ -6390,12 +6462,17 @@ void refresh_game_titles(app *a)
 			}
 		}
 		if (!changed) continue;
+		if (!v->owner) named = true;
 		free_view_textures(v);
 		sort_shelf(a, si);
 		selected = lib_find_entry(&v->list, v->owner, owner, file);
 		if (selected >= 0) v->cursor = selected;
 		cf_reset(&v->cf, v->cursor);
 	}
+	allgames_hold(false);
+	/* A system with folders too, whose own games did not move: All Games
+	 * goes by their names */
+	if (named) allgames_follow(a);
 }
 
 /* The approved Details layout: system information, then storage and the
@@ -6946,22 +7023,24 @@ int sysmenu_build(void *ctx, menu_row *rows, int max,
  * systems row and A get there, shown for `hold_ms` - Random Game's moment to
  * see what came up, in which B or MENU stays on the shelf at the game - and
  * launched as A there would. Shared by the two, word for word. */
-game_pick g_pick = { -1, -1, 0 };
+game_pick g_pick = { -1, -1, 0, false };
 
 void pick_launch(app *a)
 {
 	int shelf = g_pick.shelf, game = g_pick.game, was = a->sys_cursor;
+	const bool fresh = g_pick.fresh;
 	Uint32 until = plat_now_ms() + g_pick.hold_ms;
 
 	char file[LIB_PATH];
 
 	g_pick.shelf = -1;
+	g_pick.fresh = false;
 	if (shelf < 0 || shelf >= a->sys.count || game < 0 ||
 	    game >= sys_games(&a->view[shelf])->count)
 		return;
 	/* The game by its file: the index is of every game of the system, and
 	 * the shelf may show one folder of them (src/shelfdir.h) */
-	snprintf(file, sizeof file, "%s", sys_games(&a->view[shelf])->items[game].file);
+	snprintf(file, sizeof file, "%s", sys_game(&a->view[shelf], game)->file);
 	fprintf(stderr, "pick: %s/%s\n", a->sys.systems[shelf].folder, file);
 	if (a->screen == SCREEN_GAMES && shelf != was)
 		evict_far(&a->view[was], TEX_KEEP_FAR);
@@ -6984,7 +7063,9 @@ void pick_launch(app *a)
 		ui_frame_rest(8);
 	} while ((int)(until - plat_now_ms()) > 0 && a->running && !want_quit);
 	memset(&a->in, 0, sizeof a->in);
+	g_ctl_fresh = fresh;
 	launch(a);
+	g_ctl_fresh = false;
 }
 
 /* Copy the paused frame's preview beside a manual save, so the slot strip can
@@ -8028,6 +8109,11 @@ int main(int argc, char *argv[])
 			if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9') shot_media_tile = atoi(argv[++i]);
 		}
 		else if (!strcmp(argv[i], "--media-art") && i + 1 < argc) shot_media_art = argv[++i];
+		/* --search QUERY [CURSOR]: what Search Games finds, as its page */
+		else if (!strcmp(argv[i], "--search") && i + 1 < argc) {
+			shot_search = argv[++i];
+			if (i + 1 < argc && argv[i + 1][0] != '-') shot_search_at = atoi(argv[++i]);
+		}
 		else if (!strcmp(argv[i], "--storage")) {
 			shot_storage = "main";
 			if (i + 1 < argc && argv[i + 1][0] != '-') shot_storage = argv[++i];
@@ -9464,7 +9550,7 @@ int main(int argc, char *argv[])
 			memset(&a.in, 0, sizeof a.in);
 			fprintf(stderr, "shelf-press: %s -> %s [%s] %d/%d\n", KEYS[j].w,
 			        a.view[a.sys_cursor].dir[0] ? a.view[a.sys_cursor].dir : "top",
-			        a.view[a.sys_cursor].list.count ? a.view[a.sys_cursor].list.items[a.view[a.sys_cursor].cursor].file : "",
+			        a.view[a.sys_cursor].list.count ? sv_game(&a.view[a.sys_cursor], a.view[a.sys_cursor].cursor)->file : "",
 			        a.view[a.sys_cursor].cursor + 1, a.view[a.sys_cursor].list.count);
 			k += len + (k[len] == ',');
 		}
@@ -9515,7 +9601,7 @@ int main(int argc, char *argv[])
 			sysview *v = &a.view[a.sys_cursor];
 			char said[192];
 			bool gone = game_delete_now(&a, shelf_owner(&a, a.sys_cursor, v->cursor),
-			                            &v->list.items[v->cursor], false, said, sizeof said);
+			                            sv_game(v, v->cursor), false, said, sizeof said);
 
 			fprintf(stderr, "delete: %s. %s\n", gone ? "deleted" : "kept", said);
 		}
@@ -9549,8 +9635,8 @@ int main(int argc, char *argv[])
 			for (si = 0; si < a.sys.count && !found; si++) {
 				if (strcmp(a.sys.systems[si].tag, tag) != 0) continue;
 				for (gi = 0; gi < a.view[si].list.count; gi++) {
-					const char *b = strrchr(a.view[si].list.items[gi].file, '/');
-					b = b ? b + 1 : a.view[si].list.items[gi].file;
+					const char *b = strrchr(sv_game(&a.view[si], gi)->file, '/');
+					b = b ? b + 1 : sv_game(&a.view[si], gi)->file;
 					if (strcmp(b, file) == 0) {
 						a.sys_cursor = si;
 						a.view[si].cursor = gi;
@@ -9925,7 +10011,7 @@ int main(int argc, char *argv[])
 		 * MENU opens in a game. It draws over the shelf and returns here.
 		 * Both handles its own, because there MENU and B mean two different
 		 * menus and the screen cannot say which. */
-		if (a.in.pressed[IN_MENU]) { zyperos_menu(&a); continue; }
+		if (a.in.pressed[IN_MENU]) { jumppop_hide(); zyperos_menu(&a); continue; }
 		/* L2/R2, the menu music's tracks, on either screen */
 		song_keys(&a);
 		if (a.screen == SCREEN_SYSTEMS) update_systems(&a);

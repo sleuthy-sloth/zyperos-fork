@@ -7,10 +7,10 @@
  * mouse. Warning is for what erases and what went wrong, nothing else: the
  * Erase and install choice, its box and its button.
  *
- * The color block below is ZyperOS's, as design/tools/designdef.py writes it into
- * res/web/app.css (Wi-Fi File Transfer's page): copied as it is, so the
- * installer wears exactly the device's colors. Copy it again when they
- * change; tools/check-design.sh says when they differ.
+ * The color block below is ZyperOS's: design/tools/designdef.py (make design)
+ * writes it here as it does into res/web/app.css (Wi-Fi File Transfer's
+ * page), so the installer wears exactly the device's colors;
+ * tools/check-design.sh says when they differ.
  */
 @font-face {
 	font-family: "ZyperOS";
@@ -140,6 +140,7 @@
 	--t-hold-band: 2000ms;
 	--t-slide-hold: 1400ms;
 	--t-slide-end: 900ms;
+	--t-letter-hold: 700ms;
 	--t-sheen: 480ms;
 	--t-sweep: 1200ms;
 	--t-sharpen: 200ms;

@@ -36,7 +36,7 @@ void delete_ask_preview(app *a)
 	char q[LIB_NAME + 512];
 
 	if (v->list.count == 0) return;
-	cq_text(CQ_GAME_DELETE, q, sizeof q, v->list.items[v->cursor].title);
+	cq_text(CQ_GAME_DELETE, q, sizeof q, sv_game(v, v->cursor)->title);
 	draw_shelf(a);
 	ui_scrim(a->r, 0);
 	confirm_preview(a, CQ_GAME_DELETE, q);

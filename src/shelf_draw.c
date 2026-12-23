@@ -9,6 +9,7 @@
 #include "lastboot.h"
 #include "cheats_screen.h"
 #include "homesys.h"
+#include "jumppop.h"
 
 #include "app.h"
 #include "artbadge.h"
@@ -537,11 +538,66 @@ static int album_badge(void *ctx, int i)
 game_page_state g_game_page;
 int g_games_phase = -1;
 
+void game_facts_mine(app *a, int owner, const game_entry *g, game_page_state *p)
+{
+	const system_cfg *system = &a->sys.systems[owner];
+	char path[LIB_PATH * 3];
+	long seconds;
+
+	p->played[0] = '\0';
+	if (stats_lookup(system->tag, g->file, &seconds, NULL))
+		stats_format(seconds, p->played, sizeof p->played);
+	state_path(a, owner, g, path, sizeof path);
+	p->resume = !is_port(system) && file_nonempty(path) && access(path, R_OK) == 0;
+	chv_path(game_roms_root(system, g), game_folder(system, g), g->name, path, sizeof path);
+	p->achievements = chv_load(path) && chv_count() > 0;
+	p->earned = chv_earned();
+	p->total = chv_count();
+}
+
+void game_facts_read(app *a, int owner, const game_entry *g, game_page_state *p)
+{
+	const system_cfg *system = &a->sys.systems[owner];
+
+	stats_summarize(STATS_ALL, false, (long)time(NULL));
+	game_facts_mine(a, owner, g, p);
+	/* Firmware it cannot start without, said before A is pressed: a few
+	 * stats here, as the row stops, and none in a frame. Only a file that
+	 * is not there; a file of the wrong size is said when A is pressed,
+	 * in full (src/biosfile.h). */
+	p->needs[0] = '\0';
+	if (!is_port(system) && bios_needs(system, g->file, lib_is_disc(g->file))) {
+		char bios[CFG_STR * 2];
+		bios_result br;
+
+		snprintf(bios, sizeof bios, "%s/Bios", P_CARD);
+		if (bios_check_file(system, g->file, lib_is_disc(g->file), bios, &br) == BIOS_MISSING)
+			bios_message(&br, p->needs, sizeof p->needs);
+	}
+	/* How many of its cheats are on, and whether it stopped last time with
+	 * them on (the lab's shelf line; src/cheats_screen.h): a database read,
+	 * and its .cht files only for a game that has some on */
+	p->crashed = false;
+	p->cheats[0] = p->cheats_on[0] = '\0';
+	if (cheats_shelf_line(system, g->file, p->cheats_on, sizeof p->cheats_on,
+	                      &p->crashed) > 0) {
+		if (p->crashed) {
+			snprintf(p->cheats, sizeof p->cheats, "%s · %s",
+			         p->cheats_on, T(S_CHEATS_SHELF_CRASHED));
+			/* joined on the line, so said to the host's check apart */
+			ui_fit_drawn(T(S_CHEATS_SHELF_CRASHED));
+		}
+		else
+			snprintf(p->cheats, sizeof p->cheats, "%s", p->cheats_on);
+	}
+	p->valid = true;
+}
+
 static void game_page_facts(app *a, bool settled)
 {
 	sysview *v = &a->view[a->sys_cursor];
 	if (v->list.count <= 0) { g_game_page.valid = false; return; }
-	game_entry *g = &v->list.items[v->cursor];
+	game_entry *g = sv_game(v, v->cursor);
 	unsigned now = plat_now_ms();
 	/* A folder (src/shelfdir.h) has no play time, state or achievements */
 	if (g->folder) { g_game_page.valid = false; return; }
@@ -551,9 +607,6 @@ static void game_page_facts(app *a, bool settled)
 	g_game_page.seen = now;
 	if (!settled || g_game_page.valid) return;
 	int owner = shelf_owner(a, a->sys_cursor, v->cursor);
-	const system_cfg *system = &a->sys.systems[owner];
-	char path[LIB_PATH * 3];
-	long seconds;
 	g_game_page.sys = a->sys_cursor;
 	g_game_page.cursor = v->cursor;
 	snprintf(g_game_page.file, sizeof g_game_page.file, "%s", g->file);
@@ -567,45 +620,7 @@ static void game_page_facts(app *a, bool settled)
 		g_game_page.valid = true;
 		return;
 	}
-	stats_summarize(STATS_ALL, false, (long)time(NULL));
-	if (stats_lookup(system->tag, g->file, &seconds, NULL))
-		stats_format(seconds, g_game_page.played, sizeof g_game_page.played);
-	state_path(a, owner, g, path, sizeof path);
-	g_game_page.resume = !is_port(system) && file_nonempty(path) && access(path, R_OK) == 0;
-	chv_path(game_roms_root(system, g), game_folder(system, g), g->name, path, sizeof path);
-	g_game_page.achievements = chv_load(path) && chv_count() > 0;
-	g_game_page.earned = chv_earned();
-	g_game_page.total = chv_count();
-	/* Firmware it cannot start without, said before A is pressed: a few
-	 * stats here, as the row stops, and none in a frame. Only a file that
-	 * is not there; a file of the wrong size is said when A is pressed,
-	 * in full (src/biosfile.h). */
-	g_game_page.needs[0] = '\0';
-	if (!is_port(system) && bios_needs(system, g->file, lib_is_disc(g->file))) {
-		char bios[CFG_STR * 2];
-		bios_result br;
-
-		snprintf(bios, sizeof bios, "%s/Bios", P_CARD);
-		if (bios_check_file(system, g->file, lib_is_disc(g->file), bios, &br) == BIOS_MISSING)
-			bios_message(&br, g_game_page.needs, sizeof g_game_page.needs);
-	}
-	/* How many of its cheats are on, and whether it stopped last time with
-	 * them on (the lab's shelf line; src/cheats_screen.h): a database read,
-	 * and its .cht files only for a game that has some on */
-	g_game_page.crashed = false;
-	g_game_page.cheats[0] = g_game_page.cheats_on[0] = '\0';
-	if (cheats_shelf_line(system, g->file, g_game_page.cheats_on, sizeof g_game_page.cheats_on,
-	                      &g_game_page.crashed) > 0) {
-		if (g_game_page.crashed) {
-			snprintf(g_game_page.cheats, sizeof g_game_page.cheats, "%s · %s",
-			         g_game_page.cheats_on, T(S_CHEATS_SHELF_CRASHED));
-			/* joined on the line, so said to the host's check apart */
-			ui_fit_drawn(T(S_CHEATS_SHELF_CRASHED));
-		}
-		else
-			snprintf(g_game_page.cheats, sizeof g_game_page.cheats, "%s", g_game_page.cheats_on);
-	}
-	g_game_page.valid = true;
+	game_facts_read(a, owner, g, &g_game_page);
 }
 /* ---- the focused game's video snap (src/snapshelf.h) --------------------
  *
@@ -982,10 +997,10 @@ static bool game_has_snap(void *ctx, int i)
 	const char *folder, *name;
 	int owner;
 
-	if (i < 0 || i >= v->list.count || v->list.items[i].folder) return false;
+	if (i < 0 || i >= v->list.count || sv_game(v, i)->folder) return false;
 	owner = shelf_owner(a, a->sys_cursor, i);
 	sc = &a->sys.systems[owner];
-	g = &v->list.items[i];
+	g = sv_game(v, i);
 	if (!sc->folder[0] || is_mp4(sc)) return false;
 	/* Its own card's folder: a second card's game keeps its snaps there */
 	folder = game_folder(sc, g);
@@ -1020,7 +1035,20 @@ static const char *list_title(void *ctx, int i)
 	app *a = ctx;
 	sysview *v = &a->view[a->sys_cursor];
 
-	return i >= 0 && i < v->list.count ? v->list.items[i].title : "";
+	return i >= 0 && i < v->list.count ? sv_game(v, i)->title : "";
+}
+
+/* All Games' pill (DESIGN.md 11.88): entry i's system by its short name,
+ * as the home's Grid and Spotlight name it (home_label) */
+static const char *allgames_label(void *ctx, int i)
+{
+	app *a = ctx;
+	const sysview *v = &a->view[a->sys_cursor];
+	const system_cfg *o;
+
+	if (!v->ref || i < 0 || i >= v->list.count) return NULL;
+	o = &a->sys.systems[v->owner[i]];
+	return home_label(o->tag, o->name);
 }
 
 static int list_folder(void *ctx, int i)
@@ -1028,7 +1056,7 @@ static int list_folder(void *ctx, int i)
 	app *a = ctx;
 	sysview *v = &a->view[a->sys_cursor];
 
-	return i >= 0 && i < v->list.count ? v->list.items[i].folder : 0;
+	return i >= 0 && i < v->list.count ? sv_game(v, i)->folder : 0;
 }
 
 static unsigned list_accent(void *ctx, int i)
@@ -1044,7 +1072,7 @@ static bool list_grey(void *ctx, int i)
 	app *a = ctx;
 	sysview *v = &a->view[a->sys_cursor];
 
-	return i >= 0 && i < v->list.count && card2_shelf_grey(&v->list.items[i]);
+	return i >= 0 && i < v->list.count && card2_shelf_grey(sv_game(v, i));
 }
 
 /* A's word on a grey game, else the shelf's own word (`saw`, a shot's) */
@@ -1059,8 +1087,8 @@ static bool list_fav(void *ctx, int i)
 	sysview *v = &a->view[a->sys_cursor];
 
 	/* By the game's own system: on Recents its owner's (src/homesys.h) */
-	return i >= 0 && i < v->list.count && !v->list.items[i].folder &&
-	       fav_is(a->sys.systems[shelf_owner(a, a->sys_cursor, i)].tag, v->list.items[i].file);
+	return i >= 0 && i < v->list.count && !sv_game(v, i)->folder &&
+	       fav_is(a->sys.systems[shelf_owner(a, a->sys_cursor, i)].tag, sv_game(v, i)->file);
 }
 
 /* The pixel folder the list's rows draw (src/folderart.h), in the shelf's
@@ -1104,7 +1132,7 @@ static gg_art *grid_art(void *ctx, int i)
 	sysview *v = &a->view[a->sys_cursor];
 
 	if (i < 0 || i >= v->list.count || !v->tex) return NULL;
-	return gg_art_of(&v->gart, i, v->tex[i], gg_key(v->list.items[i].file));
+	return gg_art_of(&v->gart, i, v->tex[i], gg_key(sv_game(v, i)->file));
 }
 
 /* The grid's rows ahead (DESIGN.md 11.47): the covers of the rows a press
@@ -1148,7 +1176,7 @@ static void grid_ask_ahead(app *a, sysview *v)
  * own name again. NULL for nothing. */
 static const char *album_fact(const sysview *v, int k)
 {
-	const game_entry *g = k >= 0 && k < v->list.count ? &v->list.items[k] : NULL;
+	const game_entry *g = k >= 0 && k < v->list.count ? sv_game(v, k) : NULL;
 	int al = g && v->album ? v->album[k] : -1;
 
 	if (!g || al < 0 || al >= g_mp4.nalbums) return NULL;
@@ -1161,12 +1189,33 @@ static const char *album_fact(const sysview *v, int k)
 	return g->name[0] ? g->name : NULL;
 }
 
+/* The letter over a shelf as a jump lands (src/jumppop.h): in the middle of
+ * the covers, of the List's picture, of the Grid */
+static void jump_pop(app *a, int cx, int cy)
+{
+	uint32_t wait = jumppop_draw(a->r, cx, cy, anim_now());
+
+	if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
+}
+static void jump_pop_covers(app *a)
+{
+	jump_pop(a, ZYPEROS_SCREEN_W / 2, games_frame().covers.y + games_frame().covers.h / 2);
+}
+/* In the List over the entry's picture, its middle: the rows are what a jump
+ * is read on, and the row it lands on stays clear */
+static void jump_pop_list(app *a)
+{
+	gl_boxes b = gl_boxes_for(games_frame().sys, ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H);
+
+	jump_pop(a, b.media.x + b.media.w / 2, b.media.y + b.media.h / 2);
+}
+
 static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 {
 	static const str_id SHOW[ML_ALL + 1] = { S_SYSMENU_MP4_MUSIC, S_SYSMENU_MP4_AUDIOBOOKS,
 	                                         S_SYSMENU_MP4_VIDEOS, S_SYSMENU_MP4_ALL };
 	unsigned now = g_games_phase >= 0 ? v->row.moved + g_games_phase : plat_now_ms();
-	const game_entry *g = v->list.count ? &v->list.items[v->cursor] : NULL;
+	const game_entry *g = v->list.count ? sv_game(v, v->cursor) : NULL;
 	int al = g && v->album ? v->album[v->cursor] : -1, kind = (int)mp4_kind_shown();
 	bool film = al >= 0 && al < g_mp4.nalbums && g_mp4.albums[al].solo;
 	const char *artist = album_fact(v, v->cursor);
@@ -1211,6 +1260,7 @@ static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 			.every = in_held_every(&a->in), .peek = grid_peek,
 		}, game_get_tex, a, now, title_phase(a));
 		if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
+		jump_pop_list(a);
 		evict_far(v, TEX_KEEP_NEAR);
 		g_title_caps = (SDL_Rect){ 0, 0, 0, 0 };
 		return;
@@ -1227,6 +1277,7 @@ static void draw_album_views(app *a, sysview *v, const system_cfg *s)
 		shelf_focusfx(a, v, g, a->sys_cursor, !games_moving(&v->row, now), now, &info);
 		wait = games_draw(&v->row, a->r, &info, game_get_tex, a, now, title_phase(a));
 		if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
+		jump_pop_covers(a);
 		evict_far(v, TEX_KEEP_NEAR);
 		g_title_caps = (SDL_Rect){ 64, games_frame().title.y, 656, 88 };
 	}
@@ -1286,7 +1337,7 @@ static void draw_games(app *a)
 		 * the whole screen, asked the frame the focus comes rather than
 		 * after the shelf's rest (my pick, 2026-11-19); not while a
 		 * direction is held, so a scroll opens no file */
-		const game_entry *g = v->list.count ? &v->list.items[v->cursor] : NULL;
+		const game_entry *g = v->list.count ? sv_game(v, v->cursor) : NULL;
 		int owner = g ? shelf_owner(a, a->sys_cursor, v->cursor) : a->sys_cursor;
 		bool held = dir_held(a);
 		games_info si = { 0 };
@@ -1345,6 +1396,7 @@ static void draw_games(app *a)
 		g_video_playing = vi.playing && !shots;
 		wait = vv_draw(&v->vm, &v->row, a->r, &vi, game_get_tex, a, now, title_phase(a));
 		if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
+		jump_pop(a, ZYPEROS_SCREEN_W / 2, 330);
 		evict_far(v, TEX_KEEP_NEAR);
 		g_title_caps = (SDL_Rect){ 0, 0, 0, 0 };
 		return;
@@ -1356,7 +1408,7 @@ static void draw_games(app *a)
 		 * the Video view's is, not while a direction is held (my pick in the
 		 * List View lab, 2026-11-23); on the grid when it has stopped on it,
 		 * after hold-snap */
-		const game_entry *g = v->list.count ? &v->list.items[v->cursor] : NULL;
+		const game_entry *g = v->list.count ? sv_game(v, v->cursor) : NULL;
 		int owner = g ? shelf_owner(a, a->sys_cursor, v->cursor) : a->sys_cursor;
 		bool settled = v->grid ? !gg_moving(&v->gm, now) : !gl_moving(&v->lm, now);
 		games_info si = { 0 };
@@ -1384,6 +1436,7 @@ static void draw_games(app *a)
 				.accent = s->accent, .accent_of = v->owner ? list_accent : NULL,
 				.title_of = list_title, .folder_of = list_folder,
 				.fav_of = !strcmp(s->tag, HOMESYS_FAV) || is_mp4(s) || shots ? NULL : list_fav,
+				.label_of = v->ref ? allgames_label : NULL,
 				.peek = grid_peek, .art_of = grid_art, .kept = v->grid_kept,
 				.played = g_game_page.valid ? g_game_page.played : "",
 				.origin = shelf_origin(a, owner, g),
@@ -1404,6 +1457,7 @@ static void draw_games(app *a)
 				.every = in_held_every(&a->in),
 			};
 			wait = gg_draw(&v->gm, a->r, &gi, game_get_tex, a, now, title_phase(a));
+			jump_pop(a, ZYPEROS_SCREEN_W / 2, 340);
 			if (v->gm.settled && !v->grid_saved) {
 				if (fabsf(v->gm.measured - v->grid_kept) > .005f)
 					grid_shape_save(a, a->sys_cursor, v->gm.measured);
@@ -1424,6 +1478,7 @@ static void draw_games(app *a)
 			/* Not on Favorites, where every game is one; on Recents, yes;
 			 * not on a shot */
 			.fav_of = !strcmp(s->tag, HOMESYS_FAV) || is_mp4(s) || shots ? NULL : list_fav,
+			.label_of = v->ref ? allgames_label : NULL,
 			.folder_icon = v->nfold ? folder_icon(a, look_folder_rgb(s->accent)) : NULL,
 			.played = g_game_page.valid ? g_game_page.played : "",
 			.origin = shelf_origin(a, owner, g),
@@ -1452,13 +1507,14 @@ static void draw_games(app *a)
 		if (!g_home_live) snaprest_touch(&v->lm.details, now);
 		wait = gl_draw(&v->lm, a->r, &li, game_get_tex, a, now, title_phase(a));
 		if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
+		jump_pop_list(a);
 		evict_far(v, TEX_KEEP_NEAR);
 		g_title_caps = (SDL_Rect){ 0, 0, 0, 0 };
 		return;
 	}
 	games_select(&v->row, v->cursor, v->list.count, 0, now);
 	game_page_facts(a, !games_moving(&v->row, now));
-	const game_entry *g = v->list.count ? &v->list.items[v->cursor] : NULL;
+	const game_entry *g = v->list.count ? sv_game(v, v->cursor) : NULL;
 	int owner = g ? shelf_owner(a, a->sys_cursor, v->cursor) : a->sys_cursor;
 	bool folder = g && g->folder, shots = shots_shelf(a, a->sys_cursor);
 	key_hint sfoot[4];
@@ -1491,11 +1547,13 @@ static void draw_games(app *a)
 		.inside = v->dir[0] != '\0',
 		.a_word = grey_a_word(g, saw), .foot = shots ? sfoot : NULL, .nfoot = snf,
 		.grey = g && card2_shelf_grey(g),
+		.label_of = v->ref ? allgames_label : NULL,
 	};
 	shelf_snap(a, v, folder || shots ? NULL : g, owner, !games_moving(&v->row, now), &info);
 	shelf_focusfx(a, v, folder ? NULL : g, owner, !games_moving(&v->row, now), now, &info);
 	unsigned wait = games_draw(&v->row, a->r, &info, game_get_tex, a, now, title_phase(a));
 	if (wait != UINT32_MAX) redraw_at(plat_now_ms() + wait);
+	jump_pop_covers(a);
 	evict_far(v, TEX_KEEP_NEAR);
 	g_title_caps = (SDL_Rect){ 64, games_frame().title.y, 656, 88 };
 }
@@ -2405,7 +2463,7 @@ void render(app *a)
 		bool games = a->screen == SCREEN_GAMES;
 
 		desk_note_focus(games ? "games" : "systems", games ? v->cursor : a->sys_cursor,
-		                games && v->list.count > 0 ? v->list.items[v->cursor].title
+		                games && v->list.count > 0 ? sv_game(v, v->cursor)->title
 		                                           : a->sys.systems[a->sys_cursor].tag);
 	}
 #endif

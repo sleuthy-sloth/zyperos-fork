@@ -256,7 +256,7 @@ static void ctl_status(app *a, int at, int cfd)
 		char on[LIB_PATH + 8] = "";
 
 		if (a->screen == SCREEN_GAMES && v->cursor >= 0 && v->cursor < v->list.count)
-			snprintf(on, sizeof on, "\tgame=%s", v->list.items[v->cursor].file);
+			snprintf(on, sizeof on, "\tgame=%s", sv_game(v, v->cursor)->file);
 		ctl_answer(cfd, "ok\tstate=shelf\tscreen=%s\tsystem=%s\tname=%s%s%s",
 		           a->screen == SCREEN_GAMES ? "games" : "systems", s->tag, s->name, on, next);
 	} else {

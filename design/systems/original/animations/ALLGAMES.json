@@ -1,0 +1,48 @@
+{
+  "key": "ALLGAMES",
+  "name": "All Games",
+  "description": "The lime cartridge pops up out of a crate of games (a placeholder drawn by script)",
+  "cell": 256,
+  "cols": 2,
+  "rows": 1,
+  "unique": 2,
+  "duration_ms": 800,
+  "kind": "system",
+  "static": false,
+  "placeholder": true,
+  "expected_poses": 2,
+  "motion_bounds": [
+    72,
+    32,
+    48,
+    88
+  ],
+  "frames": [
+    {
+      "tile": 0,
+      "ms": 400
+    },
+    {
+      "tile": 1,
+      "ms": 400
+    }
+  ],
+  "still_time_ms": 0,
+  "decoded_atlas_bytes": 524288,
+  "inputs": [
+    "placeholders/allgames-card.py"
+  ],
+  "renderers": [
+    "placeholders/allgames-card.py"
+  ],
+  "input_sha256": {
+    "placeholders/allgames-card.py": "412692149583a78a02a9ca690112999e15658e3f6132f5a2f4f046a3b1457e6f"
+  },
+  "renderer_sha256": {
+    "placeholders/allgames-card.py": "412692149583a78a02a9ca690112999e15658e3f6132f5a2f4f046a3b1457e6f"
+  },
+  "atlas": "ALLGAMES.png",
+  "still": "ALLGAMES-still.png",
+  "atlas_sha256": "dd25578859f4269e169272eca52b61257d29d9fbaf22977a6e7af083cb0d3bd2",
+  "still_sha256": "70f6625d7d3a72c44b3a384e59397cf50c5043153fb7c8491d0beb45ce71594b"
+}

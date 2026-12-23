@@ -28,6 +28,7 @@ static const char *const NAME[] = {
 	"TO_CARD", "FROM_CARD", "COVER", "FILM", "CLOUD", "BOOK", "GRID", "HEART", "CLOCK",
 	"TROPHY", "SHELF", "WAND", "BEACON", "SEARCH", "GLOBE", "CARD", "CARD_OUT", "EJECT",
 	"NOTE", "PERSON", "LIST", "DISC", "PLUS",
+	"SHIFT", "SHIFT_ON", "DELETE",
 };
 _Static_assert(sizeof NAME / sizeof NAME[0] == UI_GLYPH_COUNT, "a ui_glyph with no name in tools/glyph-check.c");
 
@@ -95,6 +96,11 @@ int main(void)
 	if ((card[30 * 64 + 32] & 0xff) < 200) fail("EJECT at 48: its triangle is not filled");
 	if ((card[45 * 64 + 32] & 0xff) < 200) fail("EJECT at 48: no bar under the triangle");
 	if ((card[39 * 64 + 32] & 0xff) > 50) fail("EJECT at 48: the triangle and the bar meet");
+	/* Shift is hollow, and filled while the capitals are on */
+	shot(r, s, UI_GLYPH_SHIFT, 48, card);
+	if ((card[32 * 64 + 32] & 0xff) > 50) fail("SHIFT at 48: its middle is filled");
+	shot(r, s, UI_GLYPH_SHIFT_ON, 48, card);
+	if ((card[32 * 64 + 32] & 0xff) < 200) fail("SHIFT_ON at 48: its middle is hollow");
 	/* 100 other (mark, size) pairs, more than the cache holds, PHONE at 48
 	 * drawn again among them now and then so it stays */
 	for (i = 0; i < 100; i++) {

@@ -149,6 +149,7 @@ Each line has its details in [the guide](docs/guide.md).
 - **Box art, names and video snaps** that the handheld finds itself, from libretro, ScreenScraper and SteamGridDB, with **Cover and Video** to pick a cover ([Scraper](docs/guide.md#where-covers-names-and-videos-come-from)).
 - **A home in pixel art:** Spotlight, Gallery or Grid, and each system's games as covers, a grid, a list or the **Video view** ([the shelf](docs/guide.md#the-shelf)).
 - **Collections, Favorites First, Search and Random Game,** and Recents with each game's last screen ([collections](docs/guide.md#collections)).
+- **All Games,** when you turn it on: every game on the card in one list, A to Z, each with its system on its cover ([all games](docs/guide.md#all-games)).
 - **Your folders as they are:** a second card for games, `.m3u` discs, and the `roms` folders of Knulli, ROCKNIX, ArkOS or ROGUE OS with their art ([what ZyperOS reads](docs/guide.md#coming-from-emulationstation)).
 - **New games show up as you play:** what File Transfer or Rescan Folder adds joins its shelf, and a game with no cover still shows a card with its name ([the system menu](docs/guide.md#the-system-menu)).
 - **Storage, as a phone shows it,** with three ways to clear room ([Storage](docs/guide.md#storage)).

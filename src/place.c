@@ -27,7 +27,7 @@ void remember_place(app *a)
 	/* And the folder of its games the shelf showed (src/shelfdir.h), a
 	 * third line a launcher before 1.0.5 never read */
 	fprintf(f, "%s\n%s\n%s\n", a->sys.systems[a->sys_cursor].tag,
-	        v->list.count ? v->list.items[v->cursor].file : "", v->dir);
+	        v->list.count ? sv_game(v, v->cursor)->file : "", v->dir);
 	atomic_commit(f, p);
 }
 
@@ -59,7 +59,7 @@ void playing_set(app *a)
 	/* The GAME's system, not the shelf's - launching from Favorites otherwise
 	 * records a system that does not own the ROM, exactly as the launch path
 	 * itself had to learn. */
-	fprintf(f, "%s\n%s\n", a->sys.systems[o].tag, v->list.items[v->cursor].file);
+	fprintf(f, "%s\n%s\n", a->sys.systems[o].tag, sv_game(v, v->cursor)->file);
 	atomic_commit(f, p);
 }
 
@@ -98,7 +98,7 @@ static bool group_take(app *a, int s, int owner, const char *file)
 	sysview *v = &a->view[s];
 
 	for (int k = 0; v->owner && k < v->list.count; k++)
-		if (v->owner[k] == owner && !strcmp(v->list.items[k].file, file)) {
+		if (v->owner[k] == owner && !strcmp(sv_game(v, k)->file, file)) {
 			a->sys_cursor = s;
 			v->cursor = k;
 			return true;
@@ -108,12 +108,14 @@ static bool group_take(app *a, int s, int owner, const char *file)
 
 static bool resume_on_group(app *a, int owner, const char *file)
 {
-	static const char *const groups[] = { HOMESYS_RECENT, HOMESYS_FAV };
+	/* Recents, then Favorites, then All Games (DESIGN.md 11.88), which has
+	 * every game */
+	static const char *const groups[] = { HOMESYS_RECENT, HOMESYS_FAV, HOMESYS_ALL };
 
 	if (a->sys_cursor >= 0 && a->sys_cursor < a->sys.count &&
 	    group_take(a, a->sys_cursor, owner, file))
 		return true;
-	for (int g = 0; g < 2; g++)
+	for (int g = 0; g < 3; g++)
 		for (int s = 0; s < a->sys.count; s++)
 			if (a->view[s].owner && !strcmp(a->sys.systems[s].tag, groups[g]) &&
 			    group_take(a, s, owner, file))
@@ -311,7 +313,7 @@ static bool place_apply(app *a, const char *tag, const char *file, const char *d
 			return true;
 		}
 		for (int k = 0; k < a->view[i].list.count; k++)
-			if (strcmp(a->view[i].list.items[k].file, file) == 0) {
+			if (strcmp(sv_game(&a->view[i], k)->file, file) == 0) {
 				a->view[i].cursor = k;
 				break;
 			}

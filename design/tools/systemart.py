@@ -55,7 +55,7 @@ EXTRA = {"FOLDER": "FOLDER_SMALL", "ROMS": "ROMS", "MUSIC": "MUSIC", "BOOKS": "B
 # Shelves that are not in config/systems.cfg
 SYNTHETIC = [("FAVORITES", "FAV", "Favorites"), ("RECENTS", "RECENT", "Recents"),
              ("COLLECTIONS", "COLL", "Collections"), ("SCREENSHOTS", "SHOT", "Screenshots"),
-             ("MP4", "MP4", "MP4")]
+             ("ALLGAMES", "ALL", "All Games"), ("MP4", "MP4", "MP4")]
 
 
 class ArtError(ValueError):

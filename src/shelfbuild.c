@@ -376,7 +376,7 @@ static void group_note(const app *a, const char *gtag, group_keep *k)
 	k->cursor = v->cursor;
 	if (v->cursor >= 0 && v->cursor < v->list.count) {
 		snprintf(k->tag, sizeof k->tag, "%s", a->sys.systems[v->owner[v->cursor]].tag);
-		snprintf(k->file, sizeof k->file, "%s", v->list.items[v->cursor].file);
+		snprintf(k->file, sizeof k->file, "%s", sv_game(v, v->cursor)->file);
 	}
 }
 
@@ -392,7 +392,7 @@ static void group_put_back(app *a, const char *gtag, const group_keep *k)
 	if (k->had) v->sort = k->sort;
 	sort_shelf(a, at);
 	for (int i = 0; k->file[0] && i < v->list.count; i++)
-		if (!strcmp(v->list.items[i].file, k->file) &&
+		if (!strcmp(sv_game(v, i)->file, k->file) &&
 		    !strcmp(a->sys.systems[v->owner[i]].tag, k->tag))
 			c = i;
 	if (c < 0 && k->had) c = k->cursor < v->list.count ? k->cursor : v->list.count - 1;
@@ -794,7 +794,7 @@ static void coll_note(const app *a, coll_keep *k)
 	snprintf(k->dir, sizeof k->dir, "%s", v->dir);
 	if (v->cursor >= 0 && v->cursor < v->list.count) {
 		snprintf(k->tag, sizeof k->tag, "%s", a->sys.systems[v->owner[v->cursor]].tag);
-		snprintf(k->file, sizeof k->file, "%s", v->list.items[v->cursor].file);
+		snprintf(k->file, sizeof k->file, "%s", sv_game(v, v->cursor)->file);
 	}
 }
 
@@ -809,8 +809,8 @@ static void coll_put_back(app *a, const coll_keep *k)
 	if (k->dir[0]) shelf_coll_show(a, at, k->dir);
 	sort_shelf(a, at);
 	for (int i = 0; k->file[0] && i < v->list.count; i++)
-		if (!strcmp(v->list.items[i].file, k->file) &&
-		    (v->list.items[i].folder || !strcmp(a->sys.systems[v->owner[i]].tag, k->tag)))
+		if (!strcmp(sv_game(v, i)->file, k->file) &&
+		    (sv_game(v, i)->folder || !strcmp(a->sys.systems[v->owner[i]].tag, k->tag)))
 			c = i;
 	if (c < 0 && k->had) c = k->cursor < v->list.count ? k->cursor : v->list.count - 1;
 	v->cursor = c > 0 ? c : 0;
@@ -1124,7 +1124,7 @@ static void shots_note(const app *a, shots_keep *k)
 	k->grid = v->grid;
 	k->video = v->video;
 	if (v->cursor >= 0 && v->cursor < v->list.count)
-		snprintf(k->file, sizeof k->file, "%s", v->list.items[v->cursor].file);
+		snprintf(k->file, sizeof k->file, "%s", sv_game(v, v->cursor)->file);
 }
 
 static void shots_put_back(app *a, const shots_keep *k)
@@ -1142,7 +1142,7 @@ static void shots_put_back(app *a, const shots_keep *k)
 	}
 	sort_shelf(a, at);
 	for (int i = 0; k->file[0] && i < v->list.count; i++)
-		if (!strcmp(v->list.items[i].file, k->file)) c = i;
+		if (!strcmp(sv_game(v, i)->file, k->file)) c = i;
 	/* The shot it was on gone (deleted): the one that took its place */
 	if (c < 0 && k->had) c = k->cursor < v->list.count ? k->cursor : v->list.count - 1;
 	v->cursor = c > 0 ? c : 0;
@@ -1272,6 +1272,261 @@ void refresh_recents_shelf(app *a)
 	home_reset(&a->home, a->sys_cursor, a->sys.count, plat_now_ms());
 }
 
+/* ---- All Games (DESIGN.md 11.88) -----------------------------------------
+ *
+ * Every game on the card in one shelf, a group like Favorites, after the
+ * others, Off as it ships (MENU > Display > Home Systems, src/homesys.h).
+ * Every system's games, the systems turned off the home too, as Favorites
+ * keeps theirs; a second card's with their own shelves'. Never an entry
+ * that is no game: a folder, Splore, PortMaster itself. Its games are
+ * places (sysview.ref): a pointer to each where its own system keeps it,
+ * and that system in `owner`, so a game is never copied (my pick in the
+ * All Games lab, 2026-12-16). */
+
+/* Whether game `g` of system `si` is one of All Games' */
+static bool allgames_takes(const app *a, int si, const game_entry *g)
+{
+	return !g->folder && !pm_is_entry(a, si, g) &&
+	       !(!strcmp(a->sys.systems[si].tag, P8_TAG) && splore_file(g->file));
+}
+
+/* Every game's place and system, in the systems' order; false with none,
+ * or no memory */
+static bool allgames_gather(app *a, game_entry ***ref_out, int **owner_out, int *n_out)
+{
+	game_entry **ref;
+	int *owner, n = 0, si, k;
+
+	for (si = 0; si < sys_kept(a); si++) {
+		const sysview *v = &a->view[si];
+
+		if (v->owner || v->album || is_mp4(&a->sys.systems[si])) continue;
+		n += sys_games_c(v)->count;
+	}
+	if (n <= 0) return false;
+	ref = malloc((size_t)n * sizeof *ref);
+	owner = malloc((size_t)n * sizeof *owner);
+	if (!ref || !owner) { free(ref); free(owner); return false; }
+	n = 0;
+	for (si = 0; si < sys_kept(a); si++) {
+		sysview *v = &a->view[si];
+		game_list *gl;
+
+		if (v->owner || v->album || is_mp4(&a->sys.systems[si])) continue;
+		gl = sys_games(v);
+		for (k = 0; k < gl->count; k++)
+			if (allgames_takes(a, si, &gl->items[k])) {
+				ref[n] = &gl->items[k];
+				owner[n++] = si;
+			}
+	}
+	if (n == 0) { free(ref); free(owner); return false; }
+	*ref_out = ref;
+	*owner_out = owner;
+	*n_out = n;
+	return true;
+}
+
+int shelf_all_at(const app *a)
+{
+	return group_at(a, HOMESYS_ALL);
+}
+
+/* After the other groups, or first when there is none */
+static int allgames_place(const app *a)
+{
+	static const char *const before[] = { HOMESYS_FAV, HOMESYS_RECENT, HOMESYS_COLL, HOMESYS_SHOT };
+	int at = 0;
+
+	for (unsigned i = 0; i < sizeof before / sizeof *before; i++) {
+		int g = group_at(a, before[i]);
+
+		if (g + 1 > at) at = g + 1;
+	}
+	return at;
+}
+
+static void build_allgames_shelf(app *a)
+{
+	game_entry **ref;
+	int *owner, n, at, i;
+	sysview *v;
+
+	if (!homesys_shown(HOMESYS_ALL) || sys_kept(a) <= 0) return;
+	if (sys_kept(a) >= CFG_MAX_SYSTEMS) {
+		fprintf(stderr, "scan: no room for an All Games shelf\n");
+		return;
+	}
+	if (!allgames_gather(a, &ref, &owner, &n)) return;
+	at = allgames_place(a);
+	shelf_insert(a, at);
+	for (i = 0; i < n; i++)
+		if (owner[i] >= at) owner[i]++;
+	v = &a->view[at];
+	snprintf(a->sys.systems[at].name, CFG_STR, "%s", T(S_LIBRARY_ALL_GAMES));
+	snprintf(a->sys.systems[at].tag, sizeof a->sys.systems[at].tag, "%s", HOMESYS_ALL);
+	snprintf(a->sys.systems[at].card, CFG_STR, "%s", "ALLGAMES.png");
+	a->sys.systems[at].accent = ZYPEROS_ACCENT;
+	v->ref = ref;
+	v->owner = owner;
+	v->list.items = NULL;
+	v->list.count = n;
+	v->list.scanned = true;
+	/* Its View, kept by its tag; the List as it ships (my pick in the lab:
+	 * the longest list on the card reads as a list, DESIGN.md 11.39) */
+	v->listed = view_listed(HOMESYS_ALL);
+	v->grid = !v->listed && view_grid(HOMESYS_ALL);
+	v->video = !v->listed && !v->grid && view_video(HOMESYS_ALL);
+	{
+		char on[8];
+
+		v->fav_first = db_get_str(db_dev(), "favfirst." HOMESYS_ALL, on, sizeof on, NULL) &&
+		               !strcmp(on, "on");
+	}
+	v->tex = calloc((size_t)n, sizeof *v->tex);
+	v->tw  = calloc((size_t)n, sizeof *v->tw);
+	v->th  = calloc((size_t)n, sizeof *v->th);
+	v->cb  = calloc((size_t)n, sizeof *v->cb);
+	if (!v->tex || !v->tw || !v->th || !v->cb) {
+		free(v->tex); free(v->tw); free(v->th); free(v->cb);
+		free(ref); free(owner);
+		v->ref = NULL; v->owner = NULL; v->list.count = 0;
+		shelf_remove(a, at);
+		return;
+	}
+	fprintf(stderr, "scan: %-16s %d game%s, %zu bytes in places\n", "All Games", n, n == 1 ? "" : "s",
+	        (size_t)n * (sizeof *ref + sizeof *owner + sizeof *v->tex + sizeof *v->tw + sizeof *v->th +
+	                     sizeof *v->cb));
+}
+
+static void drop_allgames_shelf(app *a)
+{
+	int at = group_at(a, HOMESYS_ALL);
+	sysview *v;
+
+	if (at < 0) return;
+	v = &a->view[at];
+	for (int i = 0; i < v->list.count; i++)
+		if (v->tex && v->tex[i]) SDL_DestroyTexture(v->tex[i]);
+	free(v->tex); free(v->tw); free(v->th); free(v->cb);
+	free(v->ref);
+	free(v->owner);
+	v->ref = NULL;
+	v->owner = NULL;
+	v->list.count = 0;
+	shelf_remove(a, at);
+}
+
+/* While every shelf is sorted (sort_all): one follow at its end */
+static bool g_allgames_hold;
+
+/* The game All Games' cursor was on before a system's games moved: its
+ * place is a pointer into them, so once they have moved it names whichever
+ * game took that spot, and the game must be read first */
+static struct {
+	bool set;
+	int owner;
+	char file[LIB_PATH];
+} g_allgames_was;
+
+void allgames_mark(const app *a)
+{
+	int at = group_at(a, HOMESYS_ALL);
+	const sysview *v;
+
+	/* The first mark stands until the follow, over every move between */
+	if (at < 0 || g_allgames_was.set) return;
+	v = &a->view[at];
+	if (v->cursor < 0 || v->cursor >= v->list.count) return;
+	g_allgames_was.set = true;
+	g_allgames_was.owner = v->owner[v->cursor];
+	snprintf(g_allgames_was.file, sizeof g_allgames_was.file, "%s", v->ref[v->cursor]->file);
+}
+
+void allgames_hold(bool hold)
+{
+	g_allgames_hold = hold;
+}
+
+/* All Games' places taken again from its systems, in place: called when a
+ * system's games moved or were let go (sort_shelf on a system's shelf,
+ * sort_all's end, a rename, the titles read again), so no place names
+ * another game. Its order, Favorites First, cursor (by the game) and View
+ * kept; its textures let go, as its indices now name other games. */
+void allgames_follow(app *a)
+{
+	int at = group_at(a, HOMESYS_ALL), n, i, cur = -1, owner_was = -1;
+	game_entry **ref;
+	int *owner;
+	char file[LIB_PATH] = "";
+	sysview *v;
+
+	if (g_allgames_hold) return;
+	/* Nothing moved since it was read: the place still names its game */
+	allgames_mark(a);
+	if (g_allgames_was.set) {
+		snprintf(file, sizeof file, "%s", g_allgames_was.file);
+		owner_was = g_allgames_was.owner;
+		g_allgames_was.set = false;
+	}
+	if (at < 0) return;
+	v = &a->view[at];
+	texload_bump();
+	if (!allgames_gather(a, &ref, &owner, &n)) {
+		/* No game is left to it: the shelf goes, as Favorites' does */
+		drop_allgames_shelf(a);
+		return;
+	}
+	for (i = 0; i < v->list.count; i++)
+		if (v->tex && v->tex[i]) { SDL_DestroyTexture(v->tex[i]); v->tex[i] = NULL; }
+	if (n != v->list.count) {
+		SDL_Texture **tex = calloc((size_t)n, sizeof *tex);
+		int *tw = calloc((size_t)n, sizeof *tw), *th = calloc((size_t)n, sizeof *th);
+		float *cb = calloc((size_t)n, sizeof *cb);
+
+		if (!tex || !tw || !th || !cb) {
+			free(tex); free(tw); free(th); free(cb); free(ref); free(owner);
+			drop_allgames_shelf(a);
+			return;
+		}
+		free(v->tex); free(v->tw); free(v->th); free(v->cb);
+		v->tex = tex; v->tw = tw; v->th = th; v->cb = cb;
+	} else {
+		memset(v->tw, 0, (size_t)n * sizeof *v->tw);
+		memset(v->th, 0, (size_t)n * sizeof *v->th);
+		memset(v->cb, 0, (size_t)n * sizeof *v->cb);
+	}
+	free(v->ref);
+	free(v->owner);
+	v->ref = ref;
+	v->owner = owner;
+	v->list.count = n;
+	sort_shelf(a, at);
+	for (i = 0; file[0] && i < n; i++)
+		if (v->owner[i] == owner_was && !strcmp(v->ref[i]->file, file)) { cur = i; break; }
+	if (cur < 0) cur = v->cursor < n ? v->cursor : n - 1;
+	v->cursor = cur > 0 ? cur : 0;
+	cf_reset(&v->cf, v->cursor);
+	games_reset(&v->row, v->cursor, n, plat_now_ms());
+	v->lm.set = false;
+	v->gm.set = false;
+}
+
+/* Its cursor put on place `k`, as its Search Games lands it */
+void allgames_land(app *a, int at, int k)
+{
+	sysview *v;
+
+	if (at < 0 || at >= a->sys.count || !a->view[at].ref) return;
+	v = &a->view[at];
+	if (k < 0 || k >= v->list.count) return;
+	v->cursor = k;
+	cf_reset(&v->cf, k);
+	games_reset(&v->row, k, v->list.count, plat_now_ms());
+	v->lm.set = false;
+	v->gm.set = false;
+}
+
 /* The names of the groups, Favorites, Recents and Collections, in the
  * language that is on: they are words, where every other shelf's name is a
  * system's */
@@ -1287,6 +1542,8 @@ void shelf_groups_rename(app *a)
 		snprintf(a->sys.systems[i].name, sizeof a->sys.systems[i].name, "%s", T(S_LIBRARY_COLLECTIONS));
 	if ((i = group_at(a, HOMESYS_SHOT)) >= 0)
 		snprintf(a->sys.systems[i].name, sizeof a->sys.systems[i].name, "%s", T(S_LIBRARY_SCREENSHOTS));
+	if ((i = group_at(a, HOMESYS_ALL)) >= 0)
+		snprintf(a->sys.systems[i].name, sizeof a->sys.systems[i].name, "%s", T(S_LIBRARY_ALL_GAMES));
 }
 
 /* MP4's shelf: a card per album, and which album each card is. Built in the
@@ -1329,7 +1586,7 @@ void mp4_order_view(sysview *v)
 	v->list.count = ml_shelf_order_kind(&g_mp4, (ml_order)v->sort, mp4_kind_shown(),
 	                                    v->album);
 	for (k = 0; k < v->list.count; k++) {
-		game_entry *e = &v->list.items[k];
+		game_entry *e = sv_game(v, k);
 		int al = v->album[k];
 
 		snprintf(e->name, sizeof e->name, "%s", g_mp4.artists[mp4_artist_of(al)].name);
@@ -1800,8 +2057,8 @@ int pm_shelf_offers(const app *a, int sys)
 		int n = 0;
 
 		for (int i = 0; !v->all && i < v->list.count; i++)
-			if (splore_is_entry(a, v->owner[i], &v->list.items[i]) ||
-			    pm_is_offer(a, v->owner[i], &v->list.items[i]))
+			if (splore_is_entry(a, v->owner[i], sv_game(v, i)) ||
+			    pm_is_offer(a, v->owner[i], sv_game(v, i)))
 				n++;
 		return n;
 	}
@@ -1972,8 +2229,8 @@ int scan_all_from(app *a, saved_lib *saved, bool save)
 		 * that are no games of the card (PortMaster's, Splore's) */
 		if (kept)
 			for (int k = 0; k < v->list.count; k++)
-				g_saved_unknown += !v->list.items[k].card &&
-				                   v->list.items[k].added == LIB_ADDED_UNKNOWN;
+				g_saved_unknown += !sv_game(v, k)->card &&
+				                   sv_game(v, k)->added == LIB_ADDED_UNKNOWN;
 		if (pm) pm_listing_add(&v->list);
 		if (sp) splore_listing_add(&v->list);
 		digest = lib_listing_digest(&v->list);
@@ -2076,6 +2333,8 @@ int scan_all_from(app *a, saved_lib *saved, bool save)
 	coll_load(P_CARD);
 	build_collections_shelf(a);
 	build_shots_shelf(a);
+	/* After the other groups (DESIGN.md 11.88) */
+	build_allgames_shelf(a);
 	/* Before show_off_systems: a Ports shelf with PortMaster's entry alone
 	 * is no game (no_games, pm_only_offer) */
 	pm_offer_refresh(a);
@@ -2306,7 +2565,7 @@ static const char *g_keep_file;
 static void rebuild(app *a, saved_lib *pre, bool keep_place)
 {
 	char tag[sizeof a->sys.systems[0].tag];
-	char path[CFG_STR * 2], file[LIB_PATH] = "", dir[LIB_PATH] = "";
+	char path[CFG_STR * 2], file[LIB_PATH] = "", dir[LIB_PATH] = "", own[sizeof a->sys.systems[0].tag] = "";
 	int i;
 
 	/* Indices move when a system appears or empties, so the tag is the only
@@ -2321,11 +2580,15 @@ static void rebuild(app *a, saved_lib *pre, bool keep_place)
 		const sysview *v = &a->view[a->sys_cursor];
 
 		if (v->cursor >= 0 && v->cursor < v->list.count)
-			snprintf(file, sizeof file, "%s", v->list.items[v->cursor].file);
+			snprintf(file, sizeof file, "%s", sv_game(v, v->cursor)->file);
+		/* A group can have one file name from two systems: whose this is */
+		if (file[0] && v->owner && !sv_game(v, v->cursor)->folder)
+			snprintf(own, sizeof own, "%s", a->sys.systems[v->owner[v->cursor]].tag);
 	}
 
 	/* First, and on their own: their lists and owner maps are this file's
 	 * allocations rather than lib_scan's, and their textures are their own. */
+	drop_allgames_shelf(a);
 	drop_shots_shelf(a);
 	drop_collections_shelf(a);
 	drop_recents_shelf(a);
@@ -2404,7 +2667,8 @@ static void rebuild(app *a, saved_lib *pre, bool keep_place)
 		if (dir[0] && (v->all || a->sys_cursor == shelf_coll_at(a)) && i < a->sys.count)
 			shelf_open_dir(a, a->sys_cursor, dir, NULL);
 		for (int k = 0; file[0] && k < v->list.count; k++)
-			if (!strcmp(v->list.items[k].file, file)) { at = k; break; }
+			if (!strcmp(sv_game(v, k)->file, file) &&
+			    (!own[0] || !v->owner || !strcmp(a->sys.systems[v->owner[k]].tag, own))) { at = k; break; }
 		a->tint = a->sys.systems[a->sys_cursor].accent;
 		/* The rebuilt view starts at zero, or on the kept game, and its
 		 * coverflow has to agree, or the shelf animates from wherever the
@@ -2480,7 +2744,7 @@ void shelves_card2_rebuild(app *a)
 
 		snprintf(tag, sizeof tag, "%s", a->sys.systems[a->sys_cursor].tag);
 		if (v->cursor >= 0 && v->cursor < v->list.count)
-			snprintf(file, sizeof file, "%s", v->list.items[v->cursor].file);
+			snprintf(file, sizeof file, "%s", sv_game(v, v->cursor)->file);
 	}
 	memcpy(shown.b, g_shown, sizeof g_shown);
 	g_card2_only = true;
@@ -2584,7 +2848,7 @@ static void drop_system(app *a, int si)
 void shelf_drop_game(app *a, const char *tag, const char *file)
 {
 	char stand[sizeof a->sys.systems[0].tag], folder[CFG_STR] = "";
-	group_keep fav, rec;
+	group_keep fav, rec, all;
 	coll_keep col;
 	shots_keep shot;
 	int was_sys, si, k, i;
@@ -2599,8 +2863,11 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 
 	group_note(a, HOMESYS_FAV, &fav);
 	group_note(a, HOMESYS_RECENT, &rec);
+	group_note(a, HOMESYS_ALL, &all);
 	coll_note(a, &col);
 	shots_note(a, &shot);
+	/* All Games' places are in the games about to move: gone first */
+	drop_allgames_shelf(a);
 	drop_shots_shelf(a);
 	drop_collections_shelf(a);
 	drop_recents_shelf(a);
@@ -2643,7 +2910,7 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 		size_t rest = (size_t)(v->list.count - k - 1);
 
 		snprintf(folder, sizeof folder, "%s", a->sys.systems[si].folder);
-		dropped_card = v->list.items[k].card;
+		dropped_card = sv_game(v, k)->card;
 		if (dropped_card) card2_shelf_forget(tag, file);
 		memmove(&v->list.items[k], &v->list.items[k + 1], rest * sizeof *v->list.items);
 		if (v->tex) memmove(&v->tex[k], &v->tex[k + 1], rest * sizeof *v->tex);
@@ -2676,10 +2943,12 @@ void shelf_drop_game(app *a, const char *tag, const char *file)
 	build_collections_shelf(a);
 	/* its shots stay, with no game (a picture is the player's) */
 	build_shots_shelf(a);
+	build_allgames_shelf(a);
 	group_put_back(a, HOMESYS_FAV, &fav);
 	group_put_back(a, HOMESYS_RECENT, &rec);
 	coll_put_back(a, &col);
 	shots_put_back(a, &shot);
+	group_put_back(a, HOMESYS_ALL, &all);
 
 	/* Back where the player stood. On the game's own shelf its cursor was
 	 * the game, and moved above to the next one or the one before at the
@@ -2737,7 +3006,7 @@ bool shelf_rename_game(app *a, const char *tag, const char *file, const char *ne
 	snprintf(folder, sizeof folder, "%s", a->sys.systems[si].folder);
 	k = lib_find_entry(&v->list, NULL, 0, file);
 	if (v->cursor >= 0 && v->cursor < v->list.count)
-		snprintf(was, sizeof was, "%s", v->cursor == k ? new_file : v->list.items[v->cursor].file);
+		snprintf(was, sizeof was, "%s", v->cursor == k ? new_file : sv_game(v, v->cursor)->file);
 	for (int c = 0; c < 2; c++) {
 		game_list *gl = c ? &v->list : v->all;
 
@@ -2772,6 +3041,8 @@ bool shelf_rename_game(app *a, const char *tag, const char *file, const char *ne
 	refresh_collections_shelf(a);
 	/* Its shots keep their names, with no game now (DESIGN.md 11.68) */
 	refresh_shots_shelf(a);
+	/* All Games' places, its system's games sorted again */
+	allgames_follow(a);
 	return true;
 }
 
@@ -2900,7 +3171,7 @@ bool lib_check_apply(app *a, lib_check *c, lib_change *ch, bool force)
 		const sysview *v = &a->view[a->sys_cursor];
 
 		fprintf(stderr, "saved library: still on %s, %s\n", a->sys.systems[a->sys_cursor].tag,
-		        v->list.count > 0 ? v->list.items[v->cursor].file : "no game");
+		        v->list.count > 0 ? sv_game(v, v->cursor)->file : "no game");
 	}
 	return true;
 }

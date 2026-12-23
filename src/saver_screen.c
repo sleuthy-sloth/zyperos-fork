@@ -415,7 +415,7 @@ void saver_shot(app *a)
 		for (i = 0; i < a->sys.count; i++)
 			if (!is_mp4(&a->sys.systems[i]) && !a->view[i].owner && a->view[i].list.count > 0) break;
 	if (i < a->sys.count) {
-		const game_entry *g = &a->view[i].list.items[j < a->view[i].list.count ? j : 0];
+		const game_entry *g = sv_game(&a->view[i], j < a->view[i].list.count ? j : 0);
 
 		snprintf(g_sv.title, sizeof g_sv.title, "%s", g->title[0] ? g->title : g->name);
 		snprintf(g_sv.sysname, sizeof g_sv.sysname, "%s", a->sys.systems[i].name);

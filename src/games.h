@@ -66,6 +66,10 @@ typedef struct {
      * none on any. Asked with games_draw's ctx, for every cover drawn, every
      * frame, so a favorite set on the details page shows the next frame. */
     int (*badge_of)(void *ctx,int i);
+    /* All Games (DESIGN.md 11.88): entry i's system's short name, its pill
+     * on the card's art in the badge's place (src/artbadge_draw.h) and at
+     * the List's row end; NULL, or NULL for i, for none */
+    const char *(*label_of)(void *ctx, int i);
     /* The focused entry is a folder of games (src/shelfdir.h) holding this
      * many: A says Open, the line under its name its count, and there is
      * no X or Y. 0 for a game. */

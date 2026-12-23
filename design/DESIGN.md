@@ -814,6 +814,7 @@ beside a cubic one. One function each, in `src/design.h`.)*
 | **hold-band** | 2000 | - | the Video view's band of covers and keys, and the List view's details over the media, after the last press on a game whose snap plays, before they go down |
 | **slide-hold** | 1400 | - | a name or a line too long for its place, still before it slides (at 70 units a second, its ends faded over 36: src/ui.c's marquee) |
 | **slide-end** | 900 | - | ...and still at its far end before it slides back |
+| **letter-hold** | 700 | - | a shelf's letter big in its middle as a letter jump lands (DESIGN.md 11.39), and on All Games as a held list runs fast, or its system in the System order (11.88), before it goes in fade-out |
 | **sheen** | 480 | turn | one light crossing a game's card with no art, once, as the cover row stops on it |
 | **sweep** | 1200 | turn | a bar whose end is not known (the card's check at the start with no estimate): a quarter of it in accent-ink crossing the track, then back |
 | **sharpen** | 200 | fade | a played game's card with no art turning from its blurred frame of play to the sharp one, as the cover row stops on it |
@@ -1873,27 +1874,39 @@ panel staying up, and MENU cancels both. *(2026-12-09, the accounts lab: one
 credentials page; it was two keyboards, one closing and the next opening.)*
 
 Under the grid, an **action row** of keys that do the same as the buttons:
-shift, symbols, space, delete, done. Each shows its button's glyph beside its
-label (X shift, Y #+=, B delete, START done; space is drawn as the space
-mark), and X's and Y's labels follow the layer ("unshift", "abc"). One line
-under the row, in **meta** **text-dim**, names the two with no key: L1/R1
-cursor, MENU cancel. A has no caption: it is OK everywhere. *(
-2026-11-04, in the keyboard lab: the action row, with one quiet line instead
-of the two rows of seven captions it had.)*
+shift, symbols, space, delete, OK. Each shows its button's glyph
+(**hint-glyph**) beside what it does: X a hollow arrow up, filled while the
+capitals are on; Y the layer it goes to, "#+=" or "abc"; B a tag pointing
+left with a cross in it; START **OK**. Space, which has no button, is the
+space mark. A mark is the same in every language and never crowds its key.
+*(2026-12-22: "Shift", "Unshift", "Delete" and "Done" were words, with 3
+units to spare at each side.)* One line under the row, in **meta**
+**text-dim**, names the two with no key: L1/R1 cursor, MENU cancel. A has no
+caption: it is OK everywhere.
 
-The panel is a menu's around the keys: a menu's padding at each side (about
-940 wide in all), its heading band and **edge** rule, its top at a tall menu's,
-and the field as wide as the keys, so their edges line up. *(2026-11-11: it
-had a tighter band, no rule and a wider field than the keys, and sat higher
-than a menu.)* A button and its label fit in each action key at
-**meta** size. In Lexend the longest, "unshift", has 3 to 4 units to spare at
-each side of its key; a face that sets it wider gives up half the gap between
-button and label and then the end of the label, never the key's edge. Keys are
-**raised**, **radius.key**; the selected key is the **accent** fill with
-**on-accent** text, its glyph outlined in **on-accent**; the field is
-**ground** inside an **edge** line, with a 3-unit **accent-ink** caret (lime
-ink, since the fill's lime is 1.3:1 on Beard's ground). A press pops the key
-in **press** and plays **accept**; a delete plays **back**.
+The panel is a menu's around the keys: a menu's padding at each side (904
+wide in all), its heading band and **edge** rule, its top at a tall menu's,
+and the field as wide as the keys, so their edges line up. Every place in it
+is on the grid of 8 (5):
+
+| Part | Units |
+|---|---|
+| a key | 72 x 56, 8 between two (45 x 35 and 5 whole pixels on the Pixel 2) |
+| the grid | ten keys, 792 wide |
+| an action key | 152: two letters and their gap, its edges under theirs |
+| the last letters to the action row | 16 |
+| the rule, the field, the keys, the quiet line, the foot | a **section** (24) from each to the next |
+
+*(2026-12-22: the keys were 78 x 60 with 6 between everything, the field and
+the action row too, so the panel read as one block and the action keys stood
+under no letter.)* Keys are **raised**, **radius.key**, their characters in
+**meta** **text-soft**, so a tail (g, y, q) stays well inside its key; what is
+typed is in **menu**, the largest text under the title. The selected key is
+the **accent** fill with **on-accent** text, its glyph outlined in
+**on-accent**; the field is **ground** inside an **edge** line, with a 3-unit
+**accent-ink** caret (lime ink, since the fill's lime is 1.3:1 on Beard's
+ground). A press pops the key in **press** and plays **accept**; a delete
+plays **back**.
 
 **The number pad.** *(2026-12-11: the Link Cable's Join opened the whole
 keyboard for a code of four digits, and a code is typed on a phone's keys,
@@ -1901,13 +1914,12 @@ not on a QWERTY. My call: a number pad of its own, the keyboard's sibling,
 for every field that takes digits alone.)* A field of digits alone gets a
 phone's keys instead of the keyboard (`kb_prompt_digits`, called as
 `kb_prompt` is; its layout and moves in src/kbnav.c): **1 2 3**, **4 5 6**,
-**7 8 9**, and under them **delete**, **0** and **done**, the two keys of the
-action row a number has, each with its button's glyph beside its word as
-there (B delete, START done). It is the keyboard's panel to the unit: its
+**7 8 9**, and under them **delete**, **0** and **OK**, the two keys of the
+action row a number has, each with its button's glyph as there (B and
+delete's mark, START OK). It is the keyboard's panel to the unit: its
 title, rule, field and quiet line where they are over the letters, the
-three keys of a row across the keys' width (274 each, the keyboard's gaps
-between them) and the four rows in the room of the keyboard's five (76
-high), so it opens where the keyboard would and the title has the same
+three keys of a row across the keys' width (256 each, 12 between them)
+and the four rows in the room of the keyboard's five (71 high, the same 12), so it opens where the keyboard would and the title has the same
 room. The same keys (**raised**, **radius.key**, digits in **menu**
 **text-soft**), the same **accent** focus with **on-accent** ink, the same
 press pop and sounds: A types and plays **accept**, B deletes and plays
@@ -6590,6 +6602,23 @@ turning View moves only the middle:
   them up, as the Video view keeps its band. It is the Video view's band's
   rule in the same code: src/snaprest.h drives both (check-snaprest,
   check-games).
+- **The letter shows as it jumps** (src/jumppop.h; my pick in the All Games
+  lab, and my ask for every shelf, 2026-12-22): on every shelf with a
+  letter jump, in the List, the covers and the Video view, on the groups
+  and MP4's shelf too, the initial a jump lands on stands big over the
+  shelf's art: in the List in the middle of the entry's picture, so the
+  rows, and the row it landed on, stay clear; on the covers in their
+  middle. The title face at 112 on a **surface** slab 176 square with the
+  panel's frame and lift, # for a name with no letter or digit. It comes as
+  a panel opens (8.2), in **quick** from 96% of its size, is held for
+  **letter-hold** (700 ms, a token of its own) and goes in **fade-out**;
+  gone at once with a press that leaves the shelf or turns its View. **One
+  slab for a run of jumps**: the next jump, or a jump held, changes its
+  letter where it stands, as strong as it is, and its hold starts again; it
+  never comes in a second time *(it did, and a held jump's letter flickered
+  and never reached full strength: each repeat, 90 ms, started the 120 ms
+  fade over)*. A shelf whose names all start alike has nowhere to jump and
+  shows none.
 - Up and Down step, Left and Right jump a letter, L1 and R1 a page: the
   row turned, as the cover row's d-pad turns with it. A press goes round
   past the ends; **a held Up or Down stops at the end** with the edge
@@ -7963,6 +7992,8 @@ the tiles' style is read off a name.
 | Panel | `src/ds/panel.c`, `panel.h` | `ds_panel_open` / `ds_panel_close` (the slab and its lift, at rest or posed through the caller's `ds_pass`), `ds_panel_slab`, `ds_panel_rule`, `ds_panel_legend`: the menus, the tiles, the list, Player 2's panel, the hotspot |
 | Marks | `src/ds/mark.c`, `mark.h` | `ds_badge`, `ds_switch` (a switch as a mark), `ds_play_disc` (a cover's video snap), `ds_more` (more rows above or below, `DS_MORE_W` by `DS_MORE_H`, 24 by 12), `ds_bar` and `ds_bar_in` (a bar of any size and colors; one rule for a small fill: never shorter than its own round end) |
 | Distances | `src/ds/sdf.h` | the segment, polygon and rounded-box distances the distance-field marks share: the status corner, the cover badges |
+| A card's badge and pill | `src/artbadge.c`, `artbadge.h`; on screen `src/artbadge_draw.c` | 11.1's art badge (`ab_draw`, `ab_draw_at`), and All Games' system pill (`ab_pill_draw`, `ab_pill_draw_at`: its ground by distance, `ab_render_pill`, its words in the launcher's face), 11.88; `check-artbadge` |
+| A jump's letter | `src/jumppop.c`, `jumppop.h` | A shelf's letter as a jump lands (11.39), or its system on All Games (11.88): `jumppop_show`, `jumppop_draw` |
 | Button hints | `src/keyhints.c`, `src/keyhints_draw.c`; `page_hint` in `src/home.c` | 11.4 |
 | Menu panel | `src/menu_panel.c` (its slab `ds_panel_open`, its more marks `ds_more`) | 11.3 |
 | What a list's cursor shows | `src/ds/hover.c`, `hover.h` | 11.3: a list's `ds_hover` (`menu_choice.hover`) - `show(k)` the choice in memory, `undo(kept)`, `draw(k, box)` its picture, `tick`, `end`, `rest_ms`, `own_sound` (the list's moves quiet, the show's click heard), `at` (told the cursor each pass: Rumble's level felt), `keep_header` (the page's band kept) - run by `ds_hover_run`: a show once per choice the cursor comes to, the kept one back on the cursor's return and when the list closes, before A's choice is applied. The runner tells a list its cursor after the keys and before the frame (`menu_style.at`). `check-hover` (its rules), `check-hover-sweep` (every list on five cards, nothing written). |
@@ -8171,8 +8202,9 @@ tools/i18n-shots.py (`scene_bmp`).
 **Home Systems** in MENU's Display tab, under System Order: its value
 **All**, or how many of them are on ("8 of 10"); A opens its page. The page
 lists Favorites, Recents, Collections (11.56; its row once the card has
-a collection, as a system has one only with games) and Screenshots (11.68;
-its row once the card has a shot), a rule, then every system
+a collection, as a system has one only with games), Screenshots (11.68;
+its row once the card has a shot) and All Games (11.88; Off as it ships,
+and left out of the value's count), a rule, then every system
 the card has games for, in the home's order (a system with none is not on the home, so not on
 the page either), each **On** or **Off**, Left, Right or A turning it over,
 heard as a ring, as LED Lights' parts are. Under a rule, the note: "Games
@@ -8489,8 +8521,10 @@ the album or the song it asks about, a record or a note where a system's
 tile stands. Six counts and the time left are more than the line holds
 once the numbers are large: they go in **meta** a section apart then, and
 without the time where that is still too wide. Y stops it with the others.
-While it runs, MP4's own Album Art and Get Lyrics deny: the lane has their
-run. What arrives is MP4's - a cover on its shelf, a song's words on its
+While it runs, MP4's own Album Art and Get Lyrics deny, on its covers and on
+its lyrics alike: the lane has their run. A lane whose turn comes while one
+of the two is open starts no run of that kind under it: there is one run of
+each, and the one on the screen has it. What arrives is MP4's - a cover on its shelf, a song's words on its
 Lyrics page - and the run's wall stays the games'.
 
 **The hub.** A list in rows DS_LINE_MENU tall on the ground, the focus fill
@@ -13544,6 +13578,179 @@ from `tools/designdef.py`; the pictures from `tools/board-art.py`.
 **Checks.** `portal/test/notify.test.js` (the news, the marks, the language, a
 title that is markup, and nothing a mail program refuses) and
 `portal/test/email.test.js` (the sign-in letter).
+
+shots `sync-*`, `sync-row-*` and the two questions in every language.
+
+### 11.88 All Games
+*(Asked on the Discord, 2026-12-12: "Does the new rc have the all games
+feature?". My ask, the same night: "A menu option like
+favorites/recents/screenshots. Off by default". My picks in the All Games
+lab, 2026-12-16.)*
+
+**A group on the home**, like Favorites, Recents, Collections and
+Screenshots, **after them** and before the first system (first when there
+is none of them): the last of the groups, where the games of many systems
+end and one system's begin. Favorites stays first. Named **All Games** in
+the language that is on, its count under it ("10312 games"), A's hint
+**Open games**. Its card is a placeholder until a real design comes, made
+as Collections' is: a crate of games, a cartridge in ZyperOS's lime popping
+up out of it and back, two poses of 400 ms each, as Favorites' heart beats
+(`design/systems/original/placeholders/allgames-card.py`). On the Grid it
+is a tile like any other, and its tile glides in and out as Home Systems
+turns it on and off (11.1).
+
+**Off as it ships.** Its row is on MENU > Display > **Home Systems** (11.48),
+after Screenshots', **Off** on a new card: nothing is built, read or kept
+for anyone who leaves it off. It is the one row that starts off, so it is
+never in `home.hidden`, whose tags are the ones turned off: its switch is a
+word of its own, `home.all` ("on"; anything else or nothing is off,
+src/homesys.h). Home Systems' value leaves it out of its count, so a new
+card still reads **All**, as before it came; its row says On or Off.
+
+**Every game on the card**, from every system with games, **the systems
+turned off the home too**, as Favorites and Recents keep theirs: Home
+Systems hides a shelf, never a game, and a player can turn every system off
+and keep All Games and the groups, as others live in Favorites (11.48).
+A second card's games are in it with their own shelves', and grey while
+that card is out (11.77). Never an entry that is no game: a folder of
+games (its games are each in it), Splore, PortMaster itself; nor MP4's
+albums, books and videos. Flat: one list, no folders. A game renamed or
+deleted from it (its details, X) is renamed or deleted on its own shelf
+and follows everywhere, as from Favorites (11.31, 11.41).
+
+**Its order** as it ships is **Name**, A to Z across every system, as every
+shelf ships: a game on four systems stands four times side by side, each
+with its system. Its Sort By has a games shelf's four (Name, Play Time,
+Last Played, Recently Added) and Collections' **System**, the home's order
+of the systems, A to Z in each (11.56); in System, the jump (Up and Down on
+the covers and the Video view, Left and Right in the List) goes a system at
+a time. **Favorites First** (11.70) is under it, its favorites by their own
+systems. Kept by its tag, ALL, as every shelf's.
+
+**Its View** as it ships is the **List** (11.39): the longest list on the
+card reads as a list, eight names at once, the art on the right; START
+steps it on as on every shelf, Covers, Grid and Video after it, and it is
+kept by its tag (`view.ALL`; absent is the List).
+
+**Each game says its system** on its card: the system's short name, as the
+home's Grid and Spotlight name it (GBA, SNES, PS1, Game Boy), on a pill of
+the art badge's ground at the art's top left, in the badge's place (11.1,
+src/artbadge.h): **surface** over the badge's soft **ink** shadow, Lexend
+SemiBold at **chrome** in **text**, AB_D (40) tall and two grid steps (16)
+of ground either side of the words, inset AB_INSET (12). It turns with its
+card on the cover row and is as large as the card is there, grows with the
+Grid's cell, and is gone under the badge's smallest size (AB_MIN_D, 20), so
+the Video view's band has none. In the List it is the short name at the
+row's end, in **text-dim** (**on-accent** on the focused row's fill),
+before a favorite's heart, the name's room shortened by it, and the pill on
+the focused game's art, full size on a picture 384 wide and as large as the
+picture is under or over that, gone as its snap comes. Under the focused
+game's name, as on Favorites, its system's whole name.
+*(My pick in the lab: exact words at arm's length, on every card in
+sight; a name can be on four systems.)*
+
+**Getting across it.** As every long shelf: the letter jump, L1 and R1 a
+screenful, Up and Down held on the List and the Grid faster the longer
+they are held (11.3). Two more, its own:
+- **Its letter** (11.39) shows as it jumps, as on every shelf, and here a
+  List or a Grid held past its first pace shows the letter it is running
+  through too: a letter holds hundreds of games. In the System order the
+  letter is the system's short name, at 60, on a slab 128 tall.
+- **Search Games in its MENU**: MENU > Search Games' keyboard and page
+  (11.89, its query kept), over All Games' games, each named with its own system;
+  A on one lands the cursor on it and the menu closes onto it, nothing
+  starting. MENU's own Search Games starts its pick, as it always has.
+
+**Its menu** is Favorites' with two more: **Games** (the count), **Search
+Games**, **Random Game** (one of its games, which starts), **Sort By**,
+**Favorites First**, **View**.
+
+**What it costs.** Off, nothing. On, its games are **places**, never
+copies (my pick in the lab): a pointer to each game where its own system
+keeps it and the system's number (`sysview.ref`, `owner`), with the
+arrays every shelf keeps a card (its texture and its size): 32 bytes a
+game on the handhelds' 64-bit builds, 0.33 MB for 10,312 games, where a
+copy as Favorites makes would be 1,120 bytes a game, 11.5 MB (a
+`game_entry` is 1,096). A sort moves places, never a game. A shelf reads
+its games through `sv_game`; a system's games moved or let go (a sort of
+its own shelf, a scan, a delete, a rename) take All Games' places with
+them, and `allgames_follow` takes them again at once, in its order, on the
+game it was on: built from the shelves in memory, never from the card,
+once a change and never a frame. The cores Diatom maps ahead (11.75) are
+every system's whose games it holds, the systems turned off the home
+too, as their shelves' would be.
+
+Host shots: `home-allgames`, `shelf-allgames` (the List),
+`shelf-allgames-covers`, `shelf-allgames-grid`, `allgames-menu`,
+`allgames-letter` and `homesys-page-all` (tools/i18n-shots.py).
+`make check-allgames` walks it on the host launcher (tools/allgames-check.py).
+
+### 11.89 The Search page
+
+MENU > Search Games asks for a few letters on the keyboard (11.5) and shows
+what it finds on a page of its own, over the shelf: every game of every
+system (`src/search.h`'s order, the best first), each with its cover. *(My
+picks in the lab: the details in the row itself, five games in sight, the
+cover on a tile of its own colors.)*
+
+**Its frame is a shelf's**: the status line, the heading's line where every
+shelf has its own (**Search: zelda** in **meta** and **text-soft**, the
+place at its right in **chrome** and **text-dim**: `3 / 17`, or `4 games`
+when all are in sight), the first row at the List's (11.39) and the keys on
+the shelf's foot. No panel, no scrim.
+
+**A row** is 80 tall, two of meta's lines:
+- its **cover** at the margin, a tile of 68, 6 in from the row's top, so the
+  tile's corners (8) nest in the fill's (14);
+- its **name** a section past the tile, in **meta**, cut with "..." where it
+  is too long and sliding (8.2's slide-hold) while focused;
+- its system's short name, as All Games' (11.88), at the margin's right end, in **support**
+  and **text-dim**, a favorite's heart before it.
+
+**The focused row opens** to 160: its name stays where it was, and under it,
+on the name's edge, two lines of **support**:
+1. which game it is: its system's whole name, its year, its genre;
+2. what it is to you: Played 4h 2m, Achievements 12 / 40, In Play Next,
+   Zelda Night; **Not played yet** with none of them.
+
+One row is always open, so the list is as tall wherever the cursor is. As it
+moves, the row it leaves closes by what the next one opens, over **move**,
+and no other row moves. The two lines come in over **quick** as their row
+opens, never after it: the games round the cursor have theirs read ahead, one
+a frame, and kept. Held down, the list is names and covers. Two copies of a
+game on one system have what tells them apart in their names already.
+
+**The fill** goes a section past the margins, as the List's, by Highlight
+(3.5). With None the open row is the mark and its name does not stand in, so
+the name and its details keep one edge.
+
+**The tile** (`src/covertile.h`): the whole cover, never cropped, on a
+square of its own colors, blurred and toned toward the **ground**. It is made
+once, at the panel's own pixels, as the picture lands; covers land as they
+come, a **raised** square in their place till then, and what the window has
+passed is not waited for. A game with **no art** has a tile in its system's
+color with its short tag in **chrome**, 4 clear of its edges: on two lines
+where one is too wide (NEO GEO), and SCD, SVM and BOR for the three whose
+first word alone would fill it.
+
+**Keys.** Up and Down a row and L1 and R1 a screenful, as every list. **A**
+starts the game, and the menu closes onto its shelf. **X** opens its details
+over the page, nothing starting; **B** there comes back to the same
+game, a rename or a delete done there followed. **Y** is From the Start as on
+the shelf: only where the game would resume, and its hint with it. **B** goes
+back to the keyboard with the query in it, **MENU** closes all of it. On All
+Games' own search A lands the shelf's cursor and nothing starts, so there is
+no Y.
+
+**Nothing found** is said on the page: Zyper, **No games match "zelxa"** in
+**menu**, what to try in **meta**, all in the middle of the list's place, and
+B for the keyboard.
+
+The boxes are `src/searchlist.h`'s (`make check-searchlist`), the page
+`src/search_page.c`, the keyboard and the page's turns
+`src/search_screen.c`. `make check-searchpage` walks it on the host launcher.
+Host shots: `search`, `search-end` and `search-none` (tools/i18n-shots.py;
+`--search QUERY [CURSOR]`).
 
 ### 11.92 MP4's music pages
 

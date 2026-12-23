@@ -325,6 +325,7 @@ static bool g_lyr_ok, g_lyr_got;
 /* The music index's run: asked for, where it stands, and its end to take */
 static struct {
 	bool wanted, sent, heard, ended, changed;
+	bool again;                 /* asked for while a run went: one more at its end */
 	unsigned sent_ms;
 	int  done, n, songs;
 } g_idx;
@@ -366,9 +367,20 @@ static void event(const char *line)
 		field(line, "end", v, sizeof v);
 		if (atoi(v) && g_idx.wanted) {
 			field(line, "changed", v, sizeof v);
-			g_idx.changed = atoi(v) != 0;
+			/* An end not taken yet keeps what it changed */
+			g_idx.changed = atoi(v) != 0 || (g_idx.ended && g_idx.changed);
 			g_idx.ended = true;
 			g_idx.wanted = g_idx.sent = false;
+			/* Asked for again while it went (songs copied on, and the
+			 * library read again): the run listed the card before them,
+			 * so one more reads them. This end stays to be taken */
+			if (g_idx.again) {
+				g_idx.again = false;
+				g_idx.wanted = true;
+				g_idx.heard = false;
+				g_idx.done = g_idx.n = g_idx.songs = 0;
+				index_send();
+			}
 		}
 	} else if (!strncmp(line, "BANDS", 5)) {
 		/* 32 levels, two hex digits each: anything else is not taken */
@@ -1079,7 +1091,7 @@ bool mp4c_lyrics_take(char *track, size_t n, bool *ok)
 
 void mp4c_index_ask(void)
 {
-	if (g_idx.wanted) return;
+	if (g_idx.wanted) { g_idx.again = true; return; }
 	g_idx.wanted = true;
 	g_idx.sent = g_idx.heard = g_idx.ended = false;
 	g_idx.done = g_idx.n = g_idx.songs = 0;
@@ -1154,6 +1166,11 @@ bool mp4c_queue_put(const char *path, bool next)
 	/* A tab or a line's end in a path would be another field or another
 	 * command to MP4: no such song is queued, as mp4c_play queues none */
 	if (g_qn <= 0 || g_book || g_videos || !path || !path[0] || strpbrk(path, "\t\n\r")) return false;
+	/* A list that played to its end is stopped with its songs still here:
+	 * a song put into it would wait for nothing, so it is no list to put
+	 * one in, and the caller plays the song. A song asked for and not yet
+	 * answered (between two tracks, or at a start) is a list that plays */
+	if (g_now.state != MU_PLAYING && g_now.state != MU_PAUSED && !g_asked && !g_pending) return false;
 	/* Where it goes in the list: after the track playing when the order
 	 * is the list's own, so the list stays the order; at its end when it
 	 * is shuffled, or put last */
