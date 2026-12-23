@@ -174,5 +174,9 @@
  "work folders": {
   "one": "work folder",
   "other": "work folders"
+ },
+ "Behind {name}: it waits {age} and wants {n} slots.": {
+  "one": "Behind {name}: it waits {age} and wants {n} slot.",
+  "other": "Behind {name}: it waits {age} and wants {n} slots."
  }
 }

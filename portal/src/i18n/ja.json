@@ -156,6 +156,7 @@
  "Cloudflare checks that a person asks for this email, not a program.": "Cloudflare が、このメールを求めているのがプログラムではなく人であることを確認します。",
  "Code": "コード",
  "Collar Tag": "迷子札",
+ "Coming in {v}": "{v} で追加・修正予定",
  "Comment": "コメント",
  "Comment hidden.": "コメントを非表示にしました。",
  "Comment on #{id}": "#{id} にコメント",
@@ -1410,5 +1411,15 @@
  "ZyperBot read {a} of {b} today": "ZyperBot の今日の読み取り：{a}/{b}",
  "ZyperBot reads each new post first. Ready for you: {ready}. With ZyperBot: {bot}. Waiting for the reporter: {reporter}.": "新しい投稿はまず ZyperBot が読みます。あなたの対応待ち：{ready}。ZyperBot が対応中：{bot}。投稿者の回答待ち：{reporter}。",
  "ZyperBot reads left today": "ZyperBot の今日の残り読み取り回数",
- "ZyperBot's steps taken back this week": "今週取り消した ZyperBot の操作"
+ "ZyperBot's steps taken back this week": "今週取り消した ZyperBot の操作",
+ "Alarm notes": "アラームのメモ",
+ "Alarm on for {age}": "アラーム発生から{age}",
+ "Behind {name}: it waits {age} and wants {n} slots.": {
+  "other": "{name} の後ろ：{age}待機中、{n} 枠が必要。"
+ },
+ "Let go by {tool}": "{tool} が対応を終了",
+ "Note by {tool}": "{tool} のメモ",
+ "Priority": "優先",
+ "Taken by {tool}": "{tool} が対応中",
+ "session {id}": "セッション {id}"
 }

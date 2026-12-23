@@ -53,6 +53,8 @@ import * as zyperbot from "./zyperbot.js";
 import * as tips from "./tips.js";
 import { reviewStates } from "./zyperbot-queue.js";
 import * as machines from "./machines.js";
+import { recordAlarms } from "./control-room.js";
+import { dropOldAlarms } from "./alarms.js";
 import { controlRoomPage } from "./pages/control-room.js";
 
 const ROUTES = [
@@ -322,6 +324,8 @@ const board = {
     await mailUpdates(env).catch(e => console.error("updates by email", e.message));
     const at = new Date(event.scheduledTime || Date.now());
     await readme.refreshCommunity(env, at.getTime()).catch(e => console.error("community numbers", e.message));
+    // The Control Room's alarms that went on or off (src/alarms.js)
+    await recordAlarms(env).catch(e => console.error("alarms", e.message));
     if (at.getUTCHours() !== 9 || at.getUTCMinutes() >= 15) return;
     await claims.expireClaims(env, ctx);
     await backfillSeasoned(env.DB);
@@ -340,6 +344,7 @@ const board = {
       // ZyperBot's failed tries count for a day (src/zyperbot.js); a post's stay while it is New
       env.DB.prepare("DELETE FROM bot_tries WHERE created_at < ? AND request_id NOT IN (SELECT id FROM requests WHERE status = 'new')").bind(t - 86400000),
     ]);
+    await dropOldAlarms(env.DB, t);
     await indexMissing(env);
     await env.DB.prepare("DELETE FROM hits WHERE until < ?").bind(Date.now()).run();
   },

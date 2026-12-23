@@ -553,6 +553,8 @@ EXTRA = {
     # Computer Connected with Flash Drive (an image with usbdrive), two to a
     # row: three tiles and, on a development image, four; and its pictures
     "usb-ask-drive": ("demo", "PS1", ["--usb-ask", "2", "plain", "drive"]),
+    # Developer Mode's SSH on the cable: its line under the tiles (DESIGN.md 11.18)
+    "usb-ask-ssh": ("demo", "PS1", ["--usb-ask", "0", "plain", "drive", "ssh"]),
     "usb-ask-drive-0": ("demo", "PS1", ["--usb-ask", "0", "plain", "drive"]),
     "usb-ask-drive-dev": ("demo", "PS1", ["--usb-ask", "3", "drive"]),
     # MENU > USB File Transfer's question with a computer on the cable: Web
@@ -583,6 +585,12 @@ EXTRA = {
     "dev-page-wifi-nokey": ("demo", "PS1", ["--dev-page", "6"]),
     "dev-page-wifi-off": ("demo", "PS1", ["--dev-page", "7"]),
     "dev-page-mode-row": ("demo", "PS1", ["--dev-page", "8"]),
+    # SSH over USB's row and its message (src/devmode.h), on a handheld whose
+    # port is a USB host by default; elsewhere the page as above
+    "dev-page-usb": ("demo", "PS1", ["--dev-page", "9"]),
+    "dev-usb-said": ("demo", "PS1", ["--dev-page", "10"]),
+    # About's hold (L2 and R2) turning it off again: its message
+    "dev-off": ("demo", "PS1", ["--dev-page", "11"]),
     "empty-ways": ("empty", "", ["--ways", "none,brick"]),
     # MENU > Scraper's page (DESIGN.md 11.19): the plan with videos off, on
     # for three systems and for one (the plurals' one), Systems with a long
@@ -806,7 +814,7 @@ CONFIRM_QUESTIONS = (
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
     "link-gambatte", "update-test", "phone-net", "card2-ask", "game-delete-sync", "sync-stop",
-    "coreopts-reset", "report-metered", "report-wifi", "test-start", "test-done", "test-done-off")
+    "coreopts-reset", "report-metered", "report-wifi", "test-start", "test-done", "test-done-off", "drive-ssh")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
 # Sync (DESIGN.md 11.83, src/sync_screen.h): its page, Devices (one paired

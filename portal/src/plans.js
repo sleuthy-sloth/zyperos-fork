@@ -66,6 +66,14 @@ export async function plannedVersions(db) {
     .results.map(r => r.v).sort(cmpVersion);
 }
 
+// The version that comes next: the first one with something planned that is
+// not out yet. None between a release and the next plan
+export async function nextVersion(env, plans) {
+  if (!plans.length) return null;
+  const fin = await newestFinal(env);
+  return plans.find(v => !fin || cmpVersion(v, fin) > 0) || null;
+}
+
 const GROUPS = [["ready", tk("Ready to test")], ["progress", tk("In progress")], ["accepted", tk("Accepted")], ["new", tk("New")]];
 const COUNTS = `${VOTES} AS votes`;
 const MERGED = `(EXISTS (SELECT 1 FROM prs WHERE request_id = r.id AND rel = 'fixes') AND NOT EXISTS (SELECT 1 FROM prs WHERE request_id = r.id AND rel = 'fixes' AND state != 'merged')) AS merged`;

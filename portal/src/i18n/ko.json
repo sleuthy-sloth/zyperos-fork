@@ -156,6 +156,7 @@
  "Cloudflare checks that a person asks for this email, not a program.": "Cloudflare가 이 이메일을 요청한 것이 프로그램이 아닌 사람인지 확인해요.",
  "Code": "코드",
  "Collar Tag": "인식표",
+ "Coming in {v}": "{v}에 들어갈 내용",
  "Comment": "댓글",
  "Comment hidden.": "댓글을 숨겼어요.",
  "Comment on #{id}": "#{id}에 댓글",
@@ -1410,5 +1411,15 @@
  "ZyperBot read {a} of {b} today": "ZyperBot 오늘 읽음 {a}/{b}",
  "ZyperBot reads each new post first. Ready for you: {ready}. With ZyperBot: {bot}. Waiting for the reporter: {reporter}.": "새 게시물은 ZyperBot이 먼저 읽어요. 내 처리 대기: {ready}. ZyperBot 처리 중: {bot}. 작성자 답변 대기: {reporter}.",
  "ZyperBot reads left today": "ZyperBot의 오늘 남은 읽기 횟수",
- "ZyperBot's steps taken back this week": "이번 주에 되돌린 ZyperBot 처리"
+ "ZyperBot's steps taken back this week": "이번 주에 되돌린 ZyperBot 처리",
+ "Alarm notes": "알람 메모",
+ "Alarm on for {age}": "알람 {age}째",
+ "Behind {name}: it waits {age} and wants {n} slots.": {
+  "other": "{name} 뒤에서 대기: {age} 대기, 슬롯 {n}개 필요."
+ },
+ "Let go by {tool}": "{tool}에서 내려놓음",
+ "Note by {tool}": "{tool}의 메모",
+ "Priority": "우선",
+ "Taken by {tool}": "{tool}에서 맡음",
+ "session {id}": "세션 {id}"
 }

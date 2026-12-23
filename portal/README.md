@@ -318,9 +318,13 @@ of jobs that run and wait, and a few gauges. Any setup fits it:
 ```json
 { "lanes": [ { "name": "Build slots", "kind": "build", "slots": 3, "free": 0,
                "running": [ { "what": "make preflight", "who": "my-fix", "since": 1797960000000, "slots": 3 } ],
-               "waiting": [ { "what": "merge train e", "who": "gate", "since": 1797950000000, "slots": 3 } ] },
+               "waiting": [ { "what": "make check", "who": "study", "since": 1797940000000, "slots": 3,
+                              "session": "local_6d69abcd", "folder": "study", "lane": "first", "place": 1 },
+                            { "what": "merge train e", "who": "gate", "since": 1797950000000, "slots": 3, "place": 2 } ] },
              { "name": "Merge trains", "kind": "train", "running": [],
-               "waiting": [ { "what": "Train e", "who": "gate", "since": 1797950000000, "prs": [1009, 1005] } ] } ],
+               "waiting": [ { "what": "Train e", "who": "gate", "since": 1797950000000, "prs": [1009, 1005],
+                              "held_by": { "what": "make check", "folder": "study", "session": "local_6d69abcd",
+                                           "since": 1797940000000, "slots": 3 } } ] } ],
   "gauges": { "disk_free_gb": 212, "folders": 148, "folders_changed": 12 },
   "gates": [ { "at": 1797900000000, "ok": false, "prs": 7 } ],
   "flaky": [ { "check": "check-pkkeys", "n": 5 } ] }
@@ -328,7 +332,11 @@ of jobs that run and wait, and a few gauges. Any setup fits it:
 
 `kind` is `build`, `train`, `device` or `other`: the Build slots and Merge
 train stations add up the `build` and `train` lanes of every machine that
-reports; a `device` lane shows in its machine's block. Limits: 8 lanes, 100
+reports; a `device` lane shows in its machine's block. A job may say whose it
+is: `session` (at most 80 of `A-Za-z0-9_-`), `folder` (the work folder it runs
+in), `lane` (`first` for the priority lane, or empty) and `place` (its place in
+the queue); a train that waits may say what holds it, `held_by`, the job at the
+head of the queue. Limits: 8 lanes, 100
 rows a lane (`waiting_total` says how many wait when the list is cut), 30 pull
 requests a row, 200 characters a text, 20 gates, 5 checks, 64 KB, 6 reports a
 minute. A report past a limit is refused whole, with the reason, and the kept
@@ -342,7 +350,39 @@ script's name, make's targets and listed settings, the pull requests after
 `--merge`. A command line can carry a secret, so every other word stays on
 the machine.
 
-The same line is the MCP's `control_room` tool, for a maintainer's coding tool.
+The twelve alarms are kept over time (`src/alarms.js`, tables `alarms` and
+`alarm_notes`): when each went on and off, who handles it and what they wrote.
+Which alarm is on is only the line's rule in `src/control-room.js`;
+`recordAlarms` there writes the changes: on the Board's timer, before
+`take_alarm`, and from the machines' reports at most once in 5 minutes for the
+whole Board, because it reads the whole line (`alarmsForReport`). An alarm has
+one open row at most. One that comes on again within 15 minutes goes on in its
+row, with its start, holder and notes; later it is a new row. "Review waits" counts the viewer's own drafts, so its row is open
+when it is on for any maintainer. A lit tile says since when, who took it and
+the last note; the open station lists the notes of the last week. Rows go 90
+days after their alarm went off.
+
+The answer to a report is `{ "ok": true, "alarms": [...] }`: every alarm as
+`{ key, level, on, since, taken_client }`. It is the last answer kept in
+`settings.control_room_alarms`, 5 minutes old at most. The script keeps that list in
+`~/Library/Caches/ZyperOS/alarms.json` (beside its cache), so a watcher on the
+machine reads a file and asks the Board nothing. The keys: `queue`, `held`,
+`gates`, `checks`, `conflicts`, `contributors`, `review`, `flaky`, `bot`,
+`reporter`, `disk`, `machine`.
+
+The same line is the MCP's `control_room` tool, for a maintainer's coding tool:
+each job with its `session`, `folder` and `lane`, each alarm with its `key`,
+`since`, `taken_by`, `taken_client` and `note`. Three more tools handle an
+alarm, each with `{ key, note }` (a note is 300 characters at most):
+
+- `take_alarm`: this tool handles it. Refused while another holds it (another
+  person, or another tool of the same person) and its last note is under 30
+  minutes old.
+- `alarm_note`: its holder adds a note.
+- `release_alarm`: its holder lets it go, with a last note.
+
+They are no public change: they run at once, with no draft, and each is kept
+with the tool's name. The holder may still write after the alarm went off.
 
 ## Connecting a coding tool (MCP)
 
@@ -359,9 +399,11 @@ Then run `/mcp` in Claude Code and choose the server to sign in.
 - **Read the Board** (always): search, one item (with its comments,
   Helpful votes, and links to its pictures and videos), your work, a
   version's plan, an rc's tests, and (maintainers) what waits for review and
-  what became of your drafts (waiting, ran with its link, or dropped).
+  what became of your drafts (waiting, ran with its link, or dropped), and the
+  Control Room.
 - **Change things** (always): claim, comment, post, Works / Still broken,
-  and (maintainers) plan a version, area, Needs design, Done means. A
+  and (maintainers) plan a version, area, Needs design, Done means, and take
+  a Control Room alarm, write on it or let it go. A
   maintainer's public changes (comments, posts, accept, close, merge,
   questions to reporters) become drafts that wait for that maintainer at
   `/board/inbox/sessions`.

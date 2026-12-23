@@ -52,7 +52,7 @@ describe("a machine's report", () => {
     const body = report({ lanes: [{ name: "Build slots", kind: "build", slots: 3, running: [], waiting: [{ what: "make check", who: "x", since: Date.now() - MIN, extra: "dropped" }] }], gauges: { disk_free_gb: 211.6, folders: 40 }, unknown: 1 });
     const r = await send(token, body, { Origin: "https://elsewhere.example" });
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ ok: true });
+    expect((await r.json()).ok).toBe(true);
     const [m] = await machinesNow(env);
     expect(m).toMatchObject({ name: "Mac", owner: "tarik", silent: false });
     expect(Date.now() - m.seen_at).toBeLessThan(5000);
@@ -396,20 +396,26 @@ describe("the snapshot", () => {
     await run("INSERT INTO claim_people (request_id, person_id) VALUES (?, ?)", mine, me);
     await run("INSERT INTO prs (number, request_id, rel, state) VALUES (77, ?, 'fixes', 'draft')", mine);
     await request({ title: "New today" });
-    // Not posts of the day: a draft, a hidden one, the tracker's import
+    // A post too: one made with Zyper's form on Discord
+    await request({ title: "From the form", origin_provider: "discord", origin_id: "77", origin_name: "sami" });
+    // Not posts of the day: a draft, a hidden one, the tracker's import, an item moved
+    // here or posted for someone (they carry the original's address)
     await request({ status: "draft" });
     await request({ status: "hidden" });
     await request({ status: "accepted", origin_provider: "tracker", origin_id: "n1" });
+    await request({ status: "accepted", origin_provider: "discord", origin_id: "78", origin_url: "https://discord.com/channels/1/2/3" });
+    await request({ status: "accepted", origin_provider: "github", origin_id: "79", origin_url: "https://github.com/tarikbc/ZyperOS/pull/951" });
     const s = await snapshot(env, { id: me, github: "tarikbc" });
     expect(s.viewer).toEqual({ id: me, login: "tarikbc" });
     expect(s.posts).toHaveLength(7);
-    expect(s.posts.at(-1)).toEqual({ d: new Date().toISOString().slice(0, 10), n: 3 });
+    expect(s.posts.at(-1)).toEqual({ d: new Date().toISOString().slice(0, 10), n: 4 });
+    expect(s.today).toMatchObject({ bugs: 1, ideas: 3 });
     expect(s.linked.has(77)).toBe(true);
     const r = line(s);
     expect(r.rows.backlog.map(x => x.id)).toContain(free);
     expect(r.by.work).toMatchObject({ n: 1, f: { draft: 1, nopr: 0 } });
-    expect(r.by.reports.n).toBe(3);
-    expect(r.by.triage.n).toBe(1);
+    expect(r.by.reports.n).toBe(4);
+    expect(r.by.triage.n).toBe(2);
   });
 });
 

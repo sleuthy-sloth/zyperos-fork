@@ -1,13 +1,19 @@
 # Adding a handheld
 
 This is the way to bring ZyperOS to a handheld it does not run on yet, in
-the order a port is done. It is written from how the four handhelds it runs
-on came in: the GKD Pixel 2 (RK3326S, the first), the TrimUI Brick (A133P),
-the TrimUI Smart Pro (A133P, on the Brick's files) and the R36S (RK3326, on
-the Pixel 2's). Their commits are the best examples there are:
+the order a port is done. It is written from how its handhelds came in.
+Seven have a system image of their own (`config/devices`): the GKD Pixel 2
+(RK3326S, the first), the TrimUI Brick (A133P), the TrimUI Smart Pro (A133P,
+on the Brick's files), the R36S and the BatleXP G350 (RK3326, on the Pixel
+2's), the TrimUI Smart Pro S (A523) and the Anbernic RG35XX SP (H700). Five
+more are carried by one of those images, with a panel or a case of their own:
+the R36S Plus, the R36H, the R46H and the Powkiddy RGB20S by the R36S's, and
+the TrimUI Brick Pro by the Brick's. `config/handhelds` lists all twelve.
+Their commits are the best examples there are:
 
     git log --reverse --oneline --grep='Smart Pro' --grep=smartpro
     git log --reverse --oneline -i --grep=r36s
+    git log --reverse --oneline -i --grep=rg35xx
 
 Read [CONTRIBUTING.md](../CONTRIBUTING.md) first. Its rule, root cause and
 not workarounds, holds for a port as for any change, and a port meets it
@@ -15,9 +21,11 @@ more than most: a value guessed for a handheld (a key code, a voltage, a
 clock) is a workaround until it is measured or read from the handheld's own
 firmware.
 
-Start a "New device" issue (the form asks for what is needed) and come to
-the [ZyperOS Discord](https://discord.gg/Ust8sE22Tm): each handheld in
-testing gets a channel of its own, where its test cards are passed round.
+Post the handheld on the [ZyperOS Board](https://zyperos.com/board) first,
+with its chip, its boards and its stock firmware, and say what already works
+on a real unit. Then come to the
+[ZyperOS Discord](https://discord.gg/Ust8sE22Tm): each handheld in testing
+gets a channel of its own, where its test cards are passed round.
 
 ## The pieces, and where each one lives
 
@@ -31,6 +39,7 @@ the release's file names (`ZyperOS-v<version>-<id>.img.xz`) and the site's
 |---|---|---|
 | The list of handhelds | `config/handhelds` → `src/device/handhelds.h` (`make device-files`) | 1 |
 | The system image | `plastron/buildroot/board/<board>/` with its `<id>.flavor`, `plastron/buildroot/configs/<id>_defconfig`, a target in `plastron/Makefile` | 1 |
+| The boot loader and the boot script | `plastron/buildroot/board/<board>/u-boot/` and `bootloader/`, a boot loader target in `plastron/Makefile`, `boot-prelude.cmd` | 1 |
 | The build and the card's layout | `src/device/<id>_build.c` → `config/device/<id>.mk`, `<id>.system` (`make device-files`) | 1 |
 | The card's script | `sd/<id>/device.sh` | 1 |
 | The keys | `src/device/<id>_input.h` | 1 |
@@ -40,7 +49,7 @@ the release's file names (`ZyperOS-v<version>-<id>.img.xz`) and the site's
 | Diatom, over a game | `diatom/port/<port>.c`, `diatom/port/<port>.mk` | 3 |
 | portkeys, over a port | `tools/pkdev_<backend>.c` (`tools/pkdev.h`): the codec, the backlight and the battery as portkeys drives them, and where its overlay goes, the DRM display's cursor window or a layer of the display's own (`pkdev_layer`, `tools/pklayer.h`) | 4 |
 | The drawing for the tutorial and Controls | `src/device/<id>_model.c`, its art in `src/tourdevice.c` | 5 |
-| The site's 3D model | `tools/build-<id>-model.py` → `design/handhelds/models/<id>.glb` and its pictures | 5 |
+| The site's 3D model | `tools/build-<id>-model.py` (the Pixel 2's, the Smart Pro's and the Smart Pro S's are in `design/tools/`) → `design/handhelds/models/<id>.glb` and its pictures | 5 |
 | The site and the README | `site/devices.json`, `README.md` | 9 |
 | The installer | one row of `DEVICES` in `installer/src-tauri/src/cards.rs`, and its copy in `installer/ui/app.js` | 8 |
 | Its page | `docs/devices/<id>.md` | all |
@@ -73,10 +82,11 @@ may come from different ones.
 
 | Your handheld | Its board, from | Its platform layer and Diatom port, from |
 |---|---|---|
-| Rockchip RK3326 on a mainline kernel (ROCKNIX's) | `r36s` (the Pixel 2's system, its own kernel fragment, device trees and boot partition) | `src/device/r36s.c` and `diatom/port/r36s.c`: each sets the `RK_*` switches and includes the Pixel 2's file |
+| Rockchip RK3326 on a mainline kernel (ROCKNIX's) | `r36s` or `g350` (the Pixel 2's system and boot loader, their own kernel fragment, device trees and boot partition) | `src/device/r36s.c` or `g350.c`, and the Diatom port of the same name: each sets the `RK_*` switches and includes the Pixel 2's file |
+| Allwinner H700 on a mainline kernel (ROCKNIX's H700 patches) | `rg35xxsp` (its own kernel config, patches and device trees, mainline U-Boot, an initramfs) | `src/device/rg35xxsp.c`, a platform file of its own on the Pixel 2's display and input path, and `diatom/port/rg35xxsp.c`, which sets the `RK_*` switches and includes the Pixel 2's file |
 | Allwinner A133 or A133P on Allwinner's 4.9 kernel, PowerVR GPU | `smartpro` (the Brick's files with its own device tree, boot loader and panel) | `brick` (the Smart Pro runs the Brick's files: `ZYDEV_BACKEND = brick`) |
 | Allwinner A523 on Allwinner's 5.15 BSP, its display on DRM/KMS, ARM's Mali driver | `smartpros` (its own board: the BSP kernel and device tree, mainline U-Boot with the A523's BL31, the Brick's card layout and post scripts) | `src/device/smartpros.c` and `diatom/port/smartpros.c`: each sets the Pixel 2's file's switches by feature (`RK_BATTERY`, `RK_MUTE_SW`, `RK_WIFI_CHIP`, `RK_POWER`, `RK_CPUFREQ2`, ...) and includes it; the motor is whichever input device rumbles, the pad's own first |
-| Another chip on a mainline kernel with DRM/KMS and Panfrost, for example the Allwinner H700 as ROCKNIX runs it | a new board, laid out as `r36s` is (a defconfig, a kernel fragment, the device tree, `boot-slots.cmd`, `genimage.cfg`, `post-image.sh`), with the chip's own U-Boot | the Pixel 2's display, GPU and input path (KMS, GBM, EGL, evdev) fits; its sound, backlight and battery are the RK817's, so a new `src/device/<id>.c` that copies what fits is cleaner than `#include "pixel2.c"` with new switches |
+| Another chip on a mainline kernel with DRM/KMS and Panfrost | a new board, laid out as `rg35xxsp` is (a defconfig, a kernel config and fragment, the device tree, `boot-slot.cmd`, `genimage.cfg`, `post-image.sh`), with the chip's own U-Boot | the Pixel 2's display, GPU and input path (KMS, GBM, EGL, evdev) fits; its sound, backlight and battery are the RK817's, so a new `src/device/<id>.c` that copies what fits is cleaner than `#include "pixel2.c"` with new switches, as `rg35xxsp.c` is |
 
 A switch inside a platform file names a feature (`RK_JACK`, `RK_STICKS`,
 `RK_DMC`), never a device. That keeps the file shared and the rule above
@@ -96,7 +106,11 @@ Goal: the card starts, the screen shows the launcher, every key reaches it.
   handheld), `post-image.sh`, the kernel fragment (`linux-<id>.fragment`)
   or the kernel's patches, `dts/` (the device tree), and
   `rootfs-overlay/etc/default/*` for the board's own defaults (the data
-  partition, the USB role, the jack, the crash log).
+  partition and its repair, the USB role and gadget, the jack, the lights'
+  `gauge`, the charger the power-off watches (`lastoff`), the crash log,
+  zram, the second card). A board names its own `.userdata/<id>` folder and
+  boot label in `crashlog` and `datapart`: the shared ones in
+  `board/zyperos` name the Pixel 2's.
 - `plastron/buildroot/configs/<id>_defconfig`, with
   `BR2_PLASTRON_DEVICE="<id>"`.
 - Its flavor file, `plastron/buildroot/board/<board>/<id>.flavor`: plain
@@ -110,18 +124,21 @@ Goal: the card starts, the screen shows the launcher, every key reaches it.
   when the splash comes from one, as on the R36S (`BR2_PACKAGE_SPLASH_FB`,
   `_FRAMES`, `_FRAMES_LIGHT`, `_PICTURES`, `_SLOW`;
   `package/splash/Config.in` says each). The Pixel 2's are the defaults.
+  `plastron/scripts/make-splash-frames.py` makes the frames from the boot
+  video for a panel's size and turn, and they are committed in
+  `package/splash/`.
 - The boot partition's FAT label, at most 11 capitals (`R36SBOOT`,
   `SMARTBOOT`): the profile's `boot_label` and the installer read it.
 
 The first build takes hours (the whole toolchain).
 
-**OpenGL for ports.** On Mesa (the Pixel 2's system, `package/mesa3d-px2`:
-the Pixel 2, the R36S, the G350), the image has OpenGL ES 1.1, OpenGL ES 2.0
-to 3.1 and desktop OpenGL, all through EGL, with no X11: libglvnd's
-`libEGL`, `libGLES*` and `libOpenGL.so.0` in front of Mesa
+**OpenGL for ports.** On Mesa (the Pixel 2's system, `package/mesa3d-px2`: the
+Pixel 2, the R36S, the G350, the RG35XX SP), the image has OpenGL ES 1.1,
+OpenGL ES 2.0 to 3.1 and desktop OpenGL, all through EGL, with no X11:
+libglvnd's `libEGL`, `libGLES*` and `libOpenGL.so.0` in front of Mesa
 (`BR2_PACKAGE_LIBGLVND=y` in the defconfig), so a port that asks SDL for a
-desktop OpenGL context gets one. There is no `libGL.so.1`: libglvnd builds
-it only with GLX, which needs X11, and SDL loads `libOpenGL.so.0` when
+desktop OpenGL context gets one. There is no `libGL.so.1`: libglvnd builds it
+only with GLX, which needs X11, and SDL loads `libOpenGL.so.0` when
 `libGL.so.1` is not there; a port that links `libGL.so.1` itself brings its
 own (PortMaster's ports bring gl4es). A handheld on a closed GPU driver (the
 Brick's and the Smart Pro's PowerVR, the Smart Pro S's Mali-G57) has that
@@ -130,11 +147,27 @@ GL and brings no gl4es does not start there. A new Mesa board sets the same
 option, and `make check-portlibs` holds its config to
 `board/px2/ports-libs.txt`.
 
+**Ports' other needs.** `board/zyperos/ports-libs.txt` lists the libraries
+ports load from the system, and a board adds its GPU's in its own
+`ports-libs.txt` (the Pixel 2's and the Smart Pro S's). In `device.sh`,
+`HAS_PORT_STILL` holds the loading screen until a port draws (plastron's
+`splash --still`, which the Brick's framebuffer splash lacks), and
+`HAS_PORT_TURN` turns a port onto a panel mounted turned (SDL's kmsdrm
+rotation, `board/zyperos/patches/sdl2/`). A chip that runs 32-bit programs
+can carry the armhf libraries PortMaster's 32-bit ports need, as the
+RK3326 images do: `zyperos/ports-lib32.config` among the flavor's
+`FRAGMENTS` and `lib/ld-linux-armhf.so.3` in its `IMAGE_NEEDS`.
+`configs/lib32_defconfig` builds them (`make -C plastron lib32` alone), and
+`board/zyperos/ports-libs-armhf.txt` lists them.
+
 **The build.** `src/device/<id>_build.c` (`src/device/build.h`) says the
 architecture, the platform layer and Diatom port it runs, the card's
-partition numbers and the helpers its payload carries. Start with
-`DEV_HELPER_UPDATE` and add the rest (ports, Home, Player 2) when each is
-tried on one: the R36S's first card carried Home and System Update only.
+partition table and numbers, and the helpers its payload carries. Start with
+`DEV_HELPER_UPDATE` and add the rest when each is tried on one: the
+R36S's first card carried Home and System Update only. `build.h` says what
+each helper is: ports (portkeys, PortMaster), Home, Player 2, a Bluetooth
+headset's buttons and sound, your PICO-8's shader and border, and the Smart
+Pro's two serial halves as one gamepad (`tools/sppad.c`).
 
 **The list.** Add the id to `config/handhelds`, the one list of the
 handhelds in the tree, then `make device-files`: it writes
@@ -163,9 +196,32 @@ tree has it in each slot beside `brick.dtb`, as `<id>.dtb`, which System
 Update's system pack carries with the rest, and a slot without it boots as
 the Brick (`make check-brick-carried`). ZyperOS Installer writes the line.
 
+**A handheld with more than one panel.** Where nothing on the unit tells its
+panels apart, the boot script reads a `zy_panel=` line from a file at the top
+of the boot partition (`g350-boot.txt`, `rg35xxsp-boot.txt`,
+`r36s-boot.txt`) and lays that panel's overlay over the tree
+(`overlays/panel-N.dtbo`) or boots that panel's own tree (the RG35XX SP's
+`rg35xxsp-v2panel.dtb`). ZyperOS Installer writes the line (step 8). An image
+whose panels differ in size lists the extra ones in
+`BR2_PACKAGE_SPLASH_PANELS`, so the splash plays the pictures for the mode
+the panel came up in (`make check-splash-panel`). Where the mode itself tells
+two boards apart (the R46H's V22, 640x480, beside its V20, 1024x768), the
+profile's `panel_twin` names the other profile, worn when the panel comes up
+(`plat_profile_panel`).
+
 **The card's script.** `sd/<id>/device.sh` is sourced by
-`sd/zyperos/launch.sh`: the card folder and the `HAS_*` switches for what
-is on. Copy the closest one and turn off what is not tried.
+`sd/zyperos/launch.sh`: the card folder, the `HAS_*` switches for what is on
+(`launch.sh` lists each at its top), and what differs on this handheld: the
+functions `device_card`, `device_log`, `device_boot_mount`,
+`device_boot_unmount`, `device_resident` and `device_radios`, and
+`BACKLIGHT`, `WIFI_DOWN`, `OLD_USERDATA`, `EQ_SLAVE`, SDL's drivers and
+`ZYPEROS_SDL_PAD` where they are needed. Copy the closest one and turn off
+what is not tried.
+
+**Flash Drive** (the image's `usbdrive`, `HAS_USBDRIVE=1`) has the Pixel 2's
+facts built in. Another board states its own in
+`plastron/buildroot/board/<id>/usbdrive.h` (its games partition, gadget,
+panel turn, link owner and keys), as the R36S's and the G350's do.
 
 **PortMaster's facts.** An image that runs ports has
 `sd/<id>/portmaster.txt`, which PortMaster's `control.txt`
@@ -214,13 +270,106 @@ it (`sticks` in `src/device/<id>_build.c`, `ZYDEV_STICKS`). The R36S's is
 `sppad_sticks.c` (its pad program's socket). A handheld whose sticks read
 the same way names that file; one of another kind adds its own. Nothing
 shared changes: the Sticks row, the measure, Try It and the tutorial step
-come with the reader (DESIGN.md 11.74). Checks: `make check-stickcal`, `make
-check-platform-hooks`.
+come with the reader (DESIGN.md 11.74). The profile's `stick_gains` says the
+same, for the shots and desk mode. A pad that is not an input device of the
+kernel's needs a program that makes one, as `tools/sppad.c` does for the
+Smart Pros (`tools/sppad_<id>.c` has each one's facts). Checks: `make
+check-stickcal`, `make check-platform-hooks`.
 
 Checks: `make check-devicegen`, `make check-platform-hooks`, `make
 check-plastron-flavors`, `make check-inmodel`, and on Linux `make
 check-device-compile`. A first card is good when the screen, the keys
 and the log come back (step 10).
+
+### The kernel, its device tree and the radios
+
+- **Config.** Never edit `board/px2/linux.config` by hand: change
+  `linux-px2.config` (or `linux.config.rocknix`) and run `make kernel-config`
+  in `plastron/` (`make check-kernel-config` fails a hand edit). An RK3326
+  board lays `linux-<id>.fragment` over it, as `r36s` and `g350` do; a board
+  of another chip brings its own config, as `rg35xxsp` does.
+- **Patches** go in `board/<board>/patches/linux/` for a mainline kernel, and
+  in `board/<board>/linux/patches/` for Allwinner's.
+- **Device tree.** A mainline kernel builds a board's `dts/` only once
+  `plastron/buildroot/external.mk` copies it in: add a hook as
+  `R36S_LINUX_ADD_DTS` and `G350_LINUX_ADD_DTS` do, keyed on the tree's name
+  in `BR2_LINUX_KERNEL_INTREE_DTS_NAME`. Allwinner's kernels take theirs in
+  their own scripts (`plastron/scripts/build-brick-kernel.sh`,
+  `build-smartpros-kernel.sh`).
+- **Wi-Fi and Bluetooth.** The profile's `wifi` and `bluetooth` say what the
+  handheld has; the image brings it up. Where the kernel has the driver, turn
+  it on in the config, with its firmware (the RG35XX SP's RTL8821CS, in
+  `linux-rg35xxsp.fragment`). Otherwise the driver and the firmware are
+  plastron packages (`xr829-firmware` with `brick-kmods`, `aic8800-firmware`
+  with `smartpros-kmods`, `rk915`, and `aic8800` for USB adapters). The
+  board's `etc/init.d/wpa_supplicant` starts the radio: the boards on the
+  Pixel 2's overlay share its script, and the Brick and the Smart Pro S have
+  their own, with `etc/init.d/bluetooth`.
+
+### The boot loader
+
+Each card starts with a U-Boot built once and committed in
+`board/<board>/bootloader/`, from the patches in `board/<board>/u-boot/`
+(`make bootloader` in `plastron/` for the Pixel 2's, which the R36S and the
+G350 use; `make brick-bootloader`, `smartpro-bootloader`,
+`smartpros-bootloader` and `rg35xxsp-bootloader` for the rest). Then it runs
+`boot.scr`: the board's `boot-prelude.cmd` (load addresses, the device tree,
+the kernel's line) before its slot script. A port decides each of these:
+
+- **No wait for a key** (`CONFIG_BOOTDELAY` in `px2.config` and the RG35XX
+  SP's fragment) and no drivers it never uses.
+- **The kernel at a 2 MiB-aligned address**, or `booti` moves it first
+  (`board/px2/boot-prelude.cmd`).
+- **Caches on early** (the Pixel 2's patch 0002, the Brick's 0007, the Smart
+  Pro S's 0003).
+- **The watchdog** started before the kernel where the chip allows it
+  (`px2.config`; step 4), and a reset of the chip's that also restarts the
+  power chip where the card cannot be read without it (the Pixel 2's patch
+  0006, `zypmicrst`).
+- **The power key and the radios.** How long a press turns it on (the Brick's
+  patch 0008 makes it a tap), and a Wi-Fi chip left unpowered, as the stock
+  loader leaves it (0013).
+- **A charger plugged into a handheld that is off.** Either the loader powers
+  it off again (the RG35XX SP's patch 0002), or it boots and puts `zycharge=1`
+  on the kernel's line (the Pixel 2's patch 0005; the Brick's 0012, with its
+  `boot-prelude.cmd` and `boot-slot.cmd`), which the splash and the launcher's
+  charging screen read (`src/powerscreens.c`, `charge_boot`). For a charger
+  that comes during a power-off, plastron's `lastoff` restarts the handheld
+  (`etc/default/lastoff`'s `ONLINE`) and `device.sh` says `HAS_OFF_PENDING=1`.
+
+### The start's time
+
+A first card needs none of this; a release should start as fast as its
+handheld can. Measure on a unit, one change at a time, over several restarts.
+
+- **What to read.** U-Boot's bootstage record in
+  `/proc/device-tree/bootstage` (the Pixel 2's patch 0003 adds marks; the
+  R36S's and the G350's `device_bootstage` copies it into the log), the
+  kernel's lines with their times in `.userdata/<id>/logs/zyperos.log`, and
+  the launcher's `boot:` lines there, up to `boot: first frame`.
+- **The order of the files in the image.** The squashfs root holds the boot's
+  files first, so they come off the card in a few large reads
+  (`plastron/buildroot/external.mk`). A board with `usbrole` gets the list
+  made from `board/px2/boot-order.txt` and the libraries each program loads
+  (`board/zyperos/boot-sort.sh`), and the build stops on a path the list
+  names that the image lacks. The Brick's kind, with `brick-rootswitch`,
+  takes `board/brick/squashfs-sort.txt`, written by hand. A board with
+  neither gets no order, and nothing says so.
+- **Read-ahead.** `board/px2/boot-read.sh` reads the same list in the
+  background from the start's first moment. It is on for the Pixel 2 alone,
+  where it was measured; a port turns it on only once measured on it.
+- **The initramfs.** The RK3326 boards' kernel mounts the root itself. The
+  Brick's, the Smart Pros' and the RG35XX SP's start through one program,
+  rootswitch (`package/brick-rootswitch`, `package/rg35xxsp-rootswitch`):
+  `post-image.sh` packs `initramfs.cpio.gz`, and the flavor's `SYSTEM_BOOT`
+  names it beside the kernel.
+- **The kernel's form.** Ship it LZ4-compressed only where the loader unpacks
+  it faster than it reads the plain file: the Brick's decoder needed its patch
+  0010 for that. `SYSTEM_BOOT` or `SYSTEM_BOOT_LZ4` in the flavor carries the
+  form in System Update. A `SYSTEM_BOOT_LZ4` kernel goes into a slot only
+  where the running loader declares `/chosen/zyperos,fast-lz4` (the Pixel 2's
+  patch 0008): System Update never writes the loader
+  ([updates.md](updates.md), "The kernel's form").
 
 ## 2. The device profile
 
@@ -266,7 +415,7 @@ never guesses, each with where it came from.
   battery's lights on L2+R2, a left stick that moves as the d-pad.
 - **Input:** `.input = <ID>_INPUT`, and `sdl_pad` for PICO-8 where known.
 - **What it has:** Bluetooth, Wi-Fi (none, adapter, built in), GPU shaders
-  and GPU cores, one speaker or two, a mute switch, rumble, Screen Colors,
+  and GPU cores, one speaker or two, an FN switch, rumble, Screen Colors,
   Player 2 and the Link Cable. A feature is on when it was tried on one, not
   before.
 - **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`.
@@ -283,6 +432,27 @@ never guesses, each with where it came from.
 - **The USB port's 5 V out:** `usb_5v`, the regulator its tree gives the
   USB controller as `vbus-supply`, by its `regulator-name` ("otg_switch",
   "vcc_host", "axp2202-drivevbus"); `NULL` where the tree has none.
+- **The USB port's policy:** `usb_shared_port` where one port serves the
+  computer and accessories, and `usb_port` where the port is not a device
+  first (`host_default`, `udc_peer`, `host_demand`, `cable_hint`;
+  `src/usbport.h` says each). The board's side is `etc/default/usbrole`
+  (`ROLE=host`, `device` or `demand`, or none to follow the ID pin; `SUPPLY`,
+  `PIN`, `LINK_GADGET`) and `etc/default/usbgadget` (`PRODUCT`, `USERDATA`).
+  A cable that needs code of its own has it beside the platform layer
+  (`src/device/rg35xxsp_usb.c`, `brick_cablenet.c`).
+- **The FN switch:** `fn_switch`, and `fn_switch_job`, its job on a new card
+  (`FNS_MUTE` where the switch always muted, `FNS_NOTHING` where it did
+  nothing). The platform layer reads its position (`plat_fn_switch`); what
+  each job does is shared (`src/fnswitch.h`, `make check-fnswitch`).
+- **The lights:** `side_lights`, the parts of MENU > LED Lights they can
+  show; `rgb_lights` and `light_zones` for RGB LEDs; `one_light` for one LED
+  of two colors. The board's side is `etc/default/gauge` (`FRAME`,
+  `FRAME_LEDS`, `FRAME_LIGHTS`, `FRAME_LEVELS`, `FRAME_ZONES` or
+  `ONE_LIGHT`), and for RGB a kernel patch that takes a whole frame (the
+  Brick's 0046). `make check-rgb-lights`.
+- **Core options:** `coreopts`, the core defaults measured on its GPU and
+  motor, in `src/device/<backend>_coreopts.c` (the Pixel 2's are linked on
+  every device).
 - **GPIO lines:** `.gpio` and `.n_gpio`, from a table in
   `src/device/<id>_gpio.h` (`src/device/devgpio.h`): every line the device
   tree names, a line each with its global number, its pin as the SoC's
@@ -349,8 +519,16 @@ in `diatom/port/<port>.mk` (a port on another's hardware includes that
 one's, as `r36s.mk` includes `pixel2.mk`); `diatom/Makefile` names no
 port. Add the port's line to `check-device-compile`'s Diatom part.
 
-Checks: Diatom's own (`make -C diatom check`), and `make
-check-device-compile` on Linux.
+None of the functions has a default: a port that includes no other port's
+file defines them all. The header says what one with no use for a function
+does (a no-op, 0 or false), and `diatom_port_init` fills `caps` with what the
+port has: the surface, the sound's rate and buffer, a GPU for a core's
+frames, a motor and the panel's refresh.
+
+Checks: Diatom's own (`make -C diatom check`), `make
+check-device-compile` on Linux, and there `make check-diatom-ports`, which
+holds the power ceilings, thermal zones and sound controls of the ports it
+lists to their own handheld's.
 
 ## 4. Audio, power, battery, charging
 
@@ -360,11 +538,35 @@ say how each was found):
 
 - **Volume:** which mixer control, the window the 21 positions span for the
   speaker and the headphones (set by ear on a unit, a game playing), the
-  boost cells past the top, and how the jack is read, if it is.
+  boost cells past the top (the profile's `boost_vol_cells` where the speaker
+  takes fewer than six, as the R36S's takes four), and how the jack is read,
+  if it is.
+- **Sound's routing on the image:** the board's `etc/asound.conf` (the mix
+  into the codec, and a USB DAC's), `etc/default/jackswitch` where the output
+  is held rather than following the jack, `ALSA_CONFIG_PATH` in `device.sh`
+  where alsa-lib's config is elsewhere, and `EQ_SLAVE` and `EQ_SLAVE_USB`
+  there so the equalizer (`package/zyperos-eq`, `sd/zyperos/eq-port.sh`)
+  reaches a port's sound: unset, a port plays without it.
 - **Brightness:** the backlight's rungs and the boost over the top (a
-  gamma table where the display has one, as the R36S's tree adds).
+  gamma table where the display has one, as the R36S's tree adds). A new
+  card starts at `src/brightseed.h`'s rung; where the kernel leaves the
+  backlight at 0, `BR2_PACKAGE_SPLASH_FIRST_BRIGHT` is that rung's value,
+  which the splash lights the panel at (`make check-splashbright`).
+- **Screen Colors and Night Mode:** `screen_colors` where the display engine
+  has a gamma table (the Pixel 2's VOP, the Brick's TCON), and
+  `plat_screen_colors` and `plat_night` in the platform layer.
 - **Battery:** the fuel gauge or the PMIC's level, the empty voltage under
-  load, charging from the charger's own state.
+  load, charging from the charger's own state, and `no_charge_limit` where
+  the battery also charges through a charger the system cannot stop (the
+  R36S's DC port).
+- **Rumble:** the profile's `rumble`. The motor is the pad's own force
+  feedback (`diatom/port/rumble_evdev.c`) or a GPIO run as a duty cycle
+  (`diatom/port/brick_motor.h`); one that only some owners have is a device
+  tree overlay (`board-motor.dts`) and `plat_motor_found`.
+- **Heat:** the profile's `thermal_zones`. Zyper says Getting hot at 85 C
+  (`src/heat.h`): read the device tree's trips beside it. On Allwinner's
+  kernels the crash log also reads why the power chip turned it on and off
+  (the `PMIC_*` keys in `etc/default/crashlog`).
 - **Charging while off, the charge limit, the side lights:** plastron's
   `gauge` and `lastoff` packages, with the board's defaults in
   `rootfs-overlay/etc/default/`.
@@ -386,13 +588,15 @@ say how each was found):
     under `/sys` needs the line after `mount -a`. Nothing else in the
     image's `etc/` writes `/dev/watchdog`;
   - a kernel with `CONFIG_WATCHDOG` and the SoC's driver built in
-    (`SUNXI_WATCHDOG` for the A133, `DW_WATCHDOG` for the RK3326), and no
-    `CONFIG_WATCHDOG_NOWAYOUT`, so a shutdown can stop it;
+    (`SUNXI_WATCHDOG` for the A133 and the H700, `AW_WATCHDOG` for the A523,
+    `DW_WATCHDOG` for the RK3326), and no `CONFIG_WATCHDOG_NOWAYOUT`, so a
+    shutdown can stop it. `tools/hwdog-devices-check.sh` has a rule for each
+    of those chips and fails one without: a new chip adds its own;
   - a device tree that has the watchdog on. The A133's tree carries the
     node, on. `px30.dtsi` has it off, so an RK3326 board's tree turns
-    `&wdt` on.
+    `&wdt` on, and so does the A523's board tree.
 
-  The two chips differ. On the RK3326, U-Boot starts the watchdog and the
+  The chips differ. On the RK3326, U-Boot starts the watchdog and the
   kernel pets it until `hwdog` opens it (60 s at most,
   `watchdog.open_timeout` in `boot-prelude.cmd`). On the A133, the BSP's
   `sunxi_wdt` starts it at its probe with 16 s and the kernel never pets
@@ -400,8 +604,13 @@ say how each was found):
   timeout. The A133's RAM keeps nothing across the watchdog's reset, so
   `hwdog -n` keeps a short note of how the session ended in the RTC's
   general-purpose registers (kernel patch 0058, Linux's NVMEM provider for
-  them), and says it in the kernel's log at the next start. The tests are in
+  them), and says it in the kernel's log at the next start. The A523's driver
+  starts it at its probe too, and its image keeps no note. The tests are in
   [docs/building.md](building.md), "A freeze, and the watchdogs".
+- **Volume, brightness and battery over a port:** `tools/pkdev_<backend>.c`
+  drives them as the launcher does, by `tools/pkdev.h`: `pkdev_volume`,
+  `pkdev_brightness` and its ladder, `pkdev_battery`, and
+  `pkdev_switch_mutes` for the FN switch's job.
 - **The overlay over a port** (the volume bar, the notices, the low-battery
   disc, On-Screen Stats): portkeys (`tools/pkdev_<backend>.c`) puts it up
   over a running port without touching the port's display. Where the display
@@ -423,6 +632,18 @@ say how each was found):
   A133 handheld's profile and model files to `PKLAYER_PROFILES` in
   `mk/checks/check-pklayer.mk`, and its row to `A133` in
   `tools/pklayer-check.c`.
+- **Clocks and the governor:** `diatom_port_power` and
+  `diatom_port_fast_clock` set the ceilings and floors of the CPU, the GPU and
+  the memory from a table of the chip's own operating points
+  (`diatom/port/port_power.h`); a port whose clocks are not measured has none.
+  `plat_ram_idle` slows the memory on a still shelf, and `plat_sound_clocks`
+  holds the clocks still while the launcher plays sound, where a change would
+  be heard. The image picks the governor (the Pixel 2's `S01governor`:
+  performance until the splash ends, then ondemand) and the CPU's ceiling for
+  a first start's copy and a card's repair (`SETUP_CPU_MAX` in
+  `etc/default/zyperos`, `CHECK_CPU_MAX` in `etc/default/datapart`); the ones
+  in `board/zyperos` are the Pixel 2's. A memory clock that scales needs the
+  kernel's DMC driver.
 
 Every number comes from the handheld's stock firmware (its device tree, its
 scripts, its kernel's driver) or from a measurement on a unit, said where it
@@ -444,11 +665,14 @@ tab, desk mode's window and the Simulator): `src/device/<id>_model.c`
 (`src/device/td_model.h`). It holds each key's place on its face in
 millimetres, the views the tutorial turns to, the kept boxes for its
 textures, and `flat`, the handheld drawn flat for the two windows. Its body
-is drawn by code in `src/tourdevice.c`, chosen by the model's `art`: the
-Brick and the R36S share one art (a slab with a back ledge) with their own
-measures, the Pixel 2 and the Smart Pro have their own. A handheld shaped
-like one of them takes that art with its own measures; another shape needs
-an art of its own there. Then `make handhelds` writes the Simulator's copy.
+is drawn by code in `src/tourdevice.c`, chosen by the model's `art`. The slab
+art (a body of two blocks, `slab_draw`) draws the Brick, the Brick Pro, the
+R36S, the R36S Plus, the G350, the RGB20S and the RG35XX SP, each with its
+own measures (`SLAB_*`). The landscape art (`land_draw`) draws the Smart Pro
+(the Smart Pro S wears its art), the R36H and the R46H (`LAND_*`). The Pixel 2
+has its own. A handheld of one of those shapes adds its `td_art` name and
+its measures; another shape needs an art of its own there. Then
+`make handhelds` writes the Simulator's copy.
 
 The kept boxes are how big each kept texture must be: the tutorial's, from
 the screen's corner, and the Controls tab's, from the pose's middle
@@ -473,7 +697,8 @@ has a model of its own and no row fails), `make check-simhandhelds`,
 `HANDHELD`, the sides its lessons' keys are lit on), and `make
 check-keymap` for a button no handheld had before.
 
-**The site's model:** `tools/build-<id>-model.py`, a Blender script, writes
+**The site's model:** `tools/build-<id>-model.py`, a Blender script (the
+Pixel 2's and the Smart Pros' are in `design/tools/`), writes
 `design/handhelds/models/<id>.glb` and its poster, thumb and music pictures
 (`design/handhelds/models/README.md` says how the Pixel 2's was made and reviewed). The
 site's hero picker reads `site/devices.json` (step 9) and puts that model
@@ -550,7 +775,10 @@ an image whose boards are picked (the Powkiddy RGB20S on the R36S's) is that
 image's board of the same id in its module (`r36s.rs`): its card gets that
 board's lines, and an image with no overlays for them is refused.
 
-A handheld whose boards differ in a way the card must know (the R36S's
+A handheld whose units come with one of a few panels has a row of them in
+`installer/src-tauri/src/panels.rs`, named in its row's `panels`: the page
+offers each, and the installer writes the `zy_panel=` line the boot script
+reads. A handheld whose boards differ in a way the card must know (the R36S's
 panels) has a module of its own for the choice, as
 `installer/src-tauri/src/r36s.rs` is, named in its row's `boards`. The
 installer offers a test device to everyone, with In testing under its
@@ -558,17 +786,18 @@ name, and writes its card only from an image file the tester picks, until a
 release carries it. At that first release its id joins `config/devices` and
 the `CARRIED` list in `app.js`.
 
-ZyperOS Installer for Android ([android/README.md](../android/README.md))
-has no table of handhelds of its own. It reads
+ZyperOS Installer for Android ([android/README.md](../android/README.md)) has
+no table of handhelds of its own. It reads
 `android/app/src/main/assets/installer-data.json`, which
 `tools/installer-data.py` writes from `config/handhelds`, `config/devices`,
-the profiles (`name`, `boot_label`), and the desktop installer's tables in
-`installer/src-tauri/src/` (`cards.rs`, `carried.rs`, `r36s.rs`, `install.rs`,
-`closed.rs`). The desktop installer's tests hold the same file to those
-tables. So after the row above, a new `config/handhelds` line or a change to
-one of those tables, run `make installer-data` and commit the file; never edit
-it by hand. A handheld that `config/devices` lists shows in the app with no
-code change.
+the profiles (`name`, `boot_label`), `installer/ui/app.js`, plastron's
+`usbdrive` and the desktop installer's tables in `installer/src-tauri/src/`
+(`cards.rs`, `carried.rs`, `r36s.rs`, `panels.rs`, `home.rs`, `install.rs`,
+`closed.rs`, `release.rs`). The desktop installer's tests hold the same file
+to those tables. So after the row above, a new `config/handhelds` line or a
+change to one of those tables, run `make installer-data` and commit the file;
+never edit it by hand. A handheld that `config/devices` lists shows in the app
+with no code change.
 
 Checks: `make check-installer`, `make check-installer-data` (it fails when the
 file is stale), and the Rust tests (`cargo test --locked` in
@@ -613,9 +842,12 @@ LZ4-compressed too, `docs/updates.md`, "The kernel's form"), and
 `IMAGE_NEEDS` for the programs the image
 must carry; a `board/<board>/release-sources.sh` that lists what is built
 outside Buildroot (even nothing; `release.sh` refuses a released board
-without one); and a `release-<id>` target in `plastron/Makefile`.
-`third-party.py` takes its name from the
-flavor's `NAME`. A handheld that
+without one); and a `release-<id>` target in `plastron/Makefile`. Its board
+also commits `third-party-packages.md`, the list of what its image carries:
+`release.sh` makes it again from the build and stops on any difference
+(`third-party.py` takes its name from the flavor's `NAME`). Add a
+`third-party-<id>` target beside `third-party-r36s`, run it after a release
+build and commit the list. A handheld that
 needs closed files (the Brick's GPU and Wi-Fi) has them fetched by the
 installer onto the player's card, never in the image or the release.
 
@@ -637,6 +869,10 @@ in [docs/building.md](building.md)). For a new handheld:
 | `check-inmodel` | every key, stick, chord and tutorial lesson |
 | `check-model`, `check-simhandhelds` | the drawing and the Simulator's copy |
 | `check-hwdog-devices` | its image pets the chip's watchdog with `hwdog`, and the kernel and device tree have the watchdog on |
+| `check-kernel-config` | the Pixel 2's kernel config, the RK3326 boards' too, is what its sources make |
+| `check-splash-panel`, `check-splashbright` | the splash's pictures for each panel the image runs, and its first backlight |
+| `check-rgb-lights` | an RGB handheld's frame, levels and zones on its board |
+| `check-third-party-rows` | its package list has a row for each package its defconfig turns on that another board's list names |
 | `check-pklayer` | the overlay over a port on a display engine's own layer (the A133 handhelds) |
 | `check-tour-shots`, `check-tour-chords` | the tutorial on it, its handheld inside its kept box (`--handheld-box tour`) |
 | `check-shaderdemo` | the Shader list's pictures for its panel, and its payload carrying them |
@@ -661,14 +897,15 @@ What a porter still meets that is not made from the profile or the lists
 yet. Each is said here so a port does not take it for a rule.
 
 - **The drawing's body is code per shape.** `td_model.h`'s `td_art` and
-  the art switch in `src/tourdevice.c` (`slab_draw`, `smartpro_draw`, the
+  the art switch in `src/tourdevice.c` (`slab_draw`, `land_draw`, the
   Pixel 2's) name each art. A handheld shaped like one of them takes that
   art with its own measures; a new shape adds an art there (step 5).
 - **No lid.** A clamshell's lid has no profile field and no hook yet, so
-  nothing in the launcher can ask whether it is closed. It needs a design
-  decision first (what a closed lid does to a game, to sleep and to a
-  download, DESIGN.md's sleep rules). Say so in the "New device" issue
-  rather than reading the lid's switch in the platform file.
+  nothing in the launcher can ask whether it is closed. The RG35XX SP came in
+  without it: its device tree has the lid's switch, and nothing reads it. It
+  needs a design decision first (what a closed lid does to a game, to sleep
+  and to a download, DESIGN.md's sleep rules). Say so on the handheld's Board
+  item rather than reading the switch in the platform file.
 - **Some of plastron's packages still name a device:** `package/usbdrive`
   takes the Brick's facts with `-DUSBDRIVE_BRICK` (`devices-lint` counts
   those five conditions as known, so they only go down),
@@ -682,7 +919,7 @@ yet. Each is said here so a port does not take it for a rule.
   canvas's width is under the GKD Pixel 2's (48.8 mm over 1024 units): its
   interface would be smaller than on any handheld ZyperOS ships. That is a
   design decision to make first (a canvas of fewer units for it, or
-  layouts of its own), in the "New device" issue, not a value to lower.
+  layouts of its own), on the handheld's Board item, not a value to lower.
   The other way, nothing is drawn larger than on the R36S: a glass taller
   than its 52.5 mm gets a taller canvas by the rule itself
   (`src/canvasfit.h`), and `check-devices` fails a unit larger than its
@@ -731,8 +968,12 @@ yet. Each is said here so a port does not take it for a rule.
   libraries that ZyperOS may not pass on are never in the image or the
   release: the installer fetches them onto the player's card, as for the
   Brick. A port that needs a new one says so first. Its image lists it as
-  the Brick's does (a package writes
-  `/usr/share/zyperos/closed/<package>.list`), its installer row says
+  the Brick's does: `board/brick/closed-files.txt` names each file, its
+  SHA-256, its name on the card and where it comes from, its package checks
+  and links them with `closed-files.sh` and writes
+  `/usr/share/zyperos/closed/<package>.list` (`package/pvr-ge8300`; the Smart
+  Pro S's `board/smartpros/closed-files.txt`), and `design/tools/genclosed.py`
+  draws what a card without them says. Its installer row says
   `closed`, and its boot partition holds both slots and its closed files
   three times over (plastron's `board/zyperos/boot-room.py` checks it at
   every build).
@@ -743,7 +984,8 @@ yet. Each is said here so a port does not take it for a rule.
 - **The pull request's sections** (the template): Root cause ("Not a fix"
   for a new handheld), Why this is the proper fix (how the stock firmware
   and the other firmwares do it), Workaround?, What changes, Checked (the
-  checks and the real unit), Not checked.
+  checks and the real unit), Not checked; and its Board item's line
+  (CONTRIBUTING.md).
 
 A port can come in parts, each a pull request that leaves every handheld
 building: the board and a first test card, then the profile and the input,

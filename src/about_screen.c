@@ -7,6 +7,7 @@
 #include "aout_route.h"
 #include "app.h"
 #include "devmode.h"
+#include "usbport.h"
 #include "hotpanel.h"   /* hotpanel_code: the QR codes on the last page */
 #include "lastboot.h"
 #include "ingame_screen.h"
@@ -345,11 +346,12 @@ void about_refresh(about_view *v, unsigned now)
 	 * "Channels"), as Developer Mode is below */
 	if (g_up_test && up_have())
 		v->system[v->nsystem++] = (menu_row){ T(S_UPDATE_CHANNEL), T(S_UPDATE_CHANNEL_TEST), false };
-	if (devmode_unlocked(db_dev())) {
-		v->system[v->nsystem++] = (menu_row){ T(S_SYSMENU_DEVELOPER), T(S_MENU_ON_TITLE), false };
-	} else if (devmode_hold_permille(&v->hold, now) > 0) {
-		/* The row comes with the hold, its bar drawn over its value (about_draw) */
+	if (devmode_hold_permille(&v->hold, now) > 0) {
+		/* The row comes with the hold (or stays, to turn it off), its bar
+		 * drawn over its value (about_draw) */
 		v->system[v->nsystem++] = (menu_row){ T(S_SYSMENU_DEVELOPER), NULL, false };
+	} else if (devmode_unlocked(db_dev())) {
+		v->system[v->nsystem++] = (menu_row){ T(S_SYSMENU_DEVELOPER), T(S_MENU_ON_TITLE), false };
 	}
 }
 
@@ -464,24 +466,30 @@ void about_screen(app *a)
 			moved_sound(a, IN_RIGHT);
 			page = (page + 1) % ABOUT_PAGES;
 		}
-		/* Developer Mode's unlock (devmode.h): L2 and R2 held together for
-		 * five seconds, on the first page. Another page, or letting go of
-		 * either, starts again; once it is on there is nothing left to hold.
+		/* Developer Mode's switch (devmode.h): L2 and R2 held together for
+		 * five seconds, on the first page, turns it on, and the same hold
+		 * turns it off again (Tarik, 2026-12-19: its page has no switch of
+		 * its own). Another page, or letting go of either, starts again.
 		 * What the hand holds (in_state's `held`), on every handheld alike:
-		 * the Pixel 2's L2 and R2 are taps let go, and held all the same. */
-		if (page != 0 || devmode_unlocked(db_dev())) {
+		 * the Pixel 2's L2 and R2 are taps let go, and held all the same.
+		 * A development image's Developer Mode is MENU's switch: no hold. */
+		if (page != 0 || usblink_dev_image()) {
 			devmode_hold_reset(&v.hold);
 		} else if (devmode_hold_step(&v.hold,
 		                             a->in.held[IN_L2] && a->in.held[IN_R2],
 		                             plat_now_ms())) {
-			menu_row said[2] = { { T(S_DEVMODE_IS_ON), NULL, false },
+			bool on = !devmode_unlocked(db_dev());
+			menu_row said[2] = { { T(on ? S_DEVMODE_IS_ON : S_DEVMODE_IS_OFF), NULL, false },
 			                     { T(S_DEVMODE_WHERE), NULL, false } };
 
-			devmode_set(db_dev(), true);
-			usblink_release_dev(true);
-			fprintf(stderr, "devmode: on\n");
+			devmode_set(db_dev(), on);
+			/* off: the port kept for SSH over USB let go, its SSH ends at
+			 * the next look (dev_ssh_tick) */
+			if (!on) usbport_keep(false);
+			usblink_release_dev(on);
+			fprintf(stderr, "devmode: %s\n", on ? "on" : "off");
 			uisound_play(DS_SOUND_ACCEPT);
-			timed_message(a, T(S_SYSMENU_DEVELOPER), said, 2, 0, MENU_ZYPEROS);
+			timed_message(a, T(S_SYSMENU_DEVELOPER), said, on ? 2 : 1, 0, MENU_ZYPEROS);
 			v.refreshed = 0;                  /* the row, at once */
 		}
 		/* Every page with rows, taller than the panel: Up and Down walk

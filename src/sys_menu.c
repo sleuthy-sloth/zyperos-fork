@@ -98,11 +98,12 @@ pm_tab sys_menu_tab_of(pm_row r)
 	case PM_AUDIO: case PM_CHANNELS: case PM_EQ: case PM_SOUNDS: case PM_MUSIC: case PM_RUMBLE:
 		return PT_SOUND;
 	case PM_USB_WAIT: case PM_WIFI: case PM_BT: case PM_XFER: case PM_SYNC: case PM_USB:
-	case PM_DEVELOPER: case PM_SS: case PM_RA:
+	case PM_SS: case PM_RA:
 		return PT_CONNECTIONS;
 	case PM_CLOCK: case PM_HOURS: case PM_LANGUAGE: case PM_HOTKEYS: case PM_STICKS:
 	case PM_FNSWITCH: case PM_POWER: case PM_SLEEP:
 	case PM_CHARGE: case PM_LIGHTS: case PM_STORAGE: case PM_UPDATE: case PM_CHANNEL:
+	case PM_DEVELOPER:
 		return PT_SYSTEM;
 	case PM_TEST: case PM_ABOUT: case PM_REPORT: case PM_IDEA: case PM_CONTROLS: case PM_TOUR: case PM_DEVTOOLS:
 		return PT_ABOUT;
@@ -838,7 +839,11 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* Its name in the language on, as About's other rows; its pages stay
 	 * English (src/devtools.h): a tool for people who use SSH */
 	full[PM_DEVTOOLS]     = (menu_row){ T(S_SYSMENU_DEVTOOLS), NULL, true  };
+	/* A development image's is a switch (the link always up, usblink.h);
+	 * a release image's opens its page and says nothing: it is there only
+	 * while Developer Mode is on, and About's hold turns it off */
 	full[PM_DEVELOPER]    = (menu_row){ T(S_SYSMENU_DEVELOPER),
+	                                   !u->dev_switch ? NULL :
 	                                   u->developer ? T(S_MENU_ON_TITLE) : T(S_MENU_OFF_TITLE), true };
 	/* The two accounts (DESIGN.md 11.53). The value says where the account
 	 * is - Link (Sign in, RetroAchievements' own word), Linked as and the
