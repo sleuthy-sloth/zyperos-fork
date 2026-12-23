@@ -1235,6 +1235,7 @@ int menu_build(app *a, screen_id screen, int sys,
 	u.ssid  = ss;
 	u.games = screen == SCREEN_GAMES;
 	u.developer  = dev_row_on();
+	u.dev_switch = usblink_dev_image();
 	u.hotspot = hotspot_available();     /* two stats, no fork */
 	/* File Transfer behind the shelf: its row says so, under its name */
 	u.xfer = xs_row_value();
@@ -3113,9 +3114,8 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 			usblink_set_developer(db_dev(), P_USERDATA, !usblink_developer(db_dev()));
 		} else {
 			/* A release image: the row is there only while Developer Mode is
-			 * on, and opens its page, where A turns it off. Unlocking again
-			 * is the hold on About. */
-			dev_screen(a);
+			 * on, and opens its page. The hold on About turns it on and off. */
+			if (!d) dev_screen(a);
 		}
 		return MENU_CHANGED;
 	}

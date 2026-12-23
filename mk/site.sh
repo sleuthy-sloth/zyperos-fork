@@ -33,7 +33,8 @@ cp -R "$ROOT/site/fix" "$OUT/fix"
 # shelf and the night room the videos draw (video/src/site-art)
 cp -R "$ROOT/site/pixel" "$OUT/pixel"
 # Lexend, with its licence
-cp -R "$ROOT/site/fonts" "$OUT/fonts"
+mkdir -p "$OUT/fonts"
+cp "$ROOT"/design/fonts/web/*.woff2 "$OUT/fonts/"
 cp "$ROOT/design/fonts/OFL.txt" "$OUT/fonts/"
 # Zyper from the side, as the launcher draws him (design/tools/genzyperside.py)
 cp -R "$ROOT/design/illustrations/zyper-side" "$OUT/pixel/zyper-side"

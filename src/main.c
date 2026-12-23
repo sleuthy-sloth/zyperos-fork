@@ -8103,6 +8103,8 @@ int main(int argc, char *argv[])
 			if (i + 1 < argc && !strcmp(argv[i + 1], "plain")) { shot_usb_dev = false; i++; }
 			/* "drive": with USB Drive, as an image with usbdrive asks it */
 			if (i + 1 < argc && !strcmp(argv[i + 1], "drive")) { shot_usb_drive = true; i++; }
+			/* "ssh": Developer Mode's SSH up on the cable, its line under the tiles */
+			if (i + 1 < argc && !strcmp(argv[i + 1], "ssh")) { shot_usb_ssh = true; i++; }
 		}
 		/* --usb-drive N: USB Drive's picture N (connected, finishing, failed) */
 		else if (!strcmp(argv[i], "--usb-drive") && i + 1 < argc) {
@@ -8855,7 +8857,8 @@ int main(int argc, char *argv[])
 		if (!shot_path) usblink_release_dev(devmode_unlocked(db_dev()));
 		/* A port that is a host by default a host again, whatever a launcher
 		 * before this one (a crash) left held for a computer (usblink.h) */
-		if (!shot_path) usblink_port_start();
+		/* ...or kept for a computer, SSH over USB on (devmode.h) */
+		if (!shot_path) usblink_port_start(devmode_usb(db_dev()));
 	}
 	/* Local time is the card's chosen zone, in this process, from here on,
 	 * and Diatom's with each game (resident.c's RUN). The system itself stays

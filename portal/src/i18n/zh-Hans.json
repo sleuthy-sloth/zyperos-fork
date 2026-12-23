@@ -156,6 +156,7 @@
  "Cloudflare checks that a person asks for this email, not a program.": "Cloudflare 会检查是真人而不是程序在请求这封邮件。",
  "Code": "代码",
  "Collar Tag": "项圈名牌",
+ "Coming in {v}": "{v} 即将带来",
  "Comment": "评论",
  "Comment hidden.": "评论已隐藏。",
  "Comment on #{id}": "评论 #{id}",
@@ -1410,5 +1411,15 @@
  "ZyperBot read {a} of {b} today": "ZyperBot 今天读取了 {a}/{b}",
  "ZyperBot reads each new post first. Ready for you: {ready}. With ZyperBot: {bot}. Waiting for the reporter: {reporter}.": "每条新反馈先由 ZyperBot 阅读。待你处理：{ready}。ZyperBot 处理中：{bot}。等待提交者：{reporter}。",
  "ZyperBot reads left today": "ZyperBot 今日剩余读取次数",
- "ZyperBot's steps taken back this week": "本周撤回的 ZyperBot 操作"
+ "ZyperBot's steps taken back this week": "本周撤回的 ZyperBot 操作",
+ "Alarm notes": "告警备注",
+ "Alarm on for {age}": "告警已持续 {age}",
+ "Behind {name}: it waits {age} and wants {n} slots.": {
+  "other": "排在 {name} 之后：已等 {age}，需要 {n} 个槽位。"
+ },
+ "Let go by {tool}": "{tool} 已放手",
+ "Note by {tool}": "{tool} 的备注",
+ "Priority": "优先",
+ "Taken by {tool}": "由 {tool} 处理",
+ "session {id}": "会话 {id}"
 }
