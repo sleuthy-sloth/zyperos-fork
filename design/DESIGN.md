@@ -2483,6 +2483,7 @@ for the reward, and a wrong press tilted, nudged and answered.)*
 | Calibrate the Sticks (11.74), only where the sticks can be calibrated | the stick measured as the handheld prints its click, L3 then R3, lit on the handheld | the calibration's own measure on the stage: "Let go of both sticks." while a ring fills, then "Spin the left stick all the way round." with the circle and the outline growing, then the right stick; "Saved. Every push now reaches the end." | the measure ends by itself, both sticks done and kept; every button press is a wrong one but Y from a stick's spin on, which skips that stick (the other is measured, or with both skipped the step ends with nothing kept); START skips it, leaving the sticks as they were |
 | Theme | none: the choices side by side | the home screen in Light and in Dark | A, on the one focused |
 | Home Screen | none | the home screen in Spotlight, in Gallery and in Grid | A |
+| Screensaver | none | Screensaver Shows' three in small screens: the clock telling the time, and the pixel art of Game Videos and of Album | A |
 | Sounds | none | four tiles, Wood, Glass, Bubble and Off, heard as they are focused | A |
 | Menu Music | none, and no step on a card without tracks | On and Off, the music playing while On is focused | A |
 | Finish | A | Zyper hops among falling confetti, "You're all set!" in his bubble, "Every button is in MENU > Controls." | A |

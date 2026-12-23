@@ -10,5 +10,8 @@
 
 /* `shows` a saver_shows, on the small screen `screen` (src/ds/preview.h) */
 void saver_pick_draw(SDL_Renderer *r, int shows, const SDL_Rect *screen);
+/* Its textures let go, before the renderer they are of is: made again by the
+ * next draw */
+void saver_pick_free(void);
 
 #endif

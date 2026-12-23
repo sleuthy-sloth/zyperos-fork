@@ -89,6 +89,7 @@ static void apply(app *a, unsigned changed)
 		boot_theme_changed();
 		sort_load(a);
 		view_load(a);
+		saver_load();
 		theme_changed(a);
 	}
 	if (changed & (1u << SG_SOUND)) {

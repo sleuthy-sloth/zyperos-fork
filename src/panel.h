@@ -785,6 +785,7 @@ void mp4_show(sysview *v, ml_kind kind);
 void mp4_show_only(sysview *v, ml_kind kind);
 void auto_off_save(int seconds);
 void saver_save(int seconds);
+void saver_load(void);                 /* both, from the settings */
 void charge_limit_apply(void);
 void clock24_save(bool on);
 void usb_auto_save(bool on);

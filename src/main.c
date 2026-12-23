@@ -105,6 +105,7 @@
 #include "notice.h"
 #include "randgame.h"
 #include "saver.h"
+#include "saver_pick.h"
 #include "osdbar.h"
 #include "rafetch.h"
 #include "noticeq.h"
@@ -3073,6 +3074,8 @@ void free_shelf_textures(app *a)
 	 * g_np.tex would dangle, and np_cover, which sees it made, would draw it.
 	 * Forgotten, np_cover makes it again on the frame that next draws it. */
 	np_forget();
+	/* And Screensaver Shows' pictures, for the same reason */
+	saver_pick_free();
 	if (g_folder_icon) { SDL_DestroyTexture(g_folder_icon); g_folder_icon = NULL; }
 	for (int i = 0; i < a->sys.count; i++) {
 		for (int k = 0; k < a->view[i].list.count; k++)
@@ -3142,11 +3145,12 @@ void saver_shows_set(saver_shows s)
 	db_set_int(db_dev(), "saver.shows", (int)s);
 }
 
-static int saver_load(void)
+void saver_load(void)
 {
-	int v = db_get_int(db_dev(), "saver", -1);
+	const int s = db_get_int(db_dev(), "saver", -1), shows = db_get_int(db_dev(), "saver.shows", SAVER_SHOWS_CLOCK);
 
-	return v >= 0 ? v : SAVER_DEFAULT_S;
+	g_saver_s = s >= 0 ? s : SAVER_DEFAULT_S;
+	g_saver_shows = (unsigned)shows < SAVER_SHOWS ? (saver_shows)shows : SAVER_SHOWS_CLOCK;
 }
 
 void saver_save(int seconds)
@@ -8899,9 +8903,7 @@ int main(int argc, char *argv[])
 		/* Without this every HTTPS request fails verification, because the
 		 * device has no trust store of its own - res/ssl/README.md. */
 		a.auto_off = auto_off_load();
-		g_saver_s = saver_load();
-		g_saver_shows = (saver_shows)db_get_int(db_dev(), "saver.shows", SAVER_SHOWS_CLOCK);
-		if ((unsigned)g_saver_shows >= SAVER_SHOWS) g_saver_shows = SAVER_SHOWS_CLOCK;
+		saver_load();
 		g_charge_limit = charge_limit_load();
 		/* A full charge asked for ends with the cable out, here too */
 		if (!on_charger()) remove(CHG_FULL_ONCE);

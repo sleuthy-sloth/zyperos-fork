@@ -65,6 +65,12 @@ bool clock_saver_time(struct tm *tm)
 	return true;
 }
 
+void clock_saver_small_free(void)
+{
+	if (g_small) SDL_DestroyTexture(g_small);
+	g_small = NULL;
+}
+
 /* A texture of w x h cells, drawn sharp; NULL with none to be had */
 static SDL_Texture *cells(SDL_Renderer *r, int w, int h)
 {

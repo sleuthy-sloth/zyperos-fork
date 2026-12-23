@@ -9,11 +9,22 @@
 
 #include <stdio.h>
 
+static SDL_Texture *t[SAVER_SHOWS];
+static bool asked[SAVER_SHOWS];
+
+void saver_pick_free(void)
+{
+	for (int k = 0; k < SAVER_SHOWS; k++) {
+		if (t[k]) SDL_DestroyTexture(t[k]);
+		t[k] = NULL;
+		asked[k] = false;
+	}
+	clock_saver_small_free();
+}
+
 void saver_pick_draw(SDL_Renderer *r, int k, const SDL_Rect *screen)
 {
-	static SDL_Texture *t[SAVER_SHOWS];
 	static int tw[SAVER_SHOWS], th[SAVER_SHOWS];
-	static bool asked[SAVER_SHOWS];
 	static const char *const ART[SAVER_SHOWS] = { [SAVER_SHOWS_GAMES] = "MP4", [SAVER_SHOWS_ALBUM] = "SCREENSHOTS" };
 	const SDL_Rect in = ds_preview_screen_begin(r, screen);
 
