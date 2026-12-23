@@ -373,6 +373,10 @@ LAYOUT = [
     ("bottom-row-size", 37,  "...its words' size"),
     ("bottom-fill-in",  26,  "...the focus fill from the panel's sides"),
     ("bottom-foot",     18,  "...the room under the last row"),
+    ("bottom-rows",     6,   "...the most rows in sight; the more marks say there are others"),
+    ("bottom-more-up",  1,   "...the more mark's top under the rule"),
+    ("bottom-more-down", 3,  "...and the other's under the last row"),
+    ("bottom-value-gap", 24, "...between a row's words and its value, at the least"),
     ("bottom-rise",     90,  "...how far under its place it starts as it opens"),
     # marks (src/ds/mark.h)
     ("badge",           40,  "a disc with a mark on a cover: its source, a video"),
