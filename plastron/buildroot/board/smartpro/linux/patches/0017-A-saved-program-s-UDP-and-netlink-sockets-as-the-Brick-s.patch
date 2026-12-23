@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] A saved program's UDP and netlink sockets, as the Brick's.
+ board/brick/linux/patches/0072 turns their lists on in brick_defconfig.
+ smartpro_defconfig (0001 here) is a copy made before it. The same change,
+ here
+
+---
+diff --git a/arch/arm64/configs/smartpro_defconfig b/arch/arm64/configs/smartpro_defconfig
+index e98dea0..ee5fbbb 100644
+--- a/arch/arm64/configs/smartpro_defconfig
++++ b/arch/arm64/configs/smartpro_defconfig
+@@ -83,7 +83,9 @@ CONFIG_SYN_COOKIES=y
+ # CONFIG_INET_XFRM_MODE_BEET is not set
+ CONFIG_INET_DIAG=y
+ CONFIG_INET_TCP_DIAG=y
++CONFIG_INET_UDP_DIAG=y
+ CONFIG_INET_DIAG_DESTROY=y
++CONFIG_NETLINK_DIAG=y
+ CONFIG_TCP_CONG_ADVANCED=y
+ # CONFIG_TCP_CONG_BIC is not set
+ # CONFIG_TCP_CONG_WESTWOOD is not set

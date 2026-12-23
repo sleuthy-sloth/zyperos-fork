@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] A saved program's UDP and netlink sockets. CRIU looks at each
+ socket of the program it saves in the kernel's list of its kind. Without
+ INET_UDP_DIAG it finds no UDP socket there and writes it as closed, so a
+ connected one would lose the other side; without NETLINK_DIAG a netlink
+ socket is written as bound to nothing
+
+---
+diff --git a/arch/arm64/configs/brick_defconfig b/arch/arm64/configs/brick_defconfig
+index d9737d0..4d16125 100644
+--- a/arch/arm64/configs/brick_defconfig
++++ b/arch/arm64/configs/brick_defconfig
+@@ -83,7 +83,9 @@ CONFIG_SYN_COOKIES=y
+ # CONFIG_INET_XFRM_MODE_BEET is not set
+ CONFIG_INET_DIAG=y
+ CONFIG_INET_TCP_DIAG=y
++CONFIG_INET_UDP_DIAG=y
+ CONFIG_INET_DIAG_DESTROY=y
++CONFIG_NETLINK_DIAG=y
+ CONFIG_TCP_CONG_ADVANCED=y
+ # CONFIG_TCP_CONG_BIC is not set
+ # CONFIG_TCP_CONG_WESTWOOD is not set

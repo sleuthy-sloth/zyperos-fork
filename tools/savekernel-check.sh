@@ -11,7 +11,9 @@
 #                         come with NAMESPACES, it looks at
 #   CGROUPS               it reads /proc/PID/cgroup
 #   FHANDLE               a watched file (inotify) by its handle
-#   UNIX_DIAG             the program's local sockets
+#   UNIX_DIAG             the program's local sockets, and INET_UDP_DIAG and
+#                         NETLINK_DIAG its UDP and netlink ones, written as
+#                         closed or bound to nothing without them
 #   PROC_PAGE_MONITOR     which of its pages to write
 #   SYSVIPC               its shared memory
 #   TIME_NS               the program's clocks go on from where they stood,
@@ -36,7 +38,7 @@ bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 
-NEEDS="CHECKPOINT_RESTORE NAMESPACES CGROUPS FHANDLE UNIX_DIAG SYSVIPC"
+NEEDS="CHECKPOINT_RESTORE NAMESPACES CGROUPS FHANDLE UNIX_DIAG INET_UDP_DIAG NETLINK_DIAG SYSVIPC"
 # On by themselves where NAMESPACES and /proc are (init/Kconfig,
 # fs/proc/Kconfig): a config may leave them out, never say no
 DEFAULTS="PID_NS UTS_NS IPC_NS NET_NS PROC_PAGE_MONITOR"
@@ -80,7 +82,7 @@ done
 
 # The RK3326's config as it was before states
 C=plastron/buildroot/board/px2/linux.config
-W="CHECKPOINT_RESTORE NAMESPACES CGROUPS UNIX_DIAG TIME_NS"
+W="CHECKPOINT_RESTORE NAMESPACES CGROUPS UNIX_DIAG INET_UDP_DIAG NETLINK_DIAG TIME_NS"
 sed -E "s/^CONFIG_($(echo "$W" | tr ' ' '|'))=y\$/# CONFIG_\\1 is not set/" "$C" > "$T/nostates"
 miss=$(lacks '' "$T/nostates")
 if [ "$miss" = " $W" ]; then
@@ -93,7 +95,7 @@ fi
 before() {
 	if f=$(kernel_a133 "$1" "$T/before-$1-$2" "$2"); then
 		miss=$(lacks a133 "$f")
-		if [ "$miss" = " CHECKPOINT_RESTORE NAMESPACES CGROUPS FHANDLE UNIX_DIAG PROC_PAGE_MONITOR" ]; then
+		if [ "$miss" = " CHECKPOINT_RESTORE NAMESPACES CGROUPS FHANDLE UNIX_DIAG INET_UDP_DIAG NETLINK_DIAG PROC_PAGE_MONITOR" ]; then
 			ok "$1's kernel before its patch ${2%-} fails on$miss"
 		else
 			bad "$1's kernel before its patch ${2%-} lacks '$miss'"
