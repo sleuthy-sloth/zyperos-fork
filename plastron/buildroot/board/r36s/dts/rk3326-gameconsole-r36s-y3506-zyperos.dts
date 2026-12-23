@@ -261,10 +261,11 @@
  * every start; the genuine R36S charges from its DC port through a charger
  * of its own, which the RK817 never sees (docs/devices/r36s.md,
  * "Charging"), so it needs the line. The stock trees' dc_det_gpio, gpio3
- * PC7 (the line's pin below, as they set it), read high at every start of
- * that unit, with a charger and without one: as dc-charger it showed the
- * battery charging all the time and turned every power-off into the
- * charging screen.
+ * PC7 (the line's pin below, as they set it), follows the port's 5 V, the
+ * board's own too: it read high at every start of that unit, with a charger
+ * and without one, while the port was a host from power-on, and low 0.4 s
+ * after the OTG switch went off. As dc-charger it showed the battery
+ * charging all the time and turned every power-off into the charging screen.
  */
 &dc_charger {
 	gpios = <&gpio3 RK_PC7 GPIO_ACTIVE_HIGH>;
@@ -442,8 +443,14 @@
  * RK817's OTG switch is on it, in this tree and in the stock ones, which
  * keep it on. A 2548 had it on for its whole start with nothing plugged in
  * (1.1.3-y3506usb.1, 2026-12-23), and whined at rest. The switch gives up
- * its regulator-boot-on too, which would hold the boost on under it; at the
- * start the controller, a host until usbrole has looked, turns both on.
+ * its regulator-boot-on too, which would hold the boost on under it.
+ *
+ * And the port is no host from power-on, as on the G350: the RK817 charges
+ * through the pin the switch feeds, and its datasheet forbids the switch
+ * with power coming in there. A host from the controller's probe, a 2548 fed
+ * its charger for 12 s at each start (1.1.2-rc.3). usbrole looks for an
+ * accessory by itself then (zyusbrole=demand, rule.h's ur_demand_start),
+ * with no power coming in and a battery that can feed one.
  */
 &usb_midu {
 	/delete-property/ regulator-always-on;
@@ -453,6 +460,10 @@
 
 &otg_switch {
 	/delete-property/ regulator-boot-on;
+};
+
+&usb20_otg {
+	/delete-property/ role-switch-default-mode;
 };
 
 /* The backlight's PWM period, 40 us, as the stock tree has it */
