@@ -38,9 +38,8 @@
 
 #include "diatom_port.h"
 
-/* How long a recording is at most, and what it leaves free on the card */
+/* How long a recording is at most; what it leaves free is RECP_MIN_FREE */
 #define REC_MAX_MS   (5 * 60 * 1000)
-#define REC_MIN_FREE (200ull * 1000 * 1000)
 
 /* Turns with no sound at all before a core is one that makes none: more than
  * the longest a core keeps its sound to hand it over at once */
@@ -67,6 +66,11 @@ typedef struct {
 	rec_end end;
 	long    ms, frames, bytes, cpu_ms;
 	long    dropped, sound_dropped;   /* frames, and pieces of sound, with no room */
+	int     w, h;            /* the picture's size as it began */
+	/* The clock above against the time it took, the first turn to the
+	 * stop: 100 is the game at its full speed, and less is a game this
+	 * handheld ran slower than that while it recorded */
+	double  speed;
 } rec_result;
 
 /* Read on every push of sound: the one cost of not recording */

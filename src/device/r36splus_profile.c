@@ -15,6 +15,7 @@
  * its own (r36splus_model.c), from photos of real ones. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "r36_rec.h"
 #include "r36s_buttons.h"
 #include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "r36s_input.h"
@@ -103,4 +104,5 @@ const device_profile device_profile_r36splus = {
 	.n_gpio = (int)(sizeof R36S_GPIO / sizeof R36S_GPIO[0]),
 	/* The port's 5 V: the R36S's tree's */
 	.usb_5v = "vcc_host",
+	.rec_systems = r36_rec,
 };

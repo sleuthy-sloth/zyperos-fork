@@ -87,6 +87,9 @@ bool imp_none(const uint8_t id[16]);
 bool imp_landed(void);
 /* No network, or the server does not answer: only what was kept shows */
 bool imp_offline(void);
+/* The card has no room for a picture (src/immichcache.h): none is asked for
+ * till a list or the tab is opened again */
+bool imp_full(void);
 
 /* A shot's made-up photos */
 void imp_shot(bool offline);

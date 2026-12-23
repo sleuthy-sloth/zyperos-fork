@@ -697,8 +697,7 @@ pop-up shows it small, and the home's **Album** has it (see
 [Album](#album)). **Next Shader** and **Next Display** turn on the
 system's next shader or display mode and say which.
 
-**To record a game**, on a GKD Pixel 2 or an R36S, hold the same two buttons,
-MENU+L1, until a red dot and a time come up at the top right. Hold them again
+**To record a game**, hold the same two buttons, MENU+L1, until a red dot and a time come up at the top right. Hold them again
 to stop: the pop-up says **Recording saved**. The recording is the game's own
 picture and sound, with no shader, border or pop-up in it, an MP4 in
 `Screenshots/<system>/` beside the game's screenshots, and Album plays it. It
@@ -1362,9 +1361,10 @@ needs Immich 2.0.0 or newer.
    your server on your home network. Choose it, or **Another Address** to type
    one, such as `photos.example.com`.
 2. Type your email and password. You do this once: the handheld makes a key
-   of its own and forgets the password. If the address starts with `http://`,
-   the connection has no lock, so sign in at home: ZyperOS then uses that
-   server only on that Wi-Fi.
+   of its own and forgets the password. A server on your home network is
+   usually an `http://` address: the connection has no lock, so sign in on
+   your home Wi-Fi, and ZyperOS then uses that server only there. A server on
+   the Internet, such as `photos.example.com`, is always asked by `https://`.
 3. Choose **What to Show Here**: **All Photos**, **Some Albums**, or **None**
    (back up only). Choose Some Albums or None on a handheld that others play.
 4. Choose **Back Up** or **Not Now**. Back Up says how many screenshots and
@@ -1378,7 +1378,8 @@ picture means that it still waits. Nothing is sent while you play, or under
 10% of battery with no charger.
 
 **Album** has a third tab, **Immich**, with your photos and albums. The
-pictures you have seen stay on the handheld (200 MB at most), so they show
+pictures you have seen stay on the handheld (200 MB at most, and less when
+the card is almost full: 200 MB stay free for your own files), so they show
 with no Wi-Fi too. **X** on a photo has **Save to Handheld**, which puts a
 copy in `Pictures`. Videos play in Immich, not here. The handheld cannot
 delete or change anything in Immich.

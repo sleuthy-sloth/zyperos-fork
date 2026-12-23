@@ -4,6 +4,7 @@
  * tutorial's lessons and on the Controls tab (src/device/brick_model.c). */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "try_rec.h"
 #include "brick_input.h"
 #include "brick_gpio.h"
 #include "brick_buttons.h"
@@ -104,4 +105,5 @@ const device_profile device_profile_brick = {
 	.n_gpio = (int)(sizeof BRICK_GPIO / sizeof BRICK_GPIO[0]),
 	/* The port's 5 V: the AXP2202's DRIVEVBUS (sun50iw10p1-trimui-brick.dts) */
 	.usb_5v = "axp2202-drivevbus",
+	.rec_systems = try_rec,
 };

@@ -17,6 +17,7 @@
  * R36S's. */
 #include "profile.h"
 #include "pwron_chips.h"
+#include "r36_rec.h"
 #include "r36h_buttons.h"
 #include "r36h_input.h"
 #include "r36s_gpio.h"
@@ -106,4 +107,5 @@ const device_profile device_profile_r36h = {
 	/* The port's 5 V: the R36S tree's vcc_host, its controller's
 	 * vbus-supply */
 	.usb_5v = "vcc_host",
+	.rec_systems = r36_rec,
 };

@@ -896,7 +896,7 @@ bool immichd_moving(int *pct)
 
 	if (!g.on) return false;
 	LOCK();
-	b = g.st == IMMICHD_BUSY;
+	b = g.backup && g.st == IMMICHD_BUSY;
 	*pct = b && g.total > 0 ? g.done * 100 / g.total : 0;
 	UNLOCK();
 	return b;

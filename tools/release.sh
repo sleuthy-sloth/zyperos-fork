@@ -492,6 +492,12 @@ case $VERSION in *-*) PRERELEASE=--prerelease ;; *) PRERELEASE= ;; esac
 # And a version like that is only ever a release candidate's
 [ $RC = 1 ] || [ -n "$KIT" ] || ! echo "$VERSION" | grep -Eq -- '-rc\.[0-9]+$' ||
 	stop "$VERSION is a release candidate's version: tools/release.sh --rc makes one"
+# Systems nobody measured a recording of are for test versions alone
+# (src/device/try_rec.h)
+if [ -z "$PRERELEASE" ]; then
+	TRY=$(grep -l 'rec_systems = try_rec' src/device/*_profile.c | sed 's|.*/||; s|_profile\.c$||' | tr '\n' ' ') || true
+	[ -z "$TRY" ] || stop "recording is not measured on: $TRY(src/device/try_rec.h). Take .rec_systems out of its profile, or give it a list of its own once a log shows nothing lost"
+fi
 [ -z "$(git status --porcelain)" ] || stop "the working tree has changes: commit them first"
 git fetch -q origin
 HEAD=$(git rev-parse HEAD)

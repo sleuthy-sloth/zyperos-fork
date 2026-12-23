@@ -565,7 +565,7 @@ vi = Chưa lưu được bản ghi
 ko = 녹화가 저장되지 않았습니다
 
 [hotkeys.rec_full]
-note = The second line of the pop-up over the game, under hotkeys.rec_saved or hotkeys.rec_failed: why the recording ended, or why there is none. The memory card has less than 200 MB free. Short.
+note = The second line of the pop-up over the game, under hotkeys.rec_saved or hotkeys.rec_failed: why the recording ended, or why there is none. The memory card has less than 200 MB free. Also a pill over Album's Immich pictures, when it has no room to keep them. Short.
 en = The card is almost full
 zh-Hans = 存储卡快满了
 es = La tarjeta está casi llena

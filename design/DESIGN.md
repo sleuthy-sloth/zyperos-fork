@@ -9971,8 +9971,18 @@ measured. That was with MPEG-4 Part 2, which took 19% of a core for the
 picture; H.264 takes 14% beside the same SNES game (2026-12-23, x264's
 `ultrafast`), the game at full speed, about 3 MB a minute. A PSP's 480x272
 takes 35%, and 640x480 66% with one frame in 36 late, so a system of that
-size stays off the list. The R36S, the same chip, has the same list, not
-measured on one itself. A system that is not on it: the hold takes the
+size stays off the list. The R36S and the handhelds with its chip and memory
+(the R36S Plus, the R36H, the RGB20S, the R46H, the G350) have one list,
+src/device/r36_rec.h, the same as the Pixel 2's: what is off for one of them
+is off for all. The TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S and
+the RG35XX SP have src/device/try_rec.h in a test version *(2026-12-23)*, so
+that their owners' logs can say how it went: each recording leaves one line,
+"diatom: recording saved PATH: 256x224, 20.0 s, 1200 frame(s), 0 dropped, 0
+piece(s) of sound dropped, the game at 100.0% of its speed, ...", the speed
+being the game's own clock against the real one while it recorded, with "(and
+fast forward)" where there was some. In a release a handheld keeps its list
+only where a log shows nothing dropped and the full speed; one that nobody
+measured has none, and tools/release.sh stops a release that still has one. A system that is not on it: the hold takes the
 screenshot, and the pop-up says "Recording is not on for this system". A handheld with no list
 has no hold, and its screenshot is at the press, as it was. A file,
 `/tmp/zyperos_record_all`, turns every system on for a measurement, a GPU
@@ -11092,9 +11102,14 @@ accepted from **2.0.0**, the first whose API its makers call stable.
    Immich's port 2283, for Immich's greeting (`GET /api/server/ping`), 32 at
    a time 60 ms apart, 3.5 s at most (src/immichfind.h). A tile for each that
    answers, two at most, and **Another Address**, the keyboard; none found,
-   the keyboard at once. An address typed with no scheme is `https://`, but
-   `http://` on port 2283 and for a bare address of a home network, which
-   gets that port.
+   the keyboard at once. `http://` is only ever for a home network
+   *(2026-12-23)*: a private address (a private network's 100.64.0.0/10 too), a
+   name with no dot or one that ends in .local, .lan, .home, .internal or
+   .home.arpa. There it is what an address with no scheme gets, with port 2283.
+   Any other host is asked by `https://`, on port 2283 and where `http://` was
+   typed too: its password and its key would cross the Internet for all to read.
+   A home server needs a Wi-Fi with a name to be used on (below); with none the
+   page says "Needs Wi-Fi" and asks for no password.
 3. The email, then the password, one keyboard. At an `http://` address the
    empty Password field says "This server has no lock. Use it at home only."
    The name of the Wi-Fi it is signed in on is kept, and such a server is
@@ -11187,7 +11202,11 @@ largest zoom, so its larger ones are asked for, 1440 pixels at most, and the
 small ones made of them (384 a side). A server set to make the larger ones WebP
 is read too: each is made a JPEG as it comes, so what is kept, and what Save to
 Handheld copies, is one kind that opens anywhere. Both are kept in the handheld's
-userdata, `album/immich/`, 200 MB at most, the least recently seen first out,
+userdata, `album/immich/`, 200 MB at most, the least recently seen first out.
+The card keeps its own room *(2026-12-23)*: the 200 MB a recording leaves free
+(src/recproto.h) are the player's, so the pictures get what is over them, and
+with under 16 MB over none is asked for or kept: the tiles stay their colors,
+under "The card is almost full". They are
 named by the server's id, which is checked to be one
 (src/immichcache.h). With no network, or no answer, the photos seen before
 show, under "No Wi-Fi: saved pictures only".

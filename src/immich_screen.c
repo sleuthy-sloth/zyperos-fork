@@ -504,6 +504,16 @@ static void look_for_it(pages *p)
 /* The keyboard, then the sign-in; left, back to what the search found */
 static void ask_account(pages *p)
 {
+	char wifi[IMMICHD_WIFI_MAX];
+
+	/* A server with no lock is used only on the Wi-Fi it is signed in on: on
+	 * a network with no name it would connect, and never be used */
+	if (imm_url_plain(p->url) && !wifi_name(wifi, sizeof wifi)[0]) {
+		uisound_play(DS_SOUND_DENY);
+		result_message(p->a, NAME, T(S_MENU_NEEDS_WIFI));
+		go(p, p->nfound ? P_FIND : P_INTRO);
+		return;
+	}
 	if (type_account(p)) go(p, P_WAIT);
 	else if (p->nfound) go(p, P_FIND);
 	else go(p, P_INTRO);
