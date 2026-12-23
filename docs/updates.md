@@ -6,8 +6,9 @@ different things:
 1. **The card's ZyperOS folder** (the launcher, Diatom, the cores, the art,
    `launch.sh`): files on the games partition. Built and shipped here.
 2. **The system image** (kernel, root, bootloader): partitions on the card.
-   A design waiting for my approval, at the end. Until it lands, a new
-   system image goes on with the ZyperOS Installer's Update.
+   Two slots on the card, [layer 2](#layer-2-the-system-image-two-slots) below.
+   A card written before the slots gets a new system image with the ZyperOS
+   Installer's Update.
 
 And a third way in for layer 1 (and layer 2 on a card with slots): [over the
 USB cable](#over-the-usb-cable), through the File Transfer page's Settings,

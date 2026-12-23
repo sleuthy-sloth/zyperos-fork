@@ -123,6 +123,18 @@ VENDOR_LINK = {
         {'clock': 52272, 'h': (1024, 24, 8, 33), 'v': (768, 16, 8, 8)}, 'the R46H\'s 1024x768 panel'),
 }
 
+# Clone boards whose panel wants the link its stock tree sets up, known by the
+# board, as other boards light the same panel (the same init sequence) with the
+# flag above: (the stock tree's mode, by its name, why). They keep the stock
+# DSI flags, a clock that never stops between lines, and take that mode.
+# R36S-V12 2023-08-18 Variant 1 Panel 8 A: with the clock stopping and the
+# 60.0 Hz mode a unit showed every other line darker, smeared colours and the
+# picture off centre; with the tree's other mode (58.5 Hz) it was centred and
+# still smeared; with the stock flags too, sharp and right (Board 212, 1.1.2).
+STOCK_LINK = {
+    'R36S-V12 2023-08-18 Variant 1 Panel 8 A': ('origin', 'smeared with the clock stopping between lines'),
+}
+
 
 def dts_of(path):
     """The device tree as text: a .dts as it is, a .dtb through dtc"""
@@ -226,10 +238,11 @@ def init_lines(seq):
     return out
 
 
-def panel_description(text, src, use_native=False):
+def panel_description(text, src, use_native=False, stock_mode=None):
     """The panel's generic-dsi lines out of a stock tree's text: its G line,
     one M line and its I lines; and the mode, the format and the number of
-    init commands, for the report"""
+    init commands, for the report. stock_mode: the name of the tree's mode a
+    STOCK_LINK board takes, with the tree's own DSI flags"""
     # dtc writes a property back as bytes, [..], or, when its length is a
     # multiple of 4 and no string fits it, as 32-bit cells, <0x.. ..>: the
     # RGB20S's sequence (928 bytes) comes back as cells. The same bytes
@@ -263,7 +276,7 @@ def panel_description(text, src, use_native=False):
     link = VENDOR_LINK.get(known)
     lines = ['G size=%d,%d delays=%s format=%s lanes=%d flags=0x%x' % (
         width, height, ','.join(str(d) for d in delays), fmt, one(props, 'dsi,lanes', 4),
-        one(props, 'dsi,flags', 0x3) | (0 if link else 0x400))]
+        one(props, 'dsi,flags', 0x3) | (0 if link or stock_mode else 0x400))]
     # One mode, the one nearest 60 Hz: several stock trees make the native
     # one 68 to 78 Hz ("original") and keep a 60 Hz one beside it
     # ("adjust"), which games want; the others' extra modes keep the clock
@@ -275,6 +288,10 @@ def panel_description(text, src, use_native=False):
         t = next((t for _, ph, t in modes if ph == native), None) if native else None
         if t is None:
             sys.exit('r36s-panel: %s: display-timings names no native mode' % src)
+    if stock_mode:
+        t = next((t for name, _, t in modes if name == stock_mode), None)
+        if t is None:
+            sys.exit('r36s-panel: %s: display-timings has no mode %s' % (src, stock_mode))
     if link:
         t = link[0]
     lines.append('M clock=%d horizontal=%s vertical=%s default=1' % (
@@ -535,7 +552,7 @@ def clone_main(args):
     panel = next(iter(st.find(lambda n: 'panel-init-sequence' in n.props)), None)
     if panel is None:
         refuse('no panel-init-sequence: not a stock tree?')
-    lines, t, fmt, no_enable, n_init = panel_description(dts_of(src), src)
+    lines, t, fmt, no_enable, n_init = panel_description(dts_of(src), src, stock_mode=STOCK_LINK.get(model, (None,))[0])
 
     # The panel's reset, and its power: a switch on a GPIO (a fixed
     # regulator, which the clone tree's vcc18_lcd0 is), an RK817 rail, or an
