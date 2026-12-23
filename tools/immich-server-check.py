@@ -474,6 +474,15 @@ def home_moved(b):
     out = h.run('net', 1, 'signin', b.url, *SAM, 'wifi', 'Airport', 'connect', 'all', 'wait')
     check('connect: away' in out and 'status: away' in out and not b.state()['assets'], f'moved before it was kept: it waits for its home: {out}')
 
+    # Signed in where the network has no name: no network is that one again
+    b.set(reset=True)
+    h = b.handheld(shots(2))
+    out = h.run('wifi', '', 'signin', b.url, *SAM, 'connect', 'all', 'wait')
+    check('signin: done' in out and 'status: away 2' in out and h.settings()['immich.wifi'] == '', f'on a network with no name: signed in, and nothing goes by itself: {out}')
+    b.set(asked=[])
+    out = h.run('wifi', '', 'net', 1, 'wait', 'albums', 'disconnect')
+    check('albums: no-answer' in out and 'disconnect: no-answer' in out and 'on: 0' in out and b.state()['asked'] == [], f'nor the albums, nor its key at Disconnect: {out} {[a["on"] for a in b.state()["asked"]]}')
+
 
 def silent(b):
     """A server that takes a request and never answers: the launcher's end is not held by it"""

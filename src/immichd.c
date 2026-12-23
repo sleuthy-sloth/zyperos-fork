@@ -298,7 +298,9 @@ static bool away_locked(void)
 
 /* What a job outside the backup asks with, `ctx` the immichd_account it is
  * for, kept yet or not: a server with no lock hears no more of it once the
- * handheld is on another network than the one it was begun or signed in on */
+ * handheld is on another network than the one it was begun or signed in on.
+ * A sign-in may be on one with no name; a kept account's home is never that
+ * (away_locked), which is asked before this. */
 static bool moved(void *ctx)
 {
 	const immichd_account *a = ctx;
@@ -1584,15 +1586,16 @@ static void disconnect_job(void *arg)
 {
 	immichd_account a;
 	char id[IMM_ID_MAX], dir[1024];
-	bool gone;
+	bool gone, away;
 
 	(void)arg;
 	LOCK();
 	a = g.acc;
 	snprintf(id, sizeof id, "%s", g.keyid);
+	away = away_locked();
 	run_close_locked();
 	UNLOCK();
-	gone = immichd_there(&a, end_cut, &a) && key_delete(&a, id);
+	gone = !away && immichd_there(&a, end_cut, &a) && key_delete(&a, id);
 	/* The tab's own thread lets go of the pictures before they go */
 	imp_drop();
 	LOCK();
@@ -1601,7 +1604,7 @@ static void disconnect_job(void *arg)
 	UNLOCK();
 	immichd_cache_dir(dir, sizeof dir);
 	imc_clear(dir);
-	fprintf(stderr, "immich: disconnected%s\n", gone ? "" : moved(&a) ? ", away from home: the server has the key still" : ", the server did not answer and has the key still");
+	fprintf(stderr, "immich: disconnected%s\n", gone ? "" : away || moved(&a) ? ", away from home: the server has the key still" : ", the server did not answer and has the key still");
 	wipe(&a, sizeof a);
 	job_say(gone ? IMMICHD_J_DONE : IMMICHD_J_NO_ANSWER);
 }
