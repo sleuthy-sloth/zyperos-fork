@@ -330,6 +330,9 @@ scripts/build.sh            runs Buildroot inside it
 scripts/release.sh          builds a release, image and sources
 scripts/ports-libs.sh       whether a built root has every library in
                             ports-libs.txt (release.sh, the Pixel 2's)
+scripts/ports-own-cxx.py    whether a built root's graphics driver and
+                            OpenAL load beside an old libstdc++.so.6 a port
+                            brings, and OpenGL ES has the names ports link
 scripts/third-party.py      writes the package lists from the release build
 scripts/make-logo.py        draws docs/plastron.svg and the card above
 ```

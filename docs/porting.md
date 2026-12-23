@@ -165,7 +165,10 @@ can carry the armhf libraries PortMaster's 32-bit ports need, as the
 RK3326 images do: `zyperos/ports-lib32.config` among the flavor's
 `FRAGMENTS` and `lib/ld-linux-armhf.so.3` in its `IMAGE_NEEDS`.
 `configs/lib32_defconfig` builds them (`make -C plastron lib32` alone), and
-`board/zyperos/ports-libs-armhf.txt` lists them.
+`board/zyperos/ports-libs-armhf.txt` lists them. A port may bring an old C++
+library, which then holds for everything in its process, so the image's
+graphics driver must not need the system's: plastron's Mesa has its own
+inside, and `scripts/ports-own-cxx.py` holds each built image to it.
 
 **The build.** `src/device/<id>_build.c` (`src/device/build.h`) says the
 architecture, the platform layer and Diatom port it runs, the card's

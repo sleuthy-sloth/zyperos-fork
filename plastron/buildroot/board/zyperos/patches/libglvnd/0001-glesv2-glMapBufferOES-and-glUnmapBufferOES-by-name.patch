@@ -1,0 +1,44 @@
+From: plastron
+Subject: [PATCH] glesv2: glMapBufferOES and glUnmapBufferOES by name
+
+The same names package/mesa3d-px2's patch adds to Mesa's own libGLESv2,
+for the images whose libGLESv2 is libglvnd's. The extension's name in the
+list is all it takes here: libglvnd's table has a place for every name of
+gl.xml, and fills each by its name from the driver.
+---
+--- a/src/GLESv2/glesv2.symbols
++++ b/src/GLESv2/glesv2.symbols
+@@ -127,6 +127,7 @@
+ glGetBufferParameteri64v
+ glGetBufferParameteriv
+ glGetBufferPointerv
++glGetBufferPointervOES
+ glGetDebugMessageLog
+ glGetError
+ glGetFloatv
+@@ -207,6 +208,7 @@
+ glIsVertexArray
+ glLineWidth
+ glLinkProgram
++glMapBufferOES
+ glMapBufferRange
+ glMemoryBarrier
+ glMemoryBarrierByRegion
+@@ -331,6 +333,7 @@
+ glUniformMatrix4x2fv
+ glUniformMatrix4x3fv
+ glUnmapBuffer
++glUnmapBufferOES
+ glUseProgram
+ glUseProgramStages
+ glValidateProgram
+--- a/src/generate/genCommon.py
++++ b/src/generate/genCommon.py
+@@ -44,6 +44,7 @@
+     "glesv1" : frozenset(("GL_VERSION_ES_CM_1_0", "GL_OES_point_size_array")),
+     "glesv2" : frozenset(("GL_ES_VERSION_2_0", "GL_ES_VERSION_3_0",
+             "GL_ES_VERSION_3_1", "GL_ES_VERSION_3_2",
++            "GL_OES_mapbuffer",
+     )),
+ }
+ 

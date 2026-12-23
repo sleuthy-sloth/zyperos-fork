@@ -39,4 +39,7 @@ CHECKS += check-portlibs
 #| (`board/zyperos/ports-libs-armhf.txt`, plastron's lib32: SDL2, Mesa's OpenGL ES and GBM, OpenAL and the rest
 #| box86 and the armhf-only ports ask for), each option set in `configs/lib32_defconfig`, taken by the RK3326
 #| handhelds' flavors (`board/zyperos/ports-lib32.config`) and by no A133 or A523 one, and a root with the armhf
-#| loader without the 32-bit SDL2 in /usr/lib32 fails on it (no image built)
+#| loader without the 32-bit SDL2 in /usr/lib32 fails on it; and `scripts/ports-own-cxx.py`, which the release
+#| runs over every built image, over made-up ones: the graphics driver and OpenAL ask for no libstdc++.so.6 (a port
+#| that brings an old one had no OpenGL on 1.1.2) and offer none of its names, and OpenGL ES offers glMapBufferOES
+#| and glUnmapBufferOES, with 1.1.2's image failing on each of those (no image built)

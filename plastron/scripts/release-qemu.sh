@@ -48,6 +48,10 @@ UNSQ=$OUTPUT/host/bin/unsquashfs
 sh /src/scripts/qemu-key-check.sh "$OUTPUT/target" "$OUTPUT/images/rootfs.squashfs" "$UNSQ" ||
 	stop "the image is not one to publish"
 
+# The graphics driver, OpenAL and OpenGL ES's names, as on the devices
+python3 -I /src/scripts/ports-own-cxx.py "$OUTPUT/target" "$OUTPUT/.config" ||
+	stop "ports would not start on this image as they do on the devices"
+
 # U-Boot is built outside Buildroot (scripts/build-qemu-uboot.sh), so
 # legal-info has no source for it: the tarball it is built from, the
 # fragment and the script, beside the rest

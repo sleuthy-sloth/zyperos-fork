@@ -1,0 +1,60 @@
+From: plastron
+Subject: [PATCH] glesv2: glMapBufferOES and glUnmapBufferOES by name
+
+Asphalt 7 links glMapBufferOES and glUnmapBufferOES (GL_OES_mapbuffer) and
+stops when it cannot find them ("UNRESOLVED import", exit 2). Mesa has both
+functions and gives them through eglGetProcAddress alone; the OpenGL ES
+libraries of the systems these ports were made on have the names too.
+
+The extension joins the list of what libGLESv2 offers, as
+GL_OES_point_size_array is in GLES 1's. That alone gives an OES name a place
+in the dispatch table of its own, where Mesa keeps another function
+(glMapBufferOES called glUniformMatrix4x3dv's), so an OES name takes the
+place of the name without it, which is where Mesa puts the function
+(es_EXT.xml: MapBufferOES is an alias of MapBuffer).
+---
+--- a/src/mesa/glapi/es2api/gles2-symbols.txt
++++ b/src/mesa/glapi/es2api/gles2-symbols.txt
+@@ -129,6 +129,7 @@
+ glGetBufferParameteri64v
+ glGetBufferParameteriv
+ glGetBufferPointerv
++glGetBufferPointervOES
+ glGetDebugMessageLog
+ glGetError
+ glGetFloatv
+@@ -209,6 +210,7 @@
+ glIsVertexArray
+ glLineWidth
+ glLinkProgram
++glMapBufferOES
+ glMapBufferRange
+ glMemoryBarrier
+ glMemoryBarrierByRegion
+@@ -333,6 +335,7 @@
+ glUniformMatrix4x2fv
+ glUniformMatrix4x3fv
+ glUnmapBuffer
++glUnmapBufferOES
+ glUseProgram
+ glUseProgramStages
+ glValidateProgram
+--- a/src/mesa/glapi/new/genCommon.py
++++ b/src/mesa/glapi/new/genCommon.py
+@@ -48,6 +48,7 @@
+     "glesv1" : frozenset(("GL_VERSION_ES_CM_1_0", "GL_OES_point_size_array")),
+     "glesv2" : frozenset(("GL_ES_VERSION_2_0", "GL_ES_VERSION_3_0",
+             "GL_ES_VERSION_3_1", "GL_ES_VERSION_3_2",
++            "GL_OES_mapbuffer",
+     )),
+ }
+ 
+@@ -86,6 +87,8 @@
+             functions[i] = functions[i]._replace(slot=static_data.offsets[name + "ARB"])
+         elif not name.endswith("EXT") and name + "EXT" in static_data.offsets:
+             functions[i] = functions[i]._replace(slot=static_data.offsets[name + "EXT"])
++        elif name.endswith("OES") and name[:-3] in static_data.offsets:
++            functions[i] = functions[i]._replace(slot=static_data.offsets[name[:-3]])
+         else:
+             functions[i] = functions[i]._replace(slot=next_slot)
+             next_slot += 1

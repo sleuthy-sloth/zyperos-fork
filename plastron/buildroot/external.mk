@@ -17,6 +17,12 @@ ifeq ($(BR2_PACKAGE_LINUX_FIRMWARE_RTL_81XX),y)
 LINUX_FIRMWARE_FILES += rtlwifi/rtl8710bufw_SMIC.bin rtlwifi/rtl8710bufw_UMC.bin
 endif
 
+# OpenAL with the C++ library linked in (its own option), for the same reason
+# as Mesa's driver (package/mesa3d-px2): a port that brings an old
+# libstdc++.so.6 could not load it (it asks for GLIBCXX_3.4.29). Its
+# functions are C, so nothing of C++ passes between it and a port.
+OPENAL_CONF_OPTS += -DALSOFT_STATIC_STDCXX=ON
+
 # The other USB Wi-Fi firmware files that no Buildroot option installs alone,
 # for the drivers board/px2/linux-px2.config builds (each named there,
 # beside its driver), in an image whose kernel is that config and that

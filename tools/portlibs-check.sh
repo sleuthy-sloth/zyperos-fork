@@ -55,6 +55,10 @@
 # for the same way (ports-cmds.txt's grep, BR2_PACKAGE_GREP): BusyBox's grep,
 # which a link to busybox is, does not count for a command whose package is
 # not busybox, and the ports' scripts need --line-buffered and -P.
+#
+# And plastron's scripts/ports-own-cxx.py, the same way (tools/
+# portcxx-check.py): the image's graphics driver and OpenAL load beside an
+# old libstdc++.so.6 a port brings, and OpenGL ES has the names ports link.
 set -u
 
 P=plastron/buildroot
@@ -835,7 +839,10 @@ else
 	fail "a root without the armhf loader: $out"
 fi
 
-rm -rf "$D" "$D.list" "$D.cmds" "$D.py" "$D.dev" "$D.board"
+echo "plastron's scripts/ports-own-cxx.py over made-up roots"
+python3 -I tools/portcxx-check.py "$D.cxx" || fail "scripts/ports-own-cxx.py: the lines above"
+
+rm -rf "$D" "$D.list" "$D.cmds" "$D.py" "$D.dev" "$D.board" "$D.cxx"
 if [ "$fails" -gt 0 ]; then
 	echo "check-portlibs: $fails failed"
 	exit 1

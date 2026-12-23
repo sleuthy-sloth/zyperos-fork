@@ -107,6 +107,14 @@ if grep -q '^BR2_PACKAGE_BASH=y' "$OUTPUT/.config"; then
 	fi
 fi
 
+# And the graphics driver and OpenAL ask for no libstdc++.so.6, which a port
+# may bring in an old version, and the OpenGL ES library has the names ports
+# link (scripts/ports-own-cxx.py), in every image that has them
+if ! python3 -I /src/scripts/ports-own-cxx.py "$OUTPUT/target" "$OUTPUT/.config"; then
+	echo "release: ports that bring their own C++ library, or link GL_OES_mapbuffer, would not start on this image" >&2
+	exit 1
+fi
+
 # What the board builds outside Buildroot, which legal-info has no source
 # for: its boot loader, its kernel, and a note on closed parts. Each released
 # board says so in its own file, even where that is nothing

@@ -103,6 +103,15 @@ MESA3D_PX2_MESON_EXTRA_BINARIES += llvm-config='$(STAGING_DIR)/usr/bin/llvm-conf
 MESA3D_PX2_CONF_OPTS += -Dllvm=enabled -Dcpp_rtti=$(if $(BR2_PACKAGE_LLVM_RTTI),true,false)
 else
 MESA3D_PX2_CONF_OPTS += -Dllvm=disabled
+# The C++ library linked in, so the driver asks for no libstdc++.so.6. A port
+# that brings its own old one puts it first in the library path, and the
+# loader then refused the driver ("GLIBCXX_3.4.29 not found (required by
+# libgallium)"): Dead Space, Modern Combat 3, Real Racing 3 and Trial Xtreme 3
+# had no OpenGL on 1.1.2. The driver speaks C with everything around it, so
+# the two copies never meet. Not with LLVM, whose library speaks C++ with
+# the driver: both must use the one libstdc++.so.6.
+# scripts/ports-own-cxx.py holds a built image to it.
+MESA3D_PX2_LDFLAGS = $(TARGET_LDFLAGS) -static-libstdc++
 endif
 
 # The build machine's three programs alone: no driver, no API, Panfrost's
