@@ -332,7 +332,7 @@ function describe(c) {
 	if (c.flash_drive)
 		return ["ZyperOS " + c.handheld.version + " for " + DEVICE[c.handheld.device] + " · its Flash Drive · "
 			+ channel(c.handheld) + " channel", false];
-	if (c.fixed) return ["Says it is a fixed disk, as a hard drive is, so it is never written. If it is your card, try another card reader.", true];
+	if (c.fixed) return ["Looks like a fixed disk, as a hard drive is, so it is never written. If it is your card, try another card reader.", true];
 	if (c.locked) return ["Locked: slide the switch on its side up", true];
 	if (c.device) {
 		const os = c.os || "ZyperOS";
@@ -592,6 +592,7 @@ function problem(step, card) {
 			return { text: "Put the card in a card reader." };
 		if (!card) return { text: "Choose the card." };
 		if (card.flash_drive && !updatable(card)) return { text: card.handheld ? card.handheld.off : FLASH_DRIVE, warn: true };
+		if (card.fixed) return { text: "This looks like a fixed disk, not a card. Choose another.", warn: true };
 		if (card.locked) return { text: "This card is locked: slide the switch on its side up.", warn: true };
 		return null;
 	case "action":
@@ -1355,8 +1356,8 @@ async function refresh() {
 	// with no ZyperOS on it, which may be no card; with several, none until one
 	// is clicked. Past it, the card chosen stays chosen while it is out,
 	// and nothing else is chosen in its place
-	if (!cards.some((c) => c.id === state.cardId) && FLOW.indexOf(state.step) <= FLOW.indexOf("card"))
-		state.cardId = only && choosable(only) && (only.device || only.size_bytes <= LARGE) && !more ? only.id : null;
+	if (!cards.some((c) => c.id === state.cardId && !c.fixed) && FLOW.indexOf(state.step) <= FLOW.indexOf("card"))
+		state.cardId = only && choosable(only) && (cardDevice(only) || only.size_bytes <= LARGE) && !more ? only.id : null;
 	if (state.cardId !== before) cardChanged(); else render();
 }
 

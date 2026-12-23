@@ -350,8 +350,9 @@ pub struct Card {
     /// ZYPEROS partition of the card in it, not the card. Shown, never
     /// chosen, never written (writable)
     pub flash_drive: bool,
-    /// A USB disk that says its medium doesn't come out (Linux): a hard drive
-    /// or an SSD, or a card in a reader that says so of every card. Nothing
+    /// A disk that looks fixed (Linux): a USB one that says its medium doesn't
+    /// come out, or one that says it does on a hard drive's own bus. A hard
+    /// drive or an SSD, or a card in a reader that looks like one. Nothing
     /// tells the two apart, so it is listed for the page to say why, never
     /// read, mounted, chosen or written
     pub fixed: bool,
@@ -686,7 +687,7 @@ mod system {
 
     pub(super) fn lsblk() -> Option<String> {
         let out = Command::new("lsblk")
-            .args(["-J", "-b", "-o", "NAME,PATH,SIZE,RM,TRAN,RO,TYPE,VENDOR,MODEL,LABEL,FSTYPE,MOUNTPOINT"])
+            .args(["-J", "-b", "-o", "NAME,PATH,SIZE,RM,TRAN,RO,TYPE,VENDOR,MODEL,LABEL,FSTYPE,MOUNTPOINT,MOUNTPOINTS"])
             .output()
             .ok()?;
         out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
@@ -776,9 +777,12 @@ mod system {
     /// a partition, the whole disk, or what is inside a partition (an
     /// encrypted one, LVM's volumes), which lsblk has as its children.
     fn holds_the_system(d: &Value) -> bool {
-        let m = text(d, "mountpoint");
-        (!m.is_empty() && !["/media/", "/run/media/", "/mnt/"].iter().any(|r| m.starts_with(r)))
-            || d.get("children").and_then(Value::as_array).into_iter().flatten().any(holds_the_system)
+        // MOUNTPOINT is one mount of a partition's, MOUNTPOINTS all of them: a
+        // system on btrfs can have its root's disk at a folder in /mnt too
+        let all = d.get("mountpoints").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
+        all.chain([text(d, "mountpoint")]).any(|m| {
+            !m.is_empty() && m != "/mnt" && !["/media/", "/run/media/", "/mnt/"].iter().any(|r| m.starts_with(r))
+        }) || d.get("children").and_then(Value::as_array).into_iter().flatten().any(holds_the_system)
     }
 
     /// An SD card in a slot of the computer's own. The other mmcblk disks are
@@ -794,7 +798,9 @@ mod system {
     /// The cards in lsblk's JSON, by what each disk says of itself: RM, its
     /// medium comes out (a card in a reader, a flash drive), or an SD card in
     /// the computer's own slot, which has no RM. Not by HOTPLUG: that is the
-    /// USB port's word, and a backup drive is on a USB port too
+    /// USB port's word, and a backup drive is on a USB port too. Nor by RM on
+    /// a hard drive's own bus: some kernels give it to an internal disk on a
+    /// SATA port that takes a disk while the computer runs
     pub(super) fn cards_in(json: &str, is_sd: &dyn Fn(&str) -> bool) -> Vec<Card> {
         let Ok(root) = serde_json::from_str::<Value>(json) else { return Vec::new() };
         let Some(devices) = root.get("blockdevices").and_then(Value::as_array) else {
@@ -803,8 +809,10 @@ mod system {
         let mut cards = Vec::new();
         for d in devices {
             let name = text(d, "name");
-            let removable = truthy(d.get("rm")) || (name.starts_with("mmcblk") && is_sd(name));
-            let fixed = !removable && text(d, "tran") == "usb";
+            let (rm, tran) = (truthy(d.get("rm")), text(d, "tran"));
+            let internal = matches!(tran, "sata" | "ata" | "sas" | "nvme");
+            let removable = (rm && !internal) || (name.starts_with("mmcblk") && is_sd(name));
+            let fixed = !removable && (rm || tran == "usb");
             let size = number(d.get("size"));
             if text(d, "type") != "disk" || !(removable || fixed) || size == 0 {
                 continue;
@@ -1205,8 +1213,8 @@ fn writable_in(cards: &[Card], id: &str, size: u64) -> Result<(), String> {
     }
 }
 
-/// What a write asked of a fixed USB disk says
-pub const FIXED_REFUSED: &str = "This USB disk says it is fixed, as a hard drive is. Put the card in another card reader. Nothing was written.";
+/// What a write asked of a fixed disk says
+pub const FIXED_REFUSED: &str = "This looks like a fixed disk, as a hard drive is. Put the card in another card reader. Nothing was written.";
 
 /// What a write asked of a handheld's Flash Drive says
 pub fn flash_drive_refused() -> String {
@@ -1419,6 +1427,35 @@ mod tests {
         assert_eq!((cards.len(), cards[0].fixed, cards[0].volume.as_deref()), (1, true, None));
         assert_eq!(writable_in(&cards, "/dev/sdb", 2000398934016), Err(FIXED_REFUSED.into()));
         assert!(system::unmounted(json).is_empty());
+    }
+
+    /// An internal disk on a SATA port that takes a disk while the computer
+    /// runs, which some kernels call removable
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn an_internal_disk_called_removable_is_no_card() {
+        let json = r#"{"blockdevices": [
+          {"name":"sdb","path":"/dev/sdb","size":250059350016,"rm":true,"tran":"BUS","ro":false,"type":"disk","vendor":"ATA","model":"Samsung SSD 860","label":null,"fstype":null,"mountpoint":null,"mountpoints":[null]}
+        ]}"#;
+        for bus in ["sata", "ata", "sas", "nvme"] {
+            let cards = system::parse(&json.replace("BUS", bus));
+            assert_eq!(writable_in(&cards, "/dev/sdb", 250059350016), Err(FIXED_REFUSED.into()), "{bus}");
+        }
+        let usb = system::parse(&json.replace("BUS", "usb"));
+        assert_eq!(writable_in(&usb, "/dev/sdb", 250059350016), Ok(()));
+    }
+
+    /// A system on btrfs whose whole disk is at a folder in /mnt too, the one
+    /// mount lsblk's MOUNTPOINT names; and a card mounted at /mnt by hand
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn knows_the_system_by_any_of_its_mounts() {
+        let json = r#"{"blockdevices": [
+          {"name":"sdb","path":"/dev/sdb","size":62534975488,"rm":true,"tran":"usb","ro":false,"type":"disk","vendor":"SanDisk","model":"Ultra","label":null,"fstype":null,"mountpoint":null,"mountpoints":[null],
+           "children":[{"name":"sdb1","path":"/dev/sdb1","size":62533926912,"rm":true,"tran":null,"ro":false,"type":"part","vendor":null,"model":null,"label":null,"fstype":"btrfs","mountpoint":"/mnt/whole","mountpoints":["/mnt/whole","ALSO"]}]}
+        ]}"#;
+        assert!(system::parse(&json.replace("ALSO", "/")).is_empty());
+        assert_eq!(system::parse(&json.replace("ALSO", "/mnt")).len(), 1);
     }
 
     /// A USB stick with an encrypted Linux the computer runs from: its root is
