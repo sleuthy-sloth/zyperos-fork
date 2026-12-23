@@ -9,6 +9,7 @@ import json
 import re
 from pathlib import Path
 
+import board_art
 import handheld_names
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,7 +121,10 @@ def entries(shown, feats, latest_boards):
                 if x not in all_names + prints:
                     prints.append(x)
         own_row = p["own"] in pick
+        # Which drawing shows its board, by the print typed: the longest that fits wins
+        drawn = sorted({(handheld_names.key(n), board_art.of(p["slug"], n)) for n in all_names + prints} | {("", board_art.of(p["slug"]))})
         out.append({"k": "runs", "s": p["slug"], "n": p["name"], "a": all_names, "p": prints, "v": p["since"],
+                    "bd": [list(x) for x in drawn if x[1]],
                     "pick": pick[p["own"]] if own_row else pick["r36s"],
                     "b": [] if own_row and p["own"] != "r36s" else
                     [{"n": names[b], "c": 1} if group[b] == "clone" else {"n": names[b]} for b in rows]})
@@ -185,9 +189,11 @@ def render(pages, feats, I, art, families, shelf):
                   % (boards[0]["family"], esc(I.tr("R36S clones")),
                      esc(I.tr("Sold as the R36S, with another board inside. ZyperOS runs on these boards, and they do what the R36S does.")),
                      facts(feats, boards[0], I), does(feats, boards[0], I),
-                     "".join('<li><a href="/handhelds/%s/"><b>%s</b><span>%s</span></a></li>'
-                             % (p["slug"], esc(p["short"]), esc(I.tr("New in {version}", version=p["since"]) if p["since"] == ver
-                                                               else I.tr("Since {version}", version=p["since"]))) for p in boards)))
+                     "".join('<li><a href="/handhelds/%s/"><span class="dv-pcb-art">%s</span><b>%s</b><span>%s</span></a></li>'
+                             % (p["slug"], board_art.svg(board_art.of(p["slug"])) if board_art.of(p["slug"])
+                                else "<i>%s</i><small>%s</small>" % (esc(p["short"]), esc(I.tr("No picture of its board yet"))),
+                                esc(p["short"]), esc(I.tr("New in {version}", version=p["since"]) if p["since"] == ver
+                                                     else I.tr("Since {version}", version=p["since"]))) for p in boards)))
     cols = [p for p in shown if p["own"]]
     head = '<th scope="col" class="dv-corner"><span class="dv-vh">%s</span></th>' % esc(I.tr("Feature")) + "".join(
         '<th scope="col" data-h="%s"><a href="/handhelds/%s/">%s</a></th>' % (p["own"], p["slug"], esc(p["short"])) for p in cols)
@@ -213,7 +219,8 @@ def render(pages, feats, I, art, families, shelf):
         about=I.tr("For ZyperOS {version}, the latest release.", version=ver),
         tries=I.tr("Try"),
         which=I.tr("Which board is mine?"),
-        which_body=I.tr("Handhelds sold as the R36S have many boards inside, and each has its own screen. Turn yours off, open the back cover and read the name printed on the board. Then pick it here."),
+        which_body=I.tr("Handhelds sold as the R36S have many boards inside, and each has its own screen. Turn yours off, open the back cover and read the name printed in white on the board. Then pick it here."),
+        where_h=I.tr("Where the name is"), prints_h=I.tr("The names ZyperOS {version} knows", version=ver),
         clone=I.tr("Genuine or clone?"),
         clone_1=I.tr("G80C-MB, G80CA-MB, K36 and Y3506 are clone boards."),
         clone_2=I.tr("R36S-V12 is on both. A genuine one has two memory chips beside the Rockchip chip. The clones that owners have opened have one."),
@@ -246,10 +253,14 @@ def render(pages, feats, I, art, families, shelf):
         none_go=I.tr("Look for it on the Board"),
         close=I.tr("Close to it"), also=I.tr("Did you mean another?"),
         s_runs=I.tr("Runs"), s_work=I.tr("In work"), s_not=I.tr("Not yet"))
+    where = "".join('<figure>%s<figcaption>%s</figcaption></figure>' % (board_art.svg(k), esc(c)) for k, c in (
+        ("v12", I.tr("At the bottom, between the sticks")), ("v21", I.tr("At the top, and small at the bottom")),
+        ("y3506", I.tr("Under the speaker"))))
+    drawings = "".join('<template id="dv-board-%s">%s</template>' % (k, board_art.svg(k)) for k in board_art.KINDS)
     examples = "".join('<li><button type="button" data-find="%s">%s</button></li>' % (esc(x), esc(x)) for x in EXAMPLES(shown, prints))
     listing = json.dumps(entries(shown, feats, None), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return TEMPLATE.format(board=BOARD, chips=chips, cards="".join(cards), clones=clones, filters=filters, legend=legend,
-                           head=head, body="".join(body), picks=picks, listing=listing, examples=examples,
+                           head=head, body="".join(body), picks=picks, listing=listing, examples=examples, where=where, drawings=drawings,
                            shelf='<img src="%s" width="%d" height="%d" alt="%s">' % (shelf + (words["shelf_alt"],)), **words)
 
 
@@ -275,9 +286,8 @@ TEMPLATE = """<main class="dv">
     <div class="dv-which-in">
       <div class="dv-read"><p>{which_body}</p>
         <h2>{clone}</h2><ul><li>{clone_1}</li><li>{clone_2}</li><li>{clone_3}</li></ul></div>
-      <div class="dv-board"><span class="dv-hole"></span><span class="dv-hole"></span><span class="dv-hole"></span><span class="dv-hole"></span>
-        <div class="dv-chips" aria-hidden="true"><i class="dv-ram"></i><i class="dv-ram"></i><i class="dv-soc">RK3326</i></div>
-        <ul class="dv-prints">{chips}</ul></div>
+      <div class="dv-where"><h2>{where_h}</h2><div class="dv-where-row">{where}</div>
+        <h2>{prints_h}</h2><ul class="dv-prints">{chips}</ul></div>
     </div></details>
 </section>
 <section class="dv-list" id="devices" aria-labelledby="dv-l">
@@ -309,6 +319,7 @@ TEMPLATE = """<main class="dv">
 <template id="dv-t-no"><h2>{ask}</h2><p data-w></p><p class="dv-go"><a class="btn go" href="{board}/new?kind=idea">{no_go}</a></p></template>
 <template id="dv-t-none"><h2>{none}</h2><p>{none_body}</p><p class="dv-go"><a class="btn go" data-search>{none_go}</a></p></template>
 <template id="dv-t-more"><h3 data-close>{close}</h3><h3 data-also>{also}</h3><ul class="dv-more"></ul></template>
+{drawings}
 <template id="dv-t-states"><i data-k="runs">{s_runs}</i><i data-k="work">{s_work}</i><i data-k="ask">{s_not}</i><i data-k="no">{s_not}</i></template>
 <script type="application/json" id="dv-names">{listing}</script>
 </main>

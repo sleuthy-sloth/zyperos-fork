@@ -2,8 +2,9 @@
  * things carry it: the question with its field, the handhelds' shelf in pixel
  * art (the landing page's), and one set of marks for Works, Not yet and This
  * hardware can't, the same on a card, in an answer and in the table. A board
- * is green with white print, as it is inside the handheld. */
-.dv { --pcb: #1c4a35; --pcb-edge: #123424; --silk: #eef2e6; --pad: #c9a75a; display: block; }
+ * is drawn as it is inside the handheld (mk/board_art.py): black, its print
+ * in white with a ring round it. */
+.dv { --board: #17191b; --silk: #f1f2ec; display: block; }
 .dv [hidden] { display: none !important; }
 .dv-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -41,7 +42,10 @@
 .dv-answer[data-k="typing"] { padding: 14px; }
 .dv-stage { position: absolute; top: 28px; right: 28px; width: 274px; height: 292px; display: grid; place-items: center; padding: 22px; border-radius: 18px; background: var(--raised); }
 .dv-stage img { display: block; width: 100%; height: 248px; object-fit: contain; filter: drop-shadow(0 12px 18px rgb(17 19 16 / .2)); }
-.dv-stage b { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 9px 14px; border-radius: 8px; background: var(--pcb); box-shadow: inset 0 0 0 2px var(--pcb-edge), 0 8px 18px rgb(0 0 0 / .28); color: var(--silk); font: 600 17px/1.15 var(--font); letter-spacing: .02em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-stage b { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 9px 14px; border-radius: 8px; background: var(--board); box-shadow: 0 0 0 2px var(--accent), 0 8px 18px rgb(0 0 0 / .28); color: var(--silk); font: 600 17px/1.15 var(--font); letter-spacing: .02em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-stage svg { display: block; height: 252px; width: auto; filter: drop-shadow(0 12px 18px rgb(17 19 16 / .25)); }
+.dv-stage.dv-on-board { height: 348px; padding: 16px; } .dv-stage.dv-on-board svg { height: 316px; }
+.dv-answer:has(.dv-on-board) { min-height: 404px; }
 .dv-answer > h2 { font-size: 40px; line-height: 1.1; letter-spacing: -.015em; overflow-wrap: anywhere; max-width: 17ch; }
 .dv-answer > h2 b { font-weight: 600; }
 .dv-answer > p { margin-top: 14px; max-width: 54ch; color: var(--text-soft); }
@@ -75,21 +79,18 @@
 .dv-which summary::-webkit-details-marker { display: none; }
 .dv-which summary::after { content: ""; width: 9px; height: 9px; margin-top: -5px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); transition: transform 160ms var(--ease); }
 .dv-which[open] summary::after { transform: translateY(4px) rotate(225deg); }
-.dv-which-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: start; padding-top: 18px; }
+.dv-which-in { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 44px; align-items: start; padding-top: 18px; }
+.dv-where h2 { font-size: 20px; }
+.dv-where-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0 30px; }
+.dv-where figure { margin: 0; padding: 16px 12px 14px; border-radius: 18px; background: var(--raised); }
+.dv-where svg { display: block; width: 100%; height: auto; max-height: 300px; filter: drop-shadow(0 8px 12px rgb(17 19 16 / .2)); }
+.dv-where figcaption { margin-top: 12px; font-size: 15px; line-height: 1.3; text-align: center; color: var(--text-soft); text-wrap: balance; }
+.dv-prints { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.dv-prints button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--board); color: var(--silk); font: 600 16px/1 var(--font); letter-spacing: .02em; cursor: pointer; transition: transform 80ms var(--ease); }
+.dv-prints button:hover, .dv-prints button:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.dv-prints button:active { transform: scale(.96); }
 .dv-read h2 { font-size: 20px; margin-top: 26px; }
 .dv-read ul { margin: 10px 0 0; padding-left: 1.1em; display: grid; gap: 8px; font-size: 16px; color: var(--text-soft); overflow-wrap: anywhere; }
-.dv-board { position: relative; padding: 34px 34px 38px; border-radius: 22px; background: var(--pcb); box-shadow: inset 0 0 0 3px var(--pcb-edge); }
-.dv-hole { position: absolute; width: 15px; height: 15px; border-radius: 50%; background: var(--ground); box-shadow: 0 0 0 4px var(--pad); }
-.dv-hole:nth-child(1) { left: 16px; top: 16px; } .dv-hole:nth-child(2) { right: 16px; top: 16px; }
-.dv-hole:nth-child(3) { left: 16px; bottom: 16px; } .dv-hole:nth-child(4) { right: 16px; bottom: 16px; }
-.dv-chips { display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 26px; }
-.dv-chips i { display: grid; place-items: center; background: #15181a; border-radius: 4px; color: #8d938f; font: 500 13px/1 var(--font); }
-.dv-ram { width: 54px; height: 40px; } .dv-soc { width: 92px; height: 92px; margin-left: 10px; }
-.dv-prints { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
-.dv-prints button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--silk); font: 600 17px/1 var(--font); letter-spacing: .02em; cursor: pointer; transition: transform 80ms var(--ease); }
-.dv-prints button:hover, .dv-prints button:focus-visible { background: rgb(255 255 255 / .13); }
-.dv-prints button:focus-visible { outline-color: var(--silk); }
-.dv-prints button:active { transform: scale(.96); }
 
 /* The shelf, then what stands on it */
 .dv-shelf { margin: 0 0 44px; }
@@ -123,15 +124,16 @@
 .dv-clones h3 { font-size: 24px; }
 .dv-clones p { margin-top: 8px; font-size: 16px; color: var(--text-soft); }
 .dv-clones .dv-facts { padding-inline: 0; }
+
 .dv-clones .dv-pcbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.dv-clones a { position: relative; display: grid; align-content: end; gap: 3px; height: 188px; padding: 16px; border-radius: 14px; background: var(--pcb); box-shadow: inset 0 0 0 3px var(--pcb-edge); color: var(--silk); text-decoration: none; transition: transform 80ms var(--ease); }
+.dv-clones a { display: grid; gap: 2px; padding: 10px 10px 14px; border-radius: 14px; background: var(--ground); color: var(--text); text-decoration: none; transition: transform 80ms var(--ease); }
 .dv-clones a:active { transform: scale(.97); }
-.dv-clones a::before, .dv-clones a::after { content: ""; position: absolute; background: #15181a; border-radius: 4px; }
-.dv-clones a::before { width: 52px; height: 52px; top: 20px; right: 20px; } .dv-clones a::after { width: 30px; height: 22px; top: 20px; right: 82px; }
-.dv-clones a b { font: 600 19px/1.15 var(--font); letter-spacing: .01em; overflow-wrap: anywhere; }
-.dv-clones a span { font-size: 14px; opacity: .78; }
+.dv-pcb-art { display: grid; place-items: center; align-content: center; gap: 6px; height: 232px; margin-bottom: 10px; padding: 12px; border-radius: 10px; background: var(--raised); }
+.dv-pcb-art svg { display: block; height: 208px; width: auto; filter: drop-shadow(0 8px 12px rgb(17 19 16 / .2)); }
+.dv-pcb-art i { font: 600 34px/1 var(--font); font-style: normal; } .dv-pcb-art small { font-size: 13px; color: var(--text-dim); text-align: center; text-wrap: balance; }
+.dv-clones a b { padding-inline: 6px; font: 600 17px/1.2 var(--font); overflow-wrap: anywhere; }
+.dv-clones a > span:last-child { padding-inline: 6px; font-size: 14px; color: var(--text-dim); }
 .dv-clones a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.dv-clones a:focus-visible { outline-color: var(--accent-ink); }
 
 /* Side by side: each column under its handheld's picture and picker */
 .dv-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 24px; }
@@ -195,7 +197,6 @@
   .dv-steps .btn { justify-self: stretch; justify-content: center; padding-block: 16px; }
   .dv-steps + .dv-go { padding-left: 50px; }
   .dv-go .btn { flex: 1 1 100%; justify-content: center; padding-block: 16px; }
-  .dv-board { padding: 34px 14px 38px; }
   .dv-shelf { margin-bottom: 30px; }
   .dv-shelf .in { padding: 0; overflow-x: auto; scrollbar-width: none; }
   .dv-shelf img { width: auto; height: 132px; max-width: none; padding-inline: 18px; box-sizing: content-box; }
@@ -210,8 +211,10 @@
   .dv-pic img { height: 128px; }
   .dv-name, .dv-new, .dv-facts { padding-inline: 0; } .dv-name { padding-top: 4px; font-size: 19px; }
   .dv-facts { margin-top: 8px; } .dv-facts div { min-height: 27px; }
-  .dv-clones { padding: 20px 18px; } .dv-clones .dv-pcbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .dv-clones a { height: 132px; padding: 12px; } .dv-clones a b { font-size: 17px; }
-  .dv-clones a::before { width: 38px; height: 38px; top: 14px; right: 14px; } .dv-clones a::after { width: 22px; height: 16px; top: 14px; right: 60px; }
+  .dv-where-row { gap: 8px; } .dv-where figure { padding: 10px 6px; border-radius: 14px; } .dv-where figcaption { font-size: 13px; }
+  .dv-stage svg, .dv-stage.dv-on-board svg { height: 150px; } .dv-stage.dv-on-board { height: 166px; padding: 8px; } .dv-answer:has(.dv-on-board) { min-height: 0; }
+  .dv-pcb-art { height: 190px; } .dv-pcb-art svg { height: 170px; }
+  .dv-clones { padding: 20px 18px; } .dv-clones .dv-pcbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } 
   .dv-picks { gap: 4px 18px; }
   .dv-table { margin-inline: -8px; }
   .dv-table table { font-size: 15px; } .dv-table th, .dv-table td { padding: 11px 10px; }

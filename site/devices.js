@@ -64,9 +64,22 @@
     if (e.k !== 'runs') return f;
     // The handheld beside its answer, so an owner sees it is theirs; a board shows its print
     const card = cardOf(e.s) || (e.b.length ? cardOf('r36s') : null);
-    if (card) {
+    // A print that was typed shows its board, with that print on it, where a drawing of it exists
+    const tk = key(typed), fit = (e.bd || []).filter(([p]) => p ? tk.startsWith(p) : !cardOf(e.s)).sort((a, b) => b[0].length - a[0].length)[0];
+    if (fit) {
+      stage.classList.add('dv-on-board'); stage.append($('dv-board-' + fit[1]).content.cloneNode(true));
+      if (fit[0]) {
+        const name = [...e.a, ...(e.p || [])].find(n => key(n) === fit[0]) || said;
+        let i = 0, n = 0; while (i < typed.length && n < fit[0].length) { if (/[a-z0-9]/i.test(typed[i])) n++; i++; }
+        // The name is the print's first word; what follows it, in the name or typed after it, is its second line
+        const words = name.split(' '), rest = [words.slice(1).join(' '), typed.slice(i).trim().replace(/^[-_·\s]+/, '')].filter(Boolean).join(' ');
+        for (const t of stage.querySelectorAll('[data-line]')) { const at = +t.dataset.line; if (at === 0) t.textContent = words[0]; else if (at === 1 && rest) t.textContent = rest; else t.remove(); }
+      }
+    } else if (card) {
       const i = card.querySelector('.dv-pic img').cloneNode(); i.loading = 'eager'; stage.append(i);
       if (!cardOf(e.s)) { const tag = document.createElement('b'); tag.textContent = whole(said || e.n); stage.append(tag); }
+    }
+    if (card) {
       // What it does, as its card says it
       const does = (cardOf(e.s) || document.querySelector('.dv-clones')).querySelector('.dv-does').cloneNode(true);
       does.hidden = false; f.querySelector('[data-does]').replaceWith(does);
