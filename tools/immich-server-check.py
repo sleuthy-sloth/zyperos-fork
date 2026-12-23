@@ -204,15 +204,16 @@ def sign_in(b):
     # Back Up Screenshots is
     b.set(reset=True)
     n = b.handheld(shots(3))
-    out = n.run('net', 1, 'signin', b.url, *SAM, 'to-send', 'answer', 0, 'connect', 'all', 'wait', 'to-send')
-    check(out.count('to-send: ') == 2 and 'to-send: 3\n' in out and 'to-send: -1\n' in out, f'three to send, asked for a new account and not for the one that is on: {out}')
+    out = n.run('net', 1, 'signin', b.url, *SAM, 'to-send', 'answer', 0, 'connect', 'all', 'wait')
+    check('to-send: 3\n' in out, f'a new account: three to send, said before anything is: {out}')
     out += n.run('net', 1, 'wait')
     st = b.state()
     check('connect: kept' in out and 'status: off' in out and st['assets'] == [] and int(n.settings()['immich.backup']) == 0
           and not (n.card / '.album/backup.txt').exists(), f'Not Now: connected, and nothing sent: {out} {st["assets"]}')
     check(not any(a['on'].startswith(('POST /assets', 'POST /albums', 'PUT /albums')) for a in st['asked']), f'nor asked about: {[a["on"] for a in st["asked"]]}')
     # Signed in again with it off: it stays off, whatever is said
-    out = n.run('net', 1, 'signin', b.url, *SAM, 'answer', 1, 'connect', 'all', 'wait')
+    out = n.run('net', 1, 'signin', b.url, *SAM, 'to-send', 'answer', 1, 'connect', 'all', 'wait')
+    check('to-send: -1\n' in out, f'the account that is on: not asked again: {out}')
     check(b.state()['assets'] == [] and int(n.settings()['immich.backup']) == 0, f'signed in again: off as it was: {out}')
     out = n.run('net', 1, 'backup', 1, 'wait')
     check(len(b.state()['assets']) == 3 and 'status: done 0' in out, f'turned on: all three go: {out}')
