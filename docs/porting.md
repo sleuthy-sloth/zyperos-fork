@@ -950,7 +950,7 @@ For every handheld, whatever it has: its column comes by itself once it is in `c
 - **ZyperOS Installer.** Add its row in `installer/src-tauri/src/cards.rs` and `installer/ui/app.js`, then `make installer-data` (step 8). Check: `make check-installer`, `make check-installer-data`.
 - **In a release.** Add its line in `config/devices` at its first release (step 10). Check: `make check-release-devices`.
 - **Its page.** Add `docs/devices/<id>.md`, laid out as `docs/devices/r36s.md`.
-- **On the site.** Add its entry in `site/devices.json` (`"test": true` until a release carries it). Check: `make check-site-devices`.
+- **On the site.** Add its entry in `site/devices.json` (`"test": true` until a release carries it) and its page in `site/handhelds/`. Check: `make check-site-devices`.
 
 <!-- The end of what a new handheld needs -->
 

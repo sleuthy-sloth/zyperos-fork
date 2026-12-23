@@ -67,11 +67,14 @@ more updates this list.
   reads `.userdata/smartpro/developer`.
 - The release checks its image has dropbear and dropbearkey (`IMAGE_NEEDS`
   in `smartpro.flavor`), which USB File Transfer and Developer Mode run.
-- Not yet seen on a unit: which way the FN switch is on (taken as the
-  Brick's: the way that reads 1), where each group of LEDs starts in the stick rings
-  and which way it runs (one line in the gauge file), its own hotspot for
-  File Transfer and Player 2 (AP mode), the Charge Limit and the charging
-  screen.
+- Its own network (AP mode): a player's Smart Pro hosted the Link Cable on
+  it, and an R36S joined it (1.1.1-rc.11, 2026-12-09).
+- The FN switch: each of its jobs held and let go as the switch moved, on a
+  player's unit (2026-12-14). Which side is on is taken as the Brick's: the way
+  that reads 1.
+- Not yet seen on a unit: where each group of LEDs starts in the stick rings
+  and which way it runs (one line in the gauge file), the Charge Limit and the
+  charging screen.
 
 ## The sticks
 

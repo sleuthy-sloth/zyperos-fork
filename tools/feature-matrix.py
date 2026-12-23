@@ -982,7 +982,11 @@ def site(h):
     entries = site_entries()
     if h.id in entries:
         return yes("Yes, In testing" if entries[h.id].get("test") else "Yes")
-    return no("no entry in `site/devices.json`")
+    # One with no place in the site's picker has a page all the same: its name in the page's head
+    for p in sorted((ROOT / "site" / "handhelds").glob("*.html")):
+        if re.search(rf"^name: {re.escape(h.name)}$", p.read_text(), re.M):
+            return yes()
+    return no("no entry in `site/devices.json`, and no page in `site/handhelds/`")
 
 
 # A row: its group and name, its rule in words, the function that makes
@@ -1292,9 +1296,10 @@ ROWS = [
         page, [],
         add="`docs/devices/<id>.md`, laid out as `docs/devices/r36s.md`", check=""),
     row("The port", "On the site",
-        "Yes where `site/devices.json` has its entry",
+        "Yes where `site/devices.json` has its entry, or `site/handhelds/` a page with its name",
         site, [],
-        add="its entry in `site/devices.json` (`\"test\": true` until a release carries it)",
+        add="its entry in `site/devices.json` (`\"test\": true` until a release carries it) and its page in "
+            "`site/handhelds/`",
         check="`make check-site-devices`"),
 ]
 

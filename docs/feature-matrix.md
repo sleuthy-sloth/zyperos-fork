@@ -22,14 +22,14 @@ The R36S's column holds for its clone boards too, which wear its profile: R36S-V
 | Feature | Pixel 2 | Brick | Smart Pro | R36S | RG35XX SP | G350 | Smart Pro S | R36S Plus | R36H | RGB20S | Brick Pro | R46H |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Wi-Fi | USB adapter | Built in | Built in | USB adapter | Built in | USB adapter | Built in | Built in | USB adapter | USB adapter | Built in | USB adapter |
-| Hotspot (Wi-Fi File Transfer with no network) | Yes | Yes | Not tried yet | Yes | Not tried yet | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Hotspot (Wi-Fi File Transfer with no network) | Yes | Yes | Yes | Yes | Not tried yet | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Bluetooth | No (hardware) | Yes | Yes | No (hardware) | Not built yet | No (hardware) | Yes | No (hardware) | No (hardware) | No (hardware) | Yes | No (hardware) |
 | NES Player 2 | Yes | Yes | Yes | Yes | Not built yet | Not tried yet | Yes | Yes | Yes | Yes | Yes | Yes |
 | Link Cable over Wi-Fi | Yes | Yes | Yes | Yes | Not built yet | Not tried yet | Yes | Yes | Yes | Yes | Yes | Yes |
 | Link Cable over one USB-C cable | Yes | Not tried yet | Not built yet | Yes | Not built yet | Not tried yet | Not built yet | Not tried yet | Yes | Yes | Not tried yet | Yes |
 | Sync | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Flash Drive | Yes | Yes | Yes | Yes | Not built yet | Yes | Not built yet | Not tried yet | Yes | Yes | Yes | Yes |
-| A phone's internet over USB | Yes | Not built yet | Not built yet | Not tried yet | Not built yet | Not tried yet | Not built yet | Not tried yet | Not tried yet | Not tried yet | Not built yet | Not tried yet |
+| A phone's internet over USB | Yes | Not built yet | Not built yet | Yes | Not built yet | Not tried yet | Not built yet | Not tried yet | Yes | Yes | Not built yet | Not tried yet |
 | USB pads and keyboards | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet | Not built yet |
 | SSH over the cable | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 
@@ -42,7 +42,7 @@ The R36S's column holds for its clone boards too, which wear its profile: R36S-V
 | Battery on the lights (L2+R2) | Yes | Yes | Yes | No (hardware) | No (hardware) | No (hardware) | Yes | No (hardware) | No (hardware) | No (hardware) | Yes | No (hardware) |
 | Stick calibration | No (hardware) | No (hardware) | Yes | Yes | No (hardware) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Rumble | Yes | Yes | Yes | No (hardware) | Not tried yet | Yes | Yes | No (hardware) | No (hardware) | Yes | Yes | Not tried yet |
-| FN Switch | No (hardware) | Mute | Not tried yet (Nothing) | No (hardware) | No (hardware) | No (hardware) | Mute | No (hardware) | No (hardware) | No (hardware) | Mute | No (hardware) |
+| FN Switch | No (hardware) | Mute | Nothing | No (hardware) | No (hardware) | No (hardware) | Mute | No (hardware) | No (hardware) | No (hardware) | Mute | No (hardware) |
 
 ## Display
 
@@ -79,7 +79,7 @@ The R36S's column holds for its clone boards too, which wear its profile: R36S-V
 
 | Feature | Pixel 2 | Brick | Smart Pro | R36S | RG35XX SP | G350 | Smart Pro S | R36S Plus | R36H | RGB20S | Brick Pro | R46H |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Second card slot | No (hardware) | No (hardware) | No (hardware) | TF2 | Not built yet | Not tried yet (TF2) | No (hardware) | Not tried yet (TF2) | TF2 | Not tried yet (TF2) | No (hardware) | Not tried yet (TF2) |
+| Second card slot | No (hardware) | No (hardware) | No (hardware) | TF2 | Not built yet | TF2 | No (hardware) | TF2 | TF2 | Not tried yet (TF2) | No (hardware) | Not tried yet (TF2) |
 
 ## Games and ports
 
@@ -106,7 +106,7 @@ The R36S's column holds for its clone boards too, which wear its profile: R36S-V
 | ZyperOS Installer | Yes | Yes | Yes | Yes | Yes | Yes | Yes | On the R36S's card | On the R36S's card | Yes | Yes | On the R36S's card |
 | In a release | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Its page | Not yet | Not yet | Yes | Yes | Yes | Yes | Yes | On the R36S's | On the R36S's | On the R36S's | Yes | On the R36S's |
-| On the site | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Not yet | Not yet | Yes | Yes | Not yet |
+| On the site | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 
 ## Why not
 
@@ -127,7 +127,6 @@ Yes where the profile's `wifi` is `DEV_WIFI_BUILTIN`, Partly (a USB adapter) whe
 
 Yes where it has Wi-Fi and its image carries hostapd (the "has" line's `hostapd`, `plat_system_has`).
 
-- **TrimUI Smart Pro** (Not tried yet): its Wi-Fi chip is the Brick's, and its own network has not been seen on a Smart Pro yet
 - **Anbernic RG35XX SP** (Not tried yet): it is built, and nobody has used it on one yet
 
 ### Bluetooth
@@ -160,7 +159,7 @@ Yes where the profile's `link_cable` is true: a port that can be the host for th
 - **Anbernic RG35XX SP** (Not built yet): its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
 - **BatleXP G350** (Not tried yet): on, and nobody has played it on a G350
 - **TrimUI Smart Pro S** (Not built yet): Not on the USB cable: its port's role is its Type-C chip's (HUSB311), which no driver of this system runs yet, so usbrole could never make it the host (`src/device/smartpros_profile.c`, `.link_cable`)
-- **R36S Plus** (Not tried yet): its OTG port has not been tried
+- **R36S Plus** (Not tried yet): its own Wi-Fi chip is on its OTG port's lines, and no handheld has been seen on that port yet
 - **TrimUI Brick Pro** (Not tried yet): no two handhelds with a Brick Pro at one end have been joined by a cable
 
 ### Sync
@@ -173,18 +172,18 @@ Yes where its image carries usbdrive (the "has" line's `usbdrive`) and its start
 
 - **Anbernic RG35XX SP** (Not built yet): its image carries the program and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`): the board's own USB facts for it (`usbdrive.h`) are not there
 - **TrimUI Smart Pro S** (Not built yet): its kernel can be a USB drive; the program is not in its image, for want of the board's own USB facts (`usbdrive.h`)
-- **R36S Plus** (Not tried yet): its OTG port has not been tried
+- **R36S Plus** (Not tried yet): its own Wi-Fi chip is on its OTG port's lines, and no computer has been seen on that port yet
 
 ### A phone's internet over USB
 
 Yes where its port can be a USB host (usbrole's `ROLE` in its board's `etc/default/usbrole`) and its kernel has the driver of a phone's network (`CONFIG_USB_NET_RNDIS_HOST`).
 
-- **TrimUI Brick, TrimUI Smart Pro, TrimUI Brick Pro** (Not built yet): its kernel leaves out the driver of a phone's network (`CONFIG_USB_NET_RNDIS_HOST`)
-- **R36S** (Not tried yet): the question about the phone has not come up on one yet
+- **TrimUI Brick, TrimUI Brick Pro** (Not built yet): its kernel leaves out the driver of a phone's network (`CONFIG_USB_NET_RNDIS_HOST`)
+- **TrimUI Smart Pro** (Not built yet): its port is never a USB host: the Type-C logic of its AXP2202 is off, as in TrimUI's own tree, so nothing makes it power a phone (and its kernel leaves out the driver of a phone's network)
 - **Anbernic RG35XX SP, TrimUI Smart Pro S** (Not built yet): its port is never a USB host (its board's `etc/default/usbrole`, `ROLE=device`)
 - **BatleXP G350** (Not tried yet): on, and nobody has tried a phone on a G350
-- **R36S Plus** (Not tried yet): its OTG port has not been tried
-- **R36H, Powkiddy RGB20S, R46H** (Not tried yet): the R36S's, not tried there either
+- **R36S Plus** (Not tried yet): its own Wi-Fi chip is on its OTG port's lines, and no phone has been seen on that port yet
+- **R46H** (Not tried yet): it works on the R36S, the R36H and the RGB20S, and has not been tried on an R46H
 
 ### USB pads and keyboards
 
@@ -231,7 +230,6 @@ Yes where the profile's `rumble` is true.
 Yes where the profile's `fn_switch` is true; the cell names `fn_switch_job`, its job on a new card.
 
 - **GKD Pixel 2, R36S, Anbernic RG35XX SP, BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H** (No (hardware)): it has no such switch
-- **TrimUI Smart Pro** (Not tried yet (Nothing)): which way of the switch is on is the Brick's, not seen on a Smart Pro yet
 
 ### Screen
 
@@ -336,8 +334,7 @@ The second slot's name where the profile's `card_slots` is 2.
 
 - **GKD Pixel 2, TrimUI Brick, TrimUI Smart Pro, TrimUI Smart Pro S, TrimUI Brick Pro** (No (hardware)): it has one card slot
 - **Anbernic RG35XX SP** (Not built yet): it has a second slot, and ZyperOS does not read it yet
-- **BatleXP G350** (Not tried yet (TF2)): nobody has said that a card works in it yet
-- **R36S Plus, Powkiddy RGB20S, R46H** (Not tried yet (TF2)): no card has been tried in it
+- **Powkiddy RGB20S, R46H** (Not tried yet (TF2)): no card has been tried in it
 
 ### PortMaster ports
 
@@ -404,6 +401,4 @@ Yes where `docs/devices/<id>.md` is there.
 
 ### On the site
 
-Yes where `site/devices.json` has its entry.
-
-- **R36S Plus, R36H, R46H** (Not yet): no entry in `site/devices.json`
+Yes where `site/devices.json` has its entry, or `site/handhelds/` a page with its name.

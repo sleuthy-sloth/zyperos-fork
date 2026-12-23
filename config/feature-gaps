@@ -25,12 +25,11 @@
 * | Bluetooth | none | it has no Bluetooth radio
 rg35xxsp | Bluetooth | unbuilt | its Wi-Fi chip, an RTL8821CS, has a Bluetooth radio, and its image has no driver or tools for it
 rg35xxsp | Hotspot (Wi-Fi File Transfer with no network) | untried | it is built, and nobody has used it on one yet
-smartpro | Hotspot (Wi-Fi File Transfer with no network) | untried | its Wi-Fi chip is the Brick's, and its own network has not been seen on a Smart Pro yet
 rg35xxsp | NES Player 2 | unbuilt
 rg35xxsp | Link Cable over Wi-Fi | unbuilt | not turned on: nobody has built and tried it there
 rg35xxsp | Link Cable over one USB-C cable | unbuilt | its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
 brickpro | Link Cable over one USB-C cable | untried | no two handhelds with a Brick Pro at one end have been joined by a cable
-r36splus | Link Cable over one USB-C cable | untried | its OTG port has not been tried
+r36splus | Link Cable over one USB-C cable | untried | its own Wi-Fi chip is on its OTG port's lines, and no handheld has been seen on that port yet
 smartpro | Link Cable over one USB-C cable | unbuilt
 smartpros | Link Cable over one USB-C cable | unbuilt
 brick | Link Cable over one USB-C cable | untried | no two handhelds with a Brick at one end have been joined by a cable
@@ -38,14 +37,12 @@ g350 | NES Player 2 | untried | on, and nobody has played it on a G350
 g350 | Link Cable over Wi-Fi | untried | on, and nobody has played it on a G350
 g350 | Link Cable over one USB-C cable | untried | on, and nobody has played it on a G350
 rg35xxsp | Flash Drive | unbuilt | its image carries the program and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`): the board's own USB facts for it (`usbdrive.h`) are not there
-r36splus | Flash Drive | untried | its OTG port has not been tried
+r36splus | Flash Drive | untried | its own Wi-Fi chip is on its OTG port's lines, and no computer has been seen on that port yet
 smartpros | Flash Drive | unbuilt | its kernel can be a USB drive; the program is not in its image, for want of the board's own USB facts (`usbdrive.h`)
 * | A phone's internet over USB | unbuilt
-r36s | A phone's internet over USB | untried | the question about the phone has not come up on one yet
-r36splus | A phone's internet over USB | untried | its OTG port has not been tried
-r36h | A phone's internet over USB | untried | the R36S's, not tried there either
-rgb20s | A phone's internet over USB | untried | the R36S's, not tried there either
-r46h | A phone's internet over USB | untried | the R36S's, not tried there either
+r36splus | A phone's internet over USB | untried | its own Wi-Fi chip is on its OTG port's lines, and no phone has been seen on that port yet
+r46h | A phone's internet over USB | untried | it works on the R36S, the R36H and the RGB20S, and has not been tried on an R46H
+smartpro | A phone's internet over USB | unbuilt | its port is never a USB host: the Type-C logic of its AXP2202 is off, as in TrimUI's own tree, so nothing makes it power a phone (and its kernel leaves out the driver of a phone's network)
 g350 | A phone's internet over USB | untried | on, and nobody has tried a phone on a G350
 * | USB pads and keyboards | unbuilt
 rg35xxsp | USB pads and keyboards | unbuilt | its kernel has the drivers, and its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
@@ -57,7 +54,6 @@ r36s | Rumble | none | it has no motor
 rg35xxsp | Rumble | waiting | its motor is in the kernel and its tree, and ZyperOS keeps it off until somebody has felt it on a unit
 r46h | Rumble | untried | built from its boards' device trees, not felt on a unit yet; some units may have no motor
 * | FN Switch | none | it has no such switch
-smartpro | FN Switch | untried | which way of the switch is on is the Brick's, not seen on a Smart Pro yet
 
 # Display
 rg35xxsp | Screen Colors | unbuilt | its kernel's display driver has no gamma table for them to set
@@ -84,8 +80,6 @@ rg35xxsp | Closing the lid | unbuilt | its lid's switch is in its device tree, a
 # Storage
 * | Second card slot | none | it has one card slot
 rg35xxsp | Second card slot | unbuilt | it has a second slot, and ZyperOS does not read it yet
-g350 | Second card slot | untried | nobody has said that a card works in it yet
-r36splus | Second card slot | untried | no card has been tried in it
 rgb20s | Second card slot | untried | no card has been tried in it
 r46h | Second card slot | untried | no card has been tried in it
 
