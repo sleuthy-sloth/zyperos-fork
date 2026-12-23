@@ -23,6 +23,8 @@ const GH = "https://github.com/tarikbc/ZyperOS/";
 // How long, in the Board's own words: "now", "12 minutes", "9 hours", "3 days"
 const span = (ms) => { const m = Math.max(0, Math.round(ms / MIN)); return m < 1 ? tr("under a minute") : m < 60 ? tr("{n} minutes", { n: m }) : m < 2880 ? tr("{n} hours", { n: Math.round(m / 60) }) : tr("{n} days", { n: Math.round(m / 1440) }); };
 const NONE = tk("No number yet");
+// A session's id in short: the app's own prefix off, its first eight characters
+const shortId = id => id.replace(/^local_/, "").slice(0, 8);
 const pair = (a, b) => tr("{a} of {b}", { a, b });
 
 const NAME = { reports: tk("Reports"), triage: tk("Triage"), backlog: tk("Backlog"), work: tk("Work"), prs: tk("Pull requests"), slots: tk("Build slots"),
@@ -147,6 +149,8 @@ function readouts(s, room) {
 function rowsOf(id, room) {
   const t = room.now, item = n => `/board/${n}`, pull = n => `${GH}pull/${n}`;
   const ago = at => tr("{age} ago", { age: span(t - at) });
+  // Whose a job is, beside its words: its session, and if it is in the priority lane
+  const owner = r => ({ ...(r.session ? { session: r.session } : {}), ...(r.lane ? { lane: r.lane } : {}) });
   return room.rows[id].map(r => {
     switch (id) {
       case "reports": return { title: r.title, meta: `#${r.id} · ${ago(r.at)}`, href: item(r.id) };
@@ -154,10 +158,10 @@ function rowsOf(id, room) {
       case "backlog": return { title: r.title, meta: `#${r.id} · ${tr(KIND[r.kind])} · ${votesLabel(r.votes)}`, href: item(r.id) };
       case "work": return { title: r.title, meta: `#${r.id} · ${tr("quiet for {age}", { age: span(t - r.at) })}`, href: item(r.id) };
       case "prs": return { title: r.title, meta: `#${r.pr} · ${r.conflict ? tr("in conflict with main") : tr("by {name}", { name: r.author })}`, href: pull(r.pr) };
-      case "slots": return r.what != null ? { title: r.who || tr("No name"), code: r.what, meta: tr("runs in {n} slots, {age}", { n: r.slots, age: span(t - r.since) }) }
-        : { title: r.who || tr("No name"), meta: `${tr("{n} jobs wait", { n: r.n })} · ${span(t - r.since)}` };
+      case "slots": return r.what != null ? { title: r.who || tr("No name"), code: r.what, meta: tr("runs in {n} slots, {age}", { n: r.slots, age: span(t - r.since) }), ...owner(r) }
+        : { title: r.who || tr("No name"), meta: `${tr("{n} jobs wait", { n: r.n })} · ${span(t - r.since)}`, ...owner(r) };
       case "train": return r.check ? { title: r.check, meta: tr("failed in {n} gates", { n: r.n }) }
-        : { title: r.what, code: r.prs.map(n => "#" + n).join(" "), meta: r.state === "running" ? tr("runs for {age}", { age: span(t - r.since) }) : tr("waits {age}", { age: span(t - r.since) }) };
+        : { title: r.what, code: r.prs.map(n => "#" + n).join(" "), meta: r.state === "running" ? tr("runs for {age}", { age: span(t - r.since) }) : tr("waits {age}", { age: span(t - r.since) }), ...owner(r), ...(r.held ? { held: r.held } : {}) };
       case "main": return { title: r.title, meta: `#${r.pr} · ${ago(r.at)}`, href: pull(r.pr) };
       case "tests": return { title: r.card, meta: ago(r.at) };
       case "testers": return { title: r.title, meta: `#${r.id} · ${tr("asked {age} ago", { age: span(t - r.at) })}`, href: item(r.id) };
@@ -166,6 +170,8 @@ function rowsOf(id, room) {
     return { title: "" };
   });
 }
+// What holds a train that waits: the job at the head of the queue
+const heldSays = (h, t) => tr("Behind {name}: it waits {age} and wants {n} slots.", { name: h.folder || h.what || tr("No name"), age: span(t - h.since), n: h.slots });
 function alarmSays(a, t) {
   const f = a.f;
   switch (a.key) {
@@ -187,8 +193,9 @@ export function words(room) {
   const t = room.now;
   return {
     stations: room.stations.map(s => ({ id: s.id, name: tr(NAME[s.id]), mode: tr(MODE[s.mode]), lamp: s.lamp, value: s.n, unit: unitOf(s), line: lineOf(s, t), says: sayOf(s, room),
-      for_you: s.hands || 0, readouts: readouts(s, room).map(([label, value]) => ({ label, value: value == null ? tr(NONE) : value })), now: rowsOf(s.id, room).map(r => ({ title: r.title, ...(r.code ? { what: r.code } : {}), note: r.meta, ...(r.href ? { url: r.href } : {}) })) })),
-    alarms: room.alarms.map(a => ({ title: tr(ALARM[a.key]), on: a.on, level: a.level, station: a.st, detail: a.on ? alarmSays(a, t) : "" })),
+      for_you: s.hands || 0, readouts: readouts(s, room).map(([label, value]) => ({ label, value: value == null ? tr(NONE) : value })), now: rowsOf(s.id, room).map(r => ({ title: r.title, ...(r.code ? { what: r.code } : {}), note: r.meta, ...(r.session ? { session: r.session } : {}), ...(r.lane ? { lane: r.lane } : {}), ...(r.held ? { held_by: heldSays(r.held, t) } : {}), ...(r.href ? { url: r.href } : {}) })) })),
+    alarms: room.alarms.map(a => ({ key: a.key, title: tr(ALARM[a.key]), on: a.on, level: a.level, station: a.st, detail: a.on ? alarmSays(a, t) : "",
+      machine: (room.machines.find(m => m.id === a.machine) || {}).name || null, since: a.since ? new Date(a.since).toISOString() : null, taken_by: a.taken_by, taken_client: a.taken_client, note: a.note })),
     line: room.held ? tr("The line is held at {station}", { station: tr(NAME[room.held.id]) }) : room.warned ? tr("The line runs, with warnings") : tr("The line runs"),
     runs_alone: room.autoN, next_release: room.version,
   };
@@ -237,22 +244,33 @@ function strip(room) {
 <div class="cell ro"><span class="k">${tr("In today")}</span><b>${posts.at(-1).n}</b><span class="u">${tr("posts", { n: posts.at(-1).n })}</span>${cols(posts)}</div>
 <div class="cell ro"><span class="k">${tr("Out today")}</span>${merges ? html`<b>${merges.at(-1).n}</b><span class="u">${tr("merges", { n: merges.at(-1).n })}</span>${cols(merges)}` : html`<b>–</b><span class="u">${tr(NONE)}</span>`}</div></section>`;
 }
+// A job's session, short, with the whole id on its title, and the priority lane's mark
+const sessionTag = r => (r.session ? html`<span class="ses" title="${r.session}">${tr("session {id}", { id: shortId(r.session) })}</span>` : "");
+const laneTag = r => (r.lane ? html`<span class="lane">${tr("Priority")}</span>` : "");
+const STEP = { take: tk("Taken by {tool}"), note: tk("Note by {tool}"), release: tk("Let go by {tool}") };
+// What was done on this station's alarms in the last week, newest first
+function alarmLog(s, room) {
+  const notes = room.notes.filter(n => n.st === s.id).slice(0, 12);
+  return notes.length ? html`<div><h3>${tr("Alarm notes")}</h3><ol class="anotes">${notes.map(n => html`<li><span class="minimeta">${tr(ALARM[n.key])} · ${tr(STEP[n.step], { tool: n.via })} · ${tr("{age} ago", { age: span(room.now - n.at) })}</span>${n.note}</li>`)}</ol></div>` : "";
+}
 function sheet(s, room, open) {
   const name = tr(NAME[s.id]), outs = readouts(s, room), rows = rowsOf(s.id, room), acts = ACTS[s.id](s), steps = STEPS[s.id];
   return html`<section class="${`xp side`}" data-sheet="${s.id}"${open === s.id ? "" : raw(" hidden")} aria-label="${name}">
 <div class="xph"><span class="${"xg " + s.lamp}">${art(ART[s.id], 3)}</span><div><h2>${name} ${modeChip(s)}</h2><p>${sayOf(s, room)}</p></div>
 <div class="xn"><b>${big(s)}</b><span>${s.lamp === "off" ? "" : unitOf(s)}</span></div><a class="xpx" href="/board/control-room" data-close aria-label="${tr("Close {name}", { name })}">${px("x")}</a></div>
 <div class="xpg"><div><h3>${tr("Readouts")}</h3>${outs.length ? html`<div class="ros">${outs.map(([label, value]) => html`<div class="${value == null ? "ro2 na" : "ro2"}"><b>${value == null ? tr(NONE) : value}</b><span>${label}</span></div>`)}</div>` : html`<p class="none">${tr(NONE)}</p>`}</div>
-<div><h3>${tr("In it now")}</h3><ul class="minis tight">${rows.length ? rows.map(r => html`<li>${r.href ? html`<a class="mini" href="${r.href}"><span class="ti">${r.title}</span><span class="minimeta">${r.meta}</span></a>`
-  : html`<span class="mini"><span class="ti">${r.title}${r.code ? html`<code>${r.code}</code>` : ""}</span><span class="minimeta">${r.meta}</span></span>`}</li>`) : html`<li class="none">${tr("Nothing is in it.")}</li>`}</ul></div>
+${alarmLog(s, room)}<div><h3>${tr("In it now")}</h3><ul class="minis tight">${rows.length ? rows.map(r => html`<li>${r.href ? html`<a class="mini" href="${r.href}"><span class="ti">${r.title}</span><span class="minimeta">${r.meta}</span></a>`
+  : html`<span class="mini"><span class="ti">${r.title}${laneTag(r)}${r.code ? html`<code>${r.code}</code>` : ""}${r.held ? html`<span class="heldby">${heldSays(r.held, room.now)} ${sessionTag(r.held)}</span>` : ""}</span><span class="minimeta">${r.meta} ${sessionTag(r)}</span></span>`}</li>`) : html`<li class="none">${tr("Nothing is in it.")}</li>`}</ul></div>
 <div><h3>${tr("You can do today")}</h3><div class="acts">${acts.length ? acts.map(([w, href]) => href ? html`<a class="btn small" href="${href}">${tr(w)}</a>` : html`<span class="btn small ghost" title="${tr("The Board does this today, on the item's own page.")}">${tr(w)}</span>`)
   : html`<p class="none">${tr("Nothing yet. This station's switches come later.")}</p>`}</div>
 <h3>${tr("To run alone")}</h3><ol class="steps">${steps.map(([w, done]) => html`<li class="${done ? "done" : ""}">${tr(w)}</li>`)}</ol></div></div></section>`;
 }
+// Under a lit alarm: since when, who handles it, and their last note
+const alarmState = (a, t) => html`${a.since ? html`<span class="since">${tr("Alarm on for {age}", { age: span(t - a.since) })}</span>` : ""}${a.taken_client ? html`<span class="since">${tr("Taken by {tool}", { tool: a.taken_client })}</span>` : ""}${a.note ? html`<span class="since nt">${a.note}</span>` : ""}`;
 function alarmsPanel(room) {
   const on = room.alarms.filter(a => a.on).length;
   return html`<section class="panel"><h2>${tr("Alarms")} <span class="${on ? "cnt warn" : "cnt"}">${on}</span></h2><div class="ann">${room.alarms.map(a =>
-    html`<a class="${`al${a.on ? " on " + a.level : ""}`}" href="${`/board/control-room?open=${a.st}`}" data-st="${a.st}"><b>${tr(ALARM[a.key])}</b><span>${a.on ? alarmSays(a, room.now) : tr("Fine")}</span></a>`)}</div></section>`;
+    html`<a class="${`al${a.on ? " on " + a.level : ""}`}" href="${`/board/control-room?open=${a.st}`}" data-st="${a.st}"><b>${tr(ALARM[a.key])}</b><span>${a.on ? alarmSays(a, room.now) : tr("Fine")}</span>${a.on ? alarmState(a, room.now) : ""}</a>`)}</div></section>`;
 }
 function machineBlock(m, room) {
   const t = room.now, st = m.state, lanes = st ? st.lanes : [], g = (st && st.gauges) || {};
@@ -263,7 +281,7 @@ function machineBlock(m, room) {
   const waits = build.reduce((a, l) => a + (l.waiting_total ?? l.waiting.length), 0);
   const others = lanes.filter(l => l.kind === "device" || l.kind === "other");
   return html`<div class="${m.silent ? "mach silent" : "mach"}"><div class="mh"><h3>${m.name} <span class="src">${m.owner} · ${seen}</span></h3><form method="post" action="${`/board/control-room/machines/${m.id}/remove`}"><button class="btn small quiet">${tr("Remove")}</button></form></div>
-${st ? html`${units.length ? html`<div class="units">${units.map((u, i) => html`<div class="${u ? "unit ok" : "unit idle"}"><span class="hd"><i class="lamp"></i><b>${tr("Slot {n}", { n: i + 1 })}</b></span><span class="w">${u ? u.who || tr("No name") : tr("Free")}</span><span class="t">${u ? span(t - u.since) : ""}</span></div>`)}</div>` : ""}
+${st ? html`${units.length ? html`<div class="units">${units.map((u, i) => html`<div class="${u ? "unit ok" : "unit idle"}"><span class="hd"><i class="lamp"></i><b>${tr("Slot {n}", { n: i + 1 })}</b></span><span class="w">${u ? u.who || u.folder || tr("No name") : tr("Free")}</span><span class="t">${u ? html`${span(t - u.since)} ${sessionTag(u)}` : ""}</span></div>`)}</div>` : ""}
 <div class="gauges">${build.length ? html`<div><b class="${waits >= 20 ? "bad" : ""}">${waits}</b><span>${tr("jobs wait", { n: waits })}</span></div>` : ""}${g.disk_free_gb != null ? html`<div><b class="${g.disk_free_gb < 80 ? "bad" : ""}">${g.disk_free_gb}</b><span>${tr("GB free")}</span></div>` : ""}${g.folders != null ? html`<div><b>${g.folders}</b><span>${tr("work folders", { n: g.folders })}</span></div>` : ""}${others.map(l => html`<div><b>${l.running.length ? tr("In use") : tr("Free")}</b><span>${l.name}</span></div>`)}</div>` : ""}</div>`;
 }
 function machinesPanel(room, me) {
@@ -290,9 +308,11 @@ ${strip(room)}${deck(room, open)}<div class="sheets">${room.stations.map(s => sh
   r.headers.set("cache-control", "no-store");
   return r;
 }
+// Every job of a build or train lane says its session, folder and lane, empty when its machine did not
+const owned = l => (l.kind === "build" || l.kind === "train" ? { ...l, ...Object.fromEntries(["running", "waiting"].map(k => [k, l[k].map(r => ({ ...r, session: r.session || "", folder: r.folder || "", lane: r.lane || "" }))])) } : l);
 // The words in English whatever the request's language: the MCP's tool
 export const controlRoomWords = async (env, person) => {
   const room = await controlRoomData(env, person, now());
-  return { ...words(room), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state || {}) })),
+  return { ...words(room), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(owned) } : {}) })),
     sources: { board: new Date(room.now).toISOString(), github: room.sources.github ? { read: new Date(room.sources.github.at).toISOString(), answered: !room.sources.github.failed } : null } };
 };

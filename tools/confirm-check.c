@@ -126,7 +126,7 @@ int main(void)
 	int q, l, loses = 0, bnone = 0;
 	char text[2048], what[256];
 
-	check(CQ_COUNT == 55, "55 questions with two answers", NULL);
+	check(CQ_COUNT == 56, "56 questions with two answers", NULL);
 	/* A second card not seen yet: its cursor on Add Its Games, the only
 	 * one that starts on the right; B is Not Now; its heading names the
 	 * slot as the handheld prints it */
@@ -219,7 +219,7 @@ int main(void)
 		}
 	}
 	if (!fails)
-		printf("check-confirm: 55 questions, 40 marked as losing something, B the safe answer or "
+		printf("check-confirm: 56 questions, 40 marked as losing something, B the safe answer or "
 		       "none, the second card's, Report a Bug's and Test This Build's starting on their right answer, the keys, "
 		       "and the words in %d "
 		       "languages\n", LANG_COUNT);

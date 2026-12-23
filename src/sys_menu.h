@@ -173,11 +173,14 @@ typedef enum {
 	/* Sound */
 	PM_AUDIO, PM_CHANNELS, PM_EQ, PM_SOUNDS, PM_MUSIC, PM_RUMBLE,
 	/* Connections: USB Device first, while a plug waits for its answer */
-	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_SYNC, PM_USB, PM_DEVELOPER, PM_SS, PM_RA,
+	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_SYNC, PM_USB, PM_SS, PM_RA,
 	/* System */
 	PM_CLOCK, PM_HOURS, PM_LANGUAGE, PM_HOTKEYS, PM_STICKS, PM_FNSWITCH, PM_POWER, PM_SLEEP, PM_CHARGE,
 	PM_LIGHTS,
 	PM_STORAGE, PM_UPDATE, PM_CHANNEL,
+	/* Developer Mode, System's last row (Tarik, 2026-12-19: in System, no
+	 * value on a release image, where it only opens its page) */
+	PM_DEVELOPER,
 	/* About */
 	PM_TEST, PM_ABOUT, PM_REPORT, PM_IDEA, PM_CONTROLS, PM_TOUR,
 	PM_DEVTOOLS,
@@ -421,6 +424,7 @@ typedef struct {
 	 * whether Developer Mode is on there. */
 	bool        no_developer;
 	bool        developer;
+	bool        dev_switch;   /* the row a switch (a development image's), else a page with no value */
 	/* Developer Mode off, as the Developer Mode row says it: no Developer
 	 * Tools row (PM_DEVTOOLS). False means present, as for the radios, so
 	 * a check that says nothing gets every row: a handheld with Developer

@@ -81,6 +81,7 @@
 #include "tourdraw.h"
 #include "update_screen.h"
 #include "usbdrive_screen.h"
+#include "usbport.h"
 #include "xfer_screen.h"
 
 #include <SDL.h>
@@ -366,8 +367,11 @@ int shot_datetime = -1, shot_datetime_mon = 10;
 int shot_dev = -1;   /* --dev-page [N]: Developer Mode's page on the cable with 1, 12 or no keys (0..2), or the message that
                       * says it is on (3); over Wi-Fi with one key signed in (4); SSH over Wi-Fi's message as it is turned
                       * on (5); over Wi-Fi with no key (6); Wi-Fi up with SSH over Wi-Fi off (7); the cursor on
-                      * Developer Mode (8) */
+                      * the page's last switch (8); with SSH over USB's row where the port is a host by default
+                      * (--device r36s; 9 draws it on any): on, the cursor on it (9); its message as it is turned on (10);
+                      * the message About's hold leaves as it turns Developer Mode off (11) */
 bool shot_usb_dev = true;   /* --usb-ask N plain: without the development image's tile */
+bool shot_usb_ssh;          /* --usb-ask N ssh: Developer Mode's SSH on the cable, its line under the tiles */
 /* --usb-power [N]: What did you plug in?, row N focused (1, Computer,
  * where it starts; 2, Phone); --usb-power said: the message after
  * Computer; --usb-power phone: the message after Phone; --usb-power
@@ -2303,12 +2307,14 @@ static void shot_compose_once(app *a)
 		/* The question a computer gets, at rest, as usb_ask asks it: all three tiles,
 		 * or with --usb-ask N plain the two a card without the development image has. In the language that is on, since the
 		 * overflow is in the translation */
-		menu_row tiles[4];
+		menu_row tiles[7];
+		char line[128];
 		int what[4], marks[4];
 		int nt = usb_ask_tiles(tiles, what, marks, shot_usb_dev);
+		int nr = usb_ask_rows(tiles, nt, shot_usb_ssh ? plat_cable_addr() : NULL, line, sizeof line);
 
 		ui_scrim(a->r, 0);
-		tiles_panel(a, PANEL_TILES_GRID, T(S_XFER_COMPUTER_CONNECTED), tiles, marks, nt, shot_usb % nt,
+		tiles_panel(a, PANEL_TILES_GRID, T(S_XFER_COMPUTER_CONNECTED), tiles, marks, nr, shot_usb % nt,
 		            PANEL_REST.panel);
 	}
 	if (shot_scraper_page >= 0) {
@@ -2419,15 +2425,18 @@ static void shot_compose_once(app *a)
 		menu_row rows[DEV_ROWS];
 		int n;
 
+		/* SSH over USB's row, off, where the port is a host by default */
+		int shot_dev_usb = plat_usb_port()->host_default ? 0 : -1;
+
 		ui_scrim(a->r, 0);
 		snprintf(said, sizeof said, TN(S_SSH_SIGNED_IN, 1), 1);
 		if (shot_dev < 3) {
-			n = dev_rows(rows, lines, false, false, true, plat_cable_addr(), NULL, "x7k4mq2d",
+			n = dev_rows(rows, lines, false, shot_dev_usb, false, true, plat_cable_addr(), NULL, "x7k4mq2d",
 			             shot_dev == 0 ? 1 : shot_dev == 1 ? 12 : 0, T(S_SSH_WAITING));
 			menu_draw(a, T(S_XFER_DEV_HEADING), rows, n, DEV_ROW_WIFI, menu_std_width(a), MENU_ZYPEROS);
 		} else if (shot_dev == 4) {
 			/* over Wi-Fi, one key, somebody signed in */
-			n = dev_rows(rows, lines, true, true, true, "192.168.110.68", "zyperos.local", "",
+			n = dev_rows(rows, lines, true, shot_dev_usb, true, true, "192.168.110.68", "zyperos.local", "",
 			             1, said);
 			menu_draw(a, T(S_XFER_DEV_HEADING), rows, n, DEV_ROW_WIFI, menu_std_width(a), MENU_ZYPEROS);
 		} else if (shot_dev == 5) {
@@ -2437,17 +2446,32 @@ static void shot_compose_once(app *a)
 			menu_draw(a, T(S_DEVMODE_WIFI), rows, n, -1, menu_std_width(a), MENU_ZYPEROS);
 		} else if (shot_dev == 6) {
 			/* Wi-Fi up, SSH over Wi-Fi on, and no key on the card */
-			n = dev_rows(rows, lines, true, true, false, "", NULL, "", 0, T(S_SSH_NEEDS_KEY));
+			n = dev_rows(rows, lines, true, shot_dev_usb, true, false, "", NULL, "", 0, T(S_SSH_NEEDS_KEY));
 			menu_draw(a, T(S_XFER_DEV_HEADING), rows, n, DEV_ROW_WIFI, menu_std_width(a), MENU_ZYPEROS);
 		} else if (shot_dev == 7) {
 			/* Wi-Fi up, SSH over Wi-Fi off: SSH stops, as it always has */
-			n = dev_rows(rows, lines, false, false, false, "", NULL, "", 1, T(S_SSH_NOT_WITH_WIFI));
+			n = dev_rows(rows, lines, false, shot_dev_usb, false, false, "", NULL, "", 1, T(S_SSH_NOT_WITH_WIFI));
 			menu_draw(a, T(S_XFER_DEV_HEADING), rows, n, DEV_ROW_WIFI, menu_std_width(a), MENU_ZYPEROS);
 		} else if (shot_dev == 8) {
 			/* the cursor on Developer Mode */
-			n = dev_rows(rows, lines, false, false, true, plat_cable_addr(), NULL, "x7k4mq2d", 1,
+			n = dev_rows(rows, lines, false, shot_dev_usb, false, true, plat_cable_addr(), NULL, "x7k4mq2d", 1,
 			             T(S_SSH_WAITING));
-			menu_draw(a, T(S_XFER_DEV_HEADING), rows, n, DEV_ROW_MODE, menu_std_width(a), MENU_ZYPEROS);
+			menu_draw(a, T(S_XFER_DEV_HEADING), rows, n, shot_dev_usb >= 0 ? DEV_ROW_USB : DEV_ROW_WIFI, menu_std_width(a), MENU_ZYPEROS);
+		} else if (shot_dev == 9) {
+			/* SSH over USB on, the computer's SSH up on the cable */
+			n = dev_rows(rows, lines, false, 1, false, true, plat_cable_addr(), NULL, "x7k4mq2d", 1,
+			             T(S_SSH_WAITING));
+			menu_draw(a, T(S_XFER_DEV_HEADING), rows, n, DEV_ROW_USB, menu_std_width(a), MENU_ZYPEROS);
+		} else if (shot_dev == 10) {
+			char said_lines[4][LB_LINE];
+
+			n = dev_usb_lines(a, said_lines, rows);
+			menu_draw(a, T(S_DEVMODE_USB), rows, n, -1, menu_std_width(a), MENU_ZYPEROS);
+		} else if (shot_dev == 11) {
+			/* the same hold on About turns it off: one line, as
+			 * about_screen leaves it */
+			rows[0] = (menu_row){ T(S_DEVMODE_IS_OFF), NULL, false };
+			menu_draw(a, T(S_SYSMENU_DEVELOPER), rows, 1, -1, 0, MENU_ZYPEROS);
 		} else {
 			rows[0] = (menu_row){ T(S_DEVMODE_IS_ON), NULL, false };
 			rows[1] = (menu_row){ T(S_DEVMODE_WHERE), NULL, false };

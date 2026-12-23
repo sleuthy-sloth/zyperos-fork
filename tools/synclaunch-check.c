@@ -28,6 +28,7 @@
  * Each start's wait and its requests are printed, for the numbers.
  *
  *   build-native/synclaunch-check tools/sync-fake.py */
+#include "../src/atomic.h"
 #include "../src/db.h"
 #include "../src/spawn.h"
 #include "../src/syncd.h"
@@ -120,13 +121,16 @@ static bool log_has(const char *needle)
 	return found;
 }
 
+/* The stand-in's world, replaced whole: it reads the file at every request
+ * and every 20 ms while an events request waits, and a file truncated and
+ * not written yet reads as no world at all (every device gone, then back) */
 static void world(const char *json)
 {
-	FILE *o = fopen(worldpath, "w");
+	FILE *o = atomic_open(worldpath, 0644);
 
 	if (o) {
 		fputs(json, o);
-		fclose(o);
+		atomic_commit(o, worldpath);
 	}
 }
 

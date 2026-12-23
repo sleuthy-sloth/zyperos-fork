@@ -1780,8 +1780,8 @@ where it was.)*
 | **Games** | Search Games, Play Time, Random Game, Downloads (11.53) |
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
-| **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode, ScreenScraper, RetroAchievements (the accounts, 11.53) |
-| **System** | Date & Time, Clock, Language, Hotkeys, Sticks (11.74), FN Switch (a handheld with the switch, 11.82), Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
+| **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, ScreenScraper, RetroAchievements (the accounts, 11.53) |
+| **System** | Date & Time, Clock, Language, Hotkeys, Sticks (11.74), FN Switch (a handheld with the switch, 11.82), Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17), Developer Mode (once unlocked, 11.18) |
 | **About** | About ZyperOS, Report a Bug (11.84), Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -3847,9 +3847,11 @@ mark (a bolt, a folder with an arrow up out of it, a terminal's prompt),
 72 across, and its name in **menu** on two lines, in **text-soft**; the
 focused tile is the **accent** fill with both in **on-accent**. The key
 button hints (11.4) "< > Move   A Choose   B Charge Only" are under the
-tiles in **meta** **text-dim**. The tiles are **Charge Only**, **File
-Transfer** and, on a development image, **Developer (SSH)**; it starts on
-Charge Only, so a quick A keeps the port charging. B, MENU, or the cable
+tiles in **meta** **text-dim**. The tiles are **Charge Only**, **Web
+Portal** (the globe, the name MENU > USB File Transfer's question gives the
+page; until 1.1.3 **File Transfer**, a folder) and, on a development image,
+**Developer (SSH)**; it starts on Charge Only, so a quick A keeps the port
+charging. B, MENU, or the cable
 coming out mean Charge Only. Asked once per plug, over the shelf when it
 is lit, never over a game; a wall charger is never asked. Where usbrole
 says which host configured the gadget (fed=, src/usbpower.h), asked once a
@@ -3857,7 +3859,21 @@ computer has, and never for another ZyperOS handheld that powers this one
 (the Link Cable's power, its kernel's "Fed by a handheld" configuration,
 2026-12-03, #627): its menus stay open. Developer (SSH)
 answers with a one-line message (11.8): "Developer link on. Unplug to end
-it." Opens and closes as every panel does (8.2). A host shot:
+it."
+
+Developer Mode on a release image asks it too, at each plug of a computer
+(not at a launcher's start with one already on the cable: a restart is no
+plug), its link and SSH kept beside it whatever the answer: Charge Only and
+B keep them. While its SSH runs on the cable, a line in **meta**
+**text-soft** under the tiles says what to type, "SSH on: ssh
+root@10.42.77.229" (the tiles' panel's line under them, 11.36), and Flash
+Drive, which takes the card and SSH with it until the computer ejects it,
+asks first (11.3's two answers): **Turn SSH Off**, "Flash Drive gives the
+card to the computer, so SSH stops until you eject it.", **Cancel** (the
+cursor, back to the tiles) and **Flash Drive**. Host shot: `--usb-ask N
+plain drive ssh`. *(My picks in the USB SSH lab, 2026-12-19: asked at every
+plug, Web Portal, the address line, Charge Only as it is, a question before
+Flash Drive.)* Opens and closes as every panel does (8.2). A host shot:
 `--shot out.png --usb-ask [N]`, tile N focused. *(My picks in the USB
 lab, 2026-11-05: Three tiles, starting on
 Charge Only.)*
@@ -4017,26 +4033,38 @@ the USB mode lab, 2026-12-08: Web Portal and Flash Drive, the portal with
 ZyperOS's globe, starting on Web Portal, B back to the shelf, asked every
 time.)*
 
-MENU > **Developer Mode** (on or off, between Show Tutorial and System
-Update) is a development image's only: on, the link is always up and nothing
-is asked.
+MENU > System > **Developer Mode**, System's last row: a development image's
+is a switch, on or off: on, the link is always up and nothing is asked. A
+release image's is there once Developer Mode is unlocked, with no value, and
+opens its page; About's hold (L2 and R2, five seconds) turns it on and turns
+it off again, "Developer Mode is off". *(Tarik, 2026-12-19: in System, no
+value, no switch on its page.)*
 
 On a release image, the row opens **Developer (SSH)**, a menu panel (11.3):
-two switches, **SSH over Wi-Fi** (Off as it ships) and **Developer Mode**
-(On), each turned over by A, Left or Right; a rule; then up to three
+**SSH over Wi-Fi** (Off as it ships), turned over by A, Left or Right, and
+under it, on a handheld
+whose USB port is a host by default (the R36S's, src/usbport.h), **SSH over
+USB** (Off as it ships): on, the port is kept for a computer while the
+handheld is on (usbport_keep: launch.sh's id holds it, through a port, a
+restart and a power-off, the setting kept in the card's database), so
+Developer Mode's SSH is on the cable with no File Transfer open and a plug
+gets Computer Connected as on the Pixel 2; the port powers nothing
+meanwhile. Turned on it says so once, as SSH over Wi-Fi's message does:
+"While this is on, USB is only for the computer: no Wi-Fi adapter, DAC or
+Link Cable. Use a USB-A to USB-C cable." *(My picks in the USB SSH lab,
+2026-12-19: the Developer page, SSH over USB, a message once, kept until
+turned off.)*; a rule; then up to three
 full-width **text-dim** lines, left-aligned: what to type (`ssh root@<address>`,
 the address first as Wi-Fi File Transfer has it, then over Wi-Fi
 `ssh root@zyperos.local`, or on the cable "Password: x7k4mq2d"), the keys
 SSH takes, the Developer folder's and ssh-copy-id's alike ("1 key on the
 card"; with none, where one goes: "No key in the Developer folder"), and,
 only while nothing listens, why ("SSH not with Wi-Fi", "SSH needs a key",
-"SSH locked"); then "A Change  B Close". The cursor rests on SSH over Wi-Fi
-and Developer Mode is under it, since turning it off is not one press to
-undo (the hold on About); off, the page closes back to MENU. SSH over Wi-Fi
+"SSH locked"); then "A Change  B Close". The cursor rests on SSH over Wi-Fi.
+The page has no Developer Mode switch: About's hold turns it off. SSH over Wi-Fi
 turned on says once, as a message with "B Close", that over Wi-Fi only a key
 signs in, never the password, and how the first key gets on. Turning
-Developer Mode off turns it off too. *(My pick, 2026-11-15: the switch on
-the page, not in MENU.)*
+Developer Mode off turns it off too.
 
 The same tiles ask File Transfer's questions while files move (11.23), with
 a **meta** **text-dim** line under the rule saying what moves and a **meta**

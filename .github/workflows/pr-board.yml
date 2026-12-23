@@ -6,6 +6,11 @@
 # pull_request_target runs this file as it is on main, with a token that may
 # comment; it never checks out or runs the pull request's code, and the
 # description is read only from an environment variable.
+#
+# GitHub blocks pull_request_target on a public repository unless an Actions
+# policy allows the event (Settings > Actions > Policies). Without one, every
+# run ends in startup_failure and nobody gets the comment. The repository's
+# policy allows it for this file only.
 name: board item
 
 on:

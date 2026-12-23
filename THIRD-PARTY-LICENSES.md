@@ -228,6 +228,8 @@ any brand's art, under ZyperOS's own license.
   `title.ttf` (SemiBold) is the title role's (DESIGN.md 4), the file transfer page's
   bold and the face of system and game titles. The ZyperOS name is not set in a font:
   design/tools/zyperdef.py draws its letters as strokes.
+  `design/fonts/web/*.woff2` are the site's and the Board's, the same Lexend as
+  Google Fonts serves it.
 - `design/fonts/zh-menu.otf` and `design/fonts/zh-title.otf` - **Noto Sans SC**
   2.002 Regular and Bold, and `design/fonts/ja-menu.otf` and
   `design/fonts/ja-title.otf` - **Noto Sans JP** 2.001 Regular and Bold, by

@@ -153,6 +153,11 @@ static const cq_def CQ[CQ_COUNT] = {
 	                   S_REPORT_TEST_NOT_YET, S_REPORT_SEND, CQ_START_RIGHT },
 	[CQ_TEST_DONE_OFF] = { "test-done-off", S_REPORT_TEST_DONE_HEADING, S_REPORT_TEST_OFFLINE, NONE,
 	                       S_REPORT_TEST_NOT_YET, S_REPORT_TEST_SEND_WITHOUT, CQ_START_RIGHT },
+	/* Flash Drive takes the card, and ZyperOS with it, so Developer Mode's
+	 * SSH on the cable stops until the computer ejects it (DESIGN.md 11.18;
+	 * my pick in the USB SSH lab, 2026-12-19: a question first) */
+	[CQ_DRIVE_SSH] = { "drive-ssh", S_DEVMODE_DRIVE_HEADING, S_DEVMODE_DRIVE_ASK, NONE,
+	                   CANCEL, S_XFER_TILE_USB_DRIVE, 0 },
 	[CQ_COREOPTS_RESET] = { "coreopts-reset", S_SYSMENU_CORE_SETTINGS_RESET, S_SYSMENU_CORE_SETTINGS_RESET_Q,
 	                        S_SYSMENU_CORE_SETTINGS_RESET_AFTER, CANCEL, S_SYSMENU_CORE_SETTINGS_RESET_YES,
 	                        CQ_LOSES },

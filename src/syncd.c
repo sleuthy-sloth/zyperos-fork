@@ -2648,6 +2648,7 @@ static void settle_pass(void)
 static void pass(void)
 {
 	unsigned now = plat_now_ms();
+	bool read = false;
 
 	g.next_poll = now + POLL_MS;
 	if (!g.configured) configure();
@@ -2671,11 +2672,19 @@ static void pass(void)
 	if (g.devices_dirty || g.watching || g.looking || g.hub_id[0]) {
 		g.devices_dirty = false;
 		devices_read();
+		read = true;
 	}
 	if (g.looking) found_read();
 	if (g.watching || g.status_dirty) {
 		g.status_dirty = false;
-		if (!g.watching && !g.devices_dirty) devices_read();
+		/* The check on the devices as they are now: read again when an
+		 * event came while they were read (each request lets go of `mu`),
+		 * else it stands on the list from before that event, and nothing
+		 * checks again until the next event */
+		if (!read || g.devices_dirty) {
+			g.devices_dirty = false;
+			devices_read();
+		}
 		devices_status();
 	}
 	/* Done when Syncthing says so: the other one connected under its own

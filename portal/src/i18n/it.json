@@ -156,6 +156,7 @@
  "Cloudflare checks that a person asks for this email, not a program.": "Cloudflare verifica che a chiedere questa email sia una persona, non un programma.",
  "Code": "Codice",
  "Collar Tag": "Medaglietta",
+ "Coming in {v}": "In arrivo nella {v}",
  "Comment": "Commenta",
  "Comment hidden.": "Commento nascosto.",
  "Comment on #{id}": "Commenta #{id}",
@@ -1454,5 +1455,16 @@
  "ZyperBot read {a} of {b} today": "ZyperBot ha letto {a} di {b} oggi",
  "ZyperBot reads each new post first. Ready for you: {ready}. With ZyperBot: {bot}. Waiting for the reporter: {reporter}.": "ZyperBot legge per primo ogni nuovo post. Pronti per te: {ready}. Con ZyperBot: {bot}. In attesa dell'autore: {reporter}.",
  "ZyperBot reads left today": "Letture di ZyperBot rimaste oggi",
- "ZyperBot's steps taken back this week": "Passi di ZyperBot annullati questa settimana"
+ "ZyperBot's steps taken back this week": "Passi di ZyperBot annullati questa settimana",
+ "Alarm notes": "Note degli allarmi",
+ "Alarm on for {age}": "Allarme attivo da {age}",
+ "Behind {name}: it waits {age} and wants {n} slots.": {
+  "one": "Dietro {name}: aspetta da {age} e chiede {n} slot.",
+  "other": "Dietro {name}: aspetta da {age} e chiede {n} slot."
+ },
+ "Let go by {tool}": "Lasciato da {tool}",
+ "Note by {tool}": "Nota di {tool}",
+ "Priority": "Priorità",
+ "Taken by {tool}": "Preso in carico da {tool}",
+ "session {id}": "sessione {id}"
 }
