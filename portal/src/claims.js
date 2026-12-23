@@ -15,7 +15,8 @@ const DAY = 86400000, WARN = 11 * DAY, END = 14 * DAY;
 // Activity by someone on the claim, or by anyone when personId is null (a PR)
 export async function touch(db, requestId, personId = null) {
   const on = personId == null ? true : await db.prepare("SELECT 1 FROM claim_people WHERE request_id = ? AND person_id = ?").bind(requestId, personId).first();
-  if (on) await db.prepare("UPDATE claims SET last_activity = ?, warned = 0 WHERE request_id = ?").bind(now(), requestId).run();
+  // To the hour: a claim runs out after days, and each write makes every kept page old
+  if (on) await db.prepare("UPDATE claims SET last_activity = ?1, warned = 0 WHERE request_id = ?2 AND (warned = 1 OR last_activity < ?1 - 3600000)").bind(now(), requestId).run();
 }
 
 const refuse = (id, msg) => page({ title: tr("Claim"), status: 403, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` });

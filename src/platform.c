@@ -20,6 +20,7 @@
 #include "menubutton.h" /* SELECT held as MENU: its hold and its mark */
 #include "osdbar.h" /* the volume and brightness bar, drawn here and elsewhere */
 #include "powerhold.h"
+#include "pwron.h"
 #include "rumble.h" /* the motor's tap as a hold is done, at MENU's Rumble */
 #include "theme.h"  /* which theme the bar is drawn in */
 #include "wdog.h"   /* fed while a program has the screen */
@@ -284,6 +285,68 @@ bool plat_power_due(void)
 }
 
 int plat_power_hold(void) { return powerhold_permille(&g_power, SDL_GetTicks()); }
+
+/* POWER's time to turn the handheld on (platform.h, src/pwron.h): the
+ * profile's chip, opened the first time it is asked for and kept */
+static pwron_bus g_pwron;
+static int g_pwron_state;   /* 0 not tried, 1 open, -1 none here */
+static unsigned char g_pwron_fake;
+
+static int pwron_fake_get(void *ctx, unsigned char reg) { (void)reg; return *(unsigned char *)ctx; }
+static int pwron_fake_set(void *ctx, unsigned char reg, unsigned char v)
+{
+	(void)reg;
+	*(unsigned char *)ctx = v;
+	return 0;
+}
+
+static const pwron_chip *pwron_here(void)
+{
+	const pwron_chip *c = plat_profile()->pwron;
+
+	if (!c) return NULL;
+	if (!g_pwron_state) {
+		const char *fake = getenv("ZYPEROS_PWRON_REG");
+
+		if (fake && *fake) {
+			g_pwron_fake = (unsigned char)strtoul(fake, NULL, 16);
+			g_pwron = (pwron_bus){ pwron_fake_get, pwron_fake_set, &g_pwron_fake };
+			g_pwron_state = 1;
+		} else {
+			g_pwron_state = pwron_open(c, &g_pwron) ? 1 : -1;
+		}
+	}
+	return g_pwron_state > 0 ? c : NULL;
+}
+
+int plat_pwron_count(void)
+{
+	const pwron_chip *c = pwron_here();
+
+	return c ? c->n : 0;
+}
+
+unsigned plat_pwron_ms(int i)
+{
+	const pwron_chip *c = pwron_here();
+
+	return c && i >= 0 && i < c->n ? c->times[i].ms : 0;
+}
+
+int plat_pwron_at(void)
+{
+	const pwron_chip *c = pwron_here();
+	unsigned ms;
+
+	return c && pwron_get(c, &g_pwron, &ms) ? pwron_index(c, ms) : -1;
+}
+
+bool plat_pwron_set(unsigned ms)
+{
+	const pwron_chip *c = pwron_here();
+
+	return c && pwron_set(c, &g_pwron, ms);
+}
 void plat_power_consume(void) { powerhold_consume(&g_power); power_pill(); }
 
 static void press(in_state *st, in_button b);

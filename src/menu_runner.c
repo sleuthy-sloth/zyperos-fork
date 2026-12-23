@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "menu_runner.h"
 #include "menu_pick.h"
+#include "wipe.h"
 
 #include "aout_route.h"
 #include "app.h"
@@ -889,7 +890,7 @@ static menu_result wifi_key(app *a, void *ctx, in_button key, int sel)
 		/* Wiped as soon as it has been handed over. It still exists in the
 		 * supplicant's config, which is the point, but there is no reason for
 		 * a copy to sit in the launcher's stack afterwards. */
-		memset(psk, 0, sizeof psk);
+		wipe(psk, sizeof psk);
 
 		if (ok) {
 			/* Connecting is turning it on, whatever the switch said. */

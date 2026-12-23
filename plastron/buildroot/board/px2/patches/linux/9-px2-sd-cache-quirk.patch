@@ -1,0 +1,47 @@
+From: plastron
+Subject: [PATCH] mmc: the SD cards whose cache flush never ends, by their maker
+
+An SD card can have a write cache, which Linux turns on and flushes at
+every sync. Some cards take the flush and never clear its Flush Cache bit,
+so sd_flush_cache() gives up and every sync of the card is an I/O error.
+Mainline knows one such card of the maker 0x12, OEM 0x3456: GIGASTONE's
+Gaming Plus, product name "ASTC", made on 02/2022, and turns off its cache
+and its power-off notification, which fails the same way (cd068d51594d,
+"mmc: core: Add SD card quirk for broken poweroff notification"). That
+entry matches the name and the month, and the maker sells its cards under
+many names.
+
+A 256 GB card sold as a Kodak, made on 04/2023, has the same maker and OEM
+and the same fault, on an R36S-V12 (2026-12-23):
+
+    mmcblk0: mmc0:0001 SD 233 GiB
+    I/O error, dev mmcblk0, sector 0 op 0x1:(WRITE) flags 0x800 phys_seg 0
+
+with no other word from the mmc core, which is what a Flush Cache bit left
+set gives. ZyperOS could not start on it at all: sfdisk's fsync of the new
+partition table failed, so the first start stopped before it formatted the
+games partition, and every start after found a partition with nothing in it.
+
+So here the quirk goes by the maker and the OEM alone. Mainline's commit
+says that the same GIGASTONE card made on 01/2024 works, and a card like
+that loses its cache too: nothing in the CID tells the two apart for a card
+not seen yet, and without the cache a card works as it did before Linux 5.14.
+---
+--- a/drivers/mmc/core/quirks.h
++++ b/drivers/mmc/core/quirks.h
+@@ -35,6 +35,15 @@
+ 		   EXT_CSD_REV_ANY),
+ 
+ 	/*
++	 * So do cards of the same maker sold under other names, a 256 GB one
++	 * made on 04/2023 among them. Nothing in a card's CID tells one with
++	 * the fault from one without, so none of them uses its cache.
++	 */
++	MMC_FIXUP(CID_NAME_ANY, CID_MANFID_GIGASTONE, 0x3456, add_quirk_sd,
++		  MMC_QUIRK_BROKEN_SD_CACHE |
++		  MMC_QUIRK_BROKEN_SD_POWEROFF_NOTIFY),
++
++	/*
+ 	 * Swissbit series S46-u cards throw I/O errors during tuning requests
+ 	 * after the initial tuning request expectedly times out. This has
+ 	 * only been observed on cards manufactured on 01/2019 that are using

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* See rajson.h. Everything here works on spans into the caller's buffer;
  * nothing is copied until js_str is asked for a string. */
-#include <stdlib.h>
+#include <limits.h>
 #include <string.h>
 
 #include "rajson.h"
@@ -253,9 +253,20 @@ bool js_str(jsv v, char *out, size_t n)
 long js_int(jsv v)
 {
 	const char *p = skip_ws(v.b, v.e);
+	bool neg = false;
+	long n = 0;
 
-	if (p < v.e && *p == '"') p++;      /* RA sends some numbers as strings */
-	return strtol(p, NULL, 10);
+	if (p < v.e && *p == '"') p = skip_ws(p + 1, v.e);  /* RA sends some numbers as strings */
+	if (p < v.e && (*p == '-' || *p == '+')) neg = *p++ == '-';
+	/* As strtol reads one, one too long for a long the most it holds, but
+	 * never past the value: strtol stops at a NUL, and a span has none */
+	for (; p < v.e && *p >= '0' && *p <= '9'; p++) {
+		int d = *p - '0';
+
+		if (n < (LONG_MIN + d) / 10) return neg ? LONG_MIN : LONG_MAX;
+		n = n * 10 - d;                     /* below zero, where LONG_MIN fits */
+	}
+	return neg ? n : n == LONG_MIN ? LONG_MAX : -n;
 }
 
 bool js_is_true(jsv v)

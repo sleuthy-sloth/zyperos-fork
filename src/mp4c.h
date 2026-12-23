@@ -155,6 +155,10 @@ int         mp4c_chapter_now(void);
  * itself, not stopped or replaced. A book that does has been finished. */
 bool mp4c_take_ran_out(void);
 
+/* The file that last played out by itself, relative to the card, once: the
+ * queue may have gone on to the next already. False when none has. */
+bool mp4c_take_ended(char *out, size_t n);
+
 void mp4c_toggle(void);       /* pause or resume */
 /* The next and previous track - or, in a book whose file has chapters, the
  * next chapter and the start of this one (or the one before, within three

@@ -587,7 +587,6 @@ private fun BoardStep(s: UiState, pages: Pages, z: ZyColors, act: Actions) {
                 for (b in boards) {
                     val line = when {
                         b.id == NOT_SURE -> stringResource(R.string.zy_board_not_sure_desc, r.defaultPanel)
-                        b.clone != null -> stringResource(if (b.tested) R.string.zy_board_clone_tested else R.string.zy_board_clone_untested)
                         else -> null
                     }
                     val value = if (b.name.contains("panel", ignoreCase = true) || b.id == NOT_SURE || b.clone != null) null

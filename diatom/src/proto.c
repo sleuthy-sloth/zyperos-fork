@@ -341,6 +341,8 @@ static void parse_line(char *line, diatom_msg *out)
 			snprintf(out->pace, sizeof out->pace, "%s", v);
 		else if (!strcmp(field, "sgb"))
 			snprintf(out->sgb, sizeof out->sgb, "%s", v);
+		else if (!strcmp(field, "kinds"))
+			snprintf(out->kinds, sizeof out->kinds, "%s", v);
 		else if (!strcmp(field, "blur"))
 			snprintf(out->blur, sizeof out->blur, "%s", v);
 		else if (!strcmp(field, "rect"))

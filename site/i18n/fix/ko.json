@@ -19,7 +19,7 @@
  "Still stuck?": "그래도 안 되나요?",
  "Post it on the Board. If the handheld never starts, add the file zyperos-no-start.txt from the card’s ZYPEROS drive: it says what the start saw.": "Board에 올려 주세요. 게임기가 전혀 시작되지 않으면 카드의 ZYPEROS 드라이브에 있는 zyperos-no-start.txt 파일을 첨부하세요. 시작할 때 무슨 일이 있었는지 적혀 있어요.",
  "The ZyperOS Board": "ZyperOS의 Board",
- "ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on": "ZyperOS, 레트로 휴대용 게임기용 커스텀 펌웨어: 기다림 없이. 멈춤 없이. 지원하는 휴대용 게임기 다섯 종과 함께",
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. 레트로 휴대용 게임기용 커스텀 펌웨어. 무료 오픈소스.",
  "Skip to content": "본문으로 건너뛰기",
  "Site": "사이트",
  "ZyperOS home": "ZyperOS 홈",
@@ -38,5 +38,6 @@
  "About": "소개",
  "License": "라이선스",
  "Close": "닫기",
- "Menu": "메뉴"
+ "Menu": "메뉴",
+ "Your tip arrived. Show your name?": "후원이 도착했습니다. 이름을 표시할까요?"
 }

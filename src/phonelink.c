@@ -30,6 +30,18 @@ int phonelink_pick(const char *const *names, const char *const *drivers, int n)
 
 /* The length of s with its trailing white space (sysfs ends each file in a
  * newline) left out */
+bool phonelink_left(const char *resolv)
+{
+	static const char mark[] = " # " PHONELINK_IF;
+	const char *p = resolv;
+
+	while (p && (p = strstr(p, mark))) {
+		p += sizeof mark - 1;
+		if (!*p || *p == '\n') return true;
+	}
+	return false;
+}
+
 static size_t trimmed_len(const char *s)
 {
 	size_t n = strlen(s);

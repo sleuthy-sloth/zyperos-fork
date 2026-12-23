@@ -18,6 +18,7 @@
 #include "usblink.h"
 #include "usbport.h"
 #include "webtheme.h"
+#include "wipe.h"
 #include "zyperdraw.h"
 #include "levels.h"
 #include "linebreak.h"
@@ -611,12 +612,14 @@ static bool p2op_pin(char *out, unsigned n)
 	if (n < P2_PIN_LEN + 1) return false;
 	f = fopen("/dev/urandom", "rb");
 	if (!f) return false;
+	/* No buffer: stdio's would keep a copy of the bytes */
+	setvbuf(f, NULL, _IONBF, 0);
 	got = fread(b, 1, sizeof b, f);
 	fclose(f);
 	if (got != sizeof b) return false;
 	for (i = 0; i < P2_PIN_LEN; i++) out[i] = (char)('0' + b[i] % 10);
 	out[P2_PIN_LEN] = '\0';
-	memset(b, 0, sizeof b);
+	wipe(b, sizeof b);
 	return true;
 }
 

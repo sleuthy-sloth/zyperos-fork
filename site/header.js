@@ -82,6 +82,29 @@
     });
   }
 
+  // A tip that arrived and has no answer yet: a note to its thank-you page. The
+  // Board is asked only in a browser that opened Stripe from the tip page,
+  // which the cookie zb_tip_ask says and nothing else (portal/src/tips.js)
+  if (/(?:^|; )zb_tip_ask=1/.test(document.cookie) && !location.pathname.startsWith('/tips/')) {
+    fetch('/board/tips/ask.json').then(r => r.ok ? r.json() : null).then(answer => {
+      if (!answer || !answer.ask) return;
+      const bar = document.createElement('aside'), heart = document.createElement('img'), go = document.createElement('a'), no = document.createElement('button');
+      bar.className = 'lang-offer tip-ask';
+      heart.src = '/pixel/icons/heart.png';
+      heart.alt = '';
+      go.href = '/tips/thanks';
+      go.textContent = t('Your tip arrived. Show your name?');
+      no.type = 'button';
+      no.textContent = t('Close');
+      no.addEventListener('click', () => { document.cookie = 'zb_tip_ask=; Path=/; Max-Age=0; Secure; SameSite=Lax'; bar.remove(); });
+      bar.setAttribute('aria-label', go.textContent);
+      bar.append(heart, go, no);
+      // One bar at the foot at a time: the language's comes back on the next page
+      document.querySelector('.lang-offer')?.remove();
+      document.body.append(bar);
+    }).catch(() => { /* the next page asks again */ });
+  }
+
   // A visitor whose browser asks for another of the site's languages is
   // offered this page in it, in its own words, at the foot of the screen,
   // where it moves nothing. A pick in the globe or a footer's list, or No, is
@@ -111,7 +134,7 @@
     // The Board has one address: a page read in a language takes it there
     if (list.length && here !== 'en') for (const type of ['click', 'auxclick']) document.addEventListener(type, event => {
       const link = event.target.closest?.('a[href]');
-      if (link && link.origin === location.origin && /^\/board(\/|$)/.test(link.pathname)) keep(here);
+      if (link && link.origin === location.origin && /^\/(board(\/|$)|tips\/)/.test(link.pathname)) keep(here);
     }, true);
     if (wanted && wanted.hreflang.toLowerCase() !== here && !kept && !document.querySelector('meta[name=robots][content=noindex]')) {
       const bar = document.createElement('aside');

@@ -222,6 +222,9 @@ static void choices(void)
 	tour_pose(&t, TOUR_SOUNDS, T0, 2000, 0, DEV(false));
 	tour_tick(&t, T0 + DS_MS_TOUR_REWARD);
 	ck(t.step == TOUR_FINISH, "without, the finish does");
+	ck(!strcmp(tour_finish_go(&t), "Start playing"), "the finish starts playing on a card with games");
+	tour_set_empty(&t, true);
+	ck(!strcmp(tour_finish_go(&t), "Add your games"), "and offers to add games on a card with none");
 	tour_pose(&t, TOUR_THEME, T0, 2000, -1, DEV(false));
 	tour_pose_pick(&t, 1, T0, 40);
 	ck(t.pick[0] == 1 && tour_focus_pos(&t, T0) > 0.0f && tour_focus_pos(&t, T0) < 1.0f,

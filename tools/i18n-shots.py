@@ -515,6 +515,8 @@ EXTRA = {
     "tour-sticks-wrong": ("demo", "PS1", ["--tour", "sticks", "3000", "--stickcal", "1",
                                           "--tour-wrong", "a", "420"]),
     "tour-finish": ("demo", "PS1", ["--tour", "finish", "500"]),
+    # On a card with no games A says Add your games
+    "tour-finish-empty": ("empty", "", ["--tour", "finish", "3000"]),
     # Every step's wrong press, Zyper's answer in his bubble beside him: clear
     # of the step's title, line and note in every language (the note yields
     # where the answer's bubble would meet it), the longest names chosen
@@ -679,6 +681,9 @@ EXTRA = {
     "media-tile-2": ("demo", "PS1", ["--screen", "games", "--media", "page", "2", "--media-art", "{card}/media-art"]),
     # Nothing found with ScreenScraper not linked; offline with no video
     "media-nothing-off": ("demo", "PS1", ["--screen", "games", "--media", "nothing-off", "--media-art", "{card}/media-art"]),
+    # A port: a system only SteamGridDB has, with no key and with no match
+    "media-nothing-port-off": ("demo", "PS1", ["--screen", "games", "--media", "nothing-port-off", "--media-art", "{card}/media-art"]),
+    "media-nothing-port": ("demo", "PS1", ["--screen", "games", "--media", "nothing-port", "--media-art", "{card}/media-art"]),
     "media-offline-novideo": ("demo", "PS1", ["--screen", "games", "--media", "offline-novideo", "--media-art", "{card}/media-art"]),
     "media-tile-3": ("demo", "PS1", ["--screen", "games", "--media", "page", "3", "--media-art", "{card}/media-art"]),
     "media-tile-4": ("demo", "PS1", ["--screen", "games", "--media", "page", "4", "--media-art", "{card}/media-art"]),
@@ -867,7 +872,7 @@ EXTRA.setdefault("card2-corner", ("demo", "PS1", ["--status", "10:08 24h wifi=3 
 # (drive: a release ZyperOS Installer put on the card over Flash Drive)
 EXTRA.setdefault("update-notes-end", ("demo", "PS1", ["--update", "--update-scroll", "99"]))
 EXTRA.setdefault("update-mark", ("demo", "PS1", ["--status", "10:08 24h wifi=3 batt=82 update=42"]))
-for _k in ("available", "ready", "drive"):
+for _k in ("available", "ready", "drive", "room"):
     EXTRA.setdefault("update-news-" + _k, ("demo", "PS1", ["--upnews", _k]))
 # The last start's restart (DESIGN.md 11.70): Zyper's bubble with the
 # longest code of a start that did not finish and of a freeze while playing,
@@ -2241,6 +2246,11 @@ UPDATE_STATES = {
     "update-drive-refused": ("state idle\nmessage the folder ZyperOS Installer put on the card was refused, "
                              "and removed\ntime {now}\n", False),
 }
+# The system's own newer ZyperOS, no room for it on the card at this start
+# (what plastron's zyperos.init leaves in the shot's ZYPEROS_FLAG_DIR,
+# src/sysupdate.h's SU_ROOM_FILE): its version, and the room it needs in KB
+UPDATE_STATES["update-no-room"] = UPDATE_STATES["update-uptodate"]
+NO_ROOM = {"update-no-room": "0.2.0 400000 1024\n"}
 EXTRA.update({name: ("demo", "PS1", ["--update"]) for name in UPDATE_STATES})
 # What the update program and ZyperOS Installer leave in the state folder
 # for those (src/main.c, up_view): the installer's folder with this device's
@@ -2500,14 +2510,26 @@ for _script, _pages in (("Star Farm.sh", 5), ("Lone Key.sh", 3), ("Odd Keys.sh",
 # MENU > Power Button on Hold (src/powerhold.h, DESIGN.md 11.47): its row,
 # the Controls pages that then say a hold (In a game, Anywhere, a port's In a
 # game) and the tutorial's POWER step, the setting on for each shot alone
-for _name, _shot in (("menu-power-hold", ("demo", "PS1", ["--menu-tab", "4", "--menu", "Power Button"])),
-                     ("controls-2-hold", ("demo", "PS1", ["--controls", "2"])),
+for _name, _shot in (("controls-2-hold", ("demo", "PS1", ["--controls", "2"])),
                      ("controls-5-hold", ("demo", "PS1", ["--controls", "5"])),
                      ("tour-power-hold", ("demo", "PS1", ["--tour", "power", "1800"])),
                      ("port-plain-0-hold", ("portdocs", "PRT", ["--screen", "games", "--gamecontrols", "0",
                                                                 "PRT"]))):
     EXTRA.setdefault(_name, _shot)
     SHOT_SETTINGS[_name] = {"power.button": "hold"}
+
+# MENU > System > Power Button's page (src/pwron.h, DESIGN.md 11.47): as it
+# opens on a new card, Turn On and Turn Off both Press, with a TrimUI
+# handheld's Hold 1 s, and with the longest hold the handheld's power chip has
+# (Hold 2 s on a TrimUI handheld, Hold 0.5 s on the Pixel 2 and the R36S) and
+# Turn Off on Hold. ZYPEROS_PWRON_REG stands for the chip's register (0: every
+# bit of it clear).
+PWRON_REGS = {"power-page": "0", "power-page-1s": "0", "power-page-hold": "0"}
+EXTRA.setdefault("power-page", ("demo", "PS1", ["--look-page", "power", "0"]))
+EXTRA.setdefault("power-page-1s", ("demo", "PS1", ["--look-page", "power", "0"]))
+EXTRA.setdefault("power-page-hold", ("demo", "PS1", ["--look-page", "power", "1"]))
+SHOT_SETTINGS["power-page-1s"] = {"power.on_ms": "1000"}
+SHOT_SETTINGS["power-page-hold"] = {"power.on_ms": "2000", "power.button": "hold"}
 PORT_FOCUS["port-plain-0-hold"] = "Plain.sh"
 
 # Your PICO-8 (src/pico8.h, DESIGN.md 11.55), on a card of its own with the
@@ -2926,6 +2948,8 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                 system = Path(tmp) / "system-cardslot"
                 system.write_text("has cardslot\n")
                 env["ZYPEROS_SYSTEM_FILE"] = str(system)
+            if name in PWRON_REGS:
+                env["ZYPEROS_PWRON_REG"] = PWRON_REGS[name]
             if name in BATTERY_DIRS:
                 bat = Path(tmp) / ("battery-" + name)
                 bat.mkdir(exist_ok=True)
@@ -2938,13 +2962,15 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
                     (tree / _f).parent.mkdir(parents=True, exist_ok=True)
                     (tree / _f).write_text(_text)
                 env["ZYPEROS_DEVTOOLS_ROOT"] = str(tree)
-            if name in BOOT_MARKS or name in CMDLINES:
+            if name in BOOT_MARKS or name in CMDLINES or name in NO_ROOM:
                 flags = Path(tmp) / ("flags-" + name)
                 flags.mkdir(exist_ok=True)
                 if name in BOOT_MARKS:
                     (flags / "boot-times").write_text(BOOT_MARKS[name])
                 if name in CMDLINES:
                     (flags / "cmdline").write_text(CMDLINES[name])
+                if name in NO_ROOM:
+                    (flags / "zyperos-no-room").write_text(NO_ROOM[name])
                 env["ZYPEROS_FLAG_DIR"] = str(flags)
 
             def shoot():

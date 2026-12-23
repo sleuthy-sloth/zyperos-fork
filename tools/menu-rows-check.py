@@ -59,7 +59,7 @@ SND_RING, SND_NO_A = 1, 2
 # Steppers of two choices that are not On and Off: they turn over on A as
 # their screens have them, and need no list
 PAIRS = {"Home Screen", "System Order", "Clock", "Audio Output", "USB Accessories", "View",
-         "Corners", "Swap Screens", "Stylus", "Pak", "Power Button"}
+         "Corners", "Swap Screens", "Stylus", "Pak", "power: Turn Off"}
 # Rows that open a list or a page of their own on A: Language's list, and
 # the pages whose row says one of their choices, which Left and Right step
 # in place (Night Mode's mode, Theme's accent, Screen Colors' look); and

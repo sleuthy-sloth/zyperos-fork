@@ -184,6 +184,8 @@ cp "$ROOT/LICENSES/MIT-TortOS.txt" "$OUT/Licenses/"
 # Caveat, which its license says goes with it
 cp "$ROOT/design/fonts/OFL-NotoSansKR.txt" "$OUT/Licenses/"
 cp "$ROOT/LICENSES/OFL-Caveat.txt" "$OUT/Licenses/"
+# ...and PortMaster's, for its info.py (res/portmaster/harbourmaster-info.py)
+cp "$ROOT/LICENSES/MIT-PortMaster.txt" "$OUT/Licenses/"
 # ...and the licenses of the menu music's tracks, which it names
 for f in "$ROOT"/res/bgm/LICENSE-*.txt; do
 	cp "$f" "$OUT/Licenses/menu-music-${f##*/LICENSE-}"
@@ -309,7 +311,8 @@ if has_helper ports; then
 		{ echo "payload: $DEVICE runs ports and has no sd/$DEVICE/portmaster.txt for PortMaster" >&2; exit 1; }
 	mkdir -p "$P/portmaster"
 	cp "$ROOT/res/portmaster/control.txt" "$ROOT/res/portmaster/libgl_ZyperOS.txt" \
-	   "$ROOT/res/portmaster/mod_ZyperOS.txt" "$ROOT/res/portmaster/pm-install.py" "$P/portmaster/"
+	   "$ROOT/res/portmaster/mod_ZyperOS.txt" "$ROOT/res/portmaster/pm-install.py" \
+	   "$ROOT/res/portmaster/pm-fix.py" "$ROOT/res/portmaster/harbourmaster-info.py" "$P/portmaster/"
 	# Its art under the names the launcher asks for (src/pminstall.h)
 	for f in cover-light cover-dark icon; do
 		cp "$ROOT/design/systems/original/utility/portmaster-$f.png" "$P/portmaster/$f.png"
