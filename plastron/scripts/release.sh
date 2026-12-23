@@ -185,9 +185,9 @@ if [ -f /zyperos/tools/update-pack.py ] && [ -f "$CARDDIR/ZyperOS/zyperos-update
 	# U-Boot's own fallback
 	for f in $(flavor_get "$flavor" SYSTEM_BOOT); do cp "$OUTPUT/images/$f" "$SYS/boot/"; done
 	# And the LZ4 form of the ones its flavor's SYSTEM_BOOT_LZ4 names (the
-	# Pixel 2's kernel), in boot/lz4/ under the same name: System
-	# Update puts it in the slot in their place where U-Boot unpacks it at
-	# speed (ZyperOS's docs/updates.md, "The kernel's form"). A
+	# Pixel 2's, the R36S's and the G350's kernel), in boot/lz4/ under the same
+	# name: System Update puts it in the slot in their place where U-Boot
+	# unpacks it at speed (ZyperOS's docs/updates.md, "The kernel's form"). A
 	# zyperos-update from before skips boot/'s folders
 	for f in $(flavor_get "$flavor" SYSTEM_BOOT_LZ4); do
 		mkdir -p "$SYS/boot/lz4"

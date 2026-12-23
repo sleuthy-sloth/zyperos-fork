@@ -11,6 +11,11 @@ BOARD_DIR=$(dirname "$0")
 
 cp "$BOARD_DIR/../px2/bootloader/u-boot-px2.bin" "$BINARIES_DIR/"
 cp "$BOARD_DIR/r36s-boot.txt" "$BINARIES_DIR/"
+# The kernel LZ4-compressed too, as the Pixel 2's (board/px2/post-image.sh
+# says why): slot a gets it as a/Image (genimage.cfg), the system pack as
+# boot/lz4/Image (r36s.flavor's SYSTEM_BOOT_LZ4). The bootloader above
+# unpacks it at speed (its U-Boot's patches/0007)
+"$HOST_DIR/bin/lz4" -9 -f -q --no-frame-crc "$BINARIES_DIR/Image" "$BINARIES_DIR/Image.lz4"
 # The known panels' overlays (overlays/*.dts says where each comes from),
 # which r36s-boot.txt's zy_panel= picks from, the clone boards', which
 # its zy_clone= picks from, the genuine boards' own, which its zy_board=

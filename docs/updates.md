@@ -474,12 +474,13 @@ the page looks again.
 
 - A second signed list per release, `ZyperOS-pixel2-system.txt` (`kind
   system`, layer 1's format), with its pack `ZyperOS-v<ver>-pixel2-system.zpk`:
-  `root.squashfs`, `boot/Image`, `boot/<dtb>`, and on the Pixel 2
-  `boot/lz4/Image` (below). plastron's `release.sh` packs them; ZyperOS's
+  `root.squashfs`, `boot/Image`, `boot/<dtb>`, and on the Pixel 2, the R36S
+  and the G350 `boot/lz4/Image` (below). plastron's `release.sh` packs them; ZyperOS's
   `release.sh` signs the list with the same key. A list whose `kind` is not
   the one asked for is refused.
-- **The kernel's form.** The Pixel 2's pack carries the kernel twice: plain
-  as `boot/Image`, and LZ4-compressed as `boot/lz4/Image` (its flavor's
+- **The kernel's form.** The Pixel 2's, the R36S's and the G350's packs carry
+  the kernel twice: plain as `boot/Image`, and LZ4-compressed as
+  `boot/lz4/Image` (their flavors'
   `SYSTEM_BOOT_LZ4`). The slot gets one of them, always under the name
   `Image`, which the boot script loads; U-Boot's `booti` tells the two by
   their first bytes. The LZ4 one goes in only where the running U-Boot says
