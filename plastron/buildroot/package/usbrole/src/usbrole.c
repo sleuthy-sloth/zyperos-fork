@@ -305,6 +305,8 @@ static const char *read_fixed(void)
 		log_to_kernel("usbrole: zyusbrole=demand: a device until USB Accessories asks for "
 		              "host, not ROLE=\n");
 		demand.idle = "device";
+		demand.look = 1;
+		demand.bat_min = UR_BAT_MIN_MV;
 		return "demand";
 	}
 	return ur_fixed_role(defaults);
@@ -373,6 +375,7 @@ static void run_dir(void)
 
 /* The state for the launcher, when it changed: written beside and renamed,
  * so it is read whole */
+static int batt_low;   /* ROLE=demand: too low for the port's 5 V (ur_demand_low) */
 static void write_state(const ur_sense *in, const char *role)
 {
 	static char last[128];
@@ -381,9 +384,9 @@ static void write_state(const ur_sense *in, const char *role)
 
 	if (!run_ok)
 		return;
-	n = snprintf(line, sizeof line, "plug=%u ask=%d pin=%d vbus=%d computer=%d role=%s auto=%d paused=%d fed=%s\n",
+	n = snprintf(line, sizeof line, "plug=%u ask=%d pin=%d vbus=%d computer=%d role=%s auto=%d paused=%d fed=%s%s\n",
 	             rule.plug, rule.can_ask, in->pin, in->vbus, rule.computer, role, rule.auto_mode, rule.paused,
-	             fed_word);
+	             fed_word, batt_low ? " batt=low" : "");
 	if (n <= 0 || !strcmp(line, last))
 		return;
 	fd = open(STATE_FILE ".new", O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
@@ -463,6 +466,7 @@ static void usb_bus_scan(int *accessory, int *bus_any, int *computer)
 }
 
 static int device_asked(void);
+static int battery_mv(void);
 
 /* The launcher's USB Accessory (or host demand on/off): read once and deleted */
 static void read_request(void)
@@ -500,8 +504,10 @@ static void read_request(void)
 			return;
 		}
 		vbus = read_line(vbus_in, vbus_s, sizeof vbus_s) < 0 ? -1 : !strcmp(vbus_s, "1");
-		if (ur_demand_set(&demand, on, vbus, device_asked()))
+		if (ur_demand_set(&demand, on, vbus, device_asked(), battery_mv()))
 			log_to_kernel(on ? "usbrole: host mode requested\n" : "usbrole: host mode off\n");
+		else if (ur_demand_low(&demand, battery_mv()))
+			log_to_kernel("usbrole: host mode refused: the battery is too low for the port's 5 V\n");
 		else
 			log_to_kernel("usbrole: host mode refused (external power or device hold)\n");
 		return;
@@ -910,32 +916,118 @@ static int pmic_read(int fd, int addr, unsigned char reg, unsigned char *out, un
 	return ioctl(fd, I2C_RDWR, &d) == 2;
 }
 
-/* The battery, the system rail and the port in the kernel's log (rule.h,
- * ur_power), for a board whose DEFAULTS name the RK817 (FACTS_RK817, its bus
- * and address). Read only. In the kernel's log, so the last ones before a
- * sudden restart are in its crash report. */
-static void log_power(int host)
+/* The RK817's bus, for a board whose DEFAULTS name it (FACTS_RK817, its bus
+ * and address), -1 for none. Read only. */
+static int pmic_bus(int *addr)
 {
-	static int fd = -2, addr, host_last, said;
-	static ur_power last;
-	static unsigned last_ms, read_ms;
-	unsigned char vcal[4], bat[4], rails[4];
-	unsigned now = now_ms();
-	char v[64], dev[48], temp[16], line[200];
-	ur_power p;
+	static int fd = -2, at;
+	char v[64], dev[48];
 
 	if (fd == -2) {
 		fd = -1;
-		if (ur_default(defaults, "FACTS_RK817", v, sizeof v) && sscanf(v, "%47s %i", dev, &addr) == 2 &&
+		if (ur_default(defaults, "FACTS_RK817", v, sizeof v) && sscanf(v, "%47s %i", dev, &at) == 2 &&
 		    (fd = open(dev, O_RDWR | O_CLOEXEC)) < 0)
 			log_to_kernel("usbrole: power: the RK817's bus does not open\n");
 	}
-	/* its averages are a second's: no sooner, but as the role turns */
-	if (fd < 0 || (said && host == host_last && now - read_ms < 900))
+	*addr = at;
+	return fd;
+}
+
+/* The battery under its load now. Its averages are a second's, so it is read
+ * no sooner than that, but `turned`, as the role turns. A reading that fails
+ * leaves the last good one for UR_READ_KEEP, no longer. */
+#define UR_READ_KEEP 5u
+static int power_read(ur_power *out, int turned)
+{
+	static ur_power last;
+	static unsigned read_ms, failed;
+	static int have, tried;
+	unsigned char vcal[4], bat[4], rails[4];
+	unsigned now = now_ms();
+	ur_power p;
+	int addr, fd = pmic_bus(&addr);
+
+	if (fd < 0)
+		return 0;
+	if (!tried || turned || now - read_ms >= 900) {
+		tried = 1;
+		read_ms = now;
+		if (pmic_read(fd, addr, 0x93, vcal, 4) && pmic_read(fd, addr, 0x78, bat, 4) &&
+		    pmic_read(fd, addr, 0x7e, rails, 4) && ur_power_read(vcal, bat, rails, &p)) {
+			unsigned char st, s0, s1;
+
+			if (pmic_read(fd, addr, 0xf0, &st, 1) && pmic_read(fd, addr, 0xf8, &s0, 1) &&
+			    pmic_read(fd, addr, 0xfa, &s1, 1))
+				ur_power_flags(st, s0, s1, &p);
+			last = p;
+			have = 1;
+			failed = 0;
+		} else if (++failed >= UR_READ_KEEP) {
+			have = 0;
+		}
+	}
+	*out = last;
+	return have;
+}
+
+/* The battery at rest, mV, -1 unreadable: what the port's 5 V needs (rule.h,
+ * UR_BAT_MIN_MV) */
+static int battery_mv(void)
+{
+	ur_power p;
+
+	return power_read(&p, 0) ? ur_bat_rest(&p) : -1;
+}
+
+/* Why the RK817 started this time and why it was off before, and what it
+ * turns itself off at, in one line at usbrole's start: a restart that is the
+ * supply's giving way says so here, at the next start. The values as they
+ * are. In "on source" 0x80 is the POWER key, 0x40 a charger, 0x10 the reset
+ * line, which U-Boot has the RK817 pull itself when its voltage gives way
+ * (0xc6 bit 5), 0x04 the SoC's own reset and 0x02 a restart asked for; in
+ * "off source" 0x10 is the voltage giving way, 0x20 the heat, 0x08 an off
+ * asked for, 0x04 the key held. Read only. */
+static void log_start_regs(void)
+{
+	static const struct { unsigned char reg; const char *name; } r[] = {
+		{ 0xf5, "on source" }, { 0xf6, "off source" }, { 0xf0, "status" }, { 0xf1, "cfg0" },
+		{ 0xf4, "cfg3" }, { 0xec, "discharge limit" }, { 0xe6, "charge end" }, { 0xc6, "low voltage resets" },
+		{ 0xde, "boost" }, { 0xb4, "boost and otg on" }, { 0xbb, "buck1" }, { 0xbe, "buck2" },
+		{ 0xc1, "buck3" }, { 0xc4, "buck4" },
+	};
+	char line[400] = "usbrole: RK817 at the start:";
+	size_t used = strlen(line);
+	int addr, fd = pmic_bus(&addr);
+
+	if (fd < 0)
 		return;
-	read_ms = now;
-	if (!pmic_read(fd, addr, 0x93, vcal, 4) || !pmic_read(fd, addr, 0x78, bat, 4) ||
-	    !pmic_read(fd, addr, 0x7e, rails, 4) || !ur_power_read(vcal, bat, rails, &p))
+	for (unsigned i = 0; i < sizeof r / sizeof r[0]; i++) {
+		unsigned char v;
+		int n = pmic_read(fd, addr, r[i].reg, &v, 1)
+		            ? snprintf(line + used, sizeof line - used, "%s %s 0x%02x", i ? "," : "", r[i].name, v)
+		            : snprintf(line + used, sizeof line - used, "%s %s unread", i ? "," : "", r[i].name);
+
+		if (n < 0 || used + (size_t)n >= sizeof line - 1)
+			break;
+		used += (size_t)n;
+	}
+	snprintf(line + used, sizeof line - used, "\n");
+	log_to_kernel(line);
+}
+
+/* The battery, the system rail and the port in the kernel's log (rule.h,
+ * ur_power). In the kernel's log, so the last ones before a sudden restart
+ * are in its crash report. */
+static void log_power(int host)
+{
+	static int host_last, said;
+	static ur_power last;
+	static unsigned last_ms;
+	unsigned now = now_ms();
+	char temp[16], line[200];
+	ur_power p;
+
+	if (!power_read(&p, said && host != host_last))
 		return;
 	if (read_line("/sys/class/thermal/thermal_zone0/temp", temp, sizeof temp) == 0)
 		p.cpu_c = atoi(temp) / 1000;
@@ -1133,19 +1225,24 @@ static int device_asked(void)
 	return 0;
 }
 
-/* ROLE=demand at usbrole's start: a USB accessory the kernel found on the
- * port before it, while the port was still the host it is from power-on, is
- * the player's to keep (ur_demand_start): host, as if USB Accessories had
- * been turned on, until it is unplugged or power comes in */
+/* ROLE=demand at usbrole's start (ur_demand_start): a USB accessory on the
+ * port is the player's to keep, as if USB Accessories had been turned on,
+ * until it is unplugged or power comes in; and with zyusbrole=demand, whose
+ * port nothing has powered yet, the port is a host for a moment to see */
 static void demand_start(void)
 {
 	char vbus[8];
-	int v, acc = 0, bus_any = 0, comp = 0;
+	int v, bat, acc = 0, bus_any = 0, comp = 0;
 
+	log_start_regs();
+	bat = battery_mv();
 	v = read_line(vbus_in, vbus, sizeof vbus) < 0 ? -1 : !strcmp(vbus, "1");
 	usb_bus_scan(&acc, &bus_any, &comp);
-	if (ur_demand_start(&demand, v, acc, comp))
-		log_to_kernel("usbrole: a USB accessory on the port at the start: kept powered\n");
+	if (ur_demand_start(&demand, v, acc, comp, bat, now_ms()))
+		log_to_kernel(acc ? "usbrole: a USB accessory on the port at the start: kept powered\n"
+		                  : "usbrole: looking for a USB accessory on the port at the start\n");
+	else if (v == 0 && ur_demand_low(&demand, bat))
+		log_to_kernel("usbrole: the battery is too low for the port's 5 V: no look for a USB accessory\n");
 }
 
 /* Demand-driven host mode (ROLE=demand): cold device default, sticky host for
@@ -1155,7 +1252,7 @@ static unsigned follow_demand(char *role, size_t role_n)
 	char udc[32], vbus[8], line[200];
 	const char *want, *why;
 	ur_sense in = { 0 };
-	int fd, held, link_busy, acc = 0, bus_any = 0, comp = 0;
+	int fd, held, link_busy, bat = battery_mv(), acc = 0, bus_any = 0, comp = 0;
 
 	in.vbus = read_line(vbus_in, vbus, sizeof vbus) < 0 ? -1 : !strcmp(vbus, "1");
 	udc_state(udc, sizeof udc);
@@ -1173,6 +1270,8 @@ static unsigned follow_demand(char *role, size_t role_n)
 	                              .accessory = acc,
 	                              .bus_any = bus_any,
 	                              .computer = comp,
+	                              .bat_mv = bat,
+	                              .now = now_ms(),
 	                              .role_now = role,
 	                              .udc_state = udc,
 	                      },
@@ -1182,6 +1281,7 @@ static unsigned follow_demand(char *role, size_t role_n)
 	rule.plug = 0;
 	rule.can_ask = 0;
 	rule.computer = demand.computer;
+	batt_low = ur_demand_low(&demand, bat);
 	write_state(&in, !strcmp(want, "host") ? "host" : "device");
 	if (strcmp(role, want) && (fd = open(role_file, O_WRONLY | O_CLOEXEC)) >= 0) {
 		if (write(fd, want, strlen(want)) > 0) {
