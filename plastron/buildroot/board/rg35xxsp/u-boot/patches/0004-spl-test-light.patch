@@ -4,8 +4,9 @@ Date: Wed, 23 Dec 2026 12:00:00 +0000
 Subject: [PATCH] H700: SPL shows on the light how the memory's start went
 
 For a test card on a unit nobody here has. The light on PI11 goes on before
-the memory's start. When no memory answers it blinks for twelve seconds and
-the handheld turns off, so a black one does not empty its battery.
+the memory's start, and off for a second when the memory answers: U-Boot
+proper puts it on again. When no memory answers it blinks for twelve seconds
+and the handheld turns off, so a black one does not empty its battery.
 ---
 diff --git a/board/sunxi/board.c b/board/sunxi/board.c
 --- a/board/sunxi/board.c
@@ -40,7 +41,7 @@ diff --git a/board/sunxi/board.c b/board/sunxi/board.c
  void sunxi_board_init(void)
  {
  	int power_failed = 0;
-@@ -644,11 +667,12 @@
+@@ -644,11 +667,16 @@
  	power_failed |= axp_set_sw(IS_ENABLED(CONFIG_AXP_SW_ON));
  #endif
  #endif	/* CONFIG_AXPxxx_POWER */
@@ -51,6 +52,10 @@ diff --git a/board/sunxi/board.c b/board/sunxi/board.c
  	if (!gd->ram_size)
 -		hang();
 +		test_light_blink();
++	/* The memory answers: dark for a second. U-Boot, which runs from it,
++	 * puts the light on again (CONFIG_LED_STATUS) */
++	test_light(0);
++	mdelay(1000);
  
  	sunxi_spl_store_dram_size(gd->ram_size);
  

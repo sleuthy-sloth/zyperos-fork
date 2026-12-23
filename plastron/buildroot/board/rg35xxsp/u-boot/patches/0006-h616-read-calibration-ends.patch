@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Date: Wed, 23 Dec 2026 21:00:00 +0000
+Subject: [PATCH] sunxi: H616: the memory's read calibration has an end
+
+It waits for the PHY to say done or failed, and for ever when the PHY says
+neither, the light on and nothing else to see. A tenth of a second, then it
+has failed, as mctl_await_completion's waits end after a second. Five of
+those and the memory's start has failed, which the light shows (0004).
+---
+diff --git a/arch/arm/mach-sunxi/dram_sun50i_h616.c b/arch/arm/mach-sunxi/dram_sun50i_h616.c
+--- a/arch/arm/mach-sunxi/dram_sun50i_h616.c
++++ b/arch/arm/mach-sunxi/dram_sun50i_h616.c
+@@ -382,6 +382,7 @@
+ {
+ 	bool result = true;
+ 	u32 val, tmp;
++	int left = 10000;
+ 
+ 	clrsetbits_le32(SUNXI_DRAM_PHY0_BASE + 8, 0x30, 0x20);
+ 
+@@ -393,10 +394,11 @@
+ 		val = 3;
+ 
+ 	while ((readl(SUNXI_DRAM_PHY0_BASE + 0x184) & val) != val) {
+-		if (readl(SUNXI_DRAM_PHY0_BASE + 0x184) & 0x20) {
++		if ((readl(SUNXI_DRAM_PHY0_BASE + 0x184) & 0x20) || !left--) {
+ 			result = false;
+ 			break;
+ 		}
++		udelay(10);
+ 	}
+ 
+ 	clrbits_le32(SUNXI_DRAM_PHY0_BASE + 8, 1);
+@@ -408,11 +410,13 @@
+ 
+ 		setbits_le32(SUNXI_DRAM_PHY0_BASE + 8, 1);
+ 
++		left = 10000;
+ 		while ((readl(SUNXI_DRAM_PHY0_BASE + 0x184) & val) != val) {
+-			if (readl(SUNXI_DRAM_PHY0_BASE + 0x184) & 0x20) {
++			if ((readl(SUNXI_DRAM_PHY0_BASE + 0x184) & 0x20) || !left--) {
+ 				result = false;
+ 				break;
+ 			}
++			udelay(10);
+ 		}
+ 
+ 		clrbits_le32(SUNXI_DRAM_PHY0_BASE + 8, 1);
+--
