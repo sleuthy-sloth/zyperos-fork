@@ -598,13 +598,10 @@ static const char *const PIXEL_THINGS_CLOCK_PALM[] = {
 	".....ggg.....",
 };
 
-/* things/clock-capybara-a: 20 x 12 cells */
+/* things/clock-capybara-a: 20 x 9 cells */
 #define PIXEL_THINGS_CLOCK_CAPYBARA_A_W 20
-#define PIXEL_THINGS_CLOCK_CAPYBARA_A_H 12
+#define PIXEL_THINGS_CLOCK_CAPYBARA_A_H 9
 static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_A[] = {
-	".....W..............",
-	"....WWy.............",
-	"....W...............",
 	"...BBBBBBBBB...BB...",
 	"..BBBBBBBBBBBBBBBBB.",
 	".BBBBBBBBBBBBBBsBBBB",
@@ -616,13 +613,10 @@ static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_A[] = {
 	".YY....YY.YY..YY....",
 };
 
-/* things/clock-capybara-b: 20 x 12 cells */
+/* things/clock-capybara-b: 20 x 9 cells */
 #define PIXEL_THINGS_CLOCK_CAPYBARA_B_W 20
-#define PIXEL_THINGS_CLOCK_CAPYBARA_B_H 12
+#define PIXEL_THINGS_CLOCK_CAPYBARA_B_H 9
 static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_B[] = {
-	".....W..............",
-	"....WWy.............",
-	"....W...............",
 	"...BBBBBBBBB...BB...",
 	"..BBBBBBBBBBBBBBBBB.",
 	".BBBBBBBBBBBBBBsBBBB",

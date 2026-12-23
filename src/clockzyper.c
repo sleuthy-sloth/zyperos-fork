@@ -342,8 +342,7 @@ static him butterfly(scene *s, float t)
 	return z;
 }
 
-/* A neighbor goes by: a capybara with a bird on its back in Maringa, a sheep
- * in the valley */
+/* A neighbor goes by: a capybara in Maringa, a sheep in the valley */
 #define VISIT_MS 19000u
 static him visit(scene *s, float t)
 {
