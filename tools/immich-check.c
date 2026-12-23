@@ -49,12 +49,17 @@ static void addresses(void)
 		{ "172.32.0.1:2283", "https://172.32.0.1:2283" }, { "100.63.0.1:2283", "https://100.63.0.1:2283" }, { "100.128.0.1", "https://100.128.0.1" },
 		{ "local.example.com:2283", "https://local.example.com:2283" }, { "nas.local.example.com", "https://nas.local.example.com" },
 		{ "10.0.0.4.example.com:2283", "https://10.0.0.4.example.com:2283" }, { "xlan:2283", "http://xlan:2283" },
+		/* A name may have numbers, but for its end */
+		{ "nas2", "http://nas2:2283" }, { "10.example.com", "https://10.example.com" }, { "0xnas", "http://0xnas:2283" }, { "4.2.local", "http://4.2.local:2283" },
 		/* The private networks, and home names */
 		{ "100.64.0.1", "http://100.64.0.1:2283" }, { "100.127.255.254:2283", "http://100.127.255.254:2283" }, { "169.254.7.7", "http://169.254.7.7:2283" },
 		{ "nas.lan:2283", "http://nas.lan:2283" }, { "immich.home.arpa", "http://immich.home.arpa:2283" }, { "https://nas.lan", "https://nas.lan" },
 	};
 	static const char *const NO[] = { "", " ", "/", "https://", "me@x.org", "two words", "x.org:", "x.org:99999", "x.org:80a", "a\"b", "x..org", ".org",
-	                                  "ftp://x.org", "x\nurl = y", "-K", "http://user:pw@x.org" };
+	                                  "ftp://x.org", "x\nurl = y", "-K", "http://user:pw@x.org",
+	                                  /* 8.8.8.8 to who connects, and a home name or address to a careless look */
+	                                  "134744072", "http://134744072:2283", "0x08080808:2283", "010.8.8.8:2283", "0x8.8.8.8", "8.526344", "10.8.8.010",
+	                                  "10.0.0.0x8", "10.1", "10.0.0.4.", "10.0.0.256", "4294967306.0.0.1", "192.168.1", "192.168.1.20.5", "nas.0x" };
 	char out[IMM_URL_MAX], big[600];
 
 	for (size_t i = 0; i < sizeof OK / sizeof *OK; i++)

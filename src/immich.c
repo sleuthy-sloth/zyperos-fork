@@ -15,18 +15,38 @@
 
 /* ---- the address -------------------------------------------------------- */
 
-/* Four numbers of 0 to 255 and nothing else; the first two kept */
+/* Four numbers of 0 to 255 as they are always written, no zero before one, and
+ * nothing else; the first two kept */
 static bool ipv4(const char *h, int *a, int *b)
 {
 	int v[4];
-	char end;
 
-	if (sscanf(h, "%d.%d.%d.%d%c", &v[0], &v[1], &v[2], &v[3], &end) != 4) return false;
-	for (int i = 0; i < 4; i++)
-		if (v[i] < 0 || v[i] > 255) return false;
+	for (int i = 0; i < 4; i++) {
+		const size_t l = strspn(h, "0123456789");
+
+		if (!l || l > 3 || (l > 1 && *h == '0')) return false;
+		v[i] = atoi(h);
+		h += l;
+		if (v[i] > 255 || *h != (i < 3 ? '.' : '\0')) return false;
+		if (i < 3) h++;
+	}
 	*a = v[0];
 	*b = v[1];
 	return true;
+}
+
+/* A host that ends in a number is an address to whoever connects to it, in
+ * more ways than one: 134744072, 010.8.8.8 and 0x8.8.8.8 are all 8.8.8.8 */
+static bool numeric(const char *h)
+{
+	size_t l = strlen(h), at;
+
+	if (l && h[l - 1] == '.') l--;
+	for (at = l; at && h[at - 1] != '.'; at--) ;
+	h += at;
+	l -= at;
+	if (l >= 2 && h[0] == '0' && h[1] == 'x') return strspn(h + 2, "0123456789abcdef") >= l - 2;
+	return l && strspn(h, "0123456789") >= l;
 }
 
 /* A host of a home network, which nobody outside it can reach and which no
@@ -57,7 +77,7 @@ bool imm_url(const char *typed, char *out, size_t n)
 	const char *scheme = NULL, *p = typed;
 	size_t l;
 	long port = 0;
-	int k;
+	int k, a, b;
 
 	while (*p == ' ') p++;
 	if (!strncasecmp(p, "https://", 8)) { scheme = "https"; p += 8; }
@@ -79,6 +99,8 @@ bool imm_url(const char *typed, char *out, size_t n)
 		if (*end || port < 1 || port > 65535) return false;
 	}
 	if (!host[0] || host[0] == '.' || host[0] == '-' || strstr(host, "..")) return false;
+	/* One way to write an address, so what is judged here is what is asked */
+	if (numeric(host) && !ipv4(host, &a, &b)) return false;
 	/* Anywhere but home the password and the key would cross the Internet for
 	 * all to read: https there, whatever was typed */
 	if (!at_home(host)) {
