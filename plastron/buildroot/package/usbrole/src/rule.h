@@ -179,6 +179,27 @@ int ur_request_held(const char *text);
  * failed reading (uv < 0). */
 const char *ur_vbus_words(long uv);
 
+/* The battery under a USB accessory's load, from the RK817's own registers
+ * (the kernel's voltage_avg and current_avg are its reading of the last 8 s,
+ * and a battery that gives way under a dongle's radio takes under one): the
+ * battery's voltage and current, the system rail's and the port's voltage,
+ * each the RK817's average of a second. */
+typedef struct {
+	int bat_mv, bat_ma; /* the current out of the battery negative */
+	int sys_mv, port_mv;
+	int cpu_c;          /* the caller's, -1 for unknown */
+} ur_power;
+/* From registers 0x93-0x96 (the calibration), 0x78-0x7b (the battery) and
+ * 0x7e-0x81 (USB's and the system's), as rk817_charger.c works them out. 0
+ * when there is no calibration to work with */
+int ur_power_read(const unsigned char vcal[4], const unsigned char bat[4], const unsigned char rails[4],
+                  ur_power *out);
+/* Whether `now` is worth a line, `ms` after `last` (NULL for none yet): as the
+ * role turns; on a host when it moved (20 mV, 100 mA; the rails 100 mV) or
+ * after 10 s; on a device after 60 s */
+int ur_power_due(const ur_power *last, const ur_power *now, int host_last, int host, unsigned ms);
+void ur_power_line(const ur_power *p, int host, char *out, unsigned long n);
+
 /* The DWC2's registers as "NAME = 0x..." lines ("GOTGCTL = 0x000980dc",
  * usbrole's dwc2_line, which reads only the mode's own: a register of the
  * other mode raises the controller's mode mismatch) as one line in words,

@@ -1249,9 +1249,48 @@ static void demand_y3506(void)
 	      "y3506: a computer on the host bus: a device");
 }
 
+/* The battery's meter, from the RK817's own registers: an R36S's of
+ * 2026-12-23, whose kernel read 4126700 uV and 4994000 uV from the same */
+static void power_meter(void)
+{
+	static const unsigned char vcal[4] = { 0x7f, 0xdc, 0xdf, 0xb7 };
+	static const unsigned char bat[4] = { 0xe5, 0x56, 0xff, 0x75 };
+	static const unsigned char rails[4] = { 0xd4, 0x9f, 0xad, 0x52 };
+	static const unsigned char off[4] = { 0x00, 0x01, 0xad, 0x52 };
+	static const unsigned char none[4] = { 0 };
+	ur_power a, b;
+	char line[160];
+
+	CHECK(ur_power_read(vcal, bat, rails, &a) && a.bat_mv == 4126 && a.bat_ma == -23 && a.port_mv == 4991 &&
+	      a.sys_mv == 4072, "power: %d mV %d mA, port %d, system %d", a.bat_mv, a.bat_ma, a.port_mv, a.sys_mv);
+	CHECK(ur_power_read(vcal, bat, off, &b) && b.port_mv == 0, "power: a port with nothing on it is 0 (%d)", b.port_mv);
+	CHECK(!ur_power_read(none, bat, rails, &b), "power: no calibration, no reading");
+	a.cpu_c = 47;
+	ur_power_line(&a, 1, line, sizeof line);
+	CHECK(!strcmp(line, "usbrole: power: battery 4126 mV -23 mA, system 4072 mV, port 4991 mV, CPU 47 C, host\n"),
+	      "power line: %s", line);
+	/* A host's: said when it moved, and each 10 s; a device's each minute */
+	b = a;
+	CHECK(ur_power_due(NULL, &a, 1, 1, 0), "power: the first is said");
+	CHECK(!ur_power_due(&a, &b, 1, 1, 1000), "power: the same again a second later is not");
+	CHECK(ur_power_due(&a, &b, 1, 1, 10000), "power: a host's said again after 10 s");
+	CHECK(!ur_power_due(&a, &b, 0, 0, 10000) && ur_power_due(&a, &b, 0, 0, 60000), "power: a device's after 60 s");
+	CHECK(ur_power_due(&a, &b, 0, 1, 1000), "power: said as the role turns");
+	b.bat_mv -= 20;
+	CHECK(ur_power_due(&a, &b, 1, 1, 1000), "power: 20 mV down on a host is said");
+	CHECK(!ur_power_due(&a, &b, 0, 0, 1000), "power: 20 mV down on a device is not");
+	b = a;
+	b.bat_ma -= 100;
+	CHECK(ur_power_due(&a, &b, 1, 1, 1000), "power: 100 mA more on a host is said");
+	b = a;
+	b.port_mv -= 100;
+	CHECK(ur_power_due(&a, &b, 1, 1, 1000), "power: the port 100 mV down is said");
+}
+
 int main(void)
 {
 	demand_y3506();
+	power_meter();
 	fixed_and_facts();
 	host_for_good();
 	r36s_facts();

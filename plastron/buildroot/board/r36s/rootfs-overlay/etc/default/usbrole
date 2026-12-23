@@ -55,3 +55,8 @@ FACTS_PX30_USB2PHY=0xff2c0000
 # kernel's log: 289 in 7 ms each second, more than the log holds, so a
 # plug's lines were gone a second later (2026-12-02).
 FACTS_DWC2=0xff300000
+
+# The RK817's bus and address, for the battery, system and port voltages in
+# the log on a port that is a host on demand (package/usbrole, log_power).
+# Read only.
+FACTS_RK817="/dev/i2c-0 0x20"

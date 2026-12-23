@@ -255,6 +255,42 @@ const char *ur_vbus_words(long uv)
 	return "5 V";
 }
 
+int ur_power_read(const unsigned char vcal[4], const unsigned char bat[4], const unsigned char rails[4],
+                  ur_power *out)
+{
+	int c0 = vcal[0] << 8 | vcal[1], c1 = vcal[2] << 8 | vcal[3], k, b, usb;
+
+	if (c1 <= c0) return 0;
+	k = (4025 - 2300) * 1000 / (c1 - c0);
+	b = 4025 - k * c1 / 1000;
+	out->bat_mv = (k * (bat[0] << 8 | bat[1])) / 1000 + b;
+	out->bat_ma = (short)(bat[2] << 8 | bat[3]) * 172 / 1000;
+	usb = rails[0] << 8 | rails[1];
+	out->port_mv = usb > 1 ? (k * usb / 1000 + b) * 60 / 46 : 0;
+	out->sys_mv = (k * (rails[2] << 8 | rails[3]) / 1000 + b) * 60 / 46;
+	out->cpu_c = -1;
+	return 1;
+}
+
+static int moved(int a, int b, int by)
+{
+	return a - b >= by || b - a >= by;
+}
+
+int ur_power_due(const ur_power *last, const ur_power *now, int host_last, int host, unsigned ms)
+{
+	if (!last || host_last != host) return 1;
+	if (!host) return ms >= 60000;
+	return ms >= 10000 || moved(last->bat_mv, now->bat_mv, 20) || moved(last->bat_ma, now->bat_ma, 100) ||
+	       moved(last->sys_mv, now->sys_mv, 100) || moved(last->port_mv, now->port_mv, 100);
+}
+
+void ur_power_line(const ur_power *p, int host, char *out, unsigned long n)
+{
+	snprintf(out, n, "usbrole: power: battery %d mV %d mA, system %d mV, port %d mV, CPU %d C, %s\n", p->bat_mv,
+	         p->bat_ma, p->sys_mv, p->port_mv, p->cpu_c, host ? "host" : "device");
+}
+
 /* A register's value from the regdump, 0 when it is not there */
 static int reg_in(const char *dump, const char *name, unsigned long *v)
 {

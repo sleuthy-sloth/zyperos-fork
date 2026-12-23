@@ -97,6 +97,8 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <linux/i2c.h>
+#include <linux/i2c-dev.h>
 #include <linux/netlink.h>
 #include <poll.h>
 #include <signal.h>
@@ -897,6 +899,56 @@ static void log_facts(void)
 }
 
 /* The first gadget controller's state, its line end off, "" unreadable */
+/* n of the RK817's registers from `reg` on, read in one transfer (I2C_RDWR,
+ * which the bus's lock keeps apart from the kernel's own) */
+static int pmic_read(int fd, int addr, unsigned char reg, unsigned char *out, unsigned n)
+{
+	struct i2c_msg m[2] = { { .addr = (unsigned short)addr, .len = 1, .buf = &reg },
+	                        { .addr = (unsigned short)addr, .flags = I2C_M_RD, .len = (unsigned short)n, .buf = out } };
+	struct i2c_rdwr_ioctl_data d = { m, 2 };
+
+	return ioctl(fd, I2C_RDWR, &d) == 2;
+}
+
+/* The battery, the system rail and the port in the kernel's log (rule.h,
+ * ur_power), for a board whose DEFAULTS name the RK817 (FACTS_RK817, its bus
+ * and address). Read only. In the kernel's log, so the last ones before a
+ * sudden restart are in its crash report. */
+static void log_power(int host)
+{
+	static int fd = -2, addr, host_last, said;
+	static ur_power last;
+	static unsigned last_ms, read_ms;
+	unsigned char vcal[4], bat[4], rails[4];
+	unsigned now = now_ms();
+	char v[64], dev[48], temp[16], line[200];
+	ur_power p;
+
+	if (fd == -2) {
+		fd = -1;
+		if (ur_default(defaults, "FACTS_RK817", v, sizeof v) && sscanf(v, "%47s %i", dev, &addr) == 2 &&
+		    (fd = open(dev, O_RDWR | O_CLOEXEC)) < 0)
+			log_to_kernel("usbrole: power: the RK817's bus does not open\n");
+	}
+	/* its averages are a second's: no sooner, but as the role turns */
+	if (fd < 0 || (said && host == host_last && now - read_ms < 900))
+		return;
+	read_ms = now;
+	if (!pmic_read(fd, addr, 0x93, vcal, 4) || !pmic_read(fd, addr, 0x78, bat, 4) ||
+	    !pmic_read(fd, addr, 0x7e, rails, 4) || !ur_power_read(vcal, bat, rails, &p))
+		return;
+	if (read_line("/sys/class/thermal/thermal_zone0/temp", temp, sizeof temp) == 0)
+		p.cpu_c = atoi(temp) / 1000;
+	if (!ur_power_due(said ? &last : NULL, &p, host_last, host, now - last_ms))
+		return;
+	ur_power_line(&p, host, line, sizeof line);
+	log_to_kernel(line);
+	last = p;
+	last_ms = now;
+	host_last = host;
+	said = 1;
+}
+
 static void udc_state(char *out, size_t n)
 {
 	DIR *d = opendir("/sys/class/udc");
@@ -1143,6 +1195,7 @@ static unsigned follow_demand(char *role, size_t role_n)
 	if (strcmp(role, "host") && link_on && gadget_link.s.host)
 		ul_io_host(&gadget_link, 0);
 	log_facts();
+	log_power(!strcmp(role, "host"));
 	return FACTS_MS;
 }
 
