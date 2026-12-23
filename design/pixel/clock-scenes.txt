@@ -1,0 +1,49 @@
+# What Zyper gets up to on the clock screensaver (DESIGN.md 11.37): which scenes there are, how long each
+# is, and when each may play. The launcher's order is this file's. The lines that begin with @ are the pace
+# of it all.
+#
+@turn    45     seconds from one scene's beginning to the next one's
+@begin   14     seconds into a turn a scene begins: quiet first
+@minute  20     seconds into its minute that a minute's own scene begins
+@frame   100    ms a quiet picture holds: ten a second
+@busy    50     ms a picture holds while he is up to something: twenty a second
+#
+# seconds  how long it is
+# when     day or night (he sleeps from 21:30 to 6:36), or minute for one that a minute of its own asks for
+# where    both, valley or maringa
+# sky      fair for one that waits while it rains, any
+# season   any, or the valley's season it is for
+# day      any, or the one day it is for: easter, october31
+#
+# name       seconds  when    where    sky   season  day        what happens
+fly          14       day     both     fair  any     any        his cape on, once round the world, behind the time
+fetch        11       day     both     any   any     any        a ball, brought back at a proud walk
+butterfly    13       day     both     fair  any     any        a butterfly that will not be caught
+visit        19       day     both     fair  any     any        a neighbor goes by: a capybara, or a sheep
+zoomies      9        day     both     any   any     any        round and round for no reason
+dig          10       day     both     any   any     any        he digs up a bone
+saucer       16       night   both     any   any     any        visitors take him up for a look, and put him back
+dream        13       night   both     any   any     any        he dreams of bones
+firefly      14       night   both     fair  any     any        a firefly wakes him
+sing         13       night   both     fair  any     any        up for a moment, to sing at the moon
+handheld     15       day     both     fair  any     any        a handheld in the grass: he plays, and wins
+bump         11       day     both     any   any     any        a jump at three digits from below, a bone out of each
+tailspin     10       day     both     any   any     any        after his own tail, and dizzy after
+kite         15.5     day     both     fair  any     any        a kite on its line, until the wind takes it
+bubbles      13.5     day     both     fair  any     any        soap bubbles: he gets two, the last gets him
+juggle       13       day     both     any   any     any        a football kept up on his head
+popup        16       day     both     fair  any     any        three holes: a marmot, or a burrowing owl
+coatis       18       day     maringa  fair  any     any        a band of coatis, and the young one says hello
+lapwing      15       day     maringa  fair  any     any        a lapwing will have nobody near its nest
+perch        13.5     day     both     fair  any     any        a bird sits on the time: a toucan, or one that sings
+fox          16.5     day     valley   fair  any     any        a fox hunts in the grass, and bows
+leafpile     12.5     day     valley   fair  autumn  any        a heap of leaves, for jumping into
+snowcatch    11.5     day     valley   any   winter  any        snowflakes on his tongue
+sleepwalk    15.5     night   both     fair  any     any        he walks in his sleep
+starsnake    12.5     night   both     fair  any     any        a snake of light takes three stars
+firebone     13.5     night   both     fair  any     any        the fireflies draw a bone over him
+owl          14       night   both     fair  any     any        an owl on the time
+wave         6        minute  both     any   any     any        digits in a row, 12:34: a wave along them
+wish         8        minute  both     any   any     any        digits all the same, 11:11: a light, and a falling star
+egghunt      12       day     both     fair  any     easter     he finds one of the Easter eggs
+whirl        13       day     maringa  fair  any     october31  a whirl of dust with a red cap on it

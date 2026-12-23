@@ -6243,9 +6243,9 @@ pixels, so it is as sharp as the panel and fills any width.
 - **Two places**, by the time zone (src/hemisphere.h). South of the equator
   it is Maringa, in Parana, where Zyper is from: the cathedral's cone over its five
   glass gables, the city's towers over the trees that line its streets,
-  flamboyants in flower, palms and green parakeets, under the Southern Cross
-  and the moon as the south sees it. Anywhere else it is a valley: mountains,
-  pines and a cabin.
+  each in flower in its own months, palms and green parakeets, under the
+  Southern Cross and the moon as the south sees it. Anywhere else it is a
+  valley: mountains, pines and a cabin.
 - The sky, the land and the light on every sprite go through the day by
   `design/pixel/clock-sky.txt`, one line an hour, the times between mixed;
   a gradient is two colors woven, never a blur.
@@ -6257,13 +6257,92 @@ pixels, so it is as sharp as the panel and fills any width.
   slowly round six colors, blue, violet, rose, amber, green and sky blue, 10
   seconds each, as the real one's do. There are stars, fireflies and now and
   then a shooting star, and from 21:30 to 6:36 Zyper sleeps.
-- **What he gets up to** (src/clockzyper.c): once every 90 seconds, 9 to 19
-  seconds long, every one before one comes again. By day he puts his cape on
-  and flies once round the world, bumping each digit from behind; brings a
-  ball back; goes for a butterfly; says hello to a capybara, or a sheep in
-  the valley; runs round for no reason; digs up a bone. By night a saucer
-  takes him up for a look and puts him back asleep; he dreams of bones; a
-  firefly wakes him; he sings at the moon.
+- **What he gets up to** (src/clockzyper.c): once every 45 seconds, from 14
+  seconds into the turn, 9 to 19 seconds long, every one that may play then
+  before one comes again, in an order of its own each round. *(My picks in
+  the screensaver scenes lab, 2026-12-23: every scene in the round, one
+  every 45 seconds.)* Each begins and ends as he stood or slept: his tail,
+  his tongue, his ears and where he looks go over in its first and last
+  third of a second, and nothing of him jumps (`check-clockscene` counts the
+  cells). The list, each one's length and when it may play are
+  `design/pixel/clock-scenes.txt`:
+  - **By day**: his cape on and once round the world, bumping each digit
+    from behind; a ball brought back; a butterfly; a capybara, or a sheep in
+    the valley; round and round for no reason; a bone dug up; a handheld in
+    the grass, which he lies down to, plays and wins, its screen on his
+    beard at dusk; a jump at three digits from below, each hopping as his
+    head meets it and a bone out of its top; after his own tail, and dizzy
+    after, stars round his head; a kite on its line until the wind takes it;
+    soap bubbles, of which the last sits on his nose until he sneezes; a
+    football kept up on his head, the last one as high as the colon, which
+    it knocks; three holes whose owner is never in the one he goes for, a
+    marmot in the valley and a burrowing owl in Maringa; a bird on the time,
+    whose digit gives a cell under it, a toco toucan in Maringa and a small
+    bird that sings in the valley.
+  - **Maringa only**: a band of coatis, tails up, whose young one stops to
+    say hello; a lapwing that will have nobody near its nest, and comes low
+    over his head twice. **The valley only**: a fox that hunts in the grass,
+    or the snow, and has time for a bow; in autumn a heap of leaves to jump
+    into; in winter snowflakes on his tongue.
+  - **By night**: a saucer takes him up for a look and puts him back asleep;
+    he dreams of bones; a firefly wakes him; he sings at the moon; he walks
+    in his sleep, his z's still going up; a snake of lime squares crosses
+    the sky in right angles for three bright stars, a square longer for
+    each; the meadow's own fireflies draw a bone in the air over him and go
+    back to where they would be by then; an owl lands on the hour, calls
+    three times and goes low over where he sleeps.
+  - What needs a fair sky waits while it rains. The animals are the ones
+    that live there: capybaras, coatis and toucans in Maringa's Parque do
+    Inga, lapwings and burrowing owls on its lawns. The nods to games are
+    our own drawings: no sprite and no name of any game.
+- **The year** (src/clockmore.c). Each half of the world has its own
+  seasons, by the month. The valley: snow on the ground, on each pine and
+  on the cabin's roof from December to February, with no fireflies; more
+  flowers in spring; gold grass in autumn, when one tree in four is a larch
+  that turns gold and then bare. Maringa: pink ipes from June to September,
+  yellow ipes from July to September, sibipirunas and jacarandas from
+  September to November, flamboyants from November to January, a few petals
+  of the month's color falling, and a lawn a little yellow in the dry
+  months of July and August. It never snows there.
+- **Weather**, two hours at a time, by the date: the same on every handheld
+  in that half of the world, and not the player's own sky. Maringa's share
+  of wet spells follows its year, from 8 in a hundred in August to 30 in
+  January, half of them storms in summer; the valley has rain three seasons
+  and snow the fourth, and fog at dawn in autumn. It comes and goes over
+  seven minutes. Under it the day is grey, clouds are more and darker, the
+  sun a paler place in them, the birds and the fireflies stay in, and he
+  puts his ears back and shakes himself. In a storm lightning comes about
+  every nine seconds, the picture lit twice, and he ducks. After rain by day
+  there is a rainbow for half an hour.
+- **Days of their own**, each on its date only: New Year's night, a shell
+  now and then from 23:00 and the sky full of them from midnight to 00:15,
+  which he stays up for; December 24 and 25, a red hat on him, small lights
+  on the cabin's roof and a pine, or round Maringa's two palms, and a sleigh
+  across the sky once at midnight; Festa Junina in Maringa, June 13, 24 and
+  29, little flags between two bamboo poles, a bonfire, a straw hat, and he
+  up by the fire until 23:00; October 31, two pumpkins by the cabin lit by
+  a candle, and in Maringa a whirl of dust with a red cap on it that turns
+  him round; Easter Sunday, by each year's date, eggs in the meadow and one
+  his to find; November 5, a cake with one candle, two balloons and a party
+  hat; August 26, the dogs' day, the Pack Leader's gold crown on him;
+  May 10, Maringa's day, fireworks over the cathedral from 20:00 to 20:10.
+- **Minutes of their own**, on the wall's clock and not the turn, each from
+  20 seconds into its minute, with no other scene beginning in it: digits
+  in a row (1:23, 12:34, 23:45) and a wave goes along them twice; digits all
+  the same (1:11, 11:11, 22:22) and a light runs over them, a star falling
+  by night. At midnight the new day's digits come down into their places.
+  At 4:04 he is not found: by day his prints lead off and he looks in from
+  the picture's edge, by night there are only his z's. At 13:37 dark
+  glasses come down onto his nose for the minute. On the hour a train
+  crosses the valley behind its pines, or a plane goes over Maringa.
+- **The rare ones**: his coat gold for one turn in 512; northern lights
+  over the valley one winter night in twenty; a comet two nights running
+  about twice a year, and all of July and August 2061, when Halley's is
+  back; the moon red in the minutes of a total eclipse, for the whole world
+  at once, by NASA's table to 2044; a star every three seconds on the
+  nights the Geminids, the Perseids (north) and the Eta Aquariids (south)
+  are at their most; a balloon over the valley one clear hour in five; one
+  cloud in five in the shape of a bone, which he looks up at.
 - The digits are `design/pixel/glyphs/clock-*`, drawn at twice their size
   with their corners rounded at the grid's own cells. They follow **MENU >
   Clock**, 12-hour or 24-hour, and the colon beats once a second.
@@ -6273,9 +6352,18 @@ pixels, so it is as sharp as the panel and fills any width.
   (`check-clockscene`).
 
 It draws ten times a second, twenty while he is up to something, and nothing
-of the shelf's. The sprites, the digits and the sky reach the launcher as
-`src/clockart.h`, by `make design`. Host shot: `--saver clock HH:MM`, with
-`--saver-at MS` (how far into it) and `--saver-south`.
+of the shelf's. All of its art is `design/pixel/`'s: the sprites
+(`things/clock-*`, one cell of outline added round a thing as round him),
+the digits, the sky's colors by the hour (`clock-sky.txt`), the colors of
+what is drawn by rule, weather, fire, flowers and lights
+(`clock-colors.txt`), and the scenes, their lengths and the pace
+(`clock-scenes.txt`). They reach the launcher as `src/clockart.h` and
+`src/clockrules.h`, by `make design`, and every sprite is in
+`design/export/web/things/` at 1x, 2x and 3x. Eight of the palette's colors
+came with them: orange, red, blue and brown, each with its shade. Host shot:
+`--saver clock HH:MM`, with `--saver-at MS` (how far into it),
+`--saver-south` and `--saver-day YYYY-MM-DD` (its date, 2026-12-22 with
+none).
 
 **When.** **MENU > Screensaver**, on Display after Battery Icon: **off**, 30s, 1m, 2m,
 5m or 10m with nothing pressed, Auto Off's ladder, stepped with Left and

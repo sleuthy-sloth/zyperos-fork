@@ -33,6 +33,13 @@ Zyper's own, from `design/tools/zyperdef.py`, so the things beside him match him
 | `stations/` | the marks of the Control Room's eleven stations, one color with a shaded tone, their outline drawn in the file | the Board's `station()` |
 | `things/` | colored things: a laptop, the five steps of a Board item, Album's own albums (`album-*`) | `design/tools/board-art.py` scenes; the launcher's `src/pixelart.h` (`make design`) |
 
+Beside the folders, three files are the clock screensaver's (DESIGN.md
+11.37): `clock-sky.txt`, its colors through a day; `clock-colors.txt`, the
+colors of what it draws by rule and not from a sprite (weather, fire,
+flowers, lights); and `clock-scenes.txt`, what Zyper gets up to there, how
+long each scene is, when it may play, and the pace of it all. Its sprites
+are `things/clock-*`.
+
 Zyper himself is not here. His head is a shape that the launcher poses (the
 tilt, the tongue, a blink), so `design/tools/zyperdef.py` stays his definition, and
 `design/tools/genzyper.py` draws him for every place (`res/web/zyper*.svg`,
@@ -48,6 +55,10 @@ tilt, the tongue, a blink), so `design/tools/zyperdef.py` stays his definition, 
 - **The site, the blog and the README**: `design/tools/export.py` draws every
   sprite at 1x, 2x and 3x into `design/export/web/` (the five steps of an
   item are `things/step-*.png` there).
+- **The clock screensaver**: `design/tools/pixelart.py clock` writes
+  `src/clockart.h` (every `things/clock-*` sprite, the digits, the sky, the
+  colors and the scenes) and `clock-rules` writes `src/clockrules.h` (the
+  pace); `make design` runs both.
 - **The launcher**: `design/tools/pixelart.py c NAMES...` writes a C header of the
   sprites and the palette, `PIXEL_<FOLDER>_<NAME>` with its `_W` and `_H`:
 

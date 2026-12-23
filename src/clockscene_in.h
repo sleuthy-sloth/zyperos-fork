@@ -16,6 +16,9 @@
 
 typedef struct { int r, g, b; } rgb;
 
+/* One of the clock's own colors, by its name in design/pixel/clock-colors.txt */
+#define INK(name) ((rgb){ PIXEL_CLOCK_INK_##name })
+
 typedef struct {
 	uint32_t *px;
 	int w, h;
@@ -25,7 +28,21 @@ typedef struct {
 	float stars;                 /* 0 by day to 1 by night */
 	const clockscene_now *now;
 	int lift[5];                 /* each digit's, and the colon's: cells up, when he bumps it */
+	/* The season, the weather and the day (src/clockmore.c) */
+	int month, season, wx, day, hat, egg;
+	unsigned sky;
+	float much;                  /* how far the weather is in, 0 to 1 */
+	float flash;                 /* ms since lightning, or -1 */
+	float glint;                 /* a light that goes over the digits: its cell from their left, or -1 */
+	uint32_t egg_t;
+	bool night;
 } scene;
+
+enum { SEASON_SPRING, SEASON_SUMMER, SEASON_AUTUMN, SEASON_WINTER };
+enum { WX_CLEAR, WX_CLOUD, WX_RAIN, WX_STORM, WX_SNOW, WX_FOG, WX_RAINBOW };
+enum { DAY_NONE, DAY_NEWYEAR, DAY_XMAS, DAY_JUNINA, DAY_HALLOWEEN, DAY_EASTER, DAY_BIRTHDAY, DAY_DOG, DAY_CITY };
+enum { SKY_AURORA = 1, SKY_COMET = 2, SKY_BLOOD = 4, SKY_SHINY = 8, SKY_BALLOON = 16, SKY_METEORS = 32, SKY_BONECLOUD = 64 };
+enum { HAT_NONE, HAT_SANTA, HAT_STRAW, HAT_PARTY, HAT_CROWN, HAT_SHADES };
 
 /* ---- colors -------------------------------------------------------------- */
 
@@ -136,6 +153,32 @@ static inline float grass_top(int x, int w, int h)
 
 /* The land and what stands on it, by the place (src/clockplace.c) */
 void clockplace_draw(scene *s);
+float clockplace_hill(int x, int h);
+/* One of the meadow's fireflies: where, and how bright */
+void clockplace_firefly(const scene *s, int i, int *x, int *y, float *glow);
+#define FIREFLIES 9
+
+/* The sky's own color at a cell, and where a digit's middle is: 0 and 1 the hour's, 2 the colon, 3 and 4
+ * the minute's; -1 for an hour's first digit that is not there */
+rgb clockscene_sky_cell(const scene *s, int x, int y);
+int clockscene_digit_x(const scene *s, int i);
+int clockscene_digit_y(const scene *s);
+#define DIGITS_H 34
+
+/* The season, the weather and the day (src/clockmore.c): what they are now, then what they draw, from
+ * the back of the picture to its front */
+void clockmore_setup(scene *s);
+void clockmore_sky(scene *s);
+void clockmore_back(scene *s);
+void clockmore_far(scene *s);
+void clockmore_land(scene *s);
+void clockmore_front(scene *s);
+long clockmore_days(const struct tm *tm);
+bool clockmore_night(const struct tm *tm);
+/* Which thing he gets up to, as clockscene_egg, and whether a minute of its own is on */
+int clockzyper_pick(const clockscene_now *now, const scene *s, uint32_t *t);
+bool clockzyper_has_flies(int egg);
+int clockscene_bonecloud_x(const scene *s);
 
 /* Zyper, and what he is up to (src/clockzyper.c): what is behind the digits,
  * after the land, where he says how far each digit is lifted */

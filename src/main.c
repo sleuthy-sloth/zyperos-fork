@@ -7940,6 +7940,8 @@ int main(int argc, char *argv[])
 			if (i + 2 < argc && !strcmp(argv[i + 1], "clock")) g_shot_clock = argv[i += 2];
 		} else if (!strcmp(argv[i], "--saver-at") && i + 1 < argc) {
 			g_shot_clock_ms = atoi(argv[++i]);
+		} else if (!strcmp(argv[i], "--saver-day") && i + 1 < argc) {
+			g_shot_clock_day = argv[++i];
 		} else if (!strcmp(argv[i], "--saver-south")) {
 			g_shot_clock_south = true;
 		}

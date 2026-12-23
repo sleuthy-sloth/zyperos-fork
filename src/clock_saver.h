@@ -20,7 +20,7 @@ void clock_saver_small_free(void);
 
 /* For a host shot (--saver clock HH:MM): the time it tells; the ms it is at,
  * and the southern half of the world (--saver-at MS, --saver-south) */
-extern const char *g_shot_clock;
+extern const char *g_shot_clock, *g_shot_clock_day;
 extern int g_shot_clock_ms;
 extern bool g_shot_clock_south;
 

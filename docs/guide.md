@@ -1060,7 +1060,13 @@ with a picture of each, and the tutorial asks for it too:
   dusk, and Zyper sleeps at night. South of the equator the place is Maringá,
   in Brazil, where Zyper is from; elsewhere it is a mountain valley. At night
   its cathedral changes color, as the real one does. Watch it
-  for a while: Zyper gets up to things.
+  for a while: every 45 seconds Zyper gets up to something, and what he does
+  follows the hour, the place and the time of year. The place has seasons
+  (snow in the valley's winter, Maringá's trees in flower in their own
+  months) and weather of its own, which is not the weather outside your
+  window. Some days and some minutes are not like the others: look at it on
+  New Year's night, at Easter, at 12:34 or at 4:04. A few things are rare
+  enough that you may never see them.
 - **Game Videos**: the video snaps of random games over the whole screen, 15
   seconds each, with the time, and the game's name and system. **START** boots the game on
   screen, as A on its card would. A handheld whose clock was never set shows

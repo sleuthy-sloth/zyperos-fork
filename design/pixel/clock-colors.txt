@@ -1,0 +1,72 @@
+# The clock screensaver's own colors (DESIGN.md 11.37), for what it draws by rule and not from a sprite:
+# weather, lights, fire, flowers, leaves and the rare things. A value is RRGGBB, or = and a letter of
+# palette.txt, so a color the sprites have is never written twice. The hour's light tints most of them.
+#
+# name          value   what it is for
+lime            =l      the accent: a kite, the snake of light, a handheld's game, a balloon's stripes
+lime-shade      =L      the accent's shade
+lime-light      ECFFAA  the snake's head
+white           =W      a balloon's stripes, a plane, an egg's band, a football
+outline         =k      the cell round a thing
+red             =r      a cap, a flag, a ribbon, a train's cars
+blue            =u      a flag, a ribbon
+pink            =p      a square of sound from the handheld
+pole            =b      a bamboo pole
+basket          =B      a balloon's basket
+log             =N      a fire's logs
+cord            5A544E  a line of flags, a balloon's string
+screen          141A12  a handheld's screen, dark
+spark           FFEC96  a spark: a wish, a bone out of a digit, a star round his head, a star on a pine
+firefly         E2FF78  a firefly's light
+note            E2E6FF  a note of a song, an owl's call, lightning's light on the land
+snow            ECF2FA  snow on the ground, on a pine and on a roof
+ice             C8E0FF  a drop of water, a bubble's rim, a falling star's tail, lightning's edge
+rain            BED6FF  rain
+smoke           ECECEC  smoke, a train's steam, mist
+window          FFD682  a lit window: a train's
+pine-winter     3A6854  a pine under snow
+larch-gold      E2A838  a larch in autumn
+larch-bare      866E5C  a larch in winter
+autumn-grass    CEAA46  the valley's grass in autumn
+autumn-hill     B0703A  the valley's hill in autumn
+dry-lawn        BCB25C  Maringa's lawn in July and August
+earth-valley    78543A  the valley's earth
+earth-maringa   9E4C30  Maringa's red earth
+dust            B07854  a whirl of dust
+flamboyant      E84A2C  a flamboyant's flowers
+ipe-pink        EC78BA  a pink ipe's flowers
+ipe-yellow      F6C83E  a yellow ipe's and a sibipiruna's flowers, a flag
+jacaranda       9C74E2  a jacaranda's flowers
+leaf-1          E28C32  a fallen leaf
+leaf-2          ECBE46  ...
+leaf-3          C4602C  ...
+leaf-4          A86E3C  ...
+leaf-green      78AA46  a green leaf in the wind
+flame-1         FFF4BE  a fire's heart
+flame-2         FFC440  ...its middle, and a candle
+flame-3         F0782E  ...its edge
+flame-4         D64232  ...its tips
+ember           FFAA46  a fire's light on the grass, its sparks, a burner
+lamp-red        FF4646  a plane's left light
+lamp-green      5AFF78  a plane's right light
+fire-1          FF5C5C  fireworks, and a string of small lights: red
+fire-2          FFC448  ...amber
+fire-3          =l      ...lime
+fire-4          60D2FF  ...sky blue
+fire-5          C482FF  ...violet
+fire-6          FF8CC8  ...rose
+rainbow-1       EC5454  a rainbow, from its outside
+rainbow-2       F89E3C  ...
+rainbow-3       FAE058  ...
+rainbow-4       74D06E  ...
+rainbow-5       54A0F0  ...
+rainbow-6       966EDC  ...
+aurora-green    60F096  northern lights, their foot
+aurora-violet   9664EC  ...their top
+comet           ECF8FF  a comet's head
+comet-tail      96C8FF  ...its tail
+moon-red        B03E2C  the moon in the earth's shadow
+moon-red-glow   C8503C  ...and the glow round it
+gold-coat       E8BA40  his coat, the one turn in 512
+gold-cap        B07C22  ...his cap
+gold-beard      FFF6CE  ...his beard

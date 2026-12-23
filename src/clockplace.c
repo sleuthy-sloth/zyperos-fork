@@ -49,9 +49,15 @@ static float hill_top(int x, int h)
 	return (float)h * .835f - ridge((float)x + 17, 47, 55) * .055f * (float)h;
 }
 
+float clockplace_hill(int x, int h)
+{
+	return hill_top(x, h);
+}
+
 static void pine(scene *s, int x, int foot, int high, rgb c)
 {
 	const rgb light = mix(c, s->light, .22f), dark = mix(c, (rgb){ 0, 0, 0 }, .22f);
+	const rgb snow = lit(INK(SNOW), mix(s->light, (rgb){ 255, 255, 255 }, .35f));
 
 	put(s, x, foot - 1, dark);
 	put(s, x, foot, dark);
@@ -59,7 +65,12 @@ static void pine(scene *s, int x, int foot, int high, rgb c)
 		/* Three skirts, each wider than the one over it */
 		const int tier = high / 3 + 1, half = y / tier + (y % tier) * 3 / (tier + 1);
 
-		for (int k = -half; k <= half; k++) put(s, x + k, foot - 1 - high + y, k < 0 ? light : k > half / 2 ? dark : c);
+		for (int k = -half; k <= half; k++) {
+			/* Snow lies on each skirt's top, and down its side to the light */
+			const bool white = s->season == SEASON_WINTER && (y % tier == 0 || (k < 0 && y % tier == 1) || y == 0);
+
+			put(s, x + k, foot - 1 - high + y, white ? (k > 0 ? mix(snow, c, .3f) : snow) : k < 0 ? light : k > half / 2 ? dark : c);
+		}
 	}
 }
 
@@ -110,7 +121,11 @@ static void woods(scene *s)
 		const int at = x + (int)(roll((uint32_t)x, 61) % 3), high = 7 + (int)(roll((uint32_t)x, 62) % 8);
 
 		if (part((uint32_t)x, 63) > want || (at > cabin - 5 && at < cabin + PIXEL_THINGS_CLOCK_CABIN_W + 4)) continue;
-		pine(s, at, (int)hill_top(at, s->h) + 2, high, mix(s->hill, (rgb){ 10, 26, 34 }, .34f));
+		/* One in four is a larch, which goes gold in autumn and bare-brown in winter */
+		if (roll((uint32_t)x, 64) % 4 == 0 && (s->season == SEASON_AUTUMN || s->season == SEASON_WINTER))
+			pine(s, at, (int)hill_top(at, s->h) + 2, high, s->season == SEASON_AUTUMN ? lit(INK(LARCH_GOLD), s->light) : lit(INK(LARCH_BARE), s->light));
+		else
+			pine(s, at, (int)hill_top(at, s->h) + 2, high, mix(s->season == SEASON_WINTER ? lit(INK(PINE_WINTER), s->light) : s->hill, (rgb){ 10, 26, 34 }, .34f));
 	}
 }
 
@@ -130,6 +145,8 @@ static void cabin(scene *s)
 			if (l == 'y') c = window ? lamp : lit(glass, s->light);
 			else if (l == 'Y') c = door && !window && y < 11 ? mix(lamp, c, .3f) : lit(mix(c, (rgb){ 60, 36, 20 }, .45f), s->light);
 			else if (l == 'b' && (y & 1)) c = lit(mix(c, (rgb){ 0, 0, 0 }, .12f), s->light);
+			else if (l == 'B' && s->season == SEASON_WINTER && x != 12 && x != 13 && (PIXEL_THINGS_CLOCK_CABIN[y - 1][x] == '.' || PIXEL_THINGS_CLOCK_CABIN[y - 2][x] == '.' || PIXEL_THINGS_CLOCK_CABIN[y - 1][x] == 'd'))
+				c = lit(INK(SNOW), mix(s->light, (rgb){ 255, 255, 255 }, .35f));
 			else if (l == 'B' && y > 1 && PIXEL_THINGS_CLOCK_CABIN[y - 1][x] == '.') c = lit(mix(c, (rgb){ 255, 255, 255 }, .22f), s->light);
 			else c = lit(c, s->light);
 			put(s, x0 + x, y0 + y, c);
@@ -147,7 +164,7 @@ static void cabin(scene *s)
 		const uint32_t t = (s->ms + (uint32_t)i * 1500u) % 6000u;
 		const float up = (float)t / 6000;
 		const int x = x0 + 13 + (int)(up * up * 9 + sinf((float)t / 700 + (float)i)), y = y0 - 1 - (int)(up * 17), r = up > .35f ? 1 : 0;
-		const rgb c = mix(lit((rgb){ 236, 236, 236 }, s->light), s->mid, .3f);
+		const rgb c = mix(lit(INK(SMOKE), s->light), s->mid, .3f);
 
 		for (int dy = -r; dy <= r; dy++)
 			for (int dx = -r; dx <= r; dx++)
@@ -221,7 +238,7 @@ static void tree(scene *s, int cx, int foot, int r, rgb leaf, rgb bloom, float m
 static void streets(scene *s)
 {
 	const rgb green = mix(s->hill, s->near, .45f), far = mix(s->near, s->hill, .35f);
-	const rgb red = lit((rgb){ 232, 74, 44 }, s->light), gold = lit((rgb){ 246, 200, 62 }, s->light);
+	const rgb red = lit(INK(FLAMBOYANT), s->light), gold = lit(INK(IPE_YELLOW), s->light);
 
 	/* The far trees are one long crown */
 	for (int x = 0; x < s->w; x++) {
@@ -233,9 +250,17 @@ static void streets(scene *s)
 	for (int k = 0; k * 15 < s->w + 10; k++) {
 		const uint32_t id = (uint32_t)k;
 		const int x = k * 15 + (int)(roll(id, 101) % 6), foot = (int)((float)s->h * .855f), r = 5 + (int)(roll(id, 102) % 3);
-		const int kind = (int)(roll(id, 103) % 6);
+		const int kind = (int)(roll(id, 103) % 6), m = s->month;
+		const rgb leaf = mix(green, s->light, .16f);
 
-		tree(s, x, foot, r, green, kind < 2 ? red : kind == 2 ? gold : mix(green, s->light, .16f), kind < 2 ? .74f : kind == 2 ? .46f : .20f, 110u + id);
+		/* Each kind in the months it flowers in Maringa: flamboyants from November to January, yellow ipes
+		 * from July to September, pink ipes from June to September, sibipirunas and jacarandas in spring */
+		if (kind < 2 && (m >= 10 || m == 0)) tree(s, x, foot, r, green, red, m == 11 ? .78f : .6f, 110u + id);
+		else if (kind == 2 && m >= 6 && m <= 8) tree(s, x, foot, r, mix(green, gold, .25f), gold, m == 7 ? .86f : .6f, 110u + id);
+		else if (kind == 3 && m >= 5 && m <= 8) tree(s, x, foot, r, mix(green, lit(INK(IPE_PINK), s->light), .25f), lit(INK(IPE_PINK), s->light), m == 6 || m == 7 ? .86f : .6f, 110u + id);
+		else if (kind == 4 && m >= 8 && m <= 10) tree(s, x, foot, r, green, lit(INK(IPE_YELLOW), s->light), .5f, 110u + id);
+		else if (kind == 5 && m >= 8 && m <= 10) tree(s, x, foot, r, green, lit(INK(JACARANDA), s->light), .62f, 110u + id);
+		else tree(s, x, foot, r, green, leaf, .20f, 110u + id);
 	}
 }
 
@@ -337,7 +362,7 @@ static void meadow(scene *s)
 			put(s, x, g0 - 1, mix(s->grass, s->light, .2f));
 			if (p > .84f) put(s, x + lean, g0 - 2, mix(s->grass, s->light, .3f));
 		}
-		if (p < .10f) {
+		if (p < (s->season == SEASON_SPRING ? .22f : s->season == SEASON_WINTER && !s->now->south ? 0 : .10f)) {
 			const int y = g0 + 3 + (int)(roll((uint32_t)x, 72) % 8);
 			const rgb c = lit(BLOOM[roll((uint32_t)x, 73) % 3], s->light);
 
@@ -345,16 +370,26 @@ static void meadow(scene *s)
 			put(s, x, y + 1, mix(s->grass, (rgb){ 0, 0, 0 }, .3f));
 		}
 	}
-	/* Fireflies */
-	if (s->stars > .5f)
-		for (int i = 0; i < 9; i++) {
-			const float t = (float)s->ms / 2600 + (float)i * 1.7f, glow = sinf(t * 1.9f + (float)i);
-			const int x = (int)((.06f + .88f * part((uint32_t)i, 74)) * (float)s->w + 7 * sinf(t * .7f)), y = (int)((float)s->h * .87f - 9 * part((uint32_t)i, 75) + 3 * sinf(t));
+	/* Fireflies: not in the valley's winter, nor in the rain, nor while they are busy with him */
+	if (s->stars > .5f && !(s->season == SEASON_WINTER && !s->now->south) && !((s->wx == WX_RAIN || s->wx == WX_STORM || s->wx == WX_SNOW) && s->much > .3f) && !clockzyper_has_flies(s->egg))
+		for (int i = 0; i < FIREFLIES; i++) {
+			float glow;
+			int x, y;
 
+			clockplace_firefly(s, i, &x, &y, &glow);
 			if (glow <= 0) continue;
-			over(s, x, y, (rgb){ 226, 255, 120 }, glow);
-			for (int k = 0; k < 4; k++) over(s, x + (k == 0) - (k == 1), y + (k == 2) - (k == 3), (rgb){ 190, 242, 60 }, glow * .3f);
+			over(s, x, y, INK(FIREFLY), glow);
+			for (int k = 0; k < 4; k++) over(s, x + (k == 0) - (k == 1), y + (k == 2) - (k == 3), INK(LIME), glow * .3f);
 		}
+}
+
+void clockplace_firefly(const scene *s, int i, int *x, int *y, float *glow)
+{
+	const float t = (float)s->ms / 2600 + (float)i * 1.7f;
+
+	*glow = sinf(t * 1.9f + (float)i);
+	*x = (int)((.06f + .88f * part((uint32_t)i, 74)) * (float)s->w + 7 * sinf(t * .7f));
+	*y = (int)((float)s->h * .87f - 9 * part((uint32_t)i, 75) + 3 * sinf(t));
 }
 
 void clockplace_draw(scene *s)
@@ -367,6 +402,7 @@ void clockplace_draw(scene *s)
 		cathedral(s);
 	} else {
 		mountains(s);
+		clockmore_far(s);
 		woods(s);
 		cabin(s);
 	}

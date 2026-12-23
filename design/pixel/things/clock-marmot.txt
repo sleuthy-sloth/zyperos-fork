@@ -1,0 +1,10 @@
+# A marmot, out of its hole to the shoulders. Facing the player.
+.N.....N.
+.nnnnnnn.
+nnsnnnsnn
+nnnnnnnnn
+nnbbsbbnn
+.nbbbbbn.
+.nnbbbnn.
+nnnbbbnnn
+nnnbbbnnn

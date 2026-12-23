@@ -1,0 +1,7 @@
+# The valley's train on the hour: its engine. Facing left.
+.d.....
+.d.....
+ddddddd
+ddddddd
+ddddddd
+ddddddd

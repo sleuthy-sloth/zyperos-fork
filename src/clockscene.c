@@ -35,7 +35,7 @@ static rgb sky_at(const scene *s, float t)
 
 /* The sky at a cell with nothing on it: bands of one color, woven only where
  * two meet */
-static rgb sky_cell(const scene *s, int x, int y)
+rgb clockscene_sky_cell(const scene *s, int x, int y)
 {
 	const int bands = 16;
 	float t = (float)y / (float)SKY_FOOT(s->h) * (float)bands, k = floorf(t);
@@ -47,7 +47,7 @@ static rgb sky_cell(const scene *s, int x, int y)
 static void sky(scene *s)
 {
 	for (int y = 0; y < s->h; y++)
-		for (int x = 0; x < s->w; x++) put(s, x, y, sky_cell(s, x, y));
+		for (int x = 0; x < s->w; x++) put(s, x, y, clockscene_sky_cell(s, x, y));
 }
 
 static void stars(scene *s)
@@ -84,9 +84,9 @@ static void stars(scene *s)
 	}
 	/* Now and then one falls */
 	{
-		const uint32_t turn = s->ms / 23000u, t = s->ms % 23000u;
+		const uint32_t every = s->sky & SKY_METEORS ? 2900u : 23000u, turn = s->ms / every, t = s->ms % every;
 
-		if (t < 700 && s->stars > .6f) {
+		if (t < 700 && s->stars > .6f && s->much < .3f) {
 			const int x0 = (int)(part(turn, 21) * .7f * (float)s->w) + s->w / 6, y0 = 4 + (int)(part(turn, 22) * 20);
 			const int go = (int)t * 40 / 700;
 
@@ -130,6 +130,9 @@ static void sun(scene *s)
 
 				if (d <= (float)r - .4f) put(s, cx + x, cy + y, d <= (float)r - 3.4f ? in : disc);
 				else if (glow > 0 && glow * .62f > weave(cx + x, cy + y)) over(s, cx + x, cy + y, disc, .38f);
+				/* Behind the weather it is only a paler place in the cloud */
+				if (s->wx != WX_CLEAR && s->wx != WX_RAINBOW && s->wx != WX_FOG && d <= (float)ring && cx + x >= 0 && cx + x < s->w && cy + y >= 0 && cy + y < s->h)
+					over(s, cx + x, cy + y, clockscene_sky_cell(s, cx + x, cy + y), .86f * s->much);
 			}
 	}
 }
@@ -170,10 +173,11 @@ static void moon(scene *s, float age)
 
 				for (size_t k = 0; k < sizeof SPOT / sizeof *SPOT; k++)
 					if ((x - SPOT[k][0]) * (x - SPOT[k][0]) + (y - SPOT[k][1]) * (y - SPOT[k][1]) <= SPOT[k][2] * SPOT[k][2]) c = spot;
+				if (s->sky & SKY_BLOOD) c = mix(c, INK(MOON_RED), .82f);
 				if (on) over(s, cx + x, cy + y, c, .35f + .65f * s->stars);
 				else over(s, cx + x, cy + y, (rgb){ 60, 68, 110 }, .30f * s->stars);
 			} else if ((1 - (d - (float)r) / 8) * .5f * full > weave(cx + x, cy + y)) {
-				over(s, cx + x, cy + y, face, .16f * s->stars);
+				over(s, cx + x, cy + y, s->sky & SKY_BLOOD ? INK(MOON_RED_GLOW) : face, .16f * s->stars);
 			}
 		}
 }
@@ -187,8 +191,11 @@ static void clouds(scene *s)
 		{ PIXEL_THINGS_CLOCK_CLOUD_B, PIXEL_THINGS_CLOCK_CLOUD_B_W, PIXEL_THINGS_CLOCK_CLOUD_B_H },
 		{ PIXEL_THINGS_CLOCK_CLOUD_C, PIXEL_THINGS_CLOCK_CLOUD_C_W, PIXEL_THINGS_CLOCK_CLOUD_C_H },
 	};
-	const int n = 3 + s->w / 60, room = s->w + 60;
+	const bool grey = s->wx == WX_CLOUD || s->wx == WX_RAIN || s->wx == WX_STORM || s->wx == WX_SNOW;
+	const int base = 3 + s->w / 60, n = base + (grey ? (int)lroundf((float)base * 2 * s->much) : 0), room = s->w + 60;
+	const rgb keep = s->light;
 
+	if (grey) s->light = mix(s->light, (rgb){ s->light.r * 6 / 10, s->light.g * 6 / 10, s->light.b * 68 / 100 }, s->much);
 	for (int i = 0; i < n; i++) {
 		/* Over the digits or under them, never behind: the time stays plain */
 		const int k = i % 3, y = i % 2 ? s->h * 49 / 100 + (int)(part((uint32_t)i, 31) * (float)s->h * .06f) : 1 + (int)(part((uint32_t)i, 31) * (float)s->h * .04f);
@@ -196,8 +203,24 @@ static void clouds(scene *s)
 		const float cells = (float)s->ms / (900 + 14 * (float)y);
 		const int x = (int)(((long)(part((uint32_t)i, 32) * (float)room) + (long)cells) % room) - 30;
 
+		/* One in a while comes out in the shape of a bone, for as long as it takes to go by */
+		if (i == 1 && (s->sky & SKY_BONECLOUD)) {
+			sprite(s, PIXEL_THINGS_CLOCK_CLOUD_BONE, PIXEL_THINGS_CLOCK_CLOUD_BONE_W, PIXEL_THINGS_CLOCK_CLOUD_BONE_H, x, y, .95f - .5f * s->stars);
+			continue;
+		}
 		sprite(s, KIND[k].rows, KIND[k].w, KIND[k].h, x, y, .92f - .5f * s->stars);
 	}
+	s->light = keep;
+}
+
+/* Where the bone cloud is (clockzyper looks up at it): its middle, or -1000 */
+int clockscene_bonecloud_x(const scene *s)
+{
+	const int room = s->w + 60, y = s->h * 49 / 100 + (int)(part(1u, 31) * (float)s->h * .06f);
+	const float cells = (float)s->ms / (900 + 14 * (float)y);
+
+	if (!(s->sky & SKY_BONECLOUD)) return -1000;
+	return (int)(((long)(part(1u, 32) * (float)room) + (long)cells) % room) - 30 + PIXEL_THINGS_CLOCK_CLOUD_BONE_W / 2;
 }
 
 static void birds(scene *s)
@@ -206,7 +229,7 @@ static void birds(scene *s)
 	const float day = 1 - s->stars * 2;
 	const int x0 = (int)(t / 130u) - 14, y0 = s->h * 53 / 100 + (int)(part(turn, 41) * 5);
 
-	if (day <= 0 || x0 > s->w + 14) return;
+	if (day <= 0 || x0 > s->w + 14 || ((s->wx == WX_RAIN || s->wx == WX_STORM) && s->much > .4f)) return;
 	for (int i = 0; i < 4; i++) {
 		const int x = x0 - i * 7 + (i & 1), y = y0 + (i == 0 ? 0 : i * 2 - 3) + (int)lroundf(sinf((float)t / 900 + (float)i));
 		const bool up = (s->ms / 180u + (uint32_t)i) & 1;
@@ -294,7 +317,8 @@ static void glyph(scene *s, const char *const *rows, int w, int x0, int y0, int 
 				const float t = (float)y / (2 * DIGIT_H);
 
 				/* A light along the top of each stroke, and woven to its foot's color */
-				put(s, x0 + x, y0 + y, !twice(rows, w, x, y - 1) || y == 0 ? mix((rgb){ 255, 255, 255 }, s->light, .22f * s->stars) : (t - .35f) * 1.25f > weave(x0 + x, y0 + y) ? foot : face);
+				if (s->glint >= 0 && fabsf((float)(x0 + x) + (float)y * .5f - s->glint) < 3) put(s, x0 + x, y0 + y, s->stars > .3f ? (rgb){ 255, 255, 255 } : INK(SPARK));
+				else put(s, x0 + x, y0 + y, !twice(rows, w, x, y - 1) || y == 0 ? mix((rgb){ 255, 255, 255 }, s->light, .22f * s->stars) : (t - .35f) * 1.25f > weave(x0 + x, y0 + y) ? foot : face);
 			}
 		}
 }
@@ -316,8 +340,31 @@ static void digits_ground(scene *s, bool two)
 		for (int cx = (s->w - total) / 2 - 6; cx < (s->w + total) / 2 + 6; cx++) {
 			const int ox = abs(2 * cx - s->w) / 2 - total / 2, oy = cy < y ? y - cy : cy - (y + 2 * DIGIT_H - 1), off = ox > oy ? ox : oy;
 
-			if (cx >= 0 && cx < s->w && cy >= s->h * 9 / 100 && cy < s->h) over(s, cx, cy, sky_cell(s, cx, cy), .88f * (off <= 0 ? 1 : 1 - (float)off / 6));
+			if (cx >= 0 && cx < s->w && cy >= s->h * 9 / 100 && cy < s->h) over(s, cx, cy, clockscene_sky_cell(s, cx, cy), .88f * (off <= 0 ? 1 : 1 - (float)off / 6));
 		}
+}
+
+static bool two_digits(const scene *s)
+{
+	return s->now->h24 || (s->now->tm.tm_hour + 11) % 12 + 1 > 9;
+}
+
+int clockscene_digit_y(const scene *s) { return s->h * 11 / 100; }
+
+int clockscene_digit_x(const scene *s, int i)
+{
+	const bool two = two_digits(s);
+	const int full = 2 * DIGIT_W;
+	int x = (s->w - digits_wide(two)) / 2;
+
+	if (i == 0) return two ? x + full / 2 : -1;
+	if (two) x += full + DIGIT_AIR;
+	if (i == 1) return x + full / 2;
+	x += full + COLON_AIR;
+	if (i == 2) return x + COLON_W;
+	x += 2 * COLON_W + COLON_AIR;
+	if (i == 3) return x + full / 2;
+	return x + full + DIGIT_AIR + full / 2;
 }
 
 static void digits(scene *s, const struct tm *tm, bool h24)
@@ -352,14 +399,21 @@ void clockscene_draw(uint32_t *px, int w, int h, const clockscene_now *now)
 	            .hour = (float)tm->tm_hour + (float)tm->tm_min / 60 + (float)tm->tm_sec / 3600 };
 
 	hour_colors(&s);
+	s.glint = -1;
+	s.flash = -1;
+	clockmore_setup(&s);
 	sky(&s);
 	stars(&s);
+	clockmore_sky(&s);
 	moon(&s, clockscene_moon(tm));
 	sun(&s);
 	digits_ground(&s, now->h24 || (tm->tm_hour + 11) % 12 + 1 > 9);
+	clockmore_back(&s);
 	clouds(&s);
 	birds(&s);
 	clockplace_draw(&s);
+	clockmore_land(&s);
 	clockzyper_draw(&s);
+	clockmore_front(&s);
 	digits(&s, tm, now->h24);
 }

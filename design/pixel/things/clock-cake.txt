@@ -1,0 +1,10 @@
+# A cake with one candle: s where its flame goes.
+....s....
+....W....
+....r....
+.lllllll.
+lWlWlWlWl
+WWWWWWWWW
+wrrwrrwrr
+WWWWWWWWW
+bbbbbbbbb

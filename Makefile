@@ -598,11 +598,11 @@ build-native/albumfit-check: tools/albumfit-check.c src/albumfit.c src/albumfit.
 check-clockscene: build-native/clockscene-check
 	@./build-native/clockscene-check
 
-build-native/clockscene-check: tools/clockscene-check.c src/clockscene.c src/clockscene.h src/clockscene_in.h src/clockplace.c src/clockzyper.c \
-                               src/hemisphere.c src/hemisphere.h src/clockart.h src/zyperbody.c src/zyperhead.c src/zyper.h FORCE
+build-native/clockscene-check: tools/clockscene-check.c src/clockscene.c src/clockscene.h src/clockscene_in.h src/clockplace.c src/clockzyper.c src/clockmore.c \
+                               src/hemisphere.c src/hemisphere.h src/clockart.h src/clockrules.h src/zyperbody.c src/zyperhead.c src/zyper.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -fsanitize=address,undefined -Isrc \
-	      -o $@ tools/clockscene-check.c src/clockscene.c src/clockplace.c src/clockzyper.c src/hemisphere.c src/zyperbody.c src/zyperhead.c -lm
+	      -o $@ tools/clockscene-check.c src/clockscene.c src/clockplace.c src/clockzyper.c src/clockmore.c src/hemisphere.c src/zyperbody.c src/zyperhead.c -lm
 
 # Collections on the card (src/collect.h): the lists read in their every
 # form and kept as written, added to and taken from, made, renamed and
@@ -2359,6 +2359,8 @@ check-design:
 		{ echo "check-design: src/pixelart.h is not what design/pixel/ makes now; run make design" >&2; exit 1; }
 	@python3 design/tools/pixelart.py clock | cmp -s - src/clockart.h || \
 		{ echo "check-design: src/clockart.h is not what design/pixel/ makes now; run make design" >&2; exit 1; }
+	@python3 design/tools/pixelart.py clock-rules | cmp -s - src/clockrules.h || \
+		{ echo "check-design: src/clockrules.h is not what design/pixel/clock-scenes.txt makes now; run make design" >&2; exit 1; }
 
 # The ZyperOS Board (portal/), its Worker's tests in workerd. It needs Node 22
 # or newer and portal/node_modules (cd portal && npm install); without them it
@@ -2568,6 +2570,7 @@ design:
 	python3 design/tools/designdef.py
 	python3 design/tools/pixelart.py c $(PIXELART_C) > src/pixelart.h
 	python3 design/tools/pixelart.py clock > src/clockart.h
+	python3 design/tools/pixelart.py clock-rules > src/clockrules.h
 	@py='$(PYART)'; [ -n "$$py" ] || { echo "design: Pillow 9.1+ is required for design/export; set PYART" >&2; exit 1; }; \
 	"$$py" -B design/tools/export.py
 

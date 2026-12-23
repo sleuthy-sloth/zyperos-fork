@@ -17,7 +17,7 @@
 #include <stdlib.h>
 #include <time.h>
 
-const char *g_shot_clock;
+const char *g_shot_clock, *g_shot_clock_day;
 int g_shot_clock_ms = 2000;
 bool g_shot_clock_south;
 
@@ -30,10 +30,14 @@ static clockscene_now g_is;
 /* The time, and the place it is told over; `ms` for what moves */
 static void now_is(clockscene_now *n, unsigned ms)
 {
-	time_t t = time(NULL);
+	struct timespec wall = { 0 };
 	struct tm *tm = &n->tm;
+	time_t t;
 
-	*n = (clockscene_now){ .h24 = g_clock24, .south = zone_south(getenv("TZ")), .ms = ms };
+	/* The wall's clock to the millisecond: what a minute of its own does begins on its second */
+	clock_gettime(CLOCK_REALTIME, &wall);
+	t = wall.tv_sec;
+	*n = (clockscene_now){ .h24 = g_clock24, .south = zone_south(getenv("TZ")), .ms = ms, .sub = (uint16_t)(wall.tv_nsec / 1000000) };
 	localtime_r(&t, tm);
 	/* Never set, on the tutorial's step: any time but a wrong one */
 	if (!clock_is_set(t)) {
@@ -43,13 +47,21 @@ static void now_is(clockscene_now *n, unsigned ms)
 	if (g_shot_clock) {
 		n->ms = (uint32_t)g_shot_clock_ms;
 		n->south = g_shot_clock_south;
+		n->sub = 0;
 	}
 	if (g_shot_clock && sscanf(g_shot_clock, "%d:%d", &tm->tm_hour, &tm->tm_min) == 2) {
+		static const int KEY[12] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
+		int y = 2026, m = 12, d = 22;
+
+		/* A shot of another day: --saver-day 2026-06-24 */
+		if (g_shot_clock_day && (sscanf(g_shot_clock_day, "%d-%d-%d", &y, &m, &d) != 3 || m < 1 || m > 12 || d < 1 || d > 31)) y = 2026, m = 12, d = 22;
 		tm->tm_sec = 0;
-		tm->tm_year = 126;
-		tm->tm_mon = 11;
-		tm->tm_mday = 22;
-		tm->tm_wday = 2;
+		tm->tm_year = y - 1900;
+		tm->tm_mon = m - 1;
+		tm->tm_mday = d;
+		/* Its day of the week, for the words under the time */
+		y -= m < 3;
+		tm->tm_wday = (y + y / 4 - y / 100 + y / 400 + KEY[m - 1] + d) % 7;
 	}
 }
 
@@ -93,7 +105,7 @@ void clock_saver_end(void)
 
 bool clock_saver_step(unsigned now)
 {
-	return !g_drawn || now - g_drawn >= clockscene_frame_ms(&g_is.tm, g_is.ms);
+	return !g_drawn || now - g_drawn >= clockscene_frame_ms(&g_is);
 }
 
 /* "Tuesday, December 22", and before it AM or PM where the clock has twelve
@@ -133,7 +145,7 @@ void clock_saver_draw(app *a, unsigned now)
 	 * another one each time */
 	if (!g_drawn) {
 		g_from = now;
-		g_turn = rg_random() % (CLOCKSCENE_EGGS_DAY * CLOCKSCENE_EGGS_NIGHT);
+		g_turn = rg_random() % 4096;
 	}
 	now_is(&g_is, g_turn * CLOCKSCENE_TURN_MS + (now - g_from));
 	SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
@@ -178,7 +190,7 @@ void clock_saver_small(SDL_Renderer *r, const SDL_Rect *in, unsigned now)
 		at = 0;
 	}
 	if (!px || !g_small) return;
-	if (!at || now - at >= clockscene_frame_ms(&is.tm, is.ms)) {
+	if (!at || now - at >= clockscene_frame_ms(&is)) {
 		now_is(&is, now);
 		clockscene_draw(px, w, h, &is);
 		SDL_UpdateTexture(g_small, NULL, px, w * (int)sizeof *px);

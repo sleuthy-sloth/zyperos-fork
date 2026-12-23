@@ -20,6 +20,14 @@ static const struct { char letter; long rgb; } PIXEL_PALETTE[] = {
 	{'Y', 0xA87C0E},
 	{'X', -1},
 	{'x', -2},
+	{'o', 0xE8772E},
+	{'O', 0xB4541C},
+	{'r', 0xE2423A},
+	{'R', 0xA82C2A},
+	{'u', 0x4C8EE0},
+	{'U', 0x2F5FA8},
+	{'n', 0x8A5A3A},
+	{'N', 0x5E3B26},
 };
 
 /* glyphs/clock-0: 11 x 17 cells */
@@ -462,40 +470,53 @@ static const char *const PIXEL_GLYPHS_TIME_COLON[] = {
 	"..",
 };
 
-/* things/clock-cloud-a: 26 x 8 cells */
-#define PIXEL_THINGS_CLOCK_CLOUD_A_W 26
-#define PIXEL_THINGS_CLOCK_CLOUD_A_H 8
-static const char *const PIXEL_THINGS_CLOCK_CLOUD_A[] = {
-	".........WWWWW............",
-	"......WWWWWWWWWW..........",
-	".....WWWWWWWWWWWWWW.......",
-	"..WWWWWWWWWWWWWWWWWWWW....",
-	".WWWWWWWWWWWWWWWWWWWWWWWW.",
-	"WWWWwwwwwWWWWWwwwwwWWWWWWW",
-	"wwwwwwwwwwwwwwwwwwwwwwwwww",
-	".ggggggggggggggggggggggg..",
+/* things/clock-balloon: 13 x 15 cells */
+#define PIXEL_THINGS_CLOCK_BALLOON_W 13
+#define PIXEL_THINGS_CLOCK_BALLOON_H 15
+static const char *const PIXEL_THINGS_CLOCK_BALLOON[] = {
+	"......W......",
+	"...llWWWLL...",
+	"..lllWWWlLL..",
+	".WlllWWWllLL.",
+	"WWlllWWWlllLL",
+	"WWlllWWWlllLL",
+	"WWlllWWWlllLL",
+	".WlllWWWllLL.",
+	"..lllWWWlLL..",
+	"...llWWWLL...",
+	".....WWW.....",
+	"......W......",
+	"....B.y.B....",
+	".....BBB.....",
+	".....BBB.....",
 };
 
-/* things/clock-cloud-b: 16 x 6 cells */
-#define PIXEL_THINGS_CLOCK_CLOUD_B_W 16
-#define PIXEL_THINGS_CLOCK_CLOUD_B_H 6
-static const char *const PIXEL_THINGS_CLOCK_CLOUD_B[] = {
-	".....WWWW.......",
-	"...WWWWWWWWW....",
-	".WWWWWWWWWWWWW..",
-	"WWWwwwWWWWwwWWWW",
-	"wwwwwwwwwwwwwwww",
-	".gggggggggggggg.",
+/* things/clock-bone: 9 x 5 cells */
+#define PIXEL_THINGS_CLOCK_BONE_W 9
+#define PIXEL_THINGS_CLOCK_BONE_H 5
+static const char *const PIXEL_THINGS_CLOCK_BONE[] = {
+	"WW.....WW",
+	"WWWWWWWWW",
+	".WWWWWWW.",
+	"WWWWWWWWW",
+	"WW.....WW",
 };
 
-/* things/clock-cloud-c: 30 x 4 cells */
-#define PIXEL_THINGS_CLOCK_CLOUD_C_W 30
-#define PIXEL_THINGS_CLOCK_CLOUD_C_H 4
-static const char *const PIXEL_THINGS_CLOCK_CLOUD_C[] = {
-	"........WWWWWWW...............",
-	"...WWWWWWWWWWWWWWWWWWW........",
-	"WWWWWWwwwwwwWWWWWWWWWWWWWWWWW.",
-	".wwwwwwwwwwwwwwwwwwwwwwwwwww..",
+/* things/clock-burrow-owl: 9 x 11 cells */
+#define PIXEL_THINGS_CLOCK_BURROW_OWL_W 9
+#define PIXEL_THINGS_CLOCK_BURROW_OWL_H 11
+static const char *const PIXEL_THINGS_CLOCK_BURROW_OWL[] = {
+	"..nnnnn..",
+	".nnnnnnn.",
+	"nWWnnnWWn",
+	"nysnnnysn",
+	"nnnnYnnnn",
+	".nWnnnWn.",
+	".nnWnWnn.",
+	".nWnnnWn.",
+	"..nnnnn..",
+	"...b.b...",
+	"...b.b...",
 };
 
 /* things/clock-cabin: 20 x 14 cells */
@@ -516,6 +537,61 @@ static const char *const PIXEL_THINGS_CLOCK_CABIN[] = {
 	"..bbyyybbbbbYYYbb...",
 	"..bbbbbbbbbbYYYbb...",
 	"..bbbbbbbbbbYYYbb...",
+};
+
+/* things/clock-cake: 9 x 9 cells */
+#define PIXEL_THINGS_CLOCK_CAKE_W 9
+#define PIXEL_THINGS_CLOCK_CAKE_H 9
+static const char *const PIXEL_THINGS_CLOCK_CAKE[] = {
+	"....s....",
+	"....W....",
+	"....r....",
+	".lllllll.",
+	"lWlWlWlWl",
+	"WWWWWWWWW",
+	"wrrwrrwrr",
+	"WWWWWWWWW",
+	"bbbbbbbbb",
+};
+
+/* things/clock-cap: 5 x 4 cells */
+#define PIXEL_THINGS_CLOCK_CAP_W 5
+#define PIXEL_THINGS_CLOCK_CAP_H 4
+static const char *const PIXEL_THINGS_CLOCK_CAP[] = {
+	"...rR",
+	"..r..",
+	".rrr.",
+	"rrrrr",
+};
+
+/* things/clock-capybara-a: 20 x 9 cells */
+#define PIXEL_THINGS_CLOCK_CAPYBARA_A_W 20
+#define PIXEL_THINGS_CLOCK_CAPYBARA_A_H 9
+static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_A[] = {
+	"...nnnnnnnnn...nn...",
+	"..nnnnnnnnnnnnnnnnn.",
+	".nnnnnnnnnnnnnnsnnnn",
+	".nnnnnnnnnnnnnnnnnns",
+	".nnnnnnnnnnnnnnnnnnn",
+	".Nnnnnnnnnnnnn.NNNN.",
+	"..NNNNNNNNNNN.......",
+	"..NN..NN..NN.NN.....",
+	".NN....NN.NN..NN....",
+};
+
+/* things/clock-capybara-b: 20 x 9 cells */
+#define PIXEL_THINGS_CLOCK_CAPYBARA_B_W 20
+#define PIXEL_THINGS_CLOCK_CAPYBARA_B_H 9
+static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_B[] = {
+	"...nnnnnnnnn...nn...",
+	"..nnnnnnnnnnnnnnnnn.",
+	".nnnnnnnnnnnnnnsnnnn",
+	".nnnnnnnnnnnnnnnnnns",
+	".nnnnnnnnnnnnnnnnnnn",
+	".Nnnnnnnnnnnnn.NNNN.",
+	"..NNNNNNNNNNN.......",
+	"...NNN.....NNN......",
+	"...NNN.....NNN......",
 };
 
 /* things/clock-cathedral: 33 x 49 cells */
@@ -573,6 +649,344 @@ static const char *const PIXEL_THINGS_CLOCK_CATHEDRAL[] = {
 	"ggggggggggggggggggggggggddddddddd",
 };
 
+/* things/clock-cloud-a: 26 x 8 cells */
+#define PIXEL_THINGS_CLOCK_CLOUD_A_W 26
+#define PIXEL_THINGS_CLOCK_CLOUD_A_H 8
+static const char *const PIXEL_THINGS_CLOCK_CLOUD_A[] = {
+	".........WWWWW............",
+	"......WWWWWWWWWW..........",
+	".....WWWWWWWWWWWWWW.......",
+	"..WWWWWWWWWWWWWWWWWWWW....",
+	".WWWWWWWWWWWWWWWWWWWWWWWW.",
+	"WWWWwwwwwWWWWWwwwwwWWWWWWW",
+	"wwwwwwwwwwwwwwwwwwwwwwwwww",
+	".ggggggggggggggggggggggg..",
+};
+
+/* things/clock-cloud-b: 16 x 6 cells */
+#define PIXEL_THINGS_CLOCK_CLOUD_B_W 16
+#define PIXEL_THINGS_CLOCK_CLOUD_B_H 6
+static const char *const PIXEL_THINGS_CLOCK_CLOUD_B[] = {
+	".....WWWW.......",
+	"...WWWWWWWWW....",
+	".WWWWWWWWWWWWW..",
+	"WWWwwwWWWWwwWWWW",
+	"wwwwwwwwwwwwwwww",
+	".gggggggggggggg.",
+};
+
+/* things/clock-cloud-bone: 23 x 7 cells */
+#define PIXEL_THINGS_CLOCK_CLOUD_BONE_W 23
+#define PIXEL_THINGS_CLOCK_CLOUD_BONE_H 7
+static const char *const PIXEL_THINGS_CLOCK_CLOUD_BONE[] = {
+	".WWW...............WWW.",
+	"WWWWW.............WWWWW",
+	"WWWWWWWWWWWWWWWWWWWWWWW",
+	".WWWWWWWWWWWWWWWWWWWWW.",
+	"WWWWWwwwwwwwwwwwwwWWWWW",
+	"wwwww.ggggggggggg.wwwww",
+	".ggg...............ggg.",
+};
+
+/* things/clock-cloud-c: 30 x 4 cells */
+#define PIXEL_THINGS_CLOCK_CLOUD_C_W 30
+#define PIXEL_THINGS_CLOCK_CLOUD_C_H 4
+static const char *const PIXEL_THINGS_CLOCK_CLOUD_C[] = {
+	"........WWWWWWW...............",
+	"...WWWWWWWWWWWWWWWWWWW........",
+	"WWWWWWwwwwwwWWWWWWWWWWWWWWWWW.",
+	".wwwwwwwwwwwwwwwwwwwwwwwwwww..",
+};
+
+/* things/clock-coati-a: 24 x 13 cells */
+#define PIXEL_THINGS_CLOCK_COATI_A_W 24
+#define PIXEL_THINGS_CLOCK_COATI_A_H 13
+static const char *const PIXEL_THINGS_CLOCK_COATI_A[] = {
+	".NN.....................",
+	".nn.....................",
+	".NN.....................",
+	".nn.....................",
+	".NN.....................",
+	".nn..........N.N........",
+	".NN.nnnnnnn.nnnnnn......",
+	".nnnnnnnnnnnnnnsnWnn....",
+	"..nnnnnnnnnnnnnnnnWWws..",
+	"..nnnnnnnnnnnnnnbbbb....",
+	"..nnbbbbbbbbnnn.........",
+	"..NN..NN...NN.NN........",
+	".NN....NN..NN..NN.......",
+};
+
+/* things/clock-coati-b: 24 x 13 cells */
+#define PIXEL_THINGS_CLOCK_COATI_B_W 24
+#define PIXEL_THINGS_CLOCK_COATI_B_H 13
+static const char *const PIXEL_THINGS_CLOCK_COATI_B[] = {
+	".NN.....................",
+	".nn.....................",
+	".NN.....................",
+	".nn.....................",
+	".NN.....................",
+	".nn..........N.N........",
+	".NN.nnnnnnn.nnnnnn......",
+	".nnnnnnnnnnnnnnsnWnn....",
+	"..nnnnnnnnnnnnnnnnWWws..",
+	"..nnnnnnnnnnnnnnbbbb....",
+	"..nnbbbbbbbbnnn.........",
+	"...NN.NN....NNNN........",
+	"...NN.NN....NN.NN.......",
+};
+
+/* things/clock-coati-pup-a: 17 x 10 cells */
+#define PIXEL_THINGS_CLOCK_COATI_PUP_A_W 17
+#define PIXEL_THINGS_CLOCK_COATI_PUP_A_H 10
+static const char *const PIXEL_THINGS_CLOCK_COATI_PUP_A[] = {
+	".N...............",
+	".n...............",
+	".N...............",
+	".n.......N.N.....",
+	".N.nnnnn.nnnn....",
+	".nnnnnnnnnnsnWn..",
+	"..nnnnnnnnnnnWws.",
+	"..nbbbbbbnnbb....",
+	"..N..N..N..N.....",
+	".N....N.N...N....",
+};
+
+/* things/clock-coati-pup-b: 17 x 10 cells */
+#define PIXEL_THINGS_CLOCK_COATI_PUP_B_W 17
+#define PIXEL_THINGS_CLOCK_COATI_PUP_B_H 10
+static const char *const PIXEL_THINGS_CLOCK_COATI_PUP_B[] = {
+	".N...............",
+	".n...............",
+	".N...............",
+	".n.......N.N.....",
+	".N.nnnnn.nnnn....",
+	".nnnnnnnnnnsnWn..",
+	"..nnnnnnnnnnnWws.",
+	"..nbbbbbbnnbb....",
+	"...N.N...NN......",
+	"...N.N...N.N.....",
+};
+
+/* things/clock-crown: 7 x 5 cells */
+#define PIXEL_THINGS_CLOCK_CROWN_W 7
+#define PIXEL_THINGS_CLOCK_CROWN_H 5
+static const char *const PIXEL_THINGS_CLOCK_CROWN[] = {
+	"y..y..y",
+	"yy.y.yy",
+	"yyyyyyy",
+	"yryuyry",
+	"YYYYYYY",
+};
+
+/* things/clock-dream: 22 x 11 cells */
+#define PIXEL_THINGS_CLOCK_DREAM_W 22
+#define PIXEL_THINGS_CLOCK_DREAM_H 11
+static const char *const PIXEL_THINGS_CLOCK_DREAM[] = {
+	"......WWWWWWWWWW......",
+	"...WWWWWWWWWWWWWWWW...",
+	"..WWWWWWWWWWWWWWWWWWW.",
+	".WWWWWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWWWWWW",
+	".WWWWWWWWWWWWWWWWWWWWW",
+	"..WWWWWWWWWWWWWWWWWWW.",
+	"....wwwwwwwwwwwwwww...",
+};
+
+/* things/clock-egg: 5 x 5 cells */
+#define PIXEL_THINGS_CLOCK_EGG_W 5
+#define PIXEL_THINGS_CLOCK_EGG_H 5
+static const char *const PIXEL_THINGS_CLOCK_EGG[] = {
+	".lll.",
+	"lllll",
+	"WWWWW",
+	"lllll",
+	".lll.",
+};
+
+/* things/clock-fox-a: 25 x 10 cells */
+#define PIXEL_THINGS_CLOCK_FOX_A_W 25
+#define PIXEL_THINGS_CLOCK_FOX_A_H 10
+static const char *const PIXEL_THINGS_CLOCK_FOX_A[] = {
+	".....................o.o.",
+	"....................oooo.",
+	"WW...........oooooooosoo.",
+	"WWooo....ooooooooooooooWs",
+	".oooooooooooooooooooWWW..",
+	"..ooooooooooooooooWWW....",
+	"....oooooooooooooWW......",
+	"....oOOooooooooOo........",
+	"....NN..NN...NN.NN.......",
+	"...NN....NN..NN..NN......",
+};
+
+/* things/clock-fox-b: 25 x 10 cells */
+#define PIXEL_THINGS_CLOCK_FOX_B_W 25
+#define PIXEL_THINGS_CLOCK_FOX_B_H 10
+static const char *const PIXEL_THINGS_CLOCK_FOX_B[] = {
+	".....................o.o.",
+	"....................oooo.",
+	"WW...........oooooooosoo.",
+	"WWooo....ooooooooooooooWs",
+	".oooooooooooooooooooWWW..",
+	"..ooooooooooooooooWWW....",
+	"....oooooooooooooWW......",
+	"....oOOooooooooOo........",
+	".....NN.NN....NNNN.......",
+	".....NN.NN....NN.NN......",
+};
+
+/* things/clock-fox-leap: 25 x 8 cells */
+#define PIXEL_THINGS_CLOCK_FOX_LEAP_W 25
+#define PIXEL_THINGS_CLOCK_FOX_LEAP_H 8
+static const char *const PIXEL_THINGS_CLOCK_FOX_LEAP[] = {
+	"........oooooooo.........",
+	".....ooooooooooooo.......",
+	"...oooooooooooooooo.o.o..",
+	"..ooooo.....oooooooooooo.",
+	".ooo..........oooooosooo.",
+	"WWo............NNoooooWW.",
+	"WW..............NN.ooWWs.",
+	".................NN..W...",
+};
+
+/* things/clock-handheld: 15 x 7 cells */
+#define PIXEL_THINGS_CLOCK_HANDHELD_W 15
+#define PIXEL_THINGS_CLOCK_HANDHELD_H 7
+static const char *const PIXEL_THINGS_CLOCK_HANDHELD[] = {
+	".ggggggggggggg.",
+	"gggsssssssssggg",
+	"gdgsssssssssgrg",
+	"dddsssssssssggg",
+	"gdgsssssssssrgg",
+	"gggsssssssssggg",
+	".ddddddddddddd.",
+};
+
+/* things/clock-kite: 7 x 10 cells */
+#define PIXEL_THINGS_CLOCK_KITE_W 7
+#define PIXEL_THINGS_CLOCK_KITE_H 10
+static const char *const PIXEL_THINGS_CLOCK_KITE[] = {
+	"...l...",
+	"..lll..",
+	".llLLL.",
+	"lllLLLL",
+	"ddddddd",
+	".llLLL.",
+	".llLLL.",
+	"..lLL..",
+	"..lLL..",
+	"...L...",
+};
+
+/* things/clock-lapwing: 10 x 10 cells */
+#define PIXEL_THINGS_CLOCK_LAPWING_W 10
+#define PIXEL_THINGS_CLOCK_LAPWING_H 10
+static const char *const PIXEL_THINGS_CLOCK_LAPWING[] = {
+	"s.........",
+	".ss.ggg...",
+	"...gggsg..",
+	"...ggggor.",
+	"..gggsss..",
+	".ggggsss..",
+	"gggggWW...",
+	".ddgWWW...",
+	"....r.r...",
+	"....r.r...",
+};
+
+/* things/clock-lapwing-fly-a: 13 x 6 cells */
+#define PIXEL_THINGS_CLOCK_LAPWING_FLY_A_W 13
+#define PIXEL_THINGS_CLOCK_LAPWING_FLY_A_H 6
+static const char *const PIXEL_THINGS_CLOCK_LAPWING_FLY_A[] = {
+	"....WW.......",
+	"...WWss......",
+	"..gWWss.ggg..",
+	".ggggggggsgor",
+	"dddgggsssss..",
+	"....WWWW.....",
+};
+
+/* things/clock-lapwing-fly-b: 13 x 7 cells */
+#define PIXEL_THINGS_CLOCK_LAPWING_FLY_B_W 13
+#define PIXEL_THINGS_CLOCK_LAPWING_FLY_B_H 7
+static const char *const PIXEL_THINGS_CLOCK_LAPWING_FLY_B[] = {
+	".............",
+	"........ggg..",
+	".ggggggggsgor",
+	"dddgggsssss..",
+	"..gWWssWW....",
+	"...WWss......",
+	"....Ws.......",
+};
+
+/* things/clock-logs: 9 x 3 cells */
+#define PIXEL_THINGS_CLOCK_LOGS_W 9
+#define PIXEL_THINGS_CLOCK_LOGS_H 3
+static const char *const PIXEL_THINGS_CLOCK_LOGS[] = {
+	"...nnn...",
+	"nnn...nnn",
+	"NNNNNNNNN",
+};
+
+/* things/clock-marmot: 9 x 9 cells */
+#define PIXEL_THINGS_CLOCK_MARMOT_W 9
+#define PIXEL_THINGS_CLOCK_MARMOT_H 9
+static const char *const PIXEL_THINGS_CLOCK_MARMOT[] = {
+	".N.....N.",
+	".nnnnnnn.",
+	"nnsnnnsnn",
+	"nnnnnnnnn",
+	"nnbbsbbnn",
+	".nbbbbbn.",
+	".nnbbbnn.",
+	"nnnbbbnnn",
+	"nnnbbbnnn",
+};
+
+/* things/clock-owl: 7 x 10 cells */
+#define PIXEL_THINGS_CLOCK_OWL_W 7
+#define PIXEL_THINGS_CLOCK_OWL_H 10
+static const char *const PIXEL_THINGS_CLOCK_OWL[] = {
+	"n.....n",
+	"nnnnnnn",
+	"nyynyyn",
+	"nysnysn",
+	"nnnYnnn",
+	"nbnbnbn",
+	"nnbnbnn",
+	"nbnbnbn",
+	".nnnnn.",
+	".g...g.",
+};
+
+/* things/clock-owl-fly-a: 13 x 6 cells */
+#define PIXEL_THINGS_CLOCK_OWL_FLY_A_W 13
+#define PIXEL_THINGS_CLOCK_OWL_FLY_A_H 6
+static const char *const PIXEL_THINGS_CLOCK_OWL_FLY_A[] = {
+	"nn.........nn",
+	"nnnn.....nnnn",
+	".nnnnnnnnnnn.",
+	"...nysnysn...",
+	"....nnYnn....",
+	".....bnb.....",
+};
+
+/* things/clock-owl-fly-b: 13 x 6 cells */
+#define PIXEL_THINGS_CLOCK_OWL_FLY_B_W 13
+#define PIXEL_THINGS_CLOCK_OWL_FLY_B_H 6
+static const char *const PIXEL_THINGS_CLOCK_OWL_FLY_B[] = {
+	".............",
+	"....nnnnn....",
+	"..nnysnysnn..",
+	".nnnnnYnnnnn.",
+	"nnnn.bnb.nnnn",
+	"nn.........nn",
+};
+
 /* things/clock-palm: 13 x 19 cells */
 #define PIXEL_THINGS_CLOCK_PALM_W 13
 #define PIXEL_THINGS_CLOCK_PALM_H 19
@@ -598,40 +1012,75 @@ static const char *const PIXEL_THINGS_CLOCK_PALM[] = {
 	".....ggg.....",
 };
 
-/* things/clock-capybara-a: 20 x 12 cells */
-#define PIXEL_THINGS_CLOCK_CAPYBARA_A_W 20
-#define PIXEL_THINGS_CLOCK_CAPYBARA_A_H 12
-static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_A[] = {
-	".....W..............",
-	"....WWy.............",
-	"....W...............",
-	"...BBBBBBBBB...BB...",
-	"..BBBBBBBBBBBBBBBBB.",
-	".BBBBBBBBBBBBBBsBBBB",
-	".BBBBBBBBBBBBBBBBBBs",
-	".BBBBBBBBBBBBBBBBBBB",
-	".YBBBBBBBBBBBB.YYYY.",
-	"..YYYYYYYYYYY.......",
-	"..YY..YY..YY.YY.....",
-	".YY....YY.YY..YY....",
+/* things/clock-party-hat: 7 x 7 cells */
+#define PIXEL_THINGS_CLOCK_PARTY_HAT_W 7
+#define PIXEL_THINGS_CLOCK_PARTY_HAT_H 7
+static const char *const PIXEL_THINGS_CLOCK_PARTY_HAT[] = {
+	"...W...",
+	"...l...",
+	"..lLl..",
+	"..lll..",
+	".lLlLl.",
+	".lllll.",
+	"lLlLlLl",
 };
 
-/* things/clock-capybara-b: 20 x 12 cells */
-#define PIXEL_THINGS_CLOCK_CAPYBARA_B_W 20
-#define PIXEL_THINGS_CLOCK_CAPYBARA_B_H 12
-static const char *const PIXEL_THINGS_CLOCK_CAPYBARA_B[] = {
-	".....W..............",
-	"....WWy.............",
-	"....W...............",
-	"...BBBBBBBBB...BB...",
-	"..BBBBBBBBBBBBBBBBB.",
-	".BBBBBBBBBBBBBBsBBBB",
-	".BBBBBBBBBBBBBBBBBBs",
-	".BBBBBBBBBBBBBBBBBBB",
-	".YBBBBBBBBBBBB.YYYY.",
-	"..YYYYYYYYYYY.......",
-	"...YYY.....YYY......",
-	"...YYY.....YYY......",
+/* things/clock-plane: 7 x 3 cells */
+#define PIXEL_THINGS_CLOCK_PLANE_W 7
+#define PIXEL_THINGS_CLOCK_PLANE_H 3
+static const char *const PIXEL_THINGS_CLOCK_PLANE[] = {
+	"W....WW",
+	"WWWWW..",
+	"..WW...",
+};
+
+/* things/clock-pumpkin: 9 x 7 cells */
+#define PIXEL_THINGS_CLOCK_PUMPKIN_W 9
+#define PIXEL_THINGS_CLOCK_PUMPKIN_H 7
+static const char *const PIXEL_THINGS_CLOCK_PUMPKIN[] = {
+	"...LL....",
+	".ooooooo.",
+	"oooooooOO",
+	"ossosssOO",
+	"oooooooOO",
+	"osososoOO",
+	".osssoOO.",
+};
+
+/* things/clock-santa-hat: 9 x 7 cells */
+#define PIXEL_THINGS_CLOCK_SANTA_HAT_W 9
+#define PIXEL_THINGS_CLOCK_SANTA_HAT_H 7
+static const char *const PIXEL_THINGS_CLOCK_SANTA_HAT[] = {
+	"W........",
+	"Wrr......",
+	".rrrr....",
+	"..rrrrr..",
+	"..rrrrrr.",
+	".WWWWWWWW",
+	".WWWWWWWW",
+};
+
+/* things/clock-saucer: 25 x 8 cells */
+#define PIXEL_THINGS_CLOCK_SAUCER_W 25
+#define PIXEL_THINGS_CLOCK_SAUCER_H 8
+static const char *const PIXEL_THINGS_CLOCK_SAUCER[] = {
+	"..........WWWWW..........",
+	".........WWgggWW.........",
+	"........WWgggggWW........",
+	".....ggggggggggggggg.....",
+	"..gggWWWWWWWWWWWWWWWggg..",
+	"gglggggyggggglggggyggggl.",
+	".dddddddddddddddddddddd..",
+	"....ddddddddddddddd......",
+};
+
+/* things/clock-shades: 10 x 3 cells */
+#define PIXEL_THINGS_CLOCK_SHADES_W 10
+#define PIXEL_THINGS_CLOCK_SHADES_H 3
+static const char *const PIXEL_THINGS_CLOCK_SHADES[] = {
+	"ssssssssss",
+	".sWsssWss.",
+	".ssss.sss.",
 };
 
 /* things/clock-sheep-a: 20 x 11 cells */
@@ -668,46 +1117,126 @@ static const char *const PIXEL_THINGS_CLOCK_SHEEP_B[] = {
 	"...dd......dd.......",
 };
 
-/* things/clock-bone: 9 x 5 cells */
-#define PIXEL_THINGS_CLOCK_BONE_W 9
-#define PIXEL_THINGS_CLOCK_BONE_H 5
-static const char *const PIXEL_THINGS_CLOCK_BONE[] = {
-	"WW.....WW",
-	"WWWWWWWWW",
-	".WWWWWWW.",
-	"WWWWWWWWW",
-	"WW.....WW",
+/* things/clock-sleigh: 32 x 7 cells */
+#define PIXEL_THINGS_CLOCK_SLEIGH_W 32
+#define PIXEL_THINGS_CLOCK_SLEIGH_H 7
+static const char *const PIXEL_THINGS_CLOCK_SLEIGH[] = {
+	"..............................ss",
+	".ss......s.s.....s.s.....s.s..s.",
+	"ssss....sss.....sss.....sss..ss.",
+	"sssssssss.ssssssss.ssssssss.sss.",
+	".ssssss.sssss...sssss...sssss...",
+	"s.....s.s...s...s...s...s...s...",
+	".sssss..........................",
 };
 
-/* things/clock-saucer: 25 x 8 cells */
-#define PIXEL_THINGS_CLOCK_SAUCER_W 25
-#define PIXEL_THINGS_CLOCK_SAUCER_H 8
-static const char *const PIXEL_THINGS_CLOCK_SAUCER[] = {
-	"..........WWWWW..........",
-	".........WWgggWW.........",
-	"........WWgggggWW........",
-	".....ggggggggggggggg.....",
-	"..gggWWWWWWWWWWWWWWWggg..",
-	"gglggggyggggglggggyggggl.",
-	".dddddddddddddddddddddd..",
-	"....ddddddddddddddd......",
+/* things/clock-songbird: 8 x 7 cells */
+#define PIXEL_THINGS_CLOCK_SONGBIRD_W 8
+#define PIXEL_THINGS_CLOCK_SONGBIRD_H 7
+static const char *const PIXEL_THINGS_CLOCK_SONGBIRD[] = {
+	"...nnn..",
+	"..nnsno.",
+	".nnnrr..",
+	"nnnrrr..",
+	"nnnnrr..",
+	".nnWW...",
+	"N..g.g..",
 };
 
-/* things/clock-dream: 22 x 11 cells */
-#define PIXEL_THINGS_CLOCK_DREAM_W 22
-#define PIXEL_THINGS_CLOCK_DREAM_H 11
-static const char *const PIXEL_THINGS_CLOCK_DREAM[] = {
-	"......WWWWWWWWWW......",
-	"...WWWWWWWWWWWWWWWW...",
-	"..WWWWWWWWWWWWWWWWWWW.",
-	".WWWWWWWWWWWWWWWWWWWWW",
-	"WWWWWWWWWWWWWWWWWWWWWW",
-	"WWWWWWWWWWWWWWWWWWWWWW",
-	"WWWWWWWWWWWWWWWWWWWWWW",
-	"WWWWWWWWWWWWWWWWWWWWWW",
-	".WWWWWWWWWWWWWWWWWWWWW",
-	"..WWWWWWWWWWWWWWWWWWW.",
-	"....wwwwwwwwwwwwwww...",
+/* things/clock-songbird-fly-a: 10 x 5 cells */
+#define PIXEL_THINGS_CLOCK_SONGBIRD_FLY_A_W 10
+#define PIXEL_THINGS_CLOCK_SONGBIRD_FLY_A_H 5
+static const char *const PIXEL_THINGS_CLOCK_SONGBIRD_FLY_A[] = {
+	"...nn.....",
+	"..nnn.nnn.",
+	"nnnnnnnsno",
+	".nnnrrrr..",
+	"...WW.....",
+};
+
+/* things/clock-songbird-fly-b: 10 x 6 cells */
+#define PIXEL_THINGS_CLOCK_SONGBIRD_FLY_B_W 10
+#define PIXEL_THINGS_CLOCK_SONGBIRD_FLY_B_H 6
+static const char *const PIXEL_THINGS_CLOCK_SONGBIRD_FLY_B[] = {
+	"..........",
+	"......nnn.",
+	"nnnnnnnsno",
+	".nnnrrrr..",
+	"..nnnW....",
+	"...nn.....",
+};
+
+/* things/clock-straw-hat: 11 x 5 cells */
+#define PIXEL_THINGS_CLOCK_STRAW_HAT_W 11
+#define PIXEL_THINGS_CLOCK_STRAW_HAT_H 5
+static const char *const PIXEL_THINGS_CLOCK_STRAW_HAT[] = {
+	"...bbbb....",
+	"..bbbbbb...",
+	"..rrrrrr...",
+	"bbbbbbbbbbb",
+	".BbBbBbBbB.",
+};
+
+/* things/clock-toucan: 15 x 11 cells */
+#define PIXEL_THINGS_CLOCK_TOUCAN_W 15
+#define PIXEL_THINGS_CLOCK_TOUCAN_H 11
+static const char *const PIXEL_THINGS_CLOCK_TOUCAN[] = {
+	"....ssss.......",
+	"...ssssssyyyyy.",
+	"...suWWsoooooos",
+	"...sWWWWooooos.",
+	"...sWWWWyooo...",
+	"..sssWWs.......",
+	".ssssssss......",
+	".ssssssss......",
+	".sssssss.......",
+	"sssrr.g.g......",
+	"ss.rr..........",
+};
+
+/* things/clock-toucan-fly-a: 21 x 6 cells */
+#define PIXEL_THINGS_CLOCK_TOUCAN_FLY_A_W 21
+#define PIXEL_THINGS_CLOCK_TOUCAN_FLY_A_H 6
+static const char *const PIXEL_THINGS_CLOCK_TOUCAN_FLY_A[] = {
+	".......dd............",
+	"......ddds...........",
+	".....sddss....yyyy...",
+	"sssssssssssssuWooooos",
+	".rsssssssssssWWoooos.",
+	".........ssssWyoo....",
+};
+
+/* things/clock-toucan-fly-b: 21 x 6 cells */
+#define PIXEL_THINGS_CLOCK_TOUCAN_FLY_B_W 21
+#define PIXEL_THINGS_CLOCK_TOUCAN_FLY_B_H 6
+static const char *const PIXEL_THINGS_CLOCK_TOUCAN_FLY_B[] = {
+	"..............yyyy...",
+	"sssssssssssssuWooooos",
+	".rsssssssssssWWoooos.",
+	".....sddss.ssWyoo....",
+	"......ddds...........",
+	".......dd............",
+};
+
+/* things/clock-train-car: 8 x 3 cells */
+#define PIXEL_THINGS_CLOCK_TRAIN_CAR_W 8
+#define PIXEL_THINGS_CLOCK_TRAIN_CAR_H 3
+static const char *const PIXEL_THINGS_CLOCK_TRAIN_CAR[] = {
+	"rrrrrrrr",
+	"ryrryrry",
+	"RRRRRRRR",
+};
+
+/* things/clock-train-engine: 7 x 6 cells */
+#define PIXEL_THINGS_CLOCK_TRAIN_ENGINE_W 7
+#define PIXEL_THINGS_CLOCK_TRAIN_ENGINE_H 6
+static const char *const PIXEL_THINGS_CLOCK_TRAIN_ENGINE[] = {
+	".d.....",
+	".d.....",
+	"ddddddd",
+	"ddddddd",
+	"ddddddd",
+	"ddddddd",
 };
 
 /* The clock screensaver's colors through a day (design/pixel/clock-sky.txt) */
@@ -723,6 +1252,142 @@ static const struct { short minute; unsigned top, mid, low, far, near, hill, gra
 	{ 1120, 0x3A3F80, 0xC65F7C, 0xFF9C64, 0x604878, 0x453862, 0x303854, 0x2D3C4A, 0xF0AFA8, 10 },
 	{ 1180, 0x171C46, 0x3E366E, 0x8E527C, 0x2E2C58, 0x232448, 0x191E3C, 0x161D34, 0x8E86BC, 65 },
 	{ 1260, 0x0B1026, 0x141B3D, 0x27305C, 0x1D264C, 0x151C3A, 0x11182F, 0x0F1629, 0x6C7AB8, 100 },
+};
+
+/* The clock screensaver's own colors (design/pixel/clock-colors.txt): red, green, blue */
+#define PIXEL_CLOCK_INK_LIME 190, 242, 60
+#define PIXEL_CLOCK_INK_LIME_SHADE 127, 168, 39
+#define PIXEL_CLOCK_INK_LIME_LIGHT 236, 255, 170
+#define PIXEL_CLOCK_INK_WHITE 245, 244, 238
+#define PIXEL_CLOCK_INK_OUTLINE 43, 45, 44
+#define PIXEL_CLOCK_INK_RED 226, 66, 58
+#define PIXEL_CLOCK_INK_BLUE 76, 142, 224
+#define PIXEL_CLOCK_INK_PINK 222, 146, 158
+#define PIXEL_CLOCK_INK_POLE 201, 180, 138
+#define PIXEL_CLOCK_INK_BASKET 156, 132, 85
+#define PIXEL_CLOCK_INK_LOG 94, 59, 38
+#define PIXEL_CLOCK_INK_CORD 90, 84, 78
+#define PIXEL_CLOCK_INK_SCREEN 20, 26, 18
+#define PIXEL_CLOCK_INK_SPARK 255, 236, 150
+#define PIXEL_CLOCK_INK_FIREFLY 226, 255, 120
+#define PIXEL_CLOCK_INK_NOTE 226, 230, 255
+#define PIXEL_CLOCK_INK_SNOW 236, 242, 250
+#define PIXEL_CLOCK_INK_ICE 200, 224, 255
+#define PIXEL_CLOCK_INK_RAIN 190, 214, 255
+#define PIXEL_CLOCK_INK_SMOKE 236, 236, 236
+#define PIXEL_CLOCK_INK_WINDOW 255, 214, 130
+#define PIXEL_CLOCK_INK_PINE_WINTER 58, 104, 84
+#define PIXEL_CLOCK_INK_LARCH_GOLD 226, 168, 56
+#define PIXEL_CLOCK_INK_LARCH_BARE 134, 110, 92
+#define PIXEL_CLOCK_INK_AUTUMN_GRASS 206, 170, 70
+#define PIXEL_CLOCK_INK_AUTUMN_HILL 176, 112, 58
+#define PIXEL_CLOCK_INK_DRY_LAWN 188, 178, 92
+#define PIXEL_CLOCK_INK_EARTH_VALLEY 120, 84, 58
+#define PIXEL_CLOCK_INK_EARTH_MARINGA 158, 76, 48
+#define PIXEL_CLOCK_INK_DUST 176, 120, 84
+#define PIXEL_CLOCK_INK_FLAMBOYANT 232, 74, 44
+#define PIXEL_CLOCK_INK_IPE_PINK 236, 120, 186
+#define PIXEL_CLOCK_INK_IPE_YELLOW 246, 200, 62
+#define PIXEL_CLOCK_INK_JACARANDA 156, 116, 226
+#define PIXEL_CLOCK_INK_LEAF_1 226, 140, 50
+#define PIXEL_CLOCK_INK_LEAF_2 236, 190, 70
+#define PIXEL_CLOCK_INK_LEAF_3 196, 96, 44
+#define PIXEL_CLOCK_INK_LEAF_4 168, 110, 60
+#define PIXEL_CLOCK_INK_LEAF_GREEN 120, 170, 70
+#define PIXEL_CLOCK_INK_FLAME_1 255, 244, 190
+#define PIXEL_CLOCK_INK_FLAME_2 255, 196, 64
+#define PIXEL_CLOCK_INK_FLAME_3 240, 120, 46
+#define PIXEL_CLOCK_INK_FLAME_4 214, 66, 50
+#define PIXEL_CLOCK_INK_EMBER 255, 170, 70
+#define PIXEL_CLOCK_INK_LAMP_RED 255, 70, 70
+#define PIXEL_CLOCK_INK_LAMP_GREEN 90, 255, 120
+#define PIXEL_CLOCK_INK_FIRE_1 255, 92, 92
+#define PIXEL_CLOCK_INK_FIRE_2 255, 196, 72
+#define PIXEL_CLOCK_INK_FIRE_3 190, 242, 60
+#define PIXEL_CLOCK_INK_FIRE_4 96, 210, 255
+#define PIXEL_CLOCK_INK_FIRE_5 196, 130, 255
+#define PIXEL_CLOCK_INK_FIRE_6 255, 140, 200
+#define PIXEL_CLOCK_INK_RAINBOW_1 236, 84, 84
+#define PIXEL_CLOCK_INK_RAINBOW_2 248, 158, 60
+#define PIXEL_CLOCK_INK_RAINBOW_3 250, 224, 88
+#define PIXEL_CLOCK_INK_RAINBOW_4 116, 208, 110
+#define PIXEL_CLOCK_INK_RAINBOW_5 84, 160, 240
+#define PIXEL_CLOCK_INK_RAINBOW_6 150, 110, 220
+#define PIXEL_CLOCK_INK_AURORA_GREEN 96, 240, 150
+#define PIXEL_CLOCK_INK_AURORA_VIOLET 150, 100, 236
+#define PIXEL_CLOCK_INK_COMET 236, 248, 255
+#define PIXEL_CLOCK_INK_COMET_TAIL 150, 200, 255
+#define PIXEL_CLOCK_INK_MOON_RED 176, 62, 44
+#define PIXEL_CLOCK_INK_MOON_RED_GLOW 200, 80, 60
+#define PIXEL_CLOCK_INK_GOLD_COAT 232, 186, 64
+#define PIXEL_CLOCK_INK_GOLD_CAP 176, 124, 34
+#define PIXEL_CLOCK_INK_GOLD_BEARD 255, 246, 206
+
+/* What Zyper gets up to (design/pixel/clock-scenes.txt), in its order: when is 1 by day, 2 by night, 3 either;
+ * where 0 both, 1 the valley, 2 Maringa; season a bit a season it is for, spring first; day the one day it is for */
+#define PIXEL_CLOCK_SCENE_FLY 0
+#define PIXEL_CLOCK_SCENE_FETCH 1
+#define PIXEL_CLOCK_SCENE_BUTTERFLY 2
+#define PIXEL_CLOCK_SCENE_VISIT 3
+#define PIXEL_CLOCK_SCENE_ZOOMIES 4
+#define PIXEL_CLOCK_SCENE_DIG 5
+#define PIXEL_CLOCK_SCENE_SAUCER 6
+#define PIXEL_CLOCK_SCENE_DREAM 7
+#define PIXEL_CLOCK_SCENE_FIREFLY 8
+#define PIXEL_CLOCK_SCENE_SING 9
+#define PIXEL_CLOCK_SCENE_HANDHELD 10
+#define PIXEL_CLOCK_SCENE_BUMP 11
+#define PIXEL_CLOCK_SCENE_TAILSPIN 12
+#define PIXEL_CLOCK_SCENE_KITE 13
+#define PIXEL_CLOCK_SCENE_BUBBLES 14
+#define PIXEL_CLOCK_SCENE_JUGGLE 15
+#define PIXEL_CLOCK_SCENE_POPUP 16
+#define PIXEL_CLOCK_SCENE_COATIS 17
+#define PIXEL_CLOCK_SCENE_LAPWING 18
+#define PIXEL_CLOCK_SCENE_PERCH 19
+#define PIXEL_CLOCK_SCENE_FOX 20
+#define PIXEL_CLOCK_SCENE_LEAFPILE 21
+#define PIXEL_CLOCK_SCENE_SNOWCATCH 22
+#define PIXEL_CLOCK_SCENE_SLEEPWALK 23
+#define PIXEL_CLOCK_SCENE_STARSNAKE 24
+#define PIXEL_CLOCK_SCENE_FIREBONE 25
+#define PIXEL_CLOCK_SCENE_OWL 26
+#define PIXEL_CLOCK_SCENE_WAVE 27
+#define PIXEL_CLOCK_SCENE_WISH 28
+#define PIXEL_CLOCK_SCENE_EGGHUNT 29
+#define PIXEL_CLOCK_SCENE_WHIRL 30
+static const struct { const char *name; unsigned ms; unsigned char when, where, fair, season, day, own; } PIXEL_CLOCK_SCENES[] = {
+	{ "fly", 14000, 1, 0, 1, 0, 0, 0 },
+	{ "fetch", 11000, 1, 0, 0, 0, 0, 0 },
+	{ "butterfly", 13000, 1, 0, 1, 0, 0, 0 },
+	{ "visit", 19000, 1, 0, 1, 0, 0, 0 },
+	{ "zoomies", 9000, 1, 0, 0, 0, 0, 0 },
+	{ "dig", 10000, 1, 0, 0, 0, 0, 0 },
+	{ "saucer", 16000, 2, 0, 0, 0, 0, 0 },
+	{ "dream", 13000, 2, 0, 0, 0, 0, 0 },
+	{ "firefly", 14000, 2, 0, 1, 0, 0, 0 },
+	{ "sing", 13000, 2, 0, 1, 0, 0, 0 },
+	{ "handheld", 15000, 1, 0, 1, 0, 0, 0 },
+	{ "bump", 11000, 1, 0, 0, 0, 0, 0 },
+	{ "tailspin", 10000, 1, 0, 0, 0, 0, 0 },
+	{ "kite", 15500, 1, 0, 1, 0, 0, 0 },
+	{ "bubbles", 13500, 1, 0, 1, 0, 0, 0 },
+	{ "juggle", 13000, 1, 0, 0, 0, 0, 0 },
+	{ "popup", 16000, 1, 0, 1, 0, 0, 0 },
+	{ "coatis", 18000, 1, 2, 1, 0, 0, 0 },
+	{ "lapwing", 15000, 1, 2, 1, 0, 0, 0 },
+	{ "perch", 13500, 1, 0, 1, 0, 0, 0 },
+	{ "fox", 16500, 1, 1, 1, 0, 0, 0 },
+	{ "leafpile", 12500, 1, 1, 1, 4, 0, 0 },
+	{ "snowcatch", 11500, 1, 1, 0, 8, 0, 0 },
+	{ "sleepwalk", 15500, 2, 0, 1, 0, 0, 0 },
+	{ "starsnake", 12500, 2, 0, 1, 0, 0, 0 },
+	{ "firebone", 13500, 2, 0, 1, 0, 0, 0 },
+	{ "owl", 14000, 2, 0, 1, 0, 0, 0 },
+	{ "wave", 6000, 3, 0, 0, 0, 0, 1 },
+	{ "wish", 8000, 3, 0, 0, 0, 0, 1 },
+	{ "egghunt", 12000, 1, 0, 1, 0, 5, 0 },
+	{ "whirl", 13000, 1, 2, 1, 0, 4, 0 },
 };
 
 #endif /* ZYPEROS_CLOCKART_H */

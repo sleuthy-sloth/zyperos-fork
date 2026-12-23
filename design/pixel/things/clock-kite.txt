@@ -1,0 +1,11 @@
+# A kite: lime, its spars dark.
+...l...
+..lll..
+.llLLL.
+lllLLLL
+ddddddd
+.llLLL.
+.llLLL.
+..lLL..
+..lLL..
+...L...

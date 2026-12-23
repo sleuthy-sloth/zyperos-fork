@@ -20,3 +20,11 @@ y         #D4A017 gold: first place, the Pack Leader's crown
 Y         #A87C0E gold's shade
 X         text    one-color art: drawn in the text's own color
 x         text55  one-color art's shaded edge: the text's color at 55%
+o         #E8772E orange: a fox, a beak, a flame
+O         #B4541C orange's shade
+r         #E2423A red: a ball, a cap, a flower
+R         #A82C2A red's shade
+u         #4C8EE0 blue: a ribbon, a screen's light
+U         #2F5FA8 blue's shade
+n         #8A5A3A brown: fur, a nest
+N         #5E3B26 brown's shade

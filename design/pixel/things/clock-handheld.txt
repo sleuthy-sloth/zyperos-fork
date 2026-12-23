@@ -1,0 +1,8 @@
+# A handheld in the grass: s its screen, which the scene lights; r its two buttons.
+.ggggggggggggg.
+gggsssssssssggg
+gdgsssssssssgrg
+dddsssssssssggg
+gdgsssssssssrgg
+gggsssssssssggg
+.ddddddddddddd.
