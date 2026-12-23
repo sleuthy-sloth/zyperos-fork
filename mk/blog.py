@@ -282,8 +282,8 @@ def words(fragment):
 # --- Pieces every page shares -----------------------------------------------
 
 def lockup(cls, href=None, eager=False, I=None):
-    pic = ('<picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.png">'
-           '<img src="/img/lockup-light.png" width="1405" height="400" alt="ZyperOS"%s></picture>'
+    pic = ('<picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.webp">'
+           '<img src="/img/lockup-light.webp" width="1405" height="400" alt="ZyperOS"%s></picture>'
            % ("" if eager else ' loading="lazy"'))
     if href:
         return '<a class="%s" href="%s" aria-label="%s">%s</a>' % (cls, href, esc(I.tr("ZyperOS home")), pic.replace('alt="ZyperOS"', 'alt=""'))
@@ -335,9 +335,7 @@ def head(title, desc, url, og_type, graph, assets, I, path, extra="", og=OG):
 <script type="application/ld+json">
 {ld}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/blog.css?v={cv}">
 <script src="/blog.js?v={jv}" defer></script>
 </head>

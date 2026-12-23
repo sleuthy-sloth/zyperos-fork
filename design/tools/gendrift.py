@@ -43,7 +43,7 @@ def drift(fresh, committed, owned):
         a, b = os.path.join(fresh, rel), os.path.join(committed, rel)
         if not os.path.exists(b):
             bad.append("%s: written, and not committed" % rel)
-        elif rel.endswith(".png"):
+        elif rel.endswith((".png", ".webp")):
             if not _same_png(a, b):
                 bad.append("%s: not what the generator draws" % rel)
         else:

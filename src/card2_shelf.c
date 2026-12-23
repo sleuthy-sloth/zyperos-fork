@@ -31,6 +31,8 @@
 /* What a listing is for, which says what its end says */
 typedef enum {
 	J_ASK,      /* a card not seen: the question, with its count */
+	J_FIRST,    /* in at the start, a power-off's game waiting for it: that
+	             * game's shelf alone, then all of them (J_READY) */
 	J_READY,    /* in at the start: "Second card ready: 9 games joined" */
 	J_BACK,     /* in again, used before: "Second card back: its games are in" */
 	J_QUIET,    /* Use for Games turned on in Storage, which said so */
@@ -45,6 +47,7 @@ static struct {
 	job_why      why;
 	char         serial[40];
 	char         root[LIB_PATH];
+	char         tag[16], file[LIB_PATH];   /* J_FIRST's game */
 	card2_listing got;
 	bool         recheck;     /* the state moved while it ran */
 } g_job;
@@ -57,6 +60,8 @@ static card2_lib g_st;        /* its card's serial, out, the slot empty since th
 #define g_out g_st.out
 static bool g_seen;           /* a second card's games joined since the start */
 static bool g_started, g_reread;
+static bool g_rest;           /* g_lib is J_FIRST's one shelf: the others are not read yet */
+static bool g_went_back;      /* the start went back into the game a power-off left */
 static unsigned g_gen_seen, g_use_seen;
 static unsigned g_busy_since;
 static bool g_posed_busy;
@@ -81,6 +86,13 @@ static int job_run(void *unused)
 	(void)unused;
 	snprintf(path, sizeof path, "%s/systems.cfg", P_ROOT);
 	if (s && cfg_load_systems(path, s)) {
+		if (g_job.why == J_FIRST) {
+			int k = 0;
+
+			while (k < s->count && strcmp(s->systems[k].tag, g_job.tag)) k++;
+			if (k < s->count) s->systems[0] = s->systems[k];
+			s->count = k < s->count;
+		}
 		/* Each system's folder as the system card's shelf reads it, where
 		 * a game the second card has too is looked for */
 		shelf_folders_apply(s);
@@ -219,6 +231,7 @@ static void hold(app *a, card2_listing *got, const char *serial)
 	card2_listing_free(&g_lib);
 	g_lib_serial[0] = '\0';
 	g_out = false;
+	g_rest = false;
 	if (got) {
 		g_lib = *got;
 		memset(got, 0, sizeof *got);
@@ -243,6 +256,7 @@ static void job_take(app *a)
 	const card2_state *st = card2_now();
 	char line[160];
 	bool recheck = g_job.recheck;
+	card2_shelf *first;
 	int n;
 
 	if (!g_job.on || !SDL_AtomicGet(&g_job.done)) return;
@@ -280,6 +294,22 @@ static void job_take(app *a)
 		}
 		if (g_job.why == J_BACK) say_joined(T(S_CARD2_POP_BACK), &g_lib);
 		break;
+	case J_FIRST:
+		/* The game a power-off left, when it was on this card: back into
+		 * it before the rest of the card is read, which the pass after
+		 * the game does. Not among them, or the player moved: the rest
+		 * now, whose join says what became of the record */
+		first = card2_listing_find(&g_job.got, g_job.tag);
+		if (!first || lib_find_entry(&first->list, NULL, 0, g_job.file) < 0) {
+			card2_listing_free(&g_job.got);
+			job_start(J_READY, st);
+			g_job.recheck = recheck;
+			return;
+		}
+		hold(a, &g_job.got, g_job.serial);
+		g_rest = true;
+		g_went_back = a->resume_menu = playing_restore_joined(a);
+		break;
 	case J_READY:
 		hold(a, &g_job.got, g_job.serial);
 		/* The game a power-off left, when it was on this card: back into
@@ -287,7 +317,7 @@ static void job_take(app *a)
 		 * place: the game's shelf is where a resume leaves the home */
 		if (playing_restore_joined(a)) {
 			a->resume_menu = true;
-		} else if (place_restore_pending(a)) {
+		} else if (!g_went_back && place_restore_pending(a)) {
 			/* The start's place, when its shelf is the second card's own */
 			home_reset(&a->home, a->sys_cursor, a->sys.count, plat_now_ms());
 			a->tint = a->sys.systems[a->sys_cursor].accent;
@@ -300,7 +330,7 @@ static void job_take(app *a)
 		break;
 	}
 	{
-		static const char *const WHY[] = { "the question asked", "ready", "back", "joined", "read again" };
+		static const char *const WHY[] = { "the question asked", "the shelf of the game left", "ready", "back", "joined", "read again" };
 
 		fprintf(stderr, "card2: %s, %d games on the shelves\n", WHY[g_job.why], g_lib.games);
 	}
@@ -349,7 +379,10 @@ static void state_moved(app *a)
 			/* asked once: not again while its question waits for its pass */
 			if (!(g_ask.due && !strcmp(g_ask.serial, st->serial))) job_start(J_ASK, st);
 			return;
-		case CARD2_DO_READY: job_start(J_READY, st); return;
+		case CARD2_DO_READY:
+			job_start(playing_waits(g_job.tag, sizeof g_job.tag, g_job.file, sizeof g_job.file)
+			          ? J_FIRST : J_READY, st);
+			return;
 		case CARD2_DO_BACK:  job_start(J_BACK, st); return;
 		case CARD2_DO_JOIN:  job_start(J_QUIET, st); return;
 		case CARD2_DO_NOTHING:
@@ -496,6 +529,14 @@ void card2_shelf_step(app *a)
 		g_reread = false;
 		if (g_lib_serial[0] && !g_out && mounted(st) && !strcmp(st->serial, g_lib_serial))
 			job_start(J_REREAD, st);
+	}
+	/* The game a power-off left is over, or was not gone back into: the rest
+	 * of its card's games. Not beside the game's own start, which reads the
+	 * same card */
+	if (g_rest && !g_job.on && !a->resume_menu) {
+		const card2_state *st = card2_now();
+
+		if (!g_out && mounted(st) && !strcmp(st->serial, g_lib_serial)) job_start(J_READY, st);
 	}
 	if (g_ask.due && !g_job.on && a->running) ask(a);
 	/* The card read, checked or repaired by cardslot while cardslot is
@@ -658,7 +699,7 @@ bool card2_shelf_dl_in(void)
 {
 	const card2_state *st;
 
-	if (!offered() || !g_lib_serial[0]) return false;
+	if (!offered() || !g_lib_serial[0] || g_rest) return false;
 	card2_follow();
 	st = card2_now();
 	if (!mounted(st) || strcmp(st->serial, g_lib_serial)) return false;

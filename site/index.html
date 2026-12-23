@@ -7,7 +7,7 @@
 <meta name="description" content="Free, open-source custom firmware for TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S, the R36S and its clones, GKD Pixel 2, RGB20S, G350 and RG35XX SP.">
 <link rel="canonical" href="https://zyperos.com/">
 <meta property="og:title" content="ZyperOS: custom firmware for the {{device_names}}">
-<meta property="og:description" content="A faster home for your {{device_names_or}}. Original animated system art, your game library, music, and more. Free and open source.">
+<meta property="og:description" content="A faster home for your {{device_names_or}}. Animated system art, your game library, music, and more. Free and open source.">
 <meta property="og:url" content="https://zyperos.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ZyperOS">
@@ -71,9 +71,7 @@
   ]
 }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Shared DESIGN.md tokens; mk/blog.py verifies parity with the blog. */
 
@@ -84,7 +82,7 @@
   --zshadow: drop-shadow(0 5px 12px rgb(17 19 16 / .18));
   --lift: 0 18px 48px rgb(17 19 16 / .22);
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --font: Lexend, "Avenir Next", system-ui, -apple-system, sans-serif;
+  --font: Lexend, "Lexend Fallback", "Avenir Next", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 /* Salt & Pepper */
@@ -121,11 +119,10 @@
   <section class="hero in" aria-labelledby="hero-title">
     <div class="hero-copy">
       <a class="news-line" href="/blog/zyperos-1-1-2/"><b>New in 1.1.2</b><span class="news-text">Nine more handhelds, Sync and a second card</span><span aria-hidden="true">→</span></a>
-      <h1 class="compatibility"><span aria-hidden="true"></span>Custom firmware for the TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S, the R36S, R36S Plus, R36H, R36XX and the R36S clones, the GKD Pixel 2, the Powkiddy RGB20S, the BatleXP G350, the R46H and the Anbernic RG35XX SP</h1>
-      <p class="hero-title" id="hero-title">Pick up.<br>Play on.</p>
+      <h1 class="hero-title" id="hero-title">Pick up.<br>Play on.</h1>
       <p class="hero-description">One system for 13 handhelds. It plays your whole library with its box art, keeps your saves the same on every handheld, and starts back in your game after you turn it off.</p>
       <div class="cta">
-        <a class="button primary" href="/download/">Download ZyperOS <span aria-hidden="true">↓</span></a>
+        <a class="button primary dl" href="/download/"><div class="dl-words"><div>Download ZyperOS</div><div class="dl-count" hidden><div><span class="label" data-count="cards"></span> downloads</div></div></div><span aria-hidden="true">↓</span></a>
         <a class="button social" href="https://github.com/tarikbc/ZyperOS"><svg class="mark" aria-hidden="true"><use href="#gh"/></svg><span class="label">GitHub</span><span class="count" hidden><img src="pixel/icons/star.png" width="76" height="76" alt=""><span class="label" data-count="stars"></span><span class="visually-hidden"> stars</span></span></a>
         <a class="button social" href="https://discord.gg/Ust8sE22Tm"><img class="mark" src="pixel/icons/discord.png" width="80" height="80" alt=""><span class="label">Discord</span><span class="count" hidden><img src="pixel/icons/users.png" width="76" height="76" alt=""><span class="label" data-count="discord"></span><span class="visually-hidden"> people</span></span></a>
       </div>
@@ -174,8 +171,8 @@
         <button type="button" data-screen="menu" aria-pressed="false">Settings</button>
       </div>
       <div class="screen-story" id="themes">
-        <figure class="screen-frame"><img id="tour-image" src="img/systems.png" width="1024" height="768" alt="ZyperOS home with the new original PlayStation illustration." loading="lazy" decoding="async"></figure>
-        <div class="screen-description" aria-live="polite" aria-atomic="true"><span class="screen-index" aria-hidden="true">01 / 05</span><h3 id="screen-title">A familiar face. A whole new home.</h3><p id="screen-copy">Original animated art for every system. A cartridge slides in. A handheld comes to life.</p>
+        <figure class="screen-frame"><img id="tour-image" src="img/systems.png" width="1024" height="768" alt="ZyperOS home with the new PlayStation illustration." loading="lazy" decoding="async"></figure>
+        <div class="screen-description" aria-live="polite" aria-atomic="true"><span class="screen-index" aria-hidden="true">01 / 05</span><h3 id="screen-title">A familiar face. A whole new home.</h3><p id="screen-copy">Animated art for every system. A cartridge slides in. A handheld comes to life.</p>
           <a class="text-link" id="music-link" href="#music" hidden>Try the music player <span aria-hidden="true">↗</span></a>
           <div class="screen-theme" aria-label="Screen appearance" hidden><button type="button" data-theme="light" aria-pressed="true">Light</button><button type="button" data-theme="dark" aria-pressed="false">Dark</button></div>
         </div>
@@ -186,7 +183,7 @@
   </section>
 
   <section class="systems-section in" id="systems" aria-labelledby="systems-title">
-    <div class="section-heading"><h2 id="systems-title">Old friends.<br>New moves.</h2><div><p>Original pixel art. Made for ZyperOS.<br>Every system has a little life of its own.</p><p class="small art-hint">Drag to explore. Select a system to see it move.</p><!--devices:systems--></div></div>
+    <div class="section-heading"><h2 id="systems-title">Old friends.<br>New moves.</h2><div><p>Pixel art made for ZyperOS.<br>Every system has a little life of its own.</p><p class="small art-hint">Drag to explore. Select a system to see it move.</p><!--devices:systems--></div></div>
     <div class="system-art" id="console-shelf" tabindex="0" role="group" aria-label="45 systems. Swipe, drag, or use the arrow keys to browse.">
       <button class="art-button" type="button" data-art="PS1" aria-pressed="true" disabled><span class="art-image"><img src="art/PS1-still.png" width="256" height="256" alt="" loading="lazy" draggable="false"><canvas width="256" height="256" aria-hidden="true" hidden></canvas></span><span>PlayStation</span></button>
       <button class="art-button" type="button" data-art="GBA" aria-pressed="false" disabled><span class="art-image"><img src="art/GBA-still.png" width="256" height="256" alt="" loading="lazy" draggable="false"><canvas width="256" height="256" aria-hidden="true" hidden></canvas></span><span>Game Boy Advance</span></button>
@@ -340,7 +337,7 @@
   </section>
 
   <section class="install-section" id="install" aria-labelledby="install-title">
-    <figure class="in art-lineup"><img src="pixel/lineup.png" width="2080" height="370" loading="lazy" decoding="async" alt="Every handheld ZyperOS runs on, in pixel art on one shelf, each on its own home screen"></figure>
+    <figure class="in art-lineup"><img src="pixel/lineup.webp" width="2080" height="370" loading="lazy" decoding="async" alt="Every handheld ZyperOS runs on, in pixel art on one shelf, each on its own home screen"></figure>
     <div class="in install-layout"><div><p class="small">Your next power-on starts here.</p><h2 id="install-title">Install in<br>three steps.</h2><a class="button primary" href="/download/">Get ZyperOS <span aria-hidden="true">↓</span></a><p class="small installer-platforms">ZyperOS Installer for Windows, macOS, Linux and Android.</p></div>
       <ol class="install-steps">
         <li><span class="step-number">1</span><div><img class="step-icon" src="pixel/icons/laptop.png" width="80" height="80" alt=""><h3>Download ZyperOS Installer.</h3><p>For Windows, macOS or Linux. No computer? ZyperOS Installer for Android, by Jason3x, writes the card from a phone with a USB card reader.</p></div></li>
@@ -373,7 +370,7 @@
           <div class="news-foot"><a class="text-link" href="/blog/zyperos-1-1-2/">What's new, with pictures <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/tarikbc/ZyperOS/releases/tag/v1.1.2">Release notes <span aria-hidden="true">↗</span></a></div>
         </div>
         <div class="facts trust-numbers">
-          <a href="/download/"><img class="num-icon" src="pixel/icons/sd.png" width="72" height="88" alt=""><strong data-count="cards">–</strong><p>Cards written</p></a>
+          <a href="/download/"><img class="num-icon" src="pixel/icons/sd.png" width="72" height="88" alt=""><strong data-count="cards">–</strong><p>Card downloads</p></a>
           <a href="https://discord.gg/Ust8sE22Tm"><img class="num-icon" src="pixel/icons/discord.png" width="80" height="80" alt=""><strong data-count="discord">–</strong><p>On Discord</p></a>
           <a href="https://github.com/tarikbc/ZyperOS"><img class="num-icon" src="pixel/icons/star.png" width="76" height="76" alt=""><strong data-count="stars">–</strong><p>GitHub stars</p></a>
           <a href="https://github.com/tarikbc/ZyperOS/graphs/contributors"><img class="num-icon" src="pixel/icons/paw.png" width="80" height="80" alt=""><strong data-count="contributors">–</strong><p>Contributors</p></a>
@@ -423,13 +420,13 @@
   <section class="name-band" id="support" aria-labelledby="name-title">
     <div class="in name-grid">
       <figure class="zyper-photo"><img src="img/zyper-photo.jpg" width="600" height="800" alt="Zyper, my miniature schnauzer, sitting on the grass" loading="lazy" decoding="async"></figure>
-      <div><h2 id="name-title">Named after Zyper.</h2><p>ZyperOS is named after Zyper, my dog, who passed away. He was quick, light on his feet and full of energy, and that is what this system tries to be.</p><p>The name is also two words in one: zippy and hyper. Games start the moment you press A, the menus never make you wait, and the whole system is small enough to come up in about two seconds.</p><a class="text-link" href="/tip/">Support ZyperOS <span aria-hidden="true">↗</span></a></div>
+      <div><h2 id="name-title">Named after Zyper.</h2><p>Zyper sounds like <i>zipper</i>: ZIP-er, /ˈzɪpər/.</p><p>ZyperOS is named after Zyper, my dog, who passed away. He was quick, light on his feet and full of energy, and that is what this system tries to be.</p><p>The name is also two words in one: zippy and hyper. Games start the moment you press A, the menus never make you wait, and the whole system is small enough to come up in about two seconds.</p><a class="text-link" href="/tip/">Support ZyperOS <span aria-hidden="true">↗</span></a></div>
       <aside class="eric-card" id="thanks-eric"><img src="img/eric-reinsmidt.png" width="460" height="460" alt="Illustrated portrait of Eric Reinsmidt" loading="lazy" decoding="async"><div><h3>Thanks, Eric.</h3><p>I forked TortOS to build ZyperOS. Eric Reinsmidt's work gave me the starting point for the launcher, installer, Linux system and emulator frontend.</p><a class="text-link" href="/blog/thanks-eric/">Read my thank-you <span aria-hidden="true">↗</span></a></div></aside>
     </div>
   </section>
 </main>
 <footer class="in site-footer">
-  <div class="f-brand"><picture><source media="(prefers-color-scheme: dark)" srcset="img/lockup.png"><img src="img/lockup-light.png" width="1405" height="400" alt="ZyperOS" loading="lazy"></picture><p>Free and open source, GPL-3.0. Made in memory of Zyper.</p></div>
+  <div class="f-brand"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.webp"><img src="/img/lockup-light.webp" width="1405" height="400" alt="ZyperOS" loading="lazy"></picture><p>Free and open source, GPL-3.0. Made in memory of Zyper.</p></div>
   <nav aria-label="Footer">
     <div><h2>ZyperOS</h2><a href="/download/">Download</a><a href="/handhelds/">Handhelds</a><a href="/blog/zyperos-guide/">Guide</a><a href="/blog/">Blog</a></div>
     <div><h2>Community</h2><a href="https://github.com/tarikbc/ZyperOS"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#gh"/></svg>GitHub</a><a href="https://discord.gg/Ust8sE22Tm"><img src="pixel/icons/discord.png" width="80" height="80" alt="">Discord</a><a href="/board">The Board</a><a href="/tip/">Support</a></div>

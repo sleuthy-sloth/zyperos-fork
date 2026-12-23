@@ -310,6 +310,57 @@ bool card2_use_set(struct db *d, const char *serial, bool on)
 
 unsigned card2_use_changes(void) { return g_use_changes; }
 
+static void pm_key(const char *serial, char *out, size_t n)
+{
+	snprintf(out, n, "card2pm.%s", serial);
+}
+
+bool card2_pm(struct db *d, const char *serial)
+{
+	char key[64];
+
+	if (!d || !serial || !*serial) return false;
+	pm_key(serial, key, sizeof key);
+	return db_get_int(d, key, 0) != 0;
+}
+
+bool card2_pm_set(struct db *d, const char *serial, bool on)
+{
+	char key[64];
+
+	if (!d || !serial || !*serial) return false;
+	pm_key(serial, key, sizeof key);
+	return db_set_int(d, key, on ? 1 : 0);
+}
+
+bool card2_pm_dir(struct db *d, const card2_state *st, const char *mount, char *out, size_t n)
+{
+	char root[512], best[256] = "";
+	struct dirent *e;
+	struct stat sb;
+	DIR *dir;
+	int w;
+
+	if (n) out[0] = '\0';
+	if (!st || st->state != CARD2_MOUNTED || card2_use(d, st->serial) != CARD2_USE_ON ||
+	    !card2_pm(d, st->serial) || !card2_games_root(mount, root, sizeof root))
+		return false;
+	if (!(dir = opendir(root))) return false;
+	while ((e = readdir(dir))) {
+		if (strcasecmp(e->d_name, "ports")) continue;
+		if (!*best || !strcmp(e->d_name, "ports") ||
+		    (strcmp(best, "ports") && strcmp(e->d_name, best) < 0))
+			snprintf(best, sizeof best, "%s", e->d_name);
+	}
+	closedir(dir);
+	w = snprintf(out, n, "%s/%s", root, *best ? best : "ports");
+	if (w < 0 || (size_t)w >= n || (*best && (lstat(out, &sb) || !S_ISDIR(sb.st_mode)))) {
+		if (n) out[0] = '\0';
+		return false;
+	}
+	return true;
+}
+
 static void (*g_let_go[CARD2_LET_GO_MAX])(void);
 static int g_n_let_go;
 

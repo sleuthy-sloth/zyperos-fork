@@ -15,6 +15,19 @@ it = Modalità sviluppatore attiva
 vi = Chế độ nhà phát triển đã bật
 ko = 개발자 모드 켜짐
 
+[devmode.is_off]
+note = The line of the message that says the same hold on About (L2 and R2, five seconds) turned Developer Mode off again. One line, which must fit the message panel: it does not wrap
+en = Developer Mode is off
+zh-Hans = 开发者模式已关闭
+es = Modo desarrollador desactivado
+pt-BR = Modo desenvolvedor desativado
+fr = Mode développeur désactivé
+de = Entwicklermodus ist aus
+ja = 開発者モードがオフになりました
+it = Modalità sviluppatore disattivata
+vi = Chế độ nhà phát triển đã tắt
+ko = 개발자 모드 꺼짐
+
 [devmode.where]
 note = The second line of that message: what to do next. One line, which must fit the message panel: it does not wrap
 en = Connect a computer.
@@ -40,6 +53,58 @@ ja = Wi-Fi で SSH
 it = SSH via Wi-Fi
 vi = SSH qua Wi-Fi
 ko = Wi-Fi로 SSH 연결
+
+[devmode.usb]
+note = The Developer page's row, between SSH over Wi-Fi and Developer Mode, shown only on a handheld whose USB port powers accessories by default (the R36S): on, the port stays a computer's while the handheld is on, so SSH over the USB cable is always there. On or Off, A switches it. Said as SSH over Wi-Fi is
+en = SSH over USB
+zh-Hans = 通过 USB 使用 SSH
+es = SSH por USB
+pt-BR = SSH pelo USB
+fr = SSH en USB
+de = SSH über USB
+ja = USB で SSH
+it = SSH via USB
+vi = SSH qua USB
+ko = USB로 SSH 연결
+
+[devmode.usb_said]
+note = A message when SSH over USB is turned on: while it is on, the USB port is the computer's and powers nothing plugged into it (a Wi-Fi adapter, a USB DAC, the Link Cable), and the cable to use. Up to four balanced lines
+en = While this is on, USB is only for the computer: no Wi-Fi adapter, DAC or Link Cable. Use a USB-A to USB-C cable.
+zh-Hans = 开启时 USB 接口只连接电脑：不能使用 Wi-Fi 网卡、DAC 或联机线。请使用 USB-A 转 USB-C 数据线。
+es = Mientras esté activado, el puerto USB es del ordenador: sin adaptador Wi-Fi, DAC ni Cable Link. Usa un cable USB-A a USB-C.
+pt-BR = Enquanto estiver ligado, a porta USB é do computador: sem adaptador Wi-Fi, DAC ou Cabo Link. Use um cabo USB-A para USB-C.
+fr = Tant que c'est activé, le port USB est à l'ordinateur : ni adaptateur Wi-Fi, ni DAC, ni câble Link. Utilisez un câble USB-A vers USB-C.
+de = Solange das an ist, ist USB nur für den Computer: kein WLAN-Adapter, DAC oder Link-Kabel. Nutze ein USB-A-zu-C-Kabel.
+ja = オンの間、USB ポートはパソコン専用です。Wi-Fi アダプタ、DAC、通信ケーブルは使えません。USB-A to USB-C ケーブルを使ってください。
+it = Finché è attivo, la porta USB è del computer: niente adattatore Wi-Fi, DAC o Cavo Link. Usa un cavo da USB-A a USB-C.
+vi = Khi bật, cổng USB dành cho máy tính: không dùng bộ Wi-Fi, DAC hay Cáp Link. Hãy dùng cáp USB-A sang USB-C.
+ko = 켜져 있는 동안 USB 포트는 컴퓨터 전용입니다. Wi-Fi 어댑터, DAC, 링크 케이블은 쓸 수 없습니다. USB-A to USB-C 케이블을 사용하세요.
+
+[devmode.drive_heading]
+note = The heading of the question Flash Drive asks on Computer Connected while Developer Mode's SSH runs on the cable: the action, in Title Case, never a question
+en = Turn SSH Off
+zh-Hans = 关闭 SSH
+es = Desactivar SSH
+pt-BR = Desligar o SSH
+fr = Désactiver SSH
+de = SSH ausschalten
+ja = SSH をオフにする
+it = Disattiva SSH
+vi = Tắt SSH
+ko = SSH 끄기
+
+[devmode.drive_ask]
+note = The words of that question: Flash Drive gives the card to the computer, so SSH stops until the computer ejects it. Its answers are Cancel and Flash Drive
+en = Flash Drive gives the card to the computer, so SSH stops until you eject it.
+zh-Hans = U 盘模式会把存储卡交给电脑，弹出前 SSH 会停止。
+es = Memoria USB le da la tarjeta al ordenador, así que SSH se detiene hasta que la expulses.
+pt-BR = Pen drive entrega o cartão ao computador, então o SSH para até você ejetar.
+fr = Clé USB donne la carte à l'ordinateur : SSH s'arrête jusqu'à son éjection.
+de = USB-Stick gibt die Karte dem Computer, SSH stoppt bis zum Auswerfen.
+ja = USBメモリはカードをパソコンに渡すため、取り出すまで SSH は止まります。
+it = Chiavetta USB dà la scheda al computer: SSH si ferma finché non la espelli.
+vi = Ổ USB trao thẻ cho máy tính, nên SSH dừng cho đến khi bạn tháo ra.
+ko = USB 저장 장치는 카드를 컴퓨터에 넘기므로 꺼낼 때까지 SSH가 멈춥니다.
 
 [devmode.wifi_said]
 note = A message when SSH over Wi-Fi is turned on: only a key signs in over Wi-Fi, and how to get the first key on. Up to four balanced lines

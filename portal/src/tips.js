@@ -14,6 +14,7 @@ import { randomToken, sha256, currentPerson } from "./auth/session.js";
 import { gate } from "./auth/email.js";
 import { page, notFound } from "./pages/layout.js";
 import { zyper, zyperSide } from "./pages/zyper.js";
+import { cash, major, tipsBody } from "./pages/tips.js";
 import { giveTreat, makeTreat, treatRole } from "./discord.js";
 import { tr } from "./i18n.js";
 
@@ -24,10 +25,16 @@ export const THANKS = "/tips/thanks";
 const COOKIE = "zb_tip", ROLE = "/board/tips/role";
 // Nothing left to do: the browser forgets the secret, so the next person at it sees nothing
 const DONE = setCookie(COOKIE, "", { maxAge: 0, path: "/" });
+// Beside the secret, a cookie that says only "ask": a script can read it, so
+// the site's pages (site/header.js) ask the Board about a tip in a browser that
+// opened Stripe, and in no other. It goes with the answer, or when the note is closed
+const asks = maxAge => `zb_tip_ask=${maxAge ? 1 : ""}; Path=/; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+const forget = (res, secret) => { res.headers.append("set-cookie", asks(0)); if (secret) res.headers.append("set-cookie", DONE); return res; };
 const SECRET = /^[\w-]{43}$/;
 const DAY = 86400000;
 const OPEN_FOR = 2 * DAY;          // how long the thank-you page can be answered
 export const SHOW_FROM = 4;        // fewer tips to show than this: no list
+const COUNT_FROM = 10;             // fewer tips in all than this: the site says no number
 const PROJECT = "zyperos-tip";     // the Payment Links' metadata; the Stripe account sells other things too
 const NAME_MAX = 24, WORDS_MAX = 80;
 
@@ -39,7 +46,17 @@ const PRIVATE = { "cache-control": "no-store", "referrer-policy": "same-origin",
 // that has one: a tip paid in a tab opened earlier stays its own
 export async function start(req) {
   const has = cookies(req)[COOKIE], token = SECRET.test(has || "") ? has : randomToken();
-  return json({ ref: await sha256(token) }, 200, { ...PRIVATE, "set-cookie": setCookie(COOKIE, token, { maxAge: OPEN_FOR / 1000, path: "/" }) });
+  const res = json({ ref: await sha256(token) }, 200, { ...PRIVATE, "set-cookie": setCookie(COOKIE, token, { maxAge: OPEN_FOR / 1000, path: "/" }) });
+  res.headers.append("set-cookie", asks(OPEN_FOR / 1000));
+  return res;
+}
+
+// For the site's note: does this browser hold a paid tip with no answer? Not
+// yet paid keeps the cookie, so the next page asks again
+export async function waitingForAnswer(req, env) {
+  const { held, tip } = await mine(req, env), ask = !!tip && !tip.answered_at;
+  const res = json({ ask }, 200, PRIVATE);
+  return !held || (tip && !ask) ? forget(res) : res;
 }
 
 // --- Stripe's webhook ---
@@ -71,33 +88,76 @@ export async function hook(req, env) {
     if (!o.metadata || o.metadata.project !== PROJECT || o.payment_status !== "paid" || !(o.amount_total > 0)) return json({ ok: true });
     const ref = /^[0-9a-f]{64}$/.test(o.client_reference_id || "") ? o.client_reference_id : null;
     // Stripe sends an event again when it is not sure: one row for a session
-    await env.DB.prepare("INSERT OR IGNORE INTO tips (session_id, payment_id, customer_id, ref, amount, currency, monthly, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(String(o.id), text(o.payment_intent), o.mode === "subscription" ? text(o.customer) : null, ref, o.amount_total, String(o.currency).toLowerCase(), o.mode === "subscription" ? 1 : 0, now()).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO tips (session_id, payment_id, customer_id, subscription_id, ref, amount, currency, monthly, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(String(o.id), text(o.payment_intent), o.mode === "subscription" ? text(o.customer) : null, o.mode === "subscription" ? text(o.subscription) : null, ref, o.amount_total, String(o.currency).toLowerCase(), o.mode === "subscription" ? 1 : 0, now()).run();
+    await listChanged(env); // the count
+  } else if (e.type === "invoice.paid") {
+    await laterMonth(env, o);
   } else if ((e.type === "charge.refunded" && o.refunded === true) || e.type === "charge.dispute.created") {
-    // A monthly tip is known by its customer. A dispute names no customer, so
-    // the owner hides a disputed monthly one by hand
-    await env.DB.prepare("UPDATE tips SET refunded_at = COALESCE(refunded_at, ?) WHERE payment_id = ? OR (monthly = 1 AND customer_id = ?)").bind(now(), text(o.payment_intent), text(o.customer)).run();
+    await refunded(env, o);
+    await listChanged(env);
   }
   return json({ ok: true });
 }
 
+// A monthly tip's payments after the first, which its checkout told of. A
+// subscription that is no tip here is another thing the account sells
+async function laterMonth(env, o) {
+  if (o.billing_reason === "subscription_create" || !(o.amount_paid > 0)) return;
+  const of = o.parent && o.parent.subscription_details, sub = text(of ? of.subscription : o.subscription);
+  const tip = await env.DB.prepare("SELECT id FROM tips WHERE monthly = 1 AND (subscription_id = ? OR (subscription_id IS NULL AND customer_id = ?)) ORDER BY id DESC LIMIT 1").bind(sub, text(o.customer)).first();
+  if (tip) await env.DB.prepare("INSERT OR IGNORE INTO tip_months (invoice_id, tip_id, payment_id, amount, currency, paid_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(String(o.id), tip.id, text(o.payment_intent), o.amount_paid, String(o.currency).toLowerCase(), now()).run();
+}
+
+// The one payment that went back. A monthly tip's checkout and invoices do not
+// name their payment (Stripe's API since 2025), so it is known by its customer,
+// its amount and when it was made: the month nearest to the charge, and none
+// when half a month lies between them (that one was never kept). A dispute
+// names no customer: such a monthly one is hidden by hand
+async function refunded(env, o) {
+  const at = now(), pay = text(o.payment_intent);
+  const [a, b] = await env.DB.batch(["tips", "tip_months"].map(t => env.DB.prepare(`UPDATE ${t} SET refunded_at = COALESCE(refunded_at, ?) WHERE payment_id = ?`).bind(at, pay)));
+  if (a.meta.changes || b.meta.changes || !text(o.customer) || o.object === "dispute") return;
+  const one = await env.DB.prepare(`SELECT * FROM (SELECT id, NULL AS invoice_id, paid_at FROM tips WHERE monthly = 1 AND customer_id = ?1 AND payment_id IS NULL AND amount = ?2 AND currency = ?3
+    UNION ALL SELECT t.id, m.invoice_id, m.paid_at FROM tip_months m JOIN tips t ON t.id = m.tip_id WHERE t.customer_id = ?1 AND m.payment_id IS NULL AND m.amount = ?2 AND m.currency = ?3)
+    WHERE ABS(paid_at - ?4) < ?5 ORDER BY ABS(paid_at - ?4) LIMIT 1`).bind(o.customer, Number(o.amount) || 0, String(o.currency).toLowerCase(), (Number(o.created) || 0) * 1000, 14 * DAY).first();
+  if (!one) return;
+  await (one.invoice_id ? env.DB.prepare("UPDATE tip_months SET refunded_at = COALESCE(refunded_at, ?) WHERE invoice_id = ?").bind(at, one.invoice_id)
+    : env.DB.prepare("UPDATE tips SET refunded_at = COALESCE(refunded_at, ?) WHERE id = ?").bind(at, one.id)).run();
+}
+
 // --- The site's list ---
 
-// Yen, won and dong have no smaller unit
-const WHOLE = new Set(["jpy", "krw", "vnd", "clp"]);
-export const major = (amount, currency) => WHOLE.has(currency) ? amount : amount / 100;
-const listed = env => env.DB.prepare("SELECT amount, currency, monthly, paid_at, day_known, name, words FROM tips WHERE state = 'shown' AND refunded_at IS NULL ORDER BY paid_at DESC, id DESC LIMIT 10").all();
+// The names first, the newest ten, then the three newest anonymous ones; and
+// how many tips there are in all, private ones too
+const listed = async env => {
+  const some = (anonymous, n) => env.DB.prepare("SELECT amount, currency, monthly, paid_at, day_known, name, words, anonymous FROM tips WHERE state = 'shown' AND refunded_at IS NULL AND anonymous = ? ORDER BY paid_at DESC, id DESC LIMIT ?").bind(anonymous, n);
+  const [names, others, all] = await env.DB.batch([some(0, 10), some(1, 3), env.DB.prepare("SELECT COUNT(*) AS n FROM tips WHERE refunded_at IS NULL")]);
+  return { rows: [...names.results, ...others.results], count: all.results[0].n };
+};
+
+// Kept at Cloudflare for a minute, and a minute in a browser, so a crowd reads
+// the database once a minute; a change here drops the copy nearest to it, the
+// others end by themselves
+const LATEST = env => new Request(`${env.ORIGIN || "https://zyperos.com"}/board/tips/latest.json`);
+const keeps = env => Number(env.PAGE_CACHE_SECONDS) > 0;
+export const listChanged = async env => { if (keeps(env)) await caches.default.delete(LATEST(env)); };
 
 export async function latest(env) {
-  const rows = (await listed(env)).results;
-  const tips = rows.length < SHOW_FROM ? [] : rows.map(r => ({ name: r.name, words: r.words || "", amount: major(r.amount, r.currency), currency: r.currency.toUpperCase(), monthly: !!r.monthly,
+  const kept = keeps(env) && await caches.default.match(LATEST(env));
+  if (kept) return new Response(kept.body, { headers: { "content-type": kept.headers.get("content-type"), "cache-control": "public, max-age=60", "x-board-cache": "hit" } });
+  const { rows, count } = await listed(env);
+  const tips = rows.length < SHOW_FROM ? [] : rows.map(r => ({ name: r.name, anonymous: !!r.anonymous, words: r.words || "", amount: major(r.amount, r.currency), currency: r.currency.toUpperCase(), monthly: !!r.monthly,
     day: r.day_known ? new Date(r.paid_at).toISOString().slice(0, 10) : null }));
-  return json({ tips }, 200, { "cache-control": "public, max-age=60" });
+  const res = json({ tips, count: count < COUNT_FROM ? null : count }, 200, { "cache-control": "public, max-age=60" });
+  if (keeps(env)) await caches.default.put(LATEST(env), res.clone());
+  return res;
 }
 
 // --- The thank-you page ---
 
-const money = r => new Intl.NumberFormat("en", { style: "currency", currency: r.currency.toUpperCase(), minimumFractionDigits: 0 }).format(major(r.amount, r.currency));
+const money = r => cash(r.amount, r.currency);
 // Letters as typed, without line breaks, controls or marks that turn text around
 const clean = (v, max) => [...String(v || "").replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("");
 const card = (title, top, rest = "", status = 200, headers = {}) => page({ title, status, headers: { ...PRIVATE, ...headers }, body: gate(top, rest), board: false });
@@ -122,36 +182,57 @@ export async function thanksPage(req, env, url) {
     if (n >= 8) return plainThanks();
     return card(tr("Thank you"), html`${zyper()}<h1>${tr("One moment")}</h1><p class="sub">${tr("Your tip is on its way from Stripe.")}</p>`, "", 200, { refresh: `2; url=${THANKS}?n=${n + 1}` });
   }
-  return tip.answered_at ? answeredPage(tip) : formPage(tip, { offer: await treatRole(env) });
+  if (tip.answered_at) return answeredPage(tip);
+  // Once: the form opened in the browser that paid (the owner's page counts them)
+  if (tip.seen_at === null) await env.DB.prepare("UPDATE tips SET seen_at = ? WHERE id = ? AND seen_at IS NULL").bind(now(), tip.id).run();
+  return formPage(tip, { offer: await treatRole(env) });
 }
 
-// Asked to show with no name: the same form again, with what was typed. The
-// role is offered once it is made (the owner's page)
-const formPage = (tip, f = {}) => card(tr("Thank you"), html`${zyperSide("fly")}<h1>${tr("Thank you. Really.")}</h1><p class="sub">${tr("Your tip of {amount} arrived.", { amount: money(tip) })}</p>`, html`<form class="tipform" method="post" action="${THANKS}">
-${f.role !== undefined ? html`<p class="err" role="alert">${tr("Write a name to show your tip.")}</p>` : ""}
-<div class="field"><label for="tn">${tr("Your name or nickname")} <span class="opt">${tr("Optional")}</span></label><input id="tn" name="name" maxlength="${NAME_MAX}" autocomplete="off"></div>
-<div class="field"><label for="tw">${tr("A few words")} <span class="opt">${tr("Optional")}</span></label><input id="tw" name="words" maxlength="${WORDS_MAX}" autocomplete="off" value="${f.words || ""}"></div>
-<ul class="checks tipchecks"><li><input type="checkbox" id="ts" name="show" value="1"${f.role !== undefined ? " checked" : ""}><label for="ts">${tr("Show my name, my words and {amount} on the tip page", { amount: money(tip) })}</label></li>
-${f.offer ? html`<li><input type="checkbox" id="tr" name="role" value="1"${f.role ? " checked" : ""}><label for="tr">${tr("Give me the Treat Giver role on Discord")}</label></li>` : ""}</ul>
-<button class="btn pri full">${tr("Send")}</button>
-<p class="small">${tr("If you check nothing, your tip stays private.")}</p></form>`);
+// How a tip shows on the tip page: one of three, and none is picked before.
+// ask: the form comes back with a word on what is missing ("pick", "name"), or
+// ("lose") because a typed name would go nowhere with the answer picked: the
+// same answer sent again is meant (sure). The name's fields show with their own
+// answer, by board.css alone. The role is offered once it is made (the owner's page)
+const HOW = new Set(["name", "anonymous", "private"]);
+const formPage = (tip, f = {}) => {
+  const how = (id, value, label, hint, more = "") => html`<li><input type="radio" id="${id}" name="how" value="${value}" required${f.how === value ? " checked" : ""}><div><label for="${id}">${label}</label><p class="small">${hint}</p>${more}</div></li>`;
+  const err = f.ask === "pick" ? tr("Choose one of the three.") : f.ask === "name" ? tr("Write a name, or choose Anonymous.")
+    : f.ask === "lose" ? tr("You wrote \"{text}\". With this choice it does not show, and we do not keep it. If that is right, send again.", { text: f.name || f.words }) : "";
+  return card(tr("Thank you"), html`${zyperSide("fly")}<h1>${tr("Thank you. Really.")}</h1><p class="sub">${tr("Your tip of {amount} arrived.", { amount: money(tip) })}</p>`, html`<form class="tipform" method="post" action="${THANKS}">
+${err ? html`<p class="err" role="alert">${err}</p>` : ""}${f.ask === "lose" ? html`<input type="hidden" name="sure" value="${f.how}">` : ""}
+<fieldset class="tiphow"><legend>${tr("How should it show on the tip page?")}</legend><ul>
+${how("hn", "name", tr("Show my name"), tr("With {amount} and your words, after a quick check.", { amount: money(tip) }), html`<div class="tipname"><div class="field"><label for="tn">${tr("Your name or nickname")}</label><input id="tn" name="name" maxlength="${NAME_MAX}" autocomplete="off" value="${f.name || ""}"></div>
+<div class="field"><label for="tw">${tr("A few words")} <span class="opt">${tr("Optional")}</span></label><input id="tw" name="words" maxlength="${WORDS_MAX}" autocomplete="off" value="${f.words || ""}"></div></div>`)}
+${how("ha", "anonymous", tr("Show as Anonymous"), tr("Only {amount} and the day.", { amount: money(tip) }))}
+${how("hp", "private", tr("Keep it private"), tr("It only adds one to the number of tips."))}</ul></fieldset>
+${f.offer ? html`<ul class="checks tipchecks"><li><input type="checkbox" id="tr" name="role" value="1"${f.role ? " checked" : ""}><label for="tr">${tr("Give me the Treat Giver role on Discord")}</label></li></ul>` : ""}
+<button class="btn pri full">${tr("Send")}</button></form>`);
+};
 
-// Sent once: the update asks that nobody answered before
+// Sent once: the update asks that nobody answered before. An anonymous tip has
+// no text to check, so it shows at once; a named one waits for the owner
 export async function sendThanks(req, env) {
   const { tip } = await mine(req, env);
   if (!tip) return redirect(THANKS);
   const f = await req.formData().catch(() => null);
   if (!f) return redirect(THANKS);
-  const name = clean(f.get("name"), NAME_MAX), show = f.get("show") === "1", role = f.get("role") === "1";
-  if (show && !name && !tip.answered_at) return formPage(tip, { words: clean(f.get("words"), WORDS_MAX), role, offer: await treatRole(env) });
-  await env.DB.prepare("UPDATE tips SET answered_at = ?, name = ?, words = ?, state = ?, want_role = ? WHERE id = ? AND answered_at IS NULL")
-    .bind(now(), show ? name : null, show ? clean(f.get("words"), WORDS_MAX) || null : null, show ? "asked" : "private", role ? 1 : 0, tip.id).run();
+  const how = HOW.has(f.get("how")) ? f.get("how") : null, role = f.get("role") === "1";
+  const name = clean(f.get("name"), NAME_MAX), words = clean(f.get("words"), WORDS_MAX), named = how === "name";
+  const ask = !how ? "pick" : named ? (name ? null : "name") : (name || words) && f.get("sure") !== how ? "lose" : null;
+  if (ask && !tip.answered_at) return formPage(tip, { ask, how, name, words, role, offer: await treatRole(env) });
+  if (!ask) {
+    await env.DB.prepare("UPDATE tips SET answered_at = ?, name = ?, words = ?, state = ?, anonymous = ?, want_role = ? WHERE id = ? AND answered_at IS NULL")
+      .bind(now(), named ? name : null, named ? words || null : null, named ? "asked" : how === "anonymous" ? "shown" : "private", how === "anonymous" ? 1 : 0, role ? 1 : 0, tip.id).run();
+    if (how === "anonymous") await listChanged(env);
+  }
   return redirect(role ? ROLE : THANKS);
 }
 
-const answeredPage = tip => card(tr("Thank you"), html`${zyperSide("stand")}<h1>${tr("Got it. Thank you!")}</h1><p class="sub">${tip.state === "private" ? tr("Your tip stays private.") : tr("Your tip shows on the page after a quick check.")}</p>`,
-  html`${tip.want_role && !tip.granted_at ? html`<a class="btn pri full" href="${ROLE}">${tr("Get the Discord role")}</a>` : ""}<a class="btn full" href="https://zyperos.com/tip/">${tr("Back to ZyperOS")}</a>`,
-  200, tip.want_role && !tip.granted_at ? {} : { "set-cookie": DONE });
+const answeredPage = tip => {
+  const role = tip.want_role && !tip.granted_at;
+  return forget(card(tr("Thank you"), html`${zyperSide("stand")}<h1>${tr("Got it. Thank you!")}</h1><p class="sub">${tip.state === "private" ? tr("Your tip stays private.") : tip.anonymous ? tr("Your tip shows on the page as Anonymous.") : tr("Your tip shows on the page after a quick check.")}</p>`,
+    html`${role ? html`<a class="btn pri full" href="${ROLE}">${tr("Get the Discord role")}</a>` : ""}<a class="btn full" href="https://zyperos.com/tip/">${tr("Back to ZyperOS")}</a>`), !role);
+};
 
 // The role goes to one Discord account for each payment, from the browser that paid
 export async function rolePage(req, env) {
@@ -182,28 +263,17 @@ export async function rolePage(req, env) {
 export const isOwner = (p, env) => !!(p && p.roles.has("maint") && p.github && p.github.toLowerCase() === (env.REPO || "tarikbc/ZyperOS").split("/")[0].toLowerCase());
 export const tipsWaiting = async env => (await env.DB.prepare("SELECT COUNT(*) AS n FROM tips WHERE state = 'asked' AND refunded_at IS NULL").first()).n;
 
-export async function ownerPage(req, env) {
+// Every tip and every later month, read once: each number of the page is made
+// from them (src/pages/tips.js). A private tip is here and nowhere else
+export async function ownerPage(req, env, url) {
   const p = await currentPerson(req, env);
   if (!isOwner(p, env)) return notFound();
-  const rows = (await env.DB.prepare("SELECT * FROM tips WHERE state != 'private' AND refunded_at IS NULL ORDER BY state != 'asked', paid_at DESC, id DESC LIMIT 100").all()).results;
-  const all = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(monthly) AS m FROM tips WHERE refunded_at IS NULL").first();
-  const shown = rows.filter(r => r.state === "shown").length;
-  const act = (r, to, word, cls = "") => html`<form method="post" action="${`/board/inbox/tips/${r.id}`}"><button class="btn small ${cls}" name="to" value="${to}">${word}</button></form>`;
-  return page({ title: "Tips", person: p, crumb: "Tips", headers: PRIVATE, body: html`<h1>Tips</h1>
-<p class="sub">${all.n} tips, ${all.m || 0} of them monthly. ${shown} can show${shown < SHOW_FROM ? `; the list appears on the site at ${SHOW_FROM}` : ""}. Only you see this page.</p>
-<ul class="minis">${rows.map(r => html`<li class="tiprow"><span><b>${r.name}</b> · ${money(r)}${r.monthly ? " a month" : ""}${r.day_known ? ` · ${new Date(r.paid_at).toISOString().slice(0, 10)}` : ""}${r.words ? html`<br>${r.words}` : ""}</span>
-${r.state === "shown" ? act(r, "hidden", "Hide") : html`${act(r, "shown", "Show it", "pri")}${r.state === "asked" ? act(r, "hidden", "Do not show") : ""}`}</li>`)}</ul>
-<h2>Set up</h2><p class="small">Stripe: ${env.STRIPE_WEBHOOK_SECRET ? "its messages are checked with the secret set here." : "no secret is set yet (STRIPE_WEBHOOK_SECRET), so no tip arrives."}</p>
-<p class="small">Discord: ${await treatRole(env) ? "the Treat Giver role is made, and the thank-you page offers it." : "the Treat Giver role is not made yet, so the thank-you page does not offer it."}</p>
-<form method="post" action="/board/inbox/tips/role"><button class="btn small">${await treatRole(env) ? "Check the role" : "Make the role"}</button></form>
-<h2>Add an older tip</h2><p class="small">Only after the person agreed to show their name and the amount.</p>
-<form class="tipform" method="post" action="/board/inbox/tips"><div class="field"><label for="n">Name</label><input id="n" name="name" maxlength="${NAME_MAX}" required></div>
-<div class="field"><label for="a">Amount</label><input id="a" name="amount" type="number" min="1" max="10000" step="0.01" required></div>
-<div class="field"><label for="c">Currency</label><select id="c" name="currency"><option>USD</option><option>EUR</option><option>BRL</option></select></div>
-<div class="field"><label for="d">Day <span class="opt">Optional</span></label><input id="d" name="day" type="date"></div>
-<div class="field"><label for="w">Their words <span class="opt">Optional</span></label><input id="w" name="words" maxlength="${WORDS_MAX}"></div>
-<ul class="checks tipchecks"><li><input type="checkbox" id="ok" name="agreed" value="1" required><label for="ok">They agreed</label></li></ul>
-<button class="btn pri">Add</button></form>` });
+  const [tips, months] = await env.DB.batch([
+    env.DB.prepare("SELECT id, amount, currency, monthly, paid_at, day_known, state, anonymous, name, words, answered_at, seen_at, refunded_at, session_id IS NOT NULL AS stripe, ref IS NULL AS no_ref FROM tips"),
+    env.DB.prepare("SELECT tip_id, amount, currency, paid_at, refunded_at FROM tip_months")]);
+  return page({ title: "Tips", person: p, crumb: "Tips", wide: true, headers: PRIVATE, body: tipsBody(tips.results, months.results, {
+    now: now(), by: url.searchParams.get("by"), all: url.searchParams.get("all") === "1",
+    setup: { stripe: !!env.STRIPE_WEBHOOK_SECRET, role: !!(await treatRole(env)), nameMax: NAME_MAX, wordsMax: WORDS_MAX } }) });
 }
 
 export async function ownerAnswer(req, env, id) {
@@ -211,6 +281,7 @@ export async function ownerAnswer(req, env, id) {
   const to = String((await req.formData()).get("to"));
   // A private tip stays private: only one whose person asked can move
   if (["shown", "hidden"].includes(to)) await env.DB.prepare("UPDATE tips SET state = ? WHERE id = ? AND state != 'private'").bind(to, id).run();
+  await listChanged(env);
   return redirect("/board/inbox/tips");
 }
 
@@ -227,5 +298,6 @@ export async function ownerAdd(req, env) {
   const at = /^\d{4}-\d\d-\d\d$/.test(day) ? Date.parse(day + "T12:00:00Z") : NaN;
   await env.DB.prepare("INSERT INTO tips (amount, currency, paid_at, day_known, answered_at, name, words, state) VALUES (?, ?, ?, ?, ?, ?, ?, 'shown')")
     .bind(amount, cur, at || Date.UTC(2026, 10, 1), at ? 1 : 0, now(), name, clean(f.get("words"), WORDS_MAX) || null).run();
+  await listChanged(env);
   return redirect("/board/inbox/tips");
 }

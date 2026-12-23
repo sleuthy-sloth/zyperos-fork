@@ -16,16 +16,14 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   :root { --ground: #e6e4da; --text: #1a1c1a; --text-soft: #3d403e; --accent: #bef23c; --on-accent: #111310; --edge: #c9c7bc; color-scheme: light; }
   @media (prefers-color-scheme: dark) {
     :root { --ground: #111310; --text: #e4e2d8; --text-soft: #c3c3ba; --edge: #3a3e3c; color-scheme: dark; }
   }
   body { margin: 0; min-height: 100vh; display: grid; grid-template-rows: auto 1fr; justify-items: center; background: var(--ground); color: var(--text);
-         font: 400 18px/1.6 Lexend, "Avenir Next", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+         font: 400 18px/1.6 Lexend, "Lexend Fallback", "Avenir Next", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
   main { align-self: center; max-width: 520px; padding: 48px 24px; text-align: center; display: grid; gap: 18px; justify-items: center; }
   img { width: 150px; height: auto; }
   h1 { font-weight: 600; font-size: 40px; line-height: 1.1; margin: 0; text-wrap: balance; }

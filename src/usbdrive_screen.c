@@ -5,6 +5,8 @@
 #include "aout_route.h"
 #include "app.h"
 #include "card2.h"
+#include "confirmq.h"
+#include "devmode_screen.h"
 #include "ds/layout.h"
 #include "ds/mark.h"
 #include "ds/page.h"
@@ -81,8 +83,11 @@ int usb_ask_tiles(menu_row tiles[4], int what[4], int marks[4], bool dev)
 
 	what[n] = UA_CHARGE; marks[n] = UI_GLYPH_CHARGE;
 	tiles[n++] = (menu_row){ T(S_XFER_TILE_CHARGE_ONLY), NULL, true };
-	what[n] = UA_XFER; marks[n] = UI_GLYPH_TRANSFER;
-	tiles[n++] = (menu_row){ T(S_XFER_TILE_FILE_TRANSFER), NULL, true };
+	/* Web Portal, the File Transfer page in the computer's browser, by the
+	 * name and the globe MENU > USB File Transfer's question gives it (my
+	 * pick in the USB SSH lab, 2026-12-19: one name everywhere) */
+	what[n] = UA_XFER; marks[n] = UI_GLYPH_GLOBE;
+	tiles[n++] = (menu_row){ T(S_XFER_MODE_PORTAL), NULL, true };
 	/* Two to a row (tiles_panel's grid): Charge Only and File Transfer,
 	 * then Flash Drive and, on a development image, Developer (SSH) */
 	if (usb_drive_offered()) {
@@ -689,9 +694,24 @@ void usb_drive(app *a)
 }
 static void ulog_note(const char *what);
 
+/* The tiles' rows and, while Developer Mode's SSH runs on the cable, the
+ * line under them with what to type (DESIGN.md 11.18; my pick in the USB SSH
+ * lab, 2026-12-19): the tiles, no line under the rule, that line, the
+ * legend. How many rows there are. */
+int usb_ask_rows(menu_row rows[7], int n, const char *ssh_ip, char *line, size_t ln)
+{
+	if (!ssh_ip || !ssh_ip[0]) return n;
+	snprintf(line, ln, T(S_XFER_SSH_ON), ssh_ip);
+	rows[n] = MENU_NOTE(NULL);
+	rows[n + 1] = MENU_NOTE(line);
+	rows[n + 2] = MENU_NOTE(tiles_hints(T(S_KEYHINT_CHARGE_ONLY)));
+	return n + 3;
+}
+
 void usb_ask(app *a)
 {
-	menu_row tiles[4];
+	menu_row tiles[7];
+	char line[128];
 	int what[4], marks[4];
 	int n, sel = 0, choice = -1, lv;
 	usbpower_guard guard;
@@ -732,13 +752,28 @@ void usb_ask(app *a)
 		if (a->in.pressed[IN_ACCEPT]) {
 			uisound_play(DS_SOUND_ACCEPT);
 			choice = sel;
+			/* Flash Drive takes the card, and SSH with it: asked first,
+			 * the cursor on Cancel, which comes back here */
+			if (what[sel] == UA_DRIVE && dev_ssh_cable_ip()) {
+				char q[512];
+
+				cq_text(CQ_DRIVE_SSH, q, sizeof q);
+				if (!confirm_ask(a, CQ_DRIVE_SSH, q)) {
+					choice = -1;
+					plat_input_flush();
+					memset(&a->in, 0, sizeof a->in);
+					if (!a->running) break;
+					continue;
+				}
+			}
 		}
 		if (!panel_frame(a, lv, &k)) continue;
 		tick_tint(a);
 		tick_theme(a);
 		draw_shelf(a);
 		ui_scrim_k(a->r, 0, k);
-		tiles_show(a, PANEL_TILES_GRID, T(S_XFER_COMPUTER_CONNECTED), tiles, n, marks, n, sel);
+		tiles_show(a, PANEL_TILES_GRID, T(S_XFER_COMPUTER_CONNECTED), tiles,
+		           usb_ask_rows(tiles, n, dev_ssh_cable_ip(), line, sizeof line), marks, n, sel);
 #ifdef ZYPEROS_DESK
 		/* For a check's walk: the question up and taking buttons (its hints
 		 * shown, ask_settle), the tile under the cursor */

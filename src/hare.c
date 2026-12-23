@@ -592,11 +592,19 @@ static int part_drop(const char *part)
 	return r;
 }
 
-/* A part-file in place under its file's name, in the one folder both are in */
+/* A part-file in place under its file's name, in the one folder both are in.
+ *
+ * On the card, written out first: its bytes, then the rename, then the
+ * folder. Without the two fsyncs the page said "received" for a file whose
+ * bytes could still be only in memory, and the power gone or the card taken
+ * out before the kernel wrote them back left the new name over an incomplete
+ * file. Every placing has a line in the log, its size and never its name. */
 static int part_place(const char *part, const char *file)
 {
 	const char *leaf, *name = strrchr(file, '/');
-	int dir = parent_of(part, &leaf), r, err;
+	int dir = parent_of(part, &leaf), r, err, fd;
+	long long bytes = -1;
+	struct stat st;
 
 	if (dir < 0) return -1;
 	if (!name || (size_t)(name - file) != (size_t)(leaf - 1 - part) || strncmp(file, part, (size_t)(name - file))) {
@@ -604,8 +612,32 @@ static int part_place(const char *part, const char *file)
 		errno = EXDEV;
 		return -1;
 	}
+	fd = openat(dir, leaf, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+	if (fd < 0 || fstat(fd, &st) != 0 || fsync(fd) != 0) {
+		err = errno;
+		if (fd >= 0) close(fd);
+		close(dir);
+		fprintf(stderr, "hare: an upload not written out to the card (%s): not placed\n", strerror(err));
+		errno = err;
+		return -1;
+	}
+	bytes = (long long)st.st_size;
+	close(fd);
 	r = renameat(dir, leaf, dir, name + 1);
-	err = errno;
+	if (r != 0) {
+		err = errno;
+		fprintf(stderr, "hare: an upload of %lld bytes not placed (%s)\n", bytes, strerror(err));
+	} else if (fsync(dir) != 0) {
+		/* The rename is visible. Keep the file in place but report a
+		 * failed transfer because the directory could not be persisted. */
+		err = errno;
+		r = -1;
+		fprintf(stderr, "hare: an upload placed, %lld bytes; its folder not written out (%s)\n", bytes,
+		        strerror(err));
+	} else {
+		err = 0;
+		fprintf(stderr, "hare: an upload placed, %lld bytes, written out to the card\n", bytes);
+	}
 	close(dir);
 	errno = err;
 	return r;

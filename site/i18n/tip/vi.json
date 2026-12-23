@@ -100,5 +100,8 @@
   "yesterday": "hôm qua",
   "each month": "hằng tháng",
   "Close": "Đóng",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Your tip arrived. Show your name?": "Đã nhận khoản ủng hộ của bạn. Hiển thị tên bạn chứ?",
+  "Anonymous": "Ẩn danh",
+  "{count} tips so far.": "Đến nay đã có {count} lượt ủng hộ."
 }

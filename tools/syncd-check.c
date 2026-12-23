@@ -59,6 +59,7 @@
  *
  * Built with -DSYNCD_CHECK_OLD against an older src/syncd.c, only what that
  * one has is checked: the waits, and the folders sent. */
+#include "../src/atomic.h"
 #include "../src/db.h"
 #include "../src/i18n.h"
 #include "../src/spawn.h"
@@ -317,6 +318,20 @@ static bool dir_has(const char *dir, const char *head)
 	return found;
 }
 
+/* An entry of `dir` named `name` exactly, as readdir spells it (stat finds
+ * either case on a disk that ignores it) */
+static bool dir_has_name(const char *dir, const char *name)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	bool found = false;
+
+	if (!d) return false;
+	while (!found && (e = readdir(d))) found = !strcmp(e->d_name, name);
+	closedir(d);
+	return found;
+}
+
 /* Files in `dir` with ".sync-conflict-" in their name */
 static int conflicts_in(const char *dir)
 {
@@ -406,13 +421,16 @@ static bool dir_holds(const char *dir, const char *label)
 	return found;
 }
 
+/* The stand-in's world, replaced whole: it reads the file at every request
+ * and every 20 ms while an events request waits, and a file truncated and
+ * not written yet reads as no world at all (every device gone, then back) */
 static void world(const char *json)
 {
-	FILE *o = fopen(worldpath, "w");
+	FILE *o = atomic_open(worldpath, 0644);
 
 	if (o) {
 		fputs(json, o);
-		fclose(o);
+		atomic_commit(o, worldpath);
 	}
 }
 
@@ -697,12 +715,14 @@ int main(int argc, char **argv)
 		         " \"local_time\": \"2026-12-12T10:00:00Z\", \"remote_time\": \"2026-12-12T11:00:00Z\"}}", card);
 		world(w);
 		snprintf(p, sizeof p, "%s/Cheats/Genesis/.libretro", card);
-		for (i = 0; i < 100 && !dir_has(p, "Sonic The Hedgehog"); i++) {
+		/* the name itself: the temporary between the two renames
+		 * (synccase_rename) begins with it too */
+		for (i = 0; i < 100 && !dir_has_name(p, "Sonic The Hedgehog (USA, Europe)"); i++) {
 			pass(&f, 50);
 			syncd_value(v, sizeof v);
 			if (strstr(v, "99")) snprintf(seen, sizeof seen, "%s", v);
 		}
-		CHECK(dir_has(p, "Sonic The Hedgehog") && !dir_has(p, "Sonic the Hedgehog"),
+		CHECK(dir_has_name(p, "Sonic The Hedgehog (USA, Europe)") && !dir_has(p, "Sonic the Hedgehog"),
 		      "the card's folder renamed to the other device's spelling, the newer");
 		snprintf(p, sizeof p, "%s/Cheats/Genesis/.libretro/Sonic The Hedgehog (USA, Europe)/Sonic.cht", card);
 		CHECK(has_text(p, "cheats = 1"), "its cheats in it");

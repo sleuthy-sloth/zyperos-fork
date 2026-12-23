@@ -7,7 +7,7 @@ show, each a strip of frames side by side with a pixel for a cell. A page
 shows a strip at whole multiples of its size with image-rendering: pixelated,
 so it is sharp on any screen.
 
-    run    trotting, 8 frames
+    walk   walking, 12 frames, one for each cell the ground goes by
     stand  standing, his tail wagging, 8 frames
     fly    flying in his cape, 6 frames of its ripple
 
@@ -44,14 +44,14 @@ int main(void)
 	int i;
 	for (i = 1; i < ZY_COLORS; i++) printf("%06x ", (unsigned)zy_rgb[i]);
 	printf("%d %d\n", ZY_BODY_COLS, ZY_BODY_ROWS);
-	/* A leg's beat is 2 of phase; the wag and the ripple go by the clock */
-	for (i = 0; i < 8; i++) put(&(zy_body_pose){ .phase = i / 4.0f, .gait = ZY_BODY_RUN, .squash = 1, .ear = 0.5f, .pant = 0.8f, .wag = 0.4f }, (unsigned)(i * 285.6f / 8));
+	/* A whole step is 2 of phase; the wag and the ripple go by the clock */
+	for (i = 0; i < ZY_WALK_CELLS; i++) put(&(zy_body_pose){ .phase = i * 2.0f / ZY_WALK_CELLS, .gait = ZY_BODY_WALK, .squash = 1, .pant = 0.8f, .wag = 0.6f }, (unsigned)(i * 285.6f / ZY_WALK_CELLS));
 	for (i = 0; i < 8; i++) put(&(zy_body_pose){ .gait = ZY_BODY_STAND, .squash = 1, .pitch = 0.2f, .wag = 1, .pant = 0.8f }, (unsigned)(i * 285.6f / 8));
 	for (i = 0; i < 6; i++) put(&(zy_body_pose){ .squash = 1, .pitch = 0.3f, .ear = 1, .pant = 0.8f, .fly = 1, .rock = -0.35f, .cape = 1, .cape_fly = 1 }, (unsigned)(i * 166.7f / 6));
 	return 0;
 }
 """
-STRIPS = (("run", 8), ("stand", 8), ("fly", 6))
+STRIPS = (("walk", 12), ("stand", 8), ("fly", 6))
 
 
 def strips():

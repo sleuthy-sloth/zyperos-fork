@@ -100,5 +100,8 @@
   "yesterday": "hier",
   "each month": "chaque mois",
   "Close": "Fermer",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Your tip arrived. Show your name?": "Votre soutien est arrivé. Afficher votre nom ?",
+  "Anonymous": "Anonyme",
+  "{count} tips so far.": "{count} soutiens à ce jour."
 }

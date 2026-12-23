@@ -84,6 +84,13 @@ typedef struct { const char *word; int name; } dev_light_zone;
 
 typedef enum { DEV_WIFI_NONE, DEV_WIFI_ADAPTER, DEV_WIFI_BUILTIN } dev_wifi;
 
+/* The RK3326's slow-down trip (a profile's throttle): px30.dtsi's
+ * trip-point-1 and gpu-target, 85 C, the second of each zone's three trips
+ * and the one its cooling map names. Every RK3326 handheld's tree includes
+ * px30.dtsi and none sets its own thermal zones. `def`: the degrees Slow Down
+ * At has until the player picks. */
+#define DEV_THROTTLE_PX30(def) { .trip = 1, .tree_c = 85, .def_c = (def) }
+
 typedef struct device_profile {
 	const char *id;          /* "pixel2": --device, the build's DEVICE */
 	const char *name;        /* "GKD Pixel 2", as people call it */
@@ -227,6 +234,20 @@ typedef struct device_profile {
 	 * them, the hottest of them its temperature (src/thermal.h);
 	 * NULL-ended, or NULL where none is read */
 	const char *const *thermal_zones;
+	/* Where its kernel starts to slow the chip down: the trip of each of
+	 * thermal_zones that the tree's cooling maps hang on, by its number in
+	 * the zones' trip_point_<n>_temp, and its degrees C in the tree. On
+	 * every RK3326 handheld px30.dtsi's trip 1, 85 C (soc-thermal's on the
+	 * CPU's cpufreq, gpu-thermal's on the GPU's devfreq; trip 0, 70 C, has
+	 * no map). MENU > System > Slow Down At moves it 5 or 10 C up
+	 * (src/throttle.h, plat_throttle_set). tree_c 0: no row, the tree's
+	 * trips left as they are, where they are other (the Brick's slow its
+	 * chip at 58 and 63 C and power it off at 90 C) */
+	struct {
+		int trip;
+		int tree_c;
+		int def_c;   /* Slow Down At's until the player picks: one of its choices */
+	} throttle;
 	/* The battery's voltage, in mV and under load, under which the launcher
 	 * saves the game and powers off whatever the level says, a little over
 	 * where the battery cuts out (src/battempty.h); 0 for none, the level's
@@ -252,6 +273,8 @@ typedef struct device_profile {
 	 * one case, one name, one aspect, so the canvas laid out before the
 	 * panel is known stays the same. NULL for one panel. */
 	const struct device_profile *panel_twin;
+	/* The same profile with a physical Fn key, if the board declares it. */
+	const struct device_profile *joypad_fn;
 } device_profile;
 
 /* Each handheld's, device_profile_<id> in src/device/<id>_profile.c, for

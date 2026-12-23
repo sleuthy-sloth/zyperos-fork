@@ -552,6 +552,8 @@ EXTRA = {
     # Computer Connected with Flash Drive (an image with usbdrive), two to a
     # row: three tiles and, on a development image, four; and its pictures
     "usb-ask-drive": ("demo", "PS1", ["--usb-ask", "2", "plain", "drive"]),
+    # Developer Mode's SSH on the cable: its line under the tiles (DESIGN.md 11.18)
+    "usb-ask-ssh": ("demo", "PS1", ["--usb-ask", "0", "plain", "drive", "ssh"]),
     "usb-ask-drive-0": ("demo", "PS1", ["--usb-ask", "0", "plain", "drive"]),
     "usb-ask-drive-dev": ("demo", "PS1", ["--usb-ask", "3", "drive"]),
     # MENU > USB File Transfer's question with a computer on the cable: Web
@@ -582,6 +584,12 @@ EXTRA = {
     "dev-page-wifi-nokey": ("demo", "PS1", ["--dev-page", "6"]),
     "dev-page-wifi-off": ("demo", "PS1", ["--dev-page", "7"]),
     "dev-page-mode-row": ("demo", "PS1", ["--dev-page", "8"]),
+    # SSH over USB's row and its message (src/devmode.h), on a handheld whose
+    # port is a USB host by default; elsewhere the page as above
+    "dev-page-usb": ("demo", "PS1", ["--dev-page", "9"]),
+    "dev-usb-said": ("demo", "PS1", ["--dev-page", "10"]),
+    # About's hold (L2 and R2) turning it off again: its message
+    "dev-off": ("demo", "PS1", ["--dev-page", "11"]),
     "empty-ways": ("empty", "", ["--ways", "none,brick"]),
     # MENU > Scraper's page (DESIGN.md 11.19): the plan with videos off, on
     # for three systems and for one (the plurals' one), Systems with a long
@@ -805,7 +813,8 @@ CONFIRM_QUESTIONS = (
     "reset-buttons-game", "reset-buttons-all", "usb-offer", "dl-sign-out", "dl-delete-videos",
     "dl-delete-cheats", "dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget",
     "link-gambatte", "update-test", "phone-net", "card2-ask", "game-delete-sync", "sync-stop",
-    "coreopts-reset", "report-metered", "report-wifi", "test-start", "test-done", "test-done-off")
+    "coreopts-reset", "report-metered", "report-wifi", "test-start", "test-done", "test-done-off",
+    "coreopts-reset-shelf", "coreopts-start", "drive-ssh")
 for _q in CONFIRM_QUESTIONS:
     EXTRA.setdefault("ask-" + _q, ("demo", "PS1", ["--ask", _q]))
 # Sync (DESIGN.md 11.83, src/sync_screen.h): its page, Devices (one paired
@@ -1202,6 +1211,15 @@ for _job in ("mute", "ffwd", "night", "lightsoff", "wifioff", "nothing"):
     EXTRA.setdefault("menu-fnswitch-list-" + _job, ("demo", "PS1", ["--menu", "FN Switch", "--press", "a"]))
     SHOT_SETTINGS["menu-fnswitch-list-" + _job] = {"fnswitch": _job}
     SOME_HANDHELDS.add("menu-fnswitch-list-" + _job)
+# MENU > System > Slow Down At (src/throttle.h), on the handhelds whose kernel
+# has a slow-down trip it moves alone: its row at 90°C, and its list opened
+# there, the note under it
+EXTRA.setdefault("menu-throttle", ("demo", "PS1", ["--menu", "Slow Down At"]))
+SHOT_SETTINGS["menu-throttle"] = {"throttle": "90"}
+SOME_HANDHELDS.add("menu-throttle")
+EXTRA.setdefault("menu-throttle-list", ("demo", "PS1", ["--menu", "Slow Down At", "--press", "a"]))
+SHOT_SETTINGS["menu-throttle-list"] = {"throttle": "90"}
+SOME_HANDHELDS.add("menu-throttle-list")
 # MENU > About on its last row while Developer Mode is on: Developer Tools
 # (src/devtools.h), the row in the language on, its pages in English
 EXTRA.setdefault("menu-devtools", ("demo", "PS1", ["--menu", "Developer Tools"]))
@@ -1240,6 +1258,11 @@ for _name, _pick in (("coreopts-page-arrows", "GBC Gray \u2190B"), ("coreopts-pa
     SHOT_LIB[_name] = {"coreopt.GB.mgba_gb_colors": _pick}
 # Reset Core Settings live: a palette the player picked for the NES
 SHOT_LIB["coreopts-page-reset"] = {"coreopt.NES.fceumm_palette": "asqrealc"}
+# A system's menu's Reset Core Settings (DESIGN.md 11.65), live with a pick
+# of the player's for the PlayStation's core, the cursor on it
+EXTRA.setdefault("system-menu-coreopts-reset", ("demo", "PS1", ["--screen", "games", "--menu",
+                                                                "Reset Core Settings"]))
+SHOT_LIB["system-menu-coreopts-reset"] = {"coreopt.PS1.pcsx_rearmed_frameskip_type": "disabled"}
 
 
 # MENU > Display > Home Systems (src/homesys.h, DESIGN.md 11.48): its row with
@@ -2206,6 +2229,10 @@ for _name, _flags in {
     "storage-tabs": ["main"],
     "storage-card2": ["card2"],
     "storage-card2-off": ["card2-off"],
+    "storage-card2-pm": ["card2", "pm"],
+    "storage-card2-pm-on": ["card2-pm-on", "pm"],
+    "storage-card2-pop-pm": ["card2-pop-pm", "pm"],
+    "storage-card2-pop-pm-off": ["card2-pop-pm-off", "pm"],
     "storage-card2-eject": ["card2", "eject"],
     "storage-card2-both-row": ["card2", "both"],
     "storage-card2-system": ["card2", "system"],
@@ -2301,6 +2328,8 @@ EXTRA.update({name: ("demo", "PS1", ["--portmaster", view]) for name, (_, view) 
 # PortMaster's details page (X on its entry) with PortMaster on the card:
 # its Reinstall PortMaster row, on a card of its own that has PortMaster
 EXTRA["portmaster-details"] = ("pmcard", "PRT", ["--screen", "games", "--info"])
+# ...and with a second card in, the row that says which card its ports go on
+EXTRA["portmaster-details-cards"] = ("pmcard", "PRT", ["--screen", "games", "--info-pm-cards"])
 # (The Ports shelf with PortMaster's Install, and the page downloading, are
 # the README's, tools/readme-shots.py's ports and portmaster.)
 

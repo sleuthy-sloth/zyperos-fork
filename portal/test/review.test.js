@@ -250,9 +250,9 @@ describe("a site merge on a closed request", () => {
 });
 
 describe("the privacy page tells the truth", () => {
-  it("names the fonts and the sign-in check", async () => {
+  it("names the sign-in check, and no font from elsewhere", async () => {
     const t = await (await call("/board/privacy")).text();
-    expect(t).toContain("Google Fonts");
+    expect(t).not.toMatch(/Google Fonts|fonts\.g/);
     expect(t).toContain("Turnstile");
     expect(t).not.toContain("no third-party scripts");
   });

@@ -253,6 +253,8 @@ open "simulator/build/ZyperOS Simulator.app"
 
 <img align="right" src="design/brand/zyper-photo.png" width="160" alt="Zyper, a grey miniature schnauzer, sitting on the grass with his tongue out">
 
+**Zyper** sounds like *zipper*: ZIP-er, /ˈzɪpər/.
+
 ZyperOS is named after **Zyper**, my dog, who passed away. He was quick, light on his feet and full of energy, and that is what this system tries to be.
 
 The name is also two words in one: **zippy** and **hyper**. Games start the moment you press A, the menus never make you wait, and the whole system is small enough to come up in about two seconds.

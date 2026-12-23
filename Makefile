@@ -853,14 +853,16 @@ build-native/charging-check: tools/charging-check.c src/charging.c src/charging.
 	      -o $@ tools/charging-check.c src/charging.c $(I18N_SRC) -lm
 
 # "Getting hot" (src/heat.h): the 85 C trip, two readings in a row, the
-# hysteresis under 80 C, five quiet minutes, the poll's clock. Plain C.
+# hysteresis under 80 C, five quiet minutes, the poll's clock; and MENU >
+# System > Slow Down At's choices (src/throttle.h), the warning at the trip
+# it moves to and its hysteresis 5 C under it. Plain C.
 check-heat: build-native/heat-check
 	@./build-native/heat-check
 
-build-native/heat-check: tools/heat-check.c src/heat.c src/heat.h FORCE
+build-native/heat-check: tools/heat-check.c src/heat.c src/heat.h src/throttle.c src/throttle.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -g \
-	      -o $@ tools/heat-check.c src/heat.c
+	      -o $@ tools/heat-check.c src/heat.c src/throttle.c
 
 # A start slower than usual, on plastron's splash's own code and frames
 # (splash/src/slowline.h): the step from 5 s, the first line and the help from
@@ -1929,6 +1931,12 @@ check-lstick:
 check-card2-walk: native
 	@python3 tools/card2-walk-check.py
 
+# PortMaster's ports on the second card (tools/pmcard-check.py): launch.sh's
+# run_port with stand-ins gives PortMaster that card's folder, and in the
+# real launcher Storage and PortMaster's details page turn the one answer
+check-pmcard: native
+	@python3 tools/pmcard-check.py
+
 # MENU > System > Storage with a tab for each card, in the real launcher
 # (tools/storage-walk-check.py): desk mode's dummy window as the R36S,
 # cardslot a state file and a FIFO of the walk's own; the tabs, Use for Games
@@ -2397,7 +2405,9 @@ check-border-lists:
 # its defaults, the RG35XX SP's with the two defines package/
 # rg35xxsp-rootswitch/rg35xxsp-rootswitch.mk passes (asserted here, so a flag
 # changed or mistyped there fails). rootswitch.c is Linux (devtmpfs, mount(2),
-# /sys), so the two builds are skipped where its headers are not.
+# /sys), so the two builds are skipped where its headers are not. The Brick's
+# syncs its root update, so here it has the checks' own sync()
+# (tools/hostsync.c), as check-checksync asks of every program in build-native/.
 check-rootswitch:
 	@mkdir -p build-native
 	@$(CC) -std=gnu11 -Wall -Wextra -O1 -g -Iplastron/buildroot/package/brick-rootswitch/src \
@@ -2409,7 +2419,8 @@ check-rootswitch:
 	  { echo "check-rootswitch: rg35xxsp-rootswitch.mk passes '$$defines', not the SP's two defines" >&2; exit 1; }
 	@if [ "$$(uname -s)" != Linux ]; then echo "check-rootswitch: rootswitch.c is Linux; both builds skipped"; exit 0; fi; \
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O2 -Iplastron/buildroot/package/brick-rootswitch/src \
-	    -o build-native/rootswitch-brick plastron/buildroot/package/brick-rootswitch/src/rootswitch.c && \
+	    -o build-native/rootswitch-brick plastron/buildroot/package/brick-rootswitch/src/rootswitch.c \
+	    tools/hostsync.c && \
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O2 -Iplastron/buildroot/package/brick-rootswitch/src \
 	    -DROOTSWITCH_NAMED_PARTS=0 -DROOTSWITCH_ROOT_UPDATE=0 \
 	    -o build-native/rootswitch-rg35xxsp plastron/buildroot/package/brick-rootswitch/src/rootswitch.c && \
@@ -3582,12 +3593,18 @@ boot:
 # folder and compared, a PNG by its pixels (design/tools/gendrift.py). Both draw the
 # same bytes run after run; the first start's line is text, and these pictures
 # are what a Pillow with Raqm draws, the one PYIMG picks first. Not in CHECKS.
-.PHONY: check-genloading check-genfirststart check-genhudglyphs check-genclosed check-genzyperside
+.PHONY: check-genloading check-genfirststart check-genhudglyphs check-genclosed check-genzyperside check-genzyperthanks
 # Zyper from the side for the web (design/illustrations/zyper-side/) as
 # src/zyperbody.c draws him, by design/tools/genzyperside.py
 check-genzyperside:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genzyperside: needs Pillow; set PYIMG" >&2; exit 1; }; \
 	"$$py" -B design/tools/genzyperside.py --check
+
+# Zyper saying thank you (design/illustrations/zyper-thanks.png), his head read
+# from zyper-side/stand.png, by design/tools/genzyperthanks.py
+check-genzyperthanks:
+	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genzyperthanks: needs Pillow; set PYIMG" >&2; exit 1; }; \
+	"$$py" -B design/tools/genzyperthanks.py --check
 
 # The FPS readout's glyphs (src/hudglyphs.h and Diatom's copy) as
 # design/tools/genhudglyphs.py draws them, with the Pillow they were drawn with

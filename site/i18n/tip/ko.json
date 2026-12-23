@@ -100,5 +100,8 @@
   "yesterday": "어제",
   "each month": "매달",
   "Close": "닫기",
-  "Menu": "메뉴"
+  "Menu": "메뉴",
+  "Your tip arrived. Show your name?": "후원이 도착했습니다. 이름을 표시할까요?",
+  "Anonymous": "익명",
+  "{count} tips so far.": "지금까지 후원 {count}건."
 }

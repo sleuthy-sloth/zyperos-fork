@@ -21,6 +21,10 @@
  * symbol or other, name the library's file or the function's, so the launcher
  * can say it on the screen. An older launcher reads the ERROR and no more.
  *
+ * A state RUN hands over that the core refuses is `REFUSED path=<it>`: the
+ * game starts without it, and the launcher keeps that file from the auto
+ * state the game writes as it ends. An older launcher ignores the line.
+ *
  * One connection at a time, and THE NEWEST WINS. A connect while one is held
  * displaces it, and the old one is reported as a hangup.
  *
