@@ -1,0 +1,315 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The Devices page, /handhelds/: does ZyperOS run on mine, the handhelds it
+runs on, and two or three of them side by side. mk/blog.py writes it, a page a
+language. All it says of a handheld is site/features.json's, the release's own
+code; the names are config/handheld-names'. It asks nobody anything: the
+search is site/devices.js over the list in the page."""
+import html
+import json
+import re
+from pathlib import Path
+
+import handheld_names
+
+ROOT = Path(__file__).resolve().parents[1]
+BOARD = "https://zyperos.com/board"
+# A card's few words, by site/features.json's ids
+FACTS = ("wi-fi", "bluetooth", "second-card-slot", "rumble", "portmaster-ports")
+ORDER = ("TrimUI", "GKD", "More", "R36S")
+
+
+def esc(t):
+    return html.escape(t, quote=True)
+
+
+def vkey(v):
+    return [int(n) for n in v.split(".")]
+
+
+def data():
+    return json.loads((ROOT / "site" / "features.json").read_text(encoding="utf-8"))
+
+
+def listed(pages, feats):
+    """The pages of the handhelds the release runs on, each with its line of
+    names and its profile's id: its own, or the R36S's for a board of its"""
+    lines = {e["of"]: e for e in handheld_names.read() if e["kind"] == "runs"}
+    byname = {h["name"]: h["id"] for h in feats["handhelds"]}
+    out = []
+    for p in pages:
+        if vkey(p["since"]) > vkey(feats["version"]):
+            continue
+        own = p.get("device") or byname.get(p["name"])
+        out.append(dict(p, line=lines[p["slug"]], own=own, wears=own or "r36s"))
+    return out
+
+
+def cell(feats, page, row):
+    """(state, words) of a page's handheld: site/features.json's, and what its
+    board has another way"""
+    differs = page["line"]["differs"].get(row)
+    if differs == "?":
+        return None, None
+    if differs:
+        return ("cant", None) if differs == "cant" else ("works", differs)
+    c = next(r for r in feats["rows"] if r["id"] == row)["cells"][page["wears"]]
+    return c[0], c[1] if len(c) > 1 else None
+
+
+def facts(feats, page, I):
+    """Its five facts, one a line and each in the same place on every card.
+    A mark says the state; its words are there for who cannot see it."""
+    label = {"wi-fi": I.tr("Wi-Fi"), "bluetooth": I.tr("Bluetooth"), "second-card-slot": I.tr("Second card"),
+             "rumble": I.tr("Rumble"), "portmaster-ports": I.tr("Ports")}
+    say = {"works": I.tr("Works"), "not": I.tr("Not yet"), "cant": I.tr("This hardware can't")}
+    out = []
+    for f in FACTS:
+        state, words = cell(feats, page, f)
+        if not state:
+            continue
+        if state == "works" and f == "wi-fi":
+            words = I.tr("USB adapter") if words == "USB adapter" else I.tr("Built in")
+            out.append('<div><dt>%s</dt><dd class="dv-works dv-val">%s</dd></div>' % (esc(label[f]), esc(words)))
+        else:
+            out.append('<div><dt>%s</dt><dd class="dv-%s"><span class="dv-w">%s</span></dd></div>' % (esc(label[f]), state, esc(say[state])))
+    return "".join(out)
+
+
+def does(feats, page, I):
+    """The same five in a sentence a state, for the answer"""
+    word = {"wi-fi": I.tr("Wi-Fi"), "bluetooth": I.tr("Bluetooth"), "second-card-slot": I.tr("second card"),
+            "rumble": I.tr("rumble"), "portmaster-ports": I.tr("ports")}
+    out = {"works": [], "not": [], "cant": []}
+    for f in FACTS:
+        state, words = cell(feats, page, f)
+        if state == "works" and f == "wi-fi":
+            out["works"].append(I.tr("Wi-Fi with a USB adapter") if words == "USB adapter" else I.tr("Wi-Fi built in"))
+        elif state:
+            out[state].append(word[f])
+    lead = {"works": I.tr("Works:"), "not": I.tr("Not yet:"), "cant": I.tr("This hardware can't:")}
+    return '<ul class="dv-does" hidden>%s</ul>' % "".join(
+        '<li class="dv-%s"><span><b>%s</b> %s</span></li>' % (s, esc(lead[s]), esc(I.tr(", ").join(v))) for s, v in out.items() if v)
+
+
+def is_board(page, feats):
+    """A clone board: no body of its own to show, and it does what the R36S
+    does. They stand together, by what is printed on them."""
+    group = {b["id"]: b["group"] for b in feats["boards"]}
+    rows = [b for b in page["line"]["boards"] if b in group]  # the release's
+    return (not page["own"] and rows and all(group.get(b) == "clone" for b in rows)
+            and all(v == "?" for v in page["line"]["differs"].values()))
+
+
+def board_print(name):
+    """What the installer's row says is printed on the board"""
+    return name.split(" · ")[0]
+
+
+def entries(shown, feats, latest_boards):
+    """The search's list, in the page as JSON: no words of the page's own"""
+    names = {b["id"]: b["name"] for b in feats["boards"]}
+    group = {b["id"]: b["group"] for b in feats["boards"]}
+    pick = {h["id"]: h["name"] for h in feats["installer"]}
+    out, live = [], set()
+    for p in shown:
+        rows = [b for b in p["line"]["boards"] if b in names]
+        all_names = list(p["line"]["names"])
+        prints = []
+        for b in rows:
+            for x in board_print(names[b]).split(" or "):
+                if x not in all_names + prints:
+                    prints.append(x)
+        own_row = p["own"] in pick
+        out.append({"k": "runs", "s": p["slug"], "n": p["name"], "a": all_names, "p": prints, "v": p["since"],
+                    "pick": pick[p["own"]] if own_row else pick["r36s"],
+                    "b": [] if own_row and p["own"] != "r36s" else
+                    [{"n": names[b], "c": 1} if group[b] == "clone" else {"n": names[b]} for b in rows]})
+        live |= {handheld_names.key(n) for n in all_names}
+    for e in handheld_names.read():
+        if e["kind"] in ("work", "ask", "no"):
+            if e["kind"] == "work" and handheld_names.key(e["names"][0]) in live:
+                continue
+            x = {"k": e["kind"], "n": e["names"][0], "a": e["names"]}
+            if e["of"] != "-":
+                x["i"] = int(e["of"])
+            if e.get("why"):
+                x["w"] = e["why"]
+            out.append(x)
+        elif e["kind"] == "same":
+            out.append({"k": "same", "a": e["names"], "w": e["why"]})
+    return out
+
+
+def picture(p, art):
+    src, w, h = art(p)
+    return '<img src="%s" width="%d" height="%d" alt="" loading="lazy" decoding="async">' % (src, w, h)
+
+
+def render(pages, feats, I, art, families, shelf):
+    """The page's <main>: art(page) gives its picture, (src, width, height);
+    shelf is the handhelds' shelf in pixel art, (src, width, height)"""
+    shown = listed(pages, feats)
+    ver = feats["version"]
+    say = {"works": I.tr("Works"), "not": I.tr("Not yet"), "cant": I.tr("This hardware can't")}
+    legend = "".join('<span class="dv-%s">%s</span>' % (k, esc(v)) for k, v in say.items())
+    own_row = {h["id"] for h in feats["installer"]} - {"r36s"}
+    prints = []
+    for p in shown:
+        if p["own"] in own_row:
+            continue  # a handheld of its own in the installer, no board of the R36S's step
+        for x in p["line"]["boards"]:
+            b = next((b for b in feats["boards"] if b["id"] == x), None)
+            if b:
+                for w in board_print(b["name"]).split(" or "):
+                    w = re.sub(r" (Variant|EE).*| 25\d\d.*|_V0\d_.*|^(25\d\d)$", "", w)
+                    if w and w not in prints:
+                        prints.append(w)
+    chips = "".join('<li><button type="button" data-find="%s">%s</button></li>' % (esc(x), esc(x)) for x in prints)
+    shown.sort(key=lambda p: ORDER.index(p["family"]))  # sorted keeps each family's own order
+    cards, boards = [], []
+    for p in shown:
+        if is_board(p, feats):
+            boards.append(p)
+            continue
+        new = I.tr("New in {version}", version=p["since"]) if p["since"] == ver else I.tr("Since {version}", version=p["since"])
+        cards.append('<li class="dv-card" data-family="%s"><a href="/handhelds/%s/"><span class="dv-pic">%s</span>'
+                     '<span class="dv-name">%s</span><span class="dv-new">%s</span></a><dl class="dv-facts">%s</dl>%s</li>'
+                     % (p["family"], p["slug"], picture(p, art), esc(p["name"]), esc(new), facts(feats, p, I), does(feats, p, I)))
+    fams = [f for f in ORDER if any(p["family"] == f for p in shown)]
+    filters = '<li><button type="button" data-family="" aria-pressed="true">%s</button></li>' % esc(I.tr("All")) + "".join(
+        '<li><button type="button" data-family="%s" aria-pressed="false">%s</button></li>' % (f, esc(I.tr(dict(families)[f]))) for f in fams)
+    clones = ""
+    if boards:
+        clones = ('<aside class="dv-clones" data-family="%s"><div class="dv-clones-say"><h3>%s</h3><p>%s</p><dl class="dv-facts">%s</dl>%s</div>'
+                  '<ul class="dv-pcbs">%s</ul></aside>'
+                  % (boards[0]["family"], esc(I.tr("R36S clones")),
+                     esc(I.tr("Sold as the R36S, with another board inside. ZyperOS runs on these boards, and they do what the R36S does.")),
+                     facts(feats, boards[0], I), does(feats, boards[0], I),
+                     "".join('<li><a href="/handhelds/%s/"><b>%s</b><span>%s</span></a></li>'
+                             % (p["slug"], esc(p["short"]), esc(I.tr("New in {version}", version=p["since"]) if p["since"] == ver
+                                                               else I.tr("Since {version}", version=p["since"]))) for p in boards)))
+    cols = [p for p in shown if p["own"]]
+    head = '<th scope="col" class="dv-corner"><span class="dv-vh">%s</span></th>' % esc(I.tr("Feature")) + "".join(
+        '<th scope="col" data-h="%s"><a href="/handhelds/%s/">%s</a></th>' % (p["own"], p["slug"], esc(p["short"])) for p in cols)
+    body, group = [], None
+    for r in feats["rows"]:
+        if r["group"] != group:
+            group = r["group"]
+            body.append('<tr class="dv-group"><th scope="colgroup" colspan="%d">%s</th></tr>' % (len(cols) + 1, esc(I.tr(group))))
+        tds = []
+        for p in cols:
+            c = r["cells"][p["own"]]
+            tds.append('<td class="dv-%s dv-val" data-h="%s">%s</td>' % (c[0], p["own"], esc(I.tr(c[1]))) if len(c) > 1 else
+                       '<td class="dv-%s" data-h="%s"><span class="dv-w">%s</span></td>' % (c[0], p["own"], esc(say[c[0]])))
+        body.append('<tr><th scope="row">%s</th>%s</tr>' % (esc(I.tr(r["name"])), "".join(tds)))
+    opts = "".join('<option value="%s">%s</option>' % (p["own"], esc(p["name"])) for p in cols)
+    picks = "".join('<select data-pick="%d" aria-label="%s" hidden>%s%s</select>'
+                    % (i, esc(I.tr("Handheld {n}", n=i + 1)),
+                       '<option value="">%s</option>' % esc(I.tr("Remove")) if i == 2 else "", opts) for i in range(3))
+    words = dict(
+        h1=I.tr("Does ZyperOS run on mine?"),
+        hint=I.tr("Type its name, or the text printed on its board."),
+        placeholder=I.tr("Brick, R36S, G80CA-MB"),
+        about=I.tr("For ZyperOS {version}, the latest release.", version=ver),
+        tries=I.tr("Try"),
+        which=I.tr("Which board is mine?"),
+        which_body=I.tr("Handhelds sold as the R36S have many boards inside, and each has its own screen. Turn yours off, open the back cover and read the name printed on the board. Then pick it here."),
+        clone=I.tr("Genuine or clone?"),
+        clone_1=I.tr("G80C-MB, G80CA-MB, K36 and Y3506 are clone boards."),
+        clone_2=I.tr("R36S-V12 is on both. A genuine one has two memory chips beside the Rockchip chip. The clones that owners have opened have one."),
+        clone_3=I.tr("The card it came with has rk3326-r35s-linux.dtb on a genuine R36S, and rk3326-evb-lp3-v12-linux.dtb or rf3536k3ka.dtb on a clone."),
+        shelf_alt=esc(I.tr("Every handheld ZyperOS runs on, in pixel art on one shelf, each on its own home screen")),
+        h2=I.tr("ZyperOS {version} runs on these", version=ver),
+        h2_soft=I.tr("Open one for how to install it and what works on it."),
+        show=esc(I.tr("Show")),
+        cmp=I.tr("Side by side"),
+        cmp_soft=I.tr("Pick two or three handhelds."),
+        diff=I.tr("Only what differs"), whole=I.tr("Show every handheld"), few=I.tr("Back to my pick"),
+        add=I.tr("Add a handheld"), all_same=I.tr("They do the same."),
+        yes=I.tr("Yes, it runs on the {name}.", name="<b data-n></b>"),
+        two=I.tr("Yes. Which of these is yours?"),
+        step_1=I.tr("Download ZyperOS Installer."), step_1_go=I.tr("Download"),
+        step_2=I.tr("Write the card. Pick {pick}, then your microSD card.", pick="<strong data-pick></strong>"),
+        step_2_board=I.tr("Write the card. Pick {pick}. At the Board step, pick:", pick="<strong data-pick></strong>"),
+        step_2_print=I.tr("Write the card. Pick {pick}. At the Board step, pick the name printed on your board.", pick="<strong data-pick></strong>"),
+        many=I.tr("Pick the one printed on your board."),
+        many_clone=I.tr("Start with the first. If the screen stays black, write the card again with the next one."),
+        step_3=I.tr("Play. Put the card in the handheld and turn it on."),
+        page=I.tr("All about it"), find_print=I.tr("Find my board"),
+        work=I.tr("Not yet. Somebody works on the {name}.", name="<b data-n></b>"),
+        work_body=I.tr("ZyperOS {version} does not run on it. The Board shows how far the work is.", version=ver), work_go=I.tr("Follow the work"),
+        ask=I.tr("Not yet on the {name}.", name="<b data-n></b>"),
+        ask_body=I.tr("People asked for it on the Board. Add your vote, and you hear when it changes."), ask_go=I.tr("Vote for it"),
+        no_go=I.tr("Ask for it on the Board"),
+        none=I.tr("We don't know “{name}”.", name="<span data-n></span>"),
+        none_body=I.tr("No handheld on our list has that name. Is it one of the R36S's many relatives? Then try the text on its board. For another handheld, see first if somebody asked for it."),
+        none_go=I.tr("Look for it on the Board"),
+        close=I.tr("Close to it"), also=I.tr("Did you mean another?"),
+        s_runs=I.tr("Runs"), s_work=I.tr("In work"), s_not=I.tr("Not yet"))
+    examples = "".join('<li><button type="button" data-find="%s">%s</button></li>' % (esc(x), esc(x)) for x in EXAMPLES(shown, prints))
+    listing = json.dumps(entries(shown, feats, None), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return TEMPLATE.format(board=BOARD, chips=chips, cards="".join(cards), clones=clones, filters=filters, legend=legend,
+                           head=head, body="".join(body), picks=picks, listing=listing, examples=examples,
+                           shelf='<img src="%s" width="%d" height="%d" alt="%s">' % (shelf + (words["shelf_alt"],)), **words)
+
+
+def EXAMPLES(shown, prints):
+    """What the field offers to try: the first handheld, the R36S, a clone's print and one of two words"""
+    names = [p["short"] for p in shown]
+    out = [names[0]] + [n for n in ("R36S",) if n in names] + [x for x in prints if "MB" in x][-1:] + [n for n in names if " " in n and n != names[0]][-1:]
+    return out[:4]
+
+
+TEMPLATE = """<main class="dv">
+<section class="dv-find in" aria-labelledby="dv-h">
+  <h1 id="dv-h">{h1}</h1>
+  <form role="search" class="dv-search" action="/handhelds/">
+    <label for="dv-q">{hint}</label>
+    <span class="dv-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <input id="dv-q" name="q" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="{placeholder}" aria-describedby="dv-about"></span>
+  </form>
+  <div class="dv-try"><span>{tries}</span><ul>{examples}</ul></div>
+  <p class="dv-about" id="dv-about">{about}</p>
+  <div class="dv-answer" id="dv-answer" aria-live="polite" hidden></div>
+  <details class="dv-which" id="board"><summary>{which}</summary>
+    <div class="dv-which-in">
+      <div class="dv-read"><p>{which_body}</p>
+        <h2>{clone}</h2><ul><li>{clone_1}</li><li>{clone_2}</li><li>{clone_3}</li></ul></div>
+      <div class="dv-board"><span class="dv-hole"></span><span class="dv-hole"></span><span class="dv-hole"></span><span class="dv-hole"></span>
+        <div class="dv-chips" aria-hidden="true"><i class="dv-ram"></i><i class="dv-ram"></i><i class="dv-soc">RK3326</i></div>
+        <ul class="dv-prints">{chips}</ul></div>
+    </div></details>
+</section>
+<section class="dv-list" id="devices" aria-labelledby="dv-l">
+  <figure class="dv-shelf"><div class="in">{shelf}</div></figure>
+  <div class="in">
+  <div class="dv-list-head"><div><h2 id="dv-l">{h2}</h2><p class="soft">{h2_soft}</p></div>
+    <ul class="chips dv-filter" aria-label="{show}" hidden>{filters}</ul></div>
+  <p class="dv-legend">{legend}</p>
+  <ul class="dv-cards">{cards}</ul>
+  {clones}
+  </div>
+</section>
+<section class="in dv-compare" id="compare" aria-labelledby="dv-c"><h2 id="dv-c">{cmp}</h2><p class="soft">{cmp_soft}</p>
+  <div class="dv-picks" hidden>{picks}<label class="dv-check"><input type="checkbox" id="dv-diff" checked> {diff}</label>
+  <button type="button" class="dv-plus" id="dv-plus">{add}</button>
+  <button type="button" class="dv-whole" id="dv-whole" data-few="{few}">{whole}</button></div>
+  <p class="dv-legend dv-legend-table">{legend}</p>
+  <div class="dv-table"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>
+  <p class="dv-same" id="dv-same" hidden>{all_same}</p>
+</section>
+<template id="dv-t-runs"><h2>{yes}</h2><i data-does></i>
+<ol class="dv-steps"><li><p>{step_1}</p><a class="btn go" href="/download/">{step_1_go}</a></li>
+<li><p data-plain>{step_2}</p><p data-board>{step_2_board}</p><p data-print>{step_2_print}</p><ul class="dv-rows" data-rows></ul><p class="dv-tip" data-many>{many}</p><p class="dv-tip" data-many-clone>{many_clone}</p><button type="button" class="btn alt" data-open-board>{find_print}</button></li>
+<li><p>{step_3}</p></li></ol>
+<p class="dv-go"><a class="dv-link" data-page>{page}</a></p></template>
+<template id="dv-t-same"><h2>{two}</h2><p data-w></p></template>
+<template id="dv-t-work"><h2>{work}</h2><p>{work_body}</p><p class="dv-go"><a class="btn go" data-item>{work_go}</a></p></template>
+<template id="dv-t-ask"><h2>{ask}</h2><p>{ask_body}</p><p class="dv-go"><a class="btn go" data-item>{ask_go}</a></p></template>
+<template id="dv-t-no"><h2>{ask}</h2><p data-w></p><p class="dv-go"><a class="btn go" href="{board}/new?kind=idea">{no_go}</a></p></template>
+<template id="dv-t-none"><h2>{none}</h2><p>{none_body}</p><p class="dv-go"><a class="btn go" data-search>{none_go}</a></p></template>
+<template id="dv-t-more"><h3 data-close>{close}</h3><h3 data-also>{also}</h3><ul class="dv-more"></ul></template>
+<template id="dv-t-states"><i data-k="runs">{s_runs}</i><i data-k="work">{s_work}</i><i data-k="ask">{s_not}</i><i data-k="no">{s_not}</i></template>
+<script type="application/json" id="dv-names">{listing}</script>
+</main>
+"""

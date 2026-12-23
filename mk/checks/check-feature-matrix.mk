@@ -18,3 +18,9 @@ check-feature-matrix:
 # Both files written again, after a profile, a build, an image's config, config/feature-gaps or a row changes
 feature-matrix:
 	python3 tools/feature-matrix.py
+
+# What zyperos.com shows, from the code of the release that is out: run it
+# as site/release.json's latest moves
+.PHONY: site-features
+site-features:
+	python3 tools/feature-matrix.py --site

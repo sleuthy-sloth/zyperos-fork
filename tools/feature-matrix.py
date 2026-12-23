@@ -7,6 +7,9 @@ say it: docs/feature-matrix.md, the same as data in docs/feature-matrix.json
 
     python3 tools/feature-matrix.py           write them (make feature-matrix)
     python3 tools/feature-matrix.py --check   make check-feature-matrix
+    python3 tools/feature-matrix.py --site    make site-features: what the
+        site shows, site/features.json, from the code of the release that is
+        out (site/release.json's latest), never from this tree
 
 It reads, for every handheld in config/handhelds:
   - its profile, src/device/<id>_profile.c, its values from the C compiler
@@ -60,7 +63,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parents[1]
+# The tree it reads: this one, or for --site the release's own, taken out of
+# its tag into a folder of its own
+ROOT = Path(os.environ.get("FEATURE_TREE") or HERE).resolve()
 sys.path.insert(0, str(ROOT / "tools"))
 import handhelds  # noqa: E402  config/handhelds
 import plastron_flavors  # noqa: E402  plastron's flavor files
@@ -75,7 +81,8 @@ END = "<!-- The end of what a new handheld needs -->"
 INSTALLER_DATA = ROOT / "android" / "app" / "src" / "main" / "assets" / "installer-data.json"
 ZYPEROS_MK = BR / "package" / "zyperos" / "zyperos.mk"
 
-GAPS = ROOT / "config" / "feature-gaps"
+GAPS = HERE / "config" / "feature-gaps"
+SITE_DATA = HERE / "site" / "features.json"
 
 YES, PARTLY, NO = "Yes", "Partly", "No"
 HARDWARE, CHOICE = "No (hardware)", "No (by choice)"
@@ -303,8 +310,7 @@ READER = r"""
 #include <string.h>
 #include "device/profile.h"
 #include "device/build.h"
-#include "pwron.h"
-
+PWRON_H
 static void head(const char *w, const char *f, char t) { printf("%s\t%s\t%c\t", w, f, t); }
 static void pb(const char *w, const char *f, const void *p, size_t n)
 { (void)n; head(w, f, 'b'); printf("%d\n", *(const bool *)p); }
@@ -331,14 +337,16 @@ def compiled(fields, ids, images):
     """({id: {field: value}} of the profiles, the same of the builds): a
     bool, an int, a float, a string or None as the field's type is, and
     whether it is given at all (True, False) for a table or a struct"""
-    lines = [READER, "int main(void)\n{\n\tconst dev_light_zone *z;\n"]
+    pwron = "pwron" in fields
+    lines = [READER.replace("PWRON_H", '#include "pwron.h"\n' if pwron else ""), "int main(void)\n{\n\tconst dev_light_zone *z;\n"]
     for hid in ids:
         p = f"device_profile_{hid}"
         lines += [f'\tP("p.{hid}", "{f}", {p}.{f});\n' for f in fields]
         lines.append(f'\t{{ int n = 0; for (z = {p}.light_zones; z && z->word; z++) n++; '
                      f'P("p.{hid}", "(zones)", *(const int *)&n); }}\n')
-        lines.append(f'\tif ({p}.pwron) {{ int a = {p}.pwron->times[0].ms, b = {p}.pwron->times[{p}.pwron->n - 1].ms; '
-                     f'P("p.{hid}", "(pwron_min)", *(const int *)&a); P("p.{hid}", "(pwron_max)", *(const int *)&b); }}\n')
+        if pwron:
+            lines.append(f'\tif ({p}.pwron) {{ int a = {p}.pwron->times[0].ms, b = {p}.pwron->times[{p}.pwron->n - 1].ms; '
+                         f'P("p.{hid}", "(pwron_min)", *(const int *)&a); P("p.{hid}", "(pwron_max)", *(const int *)&b); }}\n')
         lines += [f'\tif ({p}.panel_twin) P("p.{hid}", "(twin).{f}", {p}.panel_twin->{f});\n'
                   for f in fields if f.startswith("screen.")]
     members = struct_members(typedef_struct((DEV / "build.h").read_text(), "dev_build"))
@@ -540,7 +548,7 @@ class Image:
 
 
 def rel(path):
-    return str(Path(path).relative_to(ROOT))
+    return str(Path(path).relative_to(HERE if Path(path).is_relative_to(HERE) else ROOT))
 
 
 def has_line():
@@ -1715,6 +1723,10 @@ def how_lines(r, hs, cells):
         ["", "</details>", ""]
 
 
+def row_id(r):
+    return re.sub(r"[^a-z0-9]+", "-", r["name"].split(" (")[0].lower().replace("'", "")).strip("-")
+
+
 def states(hs):
     """What docs/feature-matrix.json says: the same cells as data, for the
     Board's Control Room, which reads the file on main. Cells of a row that
@@ -1736,7 +1748,7 @@ def states(hs):
                 text = c.text[len(UNTRIED) + 2:-1]
             alike.setdefault((state, text, c.why or "", tuple(c.links)), []).append(h.id)
         out["rows"].append({
-            "id": re.sub(r"[^a-z0-9]+", "-", r["name"].split(" (")[0].lower().replace("'", "")).strip("-"),
+            "id": row_id(r),
             "group": r["group"], "name": r["name"], "rule": r["rule"], **({"since": r["since"]} if r["since"] else {}),
             "cells": [{"on": on, "state": s, **({"text": t} if t else {}), **({"why": w} if w and s != "works" else {}),
                        **({"links": list(ls)} if ls else {})} for (s, t, w, ls), on in alike.items()],
@@ -1788,6 +1800,127 @@ def porting_text(text):
         a, b = text.index(START), text.index(END) + len(END)
         return text[:a] + block + text[b:]
     raise SystemExit(f"feature-matrix: {rel(PORTING)} has no {START!r} ... {END!r} block")
+
+
+# ---- the site's ------------------------------------------------------------
+
+# The rows a buyer asks about, by the name the site gives them, and whether a
+# cell's own words ("Built in", "640x480") show there. None: for people who
+# build, so the site leaves it out. Every row is here.
+SITE = {
+    "Wi-Fi": ("Wi-Fi", True),
+    "Hotspot (Wi-Fi File Transfer with no network)": ("Wi-Fi File Transfer with no network around", False),
+    "Bluetooth": ("Bluetooth", False),
+    "NES Player 2": ("NES Player 2 on a phone", False),
+    "Link Cable over Wi-Fi": ("Link Cable over Wi-Fi", False),
+    "Link Cable over one USB-C cable": ("Link Cable over one USB-C cable", False),
+    "Sync": ("Sync with your other handhelds, phone and computer", False),
+    "Flash Drive": ("Flash Drive: its card as a USB drive on a computer", False),
+    "A phone's internet over USB": ("A phone's internet over USB", False),
+    "USB pads and keyboards": ("USB controllers and keyboards", False),
+    "Sound on a USB-C DAC": ("Sound on a USB-C headphone adapter", False),
+    "File Transfer over the cable": ("File Transfer over a USB cable", False),
+    "SSH over the cable": None,
+    "Home": None,
+    "Brightness": None,
+    "Battery on the lights (L2+R2)": ("Battery level on its lights", False),
+    "Stick calibration": ("Stick calibration", False),
+    "Rumble": ("Rumble", False),
+    "FN Switch": ("FN Switch", False),
+    "Screen": ("Screen", True),
+    "Screen Colors and Night Mode": ("Screen Colors and Night Mode", False),
+    "GPU shaders": ("Old-screen shaders", False),
+    "GPU consoles (N64, Dreamcast, PSP, Saturn)": ("Nintendo 64, Dreamcast, PSP and Saturn", False),
+    "Picture on a TV": ("Picture on a TV", False),
+    "Speakers": ("Speakers", True),
+    "Headphones noticed when they go in": ("Headphones noticed when they go in", False),
+    "Volume boost": ("Volume boost", False),
+    "Equalizer over ports": ("Equalizer over ports", False),
+    "Charge Limit": ("Charge Limit", False),
+    "Saves before the battery cuts out": ("Saves before the battery cuts out", False),
+    "LED Lights": ("LED Lights", False),
+    "LED Lights' Color": ("LED Lights' Color", False),
+    "Hardware watchdog": None,
+    "How long POWER is held to turn it on": ("How long POWER is held to turn it on", True),
+    "Safe power off from a freeze": ("Safe power off from a freeze", False),
+    "Temperature": None,
+    "Slow Down At": ("Slow Down At", False),
+    "Sleep": ("Sleep", False),
+    "Closing the lid": ("Closing the lid", False),
+    "Second card slot": ("Second card slot", False),
+    "PortMaster ports": ("PortMaster ports", False),
+    "Rumble in ports": ("Rumble in ports", False),
+    "32-bit ports": ("32-bit ports", False),
+    "Desktop OpenGL for ports": ("Desktop OpenGL for ports", False),
+    "PICO-8 Shader and Border": ("Shader and Border for your own PICO-8", False),
+    "Screen recording": ("Screen recording", False),
+    "System Update": ("System Update", False),
+    "GPIO page": None,
+    "The USB port's 5 V": None,
+}
+
+
+def latest():
+    return json.loads((HERE / "site" / "release.json").read_text())["latest"]
+
+
+def reads_of(r, there):
+    """Whether the tree read has the fields a row reads. One from before a field or a
+    helper came cannot say the row's Yes: the row is Not yet"""
+    return all(x in there or x.startswith(("pkg:", "part:", "sh:")) for x in r["reads"])
+
+
+def site_states(hs, version):
+    """What site/features.json says of a release: works, not (Not yet) or
+    cant (this hardware can't), a cell. Yes takes the release's own code and
+    nobody left to try it: config/feature-gaps says who, from this tree, as a
+    tester's word on the release counts from the day it comes. A row that no
+    handheld of the release has is left out"""
+    lines, _ = gap_lines()
+    there = set(profile_fields()) | set(HELPERS)
+    rows = []
+    for r in ROWS:
+        shown = SITE.get(r["name"]) if r["group"] not in OWN_WORDS else None
+        if not shown or not reads_of(r, there):
+            continue
+        first, cells = {h.id: r["decide"](h) for h in hs}, {}
+        for h in hs:
+            cell = first[h.id]
+            own, line = lines.get((h.id, r["name"])), lines.get((h.id, r["name"]))
+            if not own:
+                shared = [h.image_id] if h.carried and first[h.image_id].state == cell.state else []
+                line = next((lines[k] for k in [(x, r["name"]) for x in shared + ["*"]]
+                             if k in lines and lines[k][0] != "untried"), None)
+            word = line[0] if line else None
+            if cell.state == NO:
+                cells[h.id] = ["cant" if word == "none" else "not"]
+            elif own and word not in ("part",):
+                cells[h.id] = ["not"]
+            else:
+                cells[h.id] = ["works"] + ([cell.text] if shown[1] and cell.text != YES else [])
+        if any(c[0] == "works" for c in cells.values()):
+            rows.append({"id": row_id(r), "group": r["group"], "name": shown[0], "cells": cells})
+    inst = json.loads(INSTALLER_DATA.read_text())
+    out = {"about": "What each handheld does in the release that is out, for zyperos.com. make site-features writes it "
+                    "from the release's own code (tools/feature-matrix.py --site): never edit it here.",
+           "version": version, "handhelds": [{"id": h.id, "name": h.name, "short": h.short} for h in hs],
+           "installer": [{"id": x["id"], "name": x["name"]} for x in inst["handhelds"] if x["released"]],
+           "boards": [{"id": b["id"], "name": b["name"], "group": b["group"]} for b in inst["r36s"]["boards"]
+                      if b["group"] != "panel"], "rows": rows}
+    return re.sub(r"\n {4,}", "", json.dumps(out, ensure_ascii=False, indent=1)).replace("\n   }", "}") + "\n"
+
+
+def write_site():
+    """The release's tree out of its tag, read by this same script"""
+    version = latest()
+    with tempfile.TemporaryDirectory(prefix="feature-tree-") as tmp:
+        tar = subprocess.run(["git", "-C", str(HERE), "archive", f"v{version}", "Makefile", "android", "config", "docs",
+                              "mk", "plastron", "sd", "site", "src", "tools"], capture_output=True)
+        if tar.returncode:
+            raise SystemExit(f"feature-matrix: no tag v{version} here (git fetch --tags): {tar.stderr.decode()}")
+        subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
+        return subprocess.run([sys.executable, __file__, "--site-tree", version],
+                              env={**os.environ, "FEATURE_TREE": tmp}).returncode
 
 
 # ---- the check ------------------------------------------------------------
@@ -1878,6 +2011,15 @@ def check(hs, images):
     if not DATA.exists() or DATA.read_text() != states(hs):
         fails.append(f"{rel(DATA)} is not what tools/feature-matrix.py writes now: run make feature-matrix "
                      "and commit it")
+    for r in ROWS:
+        if r["group"] not in OWN_WORDS and r["name"] not in SITE:
+            fails.append(f"{r['name']} is in no line of SITE in tools/feature-matrix.py: give the name the site shows "
+                         "it by, or None")
+    fails += [f"SITE names {n}, which is no row" for n in SITE if n not in {r["name"] for r in ROWS}]
+    said = json.loads(SITE_DATA.read_text())["version"] if SITE_DATA.exists() else "nothing"
+    if said != latest():
+        fails.append(f"{rel(SITE_DATA)} is about {said}, and {latest()} is the release that is out "
+                     "(site/release.json): run make site-features and commit it")
     porting = PORTING.read_text()
     if porting_text(porting) != porting:
         fails.append(f"{rel(PORTING)}'s \"What a new handheld needs\" is not what tools/feature-matrix.py "
@@ -1897,9 +2039,15 @@ def check(hs, images):
 
 
 def main(argv):
+    if argv[1:] == ["--site"]:
+        return write_site()
     hs, images = load()
     if argv[1:] == ["--check"]:
         return check(hs, images)
+    if argv[1:2] == ["--site-tree"]:
+        SITE_DATA.write_text(site_states([h for h in hs if h.image_id in released_ids()], argv[2]))
+        print(f"feature-matrix: wrote {rel(SITE_DATA)}, ZyperOS {argv[2]}'s")
+        return 0
     if argv[1:]:
         print(__doc__)
         return 2

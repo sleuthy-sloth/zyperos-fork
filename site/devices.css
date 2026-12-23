@@ -1,0 +1,226 @@
+/* The Devices page (mk/devices_page.py), on site/blog.css's tokens. Three
+ * things carry it: the question with its field, the handhelds' shelf in pixel
+ * art (the landing page's), and one set of marks for Works, Not yet and This
+ * hardware can't, the same on a card, in an answer and in the table. A board
+ * is green with white print, as it is inside the handheld. */
+.dv { --pcb: #1c4a35; --pcb-edge: #123424; --silk: #eef2e6; --pad: #c9a75a; display: block; }
+.dv [hidden] { display: none !important; }
+.dv-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The three marks: a lime disc with a tick, an open ring, a dash */
+.dv-works::before, .dv-not::before, .dv-cant::before { content: ""; flex: none; display: inline-block; width: 18px; height: 18px; vertical-align: -3px; border-radius: 50%; }
+.dv-works::before { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23111310' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9.4 2.700 2.700L13 6.500'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.dv-not::before { box-shadow: inset 0 0 0 2px var(--text-dim); opacity: .75; }
+.dv-cant::before { height: 3px; width: 12px; margin: 0 3px; vertical-align: 4px; border-radius: 2px; background: var(--text-dim); opacity: .75; }
+.dv-val::before { content: none; }
+.dv-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; color: var(--text-soft); }
+.dv-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.dv-legend .dv-cant::before { vertical-align: 0; }
+
+/* The question */
+.dv-find { padding-block: 56px 56px; scroll-margin-top: 12px; }
+.dv-find h1 { font-size: 76px; line-height: 1; letter-spacing: -.025em; max-width: 13ch; }
+.dv-search { margin-top: 34px; max-width: 760px; scroll-margin-top: 16px; }
+.dv-search label { display: block; font-size: 21px; color: var(--text-soft); margin-bottom: 14px; }
+.dv-field { position: relative; display: block; }
+.dv-field svg { position: absolute; left: 24px; top: 50%; width: 30px; height: 30px; margin-top: -15px; fill: none; stroke: var(--text-dim); stroke-width: 2.4; stroke-linecap: round; pointer-events: none; }
+.dv-field input { width: 100%; height: 84px; padding: 0 24px 0 70px; border: 0; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 3px var(--edge), var(--lift-field, 0 10px 28px rgb(17 19 16 / .07)); color: var(--text); font: 500 28px/1 var(--font); -webkit-appearance: none; appearance: none; }
+.dv-field input::placeholder { color: var(--text-dim); font-weight: 400; opacity: 1; }
+.dv-field input:focus { outline: 0; box-shadow: inset 0 0 0 3px var(--accent-ink), 0 10px 28px rgb(17 19 16 / .07); }
+.dv-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.dv-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; font-size: 16px; color: var(--text-dim); }
+.dv-try ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.dv-try button { min-height: 40px; padding: 7px 14px; border: 0; border-radius: 8px; background: none; box-shadow: inset 0 0 0 2px var(--edge); color: var(--text); font: 500 16px/1.2 var(--font); cursor: pointer; transition: transform 80ms var(--ease); }
+.dv-try button:active { transform: scale(.96); }
+.dv-about { margin-top: 14px; font-size: 15px; color: var(--text-dim); }
+
+/* The answer: the words on the left, the handheld itself on the right */
+.dv-answer { position: relative; margin-top: 28px; min-height: 348px; padding: 34px 330px 34px 36px; border-radius: 28px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--edge); }
+.dv-answer[data-k="runs"] { box-shadow: inset 0 0 0 3px var(--accent); }
+.dv-answer:not([data-k="runs"]) { min-height: 0; padding-right: 230px; }
+.dv-answer[data-k="typing"] { padding: 14px; }
+.dv-stage { position: absolute; top: 28px; right: 28px; width: 274px; height: 292px; display: grid; place-items: center; padding: 22px; border-radius: 18px; background: var(--raised); }
+.dv-stage img { display: block; width: 100%; height: 248px; object-fit: contain; filter: drop-shadow(0 12px 18px rgb(17 19 16 / .2)); }
+.dv-stage b { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 9px 14px; border-radius: 8px; background: var(--pcb); box-shadow: inset 0 0 0 2px var(--pcb-edge), 0 8px 18px rgb(0 0 0 / .28); color: var(--silk); font: 600 17px/1.15 var(--font); letter-spacing: .02em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-stage.dv-free { width: 150px; height: 178px; background: none; border: 3px dashed var(--edge); }
+.dv-answer > h2 { font-size: 40px; line-height: 1.1; letter-spacing: -.015em; overflow-wrap: anywhere; max-width: 17ch; }
+.dv-answer > h2 b { font-weight: 600; }
+.dv-answer > p { margin-top: 14px; max-width: 54ch; color: var(--text-soft); }
+.dv-does { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 8px; font-size: 18px; line-height: 1.4; color: var(--text-soft); }
+.dv-does li { display: flex; gap: 11px; } .dv-does li::before { margin-top: 4px; } .dv-does .dv-cant::before { margin: 11px 3px 0; }
+.dv-does b { font-weight: 600; } .dv-does .dv-works { color: var(--text); }
+.dv-steps { list-style: none; counter-reset: step; margin: 28px 0 0; padding: 26px 0 0; display: grid; gap: 20px; border-top: 2px solid var(--ground); }
+.dv-steps > li { counter-increment: step; position: relative; padding-left: 50px; min-height: 36px; display: grid; gap: 12px; }
+.dv-steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--text); font: 600 16px/1 var(--font); }
+.dv-steps p { padding-top: 4px; font-size: 18px; }
+.dv-steps .btn { justify-self: start; }
+.dv-tip { color: var(--text-soft); font-size: 16px !important; padding-top: 0 !important; }
+.dv-rows { list-style: none; margin: 0; padding: 0; display: grid; border-radius: 14px; overflow: hidden; background: var(--ground); }
+.dv-rows li { padding: 12px 16px; font-weight: 600; font-size: 17px; }
+.dv-rows li + li { border-top: 2px solid var(--surface); }
+.dv-go { display: flex; flex-wrap: wrap; gap: 10px; }
+.dv-answer > p.dv-go { margin-top: 24px; }
+.dv-steps + .dv-go { padding-left: 50px; }
+.dv-link { font-weight: 600; color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: var(--accent-ink); }
+.dv-answer h3 { font-size: 16px; margin: 30px 0 10px; color: var(--text-soft); font-weight: 500; }
+.dv-more { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dv-answer p + .dv-more, .dv-answer h2 + .dv-more { margin-top: 20px; }
+.dv-more button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 50px; padding: 10px 16px; border: 0; border-radius: 14px; background: var(--ground); color: var(--text); font: 500 17px/1.3 var(--font); text-align: left; cursor: pointer; transition: transform 80ms var(--ease); }
+.dv-more button:active { transform: scale(.985); }
+.dv-more span { font-size: 15px; font-weight: 400; color: var(--text-dim); white-space: nowrap; }
+.dv-more .dv-s-runs { color: var(--accent-ink); font-weight: 600; }
+
+/* Which board is mine? */
+.dv-which { margin-top: 28px; }
+.dv-which summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; list-style: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: var(--edge); }
+.dv-which summary::-webkit-details-marker { display: none; }
+.dv-which summary::after { content: ""; width: 9px; height: 9px; margin-top: -5px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); transition: transform 160ms var(--ease); }
+.dv-which[open] summary::after { transform: translateY(4px) rotate(225deg); }
+.dv-which-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: start; padding-top: 18px; }
+.dv-read h2 { font-size: 20px; margin-top: 26px; }
+.dv-read ul { margin: 10px 0 0; padding-left: 1.1em; display: grid; gap: 8px; font-size: 16px; color: var(--text-soft); overflow-wrap: anywhere; }
+.dv-board { position: relative; padding: 34px 34px 38px; border-radius: 22px; background: var(--pcb); box-shadow: inset 0 0 0 3px var(--pcb-edge); }
+.dv-hole { position: absolute; width: 15px; height: 15px; border-radius: 50%; background: var(--ground); box-shadow: 0 0 0 4px var(--pad); }
+.dv-hole:nth-child(1) { left: 16px; top: 16px; } .dv-hole:nth-child(2) { right: 16px; top: 16px; }
+.dv-hole:nth-child(3) { left: 16px; bottom: 16px; } .dv-hole:nth-child(4) { right: 16px; bottom: 16px; }
+.dv-chips { display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 26px; }
+.dv-chips i { display: grid; place-items: center; background: #15181a; border-radius: 4px; color: #8d938f; font: 500 13px/1 var(--font); }
+.dv-ram { width: 54px; height: 40px; } .dv-soc { width: 92px; height: 92px; margin-left: 10px; }
+.dv-prints { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.dv-prints button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--silk); font: 600 17px/1 var(--font); letter-spacing: .02em; cursor: pointer; transition: transform 80ms var(--ease); }
+.dv-prints button:hover, .dv-prints button:focus-visible { background: rgb(255 255 255 / .13); }
+.dv-prints button:focus-visible { outline-color: var(--silk); }
+.dv-prints button:active { transform: scale(.96); }
+
+/* The shelf, then what stands on it */
+.dv-shelf { margin: 0 0 44px; }
+.dv-shelf img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.dv-list, .dv-compare { padding-block: 0 88px; }
+.dv-list h2, .dv-compare > h2 { font-size: 44px; line-height: 1.08; letter-spacing: -.015em; }
+.dv-list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px 32px; }
+.dv-list-head .soft, .dv-compare > .soft { margin-top: 10px; }
+.dv-filter { list-style: none; margin: 0; padding: 0; }
+.dv-list .dv-legend { margin: 26px 0 16px; }
+.dv-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.dv-card { display: flex; flex-direction: column; padding: 10px 10px 16px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--edge); }
+.dv-card a { display: grid; text-decoration: none; transition: transform 80ms var(--ease); }
+.dv-card a:active { transform: scale(.98); }
+.dv-card a:hover .dv-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.dv-pic { display: grid; place-items: center; height: 212px; padding: 18px; margin-bottom: 14px; border-radius: 14px; background: var(--raised); }
+.dv-pic img { display: block; width: 100%; height: 176px; object-fit: contain; filter: drop-shadow(0 8px 12px rgb(17 19 16 / .16)); }
+.dv-name, .dv-new, .dv-facts { padding-inline: 8px; }
+.dv-name { font: 600 20px/1.25 var(--font); }
+.dv-new { font-size: 15px; color: var(--text-dim); margin-top: 2px; }
+.dv-facts { margin: 14px 0 0; display: grid; font-size: 15px; line-height: 1.3; }
+.dv-facts div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 30px; }
+.dv-facts div + div { border-top: 2px solid var(--ground); }
+.dv-facts dt { color: var(--text-soft); }
+.dv-facts dd { margin: 0; display: inline-flex; align-items: center; font-weight: 600; text-align: right; }
+.dv-facts .dv-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dv-facts .dv-cant::before { vertical-align: 0; }
+
+/* The clone boards: one place for them, each by what its board says */
+.dv-clones { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px 36px; align-items: center; margin-top: 16px; padding: 26px 26px 26px 30px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--edge); }
+.dv-clones h3 { font-size: 24px; }
+.dv-clones p { margin-top: 8px; font-size: 16px; color: var(--text-soft); }
+.dv-clones .dv-facts { padding-inline: 0; }
+.dv-clones .dv-pcbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.dv-clones a { position: relative; display: grid; align-content: end; gap: 3px; height: 188px; padding: 16px; border-radius: 14px; background: var(--pcb); box-shadow: inset 0 0 0 3px var(--pcb-edge); color: var(--silk); text-decoration: none; transition: transform 80ms var(--ease); }
+.dv-clones a:active { transform: scale(.97); }
+.dv-clones a::before, .dv-clones a::after { content: ""; position: absolute; background: #15181a; border-radius: 4px; }
+.dv-clones a::before { width: 52px; height: 52px; top: 20px; right: 20px; } .dv-clones a::after { width: 30px; height: 22px; top: 20px; right: 82px; }
+.dv-clones a b { font: 600 19px/1.15 var(--font); letter-spacing: .01em; overflow-wrap: anywhere; }
+.dv-clones a span { font-size: 14px; opacity: .78; }
+.dv-clones a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.dv-clones a:focus-visible { outline-color: var(--accent-ink); }
+
+/* Side by side: each column under its handheld's picture and picker */
+.dv-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 24px; }
+.dv-check { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 16px; cursor: pointer; }
+.dv-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent-ink); }
+.dv-plus, .dv-whole { min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: 500 16px/1.2 var(--font); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-color: var(--edge); cursor: pointer; }
+.dv-plus::before { content: "+ "; }
+.dv-whole { margin-left: auto; }
+.dv-legend-table { margin-top: 10px; }
+.dv-table { margin-top: 16px; border-radius: 22px; background: var(--surface); border: 2px solid var(--edge); overflow-x: auto; }
+.dv-table table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.35; table-layout: fixed; }
+.dv-table th, .dv-table td { padding: 13px 18px; text-align: left; vertical-align: top; font-weight: 400; }
+.dv-table tbody tr + tr > * { border-top: 2px solid var(--ground); }
+.dv-table thead th { padding: 22px 18px 18px; font-weight: 600; font-size: 18px; vertical-align: bottom; }
+.dv-table thead img { display: block; width: 100%; height: 150px; margin-bottom: 14px; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 8px 12px rgb(17 19 16 / .16)); }
+.dv-table thead a { text-decoration: none; } .dv-table thead a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dv-table thead th:has(select:not([hidden])) a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dv-table select { width: 100%; height: 48px; padding: 0 36px 0 14px; border: 0; border-radius: 14px; background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23808380' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") no-repeat right 14px center; color: var(--text); font: 600 16px/1 var(--font); text-overflow: ellipsis; -webkit-appearance: none; appearance: none; }
+.dv-table tbody th { color: var(--text-soft); }
+.dv-table .dv-group th { padding-top: 28px; font-weight: 600; font-size: 18px; color: var(--text); }
+.dv-table td { color: var(--text-soft); }
+.dv-table td.dv-works { color: var(--text); font-weight: 600; }
+.dv-table td::before { margin-right: 10px; }
+.dv-table td.dv-cant::before { margin: 0 13px 0 3px; }
+.dv-table table.dv-every { width: max-content; min-width: 100%; table-layout: auto; font-size: 15px; }
+.dv-every th[scope="row"], .dv-every .dv-corner { position: sticky; left: 0; z-index: 1; width: 250px; min-width: 250px; background: var(--surface); }
+.dv-every td, .dv-every thead [data-h] { width: 78px; min-width: 78px; padding-inline: 6px; text-align: center; }
+.dv-every td.dv-val { font-size: 13px; line-height: 1.25; }
+.dv-every td::before, .dv-every td.dv-cant::before { margin-right: 0; margin-left: 0; }
+.dv-every .dv-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dv-every thead th { font-size: 14px; line-height: 1.2; }
+.dv-every thead img { height: 56px; margin-bottom: 8px; object-position: center bottom; }
+.dv-same { margin-top: 18px; }
+
+@media (prefers-color-scheme: dark) {
+  .dv-field input, .dv-field input:focus { --lift-field: 0 0 0 0 transparent; }
+  .dv-not::before, .dv-cant::before { opacity: 1; }
+}
+@media (max-width: 980px) {
+  .dv-which-in { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .dv-read { display: contents; } .dv-read h2, .dv-read ul { order: 1; margin-top: 0; } .dv-read ul { margin-top: -14px; }
+  .dv-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dv-clones { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .dv-find { padding-block: 26px 40px; }
+  .dv-find h1 { font-size: 46px; letter-spacing: -.02em; }
+  .dv-search { margin-top: 20px; }
+  .dv-search label { font-size: 18px; line-height: 1.4; margin-bottom: 12px; }
+  .dv-field input { height: 66px; padding: 0 14px 0 54px; font-size: 21px; border-radius: 18px; }
+  .dv-field svg { left: 17px; width: 25px; height: 25px; margin-top: -12px; }
+  .dv-try { margin-top: 14px; flex-wrap: nowrap; } .dv-try ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -18px; padding-right: 18px; } .dv-try button { white-space: nowrap; }
+  .dv-answer, .dv-answer:not([data-k="runs"]) { min-height: 0; padding: 22px 20px 22px; border-radius: 22px; }
+  .dv-stage { position: static; float: right; width: 118px; height: 142px; margin: 0 0 12px 14px; padding: 10px; border-radius: 14px; }
+  .dv-stage img { height: 118px; }
+  .dv-stage b { position: absolute; left: auto; right: 14px; top: 124px; bottom: auto; transform: none; max-width: 142px; padding: 7px 10px; font-size: 14px; }
+  .dv-stage.dv-free { width: 76px; height: 92px; }
+  .dv-answer > h2 { font-size: 29px; max-width: none; }
+  .dv-does { clear: both; padding-top: 4px; font-size: 16px; } .dv-does li::before { margin-top: 2px; } .dv-does .dv-cant::before { margin-top: 10px; }
+  .dv-steps { clear: both; margin-top: 22px; padding-top: 20px; }
+  .dv-steps p { font-size: 17px; }
+  .dv-steps .btn { justify-self: stretch; justify-content: center; padding-block: 16px; }
+  .dv-steps + .dv-go { padding-left: 50px; }
+  .dv-go .btn { flex: 1 1 100%; justify-content: center; padding-block: 16px; }
+  .dv-board { padding: 34px 14px 38px; }
+  .dv-shelf { margin-bottom: 30px; }
+  .dv-shelf .in { padding: 0; overflow-x: auto; scrollbar-width: none; }
+  .dv-shelf img { width: auto; height: 132px; max-width: none; padding-inline: 18px; box-sizing: content-box; }
+  .dv-list, .dv-compare { padding-bottom: 64px; }
+  .dv-list h2, .dv-compare > h2 { font-size: 32px; }
+  .dv-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -18px; padding: 2px 18px 2px 2px; max-width: calc(100% + 18px); } .dv-filter button { white-space: nowrap; }
+  .dv-list .dv-legend { margin: 20px 0 14px; font-size: 14px; gap: 6px 16px; }
+  .dv-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .dv-card { display: grid; grid-template-columns: 118px minmax(0, 1fr); column-gap: 14px; padding: 10px 14px 10px 10px; align-content: start; }
+  .dv-card a { display: contents; }
+  .dv-pic { grid-row: 1 / span 3; height: auto; min-height: 150px; padding: 10px; margin: 0; }
+  .dv-pic img { height: 128px; }
+  .dv-name, .dv-new, .dv-facts { padding-inline: 0; } .dv-name { padding-top: 4px; font-size: 19px; }
+  .dv-facts { margin-top: 8px; } .dv-facts div { min-height: 27px; }
+  .dv-clones { padding: 20px 18px; } .dv-clones .dv-pcbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .dv-clones a { height: 132px; padding: 12px; } .dv-clones a b { font-size: 17px; }
+  .dv-clones a::before { width: 38px; height: 38px; top: 14px; right: 14px; } .dv-clones a::after { width: 22px; height: 16px; top: 14px; right: 60px; }
+  .dv-picks { gap: 4px 18px; }
+  .dv-table { margin-inline: -8px; }
+  .dv-table table { font-size: 15px; } .dv-table th, .dv-table td { padding: 11px 10px; }
+  .dv-table thead th { padding: 14px 8px 14px; } .dv-table thead img { height: 92px; margin-bottom: 10px; }
+  .dv-table table:not(.dv-every) tbody th { width: 34%; } .dv-table table:not(.dv-every) .dv-corner { width: 34%; }
+  .dv-table select { height: 44px; padding: 0 26px 0 10px; font-size: 14px; background-position: right 9px center; }
+  .dv-table td::before { margin-right: 7px; } .dv-table td.dv-cant::before { margin: 0 10px 0 3px; }
+  .dv-every th[scope="row"], .dv-every .dv-corner { width: 136px; min-width: 136px; }
+  .dv-every td, .dv-every thead [data-h] { width: 66px; min-width: 66px; }
+}

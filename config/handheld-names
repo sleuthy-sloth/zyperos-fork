@@ -1,0 +1,75 @@
+# The names people know a handheld by, and the words printed on its board: what
+# zyperos.com's Devices page finds a handheld by. One line each:
+#
+#     runs | its page in site/handhelds | names, prints | the installer's boards | what differs
+#     work | its item on the Board      | names, prints
+#     ask  | its item on the Board      | names, prints
+#     no   | -                          | names, prints | why, in a sentence
+#     same | -                          | a print two boards carry | how to tell them apart
+#
+# runs  ZyperOS has it. The page shows it once the release that is out does
+#       (the page's own `since`); until then it reads as somebody's work, with
+#       the Board item its `work` line gives.
+# work  somebody works on it, and no release runs on it well yet
+# ask   people asked for it: the page sends a visitor there, to vote for it
+# no    known, and nobody asked for it on the Board yet
+#
+# The first name is the one the page shows for work, ask and no; a runs line's
+# is its page's. Capitals, spaces and dashes do not matter to the search, and
+# neither does what follows a print (the board's date). A name may be on two
+# lines where two boards carry it: the page then shows both, and how to tell
+# them apart. The installer's boards (its ids, android's installer-data.json)
+# give their own names, so a line lists only what else is printed or said.
+#
+# What differs: a board the R36S's card runs is as the R36S but for this, by
+# the feature's id in site/features.json: its words where it has it, cant, or ?
+# where it depends on the unit, so the page says nothing.
+#
+# Only names with a public source: the maker's, the board's own print, the
+# Board's posts. make check-handheld-names fails when a page of
+# site/handhelds or a board of the installer is in no line.
+
+runs | gkd-pixel-2 | GKD Pixel 2, Pixel 2, GKD Pixel2
+runs | trimui-brick | TrimUI Brick, Brick, TG3040
+runs | trimui-brick-pro | TrimUI Brick Pro, Brick Pro, TG4040
+runs | trimui-smart-pro | TrimUI Smart Pro, Smart Pro, TSP, TG5040
+runs | trimui-smart-pro-s | TrimUI Smart Pro S, Smart Pro S, TSPS, TG5050
+runs | batlexp-g350 | BatleXP G350, G350
+runs | anbernic-rg35xx-sp | Anbernic RG35XX SP, RG35XX SP
+runs | powkiddy-rgb20s | Powkiddy RGB20S, RGB20S | rgb20s
+runs | r36s | R36S, R36S-V12, R36S-V12 2023-08-18, 2534, 2537, 2547 | v12-panel4 v12-panel0 v21 v21-2537 v22 v22-2534 v30 y02 rk3326-d3
+runs | r36s-plus | R36S Plus, R36Plus | plus-v20
+runs | r36h | R36H | hl-r36h-v20 hl-r36h-v21
+runs | r36h-pro-max | R36H Pro Max, HL-R45H-V22, R36H Max | hl-r45h-v22
+runs | r36xx | R36XX | r36xx-v21 | wi-fi=Built in
+runs | r46h | R46H | hl-r46h-v20 hl-r46h-v22
+runs | r36s-v12-clone | R36S-V12 clone, R36S-V12, R36S-V12 2023-08-18, R36S EE clone | v1p3a v1p8a v2p1 v2p1a v3p3 v3pa eep1 eep4 | second-card-slot=?
+runs | g80ca-mb | G80CA-MB, G80C-MB, G80CA-MB V1.2-20250422, G80CA-MB V1.2-20250423, G80CA-MB V1.3-20251212, G80C-MB V1.1-20250319 | g80p8 g80p9 | second-card-slot=?
+runs | k36 | K36 | k36p1 k36p4 | second-card-slot=?
+runs | r36-ultra | R36 Ultra | ultrav1 ultrav2 | wi-fi=Built in; second-card-slot=cant
+runs | r36s-clones | R36S clone, fake R36S, Soy Sauce, R36S Soy Sauce, Y3506_V03, Y3506_V04_20250529, Y3506_V05_20251215, 2548, 2551, 2601 | ss2551 ss2601 ssp1 ssp2 ssp4 ss2548 | second-card-slot=?
+
+same | - | R36S-V12 | Look at the board, beside the Rockchip chip. A genuine one has two memory chips at the top left. The clones that owners have opened have one.
+
+work | 91 | R36H Pro Max, R36H ProMax, HL-R45H-V22
+work | 131 | R36S-V20 clone, R36S-V20 2025-05-18, R36S V20
+work | 319 | XiFan R36 Pro, XFR36PRO-V1-B703, R36 Pro
+
+ask | 7 | Powkiddy V90S, V90S
+ask | 8 | Powkiddy X55, X55
+ask | 85 | Powkiddy V10, V10
+ask | 83 | Anbernic RG35XX H, RG35XX H
+ask | 84 | Anbernic RG351P, RG351P
+ask | 111 | Anbernic RG353 family, RG353V, RG353VS, RG353P, RG353PS, RG353M
+ask | 291 | Anbernic RG SP, RGSP
+ask | 86 | A10 Mini V4, A10 Mini
+ask | 139 | RX6H
+ask | 230 | R36Max, R36 Max
+ask | 272 | R36 Ultra X
+ask | 320 | R40XX
+
+no | - | K36S, AISLPC K36S | It is another board than the K36, with a Wi-Fi chip on other lines.
+no | - | G80D-MB | It is another board than the G80C-MB and the G80CA-MB.
+no | - | GR36S-MB | It is a clone board the installer has no row for.
+no | - | R36S Plus with an A133P chip | It is sold under the R36S Plus's name with another chip inside. The R36S Plus ZyperOS runs on has R36S Plus-V20 on its board.
+no | - | TrimUI Brick Pro U, Brick Hammer Pro U, TG4070 | It has the Brick Pro's body with a Snapdragon chip and Android. The model is on the label on the back.

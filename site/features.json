@@ -1,0 +1,492 @@
+{
+ "about": "What each handheld does in the release that is out, for zyperos.com. make site-features writes it from the release's own code (tools/feature-matrix.py --site): never edit it here.",
+ "version": "1.1.2",
+ "handhelds": [
+  {
+   "id": "pixel2",
+   "name": "GKD Pixel 2",
+   "short": "Pixel 2"
+  },
+  {
+   "id": "brick",
+   "name": "TrimUI Brick",
+   "short": "Brick"
+  },
+  {
+   "id": "smartpro",
+   "name": "TrimUI Smart Pro",
+   "short": "Smart Pro"
+  },
+  {
+   "id": "r36s",
+   "name": "R36S",
+   "short": "R36S"
+  },
+  {
+   "id": "rg35xxsp",
+   "name": "Anbernic RG35XX SP",
+   "short": "RG35XX SP"
+  },
+  {
+   "id": "g350",
+   "name": "BatleXP G350",
+   "short": "G350"
+  },
+  {
+   "id": "smartpros",
+   "name": "TrimUI Smart Pro S",
+   "short": "Smart Pro S"
+  },
+  {
+   "id": "r36splus",
+   "name": "R36S Plus",
+   "short": "R36S Plus"
+  },
+  {
+   "id": "r36h",
+   "name": "R36H",
+   "short": "R36H"
+  },
+  {
+   "id": "rgb20s",
+   "name": "Powkiddy RGB20S",
+   "short": "RGB20S"
+  },
+  {
+   "id": "brickpro",
+   "name": "TrimUI Brick Pro",
+   "short": "Brick Pro"
+  },
+  {
+   "id": "r46h",
+   "name": "R46H",
+   "short": "R46H"
+  }
+ ],
+ "installer": [
+  {
+   "id": "pixel2",
+   "name": "GKD Pixel 2"
+  },
+  {
+   "id": "brick",
+   "name": "TrimUI Brick"
+  },
+  {
+   "id": "smartpro",
+   "name": "TrimUI Smart Pro"
+  },
+  {
+   "id": "r36s",
+   "name": "R36S"
+  },
+  {
+   "id": "brickpro",
+   "name": "TrimUI Brick Pro"
+  },
+  {
+   "id": "g350",
+   "name": "BatleXP G350"
+  },
+  {
+   "id": "smartpros",
+   "name": "TrimUI Smart Pro S"
+  },
+  {
+   "id": "rgb20s",
+   "name": "Powkiddy RGB20S"
+  },
+  {
+   "id": "rg35xxsp",
+   "name": "Anbernic RG35XX SP"
+  }
+ ],
+ "boards": [
+  {
+   "id": "not-sure",
+   "name": "Not sure",
+   "group": "common"
+  },
+  {
+   "id": "v12-panel4",
+   "name": "R36S-V12 · panel 4",
+   "group": "common"
+  },
+  {
+   "id": "v12-panel0",
+   "name": "R36S-V12 · panel 0",
+   "group": "common"
+  },
+  {
+   "id": "v21",
+   "name": "R36S-V21",
+   "group": "common"
+  },
+  {
+   "id": "v21-2537",
+   "name": "R36S-V21 2537 or 2547",
+   "group": "common"
+  },
+  {
+   "id": "v22",
+   "name": "R36S-V22",
+   "group": "common"
+  },
+  {
+   "id": "v22-2534",
+   "name": "R36S-V22 2534",
+   "group": "common"
+  },
+  {
+   "id": "v30",
+   "name": "R36S-V30",
+   "group": "common"
+  },
+  {
+   "id": "plus-v20",
+   "name": "R36S Plus-V20",
+   "group": "common"
+  },
+  {
+   "id": "rgb20s",
+   "name": "Powkiddy RGB20S",
+   "group": "common"
+  },
+  {
+   "id": "hl-r36h-v20",
+   "name": "HL-R36H-V20",
+   "group": "common"
+  },
+  {
+   "id": "hl-r36h-v21",
+   "name": "HL-R36H-V21",
+   "group": "common"
+  },
+  {
+   "id": "hl-r46h-v20",
+   "name": "HL-R46H-V20",
+   "group": "common"
+  },
+  {
+   "id": "hl-r46h-v22",
+   "name": "HL-R46H-V22",
+   "group": "common"
+  },
+  {
+   "id": "y02",
+   "name": "R36S-Y02",
+   "group": "other"
+  },
+  {
+   "id": "r36xx-v21",
+   "name": "R36XX-V21",
+   "group": "other"
+  },
+  {
+   "id": "rk3326-d3",
+   "name": "RK3326-D3",
+   "group": "other"
+  },
+  {
+   "id": "v1p3a",
+   "name": "R36S-V12 Variant 1 · Panel 3 A",
+   "group": "clone"
+  },
+  {
+   "id": "v1p8a",
+   "name": "R36S-V12 Variant 1 · Panel 8 A",
+   "group": "clone"
+  },
+  {
+   "id": "v2p1",
+   "name": "R36S-V12 Variant 2 · Panel 1",
+   "group": "clone"
+  },
+  {
+   "id": "v2p1a",
+   "name": "R36S-V12 Variant 2 · Panel 1 A",
+   "group": "clone"
+  },
+  {
+   "id": "v3p3",
+   "name": "R36S-V12 Variant 3 · Panel 3",
+   "group": "clone"
+  },
+  {
+   "id": "v3pa",
+   "name": "R36S-V12 Variant 3 · Panel A",
+   "group": "clone"
+  },
+  {
+   "id": "g80p8",
+   "name": "G80C-MB or G80CA-MB · Panel 8",
+   "group": "clone"
+  },
+  {
+   "id": "g80p9",
+   "name": "G80C-MB or G80CA-MB · Panel 9",
+   "group": "clone"
+  },
+  {
+   "id": "eep1",
+   "name": "R36S-V12 EE clone · Panel 1",
+   "group": "clone"
+  },
+  {
+   "id": "k36p1",
+   "name": "K36 · Panel 1",
+   "group": "clone"
+  },
+  {
+   "id": "k36p4",
+   "name": "K36 · Panel 4",
+   "group": "clone"
+  },
+  {
+   "id": "ultrav1",
+   "name": "R36 Ultra · V1",
+   "group": "clone"
+  },
+  {
+   "id": "ultrav2",
+   "name": "R36 Ultra · V2",
+   "group": "clone"
+  },
+  {
+   "id": "ss2551",
+   "name": "Y3506_V05_20251215 · 2551 (Panel 3)",
+   "group": "clone"
+  },
+  {
+   "id": "ss2601",
+   "name": "Y3506_V05_20251215 · 2601 (Panel 5)",
+   "group": "clone"
+  },
+  {
+   "id": "ssp1",
+   "name": "Y3506 · Panel 1",
+   "group": "clone"
+  },
+  {
+   "id": "ssp2",
+   "name": "Y3506 · Panel 2",
+   "group": "clone"
+  },
+  {
+   "id": "ssp4",
+   "name": "Y3506 · Panel 4",
+   "group": "clone"
+  },
+  {
+   "id": "ss2548",
+   "name": "Y3506_V04_20250529 · 2548 (Panel 2)",
+   "group": "clone"
+  }
+ ],
+ "rows": [
+  {
+   "id": "wi-fi",
+   "group": "Connections",
+   "name": "Wi-Fi",
+   "cells": {"pixel2": ["works","USB adapter"],"brick": ["works","Built in"],"smartpro": ["works","Built in"],"r36s": ["works","USB adapter"],"rg35xxsp": ["works","Built in"],"g350": ["works","USB adapter"],"smartpros": ["works","Built in"],"r36splus": ["works","Built in"],"r36h": ["works","USB adapter"],"rgb20s": ["works","USB adapter"],"brickpro": ["works","Built in"],"r46h": ["works","USB adapter"]}
+  },
+  {
+   "id": "hotspot",
+   "group": "Connections",
+   "name": "Wi-Fi File Transfer with no network around",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "bluetooth",
+   "group": "Connections",
+   "name": "Bluetooth",
+   "cells": {"pixel2": ["cant"],"brick": ["works"],"smartpro": ["works"],"r36s": ["cant"],"rg35xxsp": ["not"],"g350": ["cant"],"smartpros": ["works"],"r36splus": ["cant"],"r36h": ["cant"],"rgb20s": ["cant"],"brickpro": ["works"],"r46h": ["cant"]}
+  },
+  {
+   "id": "nes-player-2",
+   "group": "Connections",
+   "name": "NES Player 2 on a phone",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "link-cable-over-wi-fi",
+   "group": "Connections",
+   "name": "Link Cable over Wi-Fi",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "link-cable-over-one-usb-c-cable",
+   "group": "Connections",
+   "name": "Link Cable over one USB-C cable",
+   "cells": {"pixel2": ["works"],"brick": ["not"],"smartpro": ["not"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["not"],"r36splus": ["not"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["not"],"r46h": ["works"]}
+  },
+  {
+   "id": "sync",
+   "group": "Connections",
+   "name": "Sync with your other handhelds, phone and computer",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["works"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "flash-drive",
+   "group": "Connections",
+   "name": "Flash Drive: its card as a USB drive on a computer",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["not"],"r36splus": ["not"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "a-phones-internet-over-usb",
+   "group": "Connections",
+   "name": "A phone's internet over USB",
+   "cells": {"pixel2": ["works"],"brick": ["not"],"smartpro": ["not"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["not"],"r36splus": ["not"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["not"],"r46h": ["not"]}
+  },
+  {
+   "id": "sound-on-a-usb-c-dac",
+   "group": "Connections",
+   "name": "Sound on a USB-C headphone adapter",
+   "cells": {"pixel2": ["works"],"brick": ["not"],"smartpro": ["not"],"r36s": ["not"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["not"],"r36splus": ["not"],"r36h": ["not"],"rgb20s": ["not"],"brickpro": ["not"],"r46h": ["not"]}
+  },
+  {
+   "id": "file-transfer-over-the-cable",
+   "group": "Connections",
+   "name": "File Transfer over a USB cable",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["works"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["not"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "battery-on-the-lights",
+   "group": "Controls",
+   "name": "Battery level on its lights",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["cant"],"rg35xxsp": ["cant"],"g350": ["cant"],"smartpros": ["works"],"r36splus": ["cant"],"r36h": ["cant"],"rgb20s": ["cant"],"brickpro": ["works"],"r46h": ["cant"]}
+  },
+  {
+   "id": "stick-calibration",
+   "group": "Controls",
+   "name": "Stick calibration",
+   "cells": {"pixel2": ["cant"],"brick": ["cant"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["cant"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "rumble",
+   "group": "Controls",
+   "name": "Rumble",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["cant"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["cant"],"r36h": ["cant"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["not"]}
+  },
+  {
+   "id": "fn-switch",
+   "group": "Controls",
+   "name": "FN Switch",
+   "cells": {"pixel2": ["cant"],"brick": ["works"],"smartpro": ["works"],"r36s": ["cant"],"rg35xxsp": ["cant"],"g350": ["cant"],"smartpros": ["works"],"r36splus": ["cant"],"r36h": ["cant"],"rgb20s": ["cant"],"brickpro": ["works"],"r46h": ["cant"]}
+  },
+  {
+   "id": "screen",
+   "group": "Display",
+   "name": "Screen",
+   "cells": {"pixel2": ["works","640x480"],"brick": ["works","1024x768"],"smartpro": ["works","1280x720"],"r36s": ["works","640x480"],"rg35xxsp": ["works","640x480"],"g350": ["works","640x480"],"smartpros": ["works","1280x720"],"r36splus": ["works","720x720"],"r36h": ["works","640x480"],"rgb20s": ["works","640x480"],"brickpro": ["works","1024x768"],"r46h": ["works","1024x768 or 640x480"]}
+  },
+  {
+   "id": "screen-colors-and-night-mode",
+   "group": "Display",
+   "name": "Screen Colors and Night Mode",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "gpu-shaders",
+   "group": "Display",
+   "name": "Old-screen shaders",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["works"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "gpu-consoles",
+   "group": "Display",
+   "name": "Nintendo 64, Dreamcast, PSP and Saturn",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["works"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "speakers",
+   "group": "Sound",
+   "name": "Speakers",
+   "cells": {"pixel2": ["works","Mono"],"brick": ["works","Stereo"],"smartpro": ["works","Stereo"],"r36s": ["works","Mono"],"rg35xxsp": ["works","Mono"],"g350": ["works","Mono"],"smartpros": ["works","Stereo"],"r36splus": ["works","Mono"],"r36h": ["works","Mono"],"rgb20s": ["works","Mono"],"brickpro": ["works","Stereo"],"r46h": ["works","Mono"]}
+  },
+  {
+   "id": "headphones-noticed-when-they-go-in",
+   "group": "Sound",
+   "name": "Headphones noticed when they go in",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["cant"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["not"],"r36splus": ["not"],"r36h": ["not"],"rgb20s": ["not"],"brickpro": ["works"],"r46h": ["not"]}
+  },
+  {
+   "id": "volume-boost",
+   "group": "Sound",
+   "name": "Volume boost",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["works"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "equalizer-over-ports",
+   "group": "Sound",
+   "name": "Equalizer over ports",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["works"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "charge-limit",
+   "group": "Power and lights",
+   "name": "Charge Limit",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["not"],"r36s": ["cant"],"rg35xxsp": ["not"],"g350": ["cant"],"smartpros": ["not"],"r36splus": ["cant"],"r36h": ["cant"],"rgb20s": ["cant"],"brickpro": ["works"],"r46h": ["cant"]}
+  },
+  {
+   "id": "saves-before-the-battery-cuts-out",
+   "group": "Power and lights",
+   "name": "Saves before the battery cuts out",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["not"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["works"],"r36splus": ["not"],"r36h": ["not"],"rgb20s": ["not"],"brickpro": ["works"],"r46h": ["not"]}
+  },
+  {
+   "id": "led-lights",
+   "group": "Power and lights",
+   "name": "LED Lights",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["cant"],"g350": ["cant"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["not"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["not"]}
+  },
+  {
+   "id": "led-lights-color",
+   "group": "Power and lights",
+   "name": "LED Lights' Color",
+   "cells": {"pixel2": ["cant"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["cant"],"g350": ["cant"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["not"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["not"]}
+  },
+  {
+   "id": "second-card-slot",
+   "group": "Storage",
+   "name": "Second card slot",
+   "cells": {"pixel2": ["cant"],"brick": ["cant"],"smartpro": ["cant"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["cant"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["not"],"brickpro": ["cant"],"r46h": ["not"]}
+  },
+  {
+   "id": "portmaster-ports",
+   "group": "Games and ports",
+   "name": "PortMaster ports",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "rumble-in-ports",
+   "group": "Games and ports",
+   "name": "Rumble in ports",
+   "cells": {"pixel2": ["works"],"brick": ["not"],"smartpro": ["not"],"r36s": ["cant"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["not"],"r36splus": ["cant"],"r36h": ["cant"],"rgb20s": ["not"],"brickpro": ["not"],"r46h": ["not"]}
+  },
+  {
+   "id": "32-bit-ports",
+   "group": "Games and ports",
+   "name": "32-bit ports",
+   "cells": {"pixel2": ["works"],"brick": ["not"],"smartpro": ["not"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["not"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["not"],"r46h": ["works"]}
+  },
+  {
+   "id": "desktop-opengl-for-ports",
+   "group": "Games and ports",
+   "name": "Desktop OpenGL for ports",
+   "cells": {"pixel2": ["works"],"brick": ["not"],"smartpro": ["not"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["not"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["not"],"r46h": ["works"]}
+  },
+  {
+   "id": "pico-8-shader-and-border",
+   "group": "Games and ports",
+   "name": "Shader and Border for your own PICO-8",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  },
+  {
+   "id": "system-update",
+   "group": "Games and ports",
+   "name": "System Update",
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["works"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+  }
+ ]
+}
