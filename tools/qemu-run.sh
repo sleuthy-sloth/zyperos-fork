@@ -118,7 +118,7 @@ SYSTEM_START_MIB=16
 # Root A's entry in an MBR (the second): "start sectors", from a file's
 # first sector
 root_a() {
-	od -A n -t u4 -j 470 -N 8 "$1" | awk '{ print $1, $2 }'
+	od -A n -t u4 -j 470 -N 8 "$1" | awk 'NF { print $1, $2 }'
 }
 
 die() { echo "qemu-run: $*" >&2; exit 1; }

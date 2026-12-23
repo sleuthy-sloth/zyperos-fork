@@ -46,10 +46,14 @@ const struct pklayer_ops *const pkdev_layer = &pklayer_sunxi;
 #define MUTE_GPIO "/sys/class/gpio/gpio243/value"
 extern const device_profile ZYPEROS_PROFILE;
 
+bool pkdev_muted(void)
+{
+	return ZYPEROS_PROFILE.fn_switch && pkdev_switch_mutes && pkdev_read_int(MUTE_GPIO) == 1;
+}
+
 void pkdev_volume(int mixer, int vol, bool jack)
 {
-	const bool cut = vol == 0 ||
-	                 (ZYPEROS_PROFILE.fn_switch && pkdev_switch_mutes && pkdev_read_int(MUTE_GPIO) == 1);
+	const bool cut = vol == 0 || pkdev_muted();
 	const long raw = cut ? GAIN_RAW_MAX
 	               : aout_level_to_raw(vol, VOL_MAX, jack ? HP_RAW_TOP : SPK_RAW_TOP,
 	                                   jack ? HP_RAW_BOTTOM : SPK_RAW_BOTTOM);

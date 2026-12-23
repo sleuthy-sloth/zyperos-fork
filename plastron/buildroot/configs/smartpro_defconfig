@@ -52,6 +52,7 @@ BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PX2_PATH)/board/brick/
 # developer's key in a development build (post-build.sh) and none in a
 # release, so nobody can log in to one. /etc/init.d/usbgadget starts it
 BR2_PACKAGE_DROPBEAR=y
+BR2_PACKAGE_DROPBEAR_LOCALOPTIONS_FILE="$(BR2_EXTERNAL_PX2_PATH)/board/zyperos/dropbear-localoptions.h"
 # The hardware watchdog petted from init's mounts on, and a note of how a
 # session ended kept across its reset, as the Pixel 2 pets its own
 # (package/hwdog, board/brick/rootfs-overlay/etc/inittab)

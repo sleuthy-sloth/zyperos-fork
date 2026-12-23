@@ -28,3 +28,10 @@ CONFIG_UNZIP=y
 CONFIG_XARGS=y
 CONFIG_NPROC=y
 CONFIG_MOUNTPOINT=y
+
+# find's -delete, which Buildroot's config leaves off: six of PortMaster's
+# ports clear files out of a game's folder with it (Pixel Wheels, Super
+# Hexagon, Splinter Zone...), and so does a Portal port, whose script got
+# "find: unrecognized: -delete" and BusyBox's help instead on 1.1.2, the
+# files left where they were.
+CONFIG_FEATURE_FIND_DELETE=y

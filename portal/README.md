@@ -92,15 +92,18 @@ npx wrangler dev -c wrangler.dev.toml --var ORIGIN:http://127.0.0.1:8787
 11. **Tips (`src/tips.js`):** in Stripe, a webhook to
    `https://zyperos.com/board/hooks/stripe` with the events
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-   `charge.refunded` and `charge.dispute.created`; its signing secret goes in
-   `STRIPE_WEBHOOK_SECRET`. No Stripe API key: the Worker never acts on the
+   `charge.refunded`, `charge.dispute.created` and `invoice.paid` (the later
+   months of a monthly tip; without it the Board counts only the first); its
+   signing secret goes in `STRIPE_WEBHOOK_SECRET`. No Stripe API key: the Worker never acts on the
    account. Every Payment Link on the tip page has the metadata
    `project=zyperos-tip` (other payments are passed over) and goes to
    `https://zyperos.com/tips/thanks` after the payment, with nothing in the
    address: the thank-you page opens by a cookie of the browser that paid.
    The repository's owner says yes to each name at `/board/inbox/tips`, and
    makes the Treat Giver role there: that role alone, no rank. The thank-you
-   page offers the role from then on.
+   page offers the role from then on. An anonymous tip shows without a check:
+   it has no text. The page there, which nobody else can open, shows the money
+   that came in, each currency by itself, and every tip, private ones too.
 
 `sh tools/set-secrets.sh dev` (or `prod`) asks for each one in turn, makes the webhook secret and the import token by itself, and puts the webhook secret on the clipboard for GitHub's form. By hand, each secret, typed at the prompt (add `-c wrangler.dev.toml` for the try-out):
 
@@ -229,6 +232,55 @@ site on Cloudflare Pages. Check that the Worker answers there:
 The try-out Board: `npx wrangler deploy -c wrangler.dev.toml`, on workers.dev
 with its own database; set its `ORIGIN` to the address wrangler prints.
 
+## When the database refuses
+
+D1's free plan has a limit of rows for a UTC day. Past it every query, reads and
+writes, throws until 00:00 UTC. The default export's `fetch` (`src/index.js`) is the
+one place that catches this (`dbRefused` in `src/db.js`: the two daily limits only;
+any other error shows as one), and `src/soft.js` answers with no query:
+
+- **The list, an item, the Pack:** the last copy a visitor was shown, with a line at
+  its top that says from when it is. Each page drawn for a visitor with no Board
+  cookie is kept for a day in the edge cache under a key with no version, and the
+  list also in R2 (`pages/board-<language>.html`), once in 10 minutes for each
+  language, for the data centres with no copy (`settings.page_copy_<language>` says
+  when, so R2 is asked nothing). A signed-in person gets the visitors'
+  copy; a page of theirs is never kept. A copy is a day old at most, and never from
+  before something was removed: each step that may take something from what visitors
+  see (an item hidden, closed, merged or taken down, a block, a hidden comment, an
+  edit, a deleted account) writes a mark in R2 (`src/removed.js`; one
+  that R2 does not take, tried twice, waits in `settings.removed_pending` for the next
+  visitor's page, removal or tick), and a copy that
+  began before the newest mark is not shown, nor any when the marks cannot be read.
+  Every step on the website or by a tool marks, except the ones `onlyAdds` names. A
+  change made by hand in D1 does not: open the item and save an edit after it. One
+  case is left: R2 refuses a mark, goes on refusing it at every request until the
+  database's limit is reached, and answers again during that outage. Then a copy from
+  before that one removal can show.
+- **Anything else:** a page with status 503 and `Retry-After`. A form's says that the
+  step was not saved. Programs get JSON (`/board/mcp`, `/board/machine`, the stamp,
+  the webhooks, `*.json`), and the README's pictures stay the last ones drawn (the one with
+  items' titles only when nothing was removed since). What
+  needs no database, such as the form for a new post, works.
+- **A handheld's logs** (`POST /board/tickets`): checked as always, kept in R2 under
+  their usual key with two markers, `held/<ticket>` and `heldby/<address, hashed>/<ticket>`,
+  and answered with a ticket. Five from one address and 100 in all; past that the
+  answers are the usual 429 and 503. The ticket gets its row when its link is opened
+  with the database back, or the report is sent with it (`takeHeld` in
+  `src/tickets.js`), so its usual hour starts then. What nobody came for in 48 hours
+  is removed by the timer, logs and markers (`dropHeld`).
+- **The timer** writes one row first (`settings.timer_at`) and ends when that is
+  refused: a step that sends and then cannot write that it sent would send again each
+  15 minutes.
+
+None of this may stop a request that works: with R2 down, pages are drawn and steps
+save as before. R2's free plan has 1 million writes and lists a month (Class A) and 10
+million reads (Class B), so no page asks R2 anything except to write the list's copy,
+and the timer looks at what is kept once an hour.
+
+GitHub does not send a webhook again by itself: after such a day, redeliver the failed
+ones (the repository's Settings > Webhooks > Recent Deliveries). Stripe does.
+
 ## The README's live pictures
 
 The project's README shows two pictures the Board draws (`src/readme.js`),
@@ -283,10 +335,11 @@ with that Discord or GitHub account, their requests become theirs.
 to a release, as eleven stations (Reports, Triage, Backlog, Work, Pull
 requests, Build slots, Merge train, main, Test builds, Testers, Release). Each
 has a number against a limit, a lamp, and a mode: Auto (it runs alone), Assist
-(a tool does it and a person says yes) or Manual (a person does it). Under the
-line are seventeen alarms, the machines and a log. The page only reads; each
-action on it is a link to the page that does it today. An open page follows the
-Board within seconds (Live, below). The rules (limits, lamps, alarms, an item's stage) are
+(a tool does it and a person says yes) or Manual (a person does it). Over the
+line is what waits for the maintainer who looks ("For you", below), under it are
+seventeen alarms, the machines and a log. The stations, the alarms and the log
+only read; For you answers what the Board itself can answer. An open page follows
+the Board within seconds (Live, below). The rules (limits, lamps, alarms, an item's stage) are
 `src/control-room.js`; the words and the page are `src/pages/control-room.js`.
 
 Three sources, each with its age on the page:
@@ -395,7 +448,12 @@ more than its budget fails there.
 A visitor's list, item and Pack are kept until something changes, 5 minutes at most
 (`cacheKey` in `src/index.js`, `PAGE_CACHE_SECONDS`): the same count is in their key,
 with the pages' version for what it does not count, such as a comment. A kept page
-costs 2 rows, a miss about 3,500 for the list and 60 for an item. What is left to
+costs 2 rows, a miss about 3,200 for the list and 70 for an item. The votes of all
+items are counted once each 15 minutes for the Control Room and the README's picture
+(`keptVotes` in `src/db.js`), and what that picture shows is found again when an item
+changed, or after 15 minutes (`boardNowKept` in `src/readme.js`). A write that would
+change nothing is not made, since it ends every kept page all the same. A day of 24
+busy hours is 2.8 million rows (`test/budget.test.js`); the aim is half of the plan's 5. What is left to
 save, with what it costs on that Board (216 open items, 13 new posts):
 
 - **Kept counts for the list.** Its query reads 3,352 rows for 216 items, because
@@ -451,8 +509,11 @@ of its steps waits too, though it asks nothing (`kind` is `refused`, else `asks`
 session's process stopped while it worked or waited, with no end said. Both name
 their sessions in `control_room` (`sessions`: `{ title, since }`).
 
-**Two sessions on one handheld** is on when two sessions used one handheld in
-the last 10 minutes. It names the handheld and both.
+**Two sessions on one handheld** is on when two sessions used one handheld at once
+in the last 10 minutes: the time from one's first call to its last overlaps the
+other's, or one called while the other held the handheld's lock (`atOnce` in
+`src/control-room.js`). Sessions that take turns do not light it. It names the
+handheld and both.
 
 ### Handhelds in use, and the processor
 
@@ -480,7 +541,7 @@ and `scp`. So ssh itself writes a line for each call, and the report reads them.
 A handheld is the other end of a USB cable's `/30` in `10.42.`. The script reads
 its hostname once with that key, and again only after its address went away. A
 lane of a handheld has `connected`, `uses` (the last 10 minutes, a session each:
-`{ session, host, folder, n, last }`) and `last_use` (the last day: `{ session,
+`{ session, host, folder, n, first, last }`) and `last_use` (the last day: `{ session,
 host, folder, at }`); a use with no session is a person's own terminal. No address
 is sent.
 
@@ -489,6 +550,76 @@ mem_mb }`, a session with all that it started, or `{ name, cpu, mem_mb }`, a
 program by its name. `cpu` is in percent of one core; `gauges.cores` and
 `gauges.load1` say how many there are and how long their queue is. These names go
 to the Board, for maintainers only.
+
+### For you
+
+The first thing on the page: one row for each thing that waits for this
+maintainer. A press opens a row to its facts and its buttons, one row at a time
+and with no script; `/board/control-room?row=<id>` opens one from a link. The
+rows and their order are `src/for-you.js`, their words `src/pages/for-you.js`.
+Each row is read from a source that is there already, and only a decision is kept
+for the lane:
+
+| Row | Its source | Answered |
+| --- | --- | --- |
+| `decision-<id>` | what a session of theirs asked with the MCP's `ask` (below) | on the row, or in the session at level 3 |
+| `pr-<number>` | a contributor's pull request that waits for us | on GitHub |
+| `session-<id>` | a session on one of their machines that waits for a person, with its `ask`, `answers` and `blocked`, or that stopped after a refused step; not while a decision it posted says the same | in the session |
+| `item-<id>`, `draft-<id>` | their tools' drafts, one row an item, a new post's by itself | on the row, as on `/board/inbox/sessions` |
+| `posts` | the posts ZyperBot could not decide, with their count, less those a draft of theirs decides | in To review |
+| `close-<id>` | a reporter who asks to close what others share | on the row, as on the item's page |
+| `alarm-<key>` | an alarm that is on and whose last note asks them by name | by its alarm |
+
+A contributor comes first, then what holds the line, then the rest, and the
+oldest first in each. A contributor's is a contributor's pull request, a session
+that works on its branch, and the alarm Contributors wait. The line is held by a
+session whose job a merge train waits for (the queue's own `held_by`), and by
+the alarms with a red lamp's limits: `queue`, `held` and `gates`.
+
+An alarm asks a person when its last note starts with "needs", then their first
+name or their GitHub login: `needs <name>: <the decision>`. The rest of the note
+is the row's question.
+
+A row that was answered stays, quiet, with what happened, until the page reads
+again and its source has it no more. When GitHub gave nothing yet, or one of
+their machines is silent, the lane says so in place of "Nothing waits for you."
+`control_room` gives the rows that wait, in the same order, as `for_you`.
+
+**Decisions** (`src/decisions.js`, `migrations/0039_decisions.sql`). A session asks
+its maintainer with six tools, for maintainers only (`src/mcp/decisions.js`):
+
+- `ask { kind, level, who, since, rank, question, facts, answers, reply?, url?, session? }`:
+  the kinds are `reply`, `approve`, `choice`, `board`, `session`; `facts` are
+  `changes`, `breaks`, `touches`, `undo` and `more` (a list of `{ label, value }`); a
+  reply is `{ to, url, text, exchange }`. With its `session` (`local_...`), the row
+  names the session and takes the place of its own row. 60 are open at most.
+- `decision { id }` and `my_decisions { session? }`: the state (`open`, `answered`,
+  `in work`, `done`, `withdrawn`, `expired`) and the answer.
+- `decision_progress { id, state, note? }`: `in work` takes the answer and returns
+  it, once; `done` closes the row. An answer with nothing to do goes to `done` at once.
+- `revise { id, ... }`: new values for the fields given. `withdraw { id, why }`.
+
+The levels: 1 is one press. 2 changes production or cannot be undone: it needs all
+four facts, and its button is held for one and a half seconds. 3 is answered in its
+session. **Level 2 is answered on the page only with `DECISIONS_LEVEL_2 = "1"` in
+`wrangler.toml`; without it, such a row shows its facts and leads to its session.**
+
+What an answer may do, each rule in the statement that writes it:
+
+1. Only the person's own browser answers or takes an answer back: the session cookie
+   and the Board's own form. No tool, token or report can, and nobody can for another
+   maintainer.
+2. An answer is for one version of what was asked, and a reply's is the exact text of
+   its form. A change of the question, the facts, the answers or the draft is a new
+   version: an answer before it counts no more, and the row says so.
+3. An answer is taken once. Until then the row has Undo. One that no session took in
+   a day has expired.
+4. A session takes the answer before it acts, and acts on what that call returned.
+   Its own decisions are those of its sign-in, not of a tool with the same name.
+
+An answered row stays in its place, quiet, with how far it is; an hour after it is
+done it is a line under the rows, for a day. Each step is kept in `decision_steps`,
+whose newest one is part of the page's stamp. Rows go 90 days after they closed.
 
 ### Sessions
 
@@ -568,18 +699,23 @@ when it is on for any maintainer. A lit tile says since when, who took it and
 the last note; the open station lists the notes of the last week. Rows go 90
 days after their alarm went off.
 
-The answer to a report is `{ "ok": true, "alarms": [...], "queue": { "first": [...] } }`:
+The answer to a report is `{ "ok": true, "alarms": [...], "queue": { "first": [...] }, "decisions": [...] }`:
 every alarm as `{ key, level, on, since, taken_client }`, and the work that goes
 first. It is the last answer kept in
 `settings.control_room_alarms`, 5 minutes old at most. The script keeps the alarms in
 `~/Library/Caches/ZyperOS/alarms.json` (beside its cache), so a watcher on the
-machine reads a file and asks the Board nothing. The keys: `queue`, `held`,
+machine reads a file and asks the Board nothing. `decisions` are the answers that
+wait for a session of that machine's owner, as of now (`{ id, session, client,
+answered }`, never the words): the script keeps them in `decisions.json`, so a
+watcher can tell the session. The keys of the alarms: `queue`, `held`,
 `gates`, `checks`, `conflicts`, `contributors`, `review`, `flaky`, `bot`,
 `reporter`, `disk`, `machine`, `label`, `unplanned`,
 `asks`, `lost`, `device`.
 
 The same line is the MCP's `control_room` tool, for a maintainer's coding tool:
-each job with its `session`, `folder`, `lane`, `kind`, `pr`, `item` and `class`,
+what waits for this maintainer (`for_you`: `{ id, kind, rank, since, who,
+question, about, from, level, answered_in, facts, url }` and the numbers of what
+it is about), each job with its `session`, `folder`, `lane`, `kind`, `pr`, `item` and `class`,
 who waits for us (`contributors_waiting`: `{ pr, author, waits_for, since }`),
 each alarm with its `key`,
 `since`, `taken_by`, `taken_client` and `note`. Three more tools handle an
@@ -589,7 +725,8 @@ alarm, each with `{ key, note }` (a note is 300 characters at most):
   person, or another tool of the same person) and its last note is under 30
   minutes old.
 - `alarm_note`: its holder adds a note.
-- `release_alarm`: its holder lets it go, with a last note.
+- `release_alarm`: its holder lets it go, with a last note. A note that starts
+  with `needs <name>:` puts the decision in that maintainer's For you.
 
 They are no public change: they run at once, with no draft, and each is kept
 with the tool's name. The holder may still write after the alarm went off.

@@ -18,7 +18,10 @@
 # patch 0058), which keeps how this session ended across the watchdog's
 # reset, where the RAM keeps nothing; this line says the last one's. In the
 # background at once; the respawn line below takes over if it ever goes.
-::sysinit:/usr/sbin/hwdog -b -n /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem:28
+# POWER held 6 s (-p): the card written and read-only, and the handheld off,
+# ahead of the AXP's own cut at 10 s (pmu_powkey_off_time), which took what
+# the card had not been given yet (Board #250)
+::sysinit:/usr/sbin/hwdog -b -n /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem:28 -p 6000
 ::sysinit:/etc/init.d/brick start
 ::sysinit:/etc/init.d/datapart start
 # The start before's report, as soon as the card is there: no pstore on the
@@ -45,7 +48,7 @@ null::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr
 ::sysinit:/etc/init.d/usbgadget start
 
 # The watchdog's second petter: waits while the first has it (package/hwdog)
-::respawn:/usr/sbin/hwdog -n /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem:28
+::respawn:/usr/sbin/hwdog -n /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem:28 -p 6000
 
 # The battery on the LEDs, and what ZyperOS asks of them (package/gauge,
 # its board's /etc/default/gauge)

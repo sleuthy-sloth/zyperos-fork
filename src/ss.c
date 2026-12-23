@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "ss.h"
+#include "wipe.h"
 
 #include "db.h"
 #include "i18n.h"
@@ -75,7 +76,7 @@ bool ss_auth_query(char *out, size_t n)
 	len = snprintf(out, n, "devid=%s&devpassword=%s&softname=%s&output=json"
 	                       "&ssid=%s&sspassword=%s",
 	               SS_DEVID, SS_DEVPASS, SS_SOFT, user, pass);
-	memset(pass, 0, sizeof pass);
+	wipe(pass, sizeof pass);
 	if (len < 0 || (size_t)len >= n) { out[0] = '\0'; return false; }
 	return true;
 }

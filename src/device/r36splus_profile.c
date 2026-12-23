@@ -14,6 +14,7 @@
  * rows. Its 3D drawing is
  * its own (r36splus_model.c), from photos of real ones. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "r36s_buttons.h"
 #include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "r36s_input.h"
@@ -92,6 +93,7 @@ const device_profile device_profile_r36splus = {
 	 * (emptyhome.c, dl_screen.c). Which driver binds (rtl8188eu or
 	 * rtl8xxxu) is not yet in a log from a Plus (docs/devices/r36s.md) */
 	.wifi = DEV_WIFI_BUILTIN,
+	.pwron = &PWRON_RK817,
 	.thermal_zones = r36s_zones,
 	.throttle = DEV_THROTTLE_PX30(85),
 	.batt_empty_mv = 0,

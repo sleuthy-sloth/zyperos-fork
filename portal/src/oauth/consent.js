@@ -6,6 +6,7 @@
 import { toolName } from "../mcp/drafts.js";
 import { html, redirect, done } from "../http.js";
 import { currentPerson } from "../auth/session.js";
+import { dbRefused } from "../db.js";
 import { page, notFound } from "../pages/layout.js";
 import { zyper } from "../pages/zyper.js";
 import { px } from "../pages/pixel.js";
@@ -82,7 +83,8 @@ export async function consentAnswer(req, env) {
     const h = new Headers(ok.headers);
     h.set("location", redirectTo);
     return new Response(null, { status: 302, headers: h });
-  } catch {
+  } catch (e) {
+    if (dbRefused(e)) throw e;
     return refused(tr("This form ran out or was not opened here. Start again from your tool."));
   }
 }

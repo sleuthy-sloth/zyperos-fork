@@ -34,12 +34,14 @@ bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 
 R=$T/root   # GAUGE_ROOT: its board file, FIFO, test file and kernel log
 L=$T/sys/class/leds/red:status
+B=$T/sys/class/leds/blue:status   # there on the R36 Ultra alone
 mkdir -p "$R/etc/default" "$R/run" "$R/tmp" "$R/dev" "$L/device/of_node/led-0" "$L/device/of_node/led-1" \
 	"$T/sys/dc" "$T/sys/battery" "$T/card"
 # The R36S's board file, its paths moved here; BATTERY and STATUS (the
 # Pixel 2's paths, which it keeps) too, after it, so nothing is the
 # computer's
 sed -e "s|/sys/class/leds/red:status/brightness|$L/brightness|" \
+	-e "s|/sys/class/leds/blue:status/brightness|$B/brightness|" \
 	-e "s|/sys/class/power_supply/dc-charger/online|$T/sys/dc/online|" \
 	-e "s|/mnt/SDCARD/.userdata/r36s/side-lights|$T/card/side-lights|" "$BOARD" > "$R/etc/default/gauge"
 printf 'BATTERY=%s\nSTATUS=%s\n' "$T/sys/battery/capacity" "$T/sys/battery/status" >> "$R/etc/default/gauge"
@@ -112,6 +114,21 @@ battery 60 0 Discharging; hup
 becomes 0 && ok "and dark again" || bad "clone after: \"$(light)\", not 0"
 stop
 [ "$(light)" = 0 ] && ok "stopped: dark" || bad "clone stopped: \"$(light)\""
+
+echo "the R36 Ultra's tree: red and blue, each an LED of its own"
+mkdir -p "$B"; printf x > "$B/brightness"
+tree led-high-color red; tree led-low-color blue; setting "$NEW"
+blue() { i=0; while [ $i -lt 40 ] && [ "$(cat "$B/brightness")" != "$1" ]; do sleep 0.05; i=$((i + 1)); done; [ "$(cat "$B/brightness")" = "$1" ]; }
+start
+becomes 0 && blue 1 && ok "at rest: the blue lit, the red dark" || bad "at rest: red \"$(light)\", blue \"$(cat "$B/brightness")\""
+battery 40 1 Charging; hup
+becomes 1 && blue 0 && ok "it charges: the red lit, the blue dark" || bad "charging: red \"$(light)\", blue \"$(cat "$B/brightness")\""
+battery 60 0 Discharging; setting "$NEW one=red"; hup
+becomes 1 && blue 0 && ok "Color on Red: the red lit at rest" || bad "one=red: red \"$(light)\", blue \"$(cat "$B/brightness")\""
+stop
+setting "$NEW"; start; becomes 0; stop
+[ "$(light)" = 0 ] && blue 1 && ok "stopped: the blue stays" || bad "stopped: red \"$(light)\", blue \"$(cat "$B/brightness")\""
+none; rm -r "$B"
 
 echo "a tree that names one colour only"
 tree led-high-color red; setting "$NEW one=red"

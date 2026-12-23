@@ -78,15 +78,13 @@
     <string name="zy_board_group_other">其他主板</string>
     <string name="zy_board_group_clone">克隆主板</string>
     <string name="zy_board_group_panel">按屏幕</string>
-    <string name="zy_board_clone_hint">左上角、紧挨 Rockchip 芯片处只有一颗 RAM 芯片的主板是克隆板，即使上面印着 R36S-V12 也一样（正版 V12 有两颗）。这些名称来自 dArkOS。目前都还没有运行过 ZyperOS。</string>
+    <string name="zy_board_clone_hint">左上角、紧挨 Rockchip 芯片处只有一颗 RAM 芯片的主板是克隆板，即使上面印着 R36S-V12 也一样（正版 V12 有两颗）。这些名称来自 dArkOS。</string>
     <string name="zy_board_group_motor">振动马达</string>
     <string name="zy_motor_title">为这台 R36S 加装的振动马达</string>
     <string name="zy_motor_off">仅当你或店家在机内加装了马达时选择。不选的话，它会一直转。</string>
     <string name="zy_motor_on">游戏振动时才转动，其余时间保持静止。</string>
     <string name="zy_board_not_sure">不确定</string>
     <string name="zy_board_not_sure_desc">不会写入任何内容：存储卡将驱动屏幕 %1$s，也就是它自己的默认值。</string>
-    <string name="zy_board_clone_tested">dArkOS 可以在上面运行。尚未用 ZyperOS 试过。</string>
-    <string name="zy_board_clone_untested">尚未用 ZyperOS 或 dArkOS 试过。</string>
     <string name="zy_board_hint_black">如果屏幕一直是黑的，请选择另一块主板，再安装一次。</string>
     <string name="zy_panel_title">你的 %1$s 用的是哪种屏幕面板？</string>
     <string name="zy_panel_sub">机器会配两种面板中的一种，而卡无法分辨你的是哪一种。如果屏幕一直是黑的，请换另一个再安装一次。</string>
@@ -191,7 +189,7 @@
     <string name="zy_finished_update">存储卡已更新</string>
     <string name="zy_finished_written">存储卡已写入</string>
     <string name="zy_finished_held">应用占用着读卡器，所以手机不会动存储卡。你可以拔出读卡器，取出存储卡。</string>
-    <string name="zy_finished_fresh_what">把它放进 %1$s 并开机。首次启动会为你的游戏创建 ZYPEROS 分区，所以会久一点。</string>
+    <string name="zy_finished_fresh_what">把它放进 %1$s 并开机。首次启动会为你的游戏创建 ZYPEROS 分区，所以会久一点。随后它会告诉你如何添加游戏。</string>
     <string name="zy_finished_update_what">把它放进 %1$s 并开机。游戏、音乐和存档和之前一样。</string>
     <string name="zy_finished_put_in">把它放进你的掌机并开机。</string>
     <string name="zy_finished_board">如果屏幕一直是黑的，请选择另一块主板，再安装一次。</string>

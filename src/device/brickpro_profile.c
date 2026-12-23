@@ -16,6 +16,7 @@
  * TG4040: TrimUI's TG4070, the Brick Pro U, is another chip (Snapdragon)
  * in the same body. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "brick_input.h"
 #include "brickpro_buttons.h"
 #include "brickpro_gpio.h"
@@ -122,6 +123,7 @@ const device_profile device_profile_brickpro = {
 	.rgb_lights = true,
 	.light_zones = brickpro_zones_lit,
 	.wifi = DEV_WIFI_BUILTIN,
+	.pwron = &PWRON_AXP717,
 	.thermal_zones = brickpro_zones,
 	/* The Brick's 3.40 V: the same AXP2202 and a 4.2 V cell; nothing
 	 * measured on a Brick Pro */
