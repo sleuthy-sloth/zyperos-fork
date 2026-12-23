@@ -1,11 +1,13 @@
 config BR2_PACKAGE_ZYPEROS_CRIU
 	bool "zyperos-criu"
 	depends on BR2_aarch64
+	depends on BR2_USE_MMU # libcap
 	depends on BR2_TOOLCHAIN_USES_GLIBC
 	depends on BR2_INSTALL_LIBSTDCPP # protobuf-c
 	depends on BR2_TOOLCHAIN_HAS_THREADS
 	depends on BR2_PACKAGE_HOST_PROTOBUF_ARCH_SUPPORTS # protobuf-c
 	depends on BR2_HOST_GCC_AT_LEAST_7 # protobuf-c
+	select BR2_PACKAGE_LIBCAP
 	select BR2_PACKAGE_LIBNET
 	select BR2_PACKAGE_LIBNL
 	select BR2_PACKAGE_PROTOBUF_C

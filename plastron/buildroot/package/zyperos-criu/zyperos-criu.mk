@@ -13,7 +13,8 @@ ZYPEROS_CRIU_SITE = $(call github,checkpoint-restore,criu,v$(ZYPEROS_CRIU_VERSIO
 # The program is GPL-2.0; lib/, which is not built, is LGPL-2.1
 ZYPEROS_CRIU_LICENSE = GPL-2.0
 ZYPEROS_CRIU_LICENSE_FILES = COPYING
-ZYPEROS_CRIU_DEPENDENCIES = host-pkgconf host-protobuf-c libnet libnl protobuf-c util-linux
+# libcap for its header alone, sys/capability.h: the program does not link it
+ZYPEROS_CRIU_DEPENDENCIES = host-pkgconf host-protobuf-c libcap libnet libnl protobuf-c util-linux
 
 # CRIU's makefile adds its own to CFLAGS and HOSTCFLAGS, which a value on
 # make's command line would replace: the target's go in USERCFLAGS, the
