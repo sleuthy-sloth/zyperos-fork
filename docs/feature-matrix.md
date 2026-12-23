@@ -130,14 +130,14 @@ Yes where the profile's `wifi` is `DEV_WIFI_BUILTIN`, Partly (a USB adapter) whe
 Yes where it has Wi-Fi and its image carries hostapd (the "has" line's `hostapd`, `plat_system_has`).
 
 - **Anbernic RG35XX SP** (Not tried yet): it is built, and nobody has used it on one yet
-- **R36H Pro Max** (Not tried yet): its own chip joined a network on the one unit tried; its hotspot has not been seen there
+- **R36H Pro Max** (Not tried yet): its own chip joined a network on the one unit tried; its hotspot has not been seen there ([Board #91](https://zyperos.com/board/91))
 
 ### Bluetooth
 
 Yes where the profile's `bluetooth` is true.
 
 - **GKD Pixel 2, R36S, BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H, R36H Pro Max** (No (hardware)): it has no Bluetooth radio
-- **Anbernic RG35XX SP** (Not built yet): its Wi-Fi chip, an RTL8821CS, has a Bluetooth radio, and its image has no driver or tools for it
+- **Anbernic RG35XX SP** (Not built yet): its Wi-Fi chip, an RTL8821CS, has a Bluetooth radio, and its image has no driver or tools for it ([Board #126](https://zyperos.com/board/126))
 
 ### NES Player 2
 
@@ -145,7 +145,7 @@ Yes where the profile's `player2` is true (built and tried on it).
 
 - **Anbernic RG35XX SP** (Not built yet): not built or tried on it (`src/device/rg35xxsp_profile.c`, `.player2`)
 - **BatleXP G350** (Not tried yet): on, and nobody has played it on a G350
-- **R36H Pro Max** (Not tried yet): on, and nobody has played it on one
+- **R36H Pro Max** (Not tried yet): on, and nobody has played it on one ([Board #91](https://zyperos.com/board/91))
 
 ### Link Cable over Wi-Fi
 
@@ -153,7 +153,7 @@ Yes where the profile's `link_wifi` is true.
 
 - **Anbernic RG35XX SP** (Not built yet): not turned on: nobody has built and tried it there
 - **BatleXP G350** (Not tried yet): on, and nobody has played it on a G350
-- **R36H Pro Max** (Not tried yet): on, and nobody has played it on one
+- **R36H Pro Max** (Not tried yet): on, and nobody has played it on one ([Board #91](https://zyperos.com/board/91))
 
 ### Link Cable over one USB-C cable
 
@@ -166,7 +166,7 @@ Yes where the profile's `link_cable` is true: a port that can be the host for th
 - **TrimUI Smart Pro S** (Not built yet): Not on the USB cable: its port's role is its Type-C chip's (HUSB311), which no driver of this system runs yet, so usbrole could never make it the host (`src/device/smartpros_profile.c`, `.link_cable`)
 - **R36S Plus** (Not tried yet): its own Wi-Fi chip is on its OTG port's lines, and no handheld has been seen on that port yet
 - **TrimUI Brick Pro** (Not tried yet): no two handhelds with a Brick Pro at one end have been joined by a cable
-- **R36H Pro Max** (Not tried yet): its USB ports have not been tried
+- **R36H Pro Max** (Not tried yet): its USB ports have not been tried ([Board #91](https://zyperos.com/board/91))
 
 ### Sync
 
@@ -176,10 +176,10 @@ Yes where its image carries Syncthing (the "has" line's `syncthing`).
 
 Yes where its image carries usbdrive (the "has" line's `usbdrive`) and its start script runs it (`HAS_USBDRIVE` in `sd/<image>/device.sh`).
 
-- **Anbernic RG35XX SP** (Not built yet): its image carries the program and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`): the board's own USB facts for it (`usbdrive.h`) are not there
+- **Anbernic RG35XX SP** (Not built yet): its image carries the program and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`): the board's own USB facts for it (`usbdrive.h`) are not there ([Board #92](https://zyperos.com/board/92)) ([pull request #978](https://github.com/tarikbc/ZyperOS/pull/978))
 - **TrimUI Smart Pro S** (Not built yet): its kernel can be a USB drive; the program is not in its image, for want of the board's own USB facts (`usbdrive.h`)
 - **R36S Plus** (Not tried yet): its own Wi-Fi chip is on its OTG port's lines, and no computer has been seen on that port yet
-- **R36H Pro Max** (Not tried yet): its USB ports have not been tried
+- **R36H Pro Max** (Not tried yet): its USB ports have not been tried ([Board #91](https://zyperos.com/board/91))
 
 ### A phone's internet over USB
 
@@ -191,7 +191,7 @@ Yes where its port can be a USB host (usbrole's `ROLE` in its board's `etc/defau
 - **BatleXP G350** (Not tried yet): on, and nobody has tried a phone on a G350
 - **R36S Plus** (Not tried yet): its own Wi-Fi chip is on its OTG port's lines, and no phone has been seen on that port yet
 - **R46H** (Not tried yet): it works on the R36S, the R36H and the RGB20S, and has not been tried on an R46H
-- **R36H Pro Max** (Not tried yet): it works on the R36S, the R36H and the RGB20S; its USB ports have not been tried
+- **R36H Pro Max** (Not tried yet): it works on the R36S, the R36H and the RGB20S; its USB ports have not been tried ([Board #91](https://zyperos.com/board/91))
 
 ### USB pads and keyboards
 
@@ -205,7 +205,7 @@ Yes where its port can be a USB host and its kernel has `CONFIG_USB_HID`.
 
 Yes where its image carries dropbear (its flavor's `IMAGE_NEEDS`).
 
-- **R36H Pro Max** (Not tried yet): its USB ports have not been tried; SSH over Wi-Fi worked on one
+- **R36H Pro Max** (Not tried yet): its USB ports have not been tried; SSH over Wi-Fi worked on one ([Board #91](https://zyperos.com/board/91))
 
 ### Home
 
@@ -300,7 +300,7 @@ The parts of MENU > LED Lights the profile's `side_lights` shows: Yes for all 6,
 - **R36H** (Not tried yet (4 of 6 parts)): not seen lit on an R36H
 - **Powkiddy RGB20S** (4 of 6 parts): One light, on the R36S's line (gpio2 PB5): its tree keeps that one and deletes the other, as it has only the one (`src/device/rgb20s_profile.c`, `.side_lights`)
 - **R46H** (Not tried yet (4 of 6 parts)): not seen lit on an R46H
-- **R36H Pro Max** (Not tried yet (4 of 6 parts)): one light beside the glass in the maker's picture, not seen lit
+- **R36H Pro Max** (Not tried yet (4 of 6 parts)): one light beside the glass in the maker's picture, not seen lit ([Board #91](https://zyperos.com/board/91))
 
 ### LED Lights' Color
 
@@ -312,7 +312,7 @@ Yes where the profile's `rgb_lights` is true, with the zones of its `light_zones
 - **R36H** (Not tried yet (One light, two colors)): not seen lit on an R36H
 - **Powkiddy RGB20S** (One light, two colors): One light, on the R36S's line (gpio2 PB5): its tree keeps that one and deletes the other, as it has only the one (`src/device/rgb20s_profile.c`, `.one_light`)
 - **R46H** (Not tried yet (One light, two colors)): not seen lit on an R46H
-- **R36H Pro Max** (Not tried yet (One light, two colors)): not seen lit on one
+- **R36H Pro Max** (Not tried yet (One light, two colors)): not seen lit on one ([Board #91](https://zyperos.com/board/91))
 
 ### Hardware watchdog
 
@@ -322,21 +322,21 @@ Yes where its image carries hwdog.
 
 The times of the power chip the profile's `pwron` names: MENU > Power Button > Turn On.
 
-- **TrimUI Brick, Anbernic RG35XX SP, TrimUI Smart Pro S** (Not tried yet (0.1 to 2.0 s)): its chip's times are from the datasheet, not tried on one yet
-- **TrimUI Smart Pro, TrimUI Brick Pro** (Not tried yet (0.1 to 2.0 s)): the Brick's, not tried on one yet
-- **BatleXP G350** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on a G350 yet
-- **R36S Plus** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an R36S Plus yet
-- **R36H** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an R36H yet
-- **Powkiddy RGB20S** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an RGB20S yet
-- **R46H** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an R46H yet
-- **R36H Pro Max** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an R36H Pro Max yet
+- **TrimUI Brick, Anbernic RG35XX SP, TrimUI Smart Pro S** (Not tried yet (0.1 to 2.0 s)): its chip's times are from the datasheet, not tried on one yet ([Board #345](https://zyperos.com/board/345))
+- **TrimUI Smart Pro, TrimUI Brick Pro** (Not tried yet (0.1 to 2.0 s)): the Brick's, not tried on one yet ([Board #345](https://zyperos.com/board/345))
+- **BatleXP G350** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on a G350 yet ([Board #345](https://zyperos.com/board/345))
+- **R36S Plus** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an R36S Plus yet ([Board #345](https://zyperos.com/board/345))
+- **R36H** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an R36H yet ([Board #345](https://zyperos.com/board/345))
+- **Powkiddy RGB20S** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an RGB20S yet ([Board #345](https://zyperos.com/board/345))
+- **R46H** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an R46H yet ([Board #345](https://zyperos.com/board/345))
+- **R36H Pro Max** (Not tried yet (0.1 to 0.5 s)): the R36S's chip, not tried on an R36H Pro Max yet ([Board #345](https://zyperos.com/board/345))
 
 ### Safe power off from a freeze
 
 Yes where its inittab gives hwdog `-p`: POWER held that long saves the card and turns it off, before the power chip cuts the power itself.
 
 - **GKD Pixel 2, R36S, Anbernic RG35XX SP, BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H, R36H Pro Max** (Not built yet): its image does not save the card when POWER is held in a freeze; how long its power chip takes to cut the power is to be read first
-- **TrimUI Brick, TrimUI Smart Pro, TrimUI Smart Pro S, TrimUI Brick Pro** (Not tried yet (Held 6 s)): on, and nobody has held POWER through a freeze on one yet
+- **TrimUI Brick, TrimUI Smart Pro, TrimUI Smart Pro S, TrimUI Brick Pro** (Not tried yet (Held 6 s)): on, and nobody has held POWER through a freeze on one yet ([Board #250](https://zyperos.com/board/250))
 
 ### Temperature
 
@@ -367,33 +367,34 @@ The second slot's name where the profile's `card_slots` is 2.
 
 - **GKD Pixel 2, TrimUI Brick, TrimUI Smart Pro, TrimUI Smart Pro S, TrimUI Brick Pro** (No (hardware)): it has one card slot
 - **Anbernic RG35XX SP** (Not built yet): it has a second slot, and ZyperOS does not read it yet
-- **Powkiddy RGB20S, R46H, R36H Pro Max** (Not tried yet (TF2)): no card has been tried in it
+- **Powkiddy RGB20S, R46H** (Not tried yet (TF2)): no card has been tried in it
+- **R36H Pro Max** (Not tried yet (TF2)): no card has been tried in it ([Board #91](https://zyperos.com/board/91))
 
 ### PortMaster ports
 
 Yes where its image's build carries PortMaster (`DEV_HELPER_PORTS`) and portkeys over a port (`DEV_HELPER_PORTKEYS`).
 
-- **Anbernic RG35XX SP** (Not built yet): its image has no bash and none of the ports' parts (`sd/rg35xxsp/device.sh`, `HAS_PORTS=0`)
+- **Anbernic RG35XX SP** (Not built yet): its image has no bash and none of the ports' parts (`sd/rg35xxsp/device.sh`, `HAS_PORTS=0`) ([Board #117](https://zyperos.com/board/117))
 
 ### 32-bit ports
 
 Yes where its image carries the 32-bit libraries (`lib32`).
 
-- **TrimUI Brick, TrimUI Smart Pro, TrimUI Smart Pro S, TrimUI Brick Pro** (Not built yet): its GPU's driver is its maker's closed 64-bit one, with no 32-bit build to draw with
-- **Anbernic RG35XX SP** (Not built yet): it runs no ports
+- **TrimUI Brick, TrimUI Smart Pro, TrimUI Smart Pro S, TrimUI Brick Pro** (Not built yet): its GPU's driver is its maker's closed 64-bit one, with no 32-bit build to draw with ([Board #81](https://zyperos.com/board/81))
+- **Anbernic RG35XX SP** (Not built yet): it runs no ports ([Board #117](https://zyperos.com/board/117))
 
 ### Desktop OpenGL for ports
 
 Yes where it runs ports and its image carries libglvnd, which gives a port Mesa's desktop OpenGL.
 
 - **TrimUI Brick, TrimUI Smart Pro, TrimUI Smart Pro S, TrimUI Brick Pro** (Not built yet): its GPU's driver is its maker's closed one, with OpenGL ES alone
-- **Anbernic RG35XX SP** (Not built yet): it runs no ports
+- **Anbernic RG35XX SP** (Not built yet): it runs no ports ([Board #117](https://zyperos.com/board/117))
 
 ### PICO-8 Shader and Border
 
 Yes where its image's build carries `DEV_HELPER_P8FX`.
 
-- **Anbernic RG35XX SP** (Not built yet): your own PICO-8 runs as a port, and it runs no ports
+- **Anbernic RG35XX SP** (Not built yet): your own PICO-8 runs as a port, and it runs no ports ([Board #117](https://zyperos.com/board/117))
 
 ### System Update
 

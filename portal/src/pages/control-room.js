@@ -18,6 +18,7 @@ import { timeTag } from "../when.js";
 import { page, notFound } from "./layout.js";
 import { context } from "../ctx.js";
 import { px, station as art } from "./pixel.js";
+import { featuresPanel, featuresAssets } from "../features.js";
 import { lane, laneWords } from "./for-you.js";
 import { KIND, hhName } from "./parts.js";
 import { tr, tk, fw, trStored } from "../i18n.js";
@@ -376,10 +377,11 @@ export async function controlRoomPage(req, env, url) {
   if (!p || !p.roles.has("maint")) return notFound();
   const board = await stamp(env, p), room = await controlRoomData(env, p, now()), mark = await wholeStamp(env, p, now(), board);
   const asked = url.searchParams.get("open"), open = STATION_IDS.includes(asked) ? asked : "";
-  const r = page({ title: tr("Control Room"), person: p, crumb: tr("Control Room"), wide: true, body: html`<div class="cr" id="cr" data-stamp="${mark}"><h1 class="sr">${tr("Control Room")}</h1>
+  const r = page({ title: tr("Control Room"), person: p, crumb: tr("Control Room"), wide: true, body: html`${featuresAssets()}<div class="cr" id="cr" data-stamp="${mark}"><h1 class="sr">${tr("Control Room")}</h1>
 ${lane(room, p.id, url.searchParams.get("row"))}
 ${strip(room)}${deck(room, open)}<div class="sheets">${room.stations.map(s => sheet(s, room, open))}</div>
 <div class="crgrid">${alarmsPanel(room)}${machinesPanel(room, p.id)}${logPanel(room)}</div>
+${await featuresPanel(room, env)}
 ${sessionsPanel(room)}${sources(room)}</div>` });
   r.headers.set("cache-control", "no-store");
   return r;

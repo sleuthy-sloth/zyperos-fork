@@ -1,6 +1,6 @@
 # What docs/feature-matrix.md cannot read from a source, one line a cell:
 #
-#     handheld | row | none, unbuilt, waiting, untried or choice | words
+#     handheld | row | none, unbuilt, waiting, untried or choice | words | links
 #
 # none      the handheld lacks the part it needs: the cell says No (hardware)
 # unbuilt   the handheld could have it and ZyperOS does not do it there yet:
@@ -10,6 +10,10 @@
 # untried   it is on in its image, and nobody has said it works on a real
 #           one: Not tried yet
 # choice    it is left out on purpose: No (by choice)
+#
+# links, where there are any: its item on the Board and its pull request, as
+# board/92 pull/978. The Control Room shows a cell as in work while one of
+# them is open or claimed.
 #
 # The goal is every feature on every handheld, so only none and choice close
 # a cell; the words of the others say what it waits for. Every No needs a
@@ -23,9 +27,9 @@
 
 # Connections
 * | Bluetooth | none | it has no Bluetooth radio
-rg35xxsp | Bluetooth | unbuilt | its Wi-Fi chip, an RTL8821CS, has a Bluetooth radio, and its image has no driver or tools for it
+rg35xxsp | Bluetooth | unbuilt | its Wi-Fi chip, an RTL8821CS, has a Bluetooth radio, and its image has no driver or tools for it | board/126
 rg35xxsp | Hotspot (Wi-Fi File Transfer with no network) | untried | it is built, and nobody has used it on one yet
-r36hpromax | Hotspot (Wi-Fi File Transfer with no network) | untried | its own chip joined a network on the one unit tried; its hotspot has not been seen there
+r36hpromax | Hotspot (Wi-Fi File Transfer with no network) | untried | its own chip joined a network on the one unit tried; its hotspot has not been seen there | board/91
 rg35xxsp | NES Player 2 | unbuilt
 rg35xxsp | Link Cable over Wi-Fi | unbuilt | not turned on: nobody has built and tried it there
 rg35xxsp | Link Cable over one USB-C cable | unbuilt | its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
@@ -35,21 +39,21 @@ smartpro | Link Cable over one USB-C cable | unbuilt
 smartpros | Link Cable over one USB-C cable | unbuilt
 brick | Link Cable over one USB-C cable | untried | no two handhelds with a Brick at one end have been joined by a cable
 g350 | NES Player 2 | untried | on, and nobody has played it on a G350
-r36hpromax | NES Player 2 | untried | on, and nobody has played it on one
+r36hpromax | NES Player 2 | untried | on, and nobody has played it on one | board/91
 g350 | Link Cable over Wi-Fi | untried | on, and nobody has played it on a G350
-r36hpromax | Link Cable over Wi-Fi | untried | on, and nobody has played it on one
+r36hpromax | Link Cable over Wi-Fi | untried | on, and nobody has played it on one | board/91
 g350 | Link Cable over one USB-C cable | untried | on, and nobody has played it on a G350
-r36hpromax | Link Cable over one USB-C cable | untried | its USB ports have not been tried
-rg35xxsp | Flash Drive | unbuilt | its image carries the program and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`): the board's own USB facts for it (`usbdrive.h`) are not there
+r36hpromax | Link Cable over one USB-C cable | untried | its USB ports have not been tried | board/91
+rg35xxsp | Flash Drive | unbuilt | its image carries the program and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`): the board's own USB facts for it (`usbdrive.h`) are not there | board/92 pull/978
 r36splus | Flash Drive | untried | its own Wi-Fi chip is on its OTG port's lines, and no computer has been seen on that port yet
 smartpros | Flash Drive | unbuilt | its kernel can be a USB drive; the program is not in its image, for want of the board's own USB facts (`usbdrive.h`)
-r36hpromax | Flash Drive | untried | its USB ports have not been tried
+r36hpromax | Flash Drive | untried | its USB ports have not been tried | board/91
 * | A phone's internet over USB | unbuilt
 r36splus | A phone's internet over USB | untried | its own Wi-Fi chip is on its OTG port's lines, and no phone has been seen on that port yet
 r46h | A phone's internet over USB | untried | it works on the R36S, the R36H and the RGB20S, and has not been tried on an R46H
 smartpro | A phone's internet over USB | unbuilt | its port is never a USB host: the Type-C logic of its AXP2202 is off, as in TrimUI's own tree, so nothing makes it power a phone (and its kernel leaves out the driver of a phone's network)
 g350 | A phone's internet over USB | untried | on, and nobody has tried a phone on a G350
-r36hpromax | A phone's internet over USB | untried | it works on the R36S, the R36H and the RGB20S; its USB ports have not been tried
+r36hpromax | A phone's internet over USB | untried | it works on the R36S, the R36H and the RGB20S; its USB ports have not been tried | board/91
 * | USB pads and keyboards | unbuilt
 rg35xxsp | USB pads and keyboards | unbuilt | its kernel has the drivers, and its port is only ever a computer's device (its board's `etc/default/usbrole`, `ROLE=device`)
 
@@ -78,45 +82,45 @@ smartpro | Charge Limit | untried | the Brick's, not seen to stop a charge on a 
 r36h | LED Lights | untried | not seen lit on an R36H
 r36h | LED Lights' Color | untried | not seen lit on an R36H
 r46h | LED Lights | untried | not seen lit on an R46H
-r36hpromax | LED Lights | untried | one light beside the glass in the maker's picture, not seen lit
+r36hpromax | LED Lights | untried | one light beside the glass in the maker's picture, not seen lit | board/91
 r46h | LED Lights' Color | untried | not seen lit on an R46H
-r36hpromax | LED Lights' Color | untried | not seen lit on one
+r36hpromax | LED Lights' Color | untried | not seen lit on one | board/91
 * | Slow Down At | unbuilt | its kernel slows the chip at trips of its own, at other degrees than the RK3326's, and no row moves them
 * | Sleep | choice | Auto Off and POWER turn it off, and the next start comes back to the game
 * | Closing the lid | none | it has no lid
 rg35xxsp | Closing the lid | unbuilt | its lid's switch is in its device tree, and nothing in ZyperOS reads it: a closed lid is to pause the game and turn the screen off
-brick | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet
-brickpro | How long POWER is held to turn it on | untried | the Brick's, not tried on one yet
-smartpro | How long POWER is held to turn it on | untried | the Brick's, not tried on one yet
-smartpros | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet
-rg35xxsp | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet
-g350 | How long POWER is held to turn it on | untried | the R36S's chip, not tried on a G350 yet
-r36splus | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36S Plus yet
-r36h | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36H yet
-rgb20s | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an RGB20S yet
-r46h | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R46H yet
-r36hpromax | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36H Pro Max yet
+brick | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet | board/345
+brickpro | How long POWER is held to turn it on | untried | the Brick's, not tried on one yet | board/345
+smartpro | How long POWER is held to turn it on | untried | the Brick's, not tried on one yet | board/345
+smartpros | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet | board/345
+rg35xxsp | How long POWER is held to turn it on | untried | its chip's times are from the datasheet, not tried on one yet | board/345
+g350 | How long POWER is held to turn it on | untried | the R36S's chip, not tried on a G350 yet | board/345
+r36splus | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36S Plus yet | board/345
+r36h | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36H yet | board/345
+rgb20s | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an RGB20S yet | board/345
+r46h | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R46H yet | board/345
+r36hpromax | How long POWER is held to turn it on | untried | the R36S's chip, not tried on an R36H Pro Max yet | board/345
 * | Safe power off from a freeze | unbuilt | its image does not save the card when POWER is held in a freeze; how long its power chip takes to cut the power is to be read first
-brick | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet
-brickpro | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet
-smartpro | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet
-smartpros | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet
+brick | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet | board/250
+brickpro | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet | board/250
+smartpro | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet | board/250
+smartpros | Safe power off from a freeze | untried | on, and nobody has held POWER through a freeze on one yet | board/250
 
 # Storage
 * | Second card slot | none | it has one card slot
 rg35xxsp | Second card slot | unbuilt | it has a second slot, and ZyperOS does not read it yet
 rgb20s | Second card slot | untried | no card has been tried in it
 r46h | Second card slot | untried | no card has been tried in it
-r36hpromax | Second card slot | untried | no card has been tried in it
+r36hpromax | Second card slot | untried | no card has been tried in it | board/91
 
 # Games and ports
-rg35xxsp | PortMaster ports | unbuilt | its image has no bash and none of the ports' parts (`sd/rg35xxsp/device.sh`, `HAS_PORTS=0`)
-rg35xxsp | PICO-8 Shader and Border | unbuilt | your own PICO-8 runs as a port, and it runs no ports
-* | 32-bit ports | unbuilt | its GPU's driver is its maker's closed 64-bit one, with no 32-bit build to draw with
-rg35xxsp | 32-bit ports | unbuilt | it runs no ports
+rg35xxsp | PortMaster ports | unbuilt | its image has no bash and none of the ports' parts (`sd/rg35xxsp/device.sh`, `HAS_PORTS=0`) | board/117
+rg35xxsp | PICO-8 Shader and Border | unbuilt | your own PICO-8 runs as a port, and it runs no ports | board/117
+* | 32-bit ports | unbuilt | its GPU's driver is its maker's closed 64-bit one, with no 32-bit build to draw with | board/81
+rg35xxsp | 32-bit ports | unbuilt | it runs no ports | board/117
 * | Desktop OpenGL for ports | unbuilt | its GPU's driver is its maker's closed one, with OpenGL ES alone
-rg35xxsp | Desktop OpenGL for ports | unbuilt | it runs no ports
+rg35xxsp | Desktop OpenGL for ports | unbuilt | it runs no ports | board/117
 
 # Developer Tools
 smartpros | The USB port's 5 V | unbuilt
-r36hpromax | SSH over the cable | untried | its USB ports have not been tried; SSH over Wi-Fi worked on one
+r36hpromax | SSH over the cable | untried | its USB ports have not been tried; SSH over Wi-Fi worked on one | board/91

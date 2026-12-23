@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """What each handheld has, what it lacks and why, made from the files that
-say it: docs/feature-matrix.md, and the checklist in docs/porting.md ("What
-a new handheld needs"). Never a table kept by hand.
+say it: docs/feature-matrix.md, the same as data in docs/feature-matrix.json
+(the Board's Control Room draws it), and the checklist in docs/porting.md
+("What a new handheld needs"). Never a table kept by hand.
 
-    python3 tools/feature-matrix.py           write both (make feature-matrix)
+    python3 tools/feature-matrix.py           write them (make feature-matrix)
     python3 tools/feature-matrix.py --check   make check-feature-matrix
 
 It reads, for every handheld in config/handhelds:
@@ -67,6 +68,7 @@ import plastron_flavors  # noqa: E402  plastron's flavor files
 DEV = ROOT / "src" / "device"
 BR = ROOT / "plastron" / "buildroot"
 OUT = ROOT / "docs" / "feature-matrix.md"
+DATA = ROOT / "docs" / "feature-matrix.json"
 PORTING = ROOT / "docs" / "porting.md"
 START = "<!-- What a new handheld needs: make feature-matrix writes this list from tools/feature-matrix.py -->"
 END = "<!-- The end of what a new handheld needs -->"
@@ -663,8 +665,9 @@ def site_entries():
 # ---- a cell --------------------------------------------------------------
 
 class Cell:
-    def __init__(self, state, text=None, why=None):
-        self.state, self.text, self.why = state, text or state, why
+    def __init__(self, state, text=None, why=None, gap=None, links=()):
+        """gap: its word in config/feature-gaps, None where it has no line"""
+        self.state, self.text, self.why, self.gap, self.links = state, text or state, why, gap, links
 
 
 def yes(text=None):
@@ -1039,8 +1042,9 @@ def site(h):
 # line's parts ("part:"). `needs` is [(said, has, why)]: a handheld whose
 # profile says `said` (None: every handheld) and whose image fails `has`
 # contradicts itself.
-def row(group, name, rule, decide, reads=(), add="", check="", guide=None, needs=None):
-    return {"group": group, "name": name, "rule": rule, "decide": decide, "reads": set(reads),
+def row(group, name, rule, decide, reads=(), add="", check="", guide=None, needs=None, since=None):
+    """since: the first release that has the feature, for one that no release has yet"""
+    return {"since": since, "group": group, "name": name, "rule": rule, "decide": decide, "reads": set(reads),
             "add": add, "check": check, "guide": guide, "needs": needs or []}
 
 
@@ -1250,13 +1254,13 @@ ROWS = [
         "The times of the power chip the profile's `pwron` names: MENU > Power Button > Turn On",
         turn_on, ["pwron"],
         add="the profile's `pwron`, its power chip from `src/device/pwron_chips.h`",
-        check="`make check-pwron`, `make check-power-walk`"),
+        check="`make check-pwron`, `make check-power-walk`", since="1.1.3"),
     row("Power and lights", "Safe power off from a freeze",
         "Yes where its inittab gives hwdog `-p`: POWER held that long saves the card and turns it off, before "
         "the power chip cuts the power itself",
         power_hold, ["pkg:HWDOG"],
         add="`-p` on hwdog's two inittab lines, under the time its power chip cuts the power at",
-        check="`make check-hwdog`"),
+        check="`make check-hwdog`", since="1.1.3"),
     row("Power and lights", "Temperature",
         "Yes where the profile names its `thermal_zones`",
         temperature, ["thermal_zones"],
@@ -1426,8 +1430,12 @@ KNOWN = []
 OWN_WORDS = {"The port"}
 
 
+LINK = re.compile(r"(board|pull)/\d+$")
+LINK_AT = {"board": "https://zyperos.com/board/", "pull": "https://github.com/tarikbc/ZyperOS/pull/"}
+
+
 def gap_lines():
-    """({(handheld or "*", row): (state, words)}, what is wrong with a line)"""
+    """({(handheld or "*", row): (state, words, links)}, what is wrong with a line)"""
     out, bad = {}, []
     ids = {hid for hid, _ in handhelds.rows()} | {"*"}
     names = {r["name"] for r in ROWS if r["group"] not in OWN_WORDS}
@@ -1436,17 +1444,21 @@ def gap_lines():
             continue
         parts = [p.strip() for p in line.split("|")]
         where = f"{rel(GAPS)}:{n}"
-        if len(parts) not in (3, 4) or parts[0] not in ids or parts[1] not in names or parts[2] not in GAP_STATES:
+        if len(parts) not in (3, 4, 5) or parts[0] not in ids or parts[1] not in names or parts[2] not in GAP_STATES:
             bad.append(f"{where} is no `handheld | row | {GAP_WORDS} | words`, with a handheld of "
                        "config/handhelds (or *) and a row of the table")
             continue
-        words = parts[3] if len(parts) == 4 else ""
+        words = parts[3] if len(parts) > 3 else ""
+        links = parts[4].split() if len(parts) > 4 else []
+        if any(not LINK.match(x) for x in links) or (len(parts) > 4 and not links):
+            bad.append(f"{where}: the last part is its Board items and pull requests, as `board/92 pull/978`")
+            continue
         if parts[2] == "untried" and (parts[0] == "*" or not words):
             bad.append(f"{where}: an untried line is one handheld's, with words that say what is not tried")
             continue
         if (parts[0], parts[1]) in out:
             bad.append(f"{where} says {parts[0]}'s {parts[1]} again")
-        out[(parts[0], parts[1])] = (parts[2], words)
+        out[(parts[0], parts[1])] = (parts[2], words, links)
     return out, bad
 
 
@@ -1480,7 +1492,7 @@ def cells_of(hs):
                                  "profile's field")
                 continue
             used.add(at)
-            state, words = lines[at]
+            state, words, links = lines[at]
             if (state == "untried") != (cell.state != NO):
                 fails.append(f"{rel(GAPS)} says {state} of {h.id}'s {name}, which is {cell.state} now: "
                              "take the line out, or say what is so")
@@ -1495,7 +1507,7 @@ def cells_of(hs):
             text = GAP_STATES[state]
             if state == "untried" and cell.text != YES:
                 text += f" ({cell.text})"
-            out[(name, h.id)] = Cell(GAP_STATES[state], text, why)
+            out[(name, h.id)] = Cell(GAP_STATES[state], text, why, state, links)
     for k in lines:
         if k not in used:
             fails.append(f"{rel(GAPS)}'s line for {k[0]}'s {k[1]} fits no cell any more: take it out")
@@ -1578,11 +1590,46 @@ def matrix(hs):
             out.append("")
             alike = {}
             for h, c in said:
-                alike.setdefault((c.text, c.why), []).append(h.name)
-            for (text, why), who in alike.items():
-                out.append(f"- **{', '.join(who)}** ({text}): {why}")
+                alike.setdefault((c.text, c.why, tuple(c.links)), []).append(h.name)
+            for (text, why, links), who in alike.items():
+                out.append(f"- **{', '.join(who)}** ({text}): {why}" +
+                           "".join(f" ([{'Board' if a == 'board' else 'pull request'} #{n}]({LINK_AT[a]}{n}))"
+                                   for a, n in (x.split("/") for x in links)))
         out.append("")
     return "\n".join(out).rstrip() + "\n", fails
+
+
+def states(hs):
+    """What docs/feature-matrix.json says: the same cells as data, for the
+    Board's Control Room, which reads the file on main. Cells of a row that
+    say the same are one entry, with the handhelds it holds for. state is
+    works, part (it has some of it), a word of config/feature-gaps, or unbuilt
+    for a port's own step that is not done."""
+    cells, _ = cells_of(hs)
+    out = {"form": 1, "handhelds": [], "rows": []}
+    for h in hs:
+        since = own_page(h).get("since")
+        out["handhelds"].append({"id": h.id, "name": h.name, "short": h.short, **({"since": since} if since else {})})
+    for r in ROWS:
+        alike = {}
+        for h in hs:
+            c = cells[(r["name"], h.id)]
+            state = c.gap or {YES: "works", PARTLY: "part", NO: "unbuilt"}[c.state]
+            text = "" if c.gap or c.text in (YES, "Not yet") else c.text
+            if c.gap == "untried" and c.text != UNTRIED:
+                text = c.text[len(UNTRIED) + 2:-1]
+            alike.setdefault((state, text, c.why or "", tuple(c.links)), []).append(h.id)
+        out["rows"].append({
+            "id": re.sub(r"[^a-z0-9]+", "-", r["name"].split(" (")[0].lower().replace("'", "")).strip("-"),
+            "group": r["group"], "name": r["name"], "rule": r["rule"], **({"since": r["since"]} if r["since"] else {}),
+            "cells": [{"on": on, "state": s, **({"text": t} if t else {}), **({"why": w} if w and s != "works" else {}),
+                       **({"links": list(ls)} if ls else {})} for (s, t, w, ls), on in alike.items()]})
+    ids = [r["id"] for r in out["rows"]]
+    if len(set(ids)) != len(ids):
+        raise SystemExit("feature-matrix: two rows have one id in docs/feature-matrix.json: name one otherwise")
+    # A cell a line, so a change shows as one
+    text = json.dumps(out, ensure_ascii=False, indent=1)
+    return re.sub(r"\n {4,}", "", text).replace("\n   ]", "]").replace("\n   }", "}") + "\n"
 
 
 def clone_boards():
@@ -1711,6 +1758,9 @@ def check(hs, images):
     if not OUT.exists() or OUT.read_text() != text:
         fails.append(f"{rel(OUT)} is not what tools/feature-matrix.py writes now: run make feature-matrix "
                      "and commit it")
+    if not DATA.exists() or DATA.read_text() != states(hs):
+        fails.append(f"{rel(DATA)} is not what tools/feature-matrix.py writes now: run make feature-matrix "
+                     "and commit it")
     porting = PORTING.read_text()
     if porting_text(porting) != porting:
         fails.append(f"{rel(PORTING)}'s \"What a new handheld needs\" is not what tools/feature-matrix.py "
@@ -1740,8 +1790,9 @@ def main(argv):
     for f in wrong:
         print("NOTE", f)
     OUT.write_text(text)
+    DATA.write_text(states(hs))
     PORTING.write_text(porting_text(PORTING.read_text()))
-    print(f"feature-matrix: wrote {rel(OUT)} and {rel(PORTING)}'s list ({len(hs)} handhelds, {len(ROWS)} rows)")
+    print(f"feature-matrix: wrote {rel(OUT)}, {rel(DATA)} and {rel(PORTING)}'s list ({len(hs)} handhelds, {len(ROWS)} rows)")
     return 0
 
 
