@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Date: Wed, 23 Dec 2026 17:00:00 +0000
+Subject: [PATCH] H700: SPL starts an LPDDR3 board only, and turns any other off
+
+The test card's 1.2 V is too much for LPDDR4. SPL reads the pins the H700's
+own boot0 tells the boards apart by before it sets a supply, and does not go
+on with a board that is not LPDDR3's.
+---
+diff --git a/board/sunxi/board.c b/board/sunxi/board.c
+--- a/board/sunxi/board.c
++++ b/board/sunxi/board.c
+@@ -583,7 +583,49 @@
+ 		pmic_bus_setbits(0x27, BIT(0));
+ 	}
+ }
++
++/*
++ * This card is for LPDDR3 and gives the memory 1.2 V, too much for a board
++ * with LPDDR4 (1.1 V). The H700's own boot0 picks its settings by four pins,
++ * PH6, PH7, PH8 and PH10, read here as it reads them (inputs, pulled up):
++ * 14, PH6 alone low, is LPDDR3, and 15, all four high, LPDDR4. Only 14 goes
++ * on. Any other stops here, with the memory's supply as it was: the light
++ * comes on slowly, twice for 15 and four times for the rest, and the
++ * handheld turns off.
++ */
++static void lpddr3_or_off(void)
++{
++	static const u8 pins[] = { 6, 7, 8, 10 };
++	int cfg[ARRAY_SIZE(pins)];
++	int i, strap = 0;
+ 
++	for (i = 0; i < ARRAY_SIZE(pins); i++) {
++		cfg[i] = sunxi_gpio_get_cfgpin(SUNXI_GPH(pins[i]));
++		sunxi_gpio_set_cfgpin(SUNXI_GPH(pins[i]), SUNXI_GPIO_INPUT);
++		sunxi_gpio_set_pull(SUNXI_GPH(pins[i]), SUNXI_GPIO_PULL_UP);
++	}
++	mdelay(10);
++	for (i = 0; i < ARRAY_SIZE(pins); i++)
++		strap |= gpio_get_value(SUNXI_GPH(pins[i])) << i;
++	for (i = 0; i < ARRAY_SIZE(pins); i++) {
++		sunxi_gpio_set_pull(SUNXI_GPH(pins[i]), SUNXI_GPIO_PULL_DISABLE);
++		sunxi_gpio_set_cfgpin(SUNXI_GPH(pins[i]), cfg[i]);
++	}
++	if (strap == 14)
++		return;
++
++	while (1) {
++		for (i = 0; i < (strap == 15 ? 2 : 4); i++) {
++			test_light(1);
++			mdelay(2000);
++			test_light(0);
++			mdelay(1000);
++		}
++		pmic_bus_setbits(0x27, BIT(0));
++		mdelay(3000);
++	}
++}
++
+ void sunxi_board_init(void)
+ {
+ 	int power_failed = 0;
+@@ -632,6 +674,9 @@
+ 		}
+ #endif
+ 	}
++
++	/* Before any supply is set, the memory's among them */
++	lpddr3_or_off();
+ 
+ #ifdef CONFIG_AXP_DCDC1_VOLT
+ 	power_failed |= axp_set_dcdc1(CONFIG_AXP_DCDC1_VOLT);
+--
