@@ -1,6 +1,6 @@
 # Building ZyperOS
 
-Both devices run ZyperOS on [plastron](../plastron/), in this repository's `plastron/`,
+Every handheld runs ZyperOS on [plastron](../plastron/), in this repository's `plastron/`,
 and plastron's build is what builds ZyperOS for them: it runs `mk/cross.mk`
 with its own cross-compiler and libraries, and `mk/payload.sh` to lay out what
 goes on the card, from this working tree (its Makefile's `ZYPEROS_SRC`). For
@@ -695,7 +695,7 @@ capacity on page 1. It reads storage from the chosen card; on a host without
 battery capacity data those fields show "unknown".
 
 `--lang CODE` draws any shot in that language (`en`, `zh-Hans`, `es`,
-`pt-BR`, `fr`, `de`, `ja`, `it`, or `xx`, the pseudo-locale: every string
+`pt-BR`, `fr`, `de`, `ja`, `it`, `vi`, `ko`, or `xx`, the pseudo-locale: every string
 accented, 40% longer and in brackets), whatever MENU > Language saved;
 `--menu` still finds a row by its English name. `--language [ROW]` draws MENU >
 Language's panel, the cursor on ROW. `--music-page [ROW [STEPS]]` draws MENU >
@@ -1189,18 +1189,18 @@ carry no key and run no SSH server until Developer Mode is on (MENU > About).
 
 ### Developer mode
 
-A release image starts no SSH and holds no key, so a shell on it is yours to ask for. Developer mode is how, and it stays out of the way until you look for it. On **MENU > About**, on the first page (the one with the version), hold **L2 and R2 together for five seconds**. A **Developer Mode** row appears with a bar that fills as the seconds pass, and letting go of either button, or leaving the page, starts again. When it is full, a message says **Developer Mode is on**, and the row stays on the first page as *on*. **MENU > Developer Mode** then opens its page, where **A** turns developer mode off again.
+A release image starts no SSH and holds no key, so a shell on it is yours to ask for. Developer mode is how, and it stays out of the way until you look for it. On **MENU > About**, on the first page (the one with the version), hold **L2 and R2 together for five seconds**. A **Developer Mode** row appears with a bar that fills as the seconds pass, and letting go of either button, or leaving the page, starts again. When it is full, a message says **Developer Mode is on**, and the row stays on the first page as *on*. **MENU > System > Developer Mode** then opens its page. The same hold on About turns developer mode off again.
 
 With it on, the Pixel 2 behaves like a development build for as long as a computer is on the cable. The USB link stays up with no question, and SSH runs on the cable's address, `ssh root@zyperos.local` or `ssh root@` the address on the File Transfer page, never over Wi-Fi. Closing a page or starting a game does not end it, and when the launcher restarts (a `tools/px2-deploy.sh` run does that) the sessions drop and SSH is back a few seconds later, so a key logs in again. Pulling the cable out, or turning developer mode off, ends it. There are two ways in, and both are yours:
 
 - **A key from the card.** Copy your public key, `id_ed25519.pub` or any `.pub` file (or an `authorized_keys` file), into the `Developer` folder at the card's root; the Pixel makes the folder the first time. Plain public keys only: a line with options in front, such as a forced command, is skipped. An RSA key needs 2048 bits or more: Dropbear turns a shorter one down. A key taken is kept with the ones `ssh-copy-id` saves. The folder is outside `ZyperOS/` because an update swaps that one for the new version's.
-- **A password for this plug.** The Pixel makes eight random characters each time a computer is plugged in. Only **MENU > Developer Mode** shows them, and nothing keeps them. Five wrong ones lock SSH until the next plug, as File Transfer's PIN does. This is also how the first key gets in without taking the card out: sign in with the password, then run `ssh-copy-id root@zyperos.local`.
+- **A password for this plug.** The Pixel makes eight random characters each time a computer is plugged in. Only **MENU > System > Developer Mode** shows them, and nothing keeps them. Five wrong ones lock SSH until the next plug, as File Transfer's PIN does. This is also how the first key gets in without taking the card out: sign in with the password, then run `ssh-copy-id root@zyperos.local`.
 
-**MENU > Developer Mode** opens the page: the command, the password, where the keys go, how many it read, and SSH's status. **A** there turns developer mode off; **B** closes the page and leaves everything running. Nothing is shipped in the image: no password, no key. A development image is unchanged: its SSH starts at boot with the key in `plastron/local/authorized_keys`, and `tools/px2-deploy.sh` works as before.
+**MENU > System > Developer Mode** opens the page: the command, the password, where the keys go, how many it read, and SSH's status. **A** turns the switch under the cursor over; **B** closes the page and leaves everything running. Nothing is shipped in the image: no password, no key. A development image is unchanged: its SSH starts at boot with the key in `plastron/local/authorized_keys`, and `tools/px2-deploy.sh` works as before.
 
 ### SSH over Wi-Fi
 
-With Developer Mode on, its page (MENU > Connections > Developer Mode) has
+With Developer Mode on, its page (MENU > System > Developer Mode) has
 an **SSH over Wi-Fi** switch, Off as it ships (`src/sshlink.h`,
 `sshlink_want`). On, SSH
 keeps running while Wi-Fi is up: dropbear listens on port 22 of every address
