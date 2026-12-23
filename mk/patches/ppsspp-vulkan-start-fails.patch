@@ -15,7 +15,12 @@ core only has to say so and be left whole:
 - shared images not made, not exported or not taken by the frontend: the
   swapchain's making ends with an error and frees what it had made;
 - no swapchain: ContextReset returns with no drawing context, and Diatom,
-  which was given no images, ends the start.
+  which was given no images, ends the start;
+- a start the frontend ends before ContextReset, with the device made: the
+  core has no interface yet to lock the queue with, and Shutdown's wait for
+  the queue read it at address 8 (a Pixel 2, 2026-12-23, a fault put in
+  Diatom after the device). Nobody else uses the queue then, so it waits
+  without the lock.
 
 With a frontend that shares no images the swapchain is made as upstream.
 
@@ -132,3 +137,14 @@ diff --git a/libretro/libretro_vulkan.cpp b/libretro/libretro_vulkan.cpp
  	}
  
  	return VK_SUCCESS;
+@@ -441,6 +458,10 @@
+ }
+ 
+ VKAPI_ATTR VkResult VKAPI_CALL vkQueueWaitIdle_libretro(VkQueue queue) {
++	// ZyperOS: no interface before the first ContextReset, and no frontend
++	// on the queue
++	if (!vulkan)
++		return vkQueueWaitIdle_org(queue);
+ 	vulkan->lock_queue(vulkan->handle);
+ 	VkResult res = vkQueueWaitIdle_org(queue);
+ 	vulkan->unlock_queue(vulkan->handle);
