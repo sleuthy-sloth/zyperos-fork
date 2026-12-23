@@ -854,6 +854,8 @@ def album(page, card, web):
         (card / f).write_bytes(solid(w, h, rgb))
     os.utime(card / 'Pictures/trip/Lighthouse.png', (1700000000, 1700000000))
     (card / 'Pictures/._Lighthouse.png').write_bytes(b'a Mac left this')
+    rec = f'Screenshots/SNES/Alpha (USA) {today - datetime.timedelta(2)} 21.40.05.mp4'
+    (card / rec).write_bytes(b'\0\0\0\x18ftypisom' + bytes(4000))
     (card / 'Pictures/notes.txt').write_text('no picture')
     (card / 'Pictures/out.png').symlink_to('/etc/hosts')
     print('Album on the page:')
@@ -862,11 +864,11 @@ def album(page, card, web):
         check(signed_in(page, server), 'the page came up past the PIN')
         check(page.js("[...document.querySelectorAll('#places button')].pop().textContent") == 'Album', 'Album is the last of the places')
         page.js("document.querySelector('#places button[data-album]').click()")
-        check(page.until("document.querySelectorAll('#album .pic').length === 4", 10), 'its four pictures, no Mac file, no text file, no link')
+        check(page.until("document.querySelectorAll('#album .pic').length === 5", 10), 'its four pictures and a recording, no Mac file, no text file, no link')
         got = page.js("({ heads: [...document.querySelectorAll('#album h2')].map((h) => h.textContent), "
                       "first: document.querySelector('#album .pic').dataset.p, hash: location.hash, list: document.getElementById('list').hidden, "
                       "bar: document.getElementById('albumbar').hidden })")
-        check(got['heads'][:2] == ['Today', 'Yesterday'] and len(got['heads']) == 4 and '2025' in got['heads'][2], f"a heading a day ({got['heads']})")
+        check(got['heads'][:2] == ['Today', 'Yesterday'] and len(got['heads']) == 5 and '2025' in got['heads'][3], f"a heading a day ({got['heads']})")
         check(got['first'].startswith('Screenshots/SNES/Alpha') and got['hash'] == '#album' and got['list'] and got['bar'], 'the newest first, a place of its own')
         check(page.until("[...document.querySelectorAll('#album .pic img')].every((i) => i.complete && i.naturalWidth > 1)", 10), 'every picture drawn')
         shot(page, 'album')
@@ -892,6 +894,8 @@ def album(page, card, web):
             'Screenshots/../ZyperOS/zyperos.png', '/etc/hosts.png', 'Roms/NES/.media/x.png', 'Pictures/._Lighthouse.png'].map((p) =>
             fetch('/api/album/file?p=' + encodeURIComponent(p)).then((r) => r.status)))""")
         check(all(s in (400, 403, 404) for s in out), f'no file but Album\'s is sent ({out})')
+        got = page.js("fetch('/api/album/file?p=' + encodeURIComponent(" + json.dumps(rec) + ")).then((r) => r.blob().then((b) => [r.status, b.size, b.type]))")
+        check(got == [200, 4012, 'video/mp4'], f'a recording of its list downloads, as a video ({got})')
         try:
             code = urllib.request.urlopen(f'{server.origin}/api/album').status
         except urllib.error.HTTPError as e:

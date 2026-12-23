@@ -445,12 +445,12 @@ build-native/hare-check: tools/hare-check.c src/hare.c src/sheet.c $(CARD2IO_SRC
 check-portal: build-native/portal-serve
 	@python3 tools/portal-check.py
 
-build-native/portal-serve: tools/portal-serve.c src/album_share.c src/album.c src/shotname.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) FORCE
+build-native/portal-serve: tools/portal-serve.c src/album_share.c src/album.c src/shotname.c src/vidstill.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -D_GNU_SOURCE -O1 -g \
 	      -DHARE_PORTS=0 -DPICK_TMP='"$(CURDIR)/build-native/portal-serve-albumpick"' \
 	      -DART_NAMES_TMP='"$(CURDIR)/build-native/portal-serve-artnames"' \
-	      -o $@ tools/portal-serve.c src/album_share.c src/album.c src/shotname.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c \
+	      -o $@ tools/portal-serve.c src/album_share.c src/album.c src/shotname.c src/vidstill.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c \
 	      $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) -lz -lm -lsqlite3 -lpthread
 
 # Hare's transport, driven by a real client over a real socket. An HTTP parser

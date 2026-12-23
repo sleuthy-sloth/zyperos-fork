@@ -125,7 +125,7 @@ bool album_share_ok(const char *rel)
 
 	for (size_t i = 0; i < sizeof in / sizeof *in; i++)
 		if (!strncmp(rel, in[i], strlen(in[i]))) under = true;
-	if (!under || !base || !alb_listed(base + 1)) return false;
+	if (!under || !base || !(alb_listed(base + 1) || shot_parse(base + 1, NULL, 0, NULL))) return false;
 	/* No part that is empty or starts with a dot: none of Album's does */
 	for (const char *s = rel; ; s++) {
 		if (*s == '/' || *s == '.' || !*s) return false;

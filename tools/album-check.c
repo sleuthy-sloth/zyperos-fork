@@ -480,10 +480,10 @@ static void favorites_and_deleted(void)
 		snprintf(p, sizeof p, "%s/Pictures/twice (2).png", g_card);
 		remove(p);
 	}
-	/* The same of a screenshot, and of one of OpenBOR's: a name Album knows */
+	/* The same of a recording, and of one of OpenBOR's: a name Album knows */
 	{
 		static const char *const TWICE[][2] = {
-			{ "Screenshots/SNES/Twice (USA) 2026-12-01 10.00.00.png", "Screenshots/SNES/Twice (USA) (2) 2026-12-01 10.00.00.png" },
+			{ "Screenshots/SNES/Twice (USA) 2026-12-01 10.00.00.mp4", "Screenshots/SNES/Twice (USA) (2) 2026-12-01 10.00.00.mp4" },
 			{ "Saves/openbor/ScreenShots/Twice - 0003.png", "Saves/openbor/ScreenShots/Twice (2) - 0003.png" },
 		};
 

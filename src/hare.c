@@ -292,6 +292,7 @@ static const char *mime_for(const char *path)
 	if (!strcasecmp(dot, ".js"))   return "text/javascript; charset=utf-8";
 	if (!strcasecmp(dot, ".json")) return "application/json";
 	if (!strcasecmp(dot, ".png"))  return "image/png";
+	if (!strcasecmp(dot, ".mp4"))  return "video/mp4";
 	/* The mark is an SVG, and X-Content-Type-Options: nosniff means a browser
 	 * will NOT guess when this table does not know an extension - it refuses
 	 * to render it at all. Which is the right behavior and exactly why the
