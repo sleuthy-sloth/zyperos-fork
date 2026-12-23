@@ -391,6 +391,11 @@ static void board_facts(void)
 		CHECK(reg && end && strstr(reg, "/delete-property/ regulator-boot-on;") &&
 		      strstr(reg, "/delete-property/ regulator-boot-on;") < end,
 		      "the Y3506's otg_switch must drop regulator-boot-on, which would keep the boost on under it");
+		reg = strstr(t, "&usb20_otg {");
+		end = reg ? strstr(reg, "};") : NULL;
+		CHECK(reg && end && strstr(reg, "/delete-property/ role-switch-default-mode;") &&
+		      strstr(reg, "/delete-property/ role-switch-default-mode;") < end,
+		      "the Y3506's port must be no host from power-on: its 5 V would meet a charger's");
 		free(t);
 	}
 	t = slurp("plastron/buildroot/board/g350/rootfs-overlay/etc/default/usbrole");
