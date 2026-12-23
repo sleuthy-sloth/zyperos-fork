@@ -25,7 +25,7 @@ const item = (env, r) => ({ id: r.id, title: r.title, kind: r.kind, status: STAT
 
 const READS = [
   { name: "search", title: "Search the Board", scope: "read",
-    description: "Find bugs and ideas by words, status, handheld, kind or planned version. Returns at most 30, most votes first.",
+    description: "Find bugs and ideas by words, status, handheld, kind or planned version. A number (364 or #364) finds that item first, whatever its status. Returns at most 30, most votes first.",
     input: { type: "object", properties: { q: { type: "string", maxLength: 80 }, status: { type: "string", enum: ["open", "ready", "released", "new"] },
       handheld: { type: "string" }, kind: { type: "string", enum: ["bug", "idea"] }, planned: { type: "string" } }, additionalProperties: false },
     async run({ env, person, args }) {

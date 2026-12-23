@@ -232,6 +232,10 @@ textarea { min-height: 140px; resize: vertical; }
 .rt { display: grid; gap: 4px; align-content: start; color: inherit; text-decoration: none; padding: 2px 0; }
 .ti { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .meta { font-size: 13px; color: var(--text-dim); }
+/* An item's number (itemNo in src/pages/parts.js): never cut or broken, its
+   digits in a column down a list, and before a title wide enough for three */
+.itemno { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ti .itemno { display: inline-block; min-width: 4.5ch; }
 .chip { justify-self: start; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--edge); color: var(--text-soft); white-space: nowrap; }
 .chip.new { border-style: dashed; color: var(--text-dim); }
 .chip.accepted { background: var(--raised); border-color: var(--raised); color: var(--text); }
@@ -245,7 +249,7 @@ textarea { min-height: 140px; resize: vertical; }
 .tile span { color: var(--text-soft); }
 .simlist { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 10px; }
 .simlist li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px dashed var(--edge); border-radius: 14px; }
-.simlist span { flex: 1; display: grid; gap: 2px; }
+.simlist li > span { flex: 1; display: grid; gap: 2px; }
 .simlist small { color: var(--text-dim); }
 .simlist form { margin: 0; }
 .rq { display: grid; gap: 20px; }
@@ -1191,6 +1195,7 @@ pre.welcome { white-space: pre-wrap; font: inherit; font-size: 14px; background:
    logs line, then the Activity (history and comments in time order) */
 .rq1 { max-width: 760px; }
 .rq1 .title { font-size: clamp(24px, 4.4vw, 32px); line-height: 1.12; margin: 0 0 12px; }
+.rq1 .title .itemno { font-size: 19px; }
 .rq1 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; }
 .rq1 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rq1 .acts form { margin: 0; }

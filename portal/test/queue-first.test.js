@@ -273,6 +273,8 @@ describe("the alarm for work with no version", () => {
     expect(t).toMatch(/class="al on warn"[^>]*data-st="work"><b>Work has no version<\/b><span>1 item in progress<\/span>/);
     const list = t.split('data-sheet="work"')[1].split("</section>")[0].split("In progress with no version")[1];
     expect(list).toContain(`href="/board/${id}" target="_blank" rel="noopener"><span class="ti">No &lt;version&gt;</span>`);
+    // Its number is in the line under it, and there only
+    expect(list.split("</li>")[0].split(`#${id}`)).toHaveLength(2);
     expect(list).not.toContain("Has one");
     const tok = await toolToken(c), s = await session(tok);
     expect((await tool(tok, s.id, "take_alarm", { key: "unplanned", note: "Planning them" })).data).toMatchObject({ key: "unplanned", on: true });

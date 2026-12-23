@@ -71,6 +71,7 @@ describe("posting", () => {
     const [c] = await signedIn();
     const t = await (await post(c, { kind: "idea", title: "Swap buttons please", body: "" })).text();
     expect(t).toContain('<ul class="simc">');
+    expect(t.split('<ul class="simc">')[1].split("</li>")[0].match(/<span class="itemno">#\d+<\/span>/g)).toHaveLength(1);
     expect(t).toContain("Your post: <b>Swap buttons please</b>");
     expect(t).toContain(`#${old}`);
     expect(t).toContain("TrimUI Brick");

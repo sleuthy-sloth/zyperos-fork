@@ -16,7 +16,7 @@ import { inboxSeen } from "./discord.js";
 import { currentPerson } from "./auth/session.js";
 import { similar, versions, handhelds, cutTitle, BODY_MAX, BOARD_GROUPS, pickBoard } from "./requests.js";
 import { notify } from "./notify.js";
-import { dropClaim, leaveAllClaims } from "./claims.js";
+import { dropClaim, leaveAllClaims, designAgreed, waitingClaims } from "./claims.js";
 import { zyper } from "./pages/zyper.js";
 import { page, notFound } from "./pages/layout.js";
 import { STATUS, KIND, hhName } from "./pages/parts.js";
@@ -53,9 +53,12 @@ ${onReporter.length ? html`<section class="mesec"><h2>${tr("Waiting on the repor
   // Reporters who ask to close a request others share
   const asks = (await env.DB.prepare("SELECT id, title FROM requests WHERE close_ask IS NOT NULL AND +status IN ('new', 'accepted', 'progress') ORDER BY close_ask_at").all()).results;
   const reps = await waitingReports(env.DB);
+  // and developers who ask to work on one: a maintainer approves it on its page
+  const claims = p.roles.has("maint") ? await waitingClaims(env.DB) : [];
+  const claimList = claims.length ? html`<section class="mesec"><h2>${tr("Asks to work on an item")} <span class="cnt">${claims.length}</span></h2><ul class="minis">${claims.map(x => html`<li><a class="mini" href="${`/board/${x.id}`}"><span class="ti">${x.title}</span><span class="minimeta">#${x.id} · ${tr("{names} asked to work on it", { names: x.names })} · ${tr("{age} ago", { age: ago(x.at) })}</span></a></li>`)}</ul></section>` : "";
   const prList = p.roles.has("maint") ? await unlinkedList(env) : "";
   const repList = reps.length ? html`<section class="mesec"><h2>${tr("Test reports without logs")} <span class="cnt">${reps.length}</span></h2><ul class="minis">${reps.map(x => html`<li><a class="mini" href="${`/board/t/${x.version}/report/${x.id}`}"><span class="ti">${x.name}: ${x.board || x.handheld}</span><span class="minimeta">${x.version} · ${tr("check it, then count its bones")}</span></a></li>`)}</ul></section>` : "";
-  const askList = html`${prList}${repList}${asks.length ? html`<section class="mesec"><h2>${tr("Asks to close")} <span class="cnt">${asks.length}</span></h2><ul class="minis">${asks.map(x => html`<li><a class="mini" href="${`/board/${x.id}`}"><span class="ti">${x.title}</span><span class="minimeta">#${x.id} · ${tr("the reporter asks to close it")}</span></a></li>`)}</ul></section>` : ""}`;
+  const askList = html`${prList}${claimList}${repList}${asks.length ? html`<section class="mesec"><h2>${tr("Asks to close")} <span class="cnt">${asks.length}</span></h2><ul class="minis">${asks.map(x => html`<li><a class="mini" href="${`/board/${x.id}`}"><span class="ti">${x.title}</span><span class="minimeta">#${x.id} · ${tr("the reporter asks to close it")}</span></a></li>`)}</ul></section>` : ""}`;
   const drafts = (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE status = 'draft'").first()).n;
   const draftLink = drafts ? html`<p><a class="btn" href="/board/inbox?drafts=1">${tr("Drafts to publish · {n}", { n: drafts })}</a></p>` : "";
   // A maintainer's coding tools' public changes, waiting for them (src/mcp/drafts.js)
@@ -64,7 +67,7 @@ ${onReporter.length ? html`<section class="mesec"><h2>${tr("Waiting on the repor
     : sess === 0 ? html`<p><a class="small" href="/board/inbox/sessions">${tr("From your sessions")}</a></p>` : ""}${await stoppedLine(env, p)}`;
   // What ZyperBot did itself, each with an Undo (src/zyperbot.js)
   const did = await didList(env, p);
-  if (!ready.length) return page({ title: tr("To review"), person: p, crumb: tr("To review"), body: html`<h1>${tr("To review")}</h1>${sessLink}${draftLink}${botList}${did}${askList}${asks.length || reps.length || sess > 0 || prList || withBot.length || onReporter.length ? "" : html`<div class="lone">${zyper("hop")}<p class="sub">${tr("Nothing to review. Every request is sorted.")}</p></div>`}` });
+  if (!ready.length) return page({ title: tr("To review"), person: p, crumb: tr("To review"), body: html`<h1>${tr("To review")}</h1>${sessLink}${draftLink}${botList}${did}${askList}${asks.length || claims.length || reps.length || sess > 0 || prList || withBot.length || onReporter.length ? "" : html`<div class="lone">${zyper("hop")}<p class="sub">${tr("Nothing to review. Every request is sorted.")}</p></div>`}` });
   // Every waiting post at once, oldest first, each with its own buttons
   const cards = await Promise.all(ready.slice(0, REVIEW_MAX).map(x => reviewCard(env, p, x.id)));
   return page({ title: tr("To review"), person: p, crumb: tr("To review"), body: html`<h1>${tr("To review")}</h1>
@@ -367,11 +370,12 @@ export async function block(req, env, ctx, id) {
 }
 
 // On a request's page
-export async function toggleDesign(req, env, id) {
+export async function toggleDesign(req, env, ctx, id) {
   const p = await maint(req, env);
   if (!p) return notFound();
   const r = await env.DB.prepare("UPDATE requests SET needs_design = 1 - needs_design WHERE id = ? RETURNING needs_design").bind(id).first();
-  if (r) await addEvent(env.DB, id, r.needs_design ? en("Needs design") : en("Design is agreed"), p.id);
+  if (r && r.needs_design) await addEvent(env.DB, id, en("Needs design"), p.id);
+  else if (r) await designAgreed(env, ctx, id, p);
   return done(`/board/${id}`, "saved");
 }
 // A bug that was a crash: its reporter finds the secret Squeaky Duck

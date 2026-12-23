@@ -41,7 +41,7 @@ function fromHandheld(url) {
     restart: cleanRestart(q.get("rs")) || "", t: TICKET.test(String(q.get("t") || "")) ? String(q.get("t")) : "", hhq: keep.toString() };
 }
 import { page } from "./layout.js";
-import { STATUS, hhName } from "./parts.js";
+import { STATUS, hhName, itemNo } from "./parts.js";
 import { px } from "./pixel.js";
 import { zyper } from "./zyper.js";
 
@@ -59,7 +59,7 @@ const INSTALL_WORDS = { "Installer: Erase and install": tk("Installer: Erase and
 // and handheld, and This is mine too (the form) with what joining adds
 const meter = m => html`<span class="meter" title="${tr("How close it is to your post")}"><i aria-hidden="true">${[1, 2, 3, 4, 5].map(n => html`<b class="${Math.round(m / 20) >= n ? "on" : ""}"></b>`)}</i>${tr("{percent}% like yours", { percent: m })}</span>`;
 export const simCard = (x, form, logs) => html`<li><div class="hd"><a class="t" href="${`/board/${x.id}`}" target="_blank" rel="noopener" title="${tr("Opens in a new tab")}">${x.title}</a>${x.match ? meter(x.match) : ""}</div>
-<p class="m2"><span class="${`chip ${x.status}`}">${STATUS[x.status]}</span><span>#${x.id}</span><span>${tr("{n} votes", { n: x.votes })}</span>${x.handheld ? html`<span>${hhName(x.handheld)}</span>` : ""}</p>
+<p class="m2"><span class="${`chip ${x.status}`}">${STATUS[x.status]}</span>${itemNo(x.id)}<span>${tr("{n} votes", { n: x.votes })}</span>${x.handheld ? html`<span>${hhName(x.handheld)}</span>` : ""}</p>
 ${form}<p class="what">${logs ? tr("Adds your vote, your details and your logs") : tr("Adds your vote and your details")}</p></li>`;
 
 export async function newPage(req, env, url, draft = {}, error = "") {

@@ -451,7 +451,8 @@ more than its budget fails there.
 
 A visitor's list, item and Pack are kept until something changes, 5 minutes at most
 (`cacheKey` in `src/index.js`, `PAGE_CACHE_SECONDS`): the same count is in their key,
-with the pages' version for what it does not count, such as a comment. A kept page
+with the pages' version for what it does not count, such as a comment, and the versions
+of the styles and the script, so a deploy that changes one has its pages at once. A kept page
 costs 2 rows, a miss about 3,200 for the list and 70 for an item. The votes of all
 items are counted once each 15 minutes for the Control Room and the README's picture
 (`keptVotes` in `src/db.js`), and what that picture shows is found again when an item

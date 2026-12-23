@@ -486,6 +486,7 @@
  "Not undone: it changed since ZyperBot's step.": "取り消していません：ZyperBot の操作のあとに変更されています。",
  "Not yet": "まだです",
  "Not yet: #{id} needs its design agreed before work starts.": "まだです：#{id} は作業を始める前にデザインを決める必要があります。",
+ "Not yet: a maintainer did not approve the ask to work on #{id}.": "まだです：メンテナーは #{id} に取り組む申し出を承認しませんでした。",
  "Not yet: the design comes first.": "まだです：先にデザインを決めます。",
  "Note": "メモ",
  "Nothing found. Try other words or a number.": "見つかりませんでした。別のキーワードや番号で試してください。",
@@ -1659,5 +1660,9 @@
  "It comes back when {name} does something new, or after two weeks.": "{name} さんに新しい動きがあるか、2週間たつと戻ります。",
  "Out of your lists until something new comes.": "新しい動きがあるまで、リストに出ません。",
  "It does not wait for you now.": "今はあなたを待っていません。",
- "Not yet: {n}.": "まだです：{n}。"
+ "Not yet: {n}.": "まだです：{n}。",
+ "Design is agreed. {name} works on it": "デザインが決まり、{name} が対応を始めました",
+ "Asks to work on an item": "担当の申し出",
+ "Your request from {date} waits for a maintainer's approval.": "{date} の申し出は、メンテナーの承認を待っています。",
+ "Asked to work on it. It waits for a maintainer's OK.": "担当を申し出ました。メンテナーの OK を待っています。"
 }

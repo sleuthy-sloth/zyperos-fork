@@ -5,7 +5,7 @@ import { html, redirect, done } from "../http.js";
 import { identitiesOf, reservedName } from "../db.js";
 import { currentPerson } from "../auth/session.js";
 import { page } from "./layout.js";
-import { chip } from "./parts.js";
+import { chip, itemNo } from "./parts.js";
 import { heardBy } from "../notify.js";
 import { zyper } from "./zyper.js";
 import { ready } from "../auth/oauth.js";
@@ -13,7 +13,7 @@ import { px } from "./pixel.js";
 import { tr, tk, lang, locale } from "../i18n.js";
 import { DISCORD, GITHUB, GOOGLE, APPLE } from "./brands.js";
 
-const minis = rows => html`<ul class="minis">${rows.map(r => html`<li><a class="mini" href="${`/board/${r.id}`}"><span class="ti">${r.title}</span><span class="minimeta">#${r.id} ${chip(r)}</span></a></li>`)}</ul>`;
+const minis = rows => html`<ul class="minis">${rows.map(r => html`<li><a class="mini" href="${`/board/${r.id}`}"><span class="ti">${r.title}</span><span class="minimeta">${itemNo(r.id)} ${chip(r)}</span></a></li>`)}</ul>`;
 
 const NAMES = { discord: "Discord", github: "GitHub", google: "Google", apple: "Apple", email: tk("Email link") };
 const LOGO = { discord: DISCORD, github: GITHUB, google: GOOGLE, apple: APPLE, email: px("mail") };

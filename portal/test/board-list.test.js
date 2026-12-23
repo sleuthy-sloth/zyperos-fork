@@ -7,7 +7,7 @@ import { wipe, call, request, signedIn, vote, person } from "./helpers.js";
 beforeEach(wipe);
 const text = async r => (await r).text();
 // A row's title, after the kind's mark a phone shows before it
-const titles = t => [...t.matchAll(/<span class="ti">(?:<span class="kd">[\s\S]*?<\/span>)?([^<]*)<\/span>/g)].map(m => m[1]);
+const titles = t => [...t.matchAll(/<span class="ti">(?:<span class="kd">[\s\S]*?<\/span><span class="itemno">#\d+<\/span> )?([^<]*)<\/span>/g)].map(m => m[1]);
 
 describe("finding a request", () => {
   beforeEach(async () => {
@@ -62,6 +62,38 @@ describe("finding a request", () => {
     expect(t).toContain("Nothing matches");
     expect(t).toContain('href="/board/new"');
   });
+  describe("a number", () => {
+    const ids = async q => [...(await text(q)).matchAll(/<a class="rt" href="\/board\/(\d+)"/g)].map(m => Number(m[1]));
+    const named = async like => (await env.DB.prepare("SELECT id FROM requests WHERE title LIKE ?").bind(like).first()).id;
+    it("with or without # is that item first, then what has the words, and never twice", async () => {
+      const id = await named("Hide%"), other = await request({ status: "progress", title: `Like #${id}, for ports` });
+      // The words alone would put the one in progress first
+      expect(await ids(call(`/board?q=${id}`))).toEqual(expect.arrayContaining([id, other]));
+      for (const q of [`${id}`, `%23${id}`, `+%23${id}+`]) expect((await ids(call(`/board?q=${q}`)))[0], q).toBe(id);
+      expect(await ids(call(`/board?q=%23${id}`))).toEqual([id, other]);
+      await env.DB.prepare("UPDATE requests SET body = ? WHERE id = ?").bind(`See #${id}`, id).run();
+      expect(await ids(call(`/board?q=%23${id}`))).toEqual([id, other]);
+      expect(await text(call(`/board?q=%23${id}`))).toContain(`2 requests for "#${id}"`.replaceAll('"', "&quot;"));
+    });
+    it("is found from any tab, whatever handheld and kind are picked", async () => {
+      const out = await named("Black screen%"), idea = await named("Hide%");
+      expect(await ids(call(`/board?q=%23${out}`))).toEqual([out]);
+      expect(await ids(call(`/board?f=ready&kind=bug&hh=R36S&q=%23${idea}`))).toEqual([idea]);
+      // The filters hold for the words
+      expect(await ids(call(`/board?kind=idea&q=black`))).toEqual([]);
+    });
+    it("of no item, or of one this viewer may not see, is nothing", async () => {
+      expect(await text(call("/board?q=%23999999"))).toContain("Nothing matches");
+      const fresh = await request({ title: "Just posted" }), [c] = await signedIn("sami");
+      expect(await ids(call(`/board?q=%23${fresh}`))).toEqual([]);
+      expect(await ids(call(`/board?q=%23${fresh}`, { cookie: c }))).toEqual([fresh]);
+      for (const status of ["hidden", "merged", "closed", "draft"]) { await env.DB.prepare("UPDATE requests SET status = ? WHERE id = ?").bind(status, fresh).run(); expect(await ids(call(`/board?q=%23${fresh}`, { cookie: c })), status).toEqual([]); }
+    });
+    it("with other words is words", async () => {
+      const id = await named("Hide%");
+      for (const q of [`${id}+sleep`, `%23${id}x`, `%23%23${id}`, "1234567890123"]) expect(await ids(call(`/board?q=${q}`)), q).not.toContain(id);
+    });
+  });
   it("the old top and newest links still work", async () => {
     expect(titles(await text(call("/board?f=newest"))).length).toBe(3);
     expect(titles(await text(call("/board?f=top"))).length).toBe(3);
@@ -87,6 +119,7 @@ describe("the profile", () => {
     await env.DB.prepare("UPDATE requests SET status = 'merged', merged_into = ? WHERE id = ?").bind(into, id).run();
     const t = await text(call("/board/me", { cookie: c }));
     expect(t).toContain(`Joined #${into}`);
+    expect(t).toContain(`<span class="minimeta"><span class="itemno">#${id}</span> <span class="chip merged">`);
     expect(t).toMatch(/<p class="danger"><a href="\/board\/me\/delete">Delete my account<\/a><\/p>/);
   });
 });

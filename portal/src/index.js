@@ -7,6 +7,7 @@ import { findSimilar, indexMissing } from "./meaning.js";
 import { over, unlimited } from "./limits.js";
 import { withBoardHeader, sameOrigin, redirect, cookies } from "./http.js";
 import { withContext } from "./ctx.js";
+import { ASSET_V } from "./gen/assets.js";
 import { pagesChanged, putSetting, dbRefused } from "./db.js";
 import { markRemoved, dropMarks, putPending, onlyAdds } from "./removed.js";
 import { softAnswer, keepLast, CACHED, cacheSeconds, SAYS } from "./soft.js";
@@ -135,7 +136,7 @@ export const ROUTES = [
   ["POST", /^\/board\/inbox\/(\d+)\/zyperbot$/, (req, env, ctx, m) => zyperbot.againRoute(req, env, Number(m[0]))],
   ["POST", /^\/board\/inbox\/(\d+)\/zyperbot\/undo$/, (req, env, ctx, m) => zyperbot.undoRoute(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/urgent$/, (req, env, ctx, m) => setUrgent(req, env, Number(m[0]))],
-  ["POST", /^\/board\/(\d+)\/needs-design$/, (req, env, ctx, m) => maint.toggleDesign(req, env, Number(m[0]))],
+  ["POST", /^\/board\/(\d+)\/needs-design$/, (req, env, ctx, m) => maint.toggleDesign(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/area$/, (req, env, ctx, m) => maint.setArea(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/plan$/, (req, env, ctx, m) => setPlan(req, env, Number(m[0]))],
   ["GET", /^\/board\/v\/([\w.]+)$/, (req, env, ctx, m) => versionPage(req, env, m[0])],
@@ -239,9 +240,11 @@ const ASSET = /^\/board\/(?:vendor\/)?[\w.-]+\.(css|js|mjs|svg|png|webp|txt)$/;
 // a block is gone for visitors at once, in the list and on its page: the count
 // of writes to the items' own tables (changes, migrations/0038), from any path,
 // and the pages' version (settings.page_v, pagesChanged) for the rest, such as
-// a comment. The time is a limit for what no write tells: a vote that begins to
-// count as its person's account grows old enough. Nothing on these pages is of
-// the minute: an item says its last activity in days, and its times as a clock.
+// a comment. A deploy moves neither, so the versions of the styles and the
+// script are in it as well (ASSET_V): a page and its styles are of one build.
+// The time is a limit for what no write tells: a vote that begins to count as
+// its person's account grows old enough. Nothing on these pages is of the
+// minute: an item says its last activity in days, and its times as a clock.
 // The last one shown is kept a day more, for when the database refuses (src/soft.js).
 async function cacheKey(req, env, ctx, url, lang) {
   if (!(cacheSeconds(env) > 0) || req.method !== "GET" || !CACHED.test(url.pathname)) return null;
@@ -252,7 +255,7 @@ async function cacheKey(req, env, ctx, url, lang) {
   // A mark of a removal that R2 did not take: this request writes it (src/removed.js)
   if (r.waits) ctx.waitUntil(putPending(env, r.waits).catch(e => console.error("mark that waits", e.message)));
   // One copy for each language
-  const k = new URL(url); k.searchParams.set("__pv", `${r.v || 0}.${r.n}`); k.searchParams.set("__l", lang);
+  const k = new URL(url); k.searchParams.set("__pv", `${r.v || 0}.${r.n}.${ASSET_V.css}.${ASSET_V.js}`); k.searchParams.set("__l", lang);
   return new Request(k.toString(), { method: "GET" });
 }
 

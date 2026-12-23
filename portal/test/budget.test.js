@@ -36,6 +36,9 @@ describe("rows read, on a Board of the real one's size", () => {
     await costs("the timer's alarms", 250, () => recordAlarms({ ...env, DB: m.DB }));
     await costs("the stamp", 60, page("/board/control-room/stamp", c));
     await costs("the list, for a visitor", 3700, page("/board"));
+    await costs("a search of the list for words", 3700, page("/board?q=words"));
+    const words = m.rows();
+    await costs("a search for a number", words + 60, page("/board?q=%2350"));
     await costs("an item, for a visitor", 100, page("/board/50"));
     // The next visitor's, kept: the two rows that say if anything changed
     const kept = path => () => call(path, { envOver: { ...envOver, PAGE_CACHE_SECONDS: "300" } });

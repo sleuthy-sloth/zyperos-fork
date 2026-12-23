@@ -17,7 +17,7 @@ import { planChip, planChoices } from "../plans.js";
 import { heardBy } from "../notify.js";
 import { zyper } from "./zyper.js";
 import { page, notFound } from "./layout.js";
-import { chip, voteButton, KIND, STATUS, STEPS, versionOf } from "./parts.js";
+import { chip, voteButton, itemNo, KIND, STATUS, STEPS, versionOf } from "./parts.js";
 import { PUBLIC, cardUrl } from "../card.js";
 import { hhName } from "./parts.js";
 import { tr, trStored } from "../i18n.js";
@@ -77,8 +77,8 @@ export async function requestPage(req, env, id, extra = {}, url = null) {
 <article class="rq1">
 ${take}
 ${asked}
-<p class="meta">${tr(KIND[r.kind])} · ${hhName(r.handheld)}${r.board ? html` · ${r.board}` : ""}${r.found_on ? html` · ${tr("found on {v}", { v: trStored(r.found_on) })}` : ""}${r.installed ? html` · ${trStored(r.installed)}` : ""}${r.restart ? html` · ${tr("Last Restart {code}", { code: r.restart })}` : ""} · #${r.id}</p>
-<h1 class="title">${r.title}</h1>
+<p class="meta">${tr(KIND[r.kind])} · ${hhName(r.handheld)}${r.board ? html` · ${r.board}` : ""}${r.found_on ? html` · ${tr("found on {v}", { v: trStored(r.found_on) })}` : ""}${r.installed ? html` · ${trStored(r.installed)}` : ""}${r.restart ? html` · ${tr("Last Restart {code}", { code: r.restart })}` : ""}</p>
+<h1 class="title">${itemNo(r.id)} ${r.title}</h1>
 ${originLine(r)}
 <div class="head">${statusPill(r)}<div class="acts">${voteButton(r)}<form method="post" action="${`/board/${r.id}/follow`}"><button class="btn${follows ? " pri" : ""}" type="submit">${follows ? tr("Following") : tr("Follow")}</button></form>${work.interest}${String(menu).trim() ? html`<details class="manage"><summary class="btn">${tr("Manage")}</summary><div class="pop">${menu}</div></details>` : ""}</div></div>
 ${STEPS.includes(r.status) ? html`<p class="stepsay">${says(r)}</p>` : ""}

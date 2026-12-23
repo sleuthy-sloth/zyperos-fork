@@ -123,6 +123,12 @@ const TABS = {
 // Top: what is in progress first, then what is merged and waits for a build
 // (its status is progress too), whatever their votes, then the most voted
 const SORTS = { top: "(r.status = 'progress' AND NOT merged) DESC, (r.status = 'progress') DESC, votes DESC, r.id DESC", newest: "r.id DESC" };
+// Whatever a search for a number may show: the item itself, in any of the lists
+// this viewer has a tab for, New for the signed-in only
+const LISTED = viewerId => `(${[TABS.open, TABS.released, ...(viewerId ? [TABS.new] : [])].join(" OR ")})`;
+const NUMBER = /^#?(\d{1,9})$/;
+// A search for a number (364 or #364) has that item first, from any list and
+// past the handheld and the kind picked, then what has the words.
 // author: the person's Board name, or for an item moved here, the name it had
 // on Discord or GitHub (the tracker is never shown as a source)
 export async function listRequests(db, { tab = "open", sort = "top", q = "", hh = "", kind = "", planned = "", viewerId = 0, limit = 200 } = {}) {
@@ -138,13 +144,17 @@ export async function listRequests(db, { tab = "open", sort = "top", q = "", hh 
   if (kind === "bug" || kind === "idea") { where.push("r.kind = ?"); binds.push(kind); }
   if (planned) { where.push("r.planned_for = ?"); binds.push(planned); }
   const order = tab === "released" && sort === "top" ? "r.updated_at DESC, r.id DESC" : SORTS[sort] || SORTS.top;
-  return (await db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.handheld, r.asked, r.ready_in, r.released_in, r.needs_design, r.planned_for, ${COUNTS}, ${MERGED},
+  const read = (where, order, binds) => db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.handheld, r.asked, r.ready_in, r.released_in, r.needs_design, r.planned_for, ${COUNTS}, ${MERGED},
       COALESCE((SELECT name FROM people WHERE id = r.person_id), CASE WHEN r.origin_provider IN ('discord', 'github') THEN NULLIF(r.origin_name, '') END) AS author,
       EXISTS (SELECT 1 FROM votes WHERE request_id = r.id AND person_id = ?) AS voted,
       EXISTS (SELECT 1 FROM interest WHERE request_id = r.id AND person_id = ?) AS mine_look,
       (SELECT COUNT(*) FROM comments c WHERE c.request_id = r.id AND c.hidden = 0) AS comments,
       (SELECT COUNT(*) FROM interest i JOIN people pe ON pe.id = i.person_id WHERE i.request_id = r.id AND pe.blocked = 0 AND pe.deleted_at IS NULL) AS looking
-    FROM requests r WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ?`).bind(viewerId, viewerId, ...binds, limit).all()).results;
+    FROM requests r WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ?`).bind(viewerId, viewerId, ...binds, limit);
+  const list = read(where, order, binds), number = String(q).trim().match(NUMBER);
+  if (!number) return (await list.all()).results;
+  const [item, rest] = (await db.batch([read(["r.id = ?", LISTED(viewerId)], "r.id", [Number(number[1])]), list])).map(r => r.results);
+  return [...item, ...rest.filter(r => !item.some(x => x.id === r.id))].slice(0, limit);
 }
 
 const STATUS_EXTRA = ["ready_in", "released_in", "merged_into", "close_reason", "needs_design", "area", "taken_down_from"];

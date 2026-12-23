@@ -134,6 +134,7 @@ describe("the version's page", () => {
     expect(page).toContain("2 of 3 built");
     expect(page.indexOf("Testing one")).toBeLessThan(page.indexOf("Waiting one"));
     expect(page).toContain("Done one");
+    expect(page).toContain(`<span class="itemno">#${a}</span> Waiting one</span>`);
   });
   it("after the release, what did not make it shows as not in it", async () => {
     const a = await request({ status: "accepted", title: "Late one" });
@@ -170,7 +171,7 @@ describe("what is built of a version", () => {
   // The page's count, and the titles of each group
   async function page(cookie, o = NEXT) {
     const t = await text(await call("/board/v/1.1.3", { ...o, cookie }));
-    const groups = Object.fromEntries([...t.matchAll(/<section class="vgroup"><h2>([^<]+) <span class="n">(\d+)<\/span><\/h2>(.*?)<\/section>/gs)].map(m => [m[1].trim(), [...m[3].matchAll(/<\/span>([^<]+)<\/span>\s*<span class="meta">/g)].map(x => x[1])]));
+    const groups = Object.fromEntries([...t.matchAll(/<section class="vgroup"><h2>([^<]+) <span class="n">(\d+)<\/span><\/h2>(.*?)<\/section>/gs)].map(m => [m[1].trim(), [...m[3].matchAll(/<\/span> ([^<]+)<\/span>\s*<span class="meta">/g)].map(x => x[1])]));
     return { t, says: (t.match(/<p class="vdone">.*?<b>([^<]+)<\/b>/s) || [])[1], width: (t.match(/<i style="width:(\d+)%"/) || [])[1], groups, order: Object.keys(groups) };
   }
   it("a merged fix is, with no linked pull request still open, a part of it too", async () => {

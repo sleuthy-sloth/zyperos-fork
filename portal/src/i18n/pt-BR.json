@@ -488,6 +488,7 @@
  "Not undone: it changed since ZyperBot's step.": "Não desfeito: mudou desde a ação do ZyperBot.",
  "Not yet": "Ainda não",
  "Not yet: #{id} needs its design agreed before work starts.": "Ainda não: o #{id} precisa ter o design definido antes do trabalho começar.",
+ "Not yet: a maintainer did not approve the ask to work on #{id}.": "Ainda não: um mantenedor não aprovou o pedido para trabalhar no #{id}.",
  "Not yet: the design comes first.": "Ainda não: o design vem primeiro.",
  "Note": "Nota",
  "Nothing found. Try other words or a number.": "Nada encontrado. Tente outras palavras ou um número.",
@@ -1716,5 +1717,9 @@
  "It comes back when {name} does something new, or after two weeks.": "Volta quando {name} fizer algo novo, ou depois de duas semanas.",
  "Out of your lists until something new comes.": "Fora das suas listas até haver algo novo.",
  "It does not wait for you now.": "Não espera por você agora.",
- "Not yet: {n}.": "Ainda não: {n}."
+ "Not yet: {n}.": "Ainda não: {n}.",
+ "Design is agreed. {name} works on it": "Design definido. {name} trabalha nisso",
+ "Asks to work on an item": "Pedidos para trabalhar em um item",
+ "Your request from {date} waits for a maintainer's approval.": "Seu pedido de {date} aguarda a aprovação de um mantenedor.",
+ "Asked to work on it. It waits for a maintainer's OK.": "Você pediu para trabalhar nisso. Aguarda o OK de um mantenedor."
 }

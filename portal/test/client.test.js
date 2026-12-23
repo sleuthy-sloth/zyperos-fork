@@ -20,6 +20,8 @@ describe("the page script's helpers", () => {
     expect(h).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(h).not.toContain("<img");
     expect(h).toContain('href="/board/3"');
+    expect(h).toContain('rel="noopener"><span class="itemno">#3</span> <b>');
+    expect(h.split("#3")).toHaveLength(2);
     expect(ZB.similarHtml([])).toBe("");
   });
 });

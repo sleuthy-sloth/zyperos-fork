@@ -486,6 +486,7 @@
  "Not undone: it changed since ZyperBot's step.": "되돌리지 않았어요: ZyperBot의 처리 후에 바뀌었어요.",
  "Not yet": "아직 안 돼요",
  "Not yet: #{id} needs its design agreed before work starts.": "아직 안 돼요: #{id} 요청은 작업을 시작하기 전에 디자인 확정이 필요해요.",
+ "Not yet: a maintainer did not approve the ask to work on #{id}.": "아직 안 돼요: 메인테이너가 #{id} 작업 요청을 승인하지 않았어요.",
  "Not yet: the design comes first.": "아직 안 돼요: 디자인이 먼저예요.",
  "Note": "메모",
  "Nothing found. Try other words or a number.": "찾지 못했어요. 다른 단어나 번호로 찾아보세요.",
@@ -1659,5 +1660,9 @@
  "It comes back when {name} does something new, or after two weeks.": "{name} 님이 새로 뭔가를 하거나 2주가 지나면 돌아와요.",
  "Out of your lists until something new comes.": "새 소식이 있을 때까지 목록에서 빠져요.",
  "It does not wait for you now.": "지금은 내 답변을 기다리지 않아요.",
- "Not yet: {n}.": "아직 안 돼요: {n}."
+ "Not yet: {n}.": "아직 안 돼요: {n}.",
+ "Design is agreed. {name} works on it": "디자인이 확정되어 {name}님이 작업을 시작했어요",
+ "Asks to work on an item": "작업을 맡겠다는 요청",
+ "Your request from {date} waits for a maintainer's approval.": "{date}에 보낸 요청이 메인테이너의 승인을 기다려요.",
+ "Asked to work on it. It waits for a maintainer's OK.": "맡겠다고 요청했어요. 메인테이너의 승인을 기다려요."
 }

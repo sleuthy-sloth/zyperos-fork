@@ -9,7 +9,7 @@ import { currentPerson } from "./auth/session.js";
 import { cutTitle, BODY_MAX, handhelds, versions } from "./requests.js";
 import { planVersion } from "./plans.js";
 import { page, notFound } from "./pages/layout.js";
-import { KIND } from "./pages/parts.js";
+import { KIND, itemNo } from "./pages/parts.js";
 import { tr, en } from "./i18n.js";
 
 const FROM = { discord: "Discord", github: "GitHub" };
@@ -109,7 +109,7 @@ export async function draftsPage(req, env) {
   return page({ title: tr("Drafts"), person: p, body: html`<a class="back" href="/board/inbox">${tr("‹ To review")}</a><h1>${tr("Drafts")}</h1>
 <p class="sub">${tr("{n} moved here from Discord and GitHub. Edit each one, then publish it or discard it. Nobody else sees them.", { n: rows.length })}</p>
 ${rows.map(r => html`<form method="post" action="${`/board/inbox/${r.id}/draft`}" class="ibx stack">
-<p class="meta">${tr(KIND[r.kind === "bug" ? "bug" : "idea"])} · ${FROM[r.origin_provider] ? html`${tr("from {name} on {site}", { name: r.origin_name || tr("someone"), site: FROM[r.origin_provider] })}${sourceUrl(r) ? html` · <a href="${sourceUrl(r)}">${tr("source")}</a>` : ""}` : tr("from the tracker")}</p>
+<p class="meta">${itemNo(r.id)} ${tr(KIND[r.kind === "bug" ? "bug" : "idea"])} · ${FROM[r.origin_provider] ? html`${tr("from {name} on {site}", { name: r.origin_name || tr("someone"), site: FROM[r.origin_provider] })}${sourceUrl(r) ? html` · <a href="${sourceUrl(r)}">${tr("source")}</a>` : ""}` : tr("from the tracker")}</p>
 <label for="${"t" + r.id}">${tr("Title")}</label><input id="${"t" + r.id}" name="title" value="${r.title}" maxlength="120">
 <label for="${"b" + r.id}">${tr("Text")}</label><textarea id="${"b" + r.id}" name="body" class="short">${r.body}</textarea>
 <div class="ibtn"><button class="btn pri" name="action" value="publish">${tr("Publish")}</button>

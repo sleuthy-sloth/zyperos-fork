@@ -34,7 +34,7 @@
     similarHtml(list) {
       if (!list || !list.length) return "";
       return `<p class="small">${esc(T("Is it one of these? Your vote counts more than a second post."))}</p><ul class="simlist">${list.map(s =>
-        `<li><span><a href="/board/${Number(s.id)}" target="_blank" rel="noopener"><b>${esc(s.title)}</b></a><small>${esc(T("{n} votes", { n: Number(s.votes) }))} · ${esc(STATUS[s.status] || "")}</small></span></li>`).join("")}</ul>`;
+        `<li><span><a href="/board/${Number(s.id)}" target="_blank" rel="noopener"><span class="itemno">#${Number(s.id)}</span> <b>${esc(s.title)}</b></a><small>${esc(T("{n} votes", { n: Number(s.votes) }))} · ${esc(STATUS[s.status] || "")}</small></span></li>`).join("")}</ul>`;
     },
     // A Helpful press: the pill's next state, shown at once
     helpfulNext(pressed, count) {

@@ -486,6 +486,7 @@
  "Not undone: it changed since ZyperBot's step.": "未撤销：自 ZyperBot 操作后它已有变动。",
  "Not yet": "还不行",
  "Not yet: #{id} needs its design agreed before work starts.": "还不行：#{id} 需要先确定设计，才能开始工作。",
+ "Not yet: a maintainer did not approve the ask to work on #{id}.": "还不行：维护者没有批准处理 #{id} 的申请。",
  "Not yet: the design comes first.": "还不行：要先确定设计。",
  "Note": "备注",
  "Nothing found. Try other words or a number.": "没有找到。试试其他关键词或编号。",
@@ -1659,5 +1660,9 @@
  "It comes back when {name} does something new, or after two weeks.": "{name} 有新动静时，或两周后，它会回来。",
  "Out of your lists until something new comes.": "有新动静之前，不再出现在你的列表中。",
  "It does not wait for you now.": "它现在没有在等你。",
- "Not yet: {n}.": "还不行：{n}。"
+ "Not yet: {n}.": "还不行：{n}。",
+ "Design is agreed. {name} works on it": "设计已确定。{name} 开始处理",
+ "Asks to work on an item": "申请认领",
+ "Your request from {date} waits for a maintainer's approval.": "你 {date} 的申请正在等维护者批准。",
+ "Asked to work on it. It waits for a maintainer's OK.": "已申请认领。正在等维护者同意。"
 }
