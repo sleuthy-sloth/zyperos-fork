@@ -11182,9 +11182,11 @@ comes 250 photos at a time by the server's search, which is stable where its
 timeline requests are marked internal, the next page as the cursor nears the
 end: 64 bytes a photo, so a library of 100,000 costs what was scrolled
 through. A tile shows the photo's own color, then the picture, the nearest to
-the cursor first. The images have no WebP reader, and Immich's small pictures
-are WebP, so its larger ones are asked for, JPEG and 1440 pixels at most, and
-the small ones made of them (384 a side). Both are kept in the handheld's
+the cursor first. Immich's own small pictures are 250 a side, too few for the
+largest zoom, so its larger ones are asked for, 1440 pixels at most, and the
+small ones made of them (384 a side). A server set to make the larger ones WebP
+is read too: each is made a JPEG as it comes, so what is kept, and what Save to
+Handheld copies, is one kind that opens anywhere. Both are kept in the handheld's
 userdata, `album/immich/`, 200 MB at most, the least recently seen first out,
 named by the server's id, which is checked to be one
 (src/immichcache.h). With no network, or no answer, the photos seen before

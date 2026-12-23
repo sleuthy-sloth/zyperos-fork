@@ -21,8 +21,8 @@ Immich's own, on 127.0.0.1, its accounts made up. What is held:
   - the key: on no command line, in no log, in no dump, in no file but the
     settings, in none of Sync's groups, and never sent on after a redirect;
   - the photos: a page at a time, the newest first, their pictures kept, and
-    only the kept ones with no network; a server of WebP, and one whose
-    picture has no end.
+    only the kept ones with no network; a server that makes its larger
+    ones WebP, kept as JPEG; and one whose picture has no end.
 
     python3 tools/immich-server-check.py [NAME...]    (make check-immich-server)
 """
@@ -656,10 +656,16 @@ def bad_pictures(b):
     b.set(reset=True, photos=12, webp=True)
     h = b.handheld()
     h.run('signin', b.url, *SAM, 'connect', 'all')
-    out = h.run('net', 1, 'photos', 'all', 5, 'pictures', 12)
-    check('pictures: 0 here, 12 none, 0 bytes' in out, f'a server that makes WebP: none can be read, and none is kept: {out}')
+    out = h.run('net', 1, 'photos', 'all', 5, 'pictures', 12, 'large', 2)
+    check('pictures: 12 here, 0 none' in out and 'large: here' in out, f'a server that makes WebP: every one is here: {out}')
     n = sum(a['on'].endswith('/thumbnail') for a in b.state()['asked'])
     check(n == 12, f'and each is asked for once: {n}')
+    kept = [p for p in (h.user / 'album/immich').iterdir() if p.is_file() and p.suffix != '.json']
+    bad = [p.name for p in kept if p.name.endswith('.jpg') and p.read_bytes()[:3] != b'\xff\xd8\xff']
+    check(len([p for p in kept if p.name.endswith('.jpg')]) == 24 and not bad, f'and kept as JPEG, the larger with the small: {bad or [p.name for p in kept]}')
+    check(not [p for p in kept if p.name.endswith('.part')], 'and nothing half made is left')
+    h = b.handheld()
+    h.run('signin', b.url, *SAM, 'connect', 'all')
     b.set(webp=False, fail=[{'on': 'GET /assets/{id}/thumbnail', 'how': 'endless', 'times': 1}])
     out = h.run('net', 1, 'photos', 'all', 5, 'pictures', 12)
     check('pictures: 11 here, 1 none' in out, f'a picture with no end is let go, and the rest come: {out}')

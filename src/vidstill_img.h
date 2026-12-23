@@ -32,7 +32,7 @@ static inline SDL_Surface *vidstill_decode(const void *b, size_t n)
 	const albumfit_kind kind = albumfit_size_mem(b, n, &w, &h);
 	SDL_RWops *rw;
 
-	if (kind == ALBUMFIT_NONE || w < 1 || h < 1 || w > VIDSTILL_MAX_SIDE || h > VIDSTILL_MAX_SIDE ||
+	if ((kind != ALBUMFIT_PNG && kind != ALBUMFIT_JPEG) || w < 1 || h < 1 || w > VIDSTILL_MAX_SIDE || h > VIDSTILL_MAX_SIDE ||
 	    (long)w * h > VIDSTILL_MAX_PIXELS)
 		return NULL;
 	if (!(rw = SDL_RWFromConstMem(b, (int)n))) return NULL;

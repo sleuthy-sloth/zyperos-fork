@@ -25,7 +25,7 @@ and set at /_fake/ (JSON), which the launcher never asks:
 
     GET  /_fake/state     {"assets": [...], "albums": [...], "keys": [...], "sessions": N, "asked": [...]}
     POST /_fake/set       {"photos": N, "version": "2.0.0", "fail": [{"on": "POST /assets", "how": 413, "times": 2}],
-                           "webp": true, "asked": []}
+                           "webp": true, "asked": []}     (webp: the larger pictures too)
 
 `how`: a status; "slow" (a second before it answers), "hold" (until the check
 clears World.hold), "cut" (the connection
@@ -106,12 +106,12 @@ def thumbhash(color):
     return base64.b64encode(bytes([h & 255, h >> 8 & 255, h >> 16 & 255, 7, 0])).decode()
 
 
-def picture(color, w=1440, h=1080):
+def picture(color, w=1440, h=1080, kind='JPEG'):
     from PIL import Image
     im = Image.new('RGB', (w, h), color)
     im.paste((255, 255, 255), (w // 4, h // 4, w // 2, h // 2))
     b = io.BytesIO()
-    im.save(b, 'JPEG', quality=70)
+    im.save(b, kind, quality=70)
     return b.getvalue()
 
 
@@ -395,9 +395,12 @@ class H(BaseHTTPRequestHandler):
             size = q.get('size', ['thumbnail'])[0]
             if size not in ('preview', 'thumbnail', 'fullsize'):
                 raise Bad(400, 'size')
-            if size == 'thumbnail' or W.webp:
-                return 200, b'RIFF\x1a\0\0\0WEBPVP8 ' + bytes(200), 'image/webp'
-            return 200, a.get('jpeg') or picture(a.get('color', (90, 90, 200))), 'image/jpeg'
+            color = a.get('color', (90, 90, 200))
+            if size == 'thumbnail':
+                return 200, picture(color, 250, 188, 'WEBP'), 'image/webp'
+            if W.webp:
+                return 200, picture(color, kind='WEBP'), 'image/webp'
+            return 200, a.get('jpeg') or picture(color), 'image/jpeg'
         raise Bad(404, f'no {method} {path}')
 
     # ---- an upload -----------------------------------------------------------------

@@ -14,12 +14,13 @@
  * bytes a photo, IMP_MAX of them at most, and the reply of one page (about
  * 400 KB) while it is read.
  *
- * THE PICTURES. The images have no WebP reader, and a server's small
- * pictures are WebP; its larger ones are JPEG, 1440 pixels a side. So the
- * larger one is what is asked for, always, and the small one for the tile is
- * made of it here, on the thread, while curl brings the next. A server set
- * to make its larger ones another way gives nothing this can read: its
- * photos stay their colors.
+ * THE PICTURES. A server has a small one of each photo, 250 pixels a side and
+ * too few for a tile of the grid's largest zoom, and a larger one, 1440. So
+ * the larger one is what is asked for, always, and the small one for the tile
+ * is made of it here, on the thread, while curl brings the next. The larger
+ * ones are JPEG, or WebP where the server is set to make them so: that one is
+ * made a JPEG here before it is kept, so what is kept, shown and saved to
+ * Pictures/ is one kind and opens anywhere.
  *
  * Everything is let go while a game runs. */
 #include "immich.h"
