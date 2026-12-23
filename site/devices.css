@@ -30,6 +30,7 @@
 .dv-field input:focus { outline: 0; box-shadow: inset 0 0 0 3px var(--accent-ink), 0 10px 28px rgb(17 19 16 / .07); }
 .dv-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .dv-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; font-size: 16px; color: var(--text-dim); }
+.dv-try > span { flex: none; white-space: nowrap; }
 .dv-try ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .dv-try button { min-height: 40px; padding: 7px 14px; border: 0; border-radius: 8px; background: none; box-shadow: inset 0 0 0 2px var(--edge); color: var(--text); font: 500 16px/1.2 var(--font); cursor: pointer; transition: transform 80ms var(--ease); }
 .dv-try button:active { transform: scale(.96); }
