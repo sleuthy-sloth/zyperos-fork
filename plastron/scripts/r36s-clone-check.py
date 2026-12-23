@@ -180,15 +180,21 @@ BOARDS = {
     # stock tree its owner's unit came with: the 2551's, its own
     # rk3326-r35s-linux.dtb (file), in a folder named as its board; the
     # 2601's "GameConsole R36S Soy Sauce Panel 5", in a folder of that name,
-    # whose panel lit it on 1.1.2-rc.1
+    # whose panel lit it on 1.1.2-rc.1. Its jack is active high though its
+    # tree says low (r36s-panel.py's JACK_ACTIVE_HIGH): "headphones in" at ten
+    # starts of ten with its speaker playing (a tester's logs on 1.1.2,
+    # 2026-12-21). jack_proof is a log that shows the jack reading "out" with
+    # nothing in it: only a board with one has its speaker turned off while
+    # headphones are in (JACK_PROVEN there, the overlay's zyperos,jack-proven)
     'ss2551': dict(stock='Y3506_V05_20251215-2551', name='Y3506_V05_20251215 2551', file='rk3326-r35s-linux.dtb',
                    tree='y3506', mah=3188, init=51, mode='40000 640,60,2,60 480,20,4,14',
                    card='rk817-sound-classd-amp', jack_low=False),
     'ss2601': dict(stock='R36S Soy Sauce Panel 5', name='Y3506_V05_20251215 2601', tree='y3506', mah=3156,
-                   init=23, mode='40000 640,46,2,44 480,16,2,14', card='rk817-sound-amplified', jack_low=True),
+                   init=23, mode='40000 640,46,2,44 480,16,2,14', card='rk817-sound-amplified', jack_low=False),
     # The Y3506's other panels, each from a device tree made for the boards
     # with it (in folders R36S Soy Sauce Panel N): the 2601's tree but for
-    # the panel. Panel 3 is the 2551's
+    # the panel. Panel 3 is the 2551's. Their jack stays as those trees have
+    # it: no log of such a board yet
     'ssp1': dict(stock='R36S Soy Sauce Panel 1', name='Y3506 Panel 1', tree='y3506', mah=3156, init=19,
                  mode='40000 640,120,120,120 480,17,5,13', card='rk817-sound-amplified', jack_low=True),
     'ssp2': dict(stock='R36S Soy Sauce Panel 2', name='Y3506 Panel 2', tree='y3506', mah=3156, init=2,
@@ -205,7 +211,8 @@ BOARDS = {
     # output and read its jack the wrong way round (1.1.2-rc.3)
     'ss2548': dict(stock='Y3506_V04_20250529 2548 Panel 2', name='Y3506_V04_20250529 2548', tree='y3506',
                    mah=3188, init=2, mode='40000 640,120,120,120 480,17,5,13', card='rk817-sound-amplified',
-                   jack_low=False),
+                   jack_low=False, jack_proof='"headphones out" at five starts of six, its speaker playing, and '
+                                              '"in" with each plug (a tester\'s logs, 2026-12-23)'),
 }
 VENDOR_FILE = 'rk3326-evb-lp3-v12-linux.dtb'
 
@@ -414,6 +421,12 @@ def check_overlay(oid, b):
     o = Overlay(path)
     model = o.by.get('/') and o.by['/'].text('model')
     check(model == 'R36S clone: ' + b.get('name', b['stock']), 'model "%s"' % model)
+    # Its speaker may be turned off with headphones in, only with a proof
+    proven = any('zyperos,jack-proven' in n.props for n in o.by.values())
+    at_root = 'zyperos,jack-proven' in o.by['/'].props if o.by.get('/') else False
+    check(proven == at_root == bool(b.get('jack_proof')),
+          'its jack %s' % ('proven: ' + b['jack_proof'] if b.get('jack_proof') else
+                           'not proven, so nothing turns its speaker off'))
     panel = o.by.get('internal_display')
     if not check(panel is not None and panel.text('compatible') == 'rocknix,generic-dsi',
                  'the panel is generic-dsi\'s'):
@@ -917,6 +930,24 @@ def jackswitch_mux(mode, switch, headphones):
     return 'HP' if headphones else ('HP' if switch else 'SPK')
 
 
+def speaker_switch(b, headphones):
+    """jackswitch's "Internal Speakers Switch": off only with headphones in,
+    on a board whose jack is proven"""
+    return not (headphones and b.get('jack_proof'))
+
+
+def check_speaker_switch(oid, b, said):
+    """A speaker on the headphone output: a proven jack turns it off with a
+    plug and on without one; any other board never turns it off, whichever way
+    its jack reads"""
+    if b.get('jack_proof'):
+        check(speaker_switch(b, said(JACK_LINE['empty'])) and not speaker_switch(b, said(JACK_LINE['plug'])),
+              'clone-%s: its speaker on with nothing in the jack, off with headphones in' % oid)
+    else:
+        check(speaker_switch(b, True) and speaker_switch(b, False),
+              'clone-%s: its speaker stays on whatever its jack reads' % oid)
+
+
 def check_sound():
     print('the sound on each board, with nothing in the jack and with headphones')
     B = 'plastron/buildroot/board/r36s/'
@@ -928,8 +959,12 @@ def check_sound():
     check('"JACK"' in js and re.search(r'if \(fixed && !strcmp\(fixed, "JACK"\)\)\s*fixed = NULL;', js)
           and 'snd_ctl_elem_id_set_name(id, "Internal Speakers Switch");' in js
           and '? "SPK" : "HP";' in js and 'headphones ? "HP" : speaker' in js
-          and 'set_speaker(ctl, !headphones)' in js,
-          'jackswitch: zyaudio=JACK follows the jack, the speaker on HP with an "Internal Speakers Switch" (off with headphones in), else SPK')
+          and 'int off = headphones && proven;' in js and js.count('set_speaker(ctl, !off)') == 1
+          and js.count('set_speaker(ctl,') == 1
+          and '#define JACK_PROVEN "/proc/device-tree/zyperos,jack-proven"' in js
+          and 'int proven = access(JACK_PROVEN, F_OK) == 0;' in js,
+          'jackswitch: zyaudio=JACK follows the jack, the speaker on HP with an "Internal Speakers Switch" '
+          '(off with headphones in, on a board whose jack is proven), else SPK')
     # The kernel's line on a clone's boot: zy_audio as boot-prelude.cmd
     # leaves it with no zy_audio= in r36s-boot.txt, which boot-slots.cmd
     # passes as zyaudio=
@@ -975,6 +1010,8 @@ def check_sound():
         plug = jackswitch_mux(mode, switch, said(JACK_LINE['plug']))
         check(plug == 'HP', 'clone-%s, headphones in: Playback Mux %s, %s' % (
             oid, plug, 'the headphones play' if plug == 'HP' else 'the headphones stay silent'))
+        if switch:
+            check_speaker_switch(oid, b, said)
     for oid, b in sorted(BOARDS.items()):
         if b.get('tree') == 'y3506':
             continue
@@ -994,6 +1031,8 @@ def check_sound():
         plug = jackswitch_mux(mode, switch, said(JACK_LINE['plug']))
         check(plug == 'HP', 'clone-%s, headphones in: Playback Mux %s, %s' % (
             oid, plug, 'the headphones play' if plug == 'HP' else 'the headphones stay silent'))
+        if switch:
+            check_speaker_switch(oid, b, said)
 
 
 def check_stock(stock, vendor=False, sticks=None):

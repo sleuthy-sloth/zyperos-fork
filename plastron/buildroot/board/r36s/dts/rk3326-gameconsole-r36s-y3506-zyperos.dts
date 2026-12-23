@@ -291,7 +291,8 @@
  * HPOR. With zy_clone= the sound follows the jack (zyaudio=JACK,
  * board/r36s/boot-prelude.cmd): with nothing in it SPK on the first two, HP
  * on the amplified one, which has an "Internal Speakers Switch"
- * (package/jackswitch), and HP with a plug on all three. Held at HP, as on
+ * (package/jackswitch turns it off with a plug on a board whose jack is
+ * proven, zyperos,jack-proven), and HP with a plug on all three. Held at HP, as on
  * the genuine R36S, a speaker on the class D is silent, and so is one behind
  * an amplifier line nothing raises (a 2601 on 1.1.2-rc.1). The jack's pin
  * without a pull, as the stock trees' hp-det pin state.

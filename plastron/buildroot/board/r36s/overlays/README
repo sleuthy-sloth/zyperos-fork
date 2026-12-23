@@ -180,7 +180,9 @@ the class D alone; the class D's with its amplifier line on gpio3 PC4; or
 an amplifier on that line fed from the headphone output) with its jack's
 polarity, and its battery. Each is what plastron/scripts/r36s-panel.py --y3506 writes from
 the board's own stock device tree, read as data, which it refuses when its
-lines are not the Y3506 tree's:
+lines are not the Y3506 tree's. A board whose jack a log proves has
+zyperos,jack-proven at its root (JACK_PROVEN there): only then is a speaker
+on the headphone output turned off while headphones are in:
 
   clone-ss2551   Y3506_V05_20251215, marked 2551: the stock tree that unit
                  came with (rk3326-r35s-linux.dtb on its stock card); 51

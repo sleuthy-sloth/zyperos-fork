@@ -73,6 +73,31 @@ SPEAKER_FROM_HP = {
     'Y3506_V04_20250529 2548': 'the speaker silent on SPKO, playing on HP (1.1.2 logs)',
 }
 
+# Boards whose jack a log shows reading "out" with nothing in it, each with
+# its proof. jackswitch turns a speaker on the headphone output off while the
+# jack says "in" on these alone (their overlays' zyperos,jack-proven at the
+# root): a jack read the wrong way round would silence the handheld. A board
+# goes in here with a log, never by its stock tree.
+JACK_PROVEN = {
+    'Y3506_V04_20250529 2548': 'nothing in it reads "headphones out" and the speaker plays, a plug "in" '
+                               '(a tester\'s logs, 2026-12-23)',
+}
+
+# Boards whose stock tree writes the jack active low, though its line reads
+# low with nothing in it, as on every board of this family measured so far
+# (the clone tree's dts says which): nothing in the stock firmware reads the
+# flag. Y3506_V05_20251215 2601: "headphones in" at each of ten starts, never a
+# change, its speaker playing (a tester's logs on 1.1.2, 2026-12-21).
+JACK_ACTIVE_HIGH = {
+    'Y3506_V05_20251215 2601': 'its line low at ten starts of ten (1.1.2 logs)',
+}
+
+
+def jack_proven(model):
+    """The overlay's root line for a board in JACK_PROVEN"""
+    return ['\tzyperos,jack-proven;'] if model in JACK_PROVEN else []
+
+
 # Panels whose stock trees give another panel's size, known by their init
 # sequence as above: (width, height) in mm, what the overlay's G line says
 # instead. The R36S Plus's ST7703, 720x720 (board R36S Plus-V20 2025-03-18):
@@ -644,7 +669,7 @@ def clone_main(args):
     dts += [' */']
     if no_enable:
         dts.append('/* %s: no enable wait (NO_ENABLE_WAIT in r36s-panel.py says why) */' % no_enable)
-    dts += ['', '&{/} {', '\tmodel = "R36S clone: %s";' % model]
+    dts += ['', '&{/} {', '\tmodel = "R36S clone: %s";' % model] + jack_proven(model)
     if rk915:
         # Its RK915's enable line, as the slot's power sequence (its sdio, below)
         dts += ['', '\trk915_pwrseq: rk915-pwrseq {',
@@ -861,6 +886,9 @@ def y3506_main(args):
     jack = (sound and st.gpio(sound, 'simple-audio-card,hp-det-gpio')) or (headset and st.gpio(headset, 'headset_gpio'))
     if jack is None or jack[:2] != Y3506_TREE['hp_det']:
         refuse('its headphone jack is %s, the Y3506 tree\'s gpio2 PC6' % line(jack))
+    jack_why = 'as its stock tree has it'
+    if model in JACK_ACTIVE_HIGH and jack[2]:
+        jack, jack_why = jack[:2] + (0,), 'its line low with nothing in it, its stock tree\'s active low notwithstanding'
     # The speaker, as the stock kernel's codec plays it (the Rockchip BSP's
     # rk817_codec.c, as the clone tree's dts says): no amplifier line and no
     # use-ext-amplifier, the RK817's class D alone (the R36S's card,
@@ -891,13 +919,13 @@ def y3506_main(args):
            ' */']
     if no_enable:
         dts.append('/* %s: no enable wait (NO_ENABLE_WAIT in r36s-panel.py says why) */' % no_enable)
-    dts += ['', '&{/} {', '\tmodel = "R36S clone: %s";' % model, '};', '',
+    dts += ['', '&{/} {', '\tmodel = "R36S clone: %s";' % model] + jack_proven(model) + ['};', '',
             '/* Its panel, in its stock tree\'s native mode */',
             '&internal_display {', '\tcompatible = "rocknix,generic-dsi";']
     dts += described(lines)
     dts += ['};', '']
-    jack_cells = '<&gpio%d %d %d>;\t/* %s, active %s, as its stock tree has it */' % (
-        jack[0], jack[1], jack[2], pin_name(jack), 'low' if jack[2] else 'high')
+    jack_cells = '<&gpio%d %d %d>;\t/* %s, active %s, %s */' % (
+        jack[0], jack[1], jack[2], pin_name(jack), 'low' if jack[2] else 'high', jack_why)
     if mapping is None:
         dts += ['/* Its stock tree names no order for the sticks\' channels: the Y3506 tree\'s 3 2 0 1 */', '']
     if amp:
