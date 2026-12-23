@@ -149,6 +149,81 @@ def claims(pages, feats):
     return bad
 
 
+def lists(pages, feats, latest):
+    """README.md and site/llms.txt, the two texts read most, held to the
+    release: the number of handhelds README.md gives, every handheld of the
+    release named in each (the clone boards as the R36S's clones), and the
+    release llms.txt names. The problems found, a line each"""
+    shown = listed(pages, feats)
+    own = [p for p in shown if not is_board(p, feats)]
+    bad = []
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    llms = (ROOT / "site" / "llms.txt").read_text(encoding="utf-8")
+    said = re.search(r"One system for (\d+) handhelds", readme)
+    if not said:
+        bad.append('README.md no longer says "One system for N handhelds": the count of the handhelds the release runs on')
+    elif int(said[1]) != len(own):
+        bad.append("README.md says One system for %s handhelds, and ZyperOS %s runs on %d (site/features.json and the pages of site/handhelds)"
+                   % (said[1], feats["version"], len(own)))
+    top = next((line for line in llms.splitlines() if line.startswith("> ")), "")
+    release = re.search(r"The latest release, (\d+\.\d+\.\d+),", top)
+    if not release or release[1] != latest:
+        bad.append("site/llms.txt's first paragraph names the latest release as %s, and site/release.json says %s"
+                   % (release[1] if release else "nothing", latest))
+    for p in own:
+        # "the TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S" names four: a name's last words are enough
+        names = {p["name"], p["short"], re.sub(r"^(TrimUI|Anbernic|BatleXP|Powkiddy|GKD) ", "", p["name"])}
+        for where, text in (("README.md", readme), ("site/llms.txt's first paragraph", top)):
+            if not any(re.search(r"(?<![\w-])%s(?![\w-]| Plus| Pro| S\b| Ultra)" % re.escape(n), text) for n in names):
+                bad.append("%s does not name the %s, which ZyperOS %s runs on" % (where, p["name"], feats["version"]))
+    return bad
+
+
+# What a sentence says of a feature, for make site-claims: the words that name it
+SAID = (("bluetooth", r"Bluetooth"), ("rumble", r"[Rr]umble|shakes"), ("charge-limit", r"Charge Limit|charge limit"),
+        ("link-cable-over-wi-fi", r"Link Cable"), ("link-cable-over-one-usb-c-cable", r"one USB-C cable|USB-C to USB-C cable"),
+        ("nes-player-2", r"Player 2"), ("flash-drive", r"Flash Drive"), ("hotspot", r"hotspot|its own network|own Wi-Fi network"),
+        ("second-card-slot", r"second card|TF2"), ("led-lights", r"LED Lights|side lights"), ("fn-switch", r"FN [Ss]witch"),
+        ("screen-colors-and-night-mode", r"Screen Colors|Night Mode"), ("a-phones-internet-over-usb", r"tethering|phone's internet"),
+        ("sound-on-a-usb-c-dac", r"\bDAC\b|USB-C headphones"), ("sync", r"\bSync\b"), ("portmaster-ports", r"PortMaster"),
+        ("32-bit-ports", r"32-bit"), ("gpu-shaders", r"shaders"), ("file-transfer-over-the-cable", r"USB File Transfer"),
+        ("headphones-noticed-when-they-go-in", r"headphone mark"), ("stick-calibration", r"MENU &gt; System &gt; Sticks|measures each stick"))
+
+
+def site_claims(pages, feats, everything=False):
+    """Every sentence of the handheld pages, the posts and README.md that names
+    a handheld of the release and a feature together, with what the release's
+    table says of the two. For a person to read at each release: a sentence can
+    say "not on the R36S" and be right, so this is a list and no check. The
+    ones the table says Works for are counted, and listed with --all"""
+    shown = listed(pages, feats)
+    names = sorted(((n, p) for p in shown for n in {p["name"], p["short"]}), key=lambda x: -len(x[0]))
+    state = {"works": "Works", "not": "Not yet", "cant": "This hardware can't"}
+    row = {r["id"]: r["name"] for r in feats["rows"]}
+    files = [(ROOT / "README.md", None)] + [(f, None) for f in sorted((ROOT / "site" / "blog").glob("*.html"))]
+    files += [(ROOT / "site" / "handhelds" / (p["slug"] + ".html"), p) for p in shown]
+    out, fine = [], 0
+    for path, page in files:
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z<\[])", re.sub(r"<[^>]+>", " ", line)):
+                # "the R36S's card" names the card, not the R36S
+                found = [p for name, p in names if re.search(r"(?<![\w-])%s(?![\w-]|'s| Plus| Pro| S\b| Ultra)" % re.escape(name), sentence)]
+                # A sentence that says no agrees with a table that says no
+                denies = re.search(r"\b(no|not|none|never|without|cannot|only)\b|n't\b|\[(no|unk)", sentence, re.I)
+                who = list({p["slug"]: p for p in (found or ([page] if page else []))}.values())
+                for f, words in SAID:
+                    if f not in row or not re.search(words, sentence):
+                        continue
+                    for p in who:
+                        st = cell(feats, p, f)[0]
+                        if (st == "works" or denies) and not everything:
+                            fine += 1
+                        elif st:
+                            out.append("%s:%d | %s | %s: %s | %s" % (path.relative_to(ROOT), n, p["short"], row[f], state[st],
+                                                                    re.sub(r"\s+", " ", html.unescape(sentence)).strip()[:220]))
+    return out, fine
+
+
 def board_print(name):
     """What the installer's row says is printed on the board"""
     return name.split(" · ")[0]
@@ -379,3 +454,16 @@ TEMPLATE = """<main class="dv">
 <script type="application/json" id="dv-names">{listing}</script>
 </main>
 """
+
+
+if __name__ == "__main__":
+    import sys
+
+    import blog
+    if sys.argv[1:] not in (["--claims"], ["--claims", "--all"]):
+        sys.exit("python3 mk/devices_page.py --claims [--all]     make site-claims")
+    feats = data()
+    lines, fine = site_claims(blog.load_handhelds(blog.load_posts()), feats, "--all" in sys.argv)
+    print("\n".join(lines))
+    print("\nsite-claims: %d sentences name a handheld and a feature that ZyperOS %s's table does not say Works for; read each. %d more agree with it%s."
+          % (len(lines), feats["version"], fine, "" if fine else " (listed above)"))

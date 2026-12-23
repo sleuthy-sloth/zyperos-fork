@@ -24,3 +24,10 @@ feature-matrix:
 .PHONY: site-features
 site-features:
 	python3 tools/feature-matrix.py --site
+
+# For a person to read at each release: every sentence of the site and of
+# README.md that names a handheld and a feature the release's table does not
+# say Works for (--all: the ones it does too)
+.PHONY: site-claims
+site-claims:
+	python3 mk/devices_page.py --claims

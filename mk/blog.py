@@ -1498,6 +1498,8 @@ def run_check():
         problems = check(out, posts) + tip_problems(out) + site_i18n.check(out) + blog_i18n.problems()
         # What a handheld page says works, held to the release's own table (mk/devices_page.py)
         problems += devices_page.claims(load_handhelds(posts), devices_page.data())
+        # README.md and llms.txt name the handhelds the release runs on, and their number
+        problems += devices_page.lists(load_handhelds(posts), devices_page.data(), release()["latest"])
     for p in problems:
         print("check-blog: " + p, file=sys.stderr)
     if problems:
