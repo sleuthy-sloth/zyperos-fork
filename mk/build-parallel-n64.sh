@@ -23,7 +23,7 @@
 # The result is checked before it is installed, as build-flycast2021.sh does:
 # no unversioned undefined symbol (it would not dlopen) but OpenGL ES's own.
 #
-# Three patches of ours. mk/patches/parallel-n64-andimm64-genimm.patch: the
+# Four patches of ours. mk/patches/parallel-n64-andimm64-genimm.patch: the
 # aarch64 dynarec encoded an AND's immediate inside assert(), which this
 # release build (NDEBUG) drops, so SDL/SDR stored through a broken address
 # and Conker's Bad Fur Day crashed. mk/patches/parallel-n64-free-rom-on-unload.patch:
@@ -35,6 +35,10 @@
 # of a core off Diatom's main thread in F-Zero X on an RK3326. The patches
 # say more. mk/core-stamp.sh stamps the core with them, so a core built
 # without them is never put on a card.
+#
+# mk/patches/parallel-n64-crc32-armv8.patch: Glide64's CRC-32 of every
+# texture with the CPU's own CRC32 instructions, where a table took a tenth
+# of the emulation thread on the RK3326 (the patch says more).
 #
 # And the libco every cothread core here is built with (mk/libco-aarch64.sh,
 # mk/patches/libco-aarch64-fpregs.patch): the dynarec needs libco (the core
@@ -72,6 +76,7 @@ tar -xzf "$TAR" -C "$SRC"
 (cd "$SRC/parallel-n64-$PIN" &&
  patch -s -p1 < "$ROOT/mk/patches/parallel-n64-andimm64-genimm.patch" &&
  patch -s -p1 < "$ROOT/mk/patches/parallel-n64-free-rom-on-unload.patch" &&
+ patch -s -p1 < "$ROOT/mk/patches/parallel-n64-crc32-armv8.patch" &&
  patch -s -p1 < "$ROOT/mk/patches/parallel-n64-glide64-joined-draws.patch")
 sh "$ROOT/mk/libco-aarch64.sh" install "$SRC/parallel-n64-$PIN/libretro-common/libco/aarch64.c"
 
