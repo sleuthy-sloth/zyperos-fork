@@ -8,9 +8,11 @@
 
 #include <x264.h>
 
-/* What x264 may try for a smaller file. `superfast` is the first of its
- * settings with CABAC, a third smaller than `ultrafast` on a game's picture. */
-#define PRESET "superfast"
+/* What x264 may try for a smaller file: next to nothing. Beside a Super Nintendo
+ * game on the Pixel 2 (its CPU at 1008 MHz, 2026-12-23) a frame of 256x224
+ * takes 2.4 ms, 99 of 100 under 5.6; at `superfast` 3.6 and 14.8, for a picture
+ * no better and a file a tenth smaller. */
+#define PRESET "ultrafast"
 
 struct h264 {
 	x264_t  *x;
@@ -57,6 +59,7 @@ h264 *h264_open(const h264_ask *a, const char **err)
 {
 	h264 *h = calloc(1, sizeof *h);
 	x264_param_t p;
+	int mid;
 
 	*err = "no memory";
 	if (!h) return NULL;
@@ -88,12 +91,15 @@ h264 *h264_open(const h264_ask *a, const char **err)
 	p.i_scenecut_threshold = 0;
 	p.analyse.i_weighted_pred = X264_WEIGHTP_NONE;
 	/* Each picture's quantizer is the caller's (i_qpplus1). x264 keeps it
-	 * between the ones it has for a P and an I picture of its own, so those are
-	 * the two ends: an I `ip` times finer than a P, 6 steps to a doubling. */
+	 * between the ones it has for an I, a P and a B picture of its own, so the
+	 * I is the fine end, the B (there is none) the coarse one, and the P is in
+	 * the middle: it takes no more than 10 times, 20 steps, from one to the
+	 * next. 6 steps are a doubling. */
+	mid = (a->qp_min + a->qp_max) / 2;
 	p.rc.i_rc_method = X264_RC_CQP;
-	p.rc.i_qp_constant = a->qp_max;
-	p.rc.f_ip_factor = (float)exp2((a->qp_max - a->qp_min) / 6.0);
-	p.rc.f_pb_factor = 1;
+	p.rc.i_qp_constant = mid;
+	p.rc.f_ip_factor = (float)exp2((mid - a->qp_min) / 6.0);
+	p.rc.f_pb_factor = (float)exp2((a->qp_max - mid) / 6.0);
 	/* As an MP4 has it: the head once, at the file's, and lengths, not marks */
 	p.b_repeat_headers = 0;
 	p.b_annexb = 0;

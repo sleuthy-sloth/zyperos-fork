@@ -66,7 +66,7 @@
  * clean. */
 #define Q_START 22
 #define Q_MIN   20
-#define Q_MAX   40
+#define Q_MAX   42
 /* A recording's share of the card, bits a pixel shown: a Super Nintendo
  * game's 256x224 at 60 a second is 860 kbit/s, 6.5 MB a minute */
 #define SHARE_BPP 0.25

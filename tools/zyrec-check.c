@@ -23,6 +23,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <libavutil/video_enc_params.h>
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libswresample/swresample.h>
@@ -217,6 +218,41 @@ typedef struct {
 	int     profile, level, pix, late;
 	double  key;                 /* the longest from one key picture to the next */
 } got;
+
+/* Each picture's quantizer, as the file has it: how many, up to `max` */
+static int read_q(const char *path, int *q, int max)
+{
+	AVFormatContext *f = NULL;
+	AVCodecContext *x = NULL;
+	AVPacket *p = av_packet_alloc();
+	AVFrame *v = av_frame_alloc();
+	const AVCodec *c = NULL;
+	int n = 0, vi;
+
+	if (avformat_open_input(&f, path, NULL, NULL) < 0 || avformat_find_stream_info(f, NULL) < 0) goto out;
+	if ((vi = av_find_best_stream(f, AVMEDIA_TYPE_VIDEO, 0, -1, &c, 0)) < 0 || !(x = avcodec_alloc_context3(c))) goto out;
+	avcodec_parameters_to_context(x, f->streams[vi]->codecpar);
+	x->export_side_data = AV_CODEC_EXPORT_DATA_VIDEO_ENC_PARAMS;
+	if (avcodec_open2(x, c, NULL) < 0) goto out;
+	for (bool more = true; more;) {
+		more = av_read_frame(f, p) >= 0;
+		if (more && p->stream_index != vi) { av_packet_unref(p); continue; }
+		avcodec_send_packet(x, more ? p : NULL);
+		av_packet_unref(p);
+		while (avcodec_receive_frame(x, v) == 0) {
+			const AVFrameSideData *s = av_frame_get_side_data(v, AV_FRAME_DATA_VIDEO_ENC_PARAMS);
+			AVVideoEncParams *e = s ? (AVVideoEncParams *)s->data : NULL;
+
+			if (e && e->nb_blocks && n < max) q[n++] = e->qp + av_video_enc_params_block(e, 0)->delta_qp;
+		}
+	}
+out:
+	av_frame_free(&v);
+	av_packet_free(&p);
+	avcodec_free_context(&x);
+	avformat_close_input(&f);
+	return n;
+}
 
 static void read_back(const char *path, got *g)
 {
@@ -539,6 +575,33 @@ int main(int argc, char **argv)
 	ck(r == 0 && st.st_size > 0, "is still a file", "exit %d", r);
 	/* 173 MB a minute at the quantizer it starts with; its coarsest is a few seconds away */
 	ck((double)st.st_size * 3 / 1e6 < 60, "that comes down to size in seconds", "%.1f MB a minute", (double)st.st_size * 3 / 1e6);
+
+	printf("noise for 5 s, then a calm picture\n");
+	start(&j, "calm.mp4", 32000, 60, 1, NULL);
+	{
+		static uint16_t px[256 * 224];
+		static int q[30 * 60];
+		const recp_frame f = { 256, 224, RECP_RGB565, 0 };
+		unsigned s = 1;
+		int n, top = 0, jump = 0;
+
+		for (int i = 0; i < 30 * 60; i++) {
+			for (int k = 0; k < 256 * 224; k++)
+				px[k] = i < 5 * 60 ? (uint16_t)((s = s * 1103515245u + 12345u) >> 16)
+				                   : (uint16_t)(((k % 256 + i / 4) / 16 + k / 256 / 16) % 2 ? 0x2d7f : 0x1b0a);
+			message(&j, RECP_FRAME, (int64_t)(i * 32000.0 / 60), &f, sizeof f, px, sizeof px);
+		}
+		r = stop(&j, 30 * 32000);
+		n = read_q(j.out, q, 30 * 60);
+		for (int i = 0; i < n; i++) {
+			if (i < 5 * 60 && q[i] > top) top = q[i];
+			if (i > 5 * 60 + 5 && abs(q[i] - q[i - 1]) > jump) jump = abs(q[i] - q[i - 1]);
+		}
+		ck(r == 0 && n == 30 * 60, "every picture says its quantizer", "%d of %d", n, 30 * 60);
+		ck(top == 42, "the noise makes it as coarse as it gets", "%d", top);
+		ck(jump == 1, "and it is finer again a step at a time, none to be seen", "a step of %d", jump);
+		ck(n > 0 && q[n - 1] == 20, "until it is as fine as it gets", "%d", n ? q[n - 1] : -1);
+	}
 
 	printf("a DS game's two screens and a PSP's size\n");
 	{
