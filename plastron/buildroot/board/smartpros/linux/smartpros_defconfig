@@ -38,7 +38,10 @@
 #   its group may have, so that an app cannot use up the handheld's;
 # - for a save state of a port, whose process CRIU writes to files and makes
 #   again from them: CHECKPOINT_RESTORE and FHANDLE. The namespaces, the
-#   time one among them, UNIX_DIAG and cgroups were TrimUI's already.
+#   time one among them, UNIX_DIAG and cgroups were TrimUI's already;
+# - for Flash Drive: task I/O accounting (TASKSTATS, TASK_XACCT,
+#   TASK_IO_ACCOUNTING), as the Brick's kernel has it: usbdrive counts what
+#   the computer writes from the gadget thread's /proc/PID/io.
 # The system call filter an app's box is held by (SECCOMP, SECCOMP_FILTER)
 # and TIME_NS, which Linux 5.15 turns on by itself, are said outright for
 # make check-appkernel and make check-savekernel, which read them here.
@@ -124,6 +127,9 @@ CONFIG_POSIX_MQUEUE=y
 CONFIG_NO_HZ=y
 CONFIG_HIGH_RES_TIMERS=y
 CONFIG_PREEMPT=y
+CONFIG_TASKSTATS=y
+CONFIG_TASK_XACCT=y
+CONFIG_TASK_IO_ACCOUNTING=y
 CONFIG_CGROUPS=y
 CONFIG_MEMCG=y
 CONFIG_CGROUP_SCHED=y
