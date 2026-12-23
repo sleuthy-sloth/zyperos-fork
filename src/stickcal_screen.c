@@ -563,7 +563,11 @@ static bool measure(app *a, sc_page *p)
 			}
 		read_sticks();
 		if (e == SC_EV_NONE) e = stickcal_step(&g_sc.run, g_sc.raw[0], g_sc.raw[1], g_sc.now);
-		if (e == SC_EV_RESTED) uisound_play(DS_SOUND_MOVE);
+		if (e == SC_EV_RESTED) {
+			/* For the checks: Y is Skip Stick from here on, no longer Reset */
+			fprintf(stderr, "stickcal: the sticks are at rest, the spin is next\n");
+			uisound_play(DS_SOUND_MOVE);
+		}
 		else if (e == SC_EV_WAY) uisound_cue((uis_cue){ DS_SOUND_MOVE, DS_SOUND_HELD_LEVEL });
 		else if (e == SC_EV_NEXT) uisound_play(DS_SOUND_ACCEPT);
 		else if (e == SC_EV_DONE) {

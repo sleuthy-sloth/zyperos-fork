@@ -48,6 +48,8 @@ dw = tc.dw
 check = tc.check
 LEFT = 'Spin the left stick all the way round.'
 RIGHT = 'Spin the right stick all the way round.'
+SPIN = 'stickcal: the sticks are at rest, the spin is next'
+SKIPPED = 'stickcal: the left stick skipped'
 
 
 def spin(s, side, scale=1.0):
@@ -140,13 +142,14 @@ def left_skipped_kept(s, card):
     w.step('a', 'System')
     before = tc.reaches(card / 'userdata/zyperos.db')
     check(len(before) == 8, f'{name}: eight reaches kept ({len(before)})')
-    # The lines a second measure draws are not said again, so Y is pressed
-    # until the launcher says the stick was skipped (at the rest it is a
-    # wrong press, and does nothing)
-    said = w.text().count('stickcal: the left stick skipped')
+    # The lines a second measure draws are not said again, so the launcher
+    # says when the spin comes: before it, with a calibration kept, Y is Reset
+    said, spins = w.text().count(SKIPPED), w.text().count(SPIN)
     w.press('a')
-    ok = dw.until(lambda: (w.press('y') and False) or
-                  w.text().count('stickcal: the left stick skipped') > said or w.proc.poll() is not None, 20)
+    ok = dw.until(lambda: w.text().count(SPIN) > spins or w.proc.poll() is not None, 20)
+    if ok:
+        w.press('y')
+        ok = dw.until(lambda: w.text().count(SKIPPED) > said or w.proc.poll() is not None)
     check(ok, f'{name}: the left stick skipped')
     if not ok:
         return
@@ -199,7 +202,7 @@ def tutorial(binary, desk, tmp, base, both):
             return
         time.sleep(1.0)
         for key, then in (('a', 'welcome'), ('a', 'move'), ('right', None), ('left', 'a'), ('a', 'b'),
-                          ('b', 'x'), ('x', 'y'), ('y', 'menu'), ('menu', 'quit')):
+                          ('b', 'x'), ('x', 'fav'), ('a', 'menu'), ('menu', 'quit')):
             dw.ask(s.sock, f'tap {key} 40')
             if then:
                 to(then)
