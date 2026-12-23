@@ -394,6 +394,7 @@ static void push(dl_view *v, int view)
 /* A shot's network, lanes and progress (downloads_shot), -1 the real ones */
 static int g_fx_net = -1, g_fx_art = -1, g_fx_ra = -1, g_fx_cht = -1, g_fx_pct = -1, g_fx_mus = -1;
 static int g_fx_mus_todo = -2;   /* a shot's count for the Music row: -1 counting; -2 the real one */
+static int g_fx_has_mus = -1;    /* a shot's card: 0 has no music, whatever the demo card holds; -1 the real one */
 static const char *g_fx_user;
 
 static bool online(void)
@@ -930,6 +931,7 @@ static void sub_of(dl_view *v, int only, char *out, size_t n, ui_glyph *mark)
 
 static bool hub_music(void)
 {
+	if (g_fx_has_mus >= 0) return g_fx_has_mus != 0;
 	return ml_count_kind(&g_mp4, ML_MUSIC) > 0;
 }
 
@@ -4131,9 +4133,13 @@ void downloads_shot(app *a)
 	dl_count_fixture(st == 5 ? NULL : &c);
 	g_fx_net = st != 3 && st != 27;
 	g_fx_art = g_fx_ra = g_fx_cht = st == 1 || (st >= 14 && st <= 16);
-	/* The Music row: twelve to look up; Off (41), its lane going (42) */
+	/* The card with no games yet (28) has no music either: a card of songs
+	 * alone has its Music row, and is asked for no games */
+	g_fx_has_mus = st == 28 ? 0 : -1;
+	/* The Music row: twelve to look up, none where all is had (2, 26); Off
+	 * (41), its lane going (42) */
 	g_fx_mus = (st == 1 || (st >= 14 && st <= 16) || st == 42 || st == 43) && hub_music();
-	g_fx_mus_todo = 12;
+	g_fx_mus_todo = st == 2 || st == 26 ? 0 : 12;
 	if (st == 43) g_fx_art = g_fx_ra = g_fx_cht = 0;
 	g_fx_pct = st == 1 || st == 42 ? 41 : -1;
 	g_fx_user = st == 27 ? NULL : "tarik";
@@ -4282,6 +4288,7 @@ void downloads_shot(app *a)
 	dl_count_fixture(NULL);
 	g_fx_net = g_fx_art = g_fx_ra = g_fx_cht = g_fx_pct = g_fx_mus = -1;
 	g_fx_mus_todo = -2;
+	g_fx_has_mus = -1;
 	g_fx_user = NULL;
 	rec_free();
 	icons_free(&v);

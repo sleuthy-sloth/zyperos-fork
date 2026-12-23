@@ -63,7 +63,7 @@ sites = {
     # (xs_before_game)
     "xs_open": (2, 0), "xs_stop": (1, 0), "xs_before_game": (1, 0),
     # MENU > Scraper's page: A with no network, and A with too little room
-    "scp_page": (0, 2), "album_art_screen": (1, 0),
+    "scp_page": (0, 2), "album_art": (1, 0),
     # A port whose brought files are gone (your PICO-8's, src/pico8.h) and a
     # port that could not start; Splore with no network joined; a second
     # card's game that is no plain file there (src/card2lib.h), a game whose
