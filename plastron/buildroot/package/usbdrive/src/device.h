@@ -30,6 +30,8 @@
  * LINK_GADGET in its defaults): the gadget's binds are asked of it here
  * (gbind.h), never written */
 #define DEV_LINK_OWNER "/run/usbrole"
+/* MENU, on the Brick's, the Brick Pro's and the Smart Pro's pads alike */
+#define DEV_KEY_FN     BTN_MODE
 #else
 #define DEV_PART       "/dev/mmcblk0p3"
 #define DEV_PART_STAT  "/sys/class/block/mmcblk0p3/stat"
@@ -64,7 +66,7 @@
 
 /* The joypad's A and B caps and FUNCTION (the launcher's MENU) as its
  * driver sends them, unless the handheld's facts say otherwise: the Pixel
- * 2's and the Brick's */
+ * 2's. tools/usbdrive-keys-check.sh holds them to the launcher's table */
 #ifndef DEV_KEY_A
 #define DEV_KEY_A      BTN_SOUTH
 #endif

@@ -1841,6 +1841,7 @@ build-native/linksteps-check: tools/linksteps-check.c src/linksteps.c src/linkst
 # states the launcher draws its page for two drives in (tests/lend-check.sh).
 # Host compiler only, no device.
 check-usbdrive:
+	@CC="$(CC)" sh tools/usbdrive-keys-check.sh
 	@mkdir -p build-native && $(CC) -std=c11 -Wall -Wextra -Werror -O1 $(MEDIA_SAN) \
 		-o build-native/usbdrive-check plastron/buildroot/package/usbdrive/tests/drive-check.c \
 		plastron/buildroot/package/usbdrive/src/drive.c plastron/buildroot/package/usbdrive/src/drivestat.c \

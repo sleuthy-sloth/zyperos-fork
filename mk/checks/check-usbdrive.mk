@@ -12,8 +12,9 @@ CHECKS += check-usbdrive
 #| written, never panned for where the display scans the page (the Brick's), panned once each where
 #| the panel shows a copy made at each pan (the Smart Pro's fb0, turned by the G2D, its rotate
 #| 0x300); a picture's way onto a DRM panel (src/panel.h): turned on a portrait one of its size,
-#| as the handheld's facts say on a square one, not at all on another size; bright.txt read as untrusted (rungs 1 to 255 going up, the
-#| level on them, the bar inside the picture); the handheld's buttons (src/drive.c drv_key):
+#| as the handheld's facts say on a square one, not at all on another size; bright.txt read as untrusted
+#| (rungs 1 to 255 going up, the level on them, the bar inside the picture); A, B and MENU the
+#| codes the launcher's own table has for the handheld (tools/usbdrive-keys-check.sh); the handheld's buttons (src/drive.c drv_key):
 #| FUNCTION and volume step the rungs and stop at the ends, each rung said to the side lights as
 #| `level brightness RUNG TOP`, volume alone does nothing, B ejects at once unless the computer may
 #| still be copying (then it asks: A ejects, B keeps): a write in the last 5 s, more than 1 MB
