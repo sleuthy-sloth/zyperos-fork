@@ -174,6 +174,7 @@ def first_start():
 SHIFT = 144                     # TOURDEV_SHIFT
 COLUMN_L = (0, 60, 184, 540)    # the column's halves about the handheld's middle
 COLUMN_R = (184, 60, 360, 540)
+WIDE_R = 660                    # its right end on the 1624 canvas, which widens it by 300 on each side
 ON_ACCENT = (17, 19, 16)                                         # **on-accent**
 MENU_DOT = {"light": (61, 64, 62), "dark": (150, 153, 152)}      # text-soft, text-dim
 INSET = 24                      # **inset**: text from every screen edge
@@ -376,14 +377,14 @@ def smartpro():
           "its kept box, the lit key on its side")
     handheld_box("--device", "smartpro")
     # The column from the canvas's left edge to the lesson block's, split at
-    # the handheld's middle: 0, 310 and 620 on a canvas 1368 wide; the 4:3
-    # block's 138 and 448 moved as the block is (down)
+    # the handheld's middle: 0, 484 and 960 on a canvas 1624 wide; the 4:3
+    # block's 184 and 660 moved as the block is (down)
     for th in ("light", "dark"):
         for step, side in SMARTPRO_LIT_SIDE.items():
             img = shot("sp-%s-%s" % (step, th), "--theme", th, "--device", "smartpro", "--tour", step, "2000")
             if img is None:
                 continue
-            mid = down((138, 82, 448, 442), img)
+            mid = down((COLUMN_R[0], COLUMN_R[1], WIDE_R, COLUMN_R[3]), img)
             col_l, col_r = (0, mid[1], mid[0], mid[3]), mid
             left, right = count(img, ACCENT, col_l), count(img, ACCENT, col_r)
             ck(("l" in side) == (left > 30) and ("r" in side) == (right > 30),
@@ -801,7 +802,7 @@ def smartpros():
     print("on the Smart Pro S: its own handheld in the column a 16:9 canvas widens, every pose in its "
           "kept box, each lesson's keys lit where the drawing puts them, and no other")
     handheld_box("--device", "smartpros")
-    lit_keys("smartpros", SMARTPROS_LIT, right=448)
+    lit_keys("smartpros", SMARTPROS_LIT, right=WIDE_R)
 
 
 HANDHELD = {"pixel2": lambda: (pixel2(), devices()), "brick": brick, "smartpro": smartpro, "r36s": r36s,
