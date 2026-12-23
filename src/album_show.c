@@ -2,6 +2,7 @@
 /* Album's slideshow. See src/album_show.h. */
 #include "album_show.h"
 
+#include "album_immich.h"
 #include "album_screen.h"
 #include "albumshow.h"
 #include "aout_route.h"
@@ -27,6 +28,9 @@
  * slideshow is looked at with nothing pressed, and one that nobody looks at
  * any more must not run the battery flat */
 #define AWAKE_MS (30u * 60u * 1000u)
+/* The server's photos one can go through: more than half an hour of them,
+ * which is when Auto Off ends it */
+#define SHOW_MOST 600
 /* The words' slab, as the screensaver's (src/saver_screen.c) */
 #define SLAB_IN 48
 
@@ -41,6 +45,7 @@ typedef struct {
 typedef struct {
 	album_state *st;      /* for its words and its renderer */
 	const alb_item **it;
+	const int *place;     /* where each is in the page's list; NULL for the screensaver's */
 	int n;
 	ashow s;
 	slide on, next;
@@ -74,7 +79,12 @@ static void slide_want(show *w, slide *d, int i)
 	}
 	if (d->x.asked && d->gen != texload_gen()) d->x.asked = false;
 	if (d->x.t || d->x.asked || d->x.failed) return;
-	album_path(w->it[i], path, sizeof path);
+	if (w->st->list_imm) {
+		/* On its way from the server: asked again the next pass */
+		if (!album_imm_show(w->st, w->place[i], path, sizeof path, &d->x.failed)) return;
+	} else {
+		album_path(w->it[i], path, sizeof path);
+	}
 	if (!texload_running()) {
 		d->x.t = album_load_now(w->st->a->r, path, panel_side(), &d->x.w, &d->x.h);
 		d->x.failed = !d->x.t;
@@ -194,10 +204,11 @@ static void draw(show *w, unsigned now)
 	w->came = false;
 }
 
-static void begin(show *w, album_state *st, const alb_item **it, int n, int at)
+static void begin(show *w, album_state *st, const alb_item **it, const int *place, int n, int at)
 {
 	memset(w, 0, sizeof *w);
 	w->st = st;
+	w->place = place;
 	w->it = it;
 	w->n = n;
 	w->on.i = w->next.i = -1;
@@ -218,17 +229,30 @@ static bool shown(const alb_item *it)
 	return it->kind == ALB_SHOT || it->kind == ALB_PIC;
 }
 
-/* The list in sight as the show has it, and the place each is of. How many. */
-static int gather(const album_state *st, const alb_item **it, int *place)
+/* The list in sight as the show has it, and the place each is of. How many.
+ * The page's own list stays as it is while the show runs, since nothing of
+ * the page's turns then; the server's photos, whose items are made as they
+ * are asked for, are copied into `own`, SHOW_MOST of them from `at` on. */
+static int gather(const album_state *st, const alb_item **it, int *place, alb_item *own, int at)
 {
-	int n = 0;
+	int n = 0, from = 0, to = st->nlist;
 
-	for (int i = 0; i < st->nlist; i++) {
-		if (!shown(album_at(st, i))) continue;
-		it[n] = album_at(st, i);
+	if (st->list_imm && to > SHOW_MOST) {
+		from = at > to - SHOW_MOST ? to - SHOW_MOST : at;
+		to = from + SHOW_MOST;
+	}
+	for (int i = from; i < to; i++) {
+		if (!shown(album_at(st, i)) || (st->list_imm && album_imm_ms(st, i))) continue;
+		if (st->list_imm) own[n] = *album_at(st, i);
+		it[n] = st->list_imm ? &own[n] : album_at(st, i);
 		place[n++] = i;
 	}
 	return n;
+}
+
+static alb_item *own_make(const album_state *st)
+{
+	return st->list_imm ? malloc((size_t)(st->nlist < SHOW_MOST ? st->nlist + 1 : SHOW_MOST) * sizeof(alb_item)) : NULL;
 }
 
 static void got(void *ctx, texload_got *g)
@@ -252,7 +276,8 @@ int album_show(album_state *st, int at)
 	app *a = st->a;
 	const alb_item **it = malloc((size_t)(st->nlist > 0 ? st->nlist : 1) * sizeof *it);
 	int *place = malloc((size_t)(st->nlist > 0 ? st->nlist : 1) * sizeof *place);
-	int n = it && place ? gather(st, it, place) : 0, from = 0, out = at;
+	alb_item *own = own_make(st);
+	int n = it && place && (own || !st->list_imm) ? gather(st, it, place, own, at) : 0, from = 0, out = at;
 	unsigned started = plat_now_ms(), last = 0;
 	void (*was_page)(app *, void *) = g_base_page;
 	void *was_ctx = g_base_ctx;
@@ -260,13 +285,14 @@ int album_show(album_state *st, int at)
 
 	if (!n) {
 		uisound_play(DS_SOUND_DENY);
+		free(own);
 		free(it);
 		free(place);
 		return at;
 	}
 	while (from < n - 1 && place[from] < at) from++;
 	fprintf(stderr, "album: slideshow, %d pictures\n", n);
-	begin(&w, st, it, n, from);
+	begin(&w, st, it, place, n, from);
 	g_base_page = base;
 	g_base_ctx = &w;
 	plat_input_flush();
@@ -313,6 +339,7 @@ int album_show(album_state *st, int at)
 	end(&w);
 	g_base_page = was_page;
 	g_base_ctx = was_ctx;
+	free(own);
 	free(it);
 	free(place);
 	plat_input_flush();
@@ -356,7 +383,7 @@ album_saver_is album_saver_begin(app *a)
 	g_sv.rd = NULL;
 	alb_fav_load(db_lib(), P_CARD, st->it, st->n);
 	for (int i = 0; i < st->n; i++) favs += st->it[i].fav && shown(&st->it[i]);
-	g_sv.it = st->n ? malloc((size_t)st->n * sizeof *g_sv.it) : NULL;
+	g_sv.it = st->n > 0 ? malloc((size_t)st->n * sizeof *g_sv.it) : NULL;
 	for (int i = 0; g_sv.it && i < st->n; i++)
 		if (shown(&st->it[i]) && (!favs || st->it[i].fav)) g_sv.it[n++] = &st->it[i];
 	if (!n) { album_saver_end(); return ALBUM_SAVER_NONE; }
@@ -369,7 +396,7 @@ album_saver_is album_saver_begin(app *a)
 		g_sv.it[i] = g_sv.it[j];
 		g_sv.it[j] = x;
 	}
-	begin(&g_sv.w, st, g_sv.it, n, 0);
+	begin(&g_sv.w, st, g_sv.it, NULL, n, 0);
 	g_sv.on = true;
 	fprintf(stderr, "saver: starts, Album, %d %s\n", n, favs ? "favorites" : "pictures");
 	return ALBUM_SAVER_READY;
@@ -398,12 +425,14 @@ void album_show_shot(album_state *st, bool fade)
 	static show w;
 	static const alb_item **it;
 	static int *place;
+	static alb_item *own;
 
 	if (!it) {
 		it = calloc((size_t)st->nlist + 1, sizeof *it);
 		place = calloc((size_t)st->nlist + 1, sizeof *place);
-		if (!it || !place) return;
-		begin(&w, st, it, gather(st, it, place), 0);
+		own = own_make(st);
+		if (!it || !place || (st->list_imm && !own)) return;
+		begin(&w, st, it, place, gather(st, it, place, own, 0), 0);
 		follow(&w);
 	}
 	if (fade) {

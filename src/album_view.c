@@ -298,6 +298,7 @@ static void rows_for(viewer *v)
 	memset(v->dead, 0, sizeof v->dead);
 	if (st->list_imm) {
 		v->rows[v->nrows++] = ROW_SAVE;
+		v->rows[v->nrows++] = ROW_SHOW;
 		return;
 	}
 	if (st->list_del) {
@@ -369,7 +370,7 @@ static void draw_bars(viewer *v)
 	}
 	ui_text(r, title, name, x, ui_cap_y(title, in + DS_ALBUM_NAME_AT), -1, UI_TEXT);
 	ui_text(r, meta, v->facts, in + DS_ALBUM_NAME_PAD, ui_cap_y(meta, in + DS_ALBUM_FACTS_AT), -1, UI_TEXT_DIM);
-	if (cloud != UI_GLYPH_COUNT) ui_glyph_draw(r, cloud, 46 + fw - 14, 94, 28, UI_TEXT_DIM);
+	if (cloud != UI_GLYPH_COUNT) ui_glyph_draw(r, cloud, in + DS_ALBUM_NAME_PAD + fw - 14, in + DS_ALBUM_FACTS_AT, 28, UI_TEXT_DIM);
 	/* Its place among those in sight */
 	if (st->list_imm) album_imm_place(st, v->i, place, sizeof place);
 	else snprintf(place, sizeof place, "%d / %d", v->i + 1, st->nlist);
@@ -544,6 +545,15 @@ static void view_draw(viewer *v)
 
 		ui_text(r, f, T(S_ALBUM_CANNOT_SHOW), W / 2, ui_cap_y(f, H / 2), 0, (SDL_Color){ 228, 226, 216, 255 });
 	}
+	/* A video of the server's: its mark in the middle, since A plays none */
+	if (t >= 1 && st->list_imm && album_imm_ms(st, v->i) && !v->sheet) ui_glyph_draw(r, UI_GLYPH_PLAY, W / 2, H / 2, 120, (SDL_Color){ 255, 255, 255, 220 });
+	/* Nothing of it here yet: its color, in a photo's shape */
+	if (!x && st->list_imm) ui_round_rect(r, &(SDL_Rect){ (W - H * 4 / 3) / 2, 0, H * 4 / 3, H }, 0, album_imm_color(st, v->i));
+	if (!x && st->list_imm && album_imm_pill(st)) {
+		TTF_Font *f = ui_font(UI_F_META);
+
+		ui_text(r, f, T(S_MENU_NEEDS_WIFI), W / 2, ui_cap_y(f, H / 2), 0, (SDL_Color){ 228, 226, 216, 255 });
+	}
 	if (t >= 1 && is_video(v) && !v->sheet) {
 		if (v->cannot) {
 			TTF_Font *f = ui_font(UI_F_META);
@@ -558,15 +568,6 @@ static void view_draw(viewer *v)
 		}
 	}
 	if (t >= 1 && !away && (!v->bars_off || v->sheet)) draw_bars(v);
-	/* A video of the server's: its mark in the middle, since A plays none */
-	if (t >= 1 && st->list_imm && album_imm_ms(st, v->i) && !v->sheet) ui_glyph_draw(r, UI_GLYPH_PLAY, W / 2, H / 2, 120, (SDL_Color){ 255, 255, 255, 220 });
-	/* Nothing of it here yet: its color, in a photo's shape */
-	if (!x && st->list_imm) ui_round_rect(r, &(SDL_Rect){ (W - H * 4 / 3) / 2, 0, H * 4 / 3, H }, 0, album_imm_color(st, v->i));
-	if (!x && st->list_imm && album_imm_pill(st)) {
-		TTF_Font *f = ui_font(UI_F_META);
-
-		ui_text(r, f, T(S_MENU_NEEDS_WIFI), W / 2, ui_cap_y(f, H / 2), 0, (SDL_Color){ 228, 226, 216, 255 });
-	}
 	if (v->sheet) {
 		rows_for(v);
 		draw_sheet(v, now);
@@ -655,6 +656,8 @@ static int act(viewer *v, int row)
 		if (st->list_del) { uisound_play(DS_SOUND_DENY); return 1; }
 		uisound_play(DS_SOUND_ACCEPT);
 		v->sheet = false;
+		/* The slideshow is of pictures: a recording stops for it */
+		video_stop(v);
 		to = album_show(st, v->i);
 		zoom_rest(v);
 		v->i = to;
@@ -836,6 +839,7 @@ int album_view(album_state *st, int at, SDL_Rect from)
 {
 	app *a = st->a;
 	viewer v;
+	unsigned no;
 	int out = at;
 	void (*was_page)(app *, void *) = g_base_page;
 	void *was_ctx = g_base_ctx;
@@ -869,7 +873,18 @@ int album_view(album_state *st, int at, SDL_Rect from)
 		}
 		if (g_menu_closing) break;
 
+		no = st->list_no;
 		album_tick(st);
+		if (st->list_no != no) {
+			/* The list is another: the page kept its focus on this photo, or
+			 * near it, and nothing here is of the old one any more */
+			if (!st->nlist) { out = ALBUM_VIEW_EMPTY; break; }
+			v.i = st->cur;
+			v.sheet = false;
+			v.words_for = v.game_for = -1;
+			zoom_rest(&v);
+			if (v.close_at) out = v.i;
+		}
 		tick_tint(a);
 		tick_theme(a);
 		view_draw(&v);

@@ -27,7 +27,8 @@ and set at /_fake/ (JSON), which the launcher never asks:
     POST /_fake/set       {"photos": N, "version": "2.0.0", "fail": [{"on": "POST /assets", "how": 413, "times": 2}],
                            "webp": true, "asked": []}
 
-`how`: a status; "slow" (a second before it answers), "cut" (the connection
+`how`: a status; "slow" (a second before it answers), "hold" (until the check
+clears World.hold), "cut" (the connection
 closed in the middle of the answer), "drop" (closed with none), "redirect"
 (302 to another address, whose requests are noted as "ELSEWHERE"), "endless"
 (a body with no end), "full" (400, Quota has been exceeded!). `times`: -1 for
@@ -64,6 +65,7 @@ class World:
         self.fail = []
         self.asked = []
         self.webp = False
+        self.hold = False
         self.users = [{'id': str(uuid.uuid4()), 'email': 'sam@example.com', 'name': 'Sam', 'password': 'correct horse'},
                       {'id': str(uuid.uuid4()), 'email': 'kim@example.com', 'name': 'Kim', 'password': 'battery staple'}]
         self.sessions = {}
@@ -254,6 +256,9 @@ class H(BaseHTTPRequestHandler):
         self.raw = self.rfile.read(n)
         if how == 'slow':
             time.sleep(1)
+        elif how == 'hold':   # answered once the check lets it be
+            while W.hold:
+                time.sleep(0.01)
         elif how == 'cut':
             self.cut = True
         elif how == 'cut-after':   # done, and not a word of it
@@ -535,12 +540,18 @@ class H(BaseHTTPRequestHandler):
     def do_DELETE(self): self.handle_one('DELETE')
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        pass   # a client that was stopped in the middle: what several checks do
+
+
 def start(port=0, version='4.0.1'):
     """In a check's own process: the server, on its thread, and its port"""
     global W
     W = World(version)
-    srv = ThreadingHTTPServer(('127.0.0.1', port), H)
-    srv.daemon_threads = True
+    srv = Server(('127.0.0.1', port), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, srv.server_address[1]
 

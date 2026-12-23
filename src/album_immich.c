@@ -38,6 +38,8 @@ struct album_immich {
 	unsigned gen;
 	/* The list: what it is of, and its photos so far */
 	bool begun, oldest;
+	bool another;                    /* ...and has taken it */
+	bool fresh;                      /* asked for again: what comes takes the place of what there is */
 	imm_list kind;
 	char album[IMM_ID_MAX];
 	imm_photo *p;
@@ -175,7 +177,16 @@ int album_imm_begin(album_state *st)
 	im->total = st->al[st->open].count;
 	if (im->shot) return im->n;
 	if (im->begun && im->kind == kind && !strcmp(im->album, album) && im->oldest == st->oldest) return im->n;
+	/* The same list asked for again: the photos there are stay in sight,
+	 * and under the viewer, until the first page of it is here */
+	if (im->n && im->kind == kind && !strcmp(im->album, album) && im->oldest == st->oldest) {
+		im->begun = im->fresh = true;
+		im->more = false;
+		imp_list(kind, album, st->oldest);
+		return im->n;
+	}
 	list_keep(im);
+	im->fresh = false;
 	im->begun = true;
 	im->kind = kind;
 	snprintf(im->album, sizeof im->album, "%s", album);
@@ -230,11 +241,43 @@ int album_imm_ms(const album_state *st, int i)
 	return !p || !(p->flags & IMM_VIDEO) ? 0 : p->ms > 0 ? p->ms : 1;
 }
 
+/* The newest of all and the newest favorite, of the photos from place `i` */
+static void covers_take(struct album_immich *im, int i)
+{
+	if (im->oldest) return;
+	if (im->kind == IMM_L_ALL && i == 0 && im->n) {
+		memcpy(im->first[0], im->p[0].id, 16);
+		im->has_first[0] = true;
+	}
+	for (; i < im->n && !im->has_first[1] && im->kind != IMM_L_ALBUM; i++)
+		if (im->p[i].flags & IMM_FAV) {
+			memcpy(im->first[1], im->p[i].id, 16);
+			im->has_first[1] = true;
+		}
+}
+
 /* What came, put after what there is. True for something. */
 static bool list_take(struct album_immich *im)
 {
+	static imm_photo first[IMP_PAGE];
 	bool any = false;
 
+	if (im->fresh) {
+		int n = imp_take(first, IMP_PAGE);
+		imp_state s = imp_list_state(&im->more);
+
+		if (n <= 0 && s == IMP_LOADING) return false;
+		im->fresh = false;
+		/* No answer after all: what there is stays */
+		if (n <= 0 && s != IMP_HERE) return false;
+		im->n = 0;
+		any = im->another = true;
+		if (n > 0 && im->cap >= n) {
+			memcpy(im->p, first, (size_t)n * sizeof *first);
+			im->n = n;
+			covers_take(im, 0);
+		}
+	}
 	for (;;) {
 		int n;
 
@@ -247,21 +290,18 @@ static bool list_take(struct album_immich *im)
 			im->cap = cap;
 		}
 		if ((n = imp_take(im->p + im->n, im->cap - im->n)) <= 0) return any;
-		for (int i = im->n; i < im->n + n && !im->oldest; i++) {
-			int which = im->kind == IMM_L_ALL && i == 0 ? 0 : -1;
-
-			if (which == 0) {
-				memcpy(im->first[0], im->p[i].id, 16);
-				im->has_first[0] = true;
-			}
-			if (!im->has_first[1] && im->kind != IMM_L_ALBUM && (im->p[i].flags & IMM_FAV)) {
-				memcpy(im->first[1], im->p[i].id, 16);
-				im->has_first[1] = true;
-			}
-		}
 		im->n += n;
+		covers_take(im, im->n - n);
 		any = true;
 	}
+}
+
+bool album_imm_another(album_state *st)
+{
+	bool a = st->im && st->im->another;
+
+	if (a) st->im->another = false;
+	return a;
 }
 
 bool album_imm_pass(album_state *st)
@@ -285,7 +325,7 @@ bool album_imm_pass(album_state *st)
 	was = im->state;
 	if (im->begun) {
 		news = list_take(im);
-		im->state = imp_list_state(&im->more);
+		if (!im->fresh) im->state = imp_list_state(&im->more);
 		if (im->more && st->tab == ALBUM_TAB_IMMICH && st->open >= 0 && st->cur > im->n - NEAR_END) imp_more();
 	}
 	imp_albums(one, 1, &n, &gen);
@@ -362,6 +402,20 @@ bool album_imm_large(album_state *st, int i, char *path, size_t n)
 	}
 	if (!imp_none(id) && !imp_offline()) imp_want_large(id);
 	return false;
+}
+
+bool album_imm_show(album_state *st, int i, char *path, size_t n, bool *none)
+{
+	const uint8_t *id = cell_id(st, i);
+
+	*none = !id || album_imm_ms(st, i) || imp_none(id);
+	if (*none) return false;
+	if (album_imm_large(st, i, path, n)) return true;
+	/* With no way to the server, the small one that was kept */
+	if (!imp_offline() && !st->im->shot) return false;
+	if (!imc_has(id, false)) { *none = true; return false; }
+	imc_path(id, false, path, n);
+	return true;
 }
 
 /* ---- words ------------------------------------------------------------------------- */

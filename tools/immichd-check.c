@@ -256,6 +256,7 @@ int main(int argc, char **argv)
 	snprintf(dbp, sizeof dbp, "%s/zyperos.db", P_USERDATA);
 	snprintf(lib, sizeof lib, "%s/library.db", P_CARD);
 	if (!db_init(dbp, lib, NULL)) return 2;
+	immichd_load();
 	immichd_init("Pixel 2 7F2A", SYS, 2);
 	for (int i = 3; i < argc; i++) {
 		const char *w = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";

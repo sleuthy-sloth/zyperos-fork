@@ -359,13 +359,23 @@ static void imm_lay(album_state *st, int n)
 }
 
 /* More of them came: they go after the ones there are, whose places,
- * pictures and the focus stay as they are */
+ * pictures and the focus stay as they are. Or the list is another now, and
+ * can be shorter, or empty: the focus stays on its photo where that is still
+ * there, and else on the last place before it. */
 static void imm_grow(album_state *st)
 {
-	int was = st->ntex, n = album_imm_begin(st);
+	bool other = album_imm_another(st);
+	int was = st->ntex, n = album_imm_begin(st), to = st->cur < n ? st->cur : n - 1;
 	album_tex *tex;
 
-	if (!was || n <= was) { list_build(st, st->cur, st->top_to); return; }
+	if (!other && was && n == was) return;
+	if (other || !was || n < was) {
+		for (int i = 0; i < n && st->focus_id[0]; i++)
+			if (!strcmp(album_imm_item(st, i)->path, st->focus_id)) { to = i; break; }
+		st->list_no++;
+		list_build(st, to, st->top_to);
+		return;
+	}
 	imm_lay(st, n);
 	if (!(tex = realloc(st->tex, (size_t)st->lay.n * sizeof *tex))) { list_build(st, st->cur, st->top_to); return; }
 	memset(tex + was, 0, (size_t)(st->lay.n - was) * sizeof *tex);
@@ -739,6 +749,21 @@ bool album_put(texload_got *g)
 	return true;
 }
 
+/* What the server sent since the last pass */
+static void imm_pass(album_state *st)
+{
+	/* The photo in focus, by its id: its place is the list's, which can go */
+	if (st->list_imm && st->cur >= 0 && st->cur < st->nlist) snprintf(st->focus_id, sizeof st->focus_id, "%s", album_at(st, st->cur)->path);
+	else st->focus_id[0] = '\0';
+	if (!album_imm_pass(st)) return;
+	if (st->open >= 0) {
+		imm_grow(st);
+	} else {
+		albums_build(st);
+		list_build(st, st->cur, st->top_to);
+	}
+}
+
 /* What was asked and will not come: another part (MP4, a list Sync brought)
  * told the workers to let go of everything */
 void album_ask_again(album_state *st)
@@ -756,18 +781,6 @@ void album_ask_again(album_state *st)
 }
 
 static void textures(album_state *st, int top);
-
-/* What the server sent since the last pass */
-static void imm_pass(album_state *st)
-{
-	if (!album_imm_pass(st)) return;
-	if (st->open >= 0) {
-		imm_grow(st);
-	} else {
-		albums_build(st);
-		list_build(st, st->cur, st->top_to);
-	}
-}
 
 void album_tick(album_state *st)
 {
@@ -831,7 +844,7 @@ static void textures(album_state *st, int top)
 
 			if (i < first || i > last || i >= st->ntex || (d == 0 && s > 0)) continue;
 			x = &st->tex[i];
-			if (x->asked || x->failed || (x->t && (x->side >= st->tile_side || !album_tex_cut(x))) ) continue;
+			if (x->asked || x->failed || (x->t && (x->side >= st->tile_side || !album_tex_cut(x)))) continue;
 			if (st->tab == ALBUM_TAB_IMMICH) {
 				if (!album_imm_tile(st, i, path, sizeof path)) continue;
 			} else {
@@ -1700,7 +1713,8 @@ void album_screen(app *a)
 		if (!album_keys(st)) break;
 		if (g_menu_closing) break;
 
-		album_tick(st);
+		texload_deliver(theme_index(), album_got, st);
+		imm_pass(st);
 		tick_tint(a);
 		tick_theme(a);
 		album_draw(st);

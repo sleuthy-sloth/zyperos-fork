@@ -817,6 +817,7 @@ than any one console:
 | **Equalizer** | the preset of the output in use, `Off` on a new card; **A** opens its page: the speaker's or the headphones' preset and five bands - see [Equalizer](#equalizer) |
 | **Rumble** | `Off`, `Low`, `Medium` or `Full` for every game, each step felt as you choose it - see [Rumble](#rumble). `Full` on a new card |
 | **Wi-Fi File Transfer** | the file server; needs Wi-Fi and says so when there is none. With no network (on the Pixel 2, the R36S and the G350 with an adapter in, and on the Brick, the Brick Pro and the Smart Pro) it says `Hotspot`, and makes the handheld its own network for a phone to join - see below. While a computer is on the USB cable it is **USB File Transfer** instead, at `http://zyperos.local`, or the address on the File Transfer page (each handheld's own, the same every time); where Flash Drive can start from there, it asks first: **Web Portal** (the page) or **Flash Drive** |
+| **Immich** | your own photo server: `Off`, `On`, `Backup off`, or `Sign in again` - see [Immich](#immich) |
 | **Date & Time** | the clock and the time zone, set with left and right - see below |
 | **Clock** | `12-hour` or `24-hour`, for the clock on the shelf and here. `12-hour` on a new device |
 | **Auto Off** | how long without a button before the device powers itself down. It waits while a job runs in the background, and counts again from the start when the job ends: a download from **MENU > Downloads** (covers, videos, names and details, achievements, cheats), a System Update download or install, PortMaster's install or update, the library updating, the second card being read, checked or repaired, Storage measuring a card, files moving over File Transfer or a browser on its page, an SSH session, album covers coming in MP4, and music playing. In a game the downloads from **MENU > Downloads** wait, and so Auto Off does not wait for them there. On the charger it does not power down; on the shelf the screen goes off instead, the downloads going on in the dark, and any button (power too) lights it again. On USB File Transfer the screen goes off when nothing is moving, and only dims while files are on their way; a button, a browser coming to the page or files starting to move light it fully, and files keep moving while it is dark |
@@ -825,7 +826,7 @@ than any one console:
 | **LED Lights** | the Pixel 2 and the TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S, whose LEDs also have **Color**, **Effect**, **Brightness** and a switch for each place (above), and the R36S (its one light has Charging Bar, Low Battery, Files and Covers and Achievements, and **Color**, `Red` or its other color (`Green`, `Blue`, or `Green or Blue` where the card does not say), its color when nothing else shows, [the R36S](#the-r36s)): a page of switches for what the side lights show on their own, `Charging Bar`, `Low Battery`, `Volume and Brightness`, `Files and Covers` and `Achievements`, each `On` or `Off`, and the row under the cursor plays its pattern on the lights; the row says how many are on, `All on` only when every part is. L2+R2 shows the level in all four. `5 on` on a new device (Battery Level starts off) |
 | **FN Switch** | in System, under Sticks, on the TrimUI handhelds: the FN switch's job while it is on, `Mute`, `Fast Forward`, `Night Mode`, `Lights Off`, `Wi-Fi Off` or `Nothing` - see **The FN switch** above. `Mute` on a new card, `Nothing` on the Smart Pro |
 | **System Order** | the home's systems `A to Z` by name, on a new device and after an upgrade, or by `Release Date`. Favorites stays first, then Recents, and Ports and MP4 stay last |
-| **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Album (once the card has a picture) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on. On a card it erases, ZyperOS Installer's **Systems** step sets which systems are on before the card's first start |
+| **Home Systems** | which shelves the home shows: `All`, or how many are on. A opens a switch for Favorites, Recents (the ten games played last), Collections (once you have one), Album (once the card has a picture, or [Immich](#immich) shows photos) and every system with games; Left, Right or A turns one on or off. A hidden system leaves the home, Random Game and Search; its games stay on Favorites, Recents, Collections and the card. The last system on stays on. On a card it erases, ZyperOS Installer's **Systems** step sets which systems are on before the card's first start |
 | **Game Names** | `Short`, as it ships, or `File Name`: how every game is named, on the shelves in every view, Favorites, Recents, Collections, Album, Search, Play Time, a game's details and the in-game menu - see [the shelf](#the-shelf) |
 | **Appearance** | `Light`, `Dark` or `Auto`, which is dark in Night Mode's hours (**Night From** to **Until**, 9:00 PM to 7:00 AM to start) and light the rest of the day. `Light` on a new device. A handheld that had `Auto` in 1.0.5 keeps it, on the hours it had; one that 1.0.6 turned to `Light` or `Dark` keeps that - see [Light and dark](#light-and-dark) |
 | **Theme** | your look, in Display: **Accent** (ten colors, the same in both themes), **Light Background** and **Dark Background** (three tones each), **Folder Color**, **Corners** (`Rounded` or `Square`), **Highlight**, **Zyper** (`On` or `Off`) and **Reset to Default**. Left and right change a row at once; A opens its list, where the whole screen shows the choice under the cursor and B puts back what you had. **Folder Color** is the color of the folders of games on the shelves and of the consoles' folders on the File Transfer page: `System Colors`, each folder in its own system's color, or one of the ten accents for every folder. Its list shows three folders in the color under the cursor. **Highlight** is how the game or system in focus is marked on the home and the shelves: `Bar` (it grows a little, a short bar under it), `Border` (a ring in the accent round it), `Lift` (it rises on a soft shadow) or `None` (it grows, nothing else); in each, the others step back a little. Its list shows three of your systems marked that way. Menus keep their highlight bar whatever it says. `Lime`, `Warm`, `Black`, `System Colors`, `Rounded`, `Bar` and Zyper `On` on a new device and after an upgrade |
@@ -1335,6 +1336,49 @@ in `Pictures`, use [Flash Drive](#plugging-into-a-computer) (the whole
 ZYPEROS drive) or put the card in a card reader. A screenshot of a game you
 renamed or deleted stays. OpenBOR's own screenshots, which it takes with
 SELECT into `Saves/openbor/ScreenShots`, are in Album too, under OpenBOR.
+
+### Immich
+
+If you have an [Immich](https://immich.app) photo server of your own, ZyperOS
+can back your screenshots and recordings up to it, and show your photos in
+Album. It is off until you connect it, and nothing is sent before that. It
+needs Immich 2.0.0 or newer.
+
+1. **MENU > Connections > Immich**, then **A** Connect. The handheld looks for
+   your server on your home network. Choose it, or **Another Address** to type
+   one, such as `photos.example.com`.
+2. Type your email and password. You do this once: the handheld makes a key
+   of its own and forgets the password. If the address starts with `http://`,
+   the connection has no lock, so sign in at home: ZyperOS then uses that
+   server only on that Wi-Fi.
+3. Choose **What to Show Here**: **All Photos**, **Some Albums**, or **None**
+   (back up only). Choose Some Albums or None on a handheld that others play.
+
+After that, screenshots and recordings go up by themselves: after each game,
+when you open Album, and when Wi-Fi comes back. They are in your timeline
+and in an album named **ZyperOS**, with the game's name. A small cloud on a
+picture means that it still waits. Nothing is sent while you play, or under
+10% of battery with no charger.
+
+**Album** has a third tab, **Immich**, with your photos and albums. The
+pictures you have seen stay on the handheld (200 MB at most), so they show
+with no Wi-Fi too. **MENU** on a photo has **Save to Handheld**, which puts a
+copy in `Pictures`. Videos play in Immich, not here. The handheld cannot
+delete or change anything in Immich.
+
+The same row in MENU then has the settings: turn the backup off, **Back Up
+Now**, choose again what shows (**Photos Here**), or **Disconnect**, which
+leaves every picture on the card and in Immich. If you lose a handheld,
+remove its key in Immich (Account Settings > API Keys, "ZyperOS" and the
+handheld's name).
+
+An `http://` server is asked for nothing on any other Wi-Fi, by itself or
+with Back Up Now: **Status** says how many files wait for home Wi-Fi, and
+Album shows the photos you have seen. They go when you are home again. If home
+changes, sign in again there. An `https://` server works from anywhere.
+
+A card with another account's backup is not sent by itself: **Status** says
+`Card of another Immich`, and **A** on it asks.
 
 Display is per-system, because a Game Boy and a Genesis do not want the
 same answer. Set here it applies from the next launch; the same row in the

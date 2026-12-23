@@ -749,32 +749,6 @@ it = Scambia scorciatoie
 vi = Đổi phím tắt
 ko = 단축키 바꾸기
 
-[album.no_cover]
-note = The message when Use as Cover could not write the game's cover (the card is full, read-only, or failing). Wrapped to the panel.
-en = The cover was not changed. Check the card and try again.
-zh-Hans = 封面未更改。请检查存储卡后重试。
-es = La portada no cambió. Revisa la tarjeta e inténtalo de nuevo.
-pt-BR = A capa não foi trocada. Verifique o cartão e tente de novo.
-fr = La jaquette n'a pas été changée. Vérifie la carte et réessaie.
-de = Das Cover wurde nicht geändert. Prüfe die Karte und versuch es noch einmal.
-ja = カバーは変わりませんでした。カードを確認してもう一度お試しください。
-it = La copertina non è cambiata. Controlla la scheda e riprova.
-vi = Bìa chưa được đổi. Hãy kiểm tra thẻ rồi thử lại.
-ko = 표지가 바뀌지 않았어요. 카드를 확인하고 다시 시도하세요.
-
-[album.show]
-note = A row of Album's menu and of a picture's: the pictures in sight one after another on the whole screen, from this one, until a button is pressed. Title Case in English.
-en = Play Slideshow
-zh-Hans = 播放幻灯片
-es = Ver presentación
-pt-BR = Ver apresentação
-fr = Lancer le diaporama
-de = Diashow starten
-ja = スライドショー
-it = Avvia presentazione
-vi = Trình chiếu ảnh
-ko = 슬라이드쇼 재생
-
 [album.videos]
 note = The album of every screen recording on the card, between Pictures and the games' own. As a phone's Videos. tight: under an album's picture, and a page's heading.
 en = Videos
@@ -819,3 +793,29 @@ it.one = %d video
 it.other = %d video
 vi = %d video
 ko = 동영상 %d개
+
+[album.no_cover]
+note = The message when Use as Cover could not write the game's cover (the card is full, read-only, or failing). Wrapped to the panel.
+en = The cover was not changed. Check the card and try again.
+zh-Hans = 封面未更改。请检查存储卡后重试。
+es = La portada no cambió. Revisa la tarjeta e inténtalo de nuevo.
+pt-BR = A capa não foi trocada. Verifique o cartão e tente de novo.
+fr = La jaquette n'a pas été changée. Vérifie la carte et réessaie.
+de = Das Cover wurde nicht geändert. Prüfe die Karte und versuch es noch einmal.
+ja = カバーは変わりませんでした。カードを確認してもう一度お試しください。
+it = La copertina non è cambiata. Controlla la scheda e riprova.
+vi = Bìa chưa được đổi. Hãy kiểm tra thẻ rồi thử lại.
+ko = 표지가 바뀌지 않았어요. 카드를 확인하고 다시 시도하세요.
+
+[album.show]
+note = A row of Album's menu and of a picture's: the pictures in sight one after another on the whole screen, from this one, until a button is pressed. Title Case in English.
+en = Play Slideshow
+zh-Hans = 播放幻灯片
+es = Ver presentación
+pt-BR = Ver apresentação
+fr = Lancer le diaporama
+de = Diashow starten
+ja = スライドショー
+it = Avvia presentazione
+vi = Trình chiếu ảnh
+ko = 슬라이드쇼 재생

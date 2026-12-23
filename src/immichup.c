@@ -316,7 +316,7 @@ static void scan_dir(const char *card, const char *rel, bool openbor, immup_list
 			o->cap = cap;
 		}
 		memset(&o->v[o->n], 0, sizeof *o->v);
-		snprintf(o->v[o->n].path, sizeof o->v->path, "%s", path);
+		memcpy(o->v[o->n].path, path, strlen(path) + 1);   /* its length was held above */
 		o->v[o->n].size = (long)st.st_size;
 		o->v[o->n].mtime = (long)st.st_mtime;
 		o->v[o->n++].when = when;

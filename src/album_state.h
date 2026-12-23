@@ -14,6 +14,8 @@
 
 #include <SDL.h>
 #include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 /* Favorites, Pictures, the games and Recently Deleted, at most */
 #define ALBUM_ALBUMS 1024
@@ -54,7 +56,9 @@ typedef struct album_state {
 	int *list;
 	int nlist;
 	bool list_del;
+	unsigned list_no;             /* another each time a list under the viewer was made again (imm_pass) */
 	bool list_imm;                /* each a place in the server's list (src/album_immich.h) */
+	char focus_id[256];           /* the photo in focus as the server's news came (imm_pass) */
 	struct album_immich *im;      /* the Immich tab's own, NULL until it was opened */
 	alb_layout lay;
 	album_tex *tex;               /* one a cell of the layout */
@@ -100,6 +104,14 @@ typedef struct album_state {
 alb_item *album_imm_item(const album_state *st, int i);
 static inline alb_item *album_at(const album_state *st, int i)
 {
+#ifdef ZYPEROS_DESK
+	/* A place outside the list is a mistake wherever it comes from, and on
+	 * a computer it stops there, for every walk and shot to find */
+	if (i < 0 || i >= st->nlist) {
+		fprintf(stderr, "album: place %d of a list of %d\n", i, st->nlist);
+		abort();
+	}
+#endif
 	if (st->list_imm) return album_imm_item(st, st->list[i]);
 	return st->list_del ? &st->del[st->list[i]] : &st->it[st->list[i]];
 }

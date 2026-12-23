@@ -48,9 +48,6 @@ void immich_start(app *a)
 	for (int i = 0; i < a->sys.count && n < 128; i++)
 		if (a->sys.systems[i].folder[0]) sys[n++] = (immichd_system){ a->sys.systems[i].folder, a->sys.systems[i].name };
 	immichd_init(link_self_name(), sys, n);
-	/* The home was built before the account was known: Album is on it for
-	 * the server's photos alone, too */
-	if (immichd_on() && !shot_immich && !shelf_shots_have()) refresh_shots_shelf(a);
 	if (shot_immich) {
 		const char *k = shot_immich;
 
@@ -314,7 +311,7 @@ static void page_draw(pages *p)
 	unsigned now = anim_now();
 	ds_page_frame pf = page_top(a, p->page == P_FAIL ? 0.0f : 1.0f);
 	const char *head = NAME, *sub = NULL, *line = NULL, *K[3] = { "B" }, *W[3] = { T(S_GAMES_BACK) };
-	char words[256], at[3][IMM_URL_MAX], key[160], keyline[256], stat[160];
+	char words[512], at[3][IMM_URL_MAX], key[160], keyline[256], stat[160];
 	int nk = 1;
 	ui_glyph g;
 

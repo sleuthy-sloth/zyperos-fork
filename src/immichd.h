@@ -44,6 +44,8 @@ typedef struct { const char *folder, *name; } immichd_system;
 #define IMMICHD_WIFI_MAX 33
 typedef struct { bool network, charging; int battery; char wifi[IMMICHD_WIFI_MAX]; } immichd_facts;
 
+/* The account, as the settings keep it: once they are open */
+void immichd_load(void);
 /* At the start: the handheld's name (its key's in Immich) and the card's
  * systems, whose names go beside a game's */
 void immichd_init(const char *self, const immichd_system *sys, int n);

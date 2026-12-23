@@ -568,7 +568,7 @@ static bool into_album(const immichd_account *a, const char (*id)[IMM_ID_MAX], i
 		int http;
 
 		if (!known && album_id(a, album) != 0) return false;
-		snprintf(path, sizeof path, "/albums/%s/assets", album);
+		snprintf(path, sizeof path, "/albums/%.36s/assets", album);
 		immichd_ask(a, NET_PUT, path, body, SMALL_MAX * 4, halted, NULL, &r);
 		http = r.http;
 		free(r.body);
@@ -903,6 +903,16 @@ bool immichd_moving(int *pct)
 
 /* ---- the launcher's side ---------------------------------------------------- */
 
+void immichd_load(void)
+{
+	LOCK();
+	account_load();
+	/* What waits is known once the card is looked at: at the first network,
+	 * or as Album opens */
+	g.st = IMMICHD_DONE;
+	UNLOCK();
+}
+
 void immichd_init(const char *self, const immichd_system *sys, int n)
 {
 	LOCK();
@@ -913,9 +923,6 @@ void immichd_init(const char *self, const immichd_system *sys, int n)
 		snprintf(g.sysname[g.nsys++], sizeof *g.sysname, "%s", sys[i].name);
 	}
 	g.f.battery = -1;
-	if (!g.shot) account_load();
-	/* What waited when it was last on: looked at once there is a network */
-	g.st = IMMICHD_DONE;
 	UNLOCK();
 }
 
@@ -1265,7 +1272,7 @@ static void keys_lost(immichd_account *a, const char *head, const char *name)
 	UNLOCK();
 	for (int i = 0; i < n; i++) {
 		if (!strcmp(id[i], own)) continue;
-		snprintf(path, sizeof path, "/api-keys/%s", id[i]);
+		snprintf(path, sizeof path, "/api-keys/%.36s", id[i]);
 		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_cut, a, &r);
 		if (!r.http) n = -1;
 		free(r.body);
@@ -1338,7 +1345,7 @@ static immichd_job sign_in(job_arg *a)
 	/* Stopped with a key made: that one goes. These two end the sign-in, so
 	 * nothing stops them, and neither is waited for long. */
 	if (id[0] && end != IMMICHD_J_DONE) {
-		snprintf(path, sizeof path, "/api-keys/%s", id);
+		snprintf(path, sizeof path, "/api-keys/%.36s", id);
 		ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_cut, &at, &r);
 		if (!r.http) key_left();
 		free(r.body);
@@ -1370,7 +1377,7 @@ static bool key_delete(immichd_account *a, const char *id)
 	net_reply r;
 
 	if (!a->key[0] || !imm_uuid(id)) return true;
-	snprintf(path, sizeof path, "/api-keys/%s", id);
+	snprintf(path, sizeof path, "/api-keys/%.36s", id);
 	snprintf(head, sizeof head, "x-api-key: %s", a->key);
 	ask(a->url, head, NET_DELETE, path, NULL, SMALL_MAX, END_S, end_cut, a, &r);
 	wipe(head, sizeof head);

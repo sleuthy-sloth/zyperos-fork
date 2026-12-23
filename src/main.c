@@ -8891,6 +8891,9 @@ int main(int argc, char *argv[])
 	 * the first start (launch.sh copied it), never in a shot */
 	if (!shot_path) homesys_setup();
 	homesys_load();
+	/* Immich's account, before the home is built: Album is on it for a
+	 * server's photos alone, too (src/immichd.h) */
+	immichd_load();
 
 	/* Before the scan, because the scan builds the Favorites shelf out of
 	 * them and a shelf cannot be built from a list that has not been read. */

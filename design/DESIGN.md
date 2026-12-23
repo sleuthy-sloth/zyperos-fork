@@ -10664,8 +10664,9 @@ OpenBOR's and a `Pictures/` file's name has none, so its file's.
 **The page.** The clock, the tabs and the battery on one line at the top;
 the grid's window under it; then the line about the focused picture and the
 keys. Two tabs, **Library** and **Albums**, L1 and R1 turning them round,
-each keeping its place. A third comes with a photo server, once one is
-connected, and not before *(my pick: the tab after the connection)*.
+each keeping its place. A third, **Immich**, comes with the player's own photo
+server, once one is connected, and not before *(my pick: the tab after the
+connection)*; "Immich", below.
 
 - **Library**: every picture, the newest first, **five a row** as it ships on a 1024
   canvas (`album-tile` 174, `album-gap` 6; a wider canvas has as many of
@@ -10868,6 +10869,30 @@ in sight read at 891 and 382 ms; Down held is 60 frames a second at every
 zoom, 95 in 100 of them within 16.8 ms and one of 358 late, at Years; 73 MB
 for the launcher.
 
+**Immich** *(2026-12-22; my picks in the Album lab: signed in on the
+handheld's keyboard, what shows is asked at once, the third tab only after
+the connection, screenshots in the timeline and in an album named ZyperOS)*.
+The player's own [Immich](https://immich.app) server: the card's screenshots
+and recordings are backed up to it, and its photos show in Album. Off until
+it is connected: with no account nothing starts a thread, opens a file or
+asks a network anything (src/immichd.h). src/immich.h builds the requests
+and reads the replies, from Immich's own specification at v4.0.1; a server is
+accepted from **2.0.0**, the first whose API its makers call stable.
+
+*Connecting*, **MENU > Connections > Immich**, under Sync, on pages with Zyper
+(src/immich_screen.h):
+
+1. What it is, in three lines, and "Off until you connect. Nothing is sent
+   before that." **A** Connect.
+2. The server. Each address of the handheld's own /24 is asked once, on
+   Immich's port 2283, for Immich's greeting (`GET /api/server/ping`), 32 at
+   a time 60 ms apart, 3.5 s at most (src/immichfind.h). A tile for each that
+   answers, two at most, and **Another Address**, the keyboard; none found,
+   the keyboard at once. An address typed with no scheme is `https://`, but
+   `http://` on port 2283 and for a bare address of a home network, which
+   gets that port.
+3. The email, then the password, one keyboard. At an `http://` address the
+   empty Password field says "This server has no lock. Use it at home only."
    The name of the Wi-Fi it is signed in on is kept, and such a server is
    asked for nothing on any other *(2026-12-22)*: its key would be read by
    whoever shares the network. No backup, no photo, no Back Up Now and no
@@ -10875,6 +10900,95 @@ for the launcher.
    says which, and the tab's pill "Not home Wi-Fi: saved pictures only". Home
    again, what waits goes by itself. Signed in elsewhere, that is its home.
    An `https://` server is asked from anywhere.
+4. The sign-in: the server's version, `POST /auth/login`, a key of the
+   handheld's own (`POST /api-keys`, named "ZyperOS, Pixel 2 7F2A"), the
+   count of the photos, the albums, `POST /auth/logout`. The password is
+   wiped as it is sent. Left at any moment, by B, MENU, POWER or the
+   launcher's end, the key is taken back; where the server does not answer
+   then, the log says that one with that name is still there.
+5. **What to Show Here**, a tile each with its picture
+   (`design/pixel/things/immich-*.txt`): **All Photos**, **Some Albums** (a
+   list to tick), **None**.
+6. **Immich Is Connected**: how far the backup is, what Album shows, and the
+   key's name, to be removed in Immich to cut this handheld off.
+
+What goes wrong has a page of its own, with "Nothing was changed." and **A**
+Try Again: no answer, a certificate that is not trusted, something that is
+not Immich, a server that is too old (with its version), a wrong email or
+password, and a server that makes no key.
+
+*The key* has seven rights and no others: `asset.read` and `asset.view` (the
+photos), `asset.upload`, `album.read`, `album.create` and
+`albumAsset.create` (the backup), and `apiKey.delete` (Disconnect: it takes
+itself away). None changes or deletes a picture. It is in the handheld's
+settings (`immich.key`, so no dump shows it), goes to curl in its 0600 file,
+follows no redirect, and is in no log and in none of Sync's groups: each
+handheld signs in for itself.
+
+*Its settings*, the same row once connected: **Account**, **Back Up
+Screenshots**, **Status** (A says why, or what can be done), **Back Up Now**,
+**Photos Here** (What to Show Here again) and **Disconnect**, which asks, then
+takes the key off the server when it answers, and off the handheld with the
+small pictures either way. The row's value is Off, On, Backup off, Sign in
+again or Needs Wi-Fi. Album's menu has the row too, once connected.
+
+*The backup* takes every screenshot, OpenBOR's own too, and every recording
+(the same names, `.mp4`); not `Pictures/`, and nothing in Recently Deleted.
+It runs as a game ends, as Album opens, as a network comes back and on Back
+Up Now; never in a game, not under 10% of battery without a charger, and not
+by itself over a phone's own data. The oldest first, sixteen at a time: their
+SHA-1s asked about together, the ones the server has not sent one by one,
+then all put into the album **ZyperOS**, made when it is not there, then
+their lines written. "Super Metroid · SNES" and the time in the name, in the
+handheld's zone, go beside each as an XMP sidecar, since the key may not
+change a picture afterwards.
+
+`.album/backup.txt` on the card says what is there: whose account on its
+first line, by the account's id (a server's address can change), then a
+file's SHA-1, size, time and path a line, once the server has it and it is
+in the album. A name that comes again with another picture in it is another
+file, and waits. "On this card and in Immich" is said only of a file with its
+line, on a card this account's list is of; of any other, "On this card".
+What waits is every file with no line, so a power-off at any step loses
+nothing, and the SHA-1s keep it from sending anything twice. A list of
+another account is not used, and the card not sent, until the player says so
+on Status. A server that does not answer is asked again at the next of those
+moments, never by a timer; a key it does not know any more stops the backup
+and says Sign in again; a file it refuses is left until Back Up Now or the
+next start, and three in a row end the run.
+
+While a screenshot waits it has a cloud at its upper right (`album-cloud` 30),
+an arrow in it while there is a way to the server, crossed while there is
+none; the Library's first heading says the state at its right end ("Backing
+up 2 of 5", "3 wait for Wi-Fi", "Backed up"), a picture's sheet where it is,
+and the top bar has Sync's arrows while files go.
+
+*The photos* are the third tab, there only while something is to show, and
+then Album is on the home for them alone, on a card with no picture too
+(src/album_immich.h). With All Photos: **All Photos**, a heading a month as it
+ships and the grid's other zooms as in the Library, **Favorites**, then the
+server's albums. With Some Albums those albums and nothing else. The list
+comes 250 photos at a time by the server's search, which is stable where its
+timeline requests are marked internal, the next page as the cursor nears the
+end: 64 bytes a photo, so a library of 100,000 costs what was scrolled
+through. A tile shows the photo's own color, then the picture, the nearest to
+the cursor first. The images have no WebP reader, and Immich's small pictures
+are WebP, so its larger ones are asked for, JPEG and 1440 pixels at most, and
+the small ones made of them (384 a side). Both are kept in the handheld's
+userdata, `album/immich/`, 200 MB at most, the least recently seen first out,
+named by the server's id, which is checked to be one
+(src/immichcache.h). With no network, or no answer, the photos seen before
+show, under "No Wi-Fi: saved pictures only".
+
+In the viewer the small picture is soft until the larger one is there. X and
+Y are **deny**: nothing on the server changes from the handheld. A picture's
+sheet has **Save to Handheld**, a copy into `Pictures/` under its date and over
+nothing, and **Play Slideshow**, which passes the videos over. A video has its
+length on it, and A says "This video plays in Immich". A list that comes again
+from the server takes the place of the one in sight only once its first page
+is there; the viewer stays on its photo, goes to the nearest place where that
+is gone, and closes on an empty list.
+
 Host shots: `home-album` (and `home-album-one`), `album-library`,
 `album-library-scrolled`, `album-zoom-in`, `album-zoom-months`,
 `album-zoom-years`, `album-reading`, `album-shortcuts`, `album-shortcut-wait`, `album-albums`, `album-open`, `album-deleted`,
@@ -10898,7 +11012,11 @@ and fifteen photos of 12 megapixels read with the page's menu up. `check-shotnam
 holds the shots' names; `check-homesys-groups` the group with its system
 turned off (its Play Game dead), a card with only `Pictures/`, OpenBOR's
 shots by their files' times, Delete, and the group kept for Recently
-Deleted.
+Deleted. Immich's pages are `immich-*`, by `--immich <page>`. `check-immich`
+holds its requests, replies, the card's list and the pictures kept;
+`check-immich-server` the backup, the sign-in and the photos against a strict
+stand-in for its server (tools/immich-fake.py); `check-immich-walk` all of it
+by its keys in the real launcher.
 
 ### 11.69 A game's file on its details
 *(DoctorIssa on the Discord, 2026-11-21, under "Option to show (brackets) on

@@ -42,6 +42,8 @@ int album_imm_ms(const album_state *st, int i);
 
 /* Every pass: true when more of the list came, and the page is to take it */
 bool album_imm_pass(album_state *st);
+/* What came took the place of what there was, since the last call */
+bool album_imm_another(album_state *st);
 /* The page closes */
 void album_imm_close(album_state *st);
 
@@ -54,6 +56,9 @@ void album_imm_asked(album_state *st);
 SDL_Color album_imm_color(const album_state *st, int i);
 /* The viewer's: the larger copy, as album_imm_tile */
 bool album_imm_large(album_state *st, int i, char *path, size_t n);
+/* The slideshow's: the same, or the small copy with no network; *none for one
+ * it passes over: a video, or a photo there is no picture of */
+bool album_imm_show(album_state *st, int i, char *path, size_t n, bool *none);
 
 /* The words of a photo, for the line under the grid and the viewer's card */
 void album_imm_words(const album_state *st, const alb_item *it, char *name, size_t nn, char *facts, size_t fn);
