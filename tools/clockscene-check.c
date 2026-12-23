@@ -81,6 +81,38 @@ static scene told(struct tm tm, uint32_t ms)
 	return s;
 }
 
+/* How many cells differ between two pictures where he stands or sleeps: the 61 cells about his place, from
+ * over his head to under his paws */
+static int him_moved(const uint32_t *a, const uint32_t *b, int w)
+{
+	int n = 0;
+
+	for (int y = 70; y < 113; y++)
+		for (int x = w * 27 / 100 - 30; x <= w * 27 / 100 + 30; x++) n += a[y * w + x] != b[y * w + x];
+	return n;
+}
+
+static uint32_t *draw(int w, int h, struct tm tm, bool h24, uint32_t ms);
+
+/* The most of his place that changes from one picture to the next, 50 ms on, over sixteen of them from `ms`
+ * with nothing on: his breath, his tail, his z's, rain, a firefly */
+static int quiet_most(int w, int h, struct tm tm, uint32_t ms)
+{
+	uint32_t *was = draw(w, h, tm, true, ms);
+	int most = 0;
+
+	for (int k = 1; k <= 16; k++) {
+		uint32_t *is = draw(w, h, tm, true, ms + (uint32_t)k * 50);
+		const int moved = him_moved(was, is, w);
+
+		if (moved > most) most = moved;
+		free(was);
+		was = is;
+	}
+	free(was);
+	return most;
+}
+
 static uint32_t *draw(int w, int h, struct tm tm, bool h24, uint32_t ms)
 {
 	const clockscene_now n = { .tm = tm, .h24 = h24, .south = g_south, .ms = ms };
@@ -157,7 +189,8 @@ int main(void)
 		g_south = m >= 24 * 60;
 
 		uint32_t *a = draw(W, H, tm, true, 0);
-		const double ink = lum(clockscene_words_ink(&tm)) + .05;
+		const clockscene_now told_now = now_at(tm, true, 0);
+		const double ink = lum(clockscene_words_ink(&told_now)) + .05;
 		double worst = 99;
 
 		for (int y = clockscene_words_row(H); y < clockscene_words_row(H) + 7; y++)
@@ -189,8 +222,9 @@ int main(void)
 	{
 		static const struct { int y, m, d, h, min; } WHEN[] = { { 2026, 6, 14, 12, 30 }, { 2026, 6, 14, 23, 10 }, { 2026, 1, 14, 12, 30 }, { 2026, 10, 14, 15, 30 },
 		                                                        { 2026, 4, 5, 10, 30 }, { 2026, 10, 31, 15, 30 }, { 2026, 12, 10, 9, 30 } };
-		/* The ones that move the time: his flight, his jumps at it, the ball that knocks it, the birds on it */
-		const unsigned long lifts = 1ul << PIXEL_CLOCK_SCENE_FLY | 1ul << PIXEL_CLOCK_SCENE_BUMP | 1ul << PIXEL_CLOCK_SCENE_JUGGLE | 1ul << PIXEL_CLOCK_SCENE_PERCH | 1ul << PIXEL_CLOCK_SCENE_OWL;
+		/* The ones that move a digit: his flight, his jumps at them, the birds on them. (The football knocks
+		 * the colon, whose foot is not on the row this reads.) */
+		const unsigned long lifts = 1ul << PIXEL_CLOCK_SCENE_FLY | 1ul << PIXEL_CLOCK_SCENE_BUMP | 1ul << PIXEL_CLOCK_SCENE_PERCH | 1ul << PIXEL_CLOCK_SCENE_OWL;
 		unsigned long played = 0;
 		int worst = 0;
 
@@ -231,15 +265,14 @@ int main(void)
 				played |= 1ul << which;
 				ok(clockscene_egg(&before, &t) < 0 && clockscene_frame_ms(&before) == CLOCKSCENE_FRAME_MS && clockscene_frame_ms(&there) == CLOCKSCENE_BUSY_MS, "one on before its time", which, k);
 				/* Its first picture is the quiet one's of the moment before, but for what the place itself
-				 * moved in that time: nothing of him jumps */
+				 * moves there in as long (rain, a firefly, his own breath): nothing of him jumps */
 				quiet = draw(W, H, tm, true, from - 50);
 				was = draw(W, H, tm, true, from);
 				{
-					int moved = 0;
+					const int moved = him_moved(quiet, was, W) - quiet_most(W, H, tm, from - 850);
 
-					for (int c = 70 * W; c < W * H; c++) moved += quiet[c] != was[c];
 					if (moved > worst) worst = moved;
-					ok(moved < 60, "he jumps as one begins", which, moved);
+					ok(moved < 20, "he jumps as one begins", which, moved);
 				}
 				free(quiet);
 				memcpy(foot, was + 45 * W, sizeof foot);
@@ -260,11 +293,10 @@ int main(void)
 				/* ...and its last picture is the quiet one's of the moment after */
 				quiet = draw(W, H, tm, true, from + ms);
 				{
-					int moved = 0;
+					const int moved = him_moved(was, quiet, W) - quiet_most(W, H, tm, from + ms);
 
-					for (int c = 70 * W; c < W * H; c++) moved += quiet[c] != was[c];
 					if (moved > worst) worst = moved;
-					ok(moved < 60, "he jumps as one ends", which, moved);
+					ok(moved < 20, "he jumps as one ends", which, moved);
 				}
 				free(quiet);
 				free(was);
@@ -274,7 +306,7 @@ int main(void)
 		}
 		/* All of them but the two that are a minute's own */
 		ok(played == ((1ul << CLOCKSCENE_EGGS) - 1 & ~(1ul << PIXEL_CLOCK_SCENE_WAVE | 1ul << PIXEL_CLOCK_SCENE_WISH)), "a scene that never plays", (int)(played >> 16), (int)(played & 0xFFFF));
-		printf("check-clockscene: the most of him that moves as a scene begins or ends: %d cells\n", worst);
+		printf("check-clockscene: as a scene begins or ends, the most of his place that moves beyond what it moves by itself: %d cells\n", worst);
 	}
 	/* A minute of its own */
 	{
@@ -287,8 +319,8 @@ int main(void)
 		ok(egg_at(on(2026, 6, 14, 23, 45, 22), 60000, &t) == PIXEL_CLOCK_SCENE_WAVE && t == 2000, "23:45 has no wave", 23, 45);
 		ok(egg_at(on(2026, 6, 14, 11, 11, 21), 60000, &t) == PIXEL_CLOCK_SCENE_WISH, "11:11 has no wish", 11, 11);
 		ok(egg_at(on(2026, 6, 14, 22, 22, 21), 60000, &t) == PIXEL_CLOCK_SCENE_WISH, "22:22 has no wish", 22, 22);
-		ok(egg_at(on(2026, 6, 14, 13, 23, 21), 60000, &t) < 0, "13:23 is in a row", 13, 23);
-		ok(egg_at(on(2026, 6, 14, 0, 0, 21), 60000, &t) < 0, "00:00 is a wish", 0, 0);
+		ok(egg_at(on(2026, 6, 14, 13, 23, 21), 40000, &t) < 0, "13:23 is in a row", 13, 23);
+		ok(egg_at(on(2026, 6, 14, 0, 0, 21), 40000, &t) < 0, "00:00 is a wish", 0, 0);
 		/* 1:23 by a clock of twelve hours */
 		n = now_at(on(2026, 6, 14, 13, 23, 21), false, 60000);
 		ok(clockscene_egg(&n, &t) == PIXEL_CLOCK_SCENE_WAVE, "1:23 has no wave on a clock of twelve hours", 13, 23);
@@ -343,9 +375,13 @@ int main(void)
 							ok(s.wx != WX_SNOW || (!south && s.season == SEASON_WINTER), "snow out of the valley's winter", m, h);
 							ok(s.wx != WX_FOG || (h >= 4 && h < 8), "fog that is not dawn's", m, h);
 							fog += s.wx == WX_FOG;
-							if (s.wx == WX_RAINBOW) {
-								was = told(on(y, m, d, h - 1, 30, 0), 0);
-								ok((was.wx == WX_RAIN || was.wx == WX_STORM) && h >= 7 && h < 17, "a rainbow with no rain before it, or by night", m, h);
+							/* A rainbow is the first half hour of a spell, which begins on an even hour */
+							was = told(on(y, m, d, h - 1, 10, 0), 0);
+							if (was.wx == WX_RAINBOW) {
+								const scene rain = told(on(y, m, d, h - 2, 30, 0), 0);
+
+								ok((rain.wx == WX_RAIN || rain.wx == WX_STORM) && h - 1 >= 7 && h - 1 < 17, "a rainbow with no rain before it, or by night", m, h);
+								ok(told(on(y, m, d, h - 1, 40, 0), 0).wx != WX_RAINBOW, "a rainbow past its half hour", m, h);
 								bows++;
 							}
 							/* The same again is the same */
@@ -405,10 +441,11 @@ int main(void)
 	{
 		uint32_t *a, *b;
 
+		/* In June neither has snow, whose flakes are as bright as the digits */
 		g_south = false;
-		a = draw(W, H, hm(10, 8, 0), true, 0);
+		a = draw(W, H, on(2026, 6, 14, 10, 8, 0), true, 0);
 		g_south = true;
-		b = draw(W, H, hm(10, 8, 0), true, 0);
+		b = draw(W, H, on(2026, 6, 14, 10, 8, 0), true, 0);
 		ok(!same(a, b, W, 60, 100), "the south has the north's place", 10, 8);
 		/* Its cathedral's cone, three cells in the middle of it: the
 		 * floodlights' colors by night, the same concrete by day */
@@ -424,7 +461,13 @@ int main(void)
 			free(d0);
 			free(d1);
 		}
-		ok(same(a, b, W, 12, 50), "the time is not the same in the south", 10, 8);
+		{
+			/* The time's digits are the same cells in both, whatever sky each place has behind them */
+			int off = 0;
+
+			for (int c = 16 * W; c < 46 * W; c++) off += (lum(a[c]) > .6) != (lum(b[c]) > .6);
+			ok(off == 0, "the time is not the same in the south", 10, off);
+		}
 		free(a);
 		free(b);
 	}

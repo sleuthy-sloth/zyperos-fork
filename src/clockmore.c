@@ -608,6 +608,12 @@ void clockmore_land(scene *s)
 
 /* ---- in front of it all ---------------------------------------------------------------------- */
 
+/* The day's words are read on the sky: no drop and no flake goes behind them, as no star does */
+static bool on_words(const scene *s, int x, int y)
+{
+	return abs(y - clockscene_words_row(s->h) - 4) < 8 && abs(x - s->w / 2) < 60;
+}
+
 void clockmore_front(scene *s)
 {
 	if ((s->wx == WX_RAIN || s->wx == WX_STORM) && s->much > 0) {
@@ -625,6 +631,7 @@ void clockmore_front(scene *s)
 				if (y < foot + 4 && y > s->h * 86 / 100) over(s, x - 1, foot, drop, .3f), over(s, x + 1, foot, drop, .3f);
 				continue;
 			}
+			if (on_words(s, x, y)) continue;
 			over(s, x, y, drop, .42f);
 			over(s, x, y - 1, drop, .34f);
 			over(s, x + (y & 1), y - 2, drop, .22f);
@@ -638,6 +645,7 @@ void clockmore_front(scene *s)
 			const int y = (int)fmodf((float)s->ms * speed / 1000 + part((uint32_t)i, 402) * (float)s->h, (float)s->h);
 			const int x = (int)(part((uint32_t)i, 403) * (float)s->w + 3 * sinf((float)s->ms / (700 + 600 * part((uint32_t)i, 404)) + (float)i));
 
+			if (on_words(s, x, y)) continue;
 			over(s, x, y, (rgb){ 255, 255, 255 }, part((uint32_t)i, 405) > .4f ? .95f : .6f);
 			if (part((uint32_t)i, 406) > .86f) over(s, x + 1, y, (rgb){ 255, 255, 255 }, .7f), over(s, x, y + 1, (rgb){ 255, 255, 255 }, .7f);
 		}

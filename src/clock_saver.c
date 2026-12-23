@@ -157,7 +157,7 @@ void clock_saver_draw(app *a, unsigned now)
 	}
 	{
 		TTF_Font *f = ui_face_at(34, true);
-		const uint32_t ink = clockscene_words_ink(&g_is.tm);
+		const uint32_t ink = clockscene_words_ink(&g_is);
 		const int y = (int)lroundf((float)(clockscene_words_row(h) * px) / k) + ui_font_line(UI_F_META) / 2;
 		char words[256], fit[256];
 

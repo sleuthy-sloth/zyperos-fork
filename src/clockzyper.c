@@ -86,7 +86,8 @@ static void draw_him(scene *s, const him *is)
 	/* A scene by day takes him from how he stood, and gives him back so: his tail, his tongue, his ears and
 	 * where he looks go over in its first and last third of a second, so nothing of him jumps */
 	if (s->egg >= 0 && !asleep_now(s)) {
-		const float len = (float)clockscene_egg_ms(s->egg), t = (float)s->egg_t, k = fminf(span(t, 0, 340), 1 - span(t, len - 340, len));
+		/* ...and he is as he stood a frame before it ends, so its last picture is the quiet one's */
+		const float len = (float)clockscene_egg_ms(s->egg), t = (float)s->egg_t, k = fminf(span(t, 0, 340), 1 - span(t, len - 400, len - 60));
 
 		if (k < 1) {
 			const him was = awake(s);

@@ -62,7 +62,7 @@ uint32_t clockscene_frame_ms(const clockscene_now *now);
 /* The row under the digits, for the day in words, and its ink over the sky
  * there: 0xRRGGBB */
 int clockscene_words_row(int h);
-uint32_t clockscene_words_ink(const struct tm *tm);
+uint32_t clockscene_words_ink(const clockscene_now *now);
 
 /* The moon's age that day, 0 new to 0.5 full to 1 */
 float clockscene_moon(const struct tm *tm);

@@ -258,18 +258,22 @@ int clockscene_words_row(int h)
 	return h * 11 / 100 + 2 * DIGIT_H + 4;
 }
 
-uint32_t clockscene_words_ink(const struct tm *tm)
+uint32_t clockscene_words_ink(const clockscene_now *now)
 {
-	scene s = { .hour = (float)tm->tm_hour + (float)tm->tm_min / 60 };
+	const struct tm *tm = &now->tm;
+	scene s = { .w = 160, .h = CLOCKSCENE_ROWS, .ms = now->ms, .now = now, .hour = (float)tm->tm_hour + (float)tm->tm_min / 60, .glint = -1, .flash = -1 };
 
 	hour_colors(&s);
+	/* The sky as the weather has it: grey under rain is neither a day's sky nor a night's */
+	clockmore_setup(&s);
 	{
 		/* Dark on a day's sky and light on a night's: the one of the two
 		 * that stands out more there */
 		const rgb there = sky_at(&s, (float)(clockscene_words_row(CLOCKSCENE_ROWS) + 4) / (float)SKY_FOOT(CLOCKSCENE_ROWS));
 		const rgb dark = mix((rgb){ 14, 18, 34 }, s.top, .16f), white = mix((rgb){ 255, 255, 255 }, s.light, .25f);
+		const float sky = bright(there) + .05f, on_dark = (sky) / (bright(dark) + .05f), on_white = (bright(white) + .05f) / sky;
 
-		return pack(bright(there) > .18f ? dark : white) & 0xFFFFFF;
+		return pack(on_dark > on_white ? dark : white) & 0xFFFFFF;
 	}
 }
 
