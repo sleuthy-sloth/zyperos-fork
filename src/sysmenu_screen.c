@@ -57,6 +57,7 @@
 #include "nightkeep.h"
 #include "panelgamma.h"
 #include "powerhold.h"
+#include "pwron.h"
 #include "powerscreens.h"
 #include "radl_screen.h"
 #include "dl_screen.h"
@@ -1406,7 +1407,6 @@ int menu_build(app *a, screen_id screen, int sys,
 		u.rumble     = rumble_level_name(rumble_menu());
 		u.eq         = eq_preset_name(eq_preset_get(eq_out_now()));
 		u.auto_off  = a->auto_off;
-		u.power_hold = powerhold_mode();
 		u.saver     = g_saver_s;
 		u.saver_shows = (int)g_saver_shows;
 		{
@@ -1757,6 +1757,109 @@ static void night_page(app *a)
 	                  .sound = NIGHT_SOUND, .choices = g_np_choice };
 
 	menu_run(a, &st, night_page_build, night_page_key, &v);
+}
+
+/* ---- Power Button (src/powerhold.h, src/pwron.h) ------------------------
+ *
+ * MENU > System > Power Button's page: Turn On, how long POWER is held to
+ * start the handheld (the power chip's own times, its shortest "Press";
+ * only where the handheld's chip has a time to set), and Turn Off, Press or
+ * Hold. Left and Right, or A, step each round. A time is in the chip the
+ * moment it is chosen, which keeps it for the next start, and in the
+ * device's database for every start after to set again (a battery run flat
+ * puts the chip's own back). */
+enum { PW_ON, PW_OFF, PW_ROWS };
+static const unsigned char POWER_SOUND[PW_ROWS] = { MENU_SND_RING, MENU_SND_RING };
+static menu_choice g_pw_choice[PW_ROWS];
+/* The rows by place: Turn On only where there is a time to set */
+static unsigned char g_pw_row[PW_ROWS];
+static int g_pw_n;
+/* Which of the chip's times is on: read from it as the page opens and after
+ * each step, not at every pass (the page is built at every one) */
+static int g_pw_at;
+
+/* A time as the page says it: the chip's shortest (100 or 128 ms) is a
+ * press, the others a hold of about that long */
+static const char *pwron_label(unsigned ms)
+{
+	return T(ms < 300 ? S_SYSMENU_POWER_PRESS : ms < 750 ? S_SYSMENU_POWER_ON_HALF
+	       : ms < 1500 ? S_SYSMENU_POWER_ON_1 : S_SYSMENU_POWER_ON_2);
+}
+
+static int power_page_build(void *ctx, menu_row *rows, int max, const char **heading)
+{
+	static const char *on_lab[PWRON_TIMES], *off_lab[2];
+	const int times = plat_pwron_count();
+	const int at = g_pw_at >= 0 && g_pw_at < times ? g_pw_at : 0;
+	int i, n = 0;
+
+	(void)ctx; (void)max;
+	for (i = 0; i < times && i < PWRON_TIMES; i++) on_lab[i] = pwron_label(plat_pwron_ms(i));
+	off_lab[0] = T(S_SYSMENU_POWER_PRESS);
+	off_lab[1] = T(S_SYSMENU_POWER_HOLD);
+	*heading = T(S_SYSMENU_POWER_BUTTON);
+	if (times > 0) {
+		g_pw_choice[n] = (menu_choice){ .n = (unsigned char)times, .cur = (unsigned char)at, .labels = on_lab };
+		g_pw_row[n] = PW_ON;
+		rows[n++] = (menu_row){ T(S_SYSMENU_POWER_TURN_ON), on_lab[at], true };
+	}
+	g_pw_choice[n] = (menu_choice){ .n = 2, .cur = (unsigned char)powerhold_mode(), .labels = off_lab };
+	g_pw_row[n] = PW_OFF;
+	rows[n++] = (menu_row){ T(S_SYSMENU_POWER_TURN_OFF), off_lab[powerhold_mode()], true };
+	g_pw_n = n;
+	return n;
+}
+
+static menu_result power_page_key(app *a, void *ctx, in_button key, int sel)
+{
+	int d = key == IN_RIGHT ? 1 : key == IN_LEFT ? -1 : 0;
+	int id = sel >= 0 && sel < g_pw_n ? g_pw_row[sel] : -1;
+
+	(void)a; (void)ctx;
+	if (!d && key != IN_ACCEPT) return MENU_STAY;
+	if (id == PW_OFF) {
+		powerhold_set_mode(!powerhold_mode());
+		db_set_str(db_dev(), POWERHOLD_KEY, powerhold_mode() ? "hold" : "press");
+		fprintf(stderr, "power: POWER %s turns the handheld off\n",
+		        powerhold_mode() ? "held for a second" : "pressed");
+		return MENU_CHANGED;
+	}
+	if (id == PW_ON) {
+		const int n = plat_pwron_count();
+		int k;
+		unsigned ms;
+
+		if (n < 2) return MENU_STAY;
+		k = ((g_pw_at + (d ? d : 1)) % n + n) % n;
+		ms = plat_pwron_ms(k);
+		if (!plat_pwron_set(ms)) {
+			fprintf(stderr, "power: the power chip did not take %u ms to turn on\n", ms);
+			return MENU_STAY;
+		}
+		db_set_int(db_dev(), PWRON_KEY, (int)ms);
+		g_pw_at = k;
+		fprintf(stderr, "power: POWER held %u ms turns the handheld on, from its next start\n", ms);
+		return MENU_CHANGED;
+	}
+	return MENU_STAY;
+}
+
+/* The page's rows as it opens (a shot's --look-page power) */
+int power_page_rows(menu_row *rows, int max, const char **heading)
+{
+	g_pw_at = plat_pwron_at();
+	if (g_pw_at < 0) g_pw_at = 0;
+	return power_page_build(NULL, rows, max, heading);
+}
+
+static void power_page(app *a)
+{
+	menu_style st = { .fixed_w = menu_std_width(a), .accent = MENU_ZYPEROS,
+	                  .sound = POWER_SOUND, .choices = g_pw_choice };
+
+	g_pw_at = plat_pwron_at();
+	if (g_pw_at < 0) g_pw_at = 0;
+	menu_run(a, &st, power_page_build, power_page_key, NULL);
 }
 
 /* ---- Screen Colors (src/panelgamma.h) -----------------------------------
@@ -3054,9 +3157,9 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		redraw_now();
 		return MENU_CHANGED;
 	}
-	if (sel == PM_POWER && (d || key == IN_ACCEPT)) {
-		powerhold_set_mode(!powerhold_mode());
-		db_set_str(db_dev(), POWERHOLD_KEY, powerhold_mode() ? "hold" : "press");
+	/* Power Button: its page (power_page: Turn On and Turn Off) */
+	if (sel == PM_POWER && key == IN_ACCEPT) {
+		power_page(a);
 		redraw_now();
 		return MENU_CHANGED;
 	}
@@ -3493,6 +3596,15 @@ static int sweep_screen(app *a, void *ctx, menu_row *rows, int max, const menu_c
 	return sc_build(NULL, rows, max, &h);
 }
 
+static int sweep_power(app *a, void *ctx, menu_row *rows, int max, const menu_choice **choices)
+{
+	const char *h;
+
+	(void)a; (void)ctx;
+	*choices = g_pw_choice;
+	return power_page_build(NULL, rows, max, &h);
+}
+
 static int sweep_night(app *a, void *ctx, menu_row *rows, int max, const menu_choice **choices)
 {
 	night_view nv = { .a = a };
@@ -3513,6 +3625,7 @@ void sysmenu_hover_sweep(app *a)
 	hover_sweep_list(a, "menu", T(S_MENU_LANGUAGE), &LANGUAGE_HOVER, (int)i18n_lang(), LANG_COUNT, sweep_menu, NULL);
 	hover_sweep_page(a, "theme", sweep_theme, NULL);
 	if (plat_night_here()) hover_sweep_page(a, "night", sweep_night, NULL);
+	hover_sweep_page(a, "power", sweep_power, NULL);
 	sc_look_choice(&ch);
 	hover_sweep_list(a, "screen", T(S_SCREEN_LOOK), ch.hover, ch.cur, ch.n, sweep_screen, NULL);
 }
@@ -3537,6 +3650,8 @@ void sysmenu_rows_report(app *a)
 	menu_rows_print("night", rows, n, NIGHT_SOUND, g_np_choice);
 	n = sc_build(NULL, rows, MENU_MAX_ROWS, &h);
 	menu_rows_print("screen", rows, n, SC_SOUND, g_sc_choice);
+	n = power_page_build(NULL, rows, MENU_MAX_ROWS, &h);
+	menu_rows_print("power", rows, n, POWER_SOUND, g_pw_choice);
 	lights_rows_report();
 }
 
@@ -3548,4 +3663,19 @@ void power_button_load(void)
 
 	db_get_str(db_dev(), POWERHOLD_KEY, v, sizeof v, "press");
 	powerhold_set_mode(!strcmp(v, "hold"));
+	/* ...and how long POWER is held to turn the handheld on, into its power
+	 * chip for the next start (src/pwron.h): the time chosen, or the chip's
+	 * shortest. At every start, as a battery run flat puts the chip's own
+	 * back. One read, and a write only when it changes. */
+	if (plat_pwron_count() > 0) {
+		const int was = plat_pwron_at();
+		const unsigned want = (unsigned)db_get_int(db_dev(), PWRON_KEY, 0);
+
+		if (!plat_pwron_set(want))
+			fprintf(stderr, "power: the power chip did not take POWER's time to turn on\n");
+		else if (plat_pwron_at() != was)
+			fprintf(stderr, "power: POWER held %u ms turns the handheld on from its next start "
+			        "(the chip had %u ms)\n", plat_pwron_ms(plat_pwron_at()),
+			        was >= 0 ? plat_pwron_ms(was) : 0);
+	}
 }

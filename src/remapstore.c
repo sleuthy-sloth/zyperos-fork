@@ -142,11 +142,34 @@ bool rms_stick_offered(const system_cfg *s)
 	return s && s->stick[0];
 }
 
-/* The PSP's toggle starts with the d-pad as the d-pad; the others by their
- * `stick|` line's last field */
-bool rms_stick_default(const system_cfg *s)
+/* Whether `file` is one of the system's games played with the d-pad alone: its
+ * own name, the folder left out, has one of dpad_games' names in it, both in
+ * small letters and digits alone */
+static bool dpad_game(const system_cfg *s, const char *file)
 {
-	return rms_stick_offered(s) && !mode_is(s, "toggle") && !s->stick_off;
+	char name[LIB_PATH], one[sizeof s->dpad_games];
+	const char *p = file ? strrchr(file, '/') : NULL;
+	size_t n = 0;
+
+	if (!file || !s->dpad_games[0]) return false;
+	for (p = p ? p + 1 : file; *p && n + 1 < sizeof name; p++) {
+		if (*p >= 'A' && *p <= 'Z') name[n++] = (char)(*p - 'A' + 'a');
+		else if ((*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9')) name[n++] = *p;
+	}
+	name[n] = '\0';
+	for (p = s->dpad_games; *p; p += n + (p[n] == ',')) {
+		n = strcspn(p, ",");
+		snprintf(one, sizeof one, "%.*s", (int)n, p);
+		if (n && strstr(name, one)) return true;
+	}
+	return false;
+}
+
+/* The PSP's toggle starts with the d-pad as the d-pad; the others by their
+ * `stick|` line's last field, but for a game played with the d-pad alone */
+bool rms_stick_default(const system_cfg *s, const char *file)
+{
+	return rms_stick_offered(s) && !mode_is(s, "toggle") && !s->stick_off && !dpad_game(s, file);
 }
 
 static void stick_key(const system_cfg *s, const char *file, char *out, size_t n)
@@ -160,7 +183,7 @@ bool rms_stick_get(const system_cfg *s, const char *file)
 
 	if (!rms_stick_offered(s)) return false;
 	stick_key(s, file, key, sizeof key);
-	if (!db_get_str(db_lib(), key, v, sizeof v, NULL)) return rms_stick_default(s);
+	if (!db_get_str(db_lib(), key, v, sizeof v, NULL)) return rms_stick_default(s, file);
 	return v[0] == '1';
 }
 
@@ -170,7 +193,7 @@ void rms_stick_put(const system_cfg *s, const char *file, bool on)
 
 	if (!rms_stick_offered(s)) return;
 	stick_key(s, file, key, sizeof key);
-	if (on == rms_stick_default(s)) db_del(db_lib(), key);
+	if (on == rms_stick_default(s, file)) db_del(db_lib(), key);
 	else                            db_set_str(db_lib(), key, on ? "1" : "0");
 }
 

@@ -56,10 +56,12 @@ data class CardInfo(
  * the player says so ([allowed]); until then only the reader's name is known.
  */
 data class Reader(
-    /** The USB device's name, which stays the same while it is plugged in */
+    /** The USB device's name, which stays the same while it is plugged in: a new one each time it connects */
     val key: String,
     /** The reader's own name */
     val name: String,
+    /** What the reader says it is, the same each time it connects (ZyperViewModel.identity) */
+    val id: String = name,
     val allowed: Boolean = false,
     /** Android asked whether the app may use it, since it was plugged in */
     val asked: Boolean = false,
@@ -90,6 +92,11 @@ data class UiState(
     val readers: List<Reader> = emptyList(),
     /** The reader chosen. Past the Card step it stays chosen while it is unplugged */
     val cardKey: String? = null,
+    /**
+     * The reader chosen, as it was before it went away past the Card step, until its card is read
+     * again: some phones drop a reader for a moment, and it comes back under another key
+     */
+    val lost: Reader? = null,
     /** None until chosen, or Update when the card can take it. Never Erase by itself */
     val action: Action? = null,
     /** The R36S's board picked ("not-sure" is a pick); null until one is: an update then keeps the card's own */
@@ -126,6 +133,8 @@ const val LARGE = 256_000_000_000L
 /** The write, as the working screen shows it: what it is, and where it is */
 data class Work(
     val plan: Plan,
+    /** The reader it was started for: one that went away and came back is asked about again */
+    val key: String? = null,
     val stage: Stage? = null,
     val done: Long = 0,
     val total: Long = -1,
@@ -396,18 +405,43 @@ class Pages(val data: InstallerData) {
         val r = selected(s)
         val d = r?.card?.device
         val t = if (d != null && !s.deviceByHand) s.copy(device = d) else s
-        return t.copy(action = defaultAction(t, r), eraseFor = null)
+        return t.copy(action = defaultAction(t, r), eraseFor = null, lost = null)
     }
 
-    /** The readers plugged in now: up to the Card step the only one is chosen; past it, the one chosen stays */
+    /**
+     * The readers plugged in now: up to the Card step the only one is chosen; past it, the one
+     * chosen stays. When that one goes away and comes back it is chosen again under its new key,
+     * and with the same card in it every choice stays, but for the review's box, which is for a
+     * card in a reader that was not taken out
+     */
     fun readersChanged(s: UiState, readers: List<Reader>): UiState {
         val before = s.cardKey
         var t = s.copy(readers = readers)
-        if (readers.none { it.key == t.cardKey } && t.step.ordinal <= Step.CARD.ordinal) {
-            t = t.copy(cardKey = readers.singleOrNull()?.takeIf { choosable(it) }?.key)
+        if (readers.none { it.key == t.cardKey }) {
+            if (t.step.ordinal <= Step.CARD.ordinal) {
+                t = t.copy(cardKey = readers.singleOrNull()?.takeIf { choosable(it) }?.key, lost = null)
+            } else {
+                val lost = s.lost ?: selected(s)
+                // Two of the same model that come at once can't be told apart: the player chooses
+                val back = readers.filter { r -> r.id == lost?.id && s.readers.none { it.key == r.key } }.singleOrNull()
+                t = t.copy(lost = lost, cardKey = back?.key ?: t.cardKey, eraseFor = null)
+            }
+        } else if (t.step.ordinal > Step.CARD.ordinal) {
+            // A reader about to go away fails its read first
+            val was = selected(s)
+            val now = selected(t)
+            if (was?.card != null && now?.card == null && now?.error != null) t = t.copy(lost = was, eraseFor = null)
+        }
+        val lost = t.lost
+        if (lost != null) {
+            val card = selected(t)?.card ?: return t
+            return if (card == lost.card) t.copy(lost = null) else cardChanged(t)
         }
         return if (t.cardKey != before || selected(t)?.card != selected(s)?.card) cardChanged(t) else t
     }
+
+    /** Whether the write made ready can start: for the reader it was made for, there all along, with nothing left to ask */
+    fun ready(s: UiState): Boolean = s.work != null && s.work.key == s.cardKey && s.lost == null && blocker(s) == null
 
     fun go(s: UiState, step: Step): UiState =
         s.copy(step = step, reached = maxOf(s.reached, step.ordinal), eraseFor = null)

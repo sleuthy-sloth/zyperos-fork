@@ -322,6 +322,7 @@ void tour_run(app *a, bool first)
 		/* SELECT and START held together: the unlock lesson's hold */
 		tour_sound(tour_hold(&t, a->in.down[IN_SELECT], a->in.down[IN_START], now));
 		tour_set_music(&t, bgm_count() > 0);
+		tour_set_empty(&t, no_games(a));
 		n = tour_buttons(&t, a->in.pressed, a->in.order, a->in.presses, now, snd);
 		/* A choice looked at is applied before its press is heard, so the
 		 * sounds' step plays in the voice it lands on; a kept one is saved */

@@ -471,7 +471,7 @@ vi = không khớp
 ko = 일치 항목 없음
 
 [media.src_not_linked]
-note = A source's line: no account or key is linked to it (MENU > Scraper). Lowercase, a status.
+note = A source's line: no account or key is linked to it (MENU > Connections, MENU > Downloads). Lowercase, a status.
 en = not linked
 zh-Hans = 未关联
 es = sin vincular
@@ -482,6 +482,32 @@ ja = 未連携
 it = non collegato
 vi = chưa liên kết
 ko = 연결 안 됨
+
+[media.src_not_here]
+note = A source's line under "Nothing found.": it has nothing for the whole system (libretro and ScreenScraper for ports), with an account or without. Lowercase, a status. tight: "ScreenScraper · " and this stay inside the page's right margin, 14 letters or so
+en = not this system
+zh-Hans = 没有此系统的内容
+es = sin este sistema
+pt-BR = sem este sistema
+fr = pas ce système
+de = System fehlt
+ja = 対象外の機種
+it = sistema assente
+vi = không hỗ trợ
+ko = 미지원 시스템
+
+[media.sg_link]
+note = Under "Nothing found.", in place of the sources' lines, for a system only SteamGridDB has covers for (ports) when it has no key; %s is the name of MENU's Downloads row. Wrapped to three lines of about 600 units.
+en = To find covers, link SteamGridDB in MENU > %s.
+zh-Hans = 要查找封面，请在 MENU > %s 中关联 SteamGridDB。
+es = Para buscar carátulas, vincula SteamGridDB en MENU > %s.
+pt-BR = Para achar capas, vincule o SteamGridDB em MENU > %s.
+fr = Pour les jaquettes, liez SteamGridDB dans MENU > %s.
+de = Für Cover SteamGridDB unter MENU > %s verknüpfen.
+ja = 画像を探すには、MENU > %s で SteamGridDB を連携してください。
+it = Per le copertine, collega SteamGridDB in MENU > %s.
+vi = Để tìm ảnh bìa, hãy liên kết SteamGridDB trong MENU > %s.
+ko = 표지를 찾으려면 MENU > %s에서 SteamGridDB를 연결하세요.
 
 [media.src_no_answer]
 note = A source's line: it did not answer. Lowercase, a status.
@@ -549,7 +575,7 @@ vi = Hãy kết nối Wi-Fi để tìm video cho trò chơi này.
 ko = 이 게임의 영상을 검색하려면 Wi-Fi에 연결하세요.
 
 [media.vnote_link]
-note = Where the video's rows would be, when ScreenScraper, the only source of videos, has no account linked; %s is the name of MENU's Scraper row. Wrapped to three lines of about 600 units.
+note = Where the video's rows would be, when ScreenScraper, the only source of videos, has no account linked; %s is the name of MENU's Connections tab. Wrapped to three lines of about 600 units.
 en = To find videos, link ScreenScraper in MENU > %s.
 zh-Hans = 要查找视频，请在 MENU > %s 中关联 ScreenScraper。
 es = Para buscar vídeos, vincula ScreenScraper en MENU > %s.
@@ -560,6 +586,19 @@ ja = 動画を探すには、MENU > %s で ScreenScraper を連携してくだ�
 it = Per i video, collega ScreenScraper in MENU > %s.
 vi = Để tìm video, hãy liên kết ScreenScraper trong MENU > %s.
 ko = 영상을 찾으려면 MENU > %s에서 ScreenScraper를 연결하세요.
+
+[media.vnote_not_here]
+note = Where the video's rows would be, for a system ScreenScraper, the only source of videos, has nothing for (ports). Wrapped to three lines of about 600 units.
+en = ScreenScraper has no videos for this system.
+zh-Hans = ScreenScraper 没有此系统的视频。
+es = ScreenScraper no tiene vídeos de este sistema.
+pt-BR = O ScreenScraper não tem vídeos deste sistema.
+fr = ScreenScraper n'a pas de vidéos pour ce système.
+de = ScreenScraper hat keine Videos für dieses System.
+ja = ScreenScraper にはこのシステムの動画がありません。
+it = ScreenScraper non ha video per questo sistema.
+vi = ScreenScraper không có video cho hệ máy này.
+ko = ScreenScraper에는 이 시스템의 영상이 없습니다.
 
 [media.vnote_none]
 note = Where the video's rows would be, when ScreenScraper has no video of the game. Wrapped to three lines of about 600 units.

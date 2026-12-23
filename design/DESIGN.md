@@ -601,6 +601,23 @@ its own says why beside it.
 | **confirm-glyph** | 40 | B's glyph in the answer B gives |
 | **confirm-glyph-gap** | 14 | between that glyph and the answer's word |
 | **confirm-press** | 94 | a pressed answer's slab, percent of its size |
+| **bottom-side** | 64 | the bottom menu's panel from the screen's sides, as a shelf's row |
+| **bottom-pad** | 40 | ...its title, its lines, its rule and its rows' words from the panel's sides |
+| **bottom-top** | 26 | ...its title's line from the panel's top |
+| **bottom-title** | 46 | ...the title's line |
+| **bottom-title-size** | 37 | ...its size, semibold |
+| **bottom-line** | 38 | ...a line under it, in meta |
+| **bottom-rule-at** | 12 | ...the rule, under the last of them |
+| **bottom-rows-at** | 26 | ...the first row, under the last of them |
+| **bottom-row** | 60 | ...a row |
+| **bottom-row-size** | 37 | ...its words' size |
+| **bottom-fill-in** | 26 | ...the focus fill from the panel's sides |
+| **bottom-foot** | 18 | ...the room under the last row |
+| **bottom-rows** | 6 | ...the most rows in sight; the more marks say there are others |
+| **bottom-more-up** | 1 | ...the more mark's top under the rule |
+| **bottom-more-down** | 3 | ...and the other's under the last row |
+| **bottom-value-gap** | 24 | ...between a row's words and its value, at the least |
+| **bottom-rise** | 90 | ...how far under its place it starts as it opens |
 | **badge** | 40 | a disc with a mark on a cover: its source, a video |
 | **badge-small** | 30 | the same on a small cover |
 | **badge-ring** | 2 | the edge round a badge, and a switch mark's ring |
@@ -684,7 +701,6 @@ its own says why beside it.
 | **album-name-at** | 30 | ...the name's middle from its top |
 | **album-facts-at** | 70 | ...and the facts' |
 | **album-count-h** | 54 | ...the count, 3 / 86 |
-| **album-sheet-row** | 60 | Album's viewer: a row of a picture's sheet |
 | **album-slab-pad-x** | 28 | Album's slideshow: the words' slab, in from its sides, as the screensaver's |
 | **album-slab-pad-y** | 14 | ...from its top and its foot |
 | **album-slab-gap** | 12 | ...between its two lines |
@@ -940,7 +956,14 @@ headset's A2DP stream is one program's at a time (bluealsa 3.1), so it is
 handed between them (`aout_headset_holder`, src/audioout.h): MP4 while it
 is heard, a game from its launch until the shelf, its in-game menu
 included, and the launcher on its own screens, which opens it once and
-mixes the two into it (src/pcm_share.h). Whoever has it lets go before the
+mixes the two into it (src/pcm_share.h). A port, PortMaster and a program
+of its own (OpenBOR) have it from their start to their end, their in-game
+menu included: the launcher names the headset as it hands over
+(`aout_port_headset`), launch.sh makes it that port's ALSA default
+(`bt_port_sound`, sd/zyperos/bt-alsa.sh), and portkeys sets the headset's
+volume with the keys. It is chosen as the port starts: a headset connected
+or lost while it runs is followed at the next start. Your PICO-8 is the one
+left out, as MP4 plays on over it (11.55). Whoever has it lets go before the
 next one opens it. Before a game or MP4, the launcher lets the press that
 starts it finish (60 ms; A's accept is 55), fades to silence over 10 ms,
 writes a buffer of that silence so the fade is heard whole, and closes, all
@@ -1726,6 +1749,36 @@ It is one drawer and one run: `src/ds/confirm.h` lays it out and draws it,
 its words (`cq_text`). `check-confirm` holds the table, the keys and every
 question in every language on the Pixel 2 and the Brick; `--ask NAME` shoots
 any of them (check-i18n-shots' `ask-*`).
+
+
+**The bottom menu.** What can be done with the thing on the screen - a
+picture in Album's viewer - without leaving it: **X** (Details) raises a panel
+from the screen's foot, over the thing itself. It is one drawer,
+`src/ds/bottom_menu.h`, for every page that has one.
+
+- **The panel** is **bottom-side** from the screen's sides, as a shelf's row,
+  and its foot is the screen's, so its lower corners are never seen. It is
+  as high as what it holds. **scrim** is over the page.
+- **Words.** A title of one line, 37 semibold, then up to three lines of
+  facts in **meta** **text-dim**, then a rule and the rows, 37 and
+  **bottom-row** apart, all on **bottom-pad**. A title too long is cut with an
+  ellipsis: the thing itself is on the screen over it.
+- **Rows.** The one under the cursor has the **accent** fill,
+  **bottom-fill-in** from the panel's sides. One that does nothing here is
+  **text-dim** and the cursor still stops on it. A row that is set to
+  something says what at its right end, **text-dim**, on **bottom-pad**, and
+  **on-accent** under the cursor; its words stop **bottom-value-gap** short of
+  it. Left and Right turn it with the menu still up.
+- **More rows** than **bottom-rows** (6) are gone through in a window of six,
+  so the panel never reaches a page's top line; the more marks (as a menu's)
+  say where there are others: under the rule, and under the last row.
+- **Motion.** It rises **bottom-rise** in **move**.
+- **The page under it** is the page's own, drawn first each frame: what moves
+  on it goes on moving.
+
+`check-bottom-menu` holds its places: the foot on the screen's, nothing
+over anything else, the value clear of its words, and the cursor's row
+always among the six in sight.
 
 
 **MENU's tabs.** MENU is in six tabs, **Games**, **Display**, **Sound**,
@@ -2559,7 +2612,8 @@ of the player's own goes on from wherever the loop was.
   words in a bubble at x 452, 120
   high, **text** at **radius.panel** with a tail toward him, in **title**
   **ground**; two **meta** **text-soft** lines on y 392 and 440; A at (500, 536)
-  and "Let's go" or "Start playing" in **menu** **text-soft**. The finish has
+  and "Let's go" or "Start playing" ("Add your games" on a card with no games,
+  which the empty home, 11.19, comes after) in **menu** **text-soft**. The finish has
   the progress strip full, Zyper hopping and panting every **tour-reward**, and about
   40 bits of confetti falling and turning, in **accent** and **accent-ink**
   only: lime is success (3.3). Its A is heard from 600 ms, so the A that ends
@@ -3315,8 +3369,15 @@ keyed by the file, not the tag, and keep their names.
   X, L1/R1 (a folder of more than one), the d-pad with its sides lit
   (11.4). Now Playing's music view keeps Y (its mode or a book's speed).
   The picture is drawn under the screen at the panel's own resolution
-  (plat_video_under), so nothing scales it twice. A video keeps its place
-  as a book does, per file; none is kept in its first or last minute.
+  (plat_video_under), so nothing scales it twice. A video keeps its place,
+  per file, however it is left: another file by L1, R1 or a pick, a
+  power-off. None is kept in its first or last minute, and one played out
+  has none: it starts from the top next time, as does one taken back to its
+  start (L1, the d-pad) and left there. A file the queue moves on to (L1,
+  R1, the next by itself) starts from the top, and the place it had stays
+  until it is past its first minute; only the file picked starts at its
+  place. While it plays it is written every thirty seconds, as a book's is,
+  so a battery that dies loses half a minute at most.
 - **Lock screen.** X on any MP4 screen while something plays, **SELECT** and
   **START** pressed together there (2026-11-09: one gesture locks and
   unlocks), or MENU > Lock Screen; and MENU+L2 (11.61) on any MP4 screen
@@ -3754,7 +3815,11 @@ versions stays short ("Back on 0.1.0"). *(2026-11-05: the error was
 hard to read as a cut **meta** line in **warning**.)* A card too full says what the update needs free and what the card has ("The card needs 410 MB free for the
 update and has 230 MB."), and A is **Check Again**, which runs the download again: the program measures
 again, and goes on if the update fits now *(2026-11-22: say how much it needs, and offer
-Check Again)*. The buttons at the foot, centered on y 714: 11.9's glyph at 48
+Check Again)*. When it is the system that holds a newer ZyperOS and its start found no
+room for it, the page says the same between the two versions, and A is **Restart Now**,
+as the start is what looks again; once there is room the line under is "goes in at the
+next start". Zyper's bubble on the shelf says it once a version: "No room on the card for
+ZyperOS 1.1.3", over the row to open *(2026-12-23)*. The buttons at the foot, centered on y 714: 11.9's glyph at 48
 and its word in **meta** **text-soft**, 40 between pairs. A is the page's
 action (Download, Continue, Restart Now, Look Again, Try Again), B is Back
 ("Continue in background" while it works; "Later" when it is ready), Y is "Roll
@@ -5052,7 +5117,8 @@ screen), in this order, the rows in brackets only where they apply:
    its short label where the name does not fit beside the row.
 2. [A quiet row, "This game keeps its own buttons.", under it, while it says
    the system and this game has buttons of its own.]
-3. [**D-pad as Stick**, On or Off, this game's whatever Applies To says (11.45).]
+3. [**D-pad as Stick**, On or Off, this game's whatever Applies To says (11.45);
+   it starts Off in a game played with the d-pad alone (`dpadgames|`).]
 3b. [**Left Stick as D-pad**, On or Off for the scope Applies To shows, a
    game of a system whose controllers had no stick on a handheld with a left
    stick (11.76).]
@@ -8012,6 +8078,7 @@ the tiles' style is read off a name.
 | Tiles and the list | `src/ds/tiles.c`, `tiles.h` | `ds_tiles_draw`: `DS_TILES_ROW`, `DS_TILES_GRID`, `DS_TILES_LIST`. In `src/main.c`, `tiles_show` takes the style as the panel's kind (`PANEL_TILES`, `PANEL_TILES_GRID`, `PANEL_LIST`) and each tile's mark. |
 | The grid | `src/gamegrid.c`, `gamegrid.h`; the rule `src/gridrule.c`, `gridrule.h` | 11.47: the shape from the art, the cells, the covers in them, the band; `check-gridrule` |
 | The focus | `src/ds/focus.c`, `focus.h`; its pixels `src/focusgeo.c`, `focusgeo.h` | 3.5's Highlight on the home and the shelves: `ds_focus_marks_of` (what a choice draws for a cover or a still), `ds_focus_tile` (the focused item grown on whole pixels, or on its way), `ds_focus_ring`, `ds_focus_ring_in`, `ds_focus_bar`, `ds_focus_hairline`, `ds_focus_dim`, `ds_focus_sheen`, `ds_round_ring`, the glide's weights (`ds_focus_weights`); `ui_lift_focus` in `src/ui.c`. `check-focusgeo` holds the pixels to the Pixel 2's filter. |
+| The bottom menu | `src/ds/bottom_menu.c`, `bottom_menu.h` | 11.3: `ds_bottom_menu_layout`, `ds_bottom_menu_draw` (the scrim, the panel risen from the foot, the title, its lines, the rule, the rows and the fill). The cursor and what a row does are the page's. `check-bottom-menu` |
 | Panel | `src/ds/panel.c`, `panel.h` | `ds_panel_open` / `ds_panel_close` (the slab and its lift, at rest or posed through the caller's `ds_pass`), `ds_panel_slab`, `ds_panel_rule`, `ds_panel_legend`: the menus, the tiles, the list, Player 2's panel, the hotspot |
 | Marks | `src/ds/mark.c`, `mark.h` | `ds_badge`, `ds_switch` (a switch as a mark), `ds_play_disc` (a cover's video snap), `ds_more` (more rows above or below, `DS_MORE_W` by `DS_MORE_H`, 24 by 12), `ds_bar` and `ds_bar_in` (a bar of any size and colors; one rule for a small fill: never shorter than its own round end) |
 | Distances | `src/ds/sdf.h` | the segment, polygon and rounded-box distances the distance-field marks share: the status corner, the cover badges |
@@ -8073,11 +8140,28 @@ shows the frames it changes in the before and after sheets it writes.
 should be required to shut down. My Pixel shuts down after a momentary press,
 which is too easy to do accidentally." My pick: a MENU setting.)*
 **Power Button** in MENU's System tab, over Auto Off, the first of the rows
-about the handheld going off: **Press**, the default on every card, POWER
-pressed saves the game and turns the handheld off, as it always has; **Hold**,
-POWER held for **hold-power**, one second (my pick, 2026-11-17; the
-charging screen's Hold (POWER) to start is the same second,
-11.25), with the pill of 11.6 filling while it is held. Two choices, so A switches it, as Left and Right do, heard as a ring.
+about the handheld going off. *(My pick, 2026-12-22, with Turn On below:
+the row opens a page of its own and says no value, as the page has two.)*
+A opens the page, headed Power Button, with two rows; Left and Right, or A,
+step each round, heard as a ring:
+
+- **Turn On**, how long POWER is held to start a handheld that is off. The
+  handheld's power chip waits for it and keeps the time, so the choices are
+  the chip's own, said as **Press** for its shortest (100 ms on the RK817,
+  128 ms on the AXP717) and **Hold 0.5 s**, **Hold 1 s**, **Hold 2 s** for
+  the others it has (the RK817: 500 ms alone). Press is the default on every
+  card: ZyperOS sets it at every start, for the next one, where the chips
+  came with 500 ms (the Pixel 2, the R36S) or one second (the Brick as TrimUI
+  left it). The longer ones are for a handheld that starts in a bag. A time
+  is in the chip as it is chosen; a battery run flat puts the chip's own
+  back for one start. Only where the handheld's chip has a time ZyperOS
+  reaches (src/pwron.h, the profile's `pwron`): elsewhere the page is Turn
+  Off alone.
+- **Turn Off**: **Press**, the default on every card, POWER pressed saves
+  the game and turns the handheld off, as it always has; **Hold**, POWER
+  held for **hold-power**, one second (my pick, 2026-11-17; the charging
+  screen's Hold (POWER) to start is the same second, 11.25), with the pill
+  of 11.6 filling while it is held.
 
 One rule wherever POWER is read (src/powerhold.h): every screen of the
 launcher, its watch over a game and over a program it waits for, and
@@ -9496,7 +9580,8 @@ The device's own number, a CPU-heavy game and a port with it On and Off,
 is measured on the test card before it ships.
 
 **Ports.** No sound server runs: every program, ports included, opens
-ALSA's `default`. While the bands are not flat and the image has ZyperOS's
+ALSA's `default`. On a Bluetooth headset that default is the headset (9),
+without the equalizer. While the bands are not flat and the image has ZyperOS's
 plugin (plastron's `zyperos-eq`, `/usr/lib/ladspa/zyperos_eq.so`),
 launch.sh starts a port with an ALSA config of its own
 (`sd/zyperos/eq-port.sh`): `default` is plug, then alsa-lib's ladspa PCM
@@ -10763,7 +10848,7 @@ read from the file's first bytes, so such a file is never decoded.
   held moves the picture, both ways at once, 1100 units a second, never past
   its edge; **B** is the whole of it again. L2 on the whole of it goes back
   to the grid, as B does.
-- **X**, Details, opens the picture's sheet, up from the foot in **move** (MENU
+- **X**, Details, opens the picture's sheet, the bottom menu (11.3; MENU
   too, and either closes it as B does): a line
   that says where the picture is ("On this card", or "In Recently Deleted,
   26 days left"), then its rows. **Play Game**, for a screenshot of a game

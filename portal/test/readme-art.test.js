@@ -2,8 +2,10 @@
 // the community's numbers, which the timer asks for once an hour and keeps
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
-import { wipe, call, request, vote, person } from "./helpers.js";
-import { boardNow, boardNowSvg, layout, communitySvg, communityNumbers, refreshCommunity, fitLines, short, clean } from "../src/readme.js";
+import { wipe, call, request, vote, person, signedIn } from "./helpers.js";
+import { meter } from "./rows.js";
+import { VOTES, allVotes, setStatus } from "../src/db.js";
+import { boardNow, boardNowKept, boardNowSvg, layout, communitySvg, communityNumbers, refreshCommunity, fitLines, short, clean } from "../src/readme.js";
 import { COMMUNITY_ART } from "../src/gen/readme-art.js";
 import { RELEASE_IMAGES } from "../src/gen/devices.js";
 import { cardImageDownloads } from "../src/github.js";
@@ -136,9 +138,52 @@ describe("the Board picture", () => {
     const same = await env.MEDIA.head("readme/board-light.png");
     expect(same.customMetadata.v).toBe(first.customMetadata.v);
     expect(same.uploaded.getTime()).toBe(first.uploaded.getTime());
+    // A vote alone shows within 15 minutes
     await votes(id, 1);
-    await call("/board/readme.png");
-    expect((await env.MEDIA.head("readme/board-light.png")).customMetadata.v).not.toBe(first.customMetadata.v);
+    const t = Date.now(), clock = vi.spyOn(Date, "now");
+    const v = async min => { clock.mockReturnValue(t + min * 60000); await call("/board/readme.png"); return (await env.MEDIA.head("readme/board-light.png")).customMetadata.v; };
+    expect(await v(14)).toBe(first.customMetadata.v);
+    const voted = await v(16);
+    expect(voted).not.toBe(first.customMetadata.v);
+    // A change of an item at once: a title, and one that is hidden is gone
+    await env.DB.prepare("UPDATE requests SET title = 'Rewind', updated_at = ? WHERE id = ?").bind(t + 16 * 60000, id).run();
+    const titled = await v(16);
+    expect(titled).not.toBe(voted);
+    clock.mockReturnValue(t + 16 * 60000 + 1);
+    await setStatus(env.DB, id, "hidden", "Hidden");
+    expect((await boardNowKept(env)).wanted).toEqual([]);
+    expect(await v(16.1)).not.toBe(titled);
+    clock.mockRestore();
+  });
+  it("is found again for a change of an item, once for both themes, with a few rows in between", async () => {
+    const [m] = await signedIn("tarik", { github: "tarikbc", maint: true }), id = await request({ status: "accepted", title: "One <idea>" }), x = meter();
+    const E = { ...env, DB: x.DB }, reads = async () => { x.reset(); const d = await boardNowKept(E); return [x.top(20).includes("SELECT MIN(e.created_at)"), x.rows(), d]; };
+    expect((await reads())[0]).toBe(true);
+    const [again, rows, data] = await reads();
+    expect([again, rows]).toEqual([false, 3]);
+    expect(data).toEqual(await boardNow(env.DB));
+    // Each of the ways an item changes for a reader
+    const post = (path, form) => call(path, { method: "POST", cookie: m, form }), wait = () => new Promise(r => setTimeout(r, 3));
+    for (const [what, change] of [["a title", () => post(`/board/${id}/edit`, { title: "Another title" })], ["a translated title", () => env.DB.batch([env.DB.prepare("UPDATE requests SET title = 'Translated' WHERE id = ?").bind(id), env.DB.prepare("INSERT INTO edits (request_id, field, old, new, kind, created_at) VALUES (?, 'title', 'a', 'b', 'translate', 1)").bind(id)])],
+      ["a status", () => setStatus(env.DB, id, "progress", "x")], ["a take-down or a close", () => post(`/board/inbox/${id}/close`, { reason: "Not planned: it does not fit ZyperOS" })], ["back", () => setStatus(env.DB, id, "accepted", "x")], ["hidden", () => post(`/board/inbox/${id}/hide`, {})]]) {
+      await wait(); await change();
+      const [found, , now] = await reads();
+      expect(found, what).toBe(true);
+      expect(now, what).toEqual(await boardNow(env.DB));
+    }
+  });
+  it("gives the same items as the votes counted one by one, imported and waiting ones too", async () => {
+    const ids = [];
+    for (let i = 0; i < 9; i++) ids.push(await request({ status: i % 4 === 3 ? "ready" : "accepted", title: "Idea " + i, kind: i === 5 ? "bug" : "idea" }));
+    for (const [i, id] of ids.entries()) await votes(id, i % 5);
+    const young = await person("young", { young: true }), gone = await person("gone"), bad = await person("bad");
+    await env.DB.batch([env.DB.prepare("UPDATE people SET deleted_at = 1 WHERE id = ?").bind(gone), env.DB.prepare("UPDATE people SET blocked = 1 WHERE id = ?").bind(bad)]);
+    for (const p of [young, gone, bad]) for (const [j, id] of ids.entries()) await env.DB.prepare("INSERT INTO votes (request_id, person_id, imported) VALUES (?, ?, ?)").bind(id, p, j % 2).run();
+    await env.DB.prepare("INSERT INTO pending_interest (request_id, provider, provider_id, vote) VALUES (?, 'discord', '1', 1), (?, 'discord', '2', 0)").bind(ids[0], ids[1]).run();
+    const one = new Map((await env.DB.prepare(`SELECT r.id, ${VOTES} AS n FROM requests r`).all()).results.map(r => [r.id, r.n])), n = await allVotes(env.DB);
+    for (const id of ids) expect(n[id] || 0, id).toBe(one.get(id));
+    const want = (await env.DB.prepare(`SELECT r.id, ${VOTES} AS votes FROM requests r WHERE r.kind = 'idea' AND r.status IN ('accepted', 'progress') ORDER BY votes DESC, r.id DESC LIMIT 5`).all()).results;
+    expect((await boardNow(env.DB)).wanted.map(({ id, votes }) => ({ id, votes }))).toEqual(want);
   });
   it("is drawn on an empty Board too", async () => {
     const r = await call("/board/readme-dark.png");

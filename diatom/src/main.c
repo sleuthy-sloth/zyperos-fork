@@ -1238,6 +1238,7 @@ static void usage(void)
 	fprintf(stderr,
 		"usage: diatom --core <core.so> --rom <file> [--system <dir>] [--save <dir>]\n"
 		"              [--saves <dir>]     the game's battery save there, not in --save (RUN saves=)\n"
+		"              [--kinds <a,b>]     the kinds of file its shelf lists (RUN kinds=)\n"
 		"              [--display <mode>] [--filter nearest|sharp|shimmerless]\n"
 		"              [--strength 0-100]  an old screen's filter, percent (crt, scanlines, lcd)\n"
 		"              [--channels stereo|mono|left|right]\n"
@@ -4811,6 +4812,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--power") && i + 1 < argc) power = argv[++i];
 		else if (!strcmp(argv[i], "--pace") && i + 1 < argc) pace = argv[++i];
 		else if (!strcmp(argv[i], "--sgb") && i + 1 < argc) diatom_sgb_set(diatom_sgb_parse(argv[++i]));
+		else if (!strcmp(argv[i], "--kinds") && i + 1 < argc) diatom_core_shelf_kinds(argv[++i]);
 		else if (!strcmp(argv[i], "--controller") && i + 1 < argc)
 			controller = (unsigned)strtoul(argv[++i], NULL, 10);
 		else if (!strcmp(argv[i], "--stick") && i + 1 < argc) {
@@ -5024,6 +5026,8 @@ int main(int argc, char **argv)
 			sn.pace_smooth = !strcmp(m.pace, "smooth");
 			/* The Super Game Boy, if the game's header says it can be one */
 			diatom_sgb_set(diatom_sgb_parse(m.sgb));
+			/* The shelf's kinds of file, for a zip that does not say */
+			diatom_core_shelf_kinds(m.kinds);
 			/* Black around a new game until the launcher says otherwise */
 			border_off();
 			sn.hotkeys = m.hotkeys;

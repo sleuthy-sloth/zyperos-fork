@@ -85,7 +85,7 @@ may come from different ones.
 | Rockchip RK3326 on a mainline kernel (ROCKNIX's) | `r36s` or `g350` (the Pixel 2's system and boot loader, their own kernel fragment, device trees and boot partition) | `src/device/r36s.c` or `g350.c`, and the Diatom port of the same name: each sets the `RK_*` switches and includes the Pixel 2's file |
 | Allwinner H700 on a mainline kernel (ROCKNIX's H700 patches) | `rg35xxsp` (its own kernel config, patches and device trees, mainline U-Boot, an initramfs) | `src/device/rg35xxsp.c`, a platform file of its own on the Pixel 2's display and input path, and `diatom/port/rg35xxsp.c`, which sets the `RK_*` switches and includes the Pixel 2's file |
 | Allwinner A133 or A133P on Allwinner's 4.9 kernel, PowerVR GPU | `smartpro` (the Brick's files with its own device tree, boot loader and panel) | `brick` (the Smart Pro runs the Brick's files: `ZYDEV_BACKEND = brick`) |
-| Allwinner A523 on Allwinner's 5.15 BSP, its display on DRM/KMS, ARM's Mali driver | `smartpros` (its own board: the BSP kernel and device tree, mainline U-Boot with the A523's BL31, the Brick's card layout and post scripts) | `src/device/smartpros.c` and `diatom/port/smartpros.c`: each sets the Pixel 2's file's switches by feature (`RK_BATTERY`, `RK_MUTE_SW`, `RK_WIFI_CHIP`, `RK_POWER`, `RK_CPUFREQ2`, ...) and includes it; the motor is whichever input device rumbles, the pad's own first |
+| Allwinner A523 on Allwinner's 5.15 BSP, its display on DRM/KMS, ARM's Mali driver | `smartpros` (its own board: the BSP kernel and device tree, mainline U-Boot with the A523's BL31, the Brick's card layout and post scripts) | `src/device/smartpros.c` and `diatom/port/smartpros.c`: each sets the Pixel 2's file's switches by feature (`RK_BATTERY`, `RK_FN_SW`, `RK_WIFI_CHIP`, `RK_POWER`, `RK_CPUFREQ2`, ...) and includes it; the motor is whichever input device rumbles, the pad's own first |
 | Another chip on a mainline kernel with DRM/KMS and Panfrost | a new board, laid out as `rg35xxsp` is (a defconfig, a kernel config and fragment, the device tree, `boot-slot.cmd`, `genimage.cfg`, `post-image.sh`), with the chip's own U-Boot | the Pixel 2's display, GPU and input path (KMS, GBM, EGL, evdev) fits; its sound, backlight and battery are the RK817's, so a new `src/device/<id>.c` that copies what fits is cleaner than `#include "pixel2.c"` with new switches, as `rg35xxsp.c` is |
 
 A switch inside a platform file names a feature (`RK_JACK`, `RK_STICKS`,
@@ -146,6 +146,13 @@ driver's OpenGL ES alone and no desktop OpenGL, so a port that needs desktop
 GL and brings no gl4es does not start there. A new Mesa board sets the same
 option, and `make check-portlibs` holds its config to
 `board/px2/ports-libs.txt`.
+
+A port that brings gl4es keeps it, Mesa or not, unless
+`res/portmaster/libgl_ZyperOS.txt` names its folder: those use Mesa's own
+desktop OpenGL, which costs the GPU less. A handheld says it has desktop
+OpenGL with `PM_DESKTOP_GL=1` in its `sd/<id>/portmaster.txt`. A port goes
+on the list once it was played both ways on a handheld; `make check-pmlibgl`
+runs the file for each handheld.
 
 **Ports' other needs.** `board/zyperos/ports-libs.txt` lists the libraries
 ports load from the system, and a board adds its GPU's in its own
@@ -419,10 +426,12 @@ never guesses, each with where it came from.
   Player 2 and the Link Cable. A feature is on when it was tried on one, not
   before.
 - **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`,
-  and `throttle`, the trip of those zones that the tree's cooling maps hang
-  on, its degrees and Slow Down At's default (`DEV_THROTTLE_PX30(85)` on
-  an RK3326, whose trees all take px30.dtsi's zones), which MENU > System >
-  Slow Down At moves 5 or 10 C up; leave it out (no row) where the tree's trips are other.
+  `pwron`, the power chip that keeps how long POWER is held to turn the
+  handheld on (section 4), and `throttle`, the trip of those zones that the
+  tree's cooling maps hang on, its degrees and Slow Down At's default
+  (`DEV_THROTTLE_PX30(85)` on an RK3326, whose trees all take px30.dtsi's
+  zones), which MENU > System > Slow Down At moves 5 or 10 C up; leave it out
+  (no row) where the tree's trips are other.
 - **Card slots:** `card_slots`, 1, or 2 where a second microSD slot holds
   games beside the system card, and then `slot2_name`, the second slot's
   name as the case prints it ("TF2"). A second slot also needs its image's
@@ -581,6 +590,35 @@ say how each was found):
   that its kernel leaves off defines `plat_lights_power`, as the Brick's
   `src/device/brick_hw.c` does for PD11. The other handhelds need nothing:
   its default says the lights are powered.
+- **POWER, to turn it on:** a handheld that is off is started by its power
+  chip, which waits for POWER to be down for a time of its own and keeps
+  that time for as long as it has a battery. ZyperOS sets the chip's
+  shortest at every start, for the next one, and **MENU > Power Button >
+  Turn On** gives the chip's longer times back (`src/pwron.h`). The
+  profile's `.pwron` names the chip, from `src/device/pwron_chips.h`: the
+  RK817's (0xF7, bit 7: 500 ms or 100 ms) and the AXP717's, which
+  Allwinner's kernels call AXP2202 (0x26, bits 1:0: 128 ms, 512 ms, 1 s,
+  2 s). A handheld with one of those needs:
+  - the line in its profile;
+  - a kernel with the I2C bus's device file (`CONFIG_I2C_CHARDEV`): the
+    register is read and written there, beside the kernel's own driver for
+    the chip, as no kernel here has a file for this time;
+  - the chip's kernel device named with one of the entry's words
+    (`cat /sys/bus/i2c/devices/*/name` on a unit), at the entry's address.
+
+  A handheld on another chip adds an entry, from the chip's datasheet: the
+  register, the time's bits in it, and each time with its bits, the
+  shortest first, with its case in `tools/pwron-check.c`. Try it on a unit
+  before the profile names it: read the register (`i2cget -f -y <bus>
+  <address> <register>`), write the shortest time's bits with the others
+  as read, turn the handheld off, and start it with a press. Without
+  `.pwron`, or where the chip is not reached, the page has no Turn On row
+  and the chip keeps the time it came with.
+  Under Allwinner's kernels the key's own driver sets the time too, at its
+  probe, from the device tree's `pmu_powkey_on_time` (the stock kernels
+  take 512 as one second); ZyperOS writes after it at every start, so the
+  time in force is ZyperOS's. A boot loader may set it as well, as the
+  Brick's does (`board/brick/u-boot/patches/0008`).
 - **The hardware watchdog:** a freeze with no panic must end in a restart,
   not a screen frozen until POWER is held. Every handheld's image pets its
   chip's watchdog with plastron's `hwdog` (`plastron/buildroot/package/hwdog`),
@@ -655,8 +693,8 @@ is used. Copy the mechanism the stock firmware uses, as CONTRIBUTING.md
 says.
 
 Checks: `make check-battempty`, `make check-hwdog-devices`,
-`make check-pklayer`, `make check-devices`, and on Linux `make
-check-device-compile`.
+`make check-pklayer`, `make check-pwron`, `make check-devices`, and on
+Linux `make check-device-compile`.
 
 ## 5. The 3D model and the drawing
 

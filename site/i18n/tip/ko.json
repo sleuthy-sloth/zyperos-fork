@@ -1,4 +1,5 @@
 {
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. 레트로 휴대용 게임기용 커스텀 펌웨어. 무료 오픈소스.",
   "Support ZyperOS | Leave a tip": "ZyperOS 후원하기 | 원하는 만큼 후원하세요",
   "ZyperOS is free. If it made your handheld more fun, you can leave a tip, once or each month. See what it takes, and meet Zyper, the dog behind the name.": "ZyperOS는 무료예요. 덕분에 게임기가 더 재밌어졌다면 한 번만, 또는 매달 후원할 수 있어요. 만드는 데 무엇이 드는지, 이름의 주인공인 강아지 Zyper도 만나 보세요.",
   "ZyperOS is free. Enjoy it.": "ZyperOS는 무료예요. 마음껏 즐기세요.",
@@ -100,5 +101,8 @@
   "yesterday": "어제",
   "each month": "매달",
   "Close": "닫기",
-  "Menu": "메뉴"
+  "Menu": "메뉴",
+  "Your tip arrived. Show your name?": "후원이 도착했습니다. 이름을 표시할까요?",
+  "Anonymous": "익명",
+  "{count} tips so far.": "지금까지 후원 {count}건."
 }

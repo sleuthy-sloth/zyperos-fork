@@ -390,7 +390,6 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	 * whether it moved, as Auto Off; A opens its list */
 	[PM_RUMBLE]     = MENU_SND_NO_A,
 	[PM_SLEEP]      = MENU_SND_NO_A,
-	[PM_POWER]      = MENU_SND_RING,
 	/* Its jobs round; A opens the list */
 	[PM_FNSWITCH]   = MENU_SND_RING,
 	[PM_CHARGE]     = MENU_SND_RING,
@@ -788,10 +787,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* What the FN switch does while it is on (src/fnswitch.h): A opens the
 	 * list of its jobs */
 	full[PM_FNSWITCH]     = (menu_row){ T(S_FNSWITCH_ROW), u->fnswitch ? u->fnswitch : T(S_CONTROLS_NOTHING), true };
-	/* Press or Hold: what turns the handheld off (src/powerhold.h) */
-	full[PM_POWER]        = (menu_row){ T(S_SYSMENU_POWER_BUTTON),
-	                                   u->power_hold ? T(S_SYSMENU_POWER_HOLD)
-	                                                 : T(S_SYSMENU_POWER_PRESS), true };
+	/* Its page on A: what POWER takes to turn the handheld on, and off
+	 * (src/pwron.h, src/powerhold.h) */
+	full[PM_POWER]        = (menu_row){ T(S_SYSMENU_POWER_BUTTON), NULL, true };
 	full[PM_SLEEP]        = (menu_row){ T(S_SYSMENU_AUTO_OFF), b->c, true  };
 	/* Off, 80%, 85%, 90%, stepped round like Side Lights */
 	if (u->charge_limit > 0) snprintf(b->e, sizeof b->e, "%d%%", u->charge_limit);

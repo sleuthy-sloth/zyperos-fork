@@ -24,7 +24,7 @@ const check = (lane, more = {}) => checkPayload({ lanes: [lane], ...more }, T);
 describe("a report's handhelds and processor", () => {
   it("are kept with only the fields the Board knows; an old report has none", () => {
     const last = { session: "", host: "", folder: "home", at: iso(T - HOUR) };
-    expect(check(hand({ uses: [use({ address: "10.42.8.5" })], last_use: { ...last, path: "/Users/x" } })).state.lanes[0]).toEqual(hand({ uses: [use()], last_use: last }));
+    expect(check(hand({ uses: [use({ address: "10.42.8.5", first: iso(T - 5 * MIN) })], last_use: { ...last, path: "/Users/x" } })).state.lanes[0]).toEqual(hand({ uses: [use({ first: iso(T - 5 * MIN) })], last_use: last }));
     const { connected, uses, last_use, ...old } = hand();
     expect(check(old).state.lanes[0]).toEqual(old);
     // Only a handheld's lane has them
@@ -32,7 +32,7 @@ describe("a report's handhelds and processor", () => {
     expect(check(hand(), { usage: [{ session: "a", host: "b", cpu: 295, mem_mb: 512, path: "/x" }, { name: " cc ", cpu: 5, mem_mb: 0 }], gauges: { load1: 12.34, cores: 16 } }).state).toMatchObject({ usage: [{ session: "a", host: "b", cpu: 295, mem_mb: 512 }, { name: "cc", cpu: 5, mem_mb: 0 }], gauges: { load1: 12.3, cores: 16 } });
   });
   it("a value past its limit refuses the report, and names it", () => {
-    for (const [o, why] of [[{ connected: "yes" }, /"connected"/], [{ uses: {} }, /"uses"/], [{ uses: Array(9).fill(use()) }, /"uses".*8/], [{ uses: ["a"] }, /a use is an object/], [{ uses: [use({ n: 0 })] }, /"n"/], [{ uses: [use({ last: "now" })] }, /"last"/], [{ uses: [use({ last: iso(T + HOUR) })] }, /"last"/],
+    for (const [o, why] of [[{ connected: "yes" }, /"connected"/], [{ uses: {} }, /"uses"/], [{ uses: Array(9).fill(use()) }, /"uses".*8/], [{ uses: ["a"] }, /a use is an object/], [{ uses: [use({ n: 0 })] }, /"n"/], [{ uses: [use({ last: "now" })] }, /"last"/], [{ uses: [use({ last: iso(T + HOUR) })] }, /"last"/], [{ uses: [use({ first: "now" })] }, /"first"/], [{ uses: [use({ first: iso(T) })] }, /"first"/], [{ uses: [use({ first: 5 })] }, /"first"/],
       [{ uses: [use({ session: "a b" })] }, /"session"/], [{ uses: [use({ host: "<b>" })] }, /"host"/], [{ uses: [use({ folder: "x".repeat(201) })] }, /"folder"/], [{ last_use: "a" }, /"last_use"/], [{ last_use: { at: 5 } }, /"at"/], [{ last_use: { at: iso(T), host: "a/b" } }, /"host"/]])
       expect(check(hand(o)).error, JSON.stringify(o).slice(0, 60)).toMatch(why);
     for (const [u, why] of [[{ cpu: 5, mem_mb: 1 }, /"name"/], [{ name: "x".repeat(41), cpu: 5, mem_mb: 1 }, /"name"/], [{ name: "a", session: "b", cpu: 5, mem_mb: 1 }, /"name"/], [{ name: "a", cpu: 5.5, mem_mb: 1 }, /"cpu"/], [{ name: "a", cpu: 1e9, mem_mb: 1 }, /"cpu"/], [{ name: "a", cpu: 5, mem_mb: -1 }, /"mem_mb"/], ["a", /object/]])
@@ -52,6 +52,48 @@ describe("the alarm for two sessions on one handheld", () => {
     expect(alarm([hand({ uses: [use()] }), hand({ name: "R36S", uses: [other] })])).toMatchObject({ on: false, machine: null });
     expect(alarm([hand({ uses: [use(), use({ session: "", host: "" })] })]).on).toBe(false);
     expect(alarm([hand({ uses: [use(), other] })], { silent: true }).on).toBe(false);
+  });
+  // Two sessions, each from its first call to its last, in minutes before now
+  const span = (o, from, to) => ({ ...o, first: iso(T - from * MIN), last: iso(T - to * MIN) });
+  const two = (a, b, o = {}) => alarm([hand({ uses: [span(use(), ...a), span(other, ...b)], ...o })]);
+  it("is off for sessions that took turns, and on when their times overlap", () => {
+    expect(two([9, 6], [5, 1])).toMatchObject({ on: false, machine: null, f: { n: 0, sessions: [] } });
+    expect(two([5, 1], [9, 6]).on).toBe(false);
+    // One began in the second the other ended
+    expect(two([9, 5], [5, 1]).on).toBe(false);
+    expect(two([9, 4], [6, 1])).toMatchObject({ on: true, f: { sessions: [{ title: "Mend the lamp" }, { title: "other" }] } });
+    expect(two([9, 1], [6, 4]).on).toBe(true);
+    // One call alone, in the other's time and beside it
+    expect(two([9, 1], [5, 5]).on).toBe(true);
+    expect(two([9, 6], [5, 5]).on).toBe(false);
+  });
+  it("names only the ones at once, of more", () => {
+    const third = use({ session: "0123abcd-3", host: "", folder: "third" });
+    expect(alarm([hand({ uses: [span(use(), 9, 7), span(other, 5, 2), span(third, 4, 1)] })]).f.sessions.map(s => s.title)).toEqual(["other", "third"]);
+  });
+  it("a lock is its holder's time, between its calls too: another's call in it is at once with it", () => {
+    const lock = (who, min, o = {}) => ({ running: [{ what: "a test", who, since: T - min * MIN, ...o }] });
+    // It holds it by its app's id, its own, or the folder its words begin with
+    for (const l of [lock("local_1", 8), lock("0123abcd-1", 8), lock("my-fix PR 1091", 8), lock("a test", 8, { session: "local_1" })]) expect(two([7, 6], [4, 3], l).on, JSON.stringify(l)).toBe(true);
+    // The other was done before the lock
+    expect(two([2, 1], [9, 6], lock("my-fix PR 1091", 5)).on).toBe(false);
+    // Nobody knows whose it is: the calls alone say
+    expect(two([7, 6], [4, 3], lock("somebody", 8)).on).toBe(false);
+    expect(two([7, 3], [4, 2], lock("somebody", 8)).on).toBe(true);
+    expect(two([7, 6], [4, 3], lock("", 8)).on).toBe(false);
+  });
+  it("an older report, with no first call, lights it for two sessions as before", () => {
+    expect(alarm([hand({ uses: [span(use(), 9, 6), other] })]).on).toBe(true);
+    expect(alarm([hand({ uses: [use()] })]).on).toBe(false);
+  });
+  it("a person's own terminal beside a session is none, whatever their times", () => {
+    expect(alarm([hand({ uses: [span(use(), 9, 1), span(use({ session: "", host: "" }), 8, 2)] })]).on).toBe(false);
+  });
+  it("the handheld's lamp is amber when the alarm is on, and its words stay", async () => {
+    const [c, me] = await maint(), { token } = await newMachine(env, me, "Mac"), t = Date.now(), at = (o, a, b) => ({ ...o, first: iso(t - a * MIN), last: iso(t - b * MIN) });
+    const lamp = async uses => { await send(token, { lanes: [hand({ uses })] }); const p = await (await call("/board/control-room", { cookie: c })).text(); expect(p).toContain("in use by a session in my-fix"); expect(p).toContain("in use by a session in other"); return p.match(/class="(unit \w+)"><span class="hd"><i class="lamp"><\/i><b>GKD Pixel 2/)[1]; };
+    expect(await lamp([at(use(), 5, 1), at(other, 9, 6)])).toBe("unit ok");
+    expect(await lamp([at(use(), 7, 1), at(other, 9, 6)])).toBe("unit warn");
   });
   it("is a tile that leads to the machines, in the report's answer and control_room, and a tool may take it", async () => {
     const [c, me] = await maint(), { token } = await newMachine(env, me, "Mac"), t = Date.now();

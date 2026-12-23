@@ -49,7 +49,7 @@ export async function translateRequest(env, id) {
   await env.DB.batch([editRow(env.DB, { ...ai, field: "title", old: r.title, neu: e.title }),
     ...(r.body ? [editRow(env.DB, { ...ai, field: "body", old: r.body, neu: e.body })] : [])]);
   // It comes after the page that posted it, or from the timer
-  await pagesChanged(env);
+  await pagesChanged(env, { adds: true });
   await indexRequest(env, id);
   return true;
 }
@@ -64,7 +64,7 @@ export async function translateComment(env, cid) {
     .bind(e.lang, e.body, cid, c.body).run();
   if (!done.meta.changes) return false;
   await editRow(env.DB, { requestId: c.request_id, commentId: cid, field: "comment", old: c.body, neu: e.body, via: "Workers AI", kind: "translate" }).run();
-  await pagesChanged(env);
+  await pagesChanged(env, { adds: true });
   return true;
 }
 

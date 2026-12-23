@@ -2077,8 +2077,18 @@
 	status = "okay";
 };
 
+/*
+ * The Wi-Fi chip's bus, the AIC8800D80 over SDIO: SDR104 at up to 150 MHz,
+ * the clock AIC's own driver gives the D80 (FEATURE_SDIO_CLOCK_V3 in
+ * aic8800_bsp's aic_bsp_driver.h; its step that sets it is left out of the
+ * driver here, so the bus runs at this maximum, where the host tunes). At
+ * 208 MHz (200 MHz on the bus) some units lose the firmware upload to write
+ * CRC errors ("cmd 53, WR DCE", "bin upload fail") on every start, with a
+ * narrow tuning window; at 150 MHz the same units take it on every start.
+ * sunxi-dly-208M is the host's entry for any clock above 104 MHz.
+ */
 &sdc1 {
-	max-frequency = <208000000>;
+	max-frequency = <150000000>;
 	sunxi-dly-208M = <1 1 0 0 0 1>;
 	no-mmc;
 	no-sd;

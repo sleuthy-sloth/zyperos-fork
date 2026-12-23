@@ -1,4 +1,5 @@
 {
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. Custom firmware per console portatili retrò. Gratuito e open source.",
   "Support ZyperOS | Leave a tip": "Sostieni ZyperOS | Dai quello che vuoi",
   "ZyperOS is free. If it made your handheld more fun, you can leave a tip, once or each month. See what it takes, and meet Zyper, the dog behind the name.": "ZyperOS è gratis. Se ha reso la tua console più divertente, puoi sostenerlo, una volta o ogni mese. E conosci Zyper, il cane che gli ha dato il nome.",
   "ZyperOS is free. Enjoy it.": "ZyperOS è gratis. Divertiti.",
@@ -100,5 +101,8 @@
   "yesterday": "ieri",
   "each month": "ogni mese",
   "Close": "Chiudi",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Your tip arrived. Show your name?": "Il tuo contributo è arrivato. Mostriamo il tuo nome?",
+  "Anonymous": "Anonimo",
+  "{count} tips so far.": "{count} contributi finora."
 }
