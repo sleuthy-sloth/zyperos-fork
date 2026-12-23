@@ -396,6 +396,8 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	/* Its three degrees round, as Charge Limit's; A opens their list */
 	[PM_THROTTLE]   = MENU_SND_RING,
 	[PM_SAVER]      = MENU_SND_NO_A,
+	/* Game Videos and Album, one or the other */
+	[PM_SAVER_SHOWS] = MENU_SND_RING,
 	[PM_APPEARANCE] = MENU_SND_RING,
 	[PM_SHADER]     = MENU_SND_RING,
 	/* Stops at 10% and 100%, heard after by whether it moved, as Auto Off */
