@@ -166,15 +166,17 @@ $(BUILD)/mp4d: $(MP4D_SRC) $(wildcard src/mp4d/*.h) src/mp4frame.h src/monoclock
 
 # zyrec, a screen recording's encoder (src/zyrec/zyrec.c): a program of its
 # own beside mp4d, which Diatom starts for the length of one (the path is the
-# launcher's word, RUN rec=). The same FFmpeg, its encoders this time.
+# launcher's word, RUN rec=). The same FFmpeg for the file and its sound, and
+# x264 for the picture, linked in: the system has no library of it.
 # src/recproto.h is what it and Diatom say to each other. -O3 for the frame's
 # conversion (src/zyrec/picture.c), which the compiler makes vectors of.
 ZYREC_SRC := $(wildcard src/zyrec/*.c)
+X264_A ?= $(SYSROOT)/usr/lib/libx264.a
 $(BUILD)/zyrec: $(ZYREC_SRC) $(wildcard src/zyrec/*.h) src/recproto.h
 	mkdir -p $(BUILD)
 	$(CC) -O3 $(MCPU) -Wall -Wextra -std=gnu11 \
 	      -D_GNU_SOURCE -I$(SYSROOT)/usr/include $(LDFLAGS) -o $@ $(ZYREC_SRC) \
-	      -lavformat -lavcodec -lswresample -lavutil -lm
+	      $(X264_A) -lavformat -lavcodec -lswresample -lavutil -lpthread -lm
 
 # p2d, NES player 2's server (src/p2d/main.c): a program of its own beside
 # the launcher, started by it for a game with a guest, so the network is on

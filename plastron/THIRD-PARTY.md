@@ -29,7 +29,7 @@ Diatom's.
   Pixel 2 and `buildroot/board/brick/third-party-packages.md` for the TrimUI
   Brick, made from Buildroot's own manifest of a release build
   (`scripts/third-party.py`). Among them: glibc, BusyBox, SDL2 with
-  SDL2_image and SDL2_ttf, FFmpeg, ALSA, curl, OpenSSL, SQLite, zlib, libpng,
+  SDL2_image and SDL2_ttf, FFmpeg, x264 (in ZyperOS's `zyrec`), ALSA, curl, OpenSSL, SQLite, zlib, libpng,
   exfatprogs, wpa_supplicant, and on the Brick BlueZ and bluez-alsa.
 - **Syncthing** 2.2.0 (MPL-2.0), https://syncthing.net: ZyperOS's Sync,
   built from its source release (`buildroot/package/syncthing`), its Go

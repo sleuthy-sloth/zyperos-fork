@@ -9848,7 +9848,8 @@ nothing after it. That decides the rest:
   its shape the one the screen shows both at.
 
 **The file** is `Screenshots/<System>/<Game> 2026-12-22 21.40.05.mp4`, its
-time the one it began at: MPEG-4 video and AAC sound in an MP4, its pixels'
+time the one it began at: H.264 video (Main profile, 4:2:0) and AAC sound in an
+MP4, what a browser, a phone and a chat all play, its pixels'
 shape said (a Super Nintendo game's are 7:6), with one of its frames in it as
 its cover. It is written under a name that starts with a dot and ends in
 `.part`, locked, and gets its own as it is whole; one a power-off cut short
