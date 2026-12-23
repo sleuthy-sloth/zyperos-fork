@@ -1568,7 +1568,7 @@ _ALBUM_BROKEN = dict(_ALBUM)
 _ALBUM_BROKEN["Pictures/Broken.png"] = b"not a picture"
 for _name, _arg in (("album-viewer", "viewer"), ("album-viewer-bars-off", "viewer-bars-off"),
                     ("album-viewer-photo", "viewer-photo"), ("album-viewer-zoom", "viewer-zoom"), ("album-viewer-broken", "viewer-broken"),
-                    ("album-sheet", "sheet"), ("album-sheet-deleted", "sheet-deleted")):
+                    ("album-sheet", "sheet"), ("album-sheet-page", "sheet-page"), ("album-sheet-deleted", "sheet-deleted")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM_BROKEN if _arg == "viewer-broken" else _ALBUM
 

@@ -6,13 +6,13 @@
 #include <string.h>
 
 static const struct { in_button b; const char *name; } CAN[] = {
-	{ IN_X, "X" }, { IN_Y, "Y" }, { IN_L1, "L1" }, { IN_R1, "R1" }, { IN_L2, "L2" }, { IN_R2, "R2" }, { IN_START, "START" },
+	{ IN_L1, "L1" }, { IN_R1, "R1" }, { IN_L2, "L2" }, { IN_R2, "R2" }, { IN_START, "START" },
 };
 #define CANS ((int)(sizeof CAN / sizeof *CAN))
 
 void abk_default(abk_keys *k)
 {
-	*k = (abk_keys){ { [ABK_OUT] = IN_L2, [ABK_IN] = IN_R2, [ABK_FAV] = IN_Y, [ABK_DELETE] = IN_X, [ABK_PREV] = IN_L1, [ABK_NEXT] = IN_R1 } };
+	*k = (abk_keys){ { [ABK_OUT] = IN_L2, [ABK_IN] = IN_R2, [ABK_PREV] = IN_L1, [ABK_NEXT] = IN_R1 } };
 }
 
 bool abk_can(in_button b)
