@@ -9857,7 +9857,8 @@ nothing after it. That decides the rest:
   its shape the one the screen shows both at.
 
 **The file** is `Screenshots/<System>/<Game> 2026-12-22 21.40.05.mp4`, its
-time the one it began at: MPEG-4 video and AAC sound in an MP4, its pixels'
+time the one it began at: H.264 video (Main profile, 4:2:0) and AAC sound in an
+MP4, what a browser, a phone and a chat all play, its pixels'
 shape said (a Super Nintendo game's are 7:6), with one of its frames in it as
 its cover. It is written under a name that starts with a dot and ends in
 `.part`, locked, and gets its own as it is whole; one a power-off cut short
@@ -9880,10 +9881,14 @@ measured to run as well with a recording as without. The Pixel 2 has the
 systems drawn in 2D by a core on the CPU. Measured there (2026-12-22): the
 SNES, a game with its 3D chip too, and the Game Boy Advance, 60 frames a
 second and full speed with and without, no frame and no piece of sound
-dropped in five recordings, the encoder a third of a core, about 4 MB a
-minute; the lighter systems of the list were not each measured. The R36S,
-the same chip, has the same list, not measured on one itself. A system that is not on it: the hold takes the screenshot, and
-the pop-up says "Recording is not on for this system". A handheld with no list
+dropped in five recordings; the lighter systems of the list were not each
+measured. That was with MPEG-4 Part 2, which took 19% of a core for the
+picture; H.264 takes 14% beside the same SNES game (2026-12-23, x264's
+`ultrafast`), the game at full speed, about 3 MB a minute. A PSP's 480x272
+takes 35%, and 640x480 66% with one frame in 36 late, so a system of that
+size stays off the list. The R36S, the same chip, has the same list, not
+measured on one itself. A system that is not on it: the hold takes the
+screenshot, and the pop-up says "Recording is not on for this system". A handheld with no list
 has no hold, and its screenshot is at the press, as it was. A file,
 `/tmp/zyperos_record_all`, turns every system on for a measurement, a GPU
 core's too, each frame read back. Not over a port or your PICO-8, and not on

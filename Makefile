@@ -648,18 +648,18 @@ build-native/recpill-check: tools/recpill-check.c src/recpill.c src/recpill.h sr
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/recpill-check.c src/recpill.c -lm
 
-# zyrec, a recording's encoder (src/zyrec/), on this computer's FFmpeg: made
+# zyrec, a recording's encoder (src/zyrec/), on this computer's FFmpeg and x264: made
 # frames and a tone in, the file read back; then a game's, Diatom's own
 # recording of the stub core through it (diatom/test/rec.py). Skipped where
-# there is no FFmpeg to build it with: no handheld's program is without it.
-ZYREC_PKGS := libavformat libavcodec libswresample libavutil
+# there are no such libraries to build it with: no handheld's program is without it.
+ZYREC_PKGS := libavformat libavcodec libswresample libavutil x264
 check-zyrec:
 	@if pkg-config --exists $(ZYREC_PKGS) zlib 2> /dev/null; then \
 		$(MAKE) -s build-native/zyrec-check && rm -rf build-native/zyrec-files && mkdir -p build-native/zyrec-files && \
 		./build-native/zyrec-check ./build-native/zyrec build-native/zyrec-files 2> build-native/zyrec.log && \
 		$(MAKE) -s -C diatom PORT=desktop all stub build/desktop/fakerec && \
 		ZYREC=$(CURDIR)/build-native/zyrec ZYREC_READ=$(CURDIR)/build-native/zyrec-check python3 diatom/test/rec.py -k zyrec; \
-	else echo "check-zyrec: skipped, no FFmpeg libraries (pkg-config $(ZYREC_PKGS))"; fi
+	else echo "check-zyrec: skipped, no FFmpeg and x264 libraries (pkg-config $(ZYREC_PKGS))"; fi
 
 build-native/zyrec: $(wildcard src/zyrec/*.c) $(wildcard src/zyrec/*.h) src/recproto.h FORCE
 	@mkdir -p build-native

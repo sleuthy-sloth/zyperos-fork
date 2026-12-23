@@ -53,6 +53,15 @@ LINUX_FIRMWARE_ALL_LICENSE_FILES += LICENCE.open-ath9k-htc-firmware GPL-2 LICENS
 endif
 endif
 
+# x264 is for one program, zyrec (package/zyperos), which links it in: a static
+# library, with nothing of it in the image, and only the 8-bit half of it.
+# FFmpeg stays without it (--disable-libx264), and so without its GPL parts.
+# Its options are read when it builds, so after its own .mk.
+ifeq ($(BR2_PACKAGE_X264),y)
+X264_CONF_OPTS := $(filter-out --enable-shared,$(X264_CONF_OPTS)) --bit-depth=8
+X264_INSTALL_TARGET_CMDS = @:
+endif
+
 # The Pixel 2 device tree comes from ROCKNIX (board/px2/dts), including its
 # own rk3326.dtsi, which replaces mainline's the same way ROCKNIX's build does.
 # Copied in before every kernel build, not once after the source is patched:

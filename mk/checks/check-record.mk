@@ -1,6 +1,6 @@
 CHECKS += check-record
 #| a screen recording end to end (tools/record-check.py): the real launcher in desk mode's dummy
-#| window, Diatom with its stub core and an encoder (zyrec where this computer has FFmpeg, else
+#| window, Diatom with its stub core and an encoder (zyrec where this computer has FFmpeg and x264, else
 #| Diatom's stand-in). On the Pixel 2 MENU and L1 held start one, the pill gets its words from the
 #| launcher, held again they save it into Screenshots/SNES under the game's name and the pop-up says
 #| so; a press is a screenshot; in a system not on the list the hold is the screenshot and the pop-up

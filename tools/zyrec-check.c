@@ -23,6 +23,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <libavutil/video_enc_params.h>
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libswresample/swresample.h>
@@ -213,7 +214,45 @@ typedef struct {
 	int     cw, ch;              /* the cover's, 0 for none */
 	unsigned crgb;               /* and its middle pixel */
 	unsigned y0, u0, v0;         /* the first picture's middle */
+	bool    h264, avcc;          /* its format, and that the file says how to read it at its head */
+	int     profile, level, pix, late;
+	double  key;                 /* the longest from one key picture to the next */
 } got;
+
+/* Each picture's quantizer, as the file has it: how many, up to `max` */
+static int read_q(const char *path, int *q, int max)
+{
+	AVFormatContext *f = NULL;
+	AVCodecContext *x = NULL;
+	AVPacket *p = av_packet_alloc();
+	AVFrame *v = av_frame_alloc();
+	const AVCodec *c = NULL;
+	int n = 0, vi;
+
+	if (avformat_open_input(&f, path, NULL, NULL) < 0 || avformat_find_stream_info(f, NULL) < 0) goto out;
+	if ((vi = av_find_best_stream(f, AVMEDIA_TYPE_VIDEO, 0, -1, &c, 0)) < 0 || !(x = avcodec_alloc_context3(c))) goto out;
+	avcodec_parameters_to_context(x, f->streams[vi]->codecpar);
+	x->export_side_data = AV_CODEC_EXPORT_DATA_VIDEO_ENC_PARAMS;
+	if (avcodec_open2(x, c, NULL) < 0) goto out;
+	for (bool more = true; more;) {
+		more = av_read_frame(f, p) >= 0;
+		if (more && p->stream_index != vi) { av_packet_unref(p); continue; }
+		avcodec_send_packet(x, more ? p : NULL);
+		av_packet_unref(p);
+		while (avcodec_receive_frame(x, v) == 0) {
+			const AVFrameSideData *s = av_frame_get_side_data(v, AV_FRAME_DATA_VIDEO_ENC_PARAMS);
+			AVVideoEncParams *e = s ? (AVVideoEncParams *)s->data : NULL;
+
+			if (e && e->nb_blocks && n < max) q[n++] = e->qp + av_video_enc_params_block(e, 0)->delta_qp;
+		}
+	}
+out:
+	av_frame_free(&v);
+	av_packet_free(&p);
+	avcodec_free_context(&x);
+	avformat_close_input(&f);
+	return n;
+}
 
 static void read_back(const char *path, got *g)
 {
@@ -223,7 +262,7 @@ static void read_back(const char *path, got *g)
 	AVFrame *fr = av_frame_alloc();
 	int vi = -1, ai = -1, ci = -1;
 	bool white = false, loud = false;
-	double last_v = -1, prev = 0, lit_from = 0;
+	double last_v = -1, last_key = 0, prev = 0, lit_from = 0;
 	long cross = 0;
 	double lit_s = 0;
 
@@ -252,6 +291,16 @@ static void read_back(const char *path, got *g)
 	g->sar_n = f->streams[vi]->sample_aspect_ratio.num;
 	g->sar_d = f->streams[vi]->sample_aspect_ratio.den;
 	g->rate = f->streams[ai]->codecpar->sample_rate;
+	{
+		const AVCodecParameters *cp = f->streams[vi]->codecpar;
+
+		g->h264 = cp->codec_id == AV_CODEC_ID_H264;
+		g->avcc = cp->extradata_size > 8 && cp->extradata[0] == 1;
+		g->profile = cp->profile & 0xff;
+		g->level = cp->level;
+		g->pix = cp->format;
+		g->late = cp->video_delay;
+	}
 	g->vlen = f->streams[vi]->duration * av_q2d(f->streams[vi]->time_base);
 	g->alen = f->streams[ai]->duration * av_q2d(f->streams[ai]->time_base);
 	if (ci >= 0) {
@@ -273,6 +322,12 @@ static void read_back(const char *path, got *g)
 		AVCodecContext *x = NULL;
 
 		more = av_read_frame(f, p) >= 0;
+		if (more && p->stream_index == vi && (p->flags & AV_PKT_FLAG_KEY)) {
+			const double t = p->pts * av_q2d(f->streams[vi]->time_base);
+
+			if (t - last_key > g->key) g->key = t - last_key;
+			last_key = t;
+		}
 		for (int k = 0; k < 2; k++) {
 			const int si = k ? ai : vi;
 
@@ -374,7 +429,7 @@ int main(int argc, char **argv)
 		av_log_set_level(AV_LOG_ERROR);
 		read_back(argv[2], &g);
 		if (!g.ok) return 1;
-		printf("w=%d h=%d sar=%d:%d frames=%d v=%.4f a=%.4f rate=%d longest=%.4f cover=%dx%d\n", g.w, g.h, g.sar_n, g.sar_d,
+		printf("codec=%s w=%d h=%d sar=%d:%d frames=%d v=%.4f a=%.4f rate=%d longest=%.4f cover=%dx%d\n", g.h264 ? "h264" : "other", g.w, g.h, g.sar_n, g.sar_d,
 		       g.frames, g.vlen, g.alen, g.rate, g.long_v, g.cw, g.ch);
 		return 0;
 	}
@@ -400,6 +455,10 @@ int main(int argc, char **argv)
 	ck(r == 0 && near(ms, 5000, 2), "saved, and says how long it is", "exit %d, %s", r, j.said);
 	ck(exists(j.out) && !exists(part), "in its place, the other name gone", "%d %d", exists(j.out), exists(part));
 	read_back(j.out, &g);
+	/* What a browser, a phone and a chat all play: MPEG-4 Part 2 has no picture in most browsers */
+	ck(g.h264 && g.avcc && (g.profile == 66 || g.profile == 77 || g.profile == 100) && g.level <= 41 && g.pix == AV_PIX_FMT_YUV420P,
+	   "H.264 that anything plays", "H.264 %d, its head %d, profile %d, level %d, format %d", g.h264, g.avcc, g.profile, g.level, g.pix);
+	ck(g.late == 0 && g.key > 1.9 && g.key < 2.1, "each picture after the one before, a key one every two seconds", "%d late, %.3f s", g.late, g.key);
 	ck(g.ok && g.w == 256 && g.h == 224, "the game's own size", "%dx%d", g.w, g.h);
 	ck(near((double)g.w * g.sar_n / g.sar_d / g.h, 4.0 / 3, 0.01), "in the shape the screen shows it at", "%d:%d", g.sar_n, g.sar_d);
 	ck(g.frames == (int)(5 * 60.0988 + 0.5), "every frame", "%d", g.frames);
@@ -514,6 +573,49 @@ int main(int argc, char **argv)
 	stat(j.out, &st);
 	printf("       %.1f MB a minute, %s", (double)st.st_size * 3 / 1e6, strstr(j.said, "SAVED"));
 	ck(r == 0 && st.st_size > 0, "is still a file", "exit %d", r);
+	/* 173 MB a minute at the quantizer it starts with; its coarsest is a few seconds away */
+	ck((double)st.st_size * 3 / 1e6 < 60, "that comes down to size in seconds", "%.1f MB a minute", (double)st.st_size * 3 / 1e6);
+
+	printf("noise for 5 s, then a calm picture\n");
+	start(&j, "calm.mp4", 32000, 60, 1, NULL);
+	{
+		static uint16_t px[256 * 224];
+		static int q[30 * 60];
+		const recp_frame f = { 256, 224, RECP_RGB565, 0 };
+		unsigned s = 1;
+		int n, top = 0, jump = 0;
+
+		for (int i = 0; i < 30 * 60; i++) {
+			for (int k = 0; k < 256 * 224; k++)
+				px[k] = i < 5 * 60 ? (uint16_t)((s = s * 1103515245u + 12345u) >> 16)
+				                   : (uint16_t)(((k % 256 + i / 4) / 16 + k / 256 / 16) % 2 ? 0x2d7f : 0x1b0a);
+			message(&j, RECP_FRAME, (int64_t)(i * 32000.0 / 60), &f, sizeof f, px, sizeof px);
+		}
+		r = stop(&j, 30 * 32000);
+		n = read_q(j.out, q, 30 * 60);
+		for (int i = 0; i < n; i++) {
+			if (i < 5 * 60 && q[i] > top) top = q[i];
+			if (i > 5 * 60 + 5 && abs(q[i] - q[i - 1]) > jump) jump = abs(q[i] - q[i - 1]);
+		}
+		ck(r == 0 && n == 30 * 60, "every picture says its quantizer", "%d of %d", n, 30 * 60);
+		ck(top == 42, "the noise makes it as coarse as it gets", "%d", top);
+		ck(jump == 1, "and it is finer again a step at a time, none to be seen", "a step of %d", jump);
+		ck(n > 0 && q[n - 1] == 20, "until it is as fine as it gets", "%d", n ? q[n - 1] : -1);
+	}
+
+	printf("a DS game's two screens and a PSP's size\n");
+	{
+		static const struct { const char *file; int w, h; } big[] = { { "ds.mp4", 256, 384 }, { "psp.mp4", 480, 272 }, { "ps1.mp4", 640, 480 } };
+
+		for (size_t i = 0; i < sizeof big / sizeof *big; i++) {
+			start(&j, big[i].file, 44100, 60, (double)big[i].w / big[i].h, NULL);
+			play(&j, 2.5, big[i].w, big[i].h, RECP_XRGB8888, NULL, 0, 0, 0);
+			r = stop(&j, (int64_t)(2.5 * 44100));
+			read_back(j.out, &g);
+			ck(r == 0 && g.w == big[i].w && g.h == big[i].h && g.frames == 150 && g.level <= 41, big[i].file, "exit %d %dx%d, %d, level %d", r,
+			   g.w, g.h, g.frames, g.level);
+		}
+	}
 
 	printf(fails ? "zyrec: %d FAILED\n" : "zyrec: ok\n", fails);
 	return fails ? 1 : 0;
