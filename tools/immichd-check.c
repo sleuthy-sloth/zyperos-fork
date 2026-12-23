@@ -23,6 +23,7 @@
  *   backup 0|1, disconnect, dump
  *   signin-only URL EMAIL PASSWORD, disconnect-only    begun, not waited for
  *   pause MS, quit               the launcher ends, and how long that took
+ *   wifi NAME, moved NAME        another network: now, or under a run
  *   where PATH                   what is known of a picture of the card
  *   threads                      what runs
  *   photos all|favorites|ID N    a list opened and scrolled to N photos
@@ -125,10 +126,10 @@ void lib_title(const char *name, char *out, size_t n)
 	snprintf(out, n, "%.*s", b ? (int)(b - name) : (int)strlen(name), name);
 }
 
-static immichd_facts g_facts = { .network = true, .battery = 80 };
+static immichd_facts g_facts = { .network = true, .battery = 80, .wifi = "Home" };
 
 static const char *const JOB[] = { "none", "working", "done", "no-answer", "bad-lock", "not-immich", "old", "wrong", "refused", "stopped" };
-static const char *const STATE[] = { "off", "done", "busy", "no-network", "battery", "no-server", "sign-in", "other-card", "not-taken", "card" };
+static const char *const STATE[] = { "off", "done", "busy", "no-network", "away", "battery", "no-server", "sign-in", "other-card", "not-taken", "card" };
 
 static bool g_quits;
 
@@ -247,7 +248,7 @@ int main(int argc, char **argv)
 			bool wiped = true;
 
 			snprintf(pass, sizeof pass, "%s", argv[i + 3]);
-			immichd_sign_in(argv[i + 1], argv[i + 2], pass);
+			immichd_sign_in(argv[i + 1], argv[i + 2], pass, g_facts.wifi);
 			for (size_t k = 0; k < sizeof pass; k++) wiped &= !pass[k];
 			i += 3;
 			wait_job("signin");
@@ -320,6 +321,18 @@ int main(int argc, char **argv)
 			immichd_disconnect();
 			wait_job("disconnect");
 			printf("on: %d\n", immichd_on());
+		} else if (!strcmp(w, "wifi")) {
+			i++;
+			snprintf(g_facts.wifi, sizeof g_facts.wifi, "%s", v);
+			immichd_tick(&g_facts, true);
+		} else if (!strcmp(w, "moved")) {
+			/* The network changes under a run, some files in */
+			int done = 0, total = 0;
+
+			i++;
+			for (int k = 0; k < 10000 && (immichd_status(&done, &total) != IMMICHD_BUSY || done < 3); k++) usleep(1000);
+			snprintf(g_facts.wifi, sizeof g_facts.wifi, "%s", v);
+			immichd_tick(&g_facts, true);
 		} else if (!strcmp(w, "where")) {
 			i++;
 			printf("where: %s\n", (const char *const[]){ "unknown", "waits", "there" }[immichd_where(v)]);
@@ -329,7 +342,7 @@ int main(int argc, char **argv)
 			static char word[128];
 
 			snprintf(word, sizeof word, "%s", argv[i + 3]);
-			immichd_sign_in(argv[i + 1], argv[i + 2], word);
+			immichd_sign_in(argv[i + 1], argv[i + 2], word, g_facts.wifi);
 			i += 3;
 		} else if (!strcmp(w, "pause")) {
 			i++;
@@ -345,7 +358,7 @@ int main(int argc, char **argv)
 			db_dump(db_dev(), stdout);
 			db_dump(db_lib(), stdout);
 			/* Which of Sync's groups carries it: none may */
-			for (const char *const *k = (const char *const[]){ "immich.key", "immich.url", "immich.user", "immich.show", NULL }; *k; k++)
+			for (const char *const *k = (const char *const[]){ "immich.key", "immich.url", "immich.user", "immich.show", "immich.wifi", NULL }; *k; k++)
 				printf("sync %s: %s\n", *k, syncgroups_of(false, *k) == SG_COUNT ? "never" : "IN A GROUP");
 		} else if (!strcmp(w, "threads")) {
 			printf("threads: %d %d %d\n", g.th_on, g.job_on, g.find_on);

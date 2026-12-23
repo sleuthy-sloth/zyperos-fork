@@ -713,17 +713,17 @@ vi = Đã ngắt. Ảnh vẫn còn trong Immich
 ko = 연결을 끊었어요. 사진은 Immich에 있어요
 
 [immich.key_left]
-note = The message after Disconnect when the server did not answer: its key is still there. %s is the key's name.
-en = Disconnected here. Immich did not answer, so remove the key "%s" there.
-zh-Hans = 此处已断开。Immich 没有应答，请在那里删除密钥“%s”。
-es = Desconectado aquí. Immich no respondió: borra allí la clave "%s".
-pt-BR = Desconectado aqui. O Immich não respondeu: apague lá a chave "%s".
-fr = Déconnecté ici. Immich n'a pas répondu\u00a0: supprimez-y la clé «\u00a0%s\u00a0».
-de = Hier getrennt. Immich hat nicht geantwortet: Lösche dort den Schlüssel „%s“.
-ja = この本体では解除しました。Immich の応答がないため、Immich でキー「%s」を消してください。
-it = Disconnesso qui. Immich non ha risposto: elimina lì la chiave "%s".
-vi = Đã ngắt ở đây. Immich không trả lời: hãy xóa khóa "%s" ở đó.
-ko = 여기서는 끊었어요. Immich가 응답하지 않으니 거기서 "%s" 키를 지우세요.
+note = The message after Disconnect when the server was not told (no answer, or away from home): its key is still there. %s is the key's name.
+en = Disconnected here. Immich still has the key "%s": remove it there.
+zh-Hans = 此处已断开。Immich 中仍有密钥“%s”，请在那里删除。
+es = Desconectado aquí. Immich aún tiene la clave "%s": bórrala allí.
+pt-BR = Desconectado aqui. O Immich ainda tem a chave "%s": apague-a lá.
+fr = Déconnecté ici. Immich a encore la clé «\u00a0%s\u00a0»\u00a0: supprimez-la là-bas.
+de = Hier getrennt. Immich hat den Schlüssel „%s“ noch: Lösche ihn dort.
+ja = この本体では解除しました。Immich にキー「%s」が残っています。Immich で消してください。
+it = Disconnesso qui. Immich ha ancora la chiave "%s": eliminala lì.
+vi = Đã ngắt ở đây. Immich vẫn còn khóa "%s": hãy xóa nó ở đó.
+ko = 여기서는 끊었어요. Immich에 "%s" 키가 남아 있으니 거기서 지우세요.
 
 [immich.st_off]
 note = The value of MENU's Immich row when it is connected and Back Up Screenshots is off. Short.
@@ -801,6 +801,25 @@ it.one = Batteria scarica: %d
 it.other = Batteria scarica: %d
 vi = %d chờ: pin yếu
 ko = %d개 대기: 배터리 부족
+
+[immich.st_home]
+note = The backup's state on another Wi-Fi than the one the account was signed in on, for a server with no lock (http://): how many files wait. Short.
+en.one = %d waits for home Wi-Fi
+en.other = %d wait for home Wi-Fi
+zh-Hans = %d 个等待家中 Wi-Fi
+es.one = %d espera el Wi-Fi de casa
+es.other = %d esperan el Wi-Fi de casa
+pt-BR.one = %d espera o Wi-Fi de casa
+pt-BR.other = %d esperam o Wi-Fi de casa
+fr.one = %d attend le Wi-Fi maison
+fr.other = %d attendent le Wi-Fi maison
+de.one = %d wartet auf Heim-WLAN
+de.other = %d warten auf Heim-WLAN
+ja = %d 件が自宅の Wi-Fi 待ち
+it.one = %d aspetta il Wi-Fi di casa
+it.other = %d aspettano il Wi-Fi di casa
+vi = %d chờ Wi-Fi ở nhà
+ko = %d개 집 Wi-Fi 대기
 
 [immich.st_server]
 note = The backup's state when the server did not answer: how many files wait. Short.
@@ -892,6 +911,19 @@ it = Il server non ha risposto. Si riprova dopo il prossimo gioco.
 vi = Máy chủ không trả lời. Sẽ thử lại sau game kế tiếp.
 ko = 서버가 응답하지 않았어요. 다음 게임이 끝나면 다시 시도해요.
 
+[immich.why_home]
+note = A on that state, and Back Up Now there: why nothing goes, and where it does. %s is the name of the Wi-Fi the player signed in on.
+en = This server has no lock, so ZyperOS uses it only on the Wi-Fi you signed in on: %s.
+zh-Hans = 此服务器未加密，因此 ZyperOS 只在你登录时的 Wi-Fi 上使用它：%s。
+es = Este servidor no tiene cifrado: ZyperOS solo lo usa en el Wi-Fi donde iniciaste sesión, %s.
+pt-BR = Este servidor não tem cadeado, então o ZyperOS só o usa no Wi-Fi em que você entrou: %s.
+fr = Ce serveur n'est pas chiffré\u00a0: ZyperOS ne l'utilise que sur le Wi-Fi de votre connexion, %s.
+de = Dieser Server ist unverschlüsselt. ZyperOS nutzt ihn nur im WLAN, in dem du dich angemeldet hast: %s.
+ja = このサーバーは暗号化なしのため、サインインした Wi-Fi でだけ使います：%s
+it = Questo server non è cifrato: ZyperOS lo usa solo sul Wi-Fi in cui hai fatto l'accesso, %s.
+vi = Máy chủ này không mã hóa nên ZyperOS chỉ dùng nó trên Wi-Fi bạn đã đăng nhập: %s.
+ko = 암호화되지 않은 서버라서 로그인한 Wi-Fi에서만 사용해요: %s
+
 [immich.card_ask]
 note = The question on a card whose list is another account's: send its pictures to this account? %s is the account's name.
 en = Back up this card's pictures to %s?
@@ -969,6 +1001,19 @@ ja = Wi-Fi なし：保存済みの画像のみ
 it = Senza Wi-Fi: solo foto salvate
 vi = Không có Wi-Fi: chỉ ảnh đã lưu
 ko = Wi-Fi 없음: 저장된 사진만
+
+[immich.home_only]
+note = The same on another Wi-Fi than the account's home, for a server with no lock. Short.
+en = Not home Wi-Fi: saved pictures only
+zh-Hans = 非家中 Wi-Fi：仅显示已保存的图片
+es = Fuera de casa: solo fotos guardadas
+pt-BR = Fora de casa: só fotos salvas
+fr = Hors de chez vous\u00a0: photos enregistrées
+de = Nicht zu Hause: nur gespeicherte Bilder
+ja = 自宅の Wi-Fi 以外：保存済みの画像のみ
+it = Fuori casa: solo foto salvate
+vi = Không ở nhà: chỉ ảnh đã lưu
+ko = 집 Wi-Fi 아님: 저장된 사진만
 
 [immich.silent]
 note = The same when there is a network and the server does not answer. Short.

@@ -195,7 +195,7 @@ def sign_in(b):
     check(not any(a.get('bad') for a in st['asked']), f'no request the server\'s schema does not have: {[a for a in st["asked"] if a.get("bad")]}')
     out = h.run('dump')
     check(key['secret'] not in out and 'immich.key       [hidden, 43 characters]' in out, 'a dump counts the key and never says it')
-    check(out.count(': never') == 4 and 'IN A GROUP' not in out, 'in none of Sync\'s groups, its accounts\' too')
+    check(out.count(': never') == 5 and 'IN A GROUP' not in out, 'in none of Sync\'s groups, its accounts\' too')
     # Signed in again: the key it had goes
     h.run('signin', b.url, *SAM, 'connect', 'all', 'job')
     keys = b.state()['keys']
@@ -408,6 +408,39 @@ def signed_out(b):
     once(b, h, 40, 'signed in again')
 
 
+def home_only(b):
+    """A server with no lock: its key goes out on the network it was signed in on, and on no other"""
+    b.set(reset=True, photos=12)
+    h = b.handheld(shots(3))
+    out = h.join()
+    check('status: done 0' in out and h.settings()['immich.wifi'] == 'Home', 'signed in at home, and its name is kept')
+    for path, data in shots(2, day=9):
+        (h.card / path).write_bytes(data)
+    b.set(asked=[])
+    out = h.run('wifi', 'Airport', 'net', 1, 'look', 'wait', 'now', 'wait', 'photos', 'all', 5)
+    check(out.count('status: away 2') == 2 and 'photos: nothing' in out, f'elsewhere: it waits for home, Back Up Now too, and no photo is asked for: {out}')
+    check(b.state()['asked'] == [], f'and the server hears nothing, with a key or without: {b.state()["asked"][:2]}')
+    out = h.run('wifi', '', 'net', 1, 'wait')
+    check('status: away 2' in out and b.state()['asked'] == [], 'nor over a way out that is no Wi-Fi')
+    out = h.run('wifi', 'Airport', 'net', 1, 'wait', 'wifi', 'Home', 'wait')
+    check('status: away 2' in out and out.rstrip().endswith('status: done 0') and len(b.state()['assets']) == 5, f'home again: they go by themselves: {out}')
+    # The network changes under a run
+    for path, data in shots(30, day=12):
+        (h.card / path).write_bytes(data)
+    out = h.run('net', 1, 'moved', 'Airport', 'wait')
+    n = len(b.state()['assets'])
+    check('status: away' in out and 5 < n < 35, f'the network changed under a run: it ends there: {n} of 35, {out}')
+    b.set(asked=[])
+    out = h.run('wifi', 'Airport', 'net', 1, 'disconnect')
+    check('disconnect: no-answer' in out and 'on: 0' in out and b.state()['asked'] == [] and len(b.state()['keys']) == 1, f'Disconnect elsewhere: off the handheld, and the key is not sent: {out}')
+    # Signed in again elsewhere: that is its home
+    b.set(reset=True)
+    h = b.handheld(shots(2))
+    h.join()
+    out = h.run('wifi', 'Cabin', 'net', 1, 'signin', b.url, *SAM, 'connect', 'all', 'wait')
+    check('status: done 0' in out and h.settings()['immich.wifi'] == 'Cabin', 'signed in again elsewhere, that is its home')
+
+
 def silent(b):
     """A server that takes a request and never answers: the launcher's end is not held by it"""
     for on, words in (('GET /server/version', ('disconnect-only',)), ('DELETE /api-keys/{id}', ('disconnect-only',)),
@@ -502,13 +535,13 @@ def disconnect(b):
     h = b.handheld(shots(2))
     h.run('signin', b.url, *SAM, 'connect', 'all', 'wait', 'photos', 'all', 5, 'pictures', 5, 'leave')
     check(len(list((h.user / 'album/immich').glob('*.jpg'))) == 10, 'five pictures are kept, small and larger')
-    out = h.run('disconnect')
+    out = h.run('net', 1, 'disconnect')
     check('disconnect: done' in out and 'on: 0' in out and b.state()['keys'] == [], f'Disconnect takes the key off the server: {out}')
     check(not h.settings() and not (h.user / 'album/immich').exists(), 'and everything of it off the handheld')
     check(len(b.state()['assets']) == 2 and len(list(h.card.rglob('Screenshots/*/*.png'))) == 2, 'every picture stays, on the card and in Immich')
     h.join()
     b.set(fail=[{'on': 'GET /server/version', 'how': 'drop'}])
-    out = h.run('disconnect')
+    out = h.run('net', 1, 'disconnect')
     check('disconnect: no-answer' in out and 'on: 0' in out and not h.settings(), 'with no answer it is off the handheld all the same, and says so')
 
 
@@ -597,7 +630,7 @@ def secrets_kept(b):
     check(not held, f'no key is in any file but the settings: {held}')
 
 
-PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, same_name, signed_out, silent, not_taken, broken, when_not, disconnect, disconnect_open, photos, photos_oldest, bad_pictures]
+PARTS = [never, sign_in, left, refusals, backup, oldest, cuts, other_card, same_name, signed_out, home_only, silent, not_taken, broken, when_not, disconnect, disconnect_open, photos, photos_oldest, bad_pictures]
 
 
 def main():

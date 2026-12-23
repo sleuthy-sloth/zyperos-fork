@@ -70,6 +70,13 @@ static bool stopped(void *ctx)
 	return immichd_halted() || atomic_load(&g_drop);
 }
 
+/* The same for a request on its way, which ends as its network does too: the
+ * next one it finds may not be the account's own (immichd_away) */
+static bool cut(void *ctx)
+{
+	return stopped(ctx) || !immichd_network();
+}
+
 /* ---- one thing at a time, on the thread ------------------------------------ */
 
 static void list_name(imm_list kind, const char *album, char *out, size_t n)
@@ -97,8 +104,8 @@ static bool there(immichd_account *a, bool *known)
 {
 	if (!immichd_network() || !immichd_account_now(a)) return false;
 	if (*known) return true;
-	if (immichd_there(a, stopped, NULL)) return *known = true;
-	if (!stopped(NULL)) {
+	if (immichd_there(a, cut, NULL)) return *known = true;
+	if (!cut(NULL)) {
 		LOCK();
 		g.down = true;
 		UNLOCK();
@@ -112,7 +119,10 @@ static void albums_get(const immichd_account *a)
 	net_reply r = { 0 };
 	int n = -1;
 
-	if (all && immichd_ask(a, NET_GET, "/albums", NULL, PAGE_MAX, stopped, NULL, &r), all && answered(&r)) n = imm_albums_read(r.body, r.len, all, ALBUMS_ALL);
+	if (all) {
+		immichd_ask(a, NET_GET, "/albums", NULL, PAGE_MAX, cut, NULL, &r);
+		if (answered(&r)) n = imm_albums_read(r.body, r.len, all, ALBUMS_ALL);
+	}
 	free(r.body);
 	if (n >= 0) imc_albums_save(all, n);
 	LOCK();
@@ -123,7 +133,7 @@ static void albums_get(const immichd_account *a)
 		g.gen++;
 		g.alb_st = IMP_HERE;
 		all = NULL;
-	} else if (!stopped(NULL)) {
+	} else if (!cut(NULL)) {
 		g.alb_st = g.alb ? IMP_SAVED : IMP_NOTHING;
 	}
 	UNLOCK();
@@ -168,6 +178,18 @@ static void list_saved(unsigned no)
 	free(p);
 }
 
+/* The photos of a page; tools/immich-walk-check.py has small ones, for a
+ * list of several with few photos */
+static int page_size(void)
+{
+#ifdef ZYPEROS_DESK
+	const char *n = getenv("ZYPEROS_DESK_IMMICH_PAGE");
+
+	if (n && atoi(n) > 0 && atoi(n) < IMP_PAGE) return atoi(n);
+#endif
+	return IMP_PAGE;
+}
+
 static void page_get(const immichd_account *a, unsigned no)
 {
 	char body[IMM_CURSOR_MAX * 2 + 512], next[IMM_CURSOR_MAX], at[IMM_CURSOR_MAX], album[IMM_ID_MAX];
@@ -184,15 +206,15 @@ static void page_get(const immichd_account *a, unsigned no)
 	snprintf(album, sizeof album, "%s", g.album);
 	snprintf(at, sizeof at, "%s", g.next);
 	UNLOCK();
-	if (p && imm_search_body(&a->v, kind, album, oldest, IMP_PAGE, at, body, sizeof body)) {
-		immichd_ask(a, NET_POST, "/search/metadata", body, PAGE_MAX, stopped, NULL, &r);
+	if (p && imm_search_body(&a->v, kind, album, oldest, page_size(), at, body, sizeof body)) {
+		immichd_ask(a, NET_POST, "/search/metadata", body, PAGE_MAX, cut, NULL, &r);
 		ok = answered(&r);
 	}
 	if (ok) n = imm_search_read(r.body, r.len, p, IMP_PAGE, next, sizeof next);
 	free(r.body);
 	if (n < 0) {
 		free(p);
-		if (stopped(NULL)) return;
+		if (cut(NULL)) return;
 		if (first) { list_saved(no); return; }
 		/* A page further on that did not come: what is there stays, and
 		 * the end of it asks again as the cursor comes to it */
@@ -306,7 +328,7 @@ static void got_one(void *ctx, int i, int http, bool here)
 
 static bool batch_stop(void *ctx)
 {
-	return stopped(NULL) || ((batch *)ctx)->down;
+	return cut(NULL) || ((batch *)ctx)->down;
 }
 
 static void pictures_get(const immichd_account *a)

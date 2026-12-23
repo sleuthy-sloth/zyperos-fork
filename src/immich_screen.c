@@ -63,6 +63,16 @@ void immich_start(app *a)
 	}
 }
 
+/* The Wi-Fi it is on, "" for none */
+static const char *wifi_name(char *out, int n)
+{
+	if (menu_wifi(out, n) != WIFI_CONNECTED) *out = '\0';
+#ifdef ZYPEROS_DESK
+	if (getenv("ZYPEROS_DESK_IMMICH_NET")) snprintf(out, (size_t)n, "Desk");
+#endif
+	return out;
+}
+
 void immich_tick(app *a, bool home)
 {
 	immichd_facts f;
@@ -80,6 +90,7 @@ void immich_tick(app *a, bool home)
 	/* tools/immich-walk-check.py: a network while this file is there */
 	if (getenv("ZYPEROS_DESK_IMMICH_NET")) f.network = access(getenv("ZYPEROS_DESK_IMMICH_NET"), F_OK) == 0;
 #endif
+	wifi_name(f.wifi, sizeof f.wifi);
 	f.charging = charging;
 	f.battery = pct;
 	if (immichd_tick(&f, home)) redraw_now();
@@ -125,6 +136,7 @@ void immich_status_words(char *out, size_t n, ui_glyph *mark)
 	case IMMICHD_BUSY: snprintf(out, n, T(S_IMMICH_ST_BUSY), done < total ? done + 1 : total, total); break;
 	case IMMICHD_NO_NETWORK: snprintf(out, n, TN(S_IMMICH_ST_WIFI, total), total); break;
 	case IMMICHD_BATTERY: snprintf(out, n, TN(S_IMMICH_ST_BATTERY, total), total); break;
+	case IMMICHD_AWAY: snprintf(out, n, TN(S_IMMICH_ST_HOME, total), total); break;
 	case IMMICHD_NO_SERVER: snprintf(out, n, TN(S_IMMICH_ST_SERVER, total), total); break;
 	case IMMICHD_SIGN_IN: snprintf(out, n, "%s", T(S_SYSMENU_SIGN_IN_AGAIN)); break;
 	case IMMICHD_OTHER_CARD: snprintf(out, n, "%s", T(S_IMMICH_ST_OTHER)); break;
@@ -134,6 +146,8 @@ void immich_status_words(char *out, size_t n, ui_glyph *mark)
 }
 
 /* ---- the pages ------------------------------------------------------------- */
+
+static void home_message(app *a);
 
 typedef enum { P_INTRO, P_FIND, P_WAIT, P_SHOW, P_ASK_ALBUMS, P_PICK, P_DONE, P_FAIL } page_no;
 enum { SPR_ALL, SPR_SOME, SPR_NONE, SPR_SERVER, SPR_ADDRESS, SPR_N };
@@ -446,14 +460,14 @@ static bool type_address(pages *p)
  * when they were left */
 static bool type_account(pages *p)
 {
-	char pass[128] = "";
+	char pass[128] = "", wifi[IMMICHD_WIFI_MAX];
 	kb_field f[2] = { { T(S_IMMICH_EMAIL), p->email, (int)sizeof p->email, NULL }, { T(S_PANEL_PASSWORD), pass, (int)sizeof pass, imm_url_plain(p->url) ? T(S_IMMICH_NO_LOCK) : NULL } };
 	kb_result k;
 	bool go_on;
 
 	k = keyboard_prompt_fields(p->a, f, 2);
 	go_on = k == KB_ACCEPT && p->a->running && p->email[0] && pass[0];
-	if (go_on) immichd_sign_in(p->url, p->email, pass);
+	if (go_on) immichd_sign_in(p->url, p->email, pass, wifi_name(wifi, sizeof wifi));
 	wipe(pass, sizeof pass);
 	if (k == KB_POWER) power_off(p->a);
 	return go_on;
@@ -580,6 +594,7 @@ static bool page_keys(pages *p)
 		} else if (ok) {
 			uisound_play(DS_SOUND_ACCEPT);
 			if (p->sel == 1) {
+				if (p->was_on && immichd_away()) { home_message(a); return true; }
 				if (p->was_on) { immichd_albums_ask(); go(p, P_ASK_ALBUMS); }
 				else { albums_take(p); go(p, P_PICK); }
 				p->top = 0;
@@ -801,6 +816,17 @@ static void disconnect(app *a)
 	memset(&a->in, 0, sizeof a->in);
 }
 
+/* On another network than an account with no lock is kept to: why nothing
+ * goes, and where it does */
+static void home_message(app *a)
+{
+	char home[IMMICHD_WIFI_MAX], said[360];
+
+	immichd_home(home, sizeof home);
+	snprintf(said, sizeof said, T(S_IMMICH_WHY_HOME), home[0] ? home : "-");
+	result_message(a, NAME, said);
+}
+
 /* A on Status: what can be done about it, or why it is so */
 static void status_open(app *a)
 {
@@ -815,6 +841,7 @@ static void status_open(app *a)
 		break;
 	case IMMICHD_SIGN_IN: pages_run(a, P_WAIT); break;
 	case IMMICHD_NOT_TAKEN: result_message(a, NAME, T(S_IMMICH_WHY_NOT_TAKEN)); break;
+	case IMMICHD_AWAY: home_message(a); break;
 	case IMMICHD_NO_SERVER: result_message(a, NAME, T(S_IMMICH_WHY_SERVER)); break;
 	default: uisound_play(DS_SOUND_DENY); break;
 	}
@@ -836,6 +863,7 @@ static menu_result set_key(app *a, void *ctx, in_button key, int sel)
 	case ROW_NOW:
 		if (!immichd_backup()) return MENU_STAY;
 		if (!online()) { uisound_play(DS_SOUND_DENY); result_message(a, NAME, T(S_PANEL_NEEDS_WIFI)); break; }
+		if (immichd_away()) { uisound_play(DS_SOUND_DENY); home_message(a); break; }
 		immichd_now();
 		break;
 	case ROW_SHOW: pages_run(a, P_SHOW); break;
@@ -897,7 +925,7 @@ bool immich_shot(app *a, const char *k)
 	if (!strncmp(k, "said-", 5)) {
 		static const struct { const char *kind; str_id id; bool pop; } S[] = {
 			{ "address", S_IMMICH_ADDRESS_BAD, false }, { "not-taken", S_IMMICH_WHY_NOT_TAKEN, false }, { "no-server", S_IMMICH_WHY_SERVER, false },
-			{ "key-left", S_IMMICH_KEY_LEFT, false }, { "not-saved", S_IMMICH_NOT_SAVED, false }, { "disconnecting", S_IMMICH_DISCONNECTING, false },
+			{ "home", S_IMMICH_WHY_HOME, false }, { "key-left", S_IMMICH_KEY_LEFT, false }, { "not-saved", S_IMMICH_NOT_SAVED, false }, { "disconnecting", S_IMMICH_DISCONNECTING, false },
 			{ "disconnected", S_IMMICH_DISCONNECTED, true }, { "saved", S_IMMICH_SAVED, true }, { "video", S_IMMICH_VIDEO, true },
 		};
 
@@ -905,7 +933,8 @@ bool immich_shot(app *a, const char *k)
 			char key[160], said[400];
 
 			if (strcmp(k + 5, S[i].kind)) continue;
-			immichd_key_name(key, sizeof key);
+			if (S[i].id == S_IMMICH_WHY_HOME) immichd_home(key, sizeof key);
+			else immichd_key_name(key, sizeof key);
 			snprintf(said, sizeof said, T(S[i].id), key);
 			draw_shelf(a);
 			if (S[i].pop) {

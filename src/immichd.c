@@ -96,6 +96,8 @@ static void got_delete(void);
 
 /* Asked by a request ten times a second, from any thread */
 static atomic_bool g_halt, g_cut, g_find_stop;
+/* The network the handheld is on is not the account's (immichd_away) */
+static atomic_bool g_away;
 /* Each job has a number, and one is told to stop by its own: the next begins
  * at once, on a thread that waits for the one before it, so the frame never
  * waits for a server */
@@ -108,7 +110,7 @@ static atomic_long g_end_at;
 static bool halted(void *ctx)
 {
 	(void)ctx;
-	return atomic_load(&g_halt) || atomic_load(&g_cut);
+	return atomic_load(&g_halt) || atomic_load(&g_cut) || atomic_load(&g_away);
 }
 
 static bool job_stopped(void *ctx)
@@ -172,6 +174,7 @@ static void account_load(void)
 	db_get_str(db_dev(), K("keyid"), g.keyid, sizeof g.keyid, "");
 	db_get_str(db_dev(), K("name"), g.name, sizeof g.name, "");
 	db_get_str(db_dev(), K("album"), g.album, sizeof g.album, "");
+	db_get_str(db_dev(), K("wifi"), g.acc.wifi, sizeof g.acc.wifi, "");
 	g.backup = db_get_int(db_dev(), K("backup"), 1) != 0;
 	g.refused = db_get_int(db_dev(), K("again"), 0) != 0;
 	/* Nothing shows unless the player said so: a value of no kind is None */
@@ -216,7 +219,7 @@ static void show_put(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 static void account_drop(void)
 {
 	static const char *const KEYS[] = { K("url"), K("key"), K("keyid"), K("user"), K("name"), K("version"), K("album"),
-	                                    K("backup"), K("again"), K("show"), K("albums") };
+	                                    K("backup"), K("again"), K("show"), K("albums"), K("wifi") };
 
 	for (size_t i = 0; i < sizeof KEYS / sizeof *KEYS; i++) db_del(db_dev(), KEYS[i]);
 	g.on = g.refused = false;
@@ -228,6 +231,7 @@ static void account_drop(void)
 	g.list = NULL;
 	g.st = IMMICHD_OFF;
 	g.changed = true;
+	atomic_store(&g_away, false);
 }
 
 /* ---- a request ----------------------------------------------------------- */
@@ -280,12 +284,29 @@ bool immichd_there(immichd_account *a, bool (*stop)(void *), void *ctx)
 	return true;
 }
 
+static bool away_locked(void)
+{
+	return imm_url_plain(g.acc.url) && (!g.acc.wifi[0] || strcmp(g.acc.wifi, g.f.wifi));
+}
+
+/* After either of the two changed */
+static void away_set(void)
+{
+	atomic_store(&g_away, g.on && away_locked());
+}
+
+/* A way to the server now, that its key may go */
+static bool way_locked(void)
+{
+	return g.f.network && !(g.on && away_locked());
+}
+
 bool immichd_account_now(immichd_account *a)
 {
 	bool on;
 
 	LOCK();
-	on = g.on && !g.refused;
+	on = g.on && !g.refused && !away_locked();
 	if (on) *a = g.acc;
 	UNLOCK();
 	return on;
@@ -308,9 +329,26 @@ bool immichd_network(void)
 	bool n;
 
 	LOCK();
-	n = g.f.network;
+	n = way_locked();
 	UNLOCK();
 	return n;
+}
+
+bool immichd_away(void)
+{
+	bool w;
+
+	LOCK();
+	w = g.on && g.f.network && away_locked();
+	UNLOCK();
+	return w;
+}
+
+void immichd_home(char *out, size_t n)
+{
+	LOCK();
+	snprintf(out, n, "%s", g.acc.wifi);
+	UNLOCK();
 }
 
 void immichd_cache_dir(char *out, size_t n)
@@ -631,7 +669,7 @@ static void run(void)
 	immup_whose whose;
 	immichd_facts facts;
 	int n, all, keep = 0, left, refused = 0, sent = 0;
-	bool take, again, known;
+	bool take, again, known, away;
 	run_end end;
 
 	LOCK();
@@ -661,6 +699,7 @@ static void run(void)
 	 * mark as waiting */
 	g.list = whose == IMMUP_OTHER ? NULL : l;
 	facts = g.f;
+	away = away_locked();
 	known = !g.refused;
 	for (int i = 0; i < all; i++) {
 		if (not_taken(f[i].path)) refused++;
@@ -678,6 +717,7 @@ static void run(void)
 	if (!known) say(IMMICHD_SIGN_IN, 0, n);
 	else if (n <= 0) say(refused ? IMMICHD_NOT_TAKEN : IMMICHD_DONE, 0, refused);
 	else if (!facts.network) say(IMMICHD_NO_NETWORK, 0, n);
+	else if (away) say(IMMICHD_AWAY, 0, n);
 	else if (facts.battery >= 0 && facts.battery < IMMICHD_LOW && !facts.charging) say(IMMICHD_BATTERY, 0, n);
 	else {
 		say(IMMICHD_BUSY, 0, n);
@@ -795,8 +835,11 @@ immichd_state immichd_status(int *done, int *total)
 	LOCK();
 	/* The key gone is said with the backup off too: the photos need it */
 	s = !g.on ? IMMICHD_OFF : g.refused ? IMMICHD_SIGN_IN : !g.backup ? IMMICHD_OFF : g.st;
-	/* Nothing answered because there is no way to it any more */
-	if (s == IMMICHD_NO_SERVER && !g.f.network) s = IMMICHD_NO_NETWORK;
+	/* Why it waits is as the network is now */
+	if (s == IMMICHD_NO_SERVER || s == IMMICHD_NO_NETWORK || s == IMMICHD_AWAY) {
+		if (!g.f.network) s = IMMICHD_NO_NETWORK;
+		else if (!g.shot && away_locked()) s = IMMICHD_AWAY;
+	}
 	*done = g.done;
 	*total = g.total;
 	UNLOCK();
@@ -851,7 +894,7 @@ void immichd_init(const char *self, const immichd_system *sys, int n)
 
 bool immichd_tick(const immichd_facts *f, bool home)
 {
-	bool redraw, came;
+	bool redraw, came, way;
 
 	if (g.shot) return false;
 	LOCK();
@@ -862,10 +905,17 @@ bool immichd_tick(const immichd_facts *f, bool home)
 		halt_set();
 		look_locked();
 	}
+	/* A network, or its own again after another's: either is news of what waits */
 	came = f->network && !g.f.network;
+	way = way_locked();
 	/* A charger put in, or a battery over the line, where one waited for it */
 	if (g.st == IMMICHD_BATTERY && (f->charging || f->battery >= IMMICHD_LOW)) came = true;
 	g.f = *f;
+	away_set();
+	if (way != way_locked()) {
+		g.changed = true;
+		if (!way) came = true;
+	}
 	if (came) look_locked();
 	redraw = g.changed;
 	g.changed = false;
@@ -1042,6 +1092,7 @@ typedef struct {
 	bool has_before;
 	void (*fn)(void *);
 	char url[IMM_URL_MAX], email[256], password[256];
+	char wifi[IMMICHD_WIFI_MAX];
 	char id[IMM_ID_MAX];
 } job_arg;
 
@@ -1248,6 +1299,7 @@ static immichd_job sign_in(job_arg *a)
 		snprintf(g.got.key, sizeof g.got.key, "%s", key);
 		snprintf(g.got.user, sizeof g.got.user, "%s", in.user);
 		g.got.v = v;
+		snprintf(g.got.wifi, sizeof g.got.wifi, "%s", a->wifi);
 		snprintf(g.got_keyid, sizeof g.got_keyid, "%s", id);
 		snprintf(g.got_name, sizeof g.got_name, "%s", in.name);
 		g.photos = photos;
@@ -1313,7 +1365,7 @@ static void sign_in_job(void *arg)
 	fprintf(stderr, "immich: sign-in: %s\n", WORD[end]);
 }
 
-void immichd_sign_in(const char *url, const char *email, char *password)
+void immichd_sign_in(const char *url, const char *email, char *password, const char *wifi)
 {
 	job_arg *a = calloc(1, sizeof *a);
 
@@ -1322,6 +1374,7 @@ void immichd_sign_in(const char *url, const char *email, char *password)
 		snprintf(a->url, sizeof a->url, "%s", url);
 		snprintf(a->email, sizeof a->email, "%s", email);
 		snprintf(a->password, sizeof a->password, "%s", password);
+		snprintf(a->wifi, sizeof a->wifi, "%s", wifi ? wifi : "");
 	}
 	wipe(password, strlen(password));
 	job_start(a);
@@ -1360,7 +1413,7 @@ static void albums_job(void *arg)
 	bool there;
 
 	(void)arg;
-	if (!immichd_account_now(&a)) { job_say(IMMICHD_J_REFUSED); return; }
+	if (!immichd_account_now(&a)) { job_say(immichd_away() ? IMMICHD_J_NO_ANSWER : IMMICHD_J_REFUSED); return; }
 	if ((there = immichd_there(&a, job_stopped, NULL))) {
 		snprintf(head, sizeof head, "x-api-key: %s", a.key);
 		albums_read(a.url, head);
@@ -1425,7 +1478,10 @@ bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 	/* The key last: with it there is an account, and never half of one */
 	ok = db_set_str(db_dev(), K("url"), g.acc.url) && db_set_str(db_dev(), K("user"), g.acc.user) &&
 	     db_set_str(db_dev(), K("name"), g.name) && db_set_str(db_dev(), K("version"), v) &&
-	     db_set_str(db_dev(), K("keyid"), g.keyid);
+	     db_set_str(db_dev(), K("keyid"), g.keyid) && db_set_str(db_dev(), K("wifi"), g.acc.wifi);
+	/* It was reached a moment ago, so this is where the handheld is */
+	snprintf(g.f.wifi, sizeof g.f.wifi, "%s", g.acc.wifi);
+	away_set();
 	show_put(s, album, n);
 	ok = ok && db_set_str(db_dev(), K("key"), g.acc.key);
 	g.refused = false;
@@ -1476,15 +1532,16 @@ static void disconnect_job(void *arg)
 {
 	immichd_account a;
 	char id[IMM_ID_MAX], dir[1024];
-	bool gone;
+	bool gone, away;
 
 	(void)arg;
 	LOCK();
 	a = g.acc;
 	snprintf(id, sizeof id, "%s", g.keyid);
+	away = away_locked();
 	run_close_locked();
 	UNLOCK();
-	gone = immichd_there(&a, end_stopped, NULL) && key_delete(&a, id);
+	gone = !away && immichd_there(&a, end_stopped, NULL) && key_delete(&a, id);
 	/* The tab's own thread lets go of the pictures before they go */
 	imp_drop();
 	LOCK();
@@ -1494,7 +1551,7 @@ static void disconnect_job(void *arg)
 	immichd_cache_dir(dir, sizeof dir);
 	imc_clear(dir);
 	wipe(&a, sizeof a);
-	fprintf(stderr, "immich: disconnected%s\n", gone ? "" : ", the server did not answer and has the key still");
+	fprintf(stderr, "immich: disconnected%s\n", gone ? "" : away ? ", away from home: the server has the key still" : ", the server did not answer and has the key still");
 	job_say(gone ? IMMICHD_J_DONE : IMMICHD_J_NO_ANSWER);
 }
 
@@ -1524,7 +1581,8 @@ void immichd_shot(const char *kind)
 	snprintf(g.self, sizeof g.self, "Pixel 2 7F2A");
 	g.photos = 12480;
 	g.show = IMMICHD_ALL;
-	g.f = (immichd_facts){ true, false, 80 };
+	g.f = (immichd_facts){ .network = true, .battery = 80, .wifi = "Home" };
+	snprintf(g.acc.wifi, sizeof g.acc.wifi, "Home");
 	g.st = IMMICHD_DONE;
 	g.done = g.total = 0;
 	g.found[0] = 0xc0a80114u;
@@ -1544,6 +1602,8 @@ void immichd_shot(const char *kind)
 	if (!strcmp(kind, "off")) g.on = false;
 	else if (!strcmp(kind, "busy")) g.st = IMMICHD_BUSY, g.done = 2, g.total = 5;
 	else if (!strcmp(kind, "no-wifi")) g.st = IMMICHD_NO_NETWORK, g.total = 3, g.f.network = false;
+	else if (!strcmp(kind, "away")) g.st = IMMICHD_AWAY, g.total = 3;
+	else if (!strcmp(kind, "one-away")) g.st = IMMICHD_AWAY, g.total = 1;
 	else if (!strcmp(kind, "sign-in")) g.refused = true;
 	else if (!strcmp(kind, "other-card")) g.st = IMMICHD_OTHER_CARD;
 	else if (!strcmp(kind, "not-taken")) g.st = IMMICHD_NOT_TAKEN, g.total = 2;
@@ -1558,7 +1618,8 @@ void immichd_shot(const char *kind)
 	else if (!strcmp(kind, "backup-off")) g.backup = false;
 	else if (!strcmp(kind, "none")) g.show = IMMICHD_NONE;
 	else if (strstr(kind, "offline")) g.f.network = false;
+	else if (!strcmp(kind, "tab-away")) snprintf(g.f.wifi, sizeof g.f.wifi, "Airport");
 	/* What waits on a shot's card is what no list says is there: all of it */
-	if (g.st == IMMICHD_BUSY || g.st == IMMICHD_NO_NETWORK) immup_read("/nonexistent", g.acc.user, &g.list);
+	if (g.st == IMMICHD_BUSY || g.st == IMMICHD_NO_NETWORK || g.st == IMMICHD_AWAY) immup_read("/nonexistent", g.acc.user, &g.list);
 	UNLOCK();
 }

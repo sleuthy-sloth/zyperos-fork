@@ -40,7 +40,9 @@
 #define IMMICHD_KEY_PREFIX "immich."
 
 typedef struct { const char *folder, *name; } immichd_system;
-typedef struct { bool network, charging; int battery; } immichd_facts;
+/* `wifi`: the name of the Wi-Fi it is on, "" for none or another way out */
+#define IMMICHD_WIFI_MAX 33
+typedef struct { bool network, charging; int battery; char wifi[IMMICHD_WIFI_MAX]; } immichd_facts;
 
 /* At the start: the handheld's name (its key's in Immich) and the card's
  * systems, whose names go beside a game's */
@@ -94,8 +96,14 @@ void immichd_job_stop(void);
  * account has, its albums, and out again. `password` is copied for the job
  * and wiped here; the job wipes its copy as it is sent. Nothing is kept yet:
  * immichd_connect keeps it, and whatever way the player leaves otherwise,
- * immichd_forget takes it back. */
-void immichd_sign_in(const char *url, const char *email, char *password);
+ * immichd_forget takes it back.
+ *
+ * `wifi` is the network it is done on. An http:// server has no lock, so
+ * whoever shares the network can read the key as it goes: such an account is
+ * its home network's alone, and on any other nothing is asked of it, by
+ * itself or not. Signed in again elsewhere, that is its home. An https://
+ * one is asked from anywhere. */
+void immichd_sign_in(const char *url, const char *email, char *password, const char *wifi);
 void immichd_signed(char *name, size_t n, long *photos);
 /* The server's version, for a page that says it is too old */
 void immichd_server_version(char *out, size_t n);
@@ -123,6 +131,7 @@ typedef enum {
 	IMMICHD_DONE,             /* nothing waits */
 	IMMICHD_BUSY,             /* `done` of `total` */
 	IMMICHD_NO_NETWORK,       /* `total` wait for one */
+	IMMICHD_AWAY,             /* `total` wait for the home network (immichd_sign_in) */
 	IMMICHD_BATTERY,          /* `total` wait for more of it */
 	IMMICHD_NO_SERVER,        /* `total` wait: it did not answer */
 	IMMICHD_SIGN_IN,          /* the server does not know the key any more */
@@ -153,6 +162,7 @@ typedef struct {
 	char url[IMM_URL_MAX], key[IMM_KEY_MAX];
 	imm_version v;
 	char user[IMM_ID_MAX];
+	char wifi[IMMICHD_WIFI_MAX];  /* where it was signed in */
 } immichd_account;
 bool immichd_account_now(immichd_account *a);
 /* A request with the account's key, its path after "/api" */
@@ -166,6 +176,10 @@ void immichd_refused(void);
 /* Not now: a game runs, or the launcher ends */
 bool immichd_halted(void);
 bool immichd_network(void);
+/* A network, and not the one an account with no lock is kept to */
+bool immichd_away(void);
+/* That one's name */
+void immichd_home(char *out, size_t n);
 /* The folder of its pictures (src/immichcache.h) */
 void immichd_cache_dir(char *out, size_t n);
 

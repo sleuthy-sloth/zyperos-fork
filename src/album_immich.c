@@ -435,7 +435,7 @@ const char *album_imm_nothing(const album_state *st)
 const char *album_imm_pill(const album_state *st)
 {
 	if (st->tab != ALBUM_TAB_IMMICH || !imp_offline()) return NULL;
-	return T(immichd_network() ? S_IMMICH_SILENT : S_IMMICH_SAVED_ONLY);
+	return T(immichd_network() ? S_IMMICH_SILENT : immichd_away() ? S_IMMICH_HOME_ONLY : S_IMMICH_SAVED_ONLY);
 }
 
 void album_imm_video_mark(SDL_Renderer *r, const SDL_Rect *q, int ms)
@@ -582,7 +582,7 @@ void album_imm_shot(album_state *st, const char *kind)
 	if (!im) return;
 	im->shot = im->begun = true;
 	im->state = IMP_HERE;
-	imp_shot(strstr(kind, "offline") || strstr(kind, "silent"));
+	imp_shot(strstr(kind, "offline") || strstr(kind, "silent") || !strcmp(kind, "tab-away"));
 	/* The pictures the shot's card has of them */
 	immichd_cache_dir(dir, sizeof dir);
 	imc_open(dir, IMC_CAP, IMC_LARGE_CAP);

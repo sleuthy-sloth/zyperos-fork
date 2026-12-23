@@ -10868,6 +10868,13 @@ in sight read at 891 and 382 ms; Down held is 60 frames a second at every
 zoom, 95 in 100 of them within 16.8 ms and one of 358 late, at Years; 73 MB
 for the launcher.
 
+   The name of the Wi-Fi it is signed in on is kept, and such a server is
+   asked for nothing on any other *(2026-12-22)*: its key would be read by
+   whoever shares the network. No backup, no photo, no Back Up Now and no
+   Disconnect goes to it there; Status says "3 wait for home Wi-Fi", A on it
+   says which, and the tab's pill "Not home Wi-Fi: saved pictures only". Home
+   again, what waits goes by itself. Signed in elsewhere, that is its home.
+   An `https://` server is asked from anywhere.
 Host shots: `home-album` (and `home-album-one`), `album-library`,
 `album-library-scrolled`, `album-zoom-in`, `album-zoom-months`,
 `album-zoom-years`, `album-reading`, `album-shortcuts`, `album-shortcut-wait`, `album-albums`, `album-open`, `album-deleted`,
