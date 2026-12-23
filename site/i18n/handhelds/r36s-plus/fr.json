@@ -28,7 +28,7 @@
  "Battery": "Batterie",
  "[yes] The battery level, and Auto Off back into the game": "[yes] Le niveau de batterie, et l'Arrêt auto qui ramène dans le jeu",
  "USB cable to a computer": "Câble USB vers un ordinateur",
- "[yes] File Transfer and Flash Drive over the cable, and a phone's USB tethering, with the R36S's USB port settings": "[yes] Transfert de fichiers et Clé USB par le câble, et le partage de connexion USB d'un téléphone, avec les réglages du port USB de la R36S",
+ "[unk] File Transfer and Flash Drive over the cable, and a phone's USB tethering, with the R36S's USB port settings": "[unk] Transfert de fichiers et Clé USB par le câble, et le partage de connexion USB d'un téléphone, avec les réglages du port USB de la R36S",
  "Install ZyperOS on the R36S Plus": "Installer ZyperOS sur la R36S Plus",
  "Open ZyperOS Installer on your computer with a microSD card in it, pick R36S, then the card, and choose Erase and install.": "Ouvrez ZyperOS Installer sur votre ordinateur avec une carte microSD dedans, choisissez R36S, puis la carte, et enfin Erase and install.",
  "At the Board step, pick R36S Plus-V20.": "À l'étape Board, choisissez R36S Plus-V20.",

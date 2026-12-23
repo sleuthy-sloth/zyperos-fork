@@ -246,7 +246,7 @@
    "group": "Display",
    "name": "Screen Colors and Night Mode",
    "rule": "Yes where the profile's `screen_colors` is true (a gamma table between the frame and the panel): both rows follow it (`plat_night_here`)",
-   "cells": [{"on": ["pixel2","brick","smartpro","r36s","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "works"},{"on": ["rg35xxsp"],"state": "unbuilt","why": "its display driver cannot change the colors yet"},{"on": ["g350"],"state": "untried","why": "nobody has looked at them on a G350 yet"}],
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "works"},{"on": ["rg35xxsp"],"state": "unbuilt","why": "its display driver cannot change the colors yet"}],
    "how": [{"on": ["rg35xxsp"],"text": "it has no gamma table; This kernel has no gamma table: mainline sun4i-drm has no DRM GAMMA_LUT and does not build the sunxi node (/dev/disp), so the Screen Colors and Night Mode rows would offer controls that do nothing. (`src/device/rg35xxsp_profile.c`, `.screen_colors`)"}]
   },
   {

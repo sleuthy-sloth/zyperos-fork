@@ -28,7 +28,7 @@
  "Battery": "배터리",
  "[yes] The battery level, and Auto Off back into the game": "[yes] 배터리 잔량이 표시되고, 자동 전원 끄기 뒤에도 게임으로 돌아와요",
  "USB cable to a computer": "컴퓨터와 USB 케이블",
- "[yes] File Transfer and Flash Drive over the cable, and a phone's USB tethering, with the R36S's USB port settings": "[yes] R36S의 USB 포트 설정 그대로 케이블로 파일 전송과 USB 저장 장치를 쓰고, 휴대폰의 USB 테더링도 돼요",
+ "[unk] File Transfer and Flash Drive over the cable, and a phone's USB tethering, with the R36S's USB port settings": "[unk] R36S의 USB 포트 설정 그대로 케이블로 파일 전송과 USB 저장 장치를 쓰고, 휴대폰의 USB 테더링도 돼요",
  "Install ZyperOS on the R36S Plus": "R36S Plus에 ZyperOS 설치하기",
  "Open ZyperOS Installer on your computer with a microSD card in it, pick R36S, then the card, and choose Erase and install.": "컴퓨터에서 microSD 카드를 꽂고 ZyperOS Installer를 열어 R36S를 고른 다음 카드를 고르고, Erase and install을 누르세요.",
  "At the Board step, pick R36S Plus-V20.": "Board 단계에서 R36S Plus-V20을 고르세요.",

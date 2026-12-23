@@ -28,7 +28,7 @@
  "Battery": "Pin",
  "[yes] The battery level, and Auto Off back into the game": "[yes] Mức pin, và Tự động tắt rồi quay lại đúng game",
  "USB cable to a computer": "Cáp USB nối máy tính",
- "[yes] File Transfer and Flash Drive over the cable, and a phone's USB tethering, with the R36S's USB port settings": "[yes] Truyền tệp và Ổ USB qua cáp, và USB tethering của điện thoại, với cài đặt cổng USB của R36S",
+ "[unk] File Transfer and Flash Drive over the cable, and a phone's USB tethering, with the R36S's USB port settings": "[unk] Truyền tệp và Ổ USB qua cáp, và USB tethering của điện thoại, với cài đặt cổng USB của R36S",
  "Install ZyperOS on the R36S Plus": "Cài ZyperOS lên R36S Plus",
  "Open ZyperOS Installer on your computer with a microSD card in it, pick R36S, then the card, and choose Erase and install.": "Cắm thẻ microSD vào máy tính, mở ZyperOS Installer, chọn R36S, rồi chọn thẻ, và chọn Erase and install.",
  "At the Board step, pick R36S Plus-V20.": "Ở bước Board, chọn R36S Plus-V20.",

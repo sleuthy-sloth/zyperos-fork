@@ -51,7 +51,7 @@ The R36S's column holds for its clone boards too, which wear its profile: R36S-V
 | Feature | Pixel 2 | Brick | Smart Pro | R36S | RG35XX SP | G350 | Smart Pro S | R36S Plus | R36H | RGB20S | Brick Pro | R46H | R36H Pro Max |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Screen | 640x480 | 1024x768 | 1280x720 | 640x480 | 640x480 | 640x480 | 1280x720 | 720x720 | 640x480 | 640x480 | 1024x768 | 1024x768 or 640x480 | 1024x768 |
-| Screen Colors and Night Mode | Yes | Yes | Yes | Yes | Not built yet | Not tried yet | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Screen Colors and Night Mode | Yes | Yes | Yes | Yes | Not built yet | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | GPU shaders | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | GPU consoles (N64, Dreamcast, PSP, Saturn) | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Picture on a TV | No (hardware) | No (hardware) | No (hardware) | No (hardware) | Not built yet | No (hardware) | Not built yet | No (hardware) | No (hardware) | No (hardware) | Not built yet | No (hardware) | No (hardware) |
@@ -404,7 +404,6 @@ The panel's pixels as the launcher draws them (the profile's `screen`, turned), 
 ### Screen Colors and Night Mode
 
 - **Anbernic RG35XX SP** (Not built yet): its display driver cannot change the colors yet.
-- **BatleXP G350** (Not tried yet): nobody has looked at them on a G350 yet.
 
 <details><summary>How the table knows</summary>
 

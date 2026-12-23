@@ -384,7 +384,7 @@
    "id": "screen-colors-and-night-mode",
    "group": "Display",
    "name": "Screen Colors and Night Mode",
-   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["not"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
+   "cells": {"pixel2": ["works"],"brick": ["works"],"smartpro": ["works"],"r36s": ["works"],"rg35xxsp": ["not"],"g350": ["works"],"smartpros": ["works"],"r36splus": ["works"],"r36h": ["works"],"rgb20s": ["works"],"brickpro": ["works"],"r46h": ["works"]}
   },
   {
    "id": "gpu-shaders",

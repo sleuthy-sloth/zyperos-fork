@@ -95,7 +95,6 @@ r36hpromax | Rumble | waiting | nothing shook on the one unit tried, so whether 
 
 # Display
 rg35xxsp | Screen Colors and Night Mode | unbuilt | its display driver cannot change the colors yet // it has no gamma table
-g350 | Screen Colors and Night Mode | untried | nobody has looked at them on a G350 yet
 * | Picture on a TV | none | it has no video output
 rg35xxsp | Picture on a TV | unbuilt | it has a mini HDMI port, and ZyperOS shows nothing on it yet | board/101 pull/955
 brickpro | Picture on a TV | unbuilt | its back USB-C port can carry a picture, and ZyperOS does not use it yet | board/88

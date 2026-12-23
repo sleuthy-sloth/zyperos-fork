@@ -28,7 +28,7 @@
  "Battery": "电池",
  "[yes] The battery level, and Auto Off back into the game": "[yes] 电量显示，自动关机后可以回到游戏",
  "USB cable to a computer": "USB 线连接电脑",
- "[yes] File Transfer and Flash Drive over the cable, and a phone's USB tethering, with the R36S's USB port settings": "[yes] 通过线缆使用文件传输和 U 盘，也可用手机的 USB 网络共享，沿用 R36S 的 USB 口设置",
+ "[unk] File Transfer and Flash Drive over the cable, and a phone's USB tethering, with the R36S's USB port settings": "[unk] 通过线缆使用文件传输和 U 盘，也可用手机的 USB 网络共享，沿用 R36S 的 USB 口设置",
  "Install ZyperOS on the R36S Plus": "在 R36S Plus 上安装 ZyperOS",
  "Open ZyperOS Installer on your computer with a microSD card in it, pick R36S, then the card, and choose Erase and install.": "在电脑上打开 ZyperOS Installer，插入一张 microSD 卡，选择 R36S，再选择这张卡，然后选择 Erase and install。",
  "At the Board step, pick R36S Plus-V20.": "在 Board 步骤选择 R36S Plus-V20。",

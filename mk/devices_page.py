@@ -101,6 +101,54 @@ def is_board(page, feats):
             and all(v == "?" for v in page["line"]["differs"].values()))
 
 
+ROW = re.compile(r'<tr(?P<attrs>[^>]*)>\s*<th scope="row">(?P<title>.*?)</th>\s*<td>(?P<td>.*?)</td>\s*</tr>', re.S)
+MARK = re.compile(r"\[(yes|no|unk)(?::[^\]]*)?\]")
+
+
+def claims(pages, feats):
+    """Each handheld page's own "what works" rows, held to site/features.json.
+    A row with a tick, a cross or a dash names the features it speaks of, by
+    their ids there: <tr data-feature="rumble">, more than one with spaces, or
+    "-" for a row that is no feature of the table (the screen's size, the
+    battery's capacity). A tick stands only where the release's own table says
+    Works for every one of them, and a cross never where it says Works. A page
+    of a handheld the release does not run on yet is read for its rows' ids
+    alone. The problems found, a line each"""
+    shown = {p["slug"]: p for p in listed(pages, feats)}
+    ids = {r["id"] for r in feats["rows"]}
+    name = {r["id"]: r["name"] for r in feats["rows"]}
+    say = {"works": "Works", "not": "Not yet", "cant": "This hardware can't"}
+    bad = []
+    for p in pages:
+        where = "site/handhelds/%s.html" % p["slug"]
+        for m in ROW.finditer(p["body"]):
+            mark = MARK.search(m["td"])
+            if not mark:
+                continue
+            title = re.sub(r"<[^>]+>", "", m["title"])
+            named = re.search(r'\bdata-feature="([^"]*)"', m["attrs"])
+            if not named or not named[1].split():
+                bad.append('%s: the row "%s" names no feature: <tr data-feature="..."> with the ids of site/features.json, '
+                           'or "-" for a row that is none of them' % (where, title))
+                continue
+            for f in named[1].split():
+                if f == "-":
+                    continue
+                if f not in ids:
+                    bad.append('%s: the row "%s" names %s, which is no feature of site/features.json' % (where, title, f))
+                    continue
+                if p["slug"] not in shown:
+                    continue
+                state, _ = cell(feats, shown[p["slug"]], f)
+                if state is None:
+                    continue  # it depends on the unit (config/handheld-names): the page says which
+                if (mark[1] == "yes" and state != "works") or (mark[1] == "no" and state == "works"):
+                    bad.append('%s: the row "%s" has a %s, and ZyperOS %s\'s table says %s for "%s" on it: change the row, or the table '
+                               '(config/feature-gaps, then make feature-matrix and make site-features)'
+                               % (where, title, {"yes": "tick", "no": "cross"}[mark[1]], feats["version"], say[state], name[f]))
+    return bad
+
+
 def board_print(name):
     """What the installer's row says is printed on the board"""
     return name.split(" · ")[0]

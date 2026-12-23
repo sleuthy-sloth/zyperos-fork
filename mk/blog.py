@@ -1496,6 +1496,8 @@ def run_check():
         # The posts' and handheld pages' languages: every text of each in each
         render_all()
         problems = check(out, posts) + tip_problems(out) + site_i18n.check(out) + blog_i18n.problems()
+        # What a handheld page says works, held to the release's own table (mk/devices_page.py)
+        problems += devices_page.claims(load_handhelds(posts), devices_page.data())
     for p in problems:
         print("check-blog: " + p, file=sys.stderr)
     if problems:
