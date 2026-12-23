@@ -46,10 +46,9 @@ BR2_PACKAGE_DROPBEAR=y
 # for good here (no otg manager in this kernel, the Type-C chip not driven),
 # so the link is all usbrole follows
 BR2_PACKAGE_USBROLE=y
-# No Flash Drive (package/usbdrive) yet, which the Smart Pro has. The port
-# itself can be a USB drive (its UDC and the kernel's mass storage gadget,
-# CONFIG_USB_CONFIGFS_MASS_STORAGE, are there): Flash Drive comes with its
-# facts (board/<id>/usbdrive.h)
+# Flash Drive: the games partition as a USB drive, with this board's facts
+# (board/smartpros/usbdrive.h)
+BR2_PACKAGE_USBDRIVE=y
 # The hardware watchdog, petted by hwdog (docs/porting.md, step 4)
 BR2_PACKAGE_HWDOG=y
 # The battery and ZyperOS's Side Lights on the LEDs (package/gauge, this

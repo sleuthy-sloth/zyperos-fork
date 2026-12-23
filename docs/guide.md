@@ -217,7 +217,7 @@ From 1.1.2, ZyperOS runs on the TrimUI Smart Pro S (TG5050): the Smart Pro's bod
 - **Wi-Fi and Bluetooth** on its own chip: Wi-Fi File Transfer, box art and System Update, NES Player 2 and the [Link Cable](#link-cable) over Wi-Fi, and Bluetooth headsets and pads.
 - **Also:** [PortMaster's ports](#portmaster), and [Screen Colors and Night Mode](#screen-colors-and-night-mode).
 - **The USB cable.** A computer's cable opens USB File Transfer, also when the cable goes in after the page is open, and a charger only charges, whether its cable goes in before or after. Developer Mode's SSH works on the cable.
-- **Not on it yet:** the Link Cable over a USB cable, Flash Drive, and its USB-C port as a USB host: the port is always the computer's, so there is no phone's USB tethering, and nothing plugged into it gets power.
+- **Not on it yet:** the Link Cable over a USB cable, and its USB-C port as a USB host: the port is always the computer's, so there is no phone's USB tethering, and nothing plugged into it gets power.
 
 Its folder on the card is `.userdata/smartpros`. I don't have a Smart Pro S myself: a player on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm) tested every step for me. If you have one, your logs help a lot (**Download logs** on File Transfer's page, or the card's `.userdata/smartpros/logs`). [Its notes for developers](devices/smartpros.md) have what is known about its hardware.
 

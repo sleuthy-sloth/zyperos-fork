@@ -17,9 +17,9 @@
 #    it follows from the Type-C state (PIN=cc, the otg manager's otg_role)
 #    or a device for good (ROLE=device), never one it stops on for want of a
 #    role switch; the cable's power the AXP2202's USB input, which usbdrive
-#    reads too (the Smart Pro S, with no usbdrive: the launcher's charger,
-#    RK_CHARGER), and LINK_GADGET the gadget usbgadget makes and usbdrive and
-#    ZyperOS use (the Smart Pro S: the launcher's RK_GADGET);
+#    reads too, and LINK_GADGET the gadget usbgadget makes and usbdrive and
+#    ZyperOS use (the Smart Pro S: usbdrive's facts, its board's usbdrive.h,
+#    and the launcher's RK_CHARGER and RK_GADGET, the same);
 # 4. ZyperOS (brick.c, and the Smart Pro S's RK_LINK_OWNER) and usbdrive ask
 #    it in the folder it owns, and usbrole builds its link job. The Smart Pro
 #    S's port says nothing of what is on it (no role switch, no PHY charger
@@ -45,6 +45,9 @@ brickdef() {
 		$1 == "#define" && $2 == k { v = $0; sub(/^[^"]*"/, "", v); sub(/".*$/, "", v); print v; exit }
 	' $B/package/usbdrive/src/device.h
 }
+
+# The same from a board's own facts for usbdrive (board/<id>/usbdrive.h)
+factdef() { sed -n "s|^#define $2 *\"\(.*\)\"\$|\1|p" "$B/board/$1/usbdrive.h" | head -n 1; }
 
 # The overlays the two images take, in their order
 overlays() { # board
@@ -99,10 +102,13 @@ for b in brick smartpro smartpros; do
 	gad=$(brickdef DEV_GADGET)
 	who=usbdrive
 	if [ $b = smartpros ]; then
-		# no usbdrive on this image: the launcher's own charger and gadget
-		vbus=$(rkdef src/device/smartpros.c RK_CHARGER)/online
-		gad=$(rkdef src/device/smartpros.c RK_GADGET)
-		who="the launcher (smartpros.c)"
+		# its own facts, which are the launcher's too
+		vbus=$(factdef $b DEV_VBUS_IN)
+		gad=$(factdef $b DEV_GADGET)
+		[ -n "$vbus" ] && [ "$vbus" = "$(rkdef src/device/smartpros.c RK_CHARGER)/online" ] &&
+			[ -n "$gad" ] && [ "$gad" = "$(rkdef src/device/smartpros.c RK_GADGET)" ] &&
+			ok "the $n's usbdrive and launcher read one cable's power and use one gadget (board/$b/usbdrive.h, smartpros.c)" ||
+			bad "the $n's usbdrive (board/$b/usbdrive.h: '$vbus', '$gad') and launcher (smartpros.c) name other power or another gadget"
 	fi
 	ug=$(code $B/board/brick/rootfs-overlay/etc/init.d/usbgadget | sed -n 's/^[[:space:]]*g=\(.*\)$/\1/p' | head -n 1)
 	if [ "$(key ROLE)" = device ]; then
@@ -125,9 +131,11 @@ run=$(sed -n 's|^#define RUN_DIR *"\(.*\)"$|\1|p' $B/package/usbrole/src/usbrole
 own=$(sed -n 's|^#define CABLE_OWNER "\(.*\)"$|\1|p' src/device/brick.c)
 dro=$(brickdef DEV_LINK_OWNER)
 spo=$(rkdef src/device/smartpros.c RK_LINK_OWNER)
+spd=$(factdef smartpros DEV_LINK_OWNER)
 [ -n "$run" ] && [ "$own" = "$run" ] && [ "$dro" = "$run" ] && [ "$spo" = "$run" ] &&
+	[ "$spd" = "$run" ] &&
 	ok "ZyperOS's brick.c (CABLE_OWNER), the Smart Pro S's smartpros.c (RK_LINK_OWNER) and usbdrive (DEV_LINK_OWNER) ask in usbrole's own folder ($run)" ||
-	bad "brick.c's CABLE_OWNER '$own', smartpros.c's RK_LINK_OWNER '$spo' and usbdrive's DEV_LINK_OWNER '$dro' are not usbrole's RUN_DIR '$run'"
+	bad "brick.c's CABLE_OWNER '$own', smartpros.c's RK_LINK_OWNER '$spo' and usbdrive's DEV_LINK_OWNER '$dro' (the Smart Pro S's '$spd') are not usbrole's RUN_DIR '$run'"
 grep -q 'link\.c' $B/package/usbrole/usbrole.mk && grep -q 'linkio\.c' $B/package/usbrole/usbrole.mk &&
 	ok "usbrole builds its link job (usbrole.mk: link.c, linkio.c)" ||
 	bad "usbrole.mk does not build link.c and linkio.c: the image's usbrole has no link job"

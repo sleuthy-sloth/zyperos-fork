@@ -12,7 +12,7 @@
 # keeps a remembered headset connected and tells ZyperOS where the sound can
 # go. Ports run as on the Pixel 2, on its DRM display: PortMaster's files,
 # portkeys, the loading screen held, and a port's picture turned onto its
-# panel. What it does not have yet: Flash Drive.
+# panel.
 
 export USERDATA_PATH=$SDCARD/.userdata/smartpros
 export SDL_VIDEODRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2
@@ -32,6 +32,7 @@ HAS_PORTMASTER=1   # its files in this payload (ZyperOS/portmaster, src/device/s
 HAS_PORTKEYS=1     # portkeys in this payload: its keys, POWER and MENU over a port (tools/pkdev_smartpros.c)
 HAS_PORT_STILL=1   # plastron's DRM splash holds the loading screen (--still), as on the Pixel 2
 HAS_PORT_TURN=1    # its 720x1280 panel is mounted turned: plastron's SDL2 turns a port's frames onto it
+HAS_USBDRIVE=1     # Flash Drive: the image's usbdrive, with its facts (plastron's board/smartpros/usbdrive.h)
 # Your PICO-8 (ZyperOS/pico8/PICO-8.sh): its panel off the DRM display, as on
 # the Pixel 2, and sppad's pad as SDL knows it (BUS_VIRTUAL, "Smart Pro S
 # Gamepad", its CRC-16 9969), the d-pad's four from SDL's button 11
