@@ -223,7 +223,8 @@ static int worker(void *arg)
 			s = NULL;
 			if (vidstill_named(job.first)) {
 				/* A recording: the still it carries */
-				s = albumfit_shrink(vidstill_load(job.first), job.fit);
+				s = vidstill_load(job.first);
+				s = job.fit < 0 ? albumfit_tile(s, -job.fit) : albumfit_shrink(s, job.fit);
 			} else if (albumfit_reads_n(job.first, &pixels)) {
 				bool alone = pixels > ALBUMFIT_ALONE_PIXELS;
 

@@ -117,10 +117,15 @@ static long file_when(const char *path)
  * no video, which is listed all the same: it can still be deleted */
 static void video_facts(const char *path, alb_item *it)
 {
-	FILE *f = fopen(path, "rb");
+	/* Never through a link, as no picture is listed by one */
+	const int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+	FILE *f = fd >= 0 ? fdopen(fd, "rb") : NULL;
 	vidstill v;
 
-	if (!f) return;
+	if (!f) {
+		if (fd >= 0) close(fd);
+		return;
+	}
 	if (vidstill_read(f, &v) && v.w <= 0xffff && v.h <= 0xffff) {
 		it->ms = (unsigned)v.ms;
 		it->vw = (unsigned short)v.w;
