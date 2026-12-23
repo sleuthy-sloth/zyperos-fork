@@ -59,8 +59,7 @@ READS = {
     "src/dl_screen.c:dl_page": {"Y": "second"},                               # Stop
     "src/dl_screen.c:dl_test": {"X": "names", "Y": "names"},
     "src/dl_screen.c:hub_keys": {"Y": "second"},                              # Systems
-    "src/dl_screen.c:kind_keys": {"X": "owed", "Y": "second"},                # Systems
-    "src/dl_screen.c:sysmore_key": {"X": "more"},                             # closes it
+    "src/dl_screen.c:kind_keys": {"Y": "second"},                             # Systems
     "src/dl_screen.c:systems_keys": {"X": "more", "Y": "second"},             # the system's games
     "src/gameinfo_screen.c:info_key": {"X": "close"},
     "src/ingame_screen.c:gm_key": {"X": "quit"},
@@ -105,7 +104,6 @@ READS = {
 
 # Not the rule yet, each with why. No new ones.
 OWED = {
-    "src/dl_screen.c:kind_keys X": "Videos For, which goes to START Settings",
     "src/scraper_screen.c:scp_page X": "Videos For on a page nothing opens",
     "src/shots_screen.c:shots_keys X": "deletes the screenshot, until the Album takes this shelf's place",
 }
@@ -117,7 +115,7 @@ PAD = re.compile(r"^src/(inmodel|inengine|inbutton|platform\w*|profile|controls|
 
 # What a hint by X says
 HINT_X = {
-    "S_KEYHINT_MORE", "S_MP4_HINT_MORE", "S_GAMES_DETAILS", "S_REPORT_WHAT",
+    "S_KEYHINT_MORE", "S_GAMES_DETAILS", "S_REPORT_WHAT",
     "S_GAMEMENU_QUIT",      # over a game
     "S_MP4_HINT_LOCK",      # a player's
     "S_CONTROLS_DETAILS", "S_CONTROLS_LOCK",   # the Controls pages' rows for the two
@@ -246,7 +244,7 @@ def self_test(files):
         ("X on Storage", any("storage_screen reads X" in b for b in broken(
             "src/storage_screen.c", "a->in.pressed[IN_Y]", "a->in.pressed[IN_X]"))),
         ("X that asks at once", any("systems_keys: X asks" in b for b in hold(dict(files, **{
-            "src/dl_screen.c": re.sub(r"sysmore_delete\(v, [^)]*\) && ", "", files["src/dl_screen.c"])})))),
+            "src/dl_screen.c": re.sub(r"sys_more_delete\([^)]*\) && ", "", files["src/dl_screen.c"])})))),
         ("X that says Forget", any("S_WIFI_FORGET" in b for b in broken(
             "src/wifi_menu.c", '"X", T(S_KEYHINT_MORE)', '"X", T(S_WIFI_FORGET)'))),
         ("a comment that names X is no key", hold(dict(files, **{

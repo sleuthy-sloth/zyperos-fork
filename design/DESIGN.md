@@ -8499,7 +8499,7 @@ it lacks nothing, the icon dim when the system's switch is off; nine at
 most, or eight and `+N`); two **raised** tiles, what the card has (On the
 Card, Named) and what a download adds (Missing, To Download, To Look Up) with
 its size; over the keys what it adds and from where. A downloads that kind
-alone, X is Videos for (Videos), Y Systems, B Back. **Achievements** opens
+alone, Y Systems, B Back. Which games get a video is Videos For, in Settings. **Achievements** opens
 1.0.6's page (11.49), its B Back.
 
 **Systems** (Y): a row per system (its icon and name), a column per kind
@@ -8526,7 +8526,8 @@ the video in one ScreenScraper request, the set by the game's hash as a
 first play gets it.
 
 **Settings** (START), a panel: **SteamGridDB** with its key, **Video
-Snaps** (11.19's page), **Names and Details** (On or Off), **On the Card**
+Snaps** (11.19's page), **Videos For** (All Games, Favorites or Played, each
+with how many and how much), **Names and Details** (On or Off), **On the Card**
 (each kind's room; A on Videos or Achievements deletes them all after a
 question (11.3); Covers and Names say why they are not deleted here).
 

@@ -853,7 +853,7 @@ int np_hint_list(key_hint *h, bool playing, int kind, int count, bool video)
 	h[n].key = "B";  h[n++].label = T(S_CONTROLS_BACK);
 	/* X is More (DESIGN.md 11.92): a song's, or a book's, where the lock
 	 * is its row. A video keeps the lock on it until it has its own */
-	h[n].key = "X";  h[n++].label = T(video ? S_MP4_HINT_LOCK : S_MP4_HINT_MORE);
+	h[n].key = "X";  h[n++].label = T(video ? S_MP4_HINT_LOCK : S_KEYHINT_MORE);
 	if (video) {
 		h[n].key = "Y"; h[n++].label = T(S_SYSMENU_MP4_REPEAT);
 		if (count > 1) { h[n].key = "L1/R1"; h[n++].label = T(S_MP4_HINT_VIDEO); }

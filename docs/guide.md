@@ -879,7 +879,7 @@ behind it.
 | **Covers**, **Videos**, **Names and Details**, **Achievements**, **Cheats** | each kind with its mark and what is still missing (`41 missing`, `63 to fetch`, `199 to look up`, `150 to download`, `640 to check`), `Complete`, `Ready offline`, `Off` or `Link your account`. **LEFT** and **RIGHT** take a kind in or out of **Download**, and its size and time change at once. Over the keys, where it comes from and its room on the card. **A** opens the kind's own page, below |
 | **Music** | on a card with music, the last row, one down from Cheats (the rows scroll): album covers and lyrics for the songs in MP4. **Download** gets them with everything else; **Left/Right** turns that off. Its value says how many albums and songs there are to look up. **A** opens **Album Art** and **Get Lyrics** to run one by itself (see MP4) |
 | **Y** Systems | a table: a row per system, a column per kind. A cell says what is missing, a tick when nothing is, or a dash when it is off for that system. **A** switches the cell, **X** opens More, where **Delete** deletes its videos or achievement sets (after a question), **Y** opens the system's games |
-| **START** Settings | **SteamGridDB**'s key; **Video Snaps**; **Names and Details** (`On` or `Off`, the same as its row); and **On the Card**, each kind's room, where **A** deletes every video snap or every achievement set, after a question. The ScreenScraper and RetroAchievements accounts are rows of **MENU > Connections** |
+| **START** Settings | **SteamGridDB**'s key; **Video Snaps**; **Videos For**, which games get a video: **All Games**, **Favorites** or **Played**, for every system with videos on, each with how many and how much; **Names and Details** (`On` or `Off`, the same as its row); and **On the Card**, each kind's room, where **A** deletes every video snap or every achievement set, after a question. The ScreenScraper and RetroAchievements accounts are rows of **MENU > Connections** |
 
 Every kind is in **Download** to start, but each system's videos stay off
 until you switch them on (a snap is a megabyte or three), and achievements
@@ -902,10 +902,8 @@ on turn off.
 
 **A kind's page** has each system's icon over a tick, lit when the system
 lacks nothing (dim when its switch is off), and two tiles: what the card
-has, and what a download adds. **A** downloads that kind alone. Videos' page
-has **X** Videos For: **All Games**, **Favorites** or **Played**, for every
-system with videos on, each with how many and how much. **Achievements**
-opens its own page, below.
+has, and what a download adds. **A** downloads that kind alone.
+**Achievements** opens its own page, below.
 
 **A system's games** (**Y** on Systems) lists them with a mark per kind:
 lit when the card has it, dim when it does not, struck through when

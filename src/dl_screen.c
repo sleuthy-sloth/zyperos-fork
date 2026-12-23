@@ -17,6 +17,7 @@
 #include "media_screen.h"
 #include "mediatex.h"
 #include "menu_pick.h"
+#include "morelist.h"
 #include "mp4lib.h"
 #include "music_screen.h"
 #include "musicdl.h"
@@ -592,6 +593,9 @@ static void kind_value(const dl_counts *c, dl_kind k, char *out, size_t n)
 	}
 }
 
+/* Videos For's choices: which games' video snaps a download gets */
+static const str_id VIDEOS_FOR[SNAPS_FOR_COUNT] = { S_SCRAPER_ALL_GAMES, S_LIBRARY_FAVORITES, S_SCRAPER_PLAYED };
+
 /* Where a kind comes from and its room on the card: the line over the keys
  * on its row */
 static void kind_facts(const dl_counts *c, dl_kind k, char *out, size_t n)
@@ -610,11 +614,10 @@ static void kind_facts(const dl_counts *c, dl_kind k, char *out, size_t n)
 		ui_fit_drawn(T(S_DOWNLOADS_LIBRETRO_FIRST));
 		break;
 	case DLK_VIDEOS: {
-		static const str_id FOR[SNAPS_FOR_COUNT] = { S_SCRAPER_ALL_GAMES, S_LIBRARY_FAVORITES, S_SCRAPER_PLAYED };
 		char on[96];
 
 		if (!s.on) { snprintf(out, n, "%s", oc); break; }
-		snprintf(on, sizeof on, TN(S_DOWNLOADS_FOR_ON_N, s.on), T(FOR[snaps_for()]), s.on);
+		snprintf(on, sizeof on, TN(S_DOWNLOADS_FOR_ON_N, s.on), T(VIDEOS_FOR[snaps_for()]), s.on);
 		snprintf(out, n, "%s \xc2\xb7 %s", on, oc);
 		ui_fit_drawn(on);
 		break;
@@ -1169,9 +1172,7 @@ static void kind_draw(dl_view *v, dl_frame *f, unsigned now)
 	if (!s.on) snprintf(ts[1], sizeof ts[1], "%s", T(S_DOWNLOADS_ALL_OFF));
 	else if (!s.todo) snprintf(ts[1], sizeof ts[1], "%s", k == DLK_ACH || k == DLK_CHEATS ? T(S_RADL_ALL_CHECKED) : T(S_DOWNLOADS_COMPLETE_LOW));
 	else if (k == DLK_VIDEOS) {
-		static const str_id FOR[SNAPS_FOR_COUNT] = { S_SCRAPER_ALL_GAMES, S_LIBRARY_FAVORITES, S_SCRAPER_PLAYED };
-
-		snprintf(ts[1], sizeof ts[1], "%s", T(FOR[snaps_for()]));
+		snprintf(ts[1], sizeof ts[1], "%s", T(VIDEOS_FOR[snaps_for()]));
 	} else if (k == DLK_ACH || k == DLK_CHEATS) snprintf(ts[1], sizeof ts[1], "%s", T(S_RADL_NEVER_CHECKED));
 	else snprintf(ts[1], sizeof ts[1], TN(S_SCRAPER_ON_N_SYSTEMS, s.todo_sys), s.todo_sys);
 	for (i = 0; i < 2; i++) {
@@ -1231,21 +1232,17 @@ static void kind_draw(dl_view *v, dl_frame *f, unsigned now)
 		ds_page_line(a->r, &pf, &it, 1);
 	}
 	{
-		const char *K[4] = { "A", "X", "Y", "B" };
-		const char *W[4] = { dl_live() ? T(S_DOWNLOADS_KEY_OPEN) : T(S_RADL_KEY_DOWNLOAD), T(S_SCRAPER_VIDEOS_FOR),
-		                     T(S_DOWNLOADS_KEY_SYSTEMS), T(S_DOWNLOADS_KEY_BACK) };
+		const char *K[3] = { "A", "Y", "B" };
+		const char *W[3] = { dl_live() ? T(S_DOWNLOADS_KEY_OPEN) : T(S_RADL_KEY_DOWNLOAD), T(S_DOWNLOADS_KEY_SYSTEMS),
+		                     T(S_DOWNLOADS_KEY_BACK) };
 
-		if (k == DLK_VIDEOS) foot(v, &pf, K, W, 4);
-		else if (k == DLK_CHEATS) {
+		if (k == DLK_CHEATS) {
 			const char *K2[2] = { "A", "B" };
-			const char *W2[2] = { W[0], W[3] };
+			const char *W2[2] = { W[0], W[2] };
 
 			foot(v, &pf, K2, W2, 2);
 		} else {
-			const char *K3[3] = { "A", "Y", "B" };
-			const char *W3[3] = { W[0], W[2], W[3] };
-
-			foot(v, &pf, K3, W3, 3);
+			foot(v, &pf, K, W, 3);
 		}
 	}
 }
@@ -1363,7 +1360,7 @@ static void systems_draw(dl_view *v, dl_frame *f, unsigned now)
 		bool del = cur && (f->col == DLK_VIDEOS ? cur->vid_have > 0 : f->col == DLK_ACH ? cur->ach_ready > 0
 		                   : f->col == DLK_CHEATS ? cur->cht_have + cur->cht_none > 0 : false);
 		const char *K[4] = { "A", "X", "Y", "B" };
-		const char *W[4] = { T(S_DOWNLOADS_KEY_ON_OFF), T(S_MP4_HINT_MORE), T(S_DOWNLOADS_KEY_GAMES),
+		const char *W[4] = { T(S_DOWNLOADS_KEY_ON_OFF), T(S_KEYHINT_MORE), T(S_DOWNLOADS_KEY_GAMES),
 		                     T(S_DOWNLOADS_KEY_BACK) };
 
 		if (del) foot(v, &pf, K, W, 4);
@@ -2530,12 +2527,11 @@ static void run_finish(dl_view *v)
 
 /* ---- panels over the page ---------------------------------------------------------------- */
 
-/* Videos For: which games' video snaps a download gets */
+/* Videos For (a row of Settings): each choice with how many and how much */
 typedef struct { const dl_counts *c; char val[SNAPS_FOR_COUNT][64]; } vfor_ctx;
 
 static int vfor_build(void *ctx, menu_row *rows, int max, const char **heading)
 {
-	static const str_id FOR[SNAPS_FOR_COUNT] = { S_SCRAPER_ALL_GAMES, S_LIBRARY_FAVORITES, S_SCRAPER_PLAYED };
 	vfor_ctx *x = ctx;
 	const dl_counts *c = x->c;
 	int w, i;
@@ -2549,7 +2545,7 @@ static int vfor_build(void *ctx, menu_row *rows, int max, const char **heading)
 		for (i = 0; c && i < c->n; i++) if (dl_sys_on(DLK_VIDEOS, c->s[i].folder)) n += c->s[i].vid_need[w];
 		bytes_text(n * (c ? c->mb_video : 2.5) * 1e6, sz, sizeof sz);
 		snprintf(x->val[w], sizeof x->val[w], "%d \xc2\xb7 %s", n, sz);
-		rows[w] = (menu_row){ T(FOR[w]), x->val[w], true };
+		rows[w] = (menu_row){ T(VIDEOS_FOR[w]), x->val[w], true };
 	}
 	return SNAPS_FOR_COUNT;
 }
@@ -2698,10 +2694,10 @@ static void on_the_card(dl_view *v)
 	menu_run(v->a, &(menu_style){ .accent = MENU_ZYPEROS }, room_build, room_key, &x);
 }
 
-/* Settings (START): SteamGridDB's key, Video Snaps, Names and Details, and On
- * the Card. The two accounts are MENU > Connections' rows (DESIGN.md 11.53),
+/* Settings (START): SteamGridDB's key, Video Snaps, Videos For, Names and
+ * Details, and On the Card. The two accounts are MENU > Connections' rows (DESIGN.md 11.53),
  * where a kind that needs one sends the player (sys_menu_to_account). */
-enum { SET_SG, SET_SNAPS, SET_NAMES, SET_ROOM, SET_ROWS };
+enum { SET_SG, SET_SNAPS, SET_FOR, SET_NAMES, SET_ROOM, SET_ROWS };
 typedef struct {
 	dl_view *v;
 	char sg[32], room[32];
@@ -2737,6 +2733,7 @@ static int set_build(void *ctx, menu_row *rows, int max, const char **heading)
 	else snprintf(s->room, sizeof s->room, "%s", T(S_DOWNLOADS_COUNTING));
 	rows[SET_SG] = (menu_row){ "SteamGridDB", s->sg, true };
 	rows[SET_SNAPS] = (menu_row){ T(S_SNAPS_HEADING), NULL, true };
+	rows[SET_FOR] = (menu_row){ T(S_SCRAPER_VIDEOS_FOR), T(VIDEOS_FOR[snaps_for()]), true };
 	s->onoff[0] = T(S_SCRAPER_ON);
 	s->onoff[1] = T(S_SCRAPER_OFF);
 	rows[SET_NAMES] = (menu_row){ T(S_SCRAPER_NAMES_DETAILS), scraper_names_on() ? s->onoff[0] : s->onoff[1], true };
@@ -2761,6 +2758,7 @@ static menu_result set_key(app *a, void *ctx, in_button key, int sel)
 	switch (sel) {
 	case SET_SG:    sgdb_screen(a); break;
 	case SET_SNAPS: snaps_screen(a); break;
+	case SET_FOR:   videos_for(s->v); break;
 	case SET_ROOM:  on_the_card(s->v); break;
 	default:        return MENU_STAY;
 	}
@@ -3043,38 +3041,13 @@ static menu_result game_key(app *a, void *ctx, in_button key, int sel)
 }
 
 /* X on a cell of Systems whose files can go: its More, as X is everywhere.
- * One row, Delete, with what it frees; the question comes after it. */
-typedef struct { const char *name, *size; bool picked; } sysmore_ctx;
-
-static int sysmore_build(void *ctx, menu_row *rows, int max, const char **heading)
+ * One row, Delete, with what it frees; the question comes after it. True
+ * when Delete was picked. */
+static bool sys_more_delete(app *a, const dl_sys *s, const char *size)
 {
-	sysmore_ctx *x = ctx;
+	const menu_row row = { T(S_DOWNLOADS_KEY_DELETE), size, true };
 
-	(void)max;
-	*heading = x->name;
-	rows[0] = (menu_row){ T(S_DOWNLOADS_KEY_DELETE), x->size, true };
-	return 1;
-}
-
-static menu_result sysmore_key(app *a, void *ctx, in_button key, int sel)
-{
-	sysmore_ctx *x = ctx;
-
-	(void)a; (void)sel;
-	if (key == IN_X) return MENU_DONE;
-	if (key != IN_ACCEPT) return MENU_STAY;
-	x->picked = true;
-	return MENU_DONE;
-}
-
-/* True when Delete was picked */
-static bool sysmore_delete(dl_view *v, const char *name, const char *size)
-{
-	sysmore_ctx x = { name, size, false };
-
-	menu_run(v->a, &(menu_style){ .accent = MENU_ZYPEROS, .fixed_w = menu_std_width(v->a) }, sysmore_build,
-	         sysmore_key, &x);
-	return x.picked && v->a->running;
+	return more_list(a, s->name, &row, 1) == 0;
 }
 
 static void game_panel(dl_view *v, dl_game *g, const system_cfg *sc)
@@ -3268,11 +3241,7 @@ static void kind_keys(dl_view *v, dl_frame *f)
 	app *a = v->a;
 
 	if (a->in.pressed[IN_ACCEPT]) download(v, f->kind);
-	else if (a->in.pressed[IN_X] && f->kind == DLK_VIDEOS) {
-		uisound_play(DS_SOUND_ACCEPT);
-		videos_for(v);
-		dl_count_again(a, v->only);
-	} else if (a->in.pressed[IN_Y]) {
+	else if (a->in.pressed[IN_Y]) {
 		int col = f->kind;
 
 		uisound_play(DS_SOUND_ACCEPT);
@@ -3323,7 +3292,7 @@ static void systems_keys(dl_view *v, dl_frame *f)
 			uisound_play(DS_SOUND_ACCEPT);
 			bytes_text((double)s->vid_bytes, sz, sizeof sz);
 			cq_text(CQ_DL_SYS_VIDEOS, q, sizeof q, s->name, sz);
-			if (sysmore_delete(v, s->name, sz) && confirm_ask(a, CQ_DL_SYS_VIDEOS, q)) {
+			if (sys_more_delete(a, s, sz) && confirm_ask(a, CQ_DL_SYS_VIDEOS, q)) {
 				delete_kind(s, DLK_VIDEOS);
 				dl_count_stale();
 				dl_count_again(a, v->only);
@@ -3334,7 +3303,7 @@ static void systems_keys(dl_view *v, dl_frame *f)
 			uisound_play(DS_SOUND_ACCEPT);
 			bytes_text(s->ach_ready * DL_MB_SET * 1e6, sz, sizeof sz);
 			cq_text(CQ_DL_SYS_SETS, q, sizeof q, s->name, sz);
-			if (sysmore_delete(v, s->name, sz) && confirm_ask(a, CQ_DL_SYS_SETS, q)) {
+			if (sys_more_delete(a, s, sz) && confirm_ask(a, CQ_DL_SYS_SETS, q)) {
 				memset(&one, 0, sizeof one);
 				one.s[0] = *s;
 				one.n = 1;
@@ -3345,7 +3314,7 @@ static void systems_keys(dl_view *v, dl_frame *f)
 		} else if (f->col == DLK_CHEATS && s->cht_have + s->cht_none) {
 			uisound_play(DS_SOUND_ACCEPT);
 			cq_text(CQ_DL_SYS_CHEATS, q, sizeof q, s->name);
-			if (sysmore_delete(v, s->name, NULL) && confirm_ask(a, CQ_DL_SYS_CHEATS, q)) {
+			if (sys_more_delete(a, s, NULL) && confirm_ask(a, CQ_DL_SYS_CHEATS, q)) {
 				cheats_delete_sys(s->folder);
 				dl_count_stale();
 				dl_count_again(a, v->only);
@@ -4264,10 +4233,8 @@ void downloads_shot(app *a)
 			s.v = &v;
 			n = set_build(&s, rows, SET_ROWS, &h);
 		} else if (st == 44) {
-			static sysmore_ctx m;
-
-			m = (sysmore_ctx){ v.c->n ? v.c->s[0].name : "", "883 MB", false };
-			n = sysmore_build(&m, rows, 16, &h);
+			rows[n++] = (menu_row){ T(S_DOWNLOADS_KEY_DELETE), "883 MB", true };
+			h = v.c->n ? v.c->s[0].name : "";
 		} else if (st == 19) {
 			static room_ctx r;
 

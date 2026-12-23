@@ -1095,7 +1095,7 @@ static int album_hints(mpage *p, key_hint *h)
 	(void)p;
 	h[0] = (key_hint){ "A", T(S_MP4_HINT_PLAY) };
 	h[1] = (key_hint){ "B", T(S_CONTROLS_BACK) };
-	h[2] = (key_hint){ "X", T(S_MP4_HINT_MORE) };
+	h[2] = (key_hint){ "X", T(S_KEYHINT_MORE) };
 	return 3;
 }
 
@@ -1379,7 +1379,7 @@ static int play_hints(mpage *p, key_hint *h)
 
 	h[n++] = (key_hint){ "A", T(S_MP4_HINT_PLAY) };
 	h[n++] = (key_hint){ "B", T(S_CONTROLS_BACK) };
-	h[n++] = (key_hint){ "X", T(S_MP4_HINT_MORE) };
+	h[n++] = (key_hint){ "X", T(S_KEYHINT_MORE) };
 	if (p->letter_of) h[n++] = (key_hint){ "L1/R1", T(S_MP4_HINT_LETTER) };
 	return n;
 }
@@ -1624,7 +1624,7 @@ static int lists_hints(mpage *p, key_hint *h)
 {
 	int n = open_hints(p, h);
 
-	if (lists_own(p)) h[n++] = (key_hint){ "X", T(S_MP4_HINT_MORE) };
+	if (lists_own(p)) h[n++] = (key_hint){ "X", T(S_KEYHINT_MORE) };
 	return n;
 }
 
@@ -1755,7 +1755,7 @@ static int queue_hints(mpage *p, key_hint *h)
 
 	h[n++] = (key_hint){ "A", T(p->cursor == 0 && mp4c_now()->state == MU_PLAYING ? S_MP4_HINT_PAUSE : S_MP4_HINT_PLAY) };
 	h[n++] = (key_hint){ "B", T(S_CONTROLS_BACK) };
-	h[n++] = (key_hint){ "X", T(S_MP4_HINT_MORE) };
+	h[n++] = (key_hint){ "X", T(S_KEYHINT_MORE) };
 	return n;
 }
 
