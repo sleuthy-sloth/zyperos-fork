@@ -52,7 +52,7 @@ describe("small words", () => {
     const [m] = await signedIn("tarik", { github: "tarikbc", maint: true });
     await call(`/board/${id}/comment`, { method: "POST", cookie: m, form: { body: "a note" } });
     const t = await text(call("/board", { cookie: m }));
-    expect(t).toContain("· 1 comment<");
+    expect(t).toContain("· 1 comment ·");
     expect(t).toContain(">To review<");
   });
 });
