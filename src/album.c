@@ -408,6 +408,8 @@ static bool fav_each(const char *key, const char *value, void *ctx)
 	 * mark waits for them. */
 	snprintf(p, sizeof p, "%s/%s", w->card, k.path);
 	if (access(p, F_OK) == 0) return true;
+	/* Not to be told now (a card with errors): it is not gone */
+	if (errno != ENOENT && errno != ENOTDIR) return true;
 	if (w->nstale < w->cap) snprintf(w->stale[w->nstale++], sizeof *w->stale, "%s", key);
 	return true;
 }
