@@ -1068,7 +1068,8 @@ with a picture of each, and the tutorial asks for it too:
   New Year's night, at Easter, at 12:34 or at 4:04. A few things are rare
   enough that you may never see them.
 - **Game Videos**: the video snaps of random games over the whole screen, 15
-  seconds each, with the time, and the game's name and system. **START** boots the game on
+  seconds each, with the time, and the game's name and system. Zyper looks over the game's box
+  from behind it, and goes down for a moment when the video changes. **START** boots the game on
   screen, as A on its card would. A handheld whose clock was never set shows
   these in place of the clock.
 - **Album**: your favorites, or every picture when you have none, one fading

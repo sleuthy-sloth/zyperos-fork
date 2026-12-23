@@ -25,6 +25,7 @@
 #include "taskhold.h"
 #include "ui.h"
 #include "uisound.h"
+#include "zyper.h"
 #include "zyperdraw.h"
 
 #include <SDL.h>
@@ -81,6 +82,7 @@ static struct {
 	SDL_Texture *art;
 	int          art_w, art_h;
 	pixelbox     game_box, keys_box, time_box;
+	SDL_Texture *head;               /* Zyper, who looks over the game's box */
 } g_sv;
 
 static void saver_art_free(void)
@@ -91,6 +93,43 @@ static void saver_art_free(void)
 	pixelbox_free(&g_sv.game_box);
 	pixelbox_free(&g_sv.keys_box);
 	pixelbox_free(&g_sv.time_box);
+	if (g_sv.head) SDL_DestroyTexture(g_sv.head);
+	g_sv.head = NULL;
+}
+
+/* Zyper looks over the game's box (DESIGN.md 11.37): he stands behind it, on its own cells, and only the
+ * SAVER_HEAD_ROWS of his head that are over its top show. `up` is how far he is up, 0 to 1: a new clip and
+ * he is down behind the box until it has faded in. (x, top) is where his picture's corner is when he is up. */
+#define SAVER_HEAD_ROWS 9
+#define SAVER_HEAD_COLS 28   /* his picture's cells before his head begins */
+#define SAVER_HEAD_TOP  16   /* ...and over its top */
+
+static void saver_head(SDL_Renderer *r, float x, float box_top, float u, float up, Uint8 al, unsigned now)
+{
+	uint8_t cells[ZY_BODY_ROWS][ZY_BODY_COLS];
+	uint32_t px[ZY_BODY_ROWS * ZY_BODY_COLS];
+	const zy_body_pose pose = { .squash = 1, .shut = now % 4300u < 130 };
+	const float down = (1 - up * up * (3 - 2 * up)) * (float)(SAVER_HEAD_ROWS + 1) * u;
+	const SDL_Rect over = { 0, 0, ZYPEROS_SCREEN_W, (int)box_top };
+
+	if (!g_sv.head) {
+		g_sv.head = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, ZY_BODY_COLS, ZY_BODY_ROWS);
+		if (!g_sv.head) return;
+		SDL_SetTextureScaleMode(g_sv.head, SDL_ScaleModeNearest);
+		SDL_SetTextureBlendMode(g_sv.head, SDL_BLENDMODE_BLEND);
+	}
+	zy_body(&pose, now, cells);
+	zy_outline(&cells[0][0], ZY_BODY_COLS, ZY_BODY_ROWS, ZY_BODY_COLS);
+	for (int i = 0; i < ZY_BODY_ROWS * ZY_BODY_COLS; i++) {
+		const uint8_t c = cells[i / ZY_BODY_COLS][i % ZY_BODY_COLS];
+
+		px[i] = c ? 0xFF000000u | zy_rgb[c] : 0;
+	}
+	SDL_UpdateTexture(g_sv.head, NULL, px, ZY_BODY_COLS * (int)sizeof *px);
+	SDL_SetTextureAlphaMod(g_sv.head, al);
+	SDL_RenderSetClipRect(r, &over);
+	SDL_RenderCopyF(r, g_sv.head, NULL, &(SDL_FRect){ x, box_top - (float)(SAVER_HEAD_TOP + SAVER_HEAD_ROWS) * u + down, (float)ZY_BODY_COLS * u, (float)ZY_BODY_ROWS * u });
+	SDL_RenderSetClipRect(r, NULL);
 }
 
 static void saver_pool_free(void)
@@ -396,6 +435,8 @@ static void saver_draw(app *a, float alpha)
 	const bool told = clock_saver_time(&tm);
 	const int tc = told ? pixelbox_time_w(&tm, g_clock24, pad) : 0;
 	SDL_Rect game_q, keys_q;
+	float head_x;
+	bool head;
 
 	ui_fit_text(fm, g_sv.sysname, fit_s, sizeof fit_s, maxw);
 	tw = two ? 0 : ui_text_width(fl, g_sv.title);
@@ -408,6 +449,14 @@ static void saver_draw(app *a, float alpha)
 	stand = (SDL_FRect){ gx + 2 * u, gy + (float)(gh - 3) * u - art.y, art.x, art.y };
 	game_q = (SDL_Rect){ (int)gx, (int)(has_art && stand.y < gy ? stand.y : gy), (int)((float)(gw + 1) * u) + 1, 0 };
 	game_q.h = (int)(gy + (float)(gh + 1) * u) + 1 - game_q.y;
+	/* Zyper's head is over the box's right end, where the box is wide enough to keep him clear of the
+	 * console; a cover keeps clear of him as it does of the box */
+	head_x = gx + (float)(gw - ZY_BODY_COLS - 1) * u;
+	head = head_x + (float)SAVER_HEAD_COLS * u >= stand.x + stand.w + 2 * u;
+	if (head && gy - (float)SAVER_HEAD_ROWS * u < (float)game_q.y) {
+		game_q.h += game_q.y - (int)(gy - (float)SAVER_HEAD_ROWS * u);
+		game_q.y = (int)(gy - (float)SAVER_HEAD_ROWS * u);
+	}
 	keys_q = (SDL_Rect){ (int)kx, (int)ky, (int)((float)(kw + 1) * u) + 1, (int)((float)(kh + 1) * u) + 1 };
 
 	SDL_SetRenderDrawColor(r, ink.r, ink.g, ink.b, 255);
@@ -461,6 +510,8 @@ static void saver_draw(app *a, float alpha)
 
 		/* The game, at the foot: its console, and its system in the quiet
 		 * line over its name, as a notice says its heading over its body */
+		/* A shot's is never the one frame in thirty with his eyes shut */
+		if (head) saver_head(r, head_x, gy, u, alpha < 0 ? 0 : alpha > 1 ? 1 : alpha, al, g_shot_saver >= 0 ? 1000 : SDL_GetTicks());
 		pixelbox_draw(r, &g_sv.game_box, gx, gy, gw, gh, tile, ui_sys_mark(g_sv.accent), al);
 		if (has_art) {
 			SDL_SetTextureAlphaMod(g_sv.art, al);

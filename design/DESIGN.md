@@ -6403,7 +6403,13 @@ its own, on its system's color woven up into the surface, its top over the
 box's where it is the taller; then the system in **meta** **text-dim** over
 the name in **label** **text**. A name too long for one line goes on two at
 most, in the game's own title (37, SemiBold). A system with no still has its
-words alone. At the top right, as far in: **START**'s glyph, the
+words alone. **Zyper looks over the box** from behind it, at its right end:
+he stands there on the box's own cells, and the nine cells of his head that
+are over its top show, his eyes shutting now and then. A new clip and he is
+down behind the box until it has faded in. A cover keeps clear of him as it
+does of the box, and a box too narrow to keep him clear of the console has
+no Zyper. *(My pick in the screensaver scenes lab, 2026-12-23.)* At the top
+right, as far in: **START**'s glyph, the
 handheld's own (11.9), and **Play** (the games shelf's word), over
 "Any other button goes back" in **chrome** **text-dim**. The words are
 Lexend, as everywhere. At the top left, as tall as the keys' box, **the
