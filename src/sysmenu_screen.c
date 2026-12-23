@@ -19,6 +19,7 @@
 #include "dslang.h"
 #include "pacing.h"
 #include "sgbmode.h"
+#include "coreopts_page.h"
 #include "border_pic.h"
 #include "handframe.h"
 #include "app.h"
@@ -56,6 +57,7 @@
 #include "nightkeep.h"
 #include "panelgamma.h"
 #include "powerhold.h"
+#include "pwron.h"
 #include "powerscreens.h"
 #include "radl_screen.h"
 #include "dl_screen.h"
@@ -80,6 +82,7 @@
 #include "usbpower.h"
 #include "shaderdemo.h"
 #include "rumble.h"
+#include "throttle.h"
 #include "fnswitch.h"
 
 #include <math.h>
@@ -828,7 +831,7 @@ static void menu_choices(app *a, int sys, bool games)
 {
 	/* A system's menu and MENU each their own words: the shelf under MENU
 	 * builds a system's rows too, and must not write over MENU's */
-	static ch_pool PS[PS_SLOTS], PM[15];
+	static ch_pool PS[PS_SLOTS], PM[16];
 	ch_pool *P = games ? PS : PM;
 	int i, n, cur;
 
@@ -1057,6 +1060,22 @@ static void menu_choices(app *a, int sys, bool games)
 	}
 	g_pm_choice[PM_CHARGE] = ch_make(&P[2], CHARGE_LIMITS_COUNT, cur, false);
 	{
+		/* Slow Down At's three, the tree's own first, as Left and Right
+		 * step them (throttle_step), each with what the row is for under
+		 * it: the trade between the heat and the speed */
+		static const char *tnotes[THROTTLE_CHOICES];
+		int tree = plat_profile()->throttle.tree_c;
+
+		for (i = 0; i < THROTTLE_CHOICES; i++) {
+			snprintf(P[15].buf[i], sizeof P[15].buf[i], "%d\xc2\xb0" "C", throttle_choice(tree, i));
+			P[15].lab[i] = P[15].buf[i];
+			tnotes[i] = T(S_SYSMENU_SLOW_DOWN_NOTE);
+		}
+		cur = throttle_index(tree, g_throttle_c);
+		g_pm_choice[PM_THROTTLE] = ch_make(&P[15], THROTTLE_CHOICES, cur, false);
+		g_pm_choice[PM_THROTTLE].notes = tnotes;
+	}
+	{
 		/* The screens' shaders, in screen_shader_step's order, the note
 		 * the same under each: what the row is for */
 		static const char *snotes[CH_MAX], *tnotes[CH_MAX];
@@ -1198,6 +1217,26 @@ static void menu_choices(app *a, int sys, bool games)
 
 static sys_ui menu_dev(void);
 
+/* Reset Core Settings' row live (DESIGN.md 11.65): the system's core has
+ * picks of the player's (coreopts_shelf_picks). Read again only when the
+ * library, the shelf or its core has changed since: the menu is built every
+ * frame, and the answer is a walk of the library's rows */
+static bool coreopts_row_live(const system_cfg *sc)
+{
+	static char tag[8], core[CFG_STR], picks[COREOPTS_PICKS][COREOPTS_KEY];
+	static long changes = -1;
+	static bool live;
+	long now = db_changes(db_lib());
+
+	if (now != changes || strcmp(tag, sc->tag) || strcmp(core, sc->core)) {
+		live = coreopts_shelf_picks(sc, picks, COREOPTS_PICKS) > 0;
+		changes = now;
+		snprintf(tag, sizeof tag, "%s", sc->tag);
+		snprintf(core, sizeof core, "%s", sc->core);
+	}
+	return live;
+}
+
 int menu_build(app *a, screen_id screen, int sys,
                menu_row *out, menu_bufs *b, const char **heading)
 {
@@ -1226,6 +1265,7 @@ int menu_build(app *a, screen_id screen, int sys,
 	u.sticks = stickcal_row_value();
 	u.fnswitch = fns_job_name(fns_job_get());
 	u.charge_limit = g_charge_limit;
+	u.throttle = g_throttle_c;
 	u.usb_auto = g_usb_auto;
 	u.tab = g_tabs.at;
 	u.test_build = u.no_test_build ? NULL : testbuild_name();
@@ -1238,6 +1278,7 @@ int menu_build(app *a, screen_id screen, int sys,
 		u.sys_name   = sc->name;
 		u.sys_core   = core_label(sc->core, corebuf, sizeof corebuf);
 		u.core_choice = core_offered_count(sc) > 1;
+		u.coreopts_own = coreopts_row_live(sc);
 		{
 			static char dslbuf[64];
 
@@ -1348,7 +1389,6 @@ int menu_build(app *a, screen_id screen, int sys,
 		u.rumble     = rumble_level_name(rumble_menu());
 		u.eq         = eq_preset_name(eq_preset_get(eq_out_now()));
 		u.auto_off  = a->auto_off;
-		u.power_hold = powerhold_mode();
 		u.saver     = g_saver_s;
 		{
 			static char lv[16];
@@ -1698,6 +1738,109 @@ static void night_page(app *a)
 	                  .sound = NIGHT_SOUND, .choices = g_np_choice };
 
 	menu_run(a, &st, night_page_build, night_page_key, &v);
+}
+
+/* ---- Power Button (src/powerhold.h, src/pwron.h) ------------------------
+ *
+ * MENU > System > Power Button's page: Turn On, how long POWER is held to
+ * start the handheld (the power chip's own times, its shortest "Press";
+ * only where the handheld's chip has a time to set), and Turn Off, Press or
+ * Hold. Left and Right, or A, step each round. A time is in the chip the
+ * moment it is chosen, which keeps it for the next start, and in the
+ * device's database for every start after to set again (a battery run flat
+ * puts the chip's own back). */
+enum { PW_ON, PW_OFF, PW_ROWS };
+static const unsigned char POWER_SOUND[PW_ROWS] = { MENU_SND_RING, MENU_SND_RING };
+static menu_choice g_pw_choice[PW_ROWS];
+/* The rows by place: Turn On only where there is a time to set */
+static unsigned char g_pw_row[PW_ROWS];
+static int g_pw_n;
+/* Which of the chip's times is on: read from it as the page opens and after
+ * each step, not at every pass (the page is built at every one) */
+static int g_pw_at;
+
+/* A time as the page says it: the chip's shortest (100 or 128 ms) is a
+ * press, the others a hold of about that long */
+static const char *pwron_label(unsigned ms)
+{
+	return T(ms < 300 ? S_SYSMENU_POWER_PRESS : ms < 750 ? S_SYSMENU_POWER_ON_HALF
+	       : ms < 1500 ? S_SYSMENU_POWER_ON_1 : S_SYSMENU_POWER_ON_2);
+}
+
+static int power_page_build(void *ctx, menu_row *rows, int max, const char **heading)
+{
+	static const char *on_lab[PWRON_TIMES], *off_lab[2];
+	const int times = plat_pwron_count();
+	const int at = g_pw_at >= 0 && g_pw_at < times ? g_pw_at : 0;
+	int i, n = 0;
+
+	(void)ctx; (void)max;
+	for (i = 0; i < times && i < PWRON_TIMES; i++) on_lab[i] = pwron_label(plat_pwron_ms(i));
+	off_lab[0] = T(S_SYSMENU_POWER_PRESS);
+	off_lab[1] = T(S_SYSMENU_POWER_HOLD);
+	*heading = T(S_SYSMENU_POWER_BUTTON);
+	if (times > 0) {
+		g_pw_choice[n] = (menu_choice){ .n = (unsigned char)times, .cur = (unsigned char)at, .labels = on_lab };
+		g_pw_row[n] = PW_ON;
+		rows[n++] = (menu_row){ T(S_SYSMENU_POWER_TURN_ON), on_lab[at], true };
+	}
+	g_pw_choice[n] = (menu_choice){ .n = 2, .cur = (unsigned char)powerhold_mode(), .labels = off_lab };
+	g_pw_row[n] = PW_OFF;
+	rows[n++] = (menu_row){ T(S_SYSMENU_POWER_TURN_OFF), off_lab[powerhold_mode()], true };
+	g_pw_n = n;
+	return n;
+}
+
+static menu_result power_page_key(app *a, void *ctx, in_button key, int sel)
+{
+	int d = key == IN_RIGHT ? 1 : key == IN_LEFT ? -1 : 0;
+	int id = sel >= 0 && sel < g_pw_n ? g_pw_row[sel] : -1;
+
+	(void)a; (void)ctx;
+	if (!d && key != IN_ACCEPT) return MENU_STAY;
+	if (id == PW_OFF) {
+		powerhold_set_mode(!powerhold_mode());
+		db_set_str(db_dev(), POWERHOLD_KEY, powerhold_mode() ? "hold" : "press");
+		fprintf(stderr, "power: POWER %s turns the handheld off\n",
+		        powerhold_mode() ? "held for a second" : "pressed");
+		return MENU_CHANGED;
+	}
+	if (id == PW_ON) {
+		const int n = plat_pwron_count();
+		int k;
+		unsigned ms;
+
+		if (n < 2) return MENU_STAY;
+		k = ((g_pw_at + (d ? d : 1)) % n + n) % n;
+		ms = plat_pwron_ms(k);
+		if (!plat_pwron_set(ms)) {
+			fprintf(stderr, "power: the power chip did not take %u ms to turn on\n", ms);
+			return MENU_STAY;
+		}
+		db_set_int(db_dev(), PWRON_KEY, (int)ms);
+		g_pw_at = k;
+		fprintf(stderr, "power: POWER held %u ms turns the handheld on, from its next start\n", ms);
+		return MENU_CHANGED;
+	}
+	return MENU_STAY;
+}
+
+/* The page's rows as it opens (a shot's --look-page power) */
+int power_page_rows(menu_row *rows, int max, const char **heading)
+{
+	g_pw_at = plat_pwron_at();
+	if (g_pw_at < 0) g_pw_at = 0;
+	return power_page_build(NULL, rows, max, heading);
+}
+
+static void power_page(app *a)
+{
+	menu_style st = { .fixed_w = menu_std_width(a), .accent = MENU_ZYPEROS,
+	                  .sound = POWER_SOUND, .choices = g_pw_choice };
+
+	g_pw_at = plat_pwron_at();
+	if (g_pw_at < 0) g_pw_at = 0;
+	menu_run(a, &st, power_page_build, power_page_key, NULL);
 }
 
 /* ---- Screen Colors (src/panelgamma.h) -----------------------------------
@@ -2492,6 +2635,7 @@ static sys_ui menu_dev(void)
 	                 .no_lights = !plat_side_light_parts(),
 	                 .no_screen_colors = !plat_screen_colors_here(),
 	                 .no_charge_limit = !charge_limit_offered(),
+	                 .no_throttle = !throttle_offered(),
 	                 .no_usb_power = !usb_power_offered(),
 	                 .usb_demand = plat_usb_port()->host_demand,
 	                 .usb_host = g_usb_host,
@@ -2801,6 +2945,14 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 			core_step(a, a->sys_cursor, d ? d : 1);
 			return MENU_STAY;
 		}
+		/* Reset Core Settings with no game running (DESIGN.md 11.65): A asks
+		 * first, Cancel first, and forgets the picks of the core the
+		 * system's games run on now; quiet with none, so never under the
+		 * cursor then */
+		if (key == IN_ACCEPT && sel == SM_COREOPTS_RESET) {
+			coreopts_shelf_reset(a, &a->sys.systems[a->sys_cursor]);
+			return MENU_STAY;
+		}
 		/* The Nintendo DS's game language, stepped round the eight the same
 		 * way, saved at once: the next game started runs in it. */
 		if ((d || key == IN_ACCEPT) && sel == SM_DSLANG) {
@@ -2989,9 +3141,9 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		redraw_now();
 		return MENU_CHANGED;
 	}
-	if (sel == PM_POWER && (d || key == IN_ACCEPT)) {
-		powerhold_set_mode(!powerhold_mode());
-		db_set_str(db_dev(), POWERHOLD_KEY, powerhold_mode() ? "hold" : "press");
+	/* Power Button: its page (power_page: Turn On and Turn Off) */
+	if (sel == PM_POWER && key == IN_ACCEPT) {
+		power_page(a);
 		redraw_now();
 		return MENU_CHANGED;
 	}
@@ -3047,6 +3199,17 @@ menu_result sysmenu_key(app *a, void *ctx, in_button key, int sel)
 		g_charge_limit = CHARGE_LIMITS[at];
 		db_set_int(db_dev(), "chargelimit", g_charge_limit);
 		charge_limit_apply();
+		redraw_now();
+		return MENU_CHANGED;
+	}
+	/* Slow Down At, round its three as Charge Limit goes round its four (A
+	 * opens their list, menu_choose): saved, and the kernel and "Getting
+	 * hot" told at once, so the chip slows at the new trip from the zones'
+	 * next reading */
+	if (sel == PM_THROTTLE && (d || key == IN_ACCEPT)) {
+		g_throttle_c = throttle_step(plat_profile()->throttle.tree_c, g_throttle_c, d ? d : 1);
+		db_set_int(db_dev(), THROTTLE_KEY, g_throttle_c);
+		throttle_apply();
 		redraw_now();
 		return MENU_CHANGED;
 	}
@@ -3413,6 +3576,15 @@ static int sweep_screen(app *a, void *ctx, menu_row *rows, int max, const menu_c
 	return sc_build(NULL, rows, max, &h);
 }
 
+static int sweep_power(app *a, void *ctx, menu_row *rows, int max, const menu_choice **choices)
+{
+	const char *h;
+
+	(void)a; (void)ctx;
+	*choices = g_pw_choice;
+	return power_page_build(NULL, rows, max, &h);
+}
+
 static int sweep_night(app *a, void *ctx, menu_row *rows, int max, const menu_choice **choices)
 {
 	night_view nv = { .a = a };
@@ -3433,6 +3605,7 @@ void sysmenu_hover_sweep(app *a)
 	hover_sweep_list(a, "menu", T(S_MENU_LANGUAGE), &LANGUAGE_HOVER, (int)i18n_lang(), LANG_COUNT, sweep_menu, NULL);
 	hover_sweep_page(a, "theme", sweep_theme, NULL);
 	if (plat_night_here()) hover_sweep_page(a, "night", sweep_night, NULL);
+	hover_sweep_page(a, "power", sweep_power, NULL);
 	sc_look_choice(&ch);
 	hover_sweep_list(a, "screen", T(S_SCREEN_LOOK), ch.hover, ch.cur, ch.n, sweep_screen, NULL);
 }
@@ -3457,6 +3630,8 @@ void sysmenu_rows_report(app *a)
 	menu_rows_print("night", rows, n, NIGHT_SOUND, g_np_choice);
 	n = sc_build(NULL, rows, MENU_MAX_ROWS, &h);
 	menu_rows_print("screen", rows, n, SC_SOUND, g_sc_choice);
+	n = power_page_build(NULL, rows, MENU_MAX_ROWS, &h);
+	menu_rows_print("power", rows, n, POWER_SOUND, g_pw_choice);
 	lights_rows_report();
 }
 
@@ -3468,4 +3643,19 @@ void power_button_load(void)
 
 	db_get_str(db_dev(), POWERHOLD_KEY, v, sizeof v, "press");
 	powerhold_set_mode(!strcmp(v, "hold"));
+	/* ...and how long POWER is held to turn the handheld on, into its power
+	 * chip for the next start (src/pwron.h): the time chosen, or the chip's
+	 * shortest. At every start, as a battery run flat puts the chip's own
+	 * back. One read, and a write only when it changes. */
+	if (plat_pwron_count() > 0) {
+		const int was = plat_pwron_at();
+		const unsigned want = (unsigned)db_get_int(db_dev(), PWRON_KEY, 0);
+
+		if (!plat_pwron_set(want))
+			fprintf(stderr, "power: the power chip did not take POWER's time to turn on\n");
+		else if (plat_pwron_at() != was)
+			fprintf(stderr, "power: POWER held %u ms turns the handheld on from its next start "
+			        "(the chip had %u ms)\n", plat_pwron_ms(plat_pwron_at()),
+			        was >= 0 ? plat_pwron_ms(was) : 0);
+	}
 }

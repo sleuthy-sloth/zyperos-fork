@@ -507,6 +507,8 @@ void desk_video_quit(void)
 	face_forget();
 	if (g_panel) { SDL_DestroyTexture(g_panel); g_panel = NULL; }
 	if (g_screen) { SDL_DestroyTexture(g_screen); g_screen = NULL; }
+	/* It goes with the renderer: kept, the next game drew into freed memory */
+	if (g_game_tex) { SDL_DestroyTexture(g_game_tex); g_game_tex = NULL; }
 	g_ren = NULL;
 	g_win = NULL;
 }

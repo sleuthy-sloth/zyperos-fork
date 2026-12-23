@@ -76,6 +76,8 @@ static double  g_start_at;          /* where the first PLAY of a queue starts */
 static bool    g_start_held;        /* and that it opens held, paused (mp4c_hold_next) */
 static bool    g_held_sent;         /* a held PLAY sent and not yet answered */
 static bool    g_ran_out;           /* see mp4c_take_ran_out */
+static char    g_ended[LIB_PATH];   /* the last file that played out, see mp4c_take_ended */
+static bool    g_unnamed;           /* a PLAY whose file the daemon has not named yet */
 static double  g_speed = 1.0;       /* see mp4c_set_speed */
 /* A queue handed over (mp4c_hand_in) and waiting for the daemon's word on
  * it: what the hand said, playing or paused, or 0 */
@@ -107,6 +109,7 @@ static bool     g_asked;            /* PLAY or RESUME sent, not yet answered */
 static void   (*g_before_heard)(void);
 
 static void seek_to(double t);
+static void line_file(const char *line, char *out, size_t n);
 
 void mp4c_init(const char *mp4_bin, const char *root)
 {
@@ -139,6 +142,8 @@ static void drop(const char *why, int err)
 	 * until it says; its READY announcement does. */
 	g_sink_sent[0] = g_sink_said[0] = '\0';
 	g_sink_waiting = g_asked = false;
+	/* Nor what it plays: its first word says */
+	g_unnamed = false;
 	g_snap_sent[0] = '\0';
 	/* And it starts in stereo, so whatever was asked of the old one has to
 	 * be asked again. */
@@ -251,6 +256,9 @@ static void play_current(void)
 
 	if (t < 0 || t >= g_qn) return;
 	q = g_q[t];
+	/* Until the daemon names this file, a second it reports is the one of
+	 * the file before, sent as this PLAY was on its way */
+	g_unnamed = true;
 	/* Held until the daemon has said which output it is on - its READY
 	 * announcement ends with SINK - or the route below has nothing to go by
 	 * and the first track of a fresh daemon starts on the speaker. */
@@ -335,6 +343,13 @@ static void event(const char *line)
 		g_bands_ms = plat_now_ms() | 1;
 	} else if (!strncmp(line, "STATE", 5)) {
 		field(line, "state", v, sizeof v);
+		if (g_unnamed) {
+			char file[LIB_PATH];
+			int t = muq_current(&g_order);
+
+			line_file(line, file, sizeof file);
+			if (t >= 0 && t < g_qn && !strcmp(file, g_q[t])) g_unnamed = false;
+		}
 		if (g_adopt && adopt_state(line, v)) return;
 		/* The track that ended says "stopped" AFTER its END, and by then the
 		 * next one has already been asked for. Taken at its word, the queue
@@ -380,6 +395,7 @@ static void event(const char *line)
 	} else if (!strncmp(line, "POS", 3)) {
 		double at;
 
+		if (g_unnamed) return;
 		field(line, "len", v, sizeof v); if (atof(v) > 0) g_now.len = atof(v);
 		field(line, "at", v, sizeof v);  at = atof(v);
 		/* While a seek is on its way, a position that is not the seek's is
@@ -404,6 +420,7 @@ static void event(const char *line)
 		g_now.at = at;
 		g_at_ms = plat_now_ms();
 	} else if (!strncmp(line, "END", 3)) {
+		line_file(line, g_ended, sizeof g_ended);
 		advance(false);
 	} else if (!strncmp(line, "SINK", 4)) {
 		field(line, "device", g_sink_said, sizeof g_sink_said);
@@ -463,6 +480,17 @@ static void event(const char *line)
 	}
 }
 
+/* The file a line names (path=), relative to the card, or "" */
+static void line_file(const char *line, char *out, size_t n)
+{
+	char path[1100];
+	size_t root = strlen(g_root);
+
+	out[0] = '\0';
+	field(line, "path", path, sizeof path);
+	if (!strncmp(path, g_root, root) && path[root] == '/') snprintf(out, n, "%s", path + root + 1);
+}
+
 /* The daemon's first word on a queue handed over (mp4c_hand_in): which of
  * its tracks plays now. The file the daemon names, found in the queue, is
  * where it is, wherever the hand left it: a follower that moved on and
@@ -488,6 +516,7 @@ static bool adopt_state(const char *line, const char *state)
 	}
 	if (!strcmp(state, "stopped") && said == MU_PLAYING && at >= 0) {
 		fprintf(stderr, "mp4: the track handed over ran out meanwhile; the next\n");
+		line_file(line, g_ended, sizeof g_ended);
 		advance(false);
 		return true;
 	}
@@ -615,6 +644,7 @@ void mp4c_play(const char *const *paths, int n, int start, double at, bool book,
 	g_skips = 0;
 	g_start_at = at > 0 ? at : 0;
 	g_ran_out = false;
+	g_ended[0] = '\0';
 	g_names_each = !artist && !album;
 	snprintf(g_artist, sizeof g_artist, "%s", artist ? artist : "");
 	snprintf(g_album, sizeof g_album, "%s", album ? album : "");
@@ -676,6 +706,7 @@ void mp4c_hand_in(const mp4hand *h)
 	g_pending = 0;
 	g_adopt = 0;
 	g_advanced = g_start_held = g_held_sent = g_ran_out = false;
+	g_ended[0] = '\0';
 	g_skips = 0;
 	g_start_at = 0;
 	g_nch = 0;
@@ -1056,6 +1087,14 @@ bool mp4c_take_ran_out(void)
 
 	g_ran_out = false;
 	return r;
+}
+
+bool mp4c_take_ended(char *out, size_t n)
+{
+	if (!g_ended[0]) return false;
+	snprintf(out, n, "%s", g_ended);
+	g_ended[0] = '\0';
+	return true;
 }
 
 muq_mode mp4c_mode(void) { return g_mode; }

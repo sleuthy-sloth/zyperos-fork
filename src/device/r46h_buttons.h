@@ -43,6 +43,8 @@ static const dev_button r46h_buttons[] = {
 	{ IN_VOLDN,  "VOL-",   DEV_CAP_ROCKER,   DEV_ICON_NONE, 0 },
 	/* A pill on the top edge, the power mark on it */
 	{ IN_POWER,  "POWER",  DEV_CAP_PILL,     DEV_ICON_NONE, 0 },
+	/* The board variant includes this last entry when its Fn is wired. */
+	{ IN_MENU,   "FN",     DEV_CAP_PILL,     DEV_ICON_NONE, 0 },
 };
 
 /* The RK3326's two sensors, as the R36S's (r36s_buttons.h): the same chip */

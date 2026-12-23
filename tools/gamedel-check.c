@@ -456,9 +456,9 @@ static void make_ports(void)
 	    " \"attr\": {\"title\": \"Grand Theft Auto: Vice City\"}}");
 	put("Roms/Ports/gtavc/data.bin", "data");
 	/* A port.json that names PortMaster's folder with a trailing dot, which
-	 * the card's exFAT can resolve to PortMaster itself; and a folder the
-	 * shelf lists as a game of its own (a disc image at its top) that a
-	 * port's port.json names too */
+	 * the card's exFAT can resolve to PortMaster itself; and a folder of its
+	 * own with a disc image at its top, which is the port's data (Sonic CD's
+	 * SData.bin), never a game of the shelf's */
 	put("Roms/Ports/Sly.sh", "#!/bin/bash\n");
 	put("Roms/Ports/sly/port.json", "{\"items\": [\"sly/\", \"PortMaster./\", \"PortMaster.\", \"disc/\", \"Sly.sh\"]}");
 	put("Roms/Ports/sly/sly.dat", "sly");
@@ -917,15 +917,15 @@ int main(void)
 	}
 	{
 		/* Never PortMaster's folder by a name the filesystem would bend onto
-		 * it, never a folder the shelf lists as a game of its own */
+		 * it; a folder with a disc image in it is the port's data and goes
+		 * with it, as PortMaster's own uninstall takes every item */
 		static const char *const gone[] = {
 			"Roms/Ports/Sly.sh", "Roms/Ports/sly/", "Roms/Ports/sly/port.json", "Roms/Ports/sly/sly.dat",
-			NULL
+			"Roms/Ports/disc/", "Roms/Ports/disc/game.iso", NULL
 		};
-		deleted("a port.json naming \"PortMaster.\" and a folder game: neither goes with the port:",
-		        PRT, "Sly.sh", "Sly", gone, 3);
+		deleted("a port.json naming \"PortMaster.\" and a data folder with a disc image: only the data goes:",
+		        PRT, "Sly.sh", "Sly", gone, 4);
 		CHECK(there("Roms/Ports/PortMaster/libs/mono.squashfs"));
-		CHECK(there("Roms/Ports/disc/game.iso"));
 	}
 	refused("PortMaster, which every port runs on, is refused:", PRT, "PortMaster.sh", "PortMaster",
 	        GD_RUNTIME);

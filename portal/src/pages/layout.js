@@ -9,15 +9,18 @@ import { px } from "./pixel.js";
 import { tr, tk, lang, CATALOGS } from "../i18n.js";
 
 // The Board's own header under the site's: Zyper and Board, where you are,
-// then To review (maintainers), Updates and you, or Sign in; Zyper at the
+// then the Control Room (maintainers) and To review (the team), Updates and
+// you, or Sign in; Zyper at the
 // right end, as at the right of the menus' heading (DESIGN.md 10): he hops
 // when something works. Board is the site's name, in every language.
 function bar(person, crumb) {
   const { waiting = 0, path = "/board" } = context();
   const back = encodeURIComponent(/^\/board\/signin/.test(path) ? "/board" : path);
+  // The team's own links, together: a phone gives them a row of their own
+  // under the bar (board.css), since two pills do not fit beside the rest
+  const roles = person && person.roles, tools = roles && (roles.has("maint") || roles.has("mod")) ? html`${roles.has("maint") ? html`<a class="${path.startsWith("/board/control-room") ? "pill crp on" : "pill crp"}" href="/board/control-room">${tr("Control Room")}</a>` : ""}${roles.has("mod") ? html`<a class="pill" href="/board/inbox">${tr("To review")}${waiting ? html` <b>${waiting}</b>` : ""}</a>` : ""}` : "";
   return html`<nav class="bbar" aria-label="Board"><a href="/board" class="home">Board</a>${crumb ? html`<span class="crumb" aria-hidden="true">/</span><span class="here">${crumb}</span>` : ""}<span class="sp"></span>
-${person && person.roles && person.roles.has("maint") ? html`<a class="${path.startsWith("/board/control-room") ? "pill crp on" : "pill crp"}" href="/board/control-room">${tr("Control Room")}</a>` : ""}
-${person && person.roles && person.roles.has("mod") ? html`<a class="pill" href="/board/inbox">${tr("To review")}${waiting ? html` <b>${waiting}</b>` : ""}</a>` : ""}
+${tools ? html`<span class="mtools">${tools}</span>` : ""}
 ${person ? html`<a href="/board/updates" class="bell" aria-label="${person.unread ? tr("Updates, {n} new", { n: person.unread }) : tr("Updates")}">${px("bell")}${person.unread ? html`<b class="count-dot">${person.unread}</b>` : ""}</a>
 <a class="me" href="/board/me"><i class="av" aria-hidden="true">${[...person.name][0].toUpperCase()}</i><span>${person.name}</span></a>`
   : html`<a class="btn small" href="${"/board/signin?return=" + back}">${tr("Sign in")}</a>`}
@@ -26,7 +29,7 @@ ${person ? html`<a href="/board/updates" class="bell" aria-label="${person.unrea
 
 // The site's header in a language, in the site's own words (HEADER_WORDS,
 // from site/i18n by tools/gen-header.mjs): its links, its labels, and the
-// menu button's two words, which site/header.js reads from #page-words. Its
+// menu button's two words and the tip's note, which site/header.js reads from #page-words. Its
 // links go to the site's pages in that language
 const headers = new Map();
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -38,7 +41,7 @@ function siteHeader(code) {
     let h = HEADER_HTML.replace(OWN_PAGES, `$&${HEADER_LANGS.find(l => l.code === code).dir}/`);
     for (const [w, to] of Object.entries(words))
       h = h.split(`>${w}<`).join(`>${esc(to)}<`).split(`>${w} <`).join(`>${esc(to)} <`).split(`aria-label="${w}"`).join(`aria-label="${esc(to)}"`);
-    const page = JSON.stringify({ Menu: words.Menu, Close: words.Close }).replace(/</g, "\\u003c");
+    const page = JSON.stringify(Object.fromEntries(["Menu", "Close", "Your tip arrived. Show your name?"].map(k => [k, words[k]]))).replace(/</g, "\\u003c");
     headers.set(code, `${h}\n<script type="application/json" id="page-words">${page}</script>`);
   }
   return headers.get(code).replace("<!--site-header:languages-->", () => globe(code));

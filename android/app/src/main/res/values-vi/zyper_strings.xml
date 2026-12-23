@@ -78,15 +78,13 @@
     <string name="zy_board_group_other">Bo mạch khác</string>
     <string name="zy_board_group_clone">Bo mạch nhái</string>
     <string name="zy_board_group_panel">Theo màn hình</string>
-    <string name="zy_board_clone_hint">Bo mạch có một chip RAM ở góc trên bên trái, cạnh chip Rockchip, là bản nhái, kể cả khi in R36S-V12 (V12 thật có hai chip). Tên gọi theo dArkOS. Chưa bo nào chạy ZyperOS.</string>
+    <string name="zy_board_clone_hint">Bo mạch có một chip RAM ở góc trên bên trái, cạnh chip Rockchip, là bản nhái, kể cả khi in R36S-V12 (V12 thật có hai chip). Tên gọi theo dArkOS.</string>
     <string name="zy_board_group_motor">Động cơ rung</string>
     <string name="zy_motor_title">Động cơ rung được lắp thêm vào R36S này</string>
     <string name="zy_motor_off">Chỉ khi bạn hoặc cửa hàng đã lắp một cái bên trong. Nếu không bật, nó sẽ chạy liên tục.</string>
     <string name="zy_motor_on">Nó chạy khi trò chơi rung và đứng yên trong thời gian còn lại.</string>
     <string name="zy_board_not_sure">Không chắc</string>
     <string name="zy_board_not_sure_desc">Không ghi gì: thẻ dùng màn hình %1$s, mặc định của nó.</string>
-    <string name="zy_board_clone_tested">dArkOS chạy được trên bo này. Chưa thử với ZyperOS.</string>
-    <string name="zy_board_clone_untested">Chưa thử với ZyperOS hay dArkOS.</string>
     <string name="zy_board_hint_black">Nếu màn hình vẫn đen, hãy chọn bo mạch khác và cài lại.</string>
     <string name="zy_panel_title">%1$s của bạn dùng tấm nền màn hình nào?</string>
     <string name="zy_panel_sub">Máy có thể dùng một trong hai tấm nền, và thẻ không biết máy của bạn dùng tấm nào. Nếu màn hình vẫn đen, hãy cài lại với tấm còn lại.</string>
@@ -191,7 +189,7 @@
     <string name="zy_finished_update">Thẻ đã được cập nhật</string>
     <string name="zy_finished_written">Thẻ đã được ghi</string>
     <string name="zy_finished_held">Ứng dụng giữ đầu đọc thẻ, nên điện thoại không đụng đến thẻ. Bạn có thể rút ra và lấy thẻ ra.</string>
-    <string name="zy_finished_fresh_what">Hãy cho thẻ vào %1$s và bật máy. Lần khởi động đầu tạo phân vùng ZYPEROS cho trò chơi của bạn, nên lâu hơn một chút.</string>
+    <string name="zy_finished_fresh_what">Hãy cho thẻ vào %1$s và bật máy. Lần khởi động đầu tạo phân vùng ZYPEROS cho trò chơi của bạn, nên lâu hơn một chút. Sau đó máy sẽ chỉ bạn cách thêm trò chơi.</string>
     <string name="zy_finished_update_what">Hãy cho thẻ vào %1$s và bật máy. Trò chơi, nhạc và bản lưu vẫn như cũ.</string>
     <string name="zy_finished_put_in">Hãy cho thẻ vào máy cầm tay và bật máy.</string>
     <string name="zy_finished_board">Nếu màn hình vẫn đen, hãy chọn bo mạch khác và cài lại.</string>

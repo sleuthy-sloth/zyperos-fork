@@ -25,6 +25,6 @@ trap 'rm -rf "$W"' EXIT
 cp "$SO" "$W/core.so"
 docker run --rm --platform linux/amd64 -v "$ROOT:/src:ro" -v "$W:/w" $IMAGE \
 	aarch64-linux-gnu-gcc -std=gnu11 -O1 -Wall -Wextra -Werror -I/src/diatom/src -I/src/diatom/vendor/lz4 \
-	-o /w/check /src/tools/dsperate-bios-check.c /src/src/dsbios.c /src/diatom/src/statefile.c \
+	-o /w/check /src/tools/dsperate-bios-check.c /src/src/dsbios.c /src/src/statepeek.c /src/diatom/src/statefile.c \
 	/src/diatom/vendor/lz4/lz4.c -ldl
 docker run --rm --platform linux/arm64 -v "$W:/w" ubuntu:24.04 /w/check /w/core.so /w

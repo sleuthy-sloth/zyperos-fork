@@ -19,7 +19,7 @@
  "Still stuck?": "Ainda não funcionou?",
  "Post it on the Board. If the handheld never starts, add the file zyperos-no-start.txt from the card’s ZYPEROS drive: it says what the start saw.": "Publique no Board. Se o portátil nunca iniciar, adicione o arquivo zyperos-no-start.txt da unidade ZYPEROS do cartão: ele diz o que a inicialização viu.",
  "The ZyperOS Board": "O Board do ZyperOS",
- "ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on": "ZyperOS, firmware customizado para portáteis retrô: “Ligou, jogou. Sem travar.”, ao lado de cinco portáteis que rodam o sistema",
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. Firmware customizado para portáteis retrô. Grátis e de código aberto.",
  "Skip to content": "Pular para o conteúdo",
  "Site": "Site",
  "ZyperOS home": "Página inicial do ZyperOS",
@@ -38,5 +38,6 @@
  "About": "Sobre",
  "License": "Licença",
  "Close": "Fechar",
- "Menu": "Menu"
+ "Menu": "Menu",
+ "Your tip arrived. Show your name?": "Seu apoio chegou. Quer mostrar seu nome?"
 }

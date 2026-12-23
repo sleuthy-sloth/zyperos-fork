@@ -54,14 +54,17 @@ bool screenfx_curved(screenfx_kind k);
 void screenfx_mask(screenfx_kind k, int strength, int w, int h, unsigned char *rgba);
 
 /* The same on a grid of `cols` x `lines`, the CRT's lines moved down by
- * `phase` of a line: the check's, to hold it to Diatom's own arithmetic at a
- * game's size (phase 0). screenfx_mask is this with SCREENFX_COLS,
+ * `phase` of a line and widened for a row `row_h` of a line tall: the
+ * check's, to hold it to Diatom's own arithmetic at a game's size (phase 0,
+ * row_h lines / h). screenfx_mask is this with SCREENFX_COLS,
  * SCREENFX_LINES and the phase that puts the first line's middle on the
  * first row of pixels' middle, so at two rows a line (the Pixel 2) every
  * other row is a line's bright middle: Diatom's own phase there puts every
- * row between two lines, evenly lit, and the CRT would show no lines. */
+ * row between two lines, evenly lit, and the CRT would show no lines. Its row_h is 0, the lines at
+ * their thinnest: a game's are widened against the bands that a picture of
+ * 2.14 rows a line showed, and at two rows a line there are none. */
 void screenfx_mask_grid(screenfx_kind k, int strength, int w, int h,
-                        float cols, float lines, float phase, unsigned char *rgba);
+                        float cols, float lines, float phase, float row_h, unsigned char *rgba);
 
 /* CRT Curved's curve, Diatom's (warp 0.02 across, 0.015 down): the point of
  * the flat picture that the screen's point (x, y) shows, both 0..1 from the

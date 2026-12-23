@@ -225,3 +225,9 @@
 /vi/blog/retroachievements-gkd-pixel-2 /vi/blog/zyperos-retroachievements/ 301
 /ko/blog/retroachievements-gkd-pixel-2/ /ko/blog/zyperos-retroachievements/ 301
 /ko/blog/retroachievements-gkd-pixel-2 /ko/blog/zyperos-retroachievements/ 301
+
+# The share pictures were one per page, in English: links shared before keep one.
+# Rules with a :name or a * stay last: Cloudflare counts every rule after the
+# first of them as one, and drops all past 100.
+/og.png /og/en/home.jpg 301
+/og/:page.png /og/en/:page.jpg 301

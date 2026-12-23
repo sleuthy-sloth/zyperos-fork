@@ -20,7 +20,8 @@ CHECKS += check-pico8-mp4
 #| launcher starts, and eq-port.sh's PCMs byte for byte every port's, no softvol stage; a USB-C DAC
 #| in (`/proc/asound/card1/usbid`): your PICO-8 into the system's `usb` PCM once `zyperos.elf
 #| --alsa-try` opens it, the mix as before when it does not, with no such PCM, with no DAC, and for
-#| every other port; and `--alsa-try` against this computer's alsa-lib on Linux, a chain that opens
+#| every other port; a Bluetooth headset named in a port's request made that port's ALSA default,
+#| and the system's left when it has no stream; and `--alsa-try` against this computer's alsa-lib on Linux, a chain that opens
 #| and one that does not. Every wait is for an event (the stand-ins beside the program up, a screen
 #| drawn, a key taken and the frame after it drawn, the daemon's song drawn), never a time, and a
 #| string drawn is found wherever its line begins (ALSA's lines on Linux)

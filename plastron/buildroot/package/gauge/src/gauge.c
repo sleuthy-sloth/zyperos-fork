@@ -109,6 +109,7 @@ static char MODE[128]    = "/mnt/SDCARD/.userdata/pixel2/side-lights";
 
 static int led_fd[5] = { -1, -1, -1, -1, -1 };
 static int one_fd = -1;            /* the R36S's: one light, 1 red, 0 green */
+static int one_low_fd = -1;        /* its low colour's own LED, where it has one (ONE_LIGHT_LOW) */
 static int one_two;                /* its tree names its two colours (one_colours) */
 static int frame_fd = -1;          /* the Brick's: all its LEDs in one write */
 static struct lights_map frame_map;
@@ -204,7 +205,8 @@ static void tree_word(const char *dir, const char *child, const char *prop, char
  * ZyperOS's launcher reads them for LED Lights' Color (its
  * src/sidelights.h, side_one_read): only then is "one=red" its colour at
  * rest. The R36S's tree names red high and green or blue low (a board's
- * overlay names one); the clone trees' one red LED names none. */
+ * overlay names one); a clone's one red LED names none, and the R36 Ultra's
+ * overlay red and blue, each an LED of its own. */
 static int one_colours(const char *brightness)
 {
 	const char *slash = strrchr(brightness, '/');
@@ -280,6 +282,11 @@ static int read_board(void)
 			return 0;
 		}
 		one_two = one_colours(v);
+		/* A light whose low colour is an LED on a line of its own (the
+		 * R36 Ultra's blue), not the one line low: lit whenever the
+		 * other is not. No board but that one's tree has the LED */
+		if (lights_default(text, "ONE_LIGHT_LOW", v, sizeof v))
+			one_low_fd = open(v, O_WRONLY | O_CLOEXEC);
 		return 1;
 	}
 	if (!lights_default(text, "FRAME", v, sizeof v))
@@ -334,6 +341,7 @@ static void show(int bits, const struct lights_state *st)
 	if (bits == shown)
 		return;
 	if (one_fd >= 0 && pwrite(one_fd, bits & L_RED ? "1" : "0", 1, 0) < 0) { /* the light stays as it was */ }
+	if (one_low_fd >= 0 && pwrite(one_low_fd, bits & L_RED ? "0" : "1", 1, 0) < 0) { /* and its other LED */ }
 	for (int i = 0; i < 5; i++)
 		if (led_fd[i] >= 0) {
 			const char *v = bits & (1 << i) ? "1" : "0";

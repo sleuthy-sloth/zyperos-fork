@@ -15,5 +15,5 @@ export const ALARM_TOOLS = [
       return takeAlarm(env, person, client, key, note);
     }),
   tool("alarm_note", "Write on an alarm", "Maintainers: add a note to an alarm that you took: what you found, what you did. At most 300 characters. It works after the alarm went off too.", noteAlarm),
-  tool("release_alarm", "Let an alarm go", "Maintainers: let go of an alarm that you took, with a last note: how it was fixed, or the one decision it needs from a maintainer.", releaseAlarm),
+  tool("release_alarm", "Let an alarm go", "Maintainers: let go of an alarm that you took, with a last note: how it was fixed, or the one decision it needs from a maintainer, as \"needs <their first name>: <the decision>\": it then waits in their For you lane while the alarm is on.", releaseAlarm),
 ];
