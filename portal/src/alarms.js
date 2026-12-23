@@ -9,7 +9,7 @@
 // work. After 30 minutes with no note another may take it.
 import { now } from "./db.js";
 
-export const ALARM_KEYS = ["queue", "held", "gates", "checks", "conflicts", "contributors", "review", "flaky", "bot", "reporter", "disk", "machine", "label", "unplanned"];
+export const ALARM_KEYS = ["queue", "held", "gates", "checks", "conflicts", "contributors", "review", "flaky", "bot", "reporter", "disk", "machine", "label", "unplanned", "asks", "lost", "device"];
 // An alarm that comes on again this soon is the same one: a queue that goes
 // between 19 and 20 jobs must not lose its holder each time
 export const AGAIN_MS = 15 * 60000;

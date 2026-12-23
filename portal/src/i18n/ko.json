@@ -1462,5 +1462,44 @@
  "In progress with no version": "진행 중, 버전 없음",
  "{n} items in progress": {
   "other": "진행 중인 항목 {n}개"
- }
+ },
+ "A session waits for you": "세션이 답변을 기다림",
+ "A session is gone": "사라진 세션이 있음",
+ "Sessions": "세션",
+ "waits for an answer, {age}": "답변 대기, {age}",
+ "waits for a permission, {age}": "허가 대기, {age}",
+ "waits for a form, {age}": "양식 입력 대기, {age}",
+ "works for {age}": "{age}째 작업 중",
+ "idle for {age}": "{age}째 쉬는 중",
+ "stopped on an error, {age} ago": "{age} 전 오류로 멈춤",
+ "gone with no end, last seen {age} ago": "종료 없이 사라짐, {age} 전 마지막 확인",
+ "Answers: {list}": "답변: {list}",
+ "In the build queue: {run} run, {wait} wait": "빌드 대기열: 실행 {run}, 대기 {wait}",
+ "No session reports. Claude Code's hooks report them with {script}.": "보고하는 세션이 없어요. Claude Code의 훅이 {script}(으)로 보고해요.",
+ "{n} sessions, the longest {age}": {
+  "other": "세션 {n}개, 최장 {age}"
+ },
+ "{n} sessions stopped at work": {
+  "other": "세션 {n}개가 작업 중 멈춤"
+ },
+ "Two sessions on one handheld": "한 기기에 세션 두 개",
+ "a session": "세션",
+ "a session in {folder}": "{folder}의 세션",
+ "a terminal": "터미널",
+ "in use by {name}": "사용 중: {name}",
+ "held by {name} for {age}": "{name}이(가) {age}째 점유 중",
+ "not connected": "연결되지 않음",
+ "connected, last used {age} ago by {name}": "연결됨, {age} 전 {name}이(가) 마지막 사용",
+ "connected, not used today": "연결됨, 오늘 사용 안 함",
+ "Uses the processor now": "지금 프로세서를 쓰는 작업",
+ "{name}: {list}": "{name}: {list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "other": "부하, 코어 {n}개"
+ },
+ "{n} calls, the last {age} ago": {
+  "other": "{n}회, 마지막은 {age} 전"
+ },
+ "a step was refused": "단계가 거부됨",
+ "a step was refused: {what}": "단계가 거부됨: {what}"
 }

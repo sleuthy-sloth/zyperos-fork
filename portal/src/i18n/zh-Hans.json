@@ -1462,5 +1462,44 @@
  "In progress with no version": "进行中，未定版本",
  "{n} items in progress": {
   "other": "{n} 个条目进行中"
- }
+ },
+ "A session waits for you": "有会话在等你",
+ "A session is gone": "有会话消失了",
+ "Sessions": "会话",
+ "waits for an answer, {age}": "等待答复，{age}",
+ "waits for a permission, {age}": "等待许可，{age}",
+ "waits for a form, {age}": "等待填写表单，{age}",
+ "works for {age}": "已工作 {age}",
+ "idle for {age}": "已空闲 {age}",
+ "stopped on an error, {age} ago": "{age}前因错误停止",
+ "gone with no end, last seen {age} ago": "未结束就消失，{age}前最后出现",
+ "Answers: {list}": "答案：{list}",
+ "In the build queue: {run} run, {wait} wait": "构建队列中：{run} 个运行，{wait} 个等待",
+ "No session reports. Claude Code's hooks report them with {script}.": "没有会话上报。Claude Code 的钩子通过 {script} 上报。",
+ "{n} sessions, the longest {age}": {
+  "other": "{n} 个会话，最长 {age}"
+ },
+ "{n} sessions stopped at work": {
+  "other": "{n} 个会话在工作中停止"
+ },
+ "Two sessions on one handheld": "两个会话共用一台掌机",
+ "a session": "一个会话",
+ "a session in {folder}": "{folder} 中的会话",
+ "a terminal": "一个终端",
+ "in use by {name}": "使用者：{name}",
+ "held by {name} for {age}": "被 {name} 占用 {age}",
+ "not connected": "未连接",
+ "connected, last used {age} ago by {name}": "已连接，{name} 在{age}前最后使用",
+ "connected, not used today": "已连接，今天未使用",
+ "Uses the processor now": "正在使用处理器",
+ "{name}: {list}": "{name}：{list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "other": "负载，{n} 个核心"
+ },
+ "{n} calls, the last {age} ago": {
+  "other": "{n} 次调用，最近一次在{age}前"
+ },
+ "a step was refused": "有一步被拒绝",
+ "a step was refused: {what}": "有一步被拒绝：{what}"
 }

@@ -1510,5 +1510,48 @@
  "{n} items in progress": {
   "one": "{n} elemento in corso",
   "other": "{n} elementi in corso"
- }
+ },
+ "A session waits for you": "Una sessione ti aspetta",
+ "A session is gone": "Una sessione è sparita",
+ "Sessions": "Sessioni",
+ "waits for an answer, {age}": "aspetta una risposta, {age}",
+ "waits for a permission, {age}": "aspetta un permesso, {age}",
+ "waits for a form, {age}": "aspetta un modulo, {age}",
+ "works for {age}": "lavora da {age}",
+ "idle for {age}": "inattiva da {age}",
+ "stopped on an error, {age} ago": "ferma per un errore, {age} fa",
+ "gone with no end, last seen {age} ago": "sparita senza chiudersi, vista {age} fa",
+ "Answers: {list}": "Risposte: {list}",
+ "In the build queue: {run} run, {wait} wait": "Nella coda di build: {run} in corso, {wait} in attesa",
+ "No session reports. Claude Code's hooks report them with {script}.": "Nessuna sessione invia rapporti. Gli hook di Claude Code le segnalano con {script}.",
+ "{n} sessions, the longest {age}": {
+  "one": "{n} sessione, la più lunga {age}",
+  "other": "{n} sessioni, la più lunga {age}"
+ },
+ "{n} sessions stopped at work": {
+  "one": "{n} sessione interrotta al lavoro",
+  "other": "{n} sessioni interrotte al lavoro"
+ },
+ "Two sessions on one handheld": "Due sessioni su una console",
+ "a session": "una sessione",
+ "a session in {folder}": "una sessione in {folder}",
+ "a terminal": "un terminale",
+ "in use by {name}": "in uso da: {name}",
+ "held by {name} for {age}": "riservata da {name} da {age}",
+ "not connected": "non collegata",
+ "connected, last used {age} ago by {name}": "collegata, usata {age} fa da {name}",
+ "connected, not used today": "collegata, non usata oggi",
+ "Uses the processor now": "Usa il processore ora",
+ "{name}: {list}": "{name}: {list}",
+ "{n} MB": "{n} MB",
+ "load, on {n} cores": {
+  "one": "di carico, su {n} core",
+  "other": "di carico, su {n} core"
+ },
+ "{n} calls, the last {age} ago": {
+  "one": "{n} chiamata, {age} fa",
+  "other": "{n} chiamate, l'ultima {age} fa"
+ },
+ "a step was refused": "un passaggio è stato rifiutato",
+ "a step was refused: {what}": "un passaggio è stato rifiutato: {what}"
 }
