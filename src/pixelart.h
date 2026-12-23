@@ -20,6 +20,14 @@ static const struct { char letter; long rgb; } PIXEL_PALETTE[] = {
 	{'Y', 0xA87C0E},
 	{'X', -1},
 	{'x', -2},
+	{'o', 0xE8772E},
+	{'O', 0xB4541C},
+	{'r', 0xE2423A},
+	{'R', 0xA82C2A},
+	{'u', 0x4C8EE0},
+	{'U', 0x2F5FA8},
+	{'n', 0x8A5A3A},
+	{'N', 0x5E3B26},
 };
 
 /* things/album-favorites: 13 x 11 cells */
