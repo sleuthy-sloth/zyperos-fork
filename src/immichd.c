@@ -77,6 +77,7 @@ static struct {
 	immichd_account got;
 	char got_keyid[IMM_ID_MAX], got_name[IMM_NAME_MAX], got_version[24];
 	long photos;
+	int to_send;                /* the card's files it does not have */
 	imm_album *albums;
 	int nalbums;                /* -1: not read */
 	/* The search */
@@ -1280,6 +1281,21 @@ static void keys_lost(immichd_account *a, const char *head, const char *name)
 	if (n < 0) key_left();
 }
 
+/* How many files of the card `user` does not have, by the list the backup
+ * goes by; a card with no list, or another account's, has them all to go */
+static int card_waits(const char *user)
+{
+	immup_list *l = NULL;
+	immup_file *f = NULL;
+	int n;
+
+	immup_read(P_CARD, user, &l);
+	n = immup_waiting(P_CARD, l, &f);
+	free(f);
+	immup_free(l);
+	return n > 0 ? n : 0;
+}
+
 /* The sign-in itself, from the server's version on. What it made is in `g`
  * when it is DONE, and nowhere when it is not. */
 static immichd_job sign_in(job_arg *a)
@@ -1354,7 +1370,10 @@ static immichd_job sign_in(job_arg *a)
 	free(r.body);
 	wipe(head, sizeof head);
 	if (end == IMMICHD_J_DONE) {
+		int files = card_waits(in.user);
+
 		LOCK();
+		g.to_send = files;
 		snprintf(g.got.url, sizeof g.got.url, "%s", a->url);
 		snprintf(g.got.key, sizeof g.got.key, "%s", key);
 		snprintf(g.got.user, sizeof g.got.user, "%s", in.user);
@@ -1508,7 +1527,17 @@ static void old_key_job(void *arg)
 	job_say(IMMICHD_J_NONE);
 }
 
-bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
+int immichd_to_send(void)
+{
+	int n;
+
+	LOCK();
+	n = g.on && !strcmp(g.acc.user, g.got.user) ? -1 : g.to_send;
+	UNLOCK();
+	return n;
+}
+
+bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n, bool backup)
 {
 	char v[24], dir[1024], was[IMM_ID_MAX] = "";
 	bool same, ok;
@@ -1531,8 +1560,8 @@ bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n)
 		db_del(db_dev(), K("album"));
 		immup_free(g.list);
 		g.list = NULL;
-		g.backup = true;
-		db_set_int(db_dev(), K("backup"), 1);
+		g.backup = backup;
+		db_set_int(db_dev(), K("backup"), backup);
 	}
 	g.acc = g.got;
 	snprintf(g.keyid, sizeof g.keyid, "%s", g.got_keyid);
@@ -1637,10 +1666,12 @@ void immichd_shot(const char *kind)
 	g.refused = false;
 	snprintf(g.name, sizeof g.name, "Sam");
 	snprintf(g.got_name, sizeof g.got_name, "Sam");
+	snprintf(g.got.user, sizeof g.got.user, "new here");
 	snprintf(g.got_version, sizeof g.got_version, "1.144.1");
 	snprintf(g.acc.url, sizeof g.acc.url, "http://192.168.1.20:2283");
 	snprintf(g.self, sizeof g.self, "Pixel 2 7F2A");
 	g.photos = 12480;
+	g.to_send = strcmp(kind, "backup-none") ? 124 : 0;
 	g.show = IMMICHD_ALL;
 	g.f = (immichd_facts){ .network = true, .battery = 80, .wifi = "Home" };
 	snprintf(g.acc.wifi, sizeof g.acc.wifi, "Home");

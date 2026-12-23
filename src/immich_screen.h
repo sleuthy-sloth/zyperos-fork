@@ -5,7 +5,8 @@
 /* Immich's screens (DESIGN.md 11.68; src/immichd.h is the account and the
  * backup): MENU > Connections > Immich, under Sync. Before it is connected,
  * pages of its own: what it is, the search for the server, the sign-in on
- * the keyboard, what Album shows, and that it worked, or what went wrong and
+ * the keyboard, what Album shows, whether the card's screenshots are backed
+ * up, and that it worked, or what went wrong and
  * that nothing was changed. Connected, its settings.
  *
  * My picks in the Album lab (2026-12-22): the sign-in is on the handheld's
@@ -32,7 +33,7 @@ void immich_row_open(app *a);
 void immich_status_words(char *out, size_t n, ui_glyph *mark);
 
 /* --immich KIND, for a shot: intro, looking, found, keyboard, signing,
- * show, pick, pick-none, connected, fail-<no-answer, wrong, old, lock,
+ * show, pick, pick-none, backup, backup-none, connected, fail-<no-answer, wrong, old, lock,
  * not-immich, refused>, settings, settings-<a state of immichd_shot's>;
  * said-<a message or a pop-up of its>; tab-... are Album's (src/album_immich.h); and row-<a state> is only the
  * state, for MENU's row (--menu Immich) */

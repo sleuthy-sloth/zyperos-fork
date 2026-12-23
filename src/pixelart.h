@@ -182,4 +182,50 @@ static const char *const PIXEL_THINGS_IMMICH_ADDRESS[] = {
 	"wwwwwwwwwwwwwwwwwwwwww",
 };
 
+/* things/immich-send: 30 x 19 cells */
+#define PIXEL_THINGS_IMMICH_SEND_W 30
+#define PIXEL_THINGS_IMMICH_SEND_H 19
+static const char *const PIXEL_THINGS_IMMICH_SEND[] = {
+	"WWWWWWWWWWWWWWWWWW............",
+	"WWWWWWWWWWWWWWWWWW............",
+	"WWssssssssssssssWW............",
+	"WWssssssssssyyssWW............",
+	"WWssssssssssyyssWW............",
+	"WWsssllsssssssssWW............",
+	"WWssllllsssLLsssWW............",
+	"WWsllllllsLLLLssWW............",
+	"WWlllllllLLLLLLsWW............",
+	"WWllllllLLLLLLLLkk............",
+	"WWWWWWWWWWWWWWkkWWWWWW........",
+	"WWWWWWWWWWWWWkWWWWWWWWWW......",
+	"WWggggggWWkkkWWWWWLLWWWWW.....",
+	"WWWWWWWWWkWWWWWWWLLLLWWWWWW...",
+	"WWWWWWWWkWWWWWWWLLLLLLWWWWWWW.",
+	"........WWWWWWWWWWLLWWWWWWWWWW",
+	"........WWWWWWWWWWLLWWWWWWWWWW",
+	"........WWWWWWWWWWLLWWWWWWWWWW",
+	".........wwwwwwwwwwwwwwwwwwww.",
+};
+
+/* things/immich-keep: 18 x 15 cells */
+#define PIXEL_THINGS_IMMICH_KEEP_W 18
+#define PIXEL_THINGS_IMMICH_KEEP_H 15
+static const char *const PIXEL_THINGS_IMMICH_KEEP[] = {
+	"WWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWW",
+	"WWssssssssssssssWW",
+	"WWssssssssssyyssWW",
+	"WWssssssssssyyssWW",
+	"WWsssllsssssssssWW",
+	"WWssllllsssLLsssWW",
+	"WWsllllllsLLLLssWW",
+	"WWlllllllLLLLLLsWW",
+	"WWllllllLLLLLLLLWW",
+	"WWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWW",
+	"WWggggggWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWW",
+	"WWWWWWWWWWWWWWWWWW",
+};
+
 #endif /* ZYPEROS_PIXELART_H */

@@ -1367,8 +1367,11 @@ needs Immich 2.0.0 or newer.
    server only on that Wi-Fi.
 3. Choose **What to Show Here**: **All Photos**, **Some Albums**, or **None**
    (back up only). Choose Some Albums or None on a handheld that others play.
+4. Choose **Back Up** or **Not Now**. Back Up says how many screenshots and
+   recordings go at once. With Not Now nothing is sent, until you turn on
+   **Back Up Screenshots** on the same page of the menu.
 
-After that, screenshots and recordings go up by themselves: after each game,
+With the backup on, screenshots and recordings go up by themselves: after each game,
 when you open Album, and when Wi-Fi comes back. They are in your timeline
 and in an album named **ZyperOS**, with the game's name. A small cloud on a
 picture means that it still waits. Nothing is sent while you play, or under

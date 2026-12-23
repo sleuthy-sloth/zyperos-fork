@@ -154,8 +154,8 @@ void immich_status_words(char *out, size_t n, ui_glyph *mark)
 
 static void home_message(app *a);
 
-typedef enum { P_INTRO, P_FIND, P_WAIT, P_SHOW, P_ASK_ALBUMS, P_PICK, P_DONE, P_FAIL } page_no;
-enum { SPR_ALL, SPR_SOME, SPR_NONE, SPR_SERVER, SPR_ADDRESS, SPR_N };
+typedef enum { P_INTRO, P_FIND, P_WAIT, P_SHOW, P_ASK_ALBUMS, P_PICK, P_BACKUP, P_DONE, P_FAIL } page_no;
+enum { SPR_ALL, SPR_SOME, SPR_NONE, SPR_SERVER, SPR_ADDRESS, SPR_SEND, SPR_KEEP, SPR_N };
 
 typedef struct {
 	app *a;
@@ -175,6 +175,7 @@ typedef struct {
 	imm_album *alb;
 	bool *tick;
 	int nalb, top;
+	immichd_show show;             /* chosen, and kept after P_BACKUP's answer */
 	int fill_from;                 /* the list's fill, gliding from this y */
 	unsigned fill_at;
 	SDL_Texture *spr[SPR_N];
@@ -226,6 +227,8 @@ static void sprite_draw(pages *p, int which, const SDL_Rect *room)
 		[SPR_NONE] = { PIXEL_THINGS_IMMICH_PHOTOS_NONE, PIXEL_THINGS_IMMICH_PHOTOS_NONE_W, PIXEL_THINGS_IMMICH_PHOTOS_NONE_H },
 		[SPR_SERVER] = { PIXEL_THINGS_IMMICH_SERVER, PIXEL_THINGS_IMMICH_SERVER_W, PIXEL_THINGS_IMMICH_SERVER_H },
 		[SPR_ADDRESS] = { PIXEL_THINGS_IMMICH_ADDRESS, PIXEL_THINGS_IMMICH_ADDRESS_W, PIXEL_THINGS_IMMICH_ADDRESS_H },
+		[SPR_SEND] = { PIXEL_THINGS_IMMICH_SEND, PIXEL_THINGS_IMMICH_SEND_W, PIXEL_THINGS_IMMICH_SEND_H },
+		[SPR_KEEP] = { PIXEL_THINGS_IMMICH_KEEP, PIXEL_THINGS_IMMICH_KEEP_W, PIXEL_THINGS_IMMICH_KEEP_H },
 	};
 
 	if (!p->spr[which]) p->spr[which] = sprite_texture(p->a->r, S[which].rows, S[which].w, S[which].h);
@@ -378,6 +381,18 @@ static void page_draw(pages *p)
 			sub = T(S_IMMICH_PICK_NONE);
 		}
 		break;
+	case P_BACKUP: {
+		int files = immichd_to_send();
+		const tile t[2] = { { T(S_IMMICH_SEND), files > 0 ? words : T(S_IMMICH_SEND_AFTER), SPR_SEND }, { T(S_IMMICH_NOT_NOW), T(S_IMMICH_NOT_NOW_SUB), SPR_KEEP } };
+
+		head = T(S_IMMICH_BACK_UP);
+		snprintf(words, sizeof words, T(S_IMMICH_SEND_NOW), files);
+		sub = T(S_IMMICH_SEND_WHERE);
+		tiles_draw(p, &pf, t, 2);
+		line = T(S_IMMICH_SHOW_LINE);
+		K[nk] = "A", W[nk++] = T(S_KEYHINT_CHOOSE);
+		break;
+	}
 	case P_DONE:
 		head = T(S_IMMICH_CONNECTED);
 		imm_url_short(p->url, at[0], sizeof at[0]);
@@ -510,8 +525,9 @@ static bool albums_take(pages *p)
 	return true;
 }
 
-/* What shows is chosen: kept, and with a new account the account too */
-static bool chosen(pages *p, immichd_show s)
+/* What shows is chosen, and with a new account whether its backup is on:
+ * kept, and with a new account the account too */
+static bool keep(pages *p, immichd_show s, bool backup)
 {
 	char (*id)[IMM_ID_MAX] = calloc(PICK_MAX, sizeof *id);
 	int n = 0;
@@ -520,9 +536,39 @@ static bool chosen(pages *p, immichd_show s)
 	for (int i = 0; s == IMMICHD_SOME && i < p->nalb; i++)
 		if (p->tick[i]) memcpy(id[n++], p->alb[i].id, IMM_ID_MAX);
 	if (p->was_on) immichd_set_shows(s, (const char (*)[IMM_ID_MAX])id, n);
-	else immichd_connect(s, (const char (*)[IMM_ID_MAX])id, n);
+	else immichd_connect(s, (const char (*)[IMM_ID_MAX])id, n, backup);
 	free(id);
 	return true;
+}
+
+/* What shows is chosen; false when that was all, and the pages close. An
+ * account that is new here is asked about its backup first: nothing of the
+ * card is sent before that answer. */
+static bool chosen(pages *p, immichd_show s)
+{
+	if (!p->was_on && immichd_to_send() >= 0) {
+		p->show = s;
+		go(p, P_BACKUP);
+		return true;
+	}
+	keep(p, s, false);
+	if (p->was_on) return false;
+	go(p, P_DONE);
+	return true;
+}
+
+/* The tile beside it, of `n` */
+static void tile_step(pages *p, int side, int n)
+{
+	in_state *in = &p->a->in;
+	int to = p->sel + side;
+
+	if (to < 0 || to >= n) {
+		if (in->pressed[IN_LEFT] || in->pressed[IN_RIGHT]) uisound_play(DS_SOUND_EDGE);
+		return;
+	}
+	step_sound(p->a, side < 0 ? IN_LEFT : IN_RIGHT, p->sel, to);
+	p->sel = to;
 }
 
 static void pick_step(pages *p, in_button b)
@@ -565,11 +611,7 @@ static bool page_keys(pages *p)
 		if (back) { go(p, P_INTRO); return true; }
 		if (p->looking) return true;
 		if (side) {
-			int to = p->sel + side;
-
-			if (to < 0 || to >= n) { if (in->pressed[IN_LEFT] || in->pressed[IN_RIGHT]) uisound_play(DS_SOUND_EDGE); return true; }
-			step_sound(a, side < 0 ? IN_LEFT : IN_RIGHT, p->sel, to);
-			p->sel = to;
+			tile_step(p, side, n);
 		} else if (ok) {
 			uisound_play(DS_SOUND_ACCEPT);
 			if (p->sel == n - 1) { ask_address(p); return true; }
@@ -591,11 +633,7 @@ static bool page_keys(pages *p)
 			return true;
 		}
 		if (side) {
-			int to = p->sel + side;
-
-			if (to < 0 || to > 2) { if (in->pressed[IN_LEFT] || in->pressed[IN_RIGHT]) uisound_play(DS_SOUND_EDGE); return true; }
-			step_sound(a, side < 0 ? IN_LEFT : IN_RIGHT, p->sel, to);
-			p->sel = to;
+			tile_step(p, side, 3);
 		} else if (ok) {
 			uisound_play(DS_SOUND_ACCEPT);
 			if (p->sel == 1) {
@@ -605,9 +643,7 @@ static bool page_keys(pages *p)
 				p->top = 0;
 				return true;
 			}
-			chosen(p, p->sel == 0 ? IMMICHD_ALL : IMMICHD_NONE);
-			if (p->was_on) return false;
-			go(p, P_DONE);
+			return chosen(p, p->sel == 0 ? IMMICHD_ALL : IMMICHD_NONE);
 		}
 		return true;
 	case P_PICK:
@@ -618,12 +654,23 @@ static bool page_keys(pages *p)
 			/* None ticked is None, which has a tile of its own */
 			if (!ticked(p)) { uisound_play(DS_SOUND_DENY); return true; }
 			uisound_play(DS_SOUND_ACCEPT);
-			chosen(p, IMMICHD_SOME);
-			if (p->was_on) return false;
-			go(p, P_DONE);
+			return chosen(p, IMMICHD_SOME);
 		} else if (ok) {
 			p->tick[p->sel] = !p->tick[p->sel];
 			uisound_play(DS_SOUND_ACCEPT);
+		}
+		return true;
+	case P_BACKUP:
+		if (back) {
+			/* To what was chosen, as it was left */
+			go(p, p->show == IMMICHD_SOME ? P_PICK : P_SHOW);
+			p->sel = p->show == IMMICHD_SOME ? p->nalb : (int)p->show;
+		} else if (side) {
+			tile_step(p, side, 2);
+		} else if (ok) {
+			uisound_play(DS_SOUND_ACCEPT);
+			keep(p, p->show, p->sel == 0);
+			go(p, P_DONE);
 		}
 		return true;
 	case P_DONE:
@@ -684,13 +731,13 @@ static void page_news(pages *p)
 #ifdef ZYPEROS_DESK
 static void page_note(const pages *p)
 {
-	static const char *const WORD[] = { "Immich", "Immich Find", "Immich Signing In", "Immich Show", "Immich Albums", "Immich Pick", "Immich Connected", "Immich Failed" };
+	static const char *const WORD[] = { "Immich", "Immich Find", "Immich Signing In", "Immich Show", "Immich Albums", "Immich Pick", "Immich Back Up", "Immich Connected", "Immich Failed" };
 	static const char *const SHOW[] = { "all", "some", "none" };
 	char at[IMM_URL_MAX] = "";
 
 	if (p->page == P_FIND && !p->looking && p->sel < p->nfound) imm_url_short(p->found[p->sel], at, sizeof at);
 	desk_note_focus(p->page == P_FIND && p->looking ? "Immich Looking" : WORD[p->page], p->sel,
-	                p->page == P_SHOW ? SHOW[p->sel] : p->page == P_PICK ? p->sel < p->nalb ? p->alb[p->sel].name : "Done"
+	                p->page == P_SHOW ? SHOW[p->sel] : p->page == P_BACKUP ? p->sel ? "not now" : "back up" : p->page == P_PICK ? p->sel < p->nalb ? p->alb[p->sel].name : "Done"
 	                : p->page == P_FIND ? at[0] ? at : p->looking ? "" : "another" : "");
 }
 #endif
@@ -922,7 +969,7 @@ bool immich_shot(app *a, const char *k)
 	static pages p;
 	static const struct { const char *kind; page_no page; immichd_job why; } PAGE[] = {
 		{ "intro", P_INTRO, 0 }, { "looking", P_FIND, 0 }, { "found", P_FIND, 0 }, { "keyboard", P_FIND, 0 }, { "signing", P_WAIT, 0 }, { "show", P_SHOW, 0 }, { "show-one", P_SHOW, 0 },
-		{ "pick", P_PICK, 0 }, { "pick-none", P_PICK, 0 }, { "connected", P_DONE, 0 }, { "fail-no-answer", P_FAIL, IMMICHD_J_NO_ANSWER },
+		{ "pick", P_PICK, 0 }, { "pick-none", P_PICK, 0 }, { "backup", P_BACKUP, 0 }, { "backup-none", P_BACKUP, 0 }, { "connected", P_DONE, 0 }, { "fail-no-answer", P_FAIL, IMMICHD_J_NO_ANSWER },
 		{ "fail-wrong", P_FAIL, IMMICHD_J_WRONG }, { "fail-old", P_FAIL, IMMICHD_J_OLD }, { "fail-lock", P_FAIL, IMMICHD_J_BAD_LOCK },
 		{ "fail-not-immich", P_FAIL, IMMICHD_J_NOT_IMMICH }, { "fail-refused", P_FAIL, IMMICHD_J_REFUSED },
 	};

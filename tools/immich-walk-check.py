@@ -14,7 +14,9 @@ the search looks on this computer's loopback, at the stand-in's port. Then:
   - MENU > Connections > Immich, Connect: the server is found by its greeting
     alone; the email and a wrong password: what went wrong, and nothing is
     changed; the right one: What to Show Here;
-  - Some Albums, one ticked: connected, and every screenshot goes up;
+  - Not Now at Back Up Screenshots: connected, and nothing is sent;
+  - Some Albums, one ticked, and Back Up: connected, and every screenshot goes
+    up;
   - Album: the third tab has that album and no other, no All Photos and no
     Favorites; it opens, its pictures come; X and Y do nothing there; Save to
     Handheld puts a copy into Pictures/;
@@ -271,10 +273,23 @@ def main():
         W.hold = False
         check(waits(lambda: asked()[-1] == 'POST /auth/logout') and not W.keys and not W.sessions, f'the one the server made is off it again: {len(W.keys)}')
         fake.W.fail = []
+        # Not Now, then Disconnect: connected, with nothing of the card sent
+        check(to_page() and w.step('a', 'Immich Back Up', 'back up') and w.step('menu', 'systems') and waits(lambda: not fake.W.keys),
+              f'MENU at Back Up Screenshots: its key is off the server: {len(fake.W.keys)}')
+        check(to_page() and w.step('a', 'Immich Back Up', 'back up') and w.step('right', 'Immich Back Up', 'not now') and w.step('a', 'Immich Connected'), 'Not Now: connected')
+        check(w.step('a', 'Immich', 'Account') and w.to('down', 'Back Up Screenshots', 'Immich'), 'its settings')
+        check(not mine() and not (card / '.album/backup.txt').exists() and not any(a.startswith('POST /assets') for a in asked()), 'and nothing was sent')
+        check(w.to('down', 'Disconnect', 'Immich'), 'Disconnect')
+        w.press('a')
+        check(waits(lambda: w.at('Disconnect')) and w.press('right') and w.press('a') and waits(lambda: not fake.W.keys), 'off again')
+        check(waits(lambda: w.at('Connections')) and w.step('b', 'systems'), 'B: the home')
         check(to_page(), 'signed in once more')
         check(w.step('right', 'Immich Show', 'some') and w.step('a', 'Immich Pick', 'Lisbon 2026'), 'Some Albums: the albums')
         w.press('a')
-        check(w.step('start', 'Immich Connected'), 'one ticked: connected')
+        check(w.step('start', 'Immich Back Up', 'back up') and not mine(), 'one ticked: Back Up Screenshots is asked, and nothing went yet')
+        check(w.step('b', 'Immich Pick', 'Done') and w.step('a', 'Immich Back Up', 'back up'), 'B: the albums, as they were ticked')
+        check(w.step('right', 'Immich Back Up', 'not now') and w.step('left', 'Immich Back Up', 'back up') and not mine(), 'Not Now beside it')
+        check(w.step('a', 'Immich Connected'), 'Back Up: connected')
         check(waits(lambda: len(mine()) == 6), f'every screenshot goes up: {len(mine())}')
         zy = lambda: next((a for a in fake.W.albums.values() if a['name'] == 'ZyperOS'), {'assets': []})
         check(waits(lambda: len(zy()['assets']) == 6) and all(' \u00b7 ' in a['about'] for a in mine()), 'into the album ZyperOS, each with its game and system')

@@ -9,6 +9,8 @@
  *
  * A word at a time:
  *   signin URL EMAIL PASSWORD    the sign-in, and what it said
+ *   to-send                      what a backup would send at once, before it is kept
+ *   answer 0|1                   Back Up or Not Now, for the next connect (1 till then)
  *   leave-at K, quit-at K        before a sign-in: the player leaves its page,
  *                                or the launcher ends, at the sign-in's Kth
  *                                step, a request begun or one just answered
@@ -247,6 +249,7 @@ static void pictures(int n)
 
 int main(int argc, char **argv)
 {
+	bool answer = true;
 	static const immichd_system SYS[] = { { "SNES", "Super Nintendo" }, { "PlayStation", "PlayStation" } };
 	static char dbp[1024], lib[1024];
 	char name[IMM_NAME_MAX];
@@ -290,7 +293,7 @@ int main(int argc, char **argv)
 				free(list);
 			}
 			printf("connect: %s\n", immichd_connect(!strcmp(v, "all") ? IMMICHD_ALL : !strncmp(v, "some", 4) ? IMMICHD_SOME : IMMICHD_NONE,
-			                                        (const char (*)[IMM_ID_MAX])ids, k) ? "kept" : "NOT KEPT");
+			                                        (const char (*)[IMM_ID_MAX])ids, k, answer) ? "kept" : "NOT KEPT");
 			if (immichd_away()) printf("connect: away\n");
 			immichd_tick(&g_facts, true);
 		} else if (!strcmp(w, "leave-at") || !strcmp(w, "quit-at")) {
@@ -339,6 +342,11 @@ int main(int argc, char **argv)
 			printf("game: %s\n", g.running ? "SOMETHING RAN" : "nothing ran");
 			immichd_game_end();
 			immichd_tick(&g_facts, true);
+		} else if (!strcmp(w, "to-send")) {
+			printf("to-send: %d\n", immichd_to_send());
+		} else if (!strcmp(w, "answer")) {
+			i++;
+			answer = atoi(v);
 		} else if (!strcmp(w, "backup")) {
 			i++;
 			immichd_set_backup(atoi(v));

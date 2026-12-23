@@ -361,6 +361,84 @@ it = Puoi cambiarlo più tardi.
 vi = Bạn có thể đổi sau.
 ko = 나중에 바꿀 수 있어요.
 
+[immich.send_where]
+note = Under the heading Back Up Screenshots, on the page that asks it after What to Show Here: where they would go. ZyperOS is the album's name in Immich.
+en = To your Immich, in the album ZyperOS
+zh-Hans = 存到你的 Immich 的 ZyperOS 相簿
+es = A tu Immich, en el álbum ZyperOS
+pt-BR = Para o seu Immich, no álbum ZyperOS
+fr = Vers votre Immich, dans l'album ZyperOS
+de = In dein Immich, ins Album ZyperOS
+ja = Immich のアルバム「ZyperOS」へ
+it = Nel tuo Immich, nella raccolta ZyperOS
+vi = Lên Immich của bạn, vào bộ ảnh ZyperOS
+ko = 내 Immich의 ZyperOS 앨범으로
+
+[immich.send]
+note = A tile of that page: yes, back them up. tight
+en = Back Up
+zh-Hans = 备份
+es = Copiar
+pt-BR = Fazer backup
+fr = Sauvegarder
+de = Sichern
+ja = バックアップする
+it = Fai il backup
+vi = Sao lưu
+ko = 백업
+
+[immich.send_now]
+note = That tile's small line: how many screenshots and recordings go at once, and that new ones follow. tight
+en = %d now, then after each game
+zh-Hans = 现在 %d 个，之后每次游戏后
+es = %d ahora, luego tras cada juego
+pt-BR = %d agora, depois após cada jogo
+fr = %d maintenant, puis après chaque jeu
+de = Jetzt %d, dann nach jedem Spiel
+ja = 今すぐ %d 件、以後はゲームのあと
+it = %d ora, poi dopo ogni gioco
+vi = %d tệp ngay, rồi sau mỗi game
+ko = 지금 %d개, 이후 게임 후마다
+
+[immich.send_after]
+note = The same line when the card has none yet: they go after each game. tight
+en = After each game
+zh-Hans = 每次游戏后
+es = Tras cada juego
+pt-BR = Após cada jogo
+fr = Après chaque jeu
+de = Nach jedem Spiel
+ja = ゲームのあとに
+it = Dopo ogni gioco
+vi = Sau mỗi game
+ko = 게임이 끝날 때마다
+
+[immich.not_now]
+note = The other tile of that page: no backup for now. As card2.not_now. tight
+en = Not Now
+zh-Hans = 暂不
+es = Ahora no
+pt-BR = Agora não
+fr = Pas maintenant
+de = Nicht jetzt
+ja = 今はしない
+it = Non ora
+vi = Để sau
+ko = 나중에
+
+[immich.not_now_sub]
+note = That tile's small line: no screenshot leaves the handheld. tight
+en = Nothing is sent
+zh-Hans = 不会发送任何内容
+es = No se envía nada
+pt-BR = Nada é enviado
+fr = Rien n'est envoyé
+de = Es wird nichts gesendet
+ja = 何も送信しません
+it = Non viene inviato nulla
+vi = Không gửi gì cả
+ko = 아무것도 보내지 않아요
+
 [immich.pick]
 note = The heading of the list of the server's albums, each ticked or not.
 en = Albums to Show

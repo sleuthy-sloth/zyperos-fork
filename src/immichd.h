@@ -116,7 +116,16 @@ void immichd_server_version(char *out, size_t n);
  * them; -1 for not read yet */
 int  immichd_albums(imm_album *out, int max);
 void immichd_albums_ask(void);         /* a job */
-bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n);
+/* How many of the card's screenshots and recordings the account signed in to
+ * does not have, counted as the sign-in ended: what a backup would send at
+ * once. -1 when it is the account that is connected already, whose backup
+ * is on or off as the player left it. */
+int  immichd_to_send(void);
+/* Keeps it. `backup` is the player's own answer for an account that is new
+ * here: with it the first files go at once, and without it nothing goes
+ * till Back Up Screenshots is turned on. For the account that is connected
+ * already it says nothing, and the setting stays. */
+bool immichd_connect(immichd_show s, const char (*album)[IMM_ID_MAX], int n, bool backup);
 /* The sign-in left, at any moment of it: under way, it ends, and takes what
  * it made back; done and not kept, its key is deleted. With neither, nothing:
  * the account's own key is never touched. A server that does not answer

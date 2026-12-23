@@ -1585,7 +1585,7 @@ for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "li
 # backup, and MENU's row; then Album with it: the backup's words and marks on
 # the Library, the third tab, All Photos, an album, with no network, and a
 # photo in the viewer and its menu.
-for _k in ("intro", "looking", "found", "keyboard", "signing", "show", "show-one", "pick", "pick-none", "connected", "fail-no-answer", "fail-wrong",
+for _k in ("intro", "looking", "found", "keyboard", "signing", "show", "show-one", "pick", "pick-none", "backup", "backup-none", "connected", "fail-no-answer", "fail-wrong",
            "fail-old", "fail-lock", "fail-not-immich", "fail-refused", "settings"):
     EXTRA.setdefault("immich-" + _k, ("demo", "PS1", ["--immich", _k]))
 for _k in ("one-wifi", "one-away", "away", "one-server", "one-battery", "one-not-taken", "busy", "no-wifi", "sign-in", "other-card", "not-taken", "no-server", "battery", "card", "backup-off", "none"):

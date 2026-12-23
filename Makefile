@@ -2660,7 +2660,7 @@ cjk-font:
 # src/pixelart.h: Album's own albums with no picture to show, and the tiles
 # of Immich's pages
 PIXELART_C := things/album-favorites things/album-pictures things/album-deleted \
-              things/immich-photos-all things/immich-photos-some things/immich-photos-none things/immich-server things/immich-address
+              things/immich-photos-all things/immich-photos-some things/immich-photos-none things/immich-server things/immich-address things/immich-send things/immich-keep
 
 design:
 	python3 design/tools/designdef.py

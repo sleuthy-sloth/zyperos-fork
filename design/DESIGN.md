@@ -11113,7 +11113,13 @@ accepted from **2.0.0**, the first whose API its makers call stable.
 5. **What to Show Here**, a tile each with its picture
    (`design/pixel/things/immich-*.txt`): **All Photos**, **Some Albums** (a
    list to tick), **None**.
-6. **Immich Is Connected**: how far the backup is, what Album shows, and the
+6. **Back Up Screenshots**, for an account that is new on the handheld: two
+   tiles, **Back Up** ("124 now, then after each game", what the card has and
+   the account has not) and **Not Now**. Nothing of the card is sent before
+   that answer, and with Not Now nothing is till the settings' Back Up
+   Screenshots is on *(2026-12-23)*. The account that is connected already,
+   signed in to again, is not asked: its setting stays.
+7. **Immich Is Connected**: how far the backup is, what Album shows, and the
    key's name, to be removed in Immich to cut this handheld off.
 
 What goes wrong has a page of its own, with "Nothing was changed." and **A**
