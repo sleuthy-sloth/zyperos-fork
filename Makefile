@@ -2048,7 +2048,7 @@ check-storage-walk: native
 # mode's dummy window as the Pixel 2, from the home's group to the viewer, a
 # Delete into Recently Deleted, and a Restore
 check-album-walk: native
-	@python3 tools/album-walk-check.py
+	@'$(PYIMG)' tools/album-walk-check.py
 
 # Immich by its keys in the real launcher (tools/immich-walk-check.py), against
 # the stand-in for its server (tools/immich-fake.py)
