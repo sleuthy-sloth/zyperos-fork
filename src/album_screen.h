@@ -13,7 +13,7 @@
  * 1. Its own page, not a shelf's four Views.
  * 2. Five pictures in a row (DS_ALBUM_TILE, src/albumgrid.h).
  * 3. A picture cut to a square from its middle; the viewer shows all of it.
- * 4. X deletes at once, and the picture stays 30 days in Recently Deleted
+ * 4. Delete, in More (X), asks nothing: the picture stays 30 days in Recently Deleted
  *    (ALB_KEEP_DAYS, src/album.h). */
 #include "app.h"
 #include "texload.h"
