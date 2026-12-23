@@ -5,9 +5,9 @@
 #include <stdio.h>
 #include <string.h>
 
-bool drv_may_export(bool mounted, int holders)
+bool drv_may_export(bool mounted, int holders, bool taken)
 {
-	return !mounted && holders == 0;
+	return !mounted && holders == 0 && !taken;
 }
 
 static void wait_start(drv_wait *w, unsigned now)

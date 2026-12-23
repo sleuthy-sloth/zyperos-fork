@@ -75,7 +75,9 @@ void at_compose(const at_layout *l, int s, const int *glyphs, int n, const uint3
  *
  * bright.raw is the bar at every rung, rung 0 first, each W x H landscape
  * XRGB, already laid on the page's ground. Untrusted too: a ladder of 2 to
- * AT_RUNGS values from 1 to 255, a level on it, a bar inside the picture. */
+ * AT_RUNGS values from 1 to 255, a level on it, a bar inside the picture,
+ * W x H the live page's; 0 x 0 with no live page, where no bar is drawn and
+ * the panel's size is not known here, so only its line is read. */
 #define AT_RUNGS 32
 typedef struct {
 	int level, rungs;              /* the rung now; how many */

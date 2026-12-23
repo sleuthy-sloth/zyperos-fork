@@ -186,7 +186,7 @@ bool at_parse_bright(const char *text, int w, int h, at_bright *b)
 		}
 	}
 	if (!head || !level || !bar || b->rungs < 2 || b->level < 0 || b->level >= b->rungs) return false;
-	if (w <= 0 || h <= 0 || !inside(&pic, &b->bar)) return false;
+	if ((w || h) && (w <= 0 || h <= 0 || !inside(&pic, &b->bar))) return false;
 	for (i = 1; i < b->rungs; i++)
 		if (b->ladder[i] < b->ladder[i - 1]) return false;
 	return true;

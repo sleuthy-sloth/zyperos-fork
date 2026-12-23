@@ -56,10 +56,11 @@ int main(void)
 	unsigned t;
 
 	/* Fail closed */
-	CHECK(!drv_may_export(true, 0), "exported while mounted");
-	CHECK(!drv_may_export(false, 1), "exported while a program holds the card");
-	CHECK(!drv_may_export(true, 3), "exported mounted and held");
-	CHECK(drv_may_export(false, 0), "not exported, unmounted and free");
+	CHECK(!drv_may_export(true, 0, false), "exported while mounted");
+	CHECK(!drv_may_export(false, 1, false), "exported while a program holds the card");
+	CHECK(!drv_may_export(true, 3, true), "exported mounted and held");
+	CHECK(!drv_may_export(false, 0, true), "exported while the kernel has a file system on the card");
+	CHECK(drv_may_export(false, 0, false), "not exported, unmounted and free");
 
 	/* A Mac takes it, writes, ejects */
 	memset(&w, 0, sizeof w);
@@ -440,6 +441,8 @@ int main(void)
 	{
 		static const char GOOD[] = "zyperos-drive-bright 1\nlevel 7\n"
 		                           "ladder 17 22 28 36 46 58 74 95 122 156 199 255\nbar 171 6 298 58\n";
+		static const char WIDE[] = "zyperos-drive-bright 1\nlevel 7\n"
+		                           "ladder 17 22 28 36 46 58 74 95 122 156 199 255\nbar 491 6 298 58\n";
 		const char *const BAD[] = {
 			"zyperos-drive-bright 2\nlevel 1\nladder 1 2\nbar 0 0 10 10\n",                 /* another format */
 			"zyperos-drive-bright 1\nlevel 12\nladder 17 22 28 36 46 58 74 95 122 156 199 255\nbar 171 6 298 58\n",
@@ -461,6 +464,18 @@ int main(void)
 		      b.bar.w == 298, "a good bright.txt refused");
 		for (i = 0; i < sizeof BAD / sizeof BAD[0]; i++)
 			CHECK(!at_parse_bright(BAD[i], 640, 480, &b), "a bad bright.txt taken: %zu", i);
+
+		/* A 1280x720 panel's bar: held to the live page where there is one;
+		 * with none (0 x 0) the ladder still steps the brightness, and what is
+		 * broken in the text is still refused */
+		CHECK(at_parse_bright(WIDE, 1280, 720, &b) && b.bar.x == 491, "a 1280x720 page's bar refused");
+		CHECK(!at_parse_bright(WIDE, 640, 480, &b), "a bar past a 640x480 page taken");
+		CHECK(at_parse_bright(WIDE, 0, 0, &b) && b.level == 7 && b.rungs == 12 && b.ladder[11] == 255,
+		      "no live page: no brightness on a 1280x720 panel");
+		CHECK(!at_parse_bright(WIDE, 1280, 0, &b), "half a page size taken");
+		for (i = 0; i < sizeof BAD / sizeof BAD[0]; i++)
+			if (!strstr(BAD[i], "bar 600 ") && !strstr(BAD[i], "bar 2147483000 "))
+				CHECK(!at_parse_bright(BAD[i], 0, 0, &b), "no live page: a bad bright.txt taken: %zu", i);
 	}
 
 	/* B's question fails safe (drv_copying), and what it reads */

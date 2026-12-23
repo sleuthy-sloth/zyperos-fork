@@ -10,8 +10,9 @@
  *
  *   prepare  ZyperOS has left (launch.sh hands over to usbdrive). What
  *            still holds the card is stopped, the card is synced and
- *            unmounted. Still mounted after that: FAILED, nothing exported,
- *            and the card stays as it was (fail closed).
+ *            unmounted. Still mounted after that, or the kernel still has it
+ *            in use: FAILED, nothing exported, and the card stays as it was
+ *            (fail closed).
  *   exported The partition is the computer's (configfs f_mass_storage,
  *            in NCM's place in the gadget), and with a second card lent its
  *            partition too, a second LUN (luns.h). It ends when the computer
@@ -35,8 +36,10 @@
 #define DRV_UNPLUG_MS 1500u    /* no power in this long: the cable is out */
 #define DRV_NOHOST_MS 60000u   /* exported, and no computer took it: given up */
 
-/* May the partition be exported now: unmounted, and nothing holds it */
-bool drv_may_export(bool mounted, int holders);
+/* May the partition be exported now: unmounted, nothing holds it, and the
+ * kernel says no file system has it, in any mount namespace (`taken`: an
+ * exclusive open of it was refused) */
+bool drv_may_export(bool mounted, int holders, bool taken);
 
 /* Why the export ended */
 typedef enum {

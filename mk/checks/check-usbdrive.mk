@@ -1,6 +1,6 @@
 CHECKS += check-usbdrive
-#| plastron's usbdrive (src/drive.c), the card as a USB drive: never exported while mounted or
-#| held; an export ends on the computer's eject, the cable out for 1.5 s, POWER, or no computer in
+#| plastron's usbdrive (src/drive.c), the card as a USB drive: never exported while mounted,
+#| held, or taken by a file system the kernel still has on it; an export ends on the computer's eject, the cable out for 1.5 s, POWER, or no computer in
 #| a minute; the page's numbers (src/drivestat.c): the totals and speeds as the page shows them,
 #| each way idle at 0 two seconds after its last sector, a pause that keeps the speed, both ways at
 #| once, never redrawn while idle, a counter that goes back, the clock's wrap; and the atlas
@@ -13,7 +13,8 @@ CHECKS += check-usbdrive
 #| the panel shows a copy made at each pan (the Smart Pro's fb0, turned by the G2D, its rotate
 #| 0x300); a picture's way onto a DRM panel (src/panel.h): turned on a portrait one of its size,
 #| as the handheld's facts say on a square one, not at all on another size; bright.txt read as untrusted
-#| (rungs 1 to 255 going up, the level on them, the bar inside the picture); A, B and MENU the
+#| (rungs 1 to 255 going up, the level on them, the bar inside the picture, a 1280x720 panel's too,
+#| and its ladder alone where no live page came up); A, B and MENU the
 #| codes the launcher's own table has for the handheld (tools/usbdrive-keys-check.sh); the handheld's buttons (src/drive.c drv_key):
 #| FUNCTION and volume step the rungs and stop at the ends, each rung said to the side lights as
 #| `level brightness RUNG TOP`, volume alone does nothing, B ejects at once unless the computer may
