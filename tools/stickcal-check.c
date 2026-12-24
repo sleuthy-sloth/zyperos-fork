@@ -18,12 +18,13 @@
  *     axis is inverted (invert-abs*), then the other side's, as the driver
  *     applies the gain before the invert; Reset deleting what is kept and
  *     writing those;
- *   - the unit: a joypad that reads its sticks from an ADC (its node's
- *     io-channels) reads millivolts (plastron's
- *     9-px2-joypad-stick-millivolts), whose reaches have keys of their own
+ *   - the unit: a driver that says it reads millivolts (abs_unit, plastron's
+ *     9-px2-joypad-stick-millivolts) has reaches with keys of their own
  *     (stick.mv.*): the ADC's count's are converted into them once and stay
- *     as they were for an older version, and Reset deletes both; without
- *     io-channels (brick-pad) the first keys are given as before;
+ *     as they were for an older version, and Reset deletes both; one that
+ *     does not say it (an older system's, on the same device tree, and
+ *     brick-pad) is given the first keys as before and nothing is converted,
+ *     after a Roll Back from the other too;
  *   - the measure (the lab's rules): no spin before both sticks rest, a
  *     stick held pushed never rests; the left stick spun round its edge
  *     done once every way counts and the outline has held still 1 s, then
@@ -139,6 +140,20 @@ static void prop(const char *name, unsigned v)
 	snprintf(path, sizeof path, "%s/of_node/%s", dir, name);
 	if ((f = fopen(path, "wb"))) {
 		if (v != ~0u) fwrite(b, 1, sizeof b, f);
+		fclose(f);
+	}
+}
+
+/* What the driver says it reads in, NULL for one that has no such file */
+static void unit_said(const char *said)
+{
+	char path[128];
+	FILE *f;
+
+	snprintf(path, sizeof path, "%s/abs_unit", dir);
+	unlink(path);
+	if (said && (f = fopen(path, "w"))) {
+		fputs(said, f);
 		fclose(f);
 	}
 }
@@ -556,23 +571,41 @@ int main(void)
 		files_fresh();
 		for (i = 0; i < STICKCAL_DIRS; i++) db_set_int(d, stickcal_key(i), reach[i]);
 		n = apply_at(d, dir);
-		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "no io-channels: the first unit's reaches given to %d", n);
+		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "no abs_unit: the first unit's reaches given to %d", n);
 		for (i = 0; i < STICKCAL_DIRS; i++)
-			CHECK(!db_has(d, mvkey[i]), "no io-channels: %s kept", mvkey[i]);
+			CHECK(!db_has(d, mvkey[i]), "no abs_unit: %s kept", mvkey[i]);
 
+		/* An older system's driver: the same device tree, no abs_unit. The
+		 * count's gains, as that version gives them, and a calibration made
+		 * there is the count's */
 		prop("io-channels", 1);
 		prop("button-adc-deadzone", 64);
 		files_fresh();
 		n = apply_at(d, dir);
-		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "io-channels: the count's reaches given to %d", n);
+		CHECK(n == STICKCAL_DIRS, "an older driver: the count's reaches given to %d", n);
+		for (i = 0; i < STICKCAL_DIRS; i++)
+			CHECK(!db_has(d, mvkey[i]) && atoi(file(i)) == stickcal_gain(reach[i]),
+			      "an older driver: %s given %s, not %d", stickcal_name(i), file(i), stickcal_gain(reach[i]));
+		stickcal_keep(d, 0, reach);
+		CHECK(!db_has(d, mvkey[0]) && db_get_int(d, stickcal_key(0), 0) == reach[0],
+		      "an older driver: a calibration kept in millivolts");
+
+		/* A unit this version does not know is not millivolts */
+		unit_said("uv\n");
+		CHECK(!strcmp(plat_stick_gains()->unit() ? "one" : "none", "none"), "abs_unit uv taken for a known unit");
+
+		unit_said("mv\n");
+		files_fresh();
+		n = apply_at(d, dir);
+		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "abs_unit: the count's reaches given to %d", n);
 		for (i = 0; i < STICKCAL_DIRS; i++) {
 			int now = db_get_int(d, mvkey[i], 0);
 
-			CHECK(abs(now - mv[i]) * 100 <= mv[i], "io-channels: %s %d became %d, not %d",
+			CHECK(abs(now - mv[i]) * 100 <= mv[i], "abs_unit: %s %d became %d, not %d",
 			      stickcal_name(i), reach[i], now, mv[i]);
-			CHECK(atoi(file(i)) == stickcal_gain(now), "io-channels: %s given %s", stickcal_name(i), file(i));
+			CHECK(atoi(file(i)) == stickcal_gain(now), "abs_unit: %s given %s", stickcal_name(i), file(i));
 			CHECK(db_get_int(d, stickcal_key(i), 0) == reach[i],
-			      "io-channels: %s changed, which an older version reads", stickcal_key(i));
+			      "abs_unit: %s changed, which an older version reads", stickcal_key(i));
 		}
 
 		/* A calibration made now is the one given, and an older version's
@@ -582,11 +615,24 @@ int main(void)
 		db_set_int(d, stickcal_key(0), 500);
 		files_fresh();
 		n = apply_at(d, dir);
-		CHECK(n == STICKCAL_DIRS, "io-channels: reaches kept in millivolts given to %d", n);
+		CHECK(n == STICKCAL_DIRS, "abs_unit: reaches kept in millivolts given to %d", n);
 		for (i = 0; i < STICKCAL_DIRS; i++)
 			CHECK(db_get_int(d, mvkey[i], 0) == four[i % 4] && atoi(file(i)) == stickcal_gain(four[i % 4]),
-			      "io-channels: %s kept as %d, given %s", mvkey[i], db_get_int(d, mvkey[i], 0), file(i));
-		CHECK(db_get_int(d, stickcal_key(0), 0) == 500, "io-channels: the older version's reach changed");
+			      "abs_unit: %s kept as %d, given %s", mvkey[i], db_get_int(d, mvkey[i], 0), file(i));
+		CHECK(db_get_int(d, stickcal_key(0), 0) == 500, "abs_unit: the older version's reach changed");
+
+		/* Roll Back to the older system: its own reaches and gains again, the
+		 * others kept for the way back */
+		unit_said(NULL);
+		files_fresh();
+		n = apply_at(d, dir);
+		CHECK(n == STICKCAL_DIRS && atoi(file(0)) == stickcal_gain(500) && atoi(file(1)) == stickcal_gain(reach[1]),
+		      "Roll Back: %d given, %s to x neg", n, file(0));
+		CHECK(db_get_int(d, mvkey[0], 0) == four[0], "Roll Back: %s changed", mvkey[0]);
+		unit_said("mv\n");
+		files_fresh();
+		apply_at(d, dir);
+		CHECK(atoi(file(0)) == stickcal_gain(four[0]), "back on the newer system: %s to x neg", file(0));
 
 		/* Reset takes both away, so the next start converts nothing */
 		reset_at(d, dir);
@@ -599,13 +645,14 @@ int main(void)
 		db_set_int(d, stickcal_key(1), 0);
 		apply_at(d, dir);
 		CHECK(db_get_int(d, mvkey[0], 0) == STICKCAL_FULL && !db_has(d, mvkey[1]),
-		      "io-channels: 1100 became %d, and 0 %d", db_get_int(d, mvkey[0], 0), db_get_int(d, mvkey[1], -1));
+		      "abs_unit: 1100 became %d, and 0 %d", db_get_int(d, mvkey[0], 0), db_get_int(d, mvkey[1], -1));
 		reset_at(d, dir);
 
 		snprintf(path, sizeof path, "%s/of_node/button-adc-deadzone", dir);
 		unlink(path);
 		snprintf(path, sizeof path, "%s/of_node/io-channels", dir);
 		unlink(path);
+		unit_said(NULL);
 	}
 
 	/* A reader whose sticks take no gains now: no folder found */

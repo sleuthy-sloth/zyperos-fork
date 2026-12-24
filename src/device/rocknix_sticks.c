@@ -7,8 +7,8 @@
  * every program reading the pad gets what the driver gives. It reads the
  * sticks in millivolts (plastron's kernel patch
  * 9-px2-joypad-stick-millivolts), where it read the ADC's count before, so
- * a reach kept from then is in other units and converted once (unit and
- * mv_of_count, below); the Brick Pro's
+ * a reach kept from then is in other units and converted once, where the
+ * driver says that it reads millivolts (unit and mv_of_count, below); the Brick Pro's
  * brick-pad (plastron's Brick kernel patch 0057) has the same files, the
  * same device tree properties and the same rule. A device with this file in
  * its build (src/device/build.h, `sticks`) has these sticks; the folder is
@@ -178,18 +178,28 @@ int rocknix_sticks_own(const char *dir)
 	return rocknix_sticks_write(dir, g);
 }
 
-/* What a read at the measure counts in: "mv" for a joypad that reads its
- * sticks from an ADC (its node's io-channels: rocknix-singleadc-joypad,
- * which read the ADC's count, 1024/1800 of the millivolts, until
- * 9-px2-joypad-stick-millivolts); NULL, the first unit, for brick-pad's
- * converters on I2C, which count as they always did */
+/* What a read at the measure counts in, as the driver says it (abs_unit,
+ * plastron's 9-px2-joypad-stick-millivolts): "mv" for one that reads its
+ * sticks in millivolts. NULL, the first unit, for one with no such file:
+ * rocknix-singleadc-joypad on an older system, which reads the ADC's count,
+ * 1024/1800 of the millivolts, and brick-pad, whose converters on I2C count
+ * as they always did. Never from the device tree, which is the same on the
+ * older system: this launcher runs on it too, a card's folder being newer
+ * than its image. */
 static const char *unit_of_dir(const char *dir)
 {
-	char path[320];
+	char path[320], text[8];
+	int fd;
+	ssize_t k;
 
 	if (!*dir) return NULL;
-	snprintf(path, sizeof path, "%s/of_node/io-channels", dir);
-	return access(path, F_OK) == 0 ? "mv" : NULL;
+	snprintf(path, sizeof path, "%s/abs_unit", dir);
+	if ((fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) return NULL;
+	k = read(fd, text, sizeof text - 1);
+	close(fd);
+	if (k <= 0) return NULL;
+	text[k] = '\0';
+	return !strcmp(text, "mv\n") ? "mv" : NULL;
 }
 
 /* A reach measured at gain 100 when the joypad read the ADC's count, as the

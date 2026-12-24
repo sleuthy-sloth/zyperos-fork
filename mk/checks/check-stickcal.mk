@@ -5,9 +5,10 @@ CHECKS += check-stickcal
 #| gain that meets full scale at 98% of it, only the directions the database keeps written into
 #| their sysfs files at start, a kept value no gain meets left out, and 100 in all eight for the
 #| measure (each case from before the readers had a file each, as it was); the unit the reaches are
-#| kept in: a joypad on an ADC (its node's `io-channels`), whose driver reads millivolts since
-#| plastron's 9-px2-joypad-stick-millivolts, keeps them as `stick.mv.*`, converted once from the
-#| ADC's count, whose own stay for an older version; none without `io-channels` (brick-pad); a reader whose
+#| kept in: a driver that says it reads millivolts (`abs_unit`, plastron's
+#| 9-px2-joypad-stick-millivolts) keeps them as `stick.mv.*`, converted once from the ADC's count,
+#| whose own stay for an older version; none converted without `abs_unit` (an older system on the
+#| same device tree, brick-pad), after a Roll Back either; a reader whose
 #| sticks take no gains given, read and measured nothing; a learning reader's scale; and the shared files
 #| (`src/stickcal.c`, `.h`, the screen, the tutorial step) naming no handheld, no reader and no
 #| device path, `src/stickcal.c` reaching the handheld through `plat_stick_gains` alone, each

@@ -30,11 +30,16 @@ and the gains then mean what the trees say: at the gain of 200 a stick
 reaches full scale halfway to the rail, as on the stock firmware, and all
 248 of those sides reach it. Each gain in sysfs (8-px2-joypad-stick-tuning)
 is now a percent of a millivolt read.
+
+A launcher that keeps a stick's reach has to know which of the two it was
+measured in, and the device tree is the same on both kernels: abs_unit,
+beside the gains, says "mv". A kernel without this patch has no such file.
 ---
 diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/joystick/rocknix-singleadc-joypad.c
+index 9a5e2dd..7799843 100644
 --- a/drivers/input/joystick/rocknix-singleadc-joypad.c
 +++ b/drivers/input/joystick/rocknix-singleadc-joypad.c
-@@ -332,6 +332,13 @@
+@@ -332,6 +332,13 @@ static int joypad_amux_select(struct analog_mux *amux, int channel)
  }
  
  /*----------------------------------------------------------------------------*/
@@ -48,7 +53,7 @@ diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/j
  static int joypad_adc_read(struct analog_mux *amux, struct bt_adc *adc)
  {
  	int value;
-@@ -340,7 +347,7 @@
+@@ -340,7 +347,7 @@ static int joypad_adc_read(struct analog_mux *amux, struct bt_adc *adc)
  	if (joypad_amux_select(amux, adc->amux_ch))
  		return 0;
  
@@ -57,3 +62,32 @@ diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/j
  		return 0;
  
  	value *= adc->scale;
+@@ -488,6 +495,20 @@ JOYPAD_TUNING_ATTR(abs_rx_pos_tuning, ABS_RX, false);
+ JOYPAD_TUNING_ATTR(abs_ry_neg_tuning, ABS_RY, true);
+ JOYPAD_TUNING_ATTR(abs_ry_pos_tuning, ABS_RY, false);
+ 
++/*
++ * /sys/devices/platform/<joypad>/abs_unit [ro]
++ *
++ * What the sticks are read in, before the gains above: "mv". A kernel whose
++ * driver reads the ADC's raw count has no such file, so who keeps a reach
++ * measured at one gain can tell which of the two it is in.
++ */
++static ssize_t abs_unit_show(struct device *dev,
++			     struct device_attribute *attr, char *buf)
++{
++	return sysfs_emit(buf, "mv\n");
++}
++static DEVICE_ATTR_RO(abs_unit);
++
+ static struct attribute *joypad_tuning_attrs[] = {
+ 	&dev_attr_abs_x_neg_tuning.attr.attr,
+ 	&dev_attr_abs_x_pos_tuning.attr.attr,
+@@ -497,6 +518,7 @@ static struct attribute *joypad_tuning_attrs[] = {
+ 	&dev_attr_abs_rx_pos_tuning.attr.attr,
+ 	&dev_attr_abs_ry_neg_tuning.attr.attr,
+ 	&dev_attr_abs_ry_pos_tuning.attr.attr,
++	&dev_attr_abs_unit.attr,
+ 	NULL,
+ };
+ 

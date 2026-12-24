@@ -11707,7 +11707,9 @@ another kind adds its file and names it; nothing shared changes.
   to full scale halfway to the rail, as on the stock firmware; it read the
   ADC's count before, 1024/1800 of that, and no R36S reached full scale on
   every side. So a reach in millivolts has a key of its own
-  (`stick.mv.x.neg`), for a joypad on an ADC (its node's `io-channels`), and
+  (`stick.mv.x.neg`), where the driver says that it reads millivolts (its file
+  `abs_unit`; an older system's driver has none, and there this launcher goes
+  on with the count's reaches), and
   the count's reaches are converted into those once, at the first start, the
   driver's dead zone taken into account: a calibration survives the update.
   The old ones stay, so an older version, in the other slot too, still has
