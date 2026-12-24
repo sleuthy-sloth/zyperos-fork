@@ -9,14 +9,15 @@ file than the shelf lists: the standalone Flycast, the Dreamcast's second
 core, opens no .m3u, which flycast2021 does, and Beetle PCE Fast, the PC
 Engine's first, has no SuperGrafx, which Beetle SuperGrafx has, and
 neither opens a Beehive pack (.hive), which Beetle SuperGrafx Beehive, the
-third, does (their takes lines in config/systems.cfg). A game whose kind the core chosen for it does not take,
-the shelf's choice or its own, starts on the first of the shelf's cores that
-takes it (src/main.c, core_game_get); a zipped game's kind is its game's, the
+third, does; and the Saturn's YabaSanshiro opens no .m3u, which YabaSanshiro
+Beehive does (their takes lines in config/systems.cfg). A game whose kind the
+core chosen for it does not take, the shelf's choice or its own, starts on the
+first of the shelf's cores that takes it (src/main.c, core_game_get); a zipped game's kind is its game's, the
 zip's largest file, as Diatom stages it.
 
-The real host launcher, a card with the Dreamcast's and the PC Engine's
-rows from config/systems.cfg and one test shelf of two stand-in cores, and a stand-in
-Diatom that writes what it was given (as check-lateskip-launch's does): each
+The real host launcher, a card with the Dreamcast's, the PC Engine's and the
+Saturn's rows from config/systems.cfg and one test shelf of two stand-in cores,
+and a stand-in Diatom that writes what it was given (as check-lateskip-launch's does): each
 game started by ZYPEROS_AUTOLAUNCH, and the core read from the launcher's own
 "launch: <folder>/<file> on <core>" line.
 
@@ -29,6 +30,8 @@ game started by ZYPEROS_AUTOLAUNCH, and the core read from the launcher's own
   a SuperGrafx .sgx and a zip of one on Beetle SuperGrafx; the shelf on
   Beetle SuperGrafx: the .pce on it too. A .hive on Beetle SuperGrafx
   Beehive with the shelf on either.
+- Saturn, the shelf on YabaSanshiro: a .chd on it, the .m3u on YabaSanshiro
+  Beehive.
 - The test shelf: a .one on the core that takes it, a zip of a .two on the
   other, as the plain .two, and a zip of a .one on the shelf's.
 """
@@ -72,15 +75,17 @@ def card():
     rows = []
     for line in (ROOT / 'config/systems.cfg').read_text().splitlines():
         f = line.split('|')
-        if (line.startswith('sys|') and f[4] in ('DC', 'PCE')) or \
-           (not line.startswith('sys|') and len(f) >= 3 and f[1] in ('DC', 'dc/dc_boot.bin', 'PCE')):
+        if (line.startswith('sys|') and f[4] in ('DC', 'PCE', 'SATURN')) or \
+           (not line.startswith('sys|') and len(f) >= 3 and
+            f[1] in ('DC', 'dc/dc_boot.bin', 'PCE', 'SATURN')):
             rows.append(line)
     rows += TEST
     (OUT / 'root/systems.cfg').write_text('\n'.join(rows) + '\n')
     (OUT / 'root/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     (OUT / 'root/diatom').write_text(DIATOM)
     (OUT / 'root/diatom').chmod(0o755)
-    for core in ('flycast2021', 'mednafen_pce_fast', 'mednafen_supergrafx', 'mednafen_supergrafx_beehive', 'takes_one', 'takes_two'):
+    for core in ('flycast2021', 'mednafen_pce_fast', 'mednafen_supergrafx', 'mednafen_supergrafx_beehive',
+                 'yabasanshiro', 'yabasanshiro_beehive', 'takes_one', 'takes_two'):
         (OUT / f'root/cores/{core}_libretro.so').write_bytes(b'\0' * 64)
     (OUT / 'Emulators/Flycast/Flycast.sh').write_text('#!/bin/sh\nexit 0\n')
     (OUT / 'Emulators/Flycast/Flycast.sh').chmod(0o755)
@@ -99,6 +104,14 @@ def card():
     zipped(pce / '1941 - Counter Attack (Japan).zip', '1941 - Counter Attack (Japan).sgx', 4096)
     zipped(pce / 'Bonk zipped.zip', "Bonk's Revenge (USA).pce", 4096)
     (pce / 'Gate of Thunder (USA).hive').write_bytes(b'\0' * 4096)
+    (OUT / 'Bios/saturn_bios.bin').write_bytes(b'\0' * 524288)
+    sat = OUT / 'Roms/Saturn'
+    sat.mkdir()
+    (sat / 'Nights into Dreams (USA).chd').write_bytes(b'\0' * 65536)
+    for n in (1, 2):
+        (sat / f'Panzer Dragoon Saga (USA) (Disc {n}).chd').write_bytes(b'\0' * 65536)
+    (sat / 'Panzer Dragoon Saga (USA).m3u').write_text(
+        'Panzer Dragoon Saga (USA) (Disc 1).chd\nPanzer Dragoon Saga (USA) (Disc 2).chd\n')
     tk = OUT / 'Roms/Takes Test'
     tk.mkdir()
     (tk / 'Plain One.one').write_bytes(b'\0' * 4096)
@@ -175,6 +188,10 @@ setting('core.PCE', SGX)
 on(env, 'PCE', 'TurboGrafx-16', "Bonk's Adventure (USA).pce", SGX, 'the shelf on Beetle SuperGrafx')
 on(env, 'PCE', 'TurboGrafx-16', 'Gate of Thunder (USA).hive', HIVE, 'a Beehive pack, which Beetle SuperGrafx does not play')
 setting('core.PCE', None)
+
+on(env, 'SATURN', 'Saturn', 'Nights into Dreams (USA).chd', 'yabasanshiro', 'the shelf on YabaSanshiro')
+on(env, 'SATURN', 'Saturn', 'Panzer Dragoon Saga (USA).m3u', 'yabasanshiro_beehive',
+   'a .m3u, which YabaSanshiro does not open')
 
 on(env, 'TKS', 'Takes Test', 'Plain One.one', 'takes_one', 'the test shelf on takes_one')
 on(env, 'TKS', 'Takes Test', 'Plain Two.two', 'takes_two', 'a kind takes_one does not open')
