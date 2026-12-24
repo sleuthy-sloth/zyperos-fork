@@ -41,6 +41,17 @@
 
 #include "pixel2.c"
 
+/* ---- a charge that is over -------------------------------------------------
+ *
+ * On the DC port's own charger, which the handheld's draw keeps from ending a
+ * charge (src/charging.h, ch_dc_over). Not on a board that charges through
+ * the RK817 (a Y3506, some clones), which feeds the handheld beside the
+ * battery and ends the charge by itself. */
+bool plat_charge_over(const ch_reading *r)
+{
+	return read_int(RK817_ONLINE) != 1 && ch_dc_over(r, read_int(RK_BATTERY "/voltage_max_design") / 1000);
+}
+
 /* ---- the OTG port ---------------------------------------------------------
  *
  * A USB host by default, its policy in its profile (r36s_profile.c's

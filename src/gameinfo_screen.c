@@ -124,6 +124,8 @@ static void gi_gather(app *a, int owner, const game_entry *g, game_info *gi)
 	gi->own_art = own_cover_path(a, owner, g, theme_index(), p, sizeof p);
 	/* PortMaster's entry with PortMaster on the card: Reinstall PortMaster */
 	gi->can_reinstall = pm_is_entry(a, owner, g) && pm_on_card(s->folder);
+	gi->pm_cards = gi->can_reinstall && pm_card2_offered(a);
+	gi->pm_second = gi->pm_cards && card2_pm(db_dev(), card2_now()->serial);
 
 	/* Loading the set clobbers whatever set is loaded, which is nobody's
 	 * during shelf browsing - no game is running. It stays loaded after this
@@ -304,6 +306,14 @@ static menu_result info_key(app *a, void *ctx, in_button key, int sel)
 		gi_gather(a, c->owner, c->g, &c->gi);
 		return MENU_STAY;
 	}
+	/* Install Ports On: the one card or the other, by A, Left or Right */
+	if ((key == IN_ACCEPT || key == IN_LEFT || key == IN_RIGHT) && sel < n && rows[sel].live &&
+	    !strcmp(rows[sel].label, T(S_PORTMASTER_PORTS_ON))) {
+		uisound_play(card2_pm_set(db_dev(), card2_now()->serial, !c->gi.pm_second) ? DS_SOUND_MOVE
+		                                                                            : DS_SOUND_DENY);
+		gi_gather(a, c->owner, c->g, &c->gi);
+		return MENU_STAY;
+	}
 	if (key != IN_ACCEPT || sel >= n || !rows[sel].live) return MENU_STAY;
 
 	if (!strcmp(rows[sel].label, T(S_GAMEMENU_SYNOPSIS))) {
@@ -457,6 +467,8 @@ void info_preview(app *a, bool net, const char *on_row)
 	/* --info-art: as a game with a cover and no video, Cover and Video's
 	 * other value */
 	if (shot_info_art) gi.has_art = true;
+	/* --info-pm-cards: PortMaster's, its ports on a second card */
+	if (on_row && !strcmp(on_row, T(S_PORTMASTER_PORTS_ON))) gi.pm_cards = gi.pm_second = true;
 	n = gi_rows(rows, &gi, net);
 	/* Where the screen actually opens, asked the way menu_run_body asks it
 	 * rather than hardcoded. It was a literal 5, which was the Box Art action

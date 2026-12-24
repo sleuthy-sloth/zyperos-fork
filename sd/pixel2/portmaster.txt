@@ -15,14 +15,18 @@ PM_PARAM_DEVICE="gkd-pixel2"
 # (harbourmaster/hardware.py): gkd-pixel2, 640 x 480 with no sticks
 PM_BOARD="gkd-pixel2"
 
+# Its GPU driver, Mesa, has desktop OpenGL (docs/porting.md, "OpenGL for
+# ports"): the ports libgl_ZyperOS.txt names use it in place of gl4es
+PM_DESKTOP_GL=1
+
 # SDL 2.32 passes over a display it can't become DRM master of, and
 # PortMaster's own window starts SDL while PortMaster's splash (a LOVE
 # program) still holds the display: "No available video device", and
 # PortMaster closed at once (found in QEMU, 2026-11-08). SDL takes master
-# itself when it makes its window, which PortMaster does once its splash has
-# gone. Nothing else holds the display while a port runs (plastron's splash
-# --still lets go of it after its one picture), so for a port it changes
-# nothing.
+# itself as its window's first frame goes up (plastron's SDL2, its patch
+# 0005), so a port that loads behind a splash of its own (tools/splash, most
+# GameMaker ports) gets the display once that picture has gone. plastron's
+# splash --still lets go of it after its one picture.
 export SDL_KMSDRM_REQUIRE_DRM_MASTER=0
 
 # PortMaster's Westonpack (weston_pkg_0.2, its westonwrap.sh), as the

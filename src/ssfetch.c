@@ -7,6 +7,7 @@
 #include <strings.h>
 
 #include "ssfetch.h"
+#include "wipe.h"
 
 #include "library.h"
 #include "net.h"
@@ -608,7 +609,7 @@ bool ss_lookup_url(char *out, size_t n, const char *folder, const char *file,
 		                       "&romnom=%s",
 		               SS_API, auth, id, enc);
 
-	memset(auth, 0, sizeof auth);
+	wipe(auth, sizeof auth);
 	if (len < 0 || (size_t)len >= n) { out[0] = '\0'; return false; }
 	return true;
 }
@@ -626,7 +627,7 @@ static bool ask(const char *folder, const char *file, uint32_t crc, ss_result *o
 	if (!(body = malloc(SS_REPLY_MAX))) return false;
 
 	got = net_get_buf(url, NULL, 0, body, SS_REPLY_MAX, SS_WAIT_S);
-	memset(url, 0, sizeof url);          /* it carried both credentials */
+	wipe(url, sizeof url);          /* it carried both credentials */
 	if (got > 0) ok = ss_parse(body, (size_t)got, file, out);
 	free(body);
 	return ok;

@@ -31,12 +31,23 @@ on it; Right on the stub's Probe keeps a row in the library and makes it
 live; A on it asks first (Cancel keeps the pick), and Reset forgets the
 NES's row, sends the Probe back to its default to the running core at once,
 and leaves the row quiet again.
+
+Then the same Reset with no game running: the NES shelf's own menu (MENU on
+the shelf) passes its Reset Core Settings by while nothing is picked, lands
+on it after a pick made in the game, asks first (B keeps the pick), and Reset
+forgets it. Last, a start that ends before its first frame: the stub's test
+setting start-crash (STUBCORE_MGBA's stubcore_start) dies as the game loads;
+the shelf asks, on Cancel; B keeps the pick and a second start that dies the
+same way asks nothing; a pick more and it asks again, Reset forgets both, and
+the game starts.
 """
 import importlib.machinery
 import importlib.util
 import json
 import os
+import re
 import shutil
+import signal
 import socket
 import sqlite3
 import subprocess
@@ -61,6 +72,11 @@ def check(ok, what):
 
 
 def ask(sock, line, timeout=30):
+    if line.startswith('tap '):
+        # A press of a button the last tap still holds is no new press: on a
+        # busy computer the release comes later than its 80 ms
+        button = line.split()[1]
+        wait_state(sock, lambda st: button not in st.get('held', []))
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(timeout)
     s.connect(str(sock))
@@ -256,6 +272,168 @@ def reset_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
     wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
 
 
+def set_nes_row(card, key, value):
+    """A row of the NES's in the card's library, as the launcher would keep
+    it (the launcher reads its library again for what it asks)"""
+    con = sqlite3.connect(card / 'shared/.zyperos/library.db')
+    with con:
+        con.execute('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', (key, value))
+    con.close()
+
+
+def game_page_pick(sock, ctl, dlog_path, game, core, option, rights):
+    """In the game, Core Settings' `option` stepped Right `rights` times, then
+    X: a pick of the player's kept, the game ended"""
+    page = 'Core Settings'
+    loads = dlog_path.read_text(errors='replace').count('retro_load_game')
+    open_game(ctl, game, core)
+    end = time.time() + 15
+    while time.time() < end and dlog_path.read_text(errors='replace').count('retro_load_game') <= loads:
+        time.sleep(0.05)
+    time.sleep(1.5)
+    ask(sock, 'tap menu')
+    time.sleep(1.2)
+    for _ in range(16):
+        if ask(sock, 'state').get('focus', '') == page:
+            break
+        ask(sock, 'tap down')
+        time.sleep(0.25)
+    ask(sock, 'tap a')
+    wait_state(sock, lambda s: s.get('screen') == page)
+    for _ in range(8):
+        if ask(sock, 'state').get('focus', '') == option:
+            break
+        ask(sock, 'tap down')
+        time.sleep(0.25)
+    for _ in range(rights):
+        focus_after(sock, 'right')
+    ask(sock, 'tap x')
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
+
+
+def menu_rows_seen(sock, steps=24):
+    """MENU on the shelf, then Down through the system's menu: the rows the
+    cursor lands on, in order (the menu still open)"""
+    ask(sock, 'tap menu')
+    time.sleep(1.0)
+    seen = [ask(sock, 'state').get('focus', '')]
+    for _ in range(steps):
+        ask(sock, 'tap down')
+        time.sleep(0.2)
+        f = ask(sock, 'state').get('focus', '')
+        if f in seen:
+            break
+        seen.append(f)
+    return seen
+
+
+def shelf_reset_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
+    """A system's menu's Reset Core Settings, no game running (DESIGN.md 11.65)"""
+    row = 'Reset Core Settings'
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
+    check(not nes_rows(card), f'{device}: no pick of the player\'s for the NES yet')
+    seen = menu_rows_seen(sock)
+    check('Core' in seen or 'Sort By' in seen, f'{device}: MENU on the NES shelf is its menu ({seen})')
+    check(row not in seen, f'{device}: the system menu\'s {row} is quiet with no pick: the cursor passes it')
+    ask(sock, 'tap b')
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'))
+
+    game_page_pick(sock, ctl, dlog_path, game, core, 'Probe', 1)
+    check(nes_rows(card).get('coreopt.NES.stubcore_probe') == 'probe-other',
+          f'{device}: a pick made in the game ({nes_rows(card)})')
+    seen = menu_rows_seen(sock)
+    check(row in seen, f'{device}: with a pick, the cursor lands on the system menu\'s {row} ({seen})')
+    while ask(sock, 'state').get('focus', '') != row and seen:
+        ask(sock, 'tap up')
+        time.sleep(0.2)
+        seen.pop()
+    st = focus_after(sock, 'a', 'Cancel')
+    check(st.get('screen') == row and st.get('focus') == 'Cancel',
+          f'{device}: A on it asks first, on Cancel (screen "{st.get("screen")}", on "{st.get("focus")}")')
+    focus_after(sock, 'b', row)
+    check(nes_rows(card).get('coreopt.NES.stubcore_probe') == 'probe-other',
+          f'{device}: B is Cancel, the pick kept')
+    focus_after(sock, 'a', 'Cancel')
+    focus_after(sock, 'right', 'Reset')
+    ask(sock, 'tap a')
+    check(wait_log(llog_path, 'coreopts: Reset Core Settings with no game, 1 rows of NES (fceumm) forgotten', 5),
+          f'{device}: Reset from the menu forgets the NES\'s one pick, with no game running')
+    check(not nes_rows(card), f'{device}: no pick of the NES\'s left')
+    time.sleep(0.4)
+    check(ask(sock, 'state').get('focus', '') != row, f'{device}: the row quiet again, the cursor off it')
+    ask(sock, 'tap b')
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'))
+
+
+def said(text, *logs):
+    """How many times the logs say `text`: the first Diatom's own, and the
+    launcher's, where the Diatom it starts again after a death writes"""
+    return sum(p.read_text(errors='replace').count(text) for p in logs if p.exists())
+
+
+def start_fail(sock, ctl, logs, game, core):
+    """The game opened, and its start ended before its first frame (the stub
+    dies as it loads, the resident Diatom and then the standalone one):
+    back on the shelf, or under the question"""
+    died = said('dying as the game loads', *logs)
+    open_game(ctl, game, core)
+    end = time.time() + 20
+    while time.time() < end and said('dying as the game loads', *logs) <= died:
+        time.sleep(0.05)
+    return said('dying as the game loads', *logs) > died
+
+
+def start_fail_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
+    """The shelf's question after a start that ended before its first frame
+    (DESIGN.md 11.65): asked with a pick, once for the same picks, again
+    when they change; Reset forgets them and the game starts"""
+    head, asked = 'Reset Core Settings', 'ended before its first frame'
+    game_page_pick(sock, ctl, dlog_path, game, core, 'Start (Test)', 1)
+    check(nes_rows(card).get('coreopt.NES.stubcore_start') == 'start-crash',
+          f'{device}: the test setting that stops a start, picked ({nes_rows(card)})')
+    logs = (dlog_path, llog_path)
+    n0 = llog_path.read_text(errors='replace').count(asked)
+    check(start_fail(sock, ctl, logs, game, core), f'{device}: the stub dies as the game loads')
+    st = wait_state(sock, lambda s: s.get('screen') == head, 15)
+    check(st.get('screen') == head and st.get('focus') == 'Cancel',
+          f'{device}: the shelf asks, on Cancel (screen "{st.get("screen")}", on "{st.get("focus")}")')
+    check(llog_path.read_text(errors='replace').count(asked) == n0 + 1, f'{device}: asked once')
+    ask(sock, 'tap b')
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'))
+    check(nes_rows(card).get('coreopt.NES.stubcore_start') == 'start-crash', f'{device}: B is Cancel: kept')
+
+    check(start_fail(sock, ctl, logs, game, core), f'{device}: a second start dies the same way')
+    time.sleep(3)
+    st = ask(sock, 'state')
+    check(st.get('screen') != head and llog_path.read_text(errors='replace').count(asked) == n0 + 1,
+          f'{device}: the same picks kept: not asked again (screen "{st.get("screen")}")')
+
+    set_nes_row(card, 'coreopt.NES.mgba_gb_model', 'Game Boy')
+    check(start_fail(sock, ctl, logs, game, core), f'{device}: a third start, a pick more, dies')
+    st = wait_state(sock, lambda s: s.get('screen') == head, 15)
+    check(st.get('screen') == head, f'{device}: the picks changed: asked again (screen "{st.get("screen")}")')
+    focus_after(sock, 'right', 'Reset')
+    ask(sock, 'tap a')
+    check(wait_log(llog_path, 'coreopts: Reset Core Settings with no game, 2 rows of NES (fceumm) forgotten', 5),
+          f'{device}: Reset forgets both picks')
+    check(not nes_rows(card), f'{device}: no pick of the NES\'s left')
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'))
+    loads = said('stubcore: path=', *logs)
+    died = said('dying as the game loads', *logs)
+    open_game(ctl, game, core)
+    end = time.time() + 15
+    while time.time() < end and said('stubcore: path=', *logs) <= loads:
+        time.sleep(0.05)
+    time.sleep(2)
+    check(said('stubcore: path=', *logs) > loads and said('dying as the game loads', *logs) == died and
+          ask(sock, 'state').get('screen') not in (head,),
+          f'{device}: with the defaults back, the game starts')
+    ask(sock, 'tap menu')
+    time.sleep(1.2)
+    ask(sock, 'tap x')
+    wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
+
+
 BORDERS = 'Use Super Game Boy Borders (Restart)'
 
 
@@ -349,6 +527,8 @@ def run(desk, tmp, device):
                           stderr=subprocess.STDOUT)
     flags = tmp / device / 'flags'
     flags.mkdir()
+    # The Diatom the launcher starts again after a crash declares the same
+    env.update(STUBCORE_MGBA='1')
     env.update(SDL_VIDEODRIVER='dummy', ZYPEROS_DESK_FORCE='1', ZYPEROS_DESK_SOCK=str(sock),
                ZYPEROS_FLAG_DIR=str(flags), ZYPEROS_CTL_DIR=str(ctl))
     env.pop('ZYPEROS_HEADLESS', None)
@@ -366,9 +546,12 @@ def run(desk, tmp, device):
                'player 2: X on the page, Quit')
         pick_walk(sock, ctl, card, llog_path, dlog_path, device, nes, 'fceumm')
         reset_walk(sock, ctl, card, llog_path, dlog_path, device, nes, 'fceumm')
+        shelf_reset_walk(sock, ctl, card, llog_path, dlog_path, device, nes, 'fceumm')
         if device == 'pixel2':
             page_x(sock, ctl, llog_path, dlog_path, device, gb, 'gambatte', 'Link Cable',
                    'link: X on the page, Quit')
+        # Last: the stub dies in it, and the launcher starts Diatom again
+        start_fail_walk(sock, ctl, card, llog_path, dlog_path, device, nes, 'fceumm')
     finally:
         if p.poll() is None:
             ask(sock, 'quit')
@@ -382,11 +565,17 @@ def run(desk, tmp, device):
                 dp.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 dp.kill()
+        # The Diatoms the launcher started again after a death outlive it
+        for pid in re.findall(r'resident emulator: restarted \(pid (\d+)', llog_path.read_text(errors='replace')):
+            cmd = subprocess.run(['ps', '-o', 'command=', '-p', pid], capture_output=True, text=True).stdout
+            if str(dsock) in cmd:
+                os.kill(int(pid), signal.SIGTERM)
         llog.close()
         dlog.close()
+        # Each program removes its own socket as it ends, and the Diatom just
+        # told to end may do it at any moment here
         for f in (sock, dsock):
-            if f.exists():
-                f.unlink()
+            f.unlink(missing_ok=True)
         shutil.rmtree(ctl, ignore_errors=True)
 
 

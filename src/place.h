@@ -8,6 +8,7 @@
 #include "app.h"
 
 #include <stdbool.h>
+#include <stddef.h>
 
 void remember_place(app *a);
 void restore_place(app *a);
@@ -27,6 +28,9 @@ void playing_mark_clean(void);
  * handheld with a second card slot, a game on no shelf at the start keeps
  * its record: the second card's games join seconds later */
 bool playing_restore(app *a);
+/* Whether a record waits for the second card's games, and its system's tag
+ * and its file: the shelf that is read first (src/card2_shelf.c) */
+bool playing_waits(char *tag, size_t tn, char *file, size_t fn);
 /* Once the second card's games are on the shelves at the start
  * (src/card2_shelf.c): the game the record named and no shelf had, if the
  * player is still on the home where the start put them; true with the

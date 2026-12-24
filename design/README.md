@@ -16,14 +16,15 @@ under another name from `export/`, which `make design` writes.
 |---|---|---|
 | `DESIGN.md` | the rules: principles, canvas, color, type, space, shape, motion, sound, Zyper, every component | by hand; its generated tables by `tools/designdef.py` |
 | `tools/` | every design generator (below) | by hand |
-| `fonts/` | Lexend (`menu.ttf`, `title.ttf`), the Chinese, Japanese and Korean cuts, Caveat (`hand.ttf`), their licences | as they come; the cuts by `tools/cjkfont.py` and `tools/korean-font.py` |
+| `fonts/` | Lexend (`menu.ttf`, `title.ttf`, and `web/`, the site's), the Chinese, Japanese and Korean cuts, Caveat (`hand.ttf`), their licences | as they come; the cuts by `tools/cjkfont.py` and `tools/korean-font.py` |
 | `sounds/` | the interface sounds, one folder a voice | `tools/gensounds.py`, from the tones in `tools/designdef.py` |
 | `brand/` | Zyper's head, the lockup (dark and light), the wordmark, the square icon, Zyper's photo | `tools/genzyper.py`, from `tools/zyperdef.py`; the photo as it is |
 | `pixel/` | every sprite drawn on cells: glyphs, toys, things, ranks, and the palette | by hand, as text (its README says the format); drawn by `tools/pixelart.py` |
 | `systems/original/` | the system and folder art: sources, animations, the PortMaster art in `utility/` | by hand; packed by `tools/systemart-original-pack.py` |
 | `systems/system-icons/` | the launcher's atlases and stills | `tools/systemart.py` (`make system-art`) |
 | `handhelds/models/` | each handheld's 3D model, poster, thumbnail and music screen | `tools/build-*-model.py` (Blender) and the launcher's own shots |
-| `illustrations/` | Zyper from the side, the loading loop, the boot and first start, the tutorial's Home previews, the PICO-8 art, Singles' cover | `tools/genzyperside.py`, `genloading.py`, `genboot.py`, `genfirststart.py`, `genbootslow.py`, `genclosed.py`, `genpico8-art.py`, `gensingles.py`; the previews by `make tour-previews` |
+| `illustrations/` | Zyper from the side, Zyper saying thank you (the picture on Stripe's payment page), the loading loop, the boot and first start, the tutorial's Home previews, the PICO-8 art, Singles' cover | `tools/genzyperside.py`, `genzyperthanks.py`, `genloading.py`, `genboot.py`, `genfirststart.py`, `genbootslow.py`, `genclosed.py`, `genpico8-art.py`, `gensingles.py`; the previews by `make tour-previews` |
+| `platforms/` | the logos of the systems ZyperOS Installer runs on, one color, on the download page | from Simple Icons (CC0 1.0); `windows.svg` by hand |
 | `mock/` | the browser kit design labs are built on | `tokens.js` by `tools/designdef.py`; the rest by hand |
 | `export/` | the pictures at the sizes and names each part wants (below) | `tools/export.py` (`make design`) |
 

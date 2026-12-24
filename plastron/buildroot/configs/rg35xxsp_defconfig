@@ -38,7 +38,7 @@ BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_PX2_PATH)/board/rg35xxsp/post-image
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="7.2"
-BR2_LINUX_KERNEL_PATCH="$(BR2_EXTERNAL_PX2_PATH)/board/rg35xxsp/patches/linux $(BR2_EXTERNAL_PX2_PATH)/board/px2/patches/linux/5-rocknix-joypad.patch $(BR2_EXTERNAL_PX2_PATH)/board/px2/patches/linux/8-px2-joypad-rumble.patch $(BR2_EXTERNAL_PX2_PATH)/board/px2/patches/linux/8-px2-joypad-stick-tuning.patch"
+BR2_LINUX_KERNEL_PATCH="$(BR2_EXTERNAL_PX2_PATH)/board/rg35xxsp/patches/linux $(BR2_EXTERNAL_PX2_PATH)/board/px2/patches/linux/5-rocknix-joypad.patch $(BR2_EXTERNAL_PX2_PATH)/board/px2/patches/linux/8-px2-joypad-rumble.patch $(BR2_EXTERNAL_PX2_PATH)/board/px2/patches/linux/8-px2-joypad-stick-tuning.patch $(BR2_EXTERNAL_PX2_PATH)/board/px2/patches/linux/9-px2-sd-cache-quirk.patch"
 BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
 BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL_PX2_PATH)/board/rg35xxsp/linux-rg35xxsp.config"
 BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PX2_PATH)/board/rg35xxsp/linux-rg35xxsp.fragment"
@@ -49,6 +49,7 @@ BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
 
 # Access over the USB cable
 BR2_PACKAGE_DROPBEAR=y
+BR2_PACKAGE_DROPBEAR_LOCALOPTIONS_FILE="$(BR2_EXTERNAL_PX2_PATH)/board/zyperos/dropbear-localoptions.h"
 
 # The initramfs's one program, rootswitch: boot.scr boots it as /rdinit with
 # the kernel, and it mounts the slot's squashfs root and hands over to its init

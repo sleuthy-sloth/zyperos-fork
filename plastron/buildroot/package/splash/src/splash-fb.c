@@ -100,6 +100,7 @@
 #include <zlib.h>
 
 #include "bright.h"
+#include "closedpic.h"
 #include "slowio.h"
 #include "zytheme.h"
 #include "fbpage.h"
@@ -458,61 +459,6 @@ static int slow_tick(uint32_t *pixels, unsigned w, unsigned h, double now, unsig
 	return 1;
 }
 
-/* The missing-files picture for the boot screen's language, or English's */
-static const char *missing_path(void)
-{
-	static char path[96];
-	const char *lang = getenv("zylang");
-
-	if (lang && *lang && strcmp(lang, "-") && strcmp(lang, "en") && !strchr(lang, '/')) {
-		snprintf(path, sizeof path, MISSING "-%s.bin", lang);
-		if (access(path, R_OK) == 0) return path;
-	}
-	return MISSING ".bin";
-}
-
-/* Until POWER is pressed on any input device that has it: the pad's, the
- * PMIC's power key */
-static void wait_for_power(void)
-{
-	struct pollfd fds[16];
-	int n = 0;
-	DIR *dir = opendir("/dev/input");
-	struct dirent *e;
-
-	while (dir && n < 16 && (e = readdir(dir))) {
-		char path[300];
-		unsigned long keys[KEY_MAX / (8 * sizeof(long)) + 1] = { 0 };
-
-		if (strncmp(e->d_name, "event", 5)) continue;
-		snprintf(path, sizeof path, "/dev/input/%s", e->d_name);
-		int fd = open(path, O_RDONLY | O_CLOEXEC);
-		if (fd < 0) continue;
-		if (ioctl(fd, EVIOCGBIT(EV_KEY, sizeof keys), keys) >= 0 &&
-		    keys[KEY_POWER / (8 * sizeof(long))] >> (KEY_POWER % (8 * sizeof(long))) & 1) {
-			fds[n].fd = fd;
-			fds[n++].events = POLLIN;
-		} else {
-			close(fd);
-		}
-	}
-	if (dir) closedir(dir);
-	if (!n) {
-		/* No power key to wait for: the picture stays */
-		for (;;) pause();
-	}
-	for (;;) {
-		if (poll(fds, n, -1) <= 0) continue;
-		for (int i = 0; i < n; i++) {
-			struct input_event ev;
-
-			if (!(fds[i].revents & POLLIN)) continue;
-			while (read(fds[i].fd, &ev, sizeof ev) == sizeof ev)
-				if (ev.type == EV_KEY && ev.code == KEY_POWER && ev.value == 1) return;
-		}
-	}
-}
-
 /*
  * Beard (1) or Salt & Pepper (0), as the launcher would pick it, the Pixel 2's
  * splash.c's theme_light: zytheme is the Appearance setting's word (ZyperOS's
@@ -600,7 +546,7 @@ int main(int argc, char **argv)
 	/* The theme's frames: Beard's where the choice is Beard and the system
 	 * has them, else frames.bin, Salt & Pepper's (the missing-files picture
 	 * has its own ground) */
-	const char *path = missing ? missing_path() : FRAMES;
+	const char *path = missing ? closedpic_path(MISSING) : FRAMES;
 	if (!missing) {
 		char why[96], said[160];
 		int want = theme_light(why, sizeof why);
@@ -658,7 +604,7 @@ int main(int argc, char **argv)
 	log_to_kernel(line);
 	if (missing) {
 		log_to_kernel("splash: the Brick's closed files are missing; POWER powers it off\n");
-		wait_for_power();
+		closedpic_wait_power();
 		log_to_kernel("splash: POWER pressed, powering off\n");
 		execl("/sbin/poweroff", "poweroff", (char *)NULL);
 		return 1;

@@ -9,6 +9,7 @@
 0008-v8_20260804_james_hilliard1_introduce_allwinner_h616_pwm_controller.patch
 0010-rg35xx-enable-pwm-backlight.patch
 0040-Revert-usb-musb-Fix-hardware-lockup-on-first-Rx-endp.patch
+0050-exfat-advance-valid_size-to-EOF-for-append-writes.patch
 0110-v2_20250226_kikuchan98_drm_panel_add_generic_mipi_panel_driver.patch
 0111-rg35xx-2024-use-panel-mipi-dpi-spi-driver.patch
 0124-battery-name.patch

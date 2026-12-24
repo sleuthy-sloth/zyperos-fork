@@ -16,6 +16,7 @@
  * (rgb20s_model.c), and tools/devices-check.c holds the rest to the
  * R36S's. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "rgb20s_buttons.h"
 #include "../i18n_ids.h"   /* S_XFER_CABLE_A_TO_C */
 #include "r36s_input.h"
@@ -92,7 +93,9 @@ const device_profile device_profile_rgb20s = {
 	 * names a radio, and its listings say an external Wi-Fi module. Tried
 	 * on a unit with an RTL8821CU, as a hotspot and joining a network */
 	.wifi = DEV_WIFI_ADAPTER,
+	.pwron = &PWRON_RK817,
 	.thermal_zones = rgb20s_zones,
+	.throttle = DEV_THROTTLE_PX30(85),
 	.batt_empty_mv = 0,
 	.gpio = RGB20S_GPIO,
 	.n_gpio = (int)(sizeof RGB20S_GPIO / sizeof RGB20S_GPIO[0]),

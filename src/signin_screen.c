@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "signin_screen.h"
+#include "wipe.h"
 
 #include "aout_route.h"
 #include "app.h"
@@ -84,14 +85,14 @@ menu_result ra_signin_screen(app *a)
 	f[0] = (kb_field){ T(S_CHEEVOS_RA_USER), user, (int)sizeof user };
 	f[1] = (kb_field){ T(S_PANEL_PASSWORD), pass, (int)sizeof pass };
 	kr = keyboard_prompt_fields(a, f, 2);
-	if (kr == KB_POWER) { memset(pass, 0, sizeof pass); power_off(a); return MENU_STAY; }
-	if (kr != KB_ACCEPT || !user[0] || !pass[0]) { memset(pass, 0, sizeof pass); return MENU_STAY; }
+	if (kr == KB_POWER) { wipe(pass, sizeof pass); power_off(a); return MENU_STAY; }
+	if (kr != KB_ACCEPT || !user[0] || !pass[0]) { wipe(pass, sizeof pass); return MENU_STAY; }
 
 	wait_panel(a, "RetroAchievements", T(S_PANEL_SIGNING_IN));
 	ok = ra_sign_in(user, pass, err, sizeof err);
 	/* Wiped the moment it has been used, the same as the Wi-Fi passphrase.
 	 * The token it bought is the thing worth keeping. */
-	memset(pass, 0, sizeof pass);
+	wipe(pass, sizeof pass);
 
 	g_ra_again = !ok;
 	if (ok) {
@@ -140,12 +141,12 @@ menu_result ss_signin_screen(app *a)
 	f[0] = (kb_field){ T(S_SCRAPER_SS_USER), user, (int)sizeof user };
 	f[1] = (kb_field){ T(S_PANEL_PASSWORD), pass, (int)sizeof pass };
 	kr = keyboard_prompt_fields(a, f, 2);
-	if (kr == KB_POWER) { memset(pass, 0, sizeof pass); power_off(a); return MENU_STAY; }
-	if (kr != KB_ACCEPT || !user[0] || !pass[0]) { memset(pass, 0, sizeof pass); return MENU_STAY; }
+	if (kr == KB_POWER) { wipe(pass, sizeof pass); power_off(a); return MENU_STAY; }
+	if (kr != KB_ACCEPT || !user[0] || !pass[0]) { wipe(pass, sizeof pass); return MENU_STAY; }
 
 	wait_panel(a, "ScreenScraper", T(S_PANEL_SIGNING_IN));
 	ok = ss_sign_in(user, pass, err, sizeof err);
-	memset(pass, 0, sizeof pass);
+	wipe(pass, sizeof pass);
 
 	/* ss_sign_in stores the account itself, because it is the half that knows
 	 * whether the reply was real. Nothing to save here. */
@@ -321,7 +322,7 @@ static menu_result sgdb_enter(app *a)
 		kb_result kr = keyboard_prompt(a, T(S_SCRAPER_SGDB_API_KEY), key, (int)sizeof key);
 		sgdb_try t;
 
-		if (kr == KB_POWER) { memset(key, 0, sizeof key); power_off(a); return MENU_STAY; }
+		if (kr == KB_POWER) { wipe(key, sizeof key); power_off(a); return MENU_STAY; }
 		if (kr != KB_ACCEPT || !key[0]) break;
 		t = sgdb_try_begin(key);
 		if (t == SGDB_TRY_RUNNING) t = sgdb_wait(a);
@@ -331,7 +332,7 @@ static menu_result sgdb_enter(app *a)
 		/* Refused, or not a key: the keyboard again, with what was typed */
 		said = MENU_FAILED;
 	}
-	memset(key, 0, sizeof key);
+	wipe(key, sizeof key);
 	return said;
 }
 

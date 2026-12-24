@@ -18,13 +18,39 @@
 CONFIG_PGREP=y
 CONFIG_PKILL=y
 
+# stat, which Buildroot's BusyBox config leaves off too, with its -c format:
+# eight ports run "stat -c", and the port stores people put on the Ports
+# shelf measure a download with "stat -c %s" and find the card's device with
+# "stat -L -c %t:%T". Without it a finished download read as 0 bytes and was
+# thrown away, and no card was found to install on (1.1.2, every handheld).
+CONFIG_STAT=y
+CONFIG_FEATURE_STAT_FORMAT=y
+CONFIG_FEATURE_STAT_FILESYSTEM=y
+
+# What the applets that were there could not do, and ports' scripts ask of
+# them as of GNU's: "find ... -delete" (7 ports; Super Hexagon removes the
+# SDL2 that came with the game, so that it takes the system's; a Portal port's
+# script got "find: unrecognized: -delete" on 1.1.2), "tar -xf" of
+# a compressed file with no letter for its kind ("tar: short read"; Enigma
+# unpacks its data.tar.bz2 so, and the port stores their packages), "tar -xj"
+# (Morrowind), and tac (a port store puts back the clocks it raised, in
+# reverse). sha256sum's --quiet is patches/busybox beside this
+CONFIG_FEATURE_FIND_DELETE=y
+CONFIG_FEATURE_SEAMLESS_GZ=y
+CONFIG_FEATURE_SEAMLESS_BZ2=y
+CONFIG_FEATURE_SEAMLESS_XZ=y
+CONFIG_FEATURE_TAR_AUTODETECT=y
+CONFIG_TAC=y
+
 # The rest the ports run from BusyBox, on in Buildroot's config already, and
 # kept on here: pidof (hundreds of ports, "kill -9 $(pidof gptokeyb)"),
-# killall (VCMI, OpenMW), unzip (the GameMaker ports' patchscripts), xargs,
-# nproc and mountpoint (ports that look for them first)
+# killall (VCMI, OpenMW), xargs, nproc and mountpoint (ports that look for
+# them first). unzip is Info-ZIP's (ports.config), and BusyBox leaves a file
+# there
 CONFIG_PIDOF=y
 CONFIG_KILLALL=y
-CONFIG_UNZIP=y
 CONFIG_XARGS=y
 CONFIG_NPROC=y
 CONFIG_MOUNTPOINT=y
+CONFIG_SHA256SUM=y
+CONFIG_FEATURE_MD5_SHA1_SUM_CHECK=y

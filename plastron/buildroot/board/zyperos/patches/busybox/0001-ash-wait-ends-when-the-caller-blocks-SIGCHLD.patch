@@ -1,0 +1,40 @@
+From: plastron
+Subject: [PATCH] ash: wait ends when the shell's caller blocks SIGCHLD
+
+The wait builtin sleeps in sigsuspend() with the signal mask the shell was
+started with. A mask goes through fork and exec, so a script started from a
+thread with SIGCHLD blocked never wakes when its child ends: wait never
+returns. SDL blocks SIGCHLD (and SIGTERM) in every thread it makes
+(SDL_systhread.c), so os.execute("sh ...") from a LOVE port's thread is
+exactly that: an R36S on 1.1.2 (2026-12-21) had a port's 560 MB download
+whole on the card, and the script that waited for its curl never said so.
+
+SIGCHLD is let through while the shell sleeps there, and nothing else
+changes: the mask is put back as it was, and children still get the
+caller's. bash ends its wait there too, and Ubuntu 24.04's dash (0.5.12).
+---
+--- a/shell/ash.c
++++ b/shell/ash.c
+@@ -4301,7 +4301,7 @@
+ static int
+ waitproc(int block, int *status)
+ {
+-	sigset_t oldmask;
++	sigset_t oldmask, waitmask;
+ 	int flags = block == DOWAIT_BLOCK ? 0 : WNOHANG;
+ 	int err;
+ 
+@@ -4321,8 +4321,12 @@
+ 
+ 		sigfillset(&oldmask);
+ 		sigprocmask2(SIG_SETMASK, &oldmask); /* mask is updated */
++		/* SIGCHLD let through while asleep: the shell's caller may have
++		 * it blocked (a thread SDL made does), and exec keeps that */
++		waitmask = oldmask;
++		sigdelset(&waitmask, SIGCHLD);
+ 		while (!got_sigchld && !pending_sig)
+-			sigsuspend(&oldmask);
++			sigsuspend(&waitmask);
+ 		sigprocmask(SIG_SETMASK, &oldmask, NULL);
+ 		//simpler, but unsafe: a signal can set pending_sig after check, but before pause():
+ 		//while (!got_sigchld && !pending_sig)

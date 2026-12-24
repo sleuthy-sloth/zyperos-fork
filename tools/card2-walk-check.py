@@ -288,6 +288,100 @@ def main():
         check(ASK not in w.drawn(), 'asked once: no question')
         s.stop()
 
+        print('a native port\'s exit, a new launcher of the same mount: the listing kept (src/card2lib.h):')
+        # The file on /run stands in a folder of the walk's own; the state's
+        # seq is the mount's (cardslot writes a new one as the card moves)
+        keep = tmp / 'kept-listing'
+        env['ZYPEROS_CARD2_KEEP'] = str(keep)
+        kept_at = mounted(SERIAL).replace('seq 1', 'seq 7')
+        dw.write_whole(state, kept_at)
+        s = start('r36s', 'keep-first')
+        w = s.walk
+        check(w.up() and drawn(w, 'Second card ready: 3 games joined') and dw.until(keep.exists, 10),
+              'a start with nothing kept: the card read, and its listing kept')
+        check('games kept from this boot' not in s.log.read_text(errors='replace'), 'nothing kept used')
+        s.stop()
+        s = start('r36s', 'keep-again')
+        w = s.walk
+        log = lambda: s.log.read_text(errors='replace')
+        check(w.up() and dw.until(lambda: 'card2: 3 games kept from this boot' in log(), 10),
+              'the next launcher, the same mount: the kept games on the shelves at once')
+        check(drawn(w, 'Second card ready: 3 games joined') and ASK not in w.drawn(),
+              '"Second card ready: 3 games joined" as a read says it, and no question')
+        check(dw.until(lambda: 'card2: the kept listing checked, 3 games on the shelves' in log(), 10) and
+              'kept listing differs' not in log(), 'the card read again behind them: the same, nothing moved')
+        check(home_has(w, 'GBC') and home_has(w, 'GBA') and w.step('a', 'games'), 'the GBA shelf')
+        games = shelf_games(w)
+        check(all(any(g.split(' (')[0] in (x or '') for x in games) for g in MINE) and
+              sum(1 for x in games if (x or '').startswith(both.split(' (')[0])) == 1,
+              f'its two games, the game on both cards there once ({games})')
+        s.stop()
+        away = tmp / 'away.gba'
+        (c2 / 'roms/gba' / MINE[0]).rename(away)
+        s = start('r36s', 'keep-moved')
+        w = s.walk
+        check(w.up() and dw.until(lambda: 'card2: 3 games kept from this boot' in log(), 10) and
+              dw.until(lambda: 'kept listing differs' in log(), 10) and
+              dw.until(lambda: 'card2: the kept listing checked, 2 games on the shelves' in log(), 10),
+              'a game gone from the card meanwhile: the kept listing shown, then the card as it is')
+        check(home_has(w, 'GBA') and w.step('a', 'games') and
+              not any('Lumen Drift' in (x or '') for x in shelf_games(w)), 'the gone game not on the shelf')
+        s.stop()
+        away.rename(c2 / 'roms/gba' / MINE[0])
+        dw.write_whole(state, mounted(SERIAL).replace('seq 1', 'seq 8'))
+        s = start('r36s', 'keep-other-mount')
+        w = s.walk
+        check(w.up() and drawn(w, 'Second card ready: 3 games joined') and
+              'games kept from this boot' not in log(), 'another state of the card (it left and came back): '
+              'the card read, nothing kept used')
+        s.stop()
+        print('the card back and read again, with no games changed: the new mount is kept:')
+        dw.write_whole(state, mounted(SERIAL).replace('seq 1', 'seq 9'))
+        s = start('r36s', 'keep-equal')
+        w = s.walk
+        check(w.up() and dw.until(lambda: 'card2: ready,' in log(), 10), 'the card ready')
+        keep.unlink(missing_ok=True)
+        dw.write_whole(state, 'seq 10\nstate absent\nslot TF2\ndisk mmcblk1\n')
+        check(drawn(w, 'Second card out'), 'the card out')
+        dw.write_whole(state, mounted(SERIAL).replace('seq 1', 'seq 11'))
+        check(drawn(w, 'Second card back: its games are in') and keep.exists(), 'the same games back and kept')
+        keep.unlink(missing_ok=True)
+        dw.write_whole(state, mounted(SERIAL).replace('seq 1', 'seq 12').replace('state mounted', 'state repairing'))
+        check(dw.until(lambda: 'repair begun' in log(), 10), 'the card being repaired')
+        dw.write_whole(state, mounted(SERIAL).replace('seq 1', 'seq 13'))
+        check(dw.until(lambda: 'card2: read again,' in log(), 10) and keep.exists(), 'the same games reread and kept')
+        s.stop()
+
+        print('Delete Game while the kept listing is being verified:')
+        gate = tmp / 'read-gate'
+        os.mkfifo(gate)
+        env['ZYPEROS_CARD2_READ_GATE'] = str(gate)
+        s = start('r36s', 'keep-delete')
+        w = s.walk
+        check(w.up() and dw.until(lambda: '3 games kept from this boot' in log() and
+                                   'read waiting for the walk' in log(), 10),
+              'the kept games shown, the old read held after it has seen the files')
+        game = c2 / 'roms/gba' / MINE[0]
+        check(home_has(w, 'GBA') and w.step('a', 'games') and w.to('right', 'Lumen Drift', 'games', most=40) and
+              w.step('x', 'Lumen Drift') and w.to('down', 'Delete Game', most=24) and
+              w.step('a', 'Delete Game', 'Cancel') and w.step('right', 'Delete Game', 'Delete') and
+              w.press('a') and dw.until(lambda: not game.exists(), 10),
+              'Delete Game changes the shelf while the old result is waiting')
+
+        def release_read():
+            with os.fdopen(os.open(gate, os.O_WRONLY | os.O_NONBLOCK), 'w') as release:
+                release.write('x')
+            return True
+
+        check(dw.until(release_read, 10) and dw.until(lambda: 'shelf changed during the read' in log(), 10) and
+              dw.until(lambda: 'card2: the kept listing checked, 2 games on the shelves' in log(), 10),
+              'the old read discarded, the new read joined after the edit')
+        check('card2: the kept listing checked, 3 games on the shelves' not in log(), 'the old read never joined')
+        s.stop()
+        env.pop('ZYPEROS_CARD2_READ_GATE', None)
+        game.write_bytes(b'\0' * 4096)
+        env.pop('ZYPEROS_CARD2_KEEP', None)
+
         print('a start with the card in, the place left on its own shelf:')
         # The power-off left the home on the Game Boy Color, a shelf the
         # second card's games alone make, so it is not on the home until
@@ -350,7 +444,12 @@ def main():
         dw.write_whole(state, again)
         tidepool = str(c2 / 'roms/gbc/Tidepool (USA).gbc')
         check(dw.until(lambda: roms() == [tidepool], 20),
-              f'its games joined: back into Tidepool from the second card ({roms()})')
+              f'its shelf read: back into Tidepool from the second card ({roms()})')
+        check(drawn(w, 'Second card ready: 3 games joined'), 'after the game: the rest of its games joined')
+        said = s.log.read_text(errors='replace')
+        first, back, rest = (said.find(t) for t in ('card2: 1 games read', 'launch: ', 'card2: 3 games read'))
+        check(0 <= first < back < rest,
+              'the game started on its own shelf\'s read, the other shelves read after it')
         s.stop()
 
         # The second card not in at this start: the record is kept, for the

@@ -9,6 +9,7 @@
  "Put the card in your computer and open ZyperOS Installer.": "Cắm thẻ vào máy tính và mở ZyperOS Installer.",
  "Pick your handheld, then the card, then <strong>Update card</strong>. Your games, music and saves stay.": "Chọn máy của bạn, rồi chọn thẻ, rồi chọn <strong>Update card</strong> (trên Android: Cập nhật thẻ). Trò chơi, nhạc và bản lưu của bạn vẫn còn.",
  "Put the card back and turn the handheld on.": "Cắm thẻ lại và bật máy.",
+ "If the Installer says it can’t update this card, pick <strong>Erase and install</strong>. It erases the whole card, your games and saves too, so copy your saves off first if the computer still shows them.": "Nếu Installer báo không thể cập nhật thẻ này, hãy chọn <strong>Erase and install</strong> (trên Android: Xóa và cài đặt). Thao tác này xoá toàn bộ thẻ, cả trò chơi và bản lưu của bạn, nên hãy sao chép bản lưu ra trước nếu máy tính vẫn hiện chúng.",
  "Download ZyperOS Installer": "Tải ZyperOS Installer",
  "TrimUI Smart Pro S: a card from ZyperOS Installer shows nothing at all": "TrimUI Smart Pro S: thẻ từ ZyperOS Installer không hiện gì cả",
  "A few Smart Pro S units don’t start from the Installer’s card yet. Add yours to its item on the Board, with your card’s size and brand: it helps find the cause.": "Một số máy Smart Pro S vẫn chưa khởi động được từ thẻ của Installer. Hãy thêm máy của bạn vào mục của nó trên Board, kèm dung lượng và hãng thẻ: điều đó giúp tìm ra nguyên nhân.",
@@ -19,7 +20,7 @@
  "Still stuck?": "Vẫn chưa được?",
  "Post it on the Board. If the handheld never starts, add the file zyperos-no-start.txt from the card’s ZYPEROS drive: it says what the start saw.": "Đăng lên Board. Nếu máy không bao giờ khởi động, hãy thêm tệp zyperos-no-start.txt từ ổ ZYPEROS của thẻ: tệp ghi lại những gì lúc khởi động gặp phải.",
  "The ZyperOS Board": "Board của ZyperOS",
- "ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on": "ZyperOS, firmware tùy chỉnh cho máy chơi game cầm tay retro: “Pick up. Play on.”, bên cạnh năm mẫu máy chạy ZyperOS",
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. Firmware tùy chỉnh cho máy chơi game cầm tay retro. Miễn phí và mã nguồn mở.",
  "Skip to content": "Chuyển đến nội dung",
  "Site": "Trang web",
  "ZyperOS home": "Trang chủ ZyperOS",
@@ -30,6 +31,7 @@
  "Guide": "Hướng dẫn",
  "Handhelds": "Máy cầm tay",
  "Blog": "Blog",
+ "Developers": "Nhà phát triển",
  "Board": "Board",
  "Support": "Ủng hộ",
  "Download <span aria-hidden=\"true\">↓</span>": "Tải về <span aria-hidden=\"true\">↓</span>",
@@ -38,5 +40,6 @@
  "About": "Giới thiệu",
  "License": "Giấy phép",
  "Close": "Đóng",
- "Menu": "Menu"
+ "Menu": "Menu",
+ "Your tip arrived. Show your name?": "Đã nhận khoản ủng hộ của bạn. Hiển thị tên bạn chứ?"
 }

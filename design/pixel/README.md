@@ -30,6 +30,7 @@ Zyper's own, from `design/tools/zyperdef.py`, so the things beside him match him
 |---|---|---|
 | `glyphs/` | small icons in the text's color: bug, idea, bell, find, term, check... | the Board's `px()` |
 | `toys/` | the pack's toys and marks: bone, ball, frisbee, lock... | the Board's pack page |
+| `stations/` | the marks of the Control Room's eleven stations, one color with a shaded tone, their outline drawn in the file | the Board's `station()` |
 | `things/` | colored things: a laptop, the five steps of a Board item | `design/tools/board-art.py` scenes |
 
 Zyper himself is not here. His head is a shape that the launcher poses (the
@@ -39,8 +40,8 @@ tilt, the tongue, a blink), so `design/tools/zyperdef.py` stays his definition, 
 
 ## Who reads it
 
-- **The Board**: `portal/tools/gen-header.mjs` makes `glyphs/` and `toys/`
-  into `portal/src/gen/pixel.js` on every build and test.
+- **The Board**: `portal/tools/gen-header.mjs` makes `glyphs/`, `toys/` and
+  `stations/` into `portal/src/gen/pixel.js` on every build and test.
 - **The Board**: `design/tools/board-art.py` draws its scenes and marks from
   `things/` and `ranks/` (`portal/public/board/dev-art.svg`, `rank-*.svg`).
   `--check` fails when they are stale.

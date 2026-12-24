@@ -47,6 +47,7 @@ BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
 
 # Access over the USB cable
 BR2_PACKAGE_DROPBEAR=y
+BR2_PACKAGE_DROPBEAR_LOCALOPTIONS_FILE="$(BR2_EXTERNAL_PX2_PATH)/board/zyperos/dropbear-localoptions.h"
 
 # Images: FAT boot partition and one card image (see genimage.cfg); the root
 # is the squashfs below. No ext4 root any more: nothing has read rootfs.ext4

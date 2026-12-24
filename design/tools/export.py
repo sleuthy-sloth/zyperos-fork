@@ -31,6 +31,9 @@ size a page shows it at, in CSS pixels:
                      11-cell glyph at 11 px
   toys/NAME.png      design/pixel/toys, 2 px a cell: the Board's pack marks,
                      16 px tall for the bone's 8 cells
+  stations/NAME.png  design/pixel/stations, 2 px a cell: the marks of the Board's
+                     Control Room stations, 26 to 30 px wide in a
+                     station's head
   ranks/NAME.png     design/pixel/ranks with the cell of outline round them,
                      2 px a cell, about what the Board's rank lists show
   art/NAME.webp      whole pictures at their own size, every pixel kept, in a
@@ -41,7 +44,7 @@ size a page shows it at, in CSS pixels:
   things/NAME.png    design/pixel/things with the cell of outline round them,
                      3 px a cell: the blog's steps of an item (board-art.py)
 
-Glyphs and toys are one-color art: they take the color of the text round them
+Glyphs, toys and stations are one-color art: they take the color of the text round them
 (design/pixel/README.md). Their PNG is a mask, black where a cell is ink and
 at 55% where it is the shaded edge; a page shows one as a mask-image over
 background-color: currentColor.
@@ -90,7 +93,7 @@ WEB_LOCKUP = {"n": 17, "cpx": 2, "pad": 3, "width": 162}
 # The word alone as big as in that lockup
 WORD_H = 31
 # Pixels a cell at 1x, and whether the cell of outline goes round it
-SPRITES = {"glyphs": (1, False), "toys": (2, False), "ranks": (2, True), "things": (3, True)}
+SPRITES = {"glyphs": (1, False), "toys": (2, False), "stations": (2, False), "ranks": (2, True), "things": (3, True)}
 MASK = "#000000"
 ART = {"lockup": "brand/lockup.png", "lockup-light": "brand/lockup-light.png",
        "lineup": "illustrations/lineup.png", "favorites": "systems/original/animations/FAVORITES-still.png"}

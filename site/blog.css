@@ -16,7 +16,7 @@
   --zshadow: drop-shadow(0 5px 12px rgb(17 19 16 / .18));
   --lift: 0 18px 48px rgb(17 19 16 / .22);
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --font: Lexend, "Avenir Next", system-ui, -apple-system, sans-serif;
+  --font: Lexend, "Lexend Fallback", "Avenir Next", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 /* Salt & Pepper */

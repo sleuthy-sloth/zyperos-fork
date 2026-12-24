@@ -44,6 +44,13 @@
  * minute shows what it is doing rather than a black panel. launch.sh starts
  * it and kills it when the port ends.
  *
+ * A card that can't start ZyperOS (a TrimUI handheld's card without the
+ * closed files ZyperOS Installer adds, most often one written from the image
+ * by another tool) says why: when the start's init writes NO_START, the
+ * animation gives way to the missing-files picture in the boot screen's
+ * language (closed-missing*.bin, closedpic.h), held until POWER powers the
+ * handheld off. A panel with no such picture goes on with the animation.
+ *
  * With SPLASH_LATER=FILE2 in its environment it writes FILE2, the same
  * screen with the line after a minute ("Still starting. Hold MENU and START
  * to go back."), into its own buffer SPLASH_LATER_S seconds later (60). Its
@@ -92,12 +99,16 @@
 
 #include "drmcard.h"
 #include "bright.h"
+#include "closedpic.h"
 #include "paneldir.h"
 #include "portout.h"
 #include "slowio.h"
 #include "zytheme.h"
 
 #define COPY_ASK   "/tmp/splash-copy"
+/* The start's word that the card can't start: a TrimUI handheld's init
+ * (init.d/smartpros) writes it when the card lacks its closed files */
+#define NO_START   "/tmp/zyperos-no-start"
 #define BACKGROUND 0xff111310   /* the Brick's boot screen, if there are no frames */
 #define GROUND_LIGHT 0xffe6e4da /* Beard's ground, ZyperOS's DESIGN.md 3.1 */
 
@@ -134,6 +145,9 @@ static void log_to_kernel(const char *text)
 /* The theme's files for this panel (theme_light and splash_panel_dir, in
  * main: src/paneldir.h) */
 static char frames_path[256] = SPLASH_DIR "/frames.bin", first_path[256] = SPLASH_DIR "/first-start.bin";
+/* The missing-files picture's path less "-CODE.bin", in the panel's folder
+ * (closedpic.h) */
+static char missing_base[160] = SPLASH_DIR "/closed-missing";
 /* And its slow start's lines (slowio_load): the folder's slow/ */
 static char slow_dir[192] = SLOW_DIR;
 
@@ -688,6 +702,7 @@ int main(int argc, char **argv)
 		light = splash_panel_files(dir, light, frames_path, sizeof frames_path, first_path, sizeof first_path,
 		                           readable);
 		snprintf(slow_dir, sizeof slow_dir, "%s/slow", dir);
+		snprintf(missing_base, sizeof missing_base, "%s/closed-missing", dir);
 		snprintf(at, sizeof at, "splash: %ux%u, %s\n", mode.hdisplay, mode.vdisplay, frames_path);
 		log_to_kernel(at);
 	}
@@ -743,6 +758,7 @@ int main(int argc, char **argv)
 	 * each holds the frame from two before: the rows of the last band and
 	 * this one are all it needs, the whole frame only the first time. */
 	unsigned shown = 0, loops = 0, n = 0;
+	int no_start_seen = 0;
 	drmEventContext ev = { .version = 2, .page_flip_handler = flip_done };
 	for (unsigned seq = 1; !stop; seq++) {
 		struct buffer *next = &buf[seq & 1];
@@ -757,6 +773,27 @@ int main(int argc, char **argv)
 		}
 		unsigned prev_first = first, prev_rows = rows;
 		if (frame_decode(band, (uint8_t *)pixels, &first, &rows) < 0) break;
+		/* The card can't start (its init wrote NO_START): the picture that
+		 * says why, where this panel has one, held until POWER powers the
+		 * handheld off. Looked for once it is there; one stat a frame until
+		 * then, as for the copy below */
+		if (animated && !no_start_seen && access(NO_START, F_OK) == 0) {
+			no_start_seen = 1;
+			if (closedpic_load(missing_base, pixels, frame_w, frame_h) == 0) {
+				int flipped = 0;
+
+				memcpy(next->map, pixels, size);
+				if (drmModePageFlip(fd, crtc, next->fb, DRM_MODE_PAGE_FLIP_EVENT, &flipped) == 0)
+					while (!flipped)
+						if (drmHandleEvent(fd, &ev) && errno != EINTR) break;
+				log_to_kernel("splash: the card lacks its closed files; POWER powers it off\n");
+				closedpic_wait_power();
+				log_to_kernel("splash: POWER pressed, powering off\n");
+				execl("/sbin/poweroff", "poweroff", (char *)NULL);
+				return 1;
+			}
+			log_to_kernel("splash: the card lacks its closed files, and this panel has no picture to say so\n");
+		}
 		/* The copy's line and bar, asked for by the image's init, up once
 		 * the intro has written the word: over the loop only */
 		if (animated && !copy.asked && access(COPY_ASK, F_OK) == 0) {

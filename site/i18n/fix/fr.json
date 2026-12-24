@@ -9,6 +9,7 @@
  "Put the card in your computer and open ZyperOS Installer.": "Insérez la carte dans votre ordinateur et ouvrez ZyperOS Installer.",
  "Pick your handheld, then the card, then <strong>Update card</strong>. Your games, music and saves stay.": "Choisissez votre console, puis la carte, puis <strong>Update card</strong> (Mettre à jour la carte sur Android). Vos jeux, votre musique et vos sauvegardes restent.",
  "Put the card back and turn the handheld on.": "Remettez la carte et allumez la console.",
+ "If the Installer says it can’t update this card, pick <strong>Erase and install</strong>. It erases the whole card, your games and saves too, so copy your saves off first if the computer still shows them.": "Si l’Installer dit qu’il ne peut pas mettre à jour cette carte, choisissez <strong>Erase and install</strong> (Effacer et installer sur Android). Cela efface toute la carte, vos jeux et vos sauvegardes aussi : copiez d’abord vos sauvegardes si l’ordinateur les affiche encore.",
  "Download ZyperOS Installer": "Télécharger ZyperOS Installer",
  "TrimUI Smart Pro S: a card from ZyperOS Installer shows nothing at all": "TrimUI Smart Pro S : une carte de ZyperOS Installer n’affiche rien",
  "A few Smart Pro S units don’t start from the Installer’s card yet. Add yours to its item on the Board, with your card’s size and brand: it helps find the cause.": "Quelques Smart Pro S ne démarrent pas encore avec la carte de l’Installer. Ajoutez la vôtre à son sujet sur le Board, avec la taille et la marque de votre carte : cela aide à trouver la cause.",
@@ -19,7 +20,7 @@
  "Still stuck?": "Toujours bloqué ?",
  "Post it on the Board. If the handheld never starts, add the file zyperos-no-start.txt from the card’s ZYPEROS drive: it says what the start saw.": "Publiez-le sur le Board. Si la console ne démarre jamais, ajoutez le fichier zyperos-no-start.txt du lecteur ZYPEROS de la carte : il dit ce que le démarrage a vu.",
  "The ZyperOS Board": "Le Board de ZyperOS",
- "ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on": "ZyperOS, firmware alternatif pour consoles portables rétro : « Pick up. Play on. », à côté de cinq consoles compatibles",
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. Firmware alternatif pour consoles portables rétro. Gratuit et open source.",
  "Skip to content": "Aller au contenu",
  "Site": "Site",
  "ZyperOS home": "Accueil ZyperOS",
@@ -30,6 +31,7 @@
  "Guide": "Guide",
  "Handhelds": "Consoles",
  "Blog": "Blog",
+ "Developers": "Développeurs",
  "Board": "Board",
  "Support": "Soutenir",
  "Download <span aria-hidden=\"true\">↓</span>": "Télécharger <span aria-hidden=\"true\">↓</span>",
@@ -38,5 +40,6 @@
  "About": "À propos",
  "License": "Licence",
  "Close": "Fermer",
- "Menu": "Menu"
+ "Menu": "Menu",
+ "Your tip arrived. Show your name?": "Votre soutien est arrivé. Afficher votre nom ?"
 }

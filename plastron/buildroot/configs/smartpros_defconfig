@@ -38,6 +38,7 @@ BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_PX2_PATH)/board/brick/rootfs-overlay $(BR2_EX
 BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_PX2_PATH)/board/brick/busybox.fragment $(BR2_EXTERNAL_PX2_PATH)/board/zyperos/ports-busybox.fragment"
 # SSH for USB File Transfer and Developer Mode, as on the Brick
 BR2_PACKAGE_DROPBEAR=y
+BR2_PACKAGE_DROPBEAR_LOCALOPTIONS_FILE="$(BR2_EXTERNAL_PX2_PATH)/board/zyperos/dropbear-localoptions.h"
 # The gadget's link, one owner for it, as on the Smart Pro: the Brick's
 # usbgadget, which this board runs, makes the gadget "brick" and binds
 # nothing; usbrole binds it at each power-in for a computer to configure,

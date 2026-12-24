@@ -296,14 +296,17 @@ int main(void)
 	g_port = USB_PEER_NONE;
 	step();
 
-	printf("  Developer Mode on a release image (src/devmode.h): the link, no question, no file:\n");
+	printf("  Developer Mode on a release image (src/devmode.h): the link kept, the question at each plug, no file:\n");
 	usblink_release_dev(true);
 	CHECK(usblink_developer(db_dev()), "the launcher's Developer Mode is not Developer Mode");
 	CHECK(g_dev_told == 1, "the link's owner not told Developer Mode is on (%d)", g_dev_told);
 	g_port = USB_PEER_COMPUTER;
-	CHECK(!wants(), "a menu would close for a computer in Developer Mode");
-	CHECK(!step(), "asked about a computer in Developer Mode");
+	CHECK(wants(), "a menu would not close for a computer in Developer Mode");
+	CHECK(step(), "a computer in Developer Mode not asked about");
 	CHECK(g_bound, "Developer Mode left the link off");
+	CHECK(!step(), "a computer in Developer Mode asked about twice in one plug");
+	usblink_hold(false);                  /* Charge Only */
+	CHECK(g_bound, "Charge Only took Developer Mode's link (and its SSH)");
 	usblink_for_transfer();
 	usblink_after_transfer(db_dev());
 	CHECK(g_bound, "closing USB File Transfer took Developer Mode's link");
@@ -311,7 +314,8 @@ int main(void)
 	step();
 	CHECK(g_bound, "Developer Mode let the link go for a charger");
 	g_port = USB_PEER_COMPUTER;
-	step();
+	CHECK(step(), "a computer plugged in again in Developer Mode not asked about");
+	CHECK(g_bound, "Developer Mode's link off after its question");
 	CHECK(flag() == -1, "Developer Mode wrote the card's file on a release image (%d)", flag());
 	usblink_release_dev(false);
 	CHECK(!usblink_developer(db_dev()) && !g_bound, "turned off, Developer Mode kept the link");
@@ -735,7 +739,7 @@ int main(void)
 		rf = fopen(g_request, "w");
 		if (rf) { fputs("1\n", rf); fclose(rf); }
 		g_bound = true;
-		usblink_port_start();
+		usblink_port_start(false);
 		CHECK(access(g_request, F_OK) != 0 && !g_bound && !usbport_held(),
 		      "the launcher's start left the last one's hold or link");
 		/* the bus's devices: free with only a root hub, not with a device */
@@ -794,7 +798,7 @@ int main(void)
 		CHECK(!usbport_drive_ask(true, true, true),
 		      "asked with File Transfer on behind the shelf (its row opens it again)");
 		g_bound = true;
-		usblink_port_start();
+		usblink_port_start(false);
 		CHECK(g_bound, "the default port's start let its link go");
 		g_bound = false;
 	}

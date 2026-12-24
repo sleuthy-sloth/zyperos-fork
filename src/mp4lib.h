@@ -43,7 +43,8 @@ typedef enum { ML_MUSIC, ML_BOOKS, ML_VIDEOS, ML_KINDS, ML_ALL = ML_KINDS } ml_k
  * Music/, where they were in no folder and so on no shelf (Eric's call,
  * 2026-10-05). An ordinary album in every way but one: it is no record, so
  * Album Art leaves it alone, and its cover is the one the launcher puts at
- * Music/.media/Singles.png. */
+ * Music/.media/Singles.png. Now Playing shows the playing song's own picture
+ * when its file carries one (np_cover). */
 /* `solo`: one video file straight in Videos/, an album of one named after it.
  * It shares its folder with every other film there, so it is told apart by
  * its file rather than its folder (ml_album_of, ml_cover_base). `book` is
@@ -116,6 +117,11 @@ int ml_album_of(const ml_lib *l, const char *track);
  * the root keeps its in Music/.media. The scan skips dot folders, so a .media
  * is never taken for an album. "" for an album with no tracks. */
 void ml_cover_base(const char *root, const ml_lib *l, int al, char *out, size_t n);
+/* The same for one file, `path` relative to the root: the .media beside it,
+ * named after it without its extension. Videos/Film.mp4 keeps its cover in
+ * Videos/.media/Film.jpg, and a song of Singles, whose songs share no cover,
+ * its own in Music/Singles/.media. */
+void ml_file_cover_base(const char *root, const char *path, char *out, size_t n);
 
 /* A picture kept in album `al`'s own folder: cover or folder, .jpg or .png,
  * in any case, and failing those the folder's only picture - a book is often

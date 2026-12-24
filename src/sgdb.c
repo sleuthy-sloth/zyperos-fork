@@ -9,6 +9,7 @@
 #include <strings.h>
 
 #include "sgdb.h"
+#include "wipe.h"
 
 #include "artscrape.h"
 #include "db.h"
@@ -70,7 +71,7 @@ bool sgdb_key_load(void)
 		fprintf(stderr, "sgdb: the stored key is not usable; ignoring it\n");
 		memset(g_key, 0, sizeof g_key);
 	}
-	memset(key, 0, sizeof key);
+	wipe(key, sizeof key);
 	if (!g_key[0]) return false;
 	db_get_str(db_dev(), K_STATE, st, sizeof st, "unchecked");
 	g_state = !strcmp(st, "works") ? SGDB_WORKS
@@ -91,11 +92,11 @@ bool sgdb_key_keep(const char *key, sgdb_state st)
 	 * storable at all. */
 	if (!db_set_str(db_dev(), K_KEY, clean) ||
 	    !db_set_str(db_dev(), K_STATE, state_id(st))) {
-		memset(clean, 0, sizeof clean);
+		wipe(clean, sizeof clean);
 		return false;
 	}
 	memcpy(g_key, clean, sizeof g_key);
-	memset(clean, 0, sizeof clean);
+	wipe(clean, sizeof clean);
 	g_state = st;
 	return true;
 }
@@ -142,7 +143,7 @@ static bool header_for(const char *key, char *out, size_t n)
 	out[0] = '\0';
 	if (!key || !key[0]) return false;
 	len = snprintf(out, n, "Authorization: Bearer %s", key);
-	if (len < 0 || (size_t)len >= n) { memset(out, 0, n); return false; }
+	if (len < 0 || (size_t)len >= n) { wipe(out, n); return false; }
 	return true;
 }
 
@@ -168,7 +169,7 @@ static sgdb_state sgdb_check_key(const char *key)
 	 * {"success":false,"errors":["Invalid API key"]}, measured 2026-11-06. */
 	got = net_get_hdr_answer(SGDB_API "/search/autocomplete/tetris", hdr,
 	                         body, sizeof body, SGDB_CHECK_S, &http);
-	memset(hdr, 0, sizeof hdr);
+	wipe(hdr, sizeof hdr);
 	/* The key refused, by name: not kept, and the one before it stays.
 	 * net_get_hdr_buf could not say so - `fail` made a 401 no answer - and a
 	 * wrong key was kept as unchecked, to be refused again on every run. A

@@ -27,12 +27,8 @@ p { text-wrap: pretty; }
 
 .hero { display: grid; grid-template-columns: .94fr 1.06fr; align-items: center; min-height: 705px; padding-block: 48px 38px; }
 .hero-copy { position: relative; z-index: 1; padding-bottom: 26px; }
-.compatibility { display: flex; align-items: center; gap: 10px; margin-bottom: 30px; font-size: 13px; color: var(--text-soft); }
-.compatibility > span { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-ink); }
 /* The hero's h1 is its line of handhelds, in the small type above the big
  * words; the big words are a paragraph, in the type h1 had */
-h1.compatibility { align-items: flex-start; font-size: 13px; font-weight: 400; line-height: 1.5; letter-spacing: normal; max-width: 60ch; }
-h1.compatibility > span { flex: none; margin-top: .55em; }
 .hero-title { --hero-size: clamp(72px, 7.6vw, 112px); font-size: min(var(--hero-size), var(--hero-fit, 999px)); line-height: .99; letter-spacing: -.075em; font-weight: 600; }
 .hero-description { margin-top: 28px; font-size: 18px; line-height: 1.7; color: var(--text-soft); letter-spacing: -.025em; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; margin-top: 32px; }
@@ -178,6 +174,8 @@ details[open] > summary > span[aria-hidden="true"]:last-child { transform: rotat
 .thanks li { margin-block: 10px; }
 
 /* A single entrance gives the hero its rhythm. Other motion follows input. */
+/* The words only move: they can be read from the first picture on */
+@keyframes rise { from { transform: translateY(16px); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (max-width: 1050px) {
   .in { width: calc(100% - 64px); }
@@ -205,7 +203,6 @@ details[open] > summary > span[aria-hidden="true"]:last-child { transform: rotat
 
   .hero { grid-template-columns: 1fr; padding-top: 50px; padding-bottom: 25px; }
   .hero-copy { padding-bottom: 0; }
-  .compatibility, h1.compatibility { margin-bottom: 26px; font-size: 12px; }
   h1 { font-size: clamp(76px, 16vw, 108px); }
   .hero-title { --hero-size: clamp(76px, 16vw, 108px); }
   .hero-description { margin-top: 24px; font-size: 15px; }
@@ -287,7 +284,7 @@ details[open] > summary > span[aria-hidden="true"]:last-child { transform: rotat
 /* The lines of one handheld at a time, and what one doesn't have yet: the
  * rules for each are mk/site_devices.py's, beside the list in the page */
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.motion-paused) .hero-copy { animation: arrive 900ms var(--ease) both; }
+  html:not(.motion-paused) .hero-copy { animation: rise 900ms var(--ease) both; }
   html:not(.motion-paused) .hero-flow { animation: arrive 600ms var(--ease) both; }
 }
 .not-yet { display: inline-block; margin-left: 2px; padding: 0 9px 1px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 100px; font-size: 11px; font-weight: 600; line-height: 1.7; letter-spacing: 0; color: inherit; opacity: .72; white-space: nowrap; vertical-align: 1px; transition: opacity .2s, border-color .2s; }
@@ -305,6 +302,17 @@ details[open] > summary > span[aria-hidden="true"]:last-child { transform: rotat
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 34px; }
 .cta .button { gap: 12px; padding-inline: 18px; }
 @container (max-width: 604px) { .cta .button { flex: 1 1 100%; justify-content: center; } }
+/* The hero's three: Download over the whole width, the other two under it.
+ * Under Download's words, how many times a card's image was downloaded: the
+ * line opens when the number is there, in the button's own height. */
+.hero .cta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
+.hero .cta .button { white-space: nowrap; }
+.hero .cta .dl { grid-column: 1 / -1; justify-content: space-between; padding-block: 8px; line-height: 1.2; }
+.dl-count { display: grid; grid-template-rows: 1fr; font-size: 12px; font-weight: 400; transition: grid-template-rows 200ms var(--ease), opacity 200ms; }
+.dl-count > div { overflow: hidden; padding-top: 3px; opacity: .8; }
+.dl-count[hidden] { display: grid !important; grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+.dl-count[hidden] > div { padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .dl-count { transition: none; } }
 .button .label { font-size: inherit; line-height: inherit; }
 .button .mark { width: 24px; height: 24px; flex: none; display: block; fill: currentColor; }
 .button img.mark { width: 20px; height: 20px; image-rendering: pixelated; }
@@ -344,6 +352,8 @@ details[open] > summary > span[aria-hidden="true"]:last-child { transform: rotat
 .hero-name .hero-test { margin-top: 4px; font-size: 12px; color: var(--text-dim); }
 .hero-count { margin-top: 2px; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .legend { display: inline-flex; align-items: center; gap: 2px; margin-top: 16px; padding: 4px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge); }
+/* hero.js shows it; its place is there before, so nothing moves when it does */
+@media (scripting: enabled) { .legend[hidden] { display: inline-flex !important; visibility: hidden; } }
 .legend-item { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 6px; border: 0; border-radius: 999px; background: none; color: var(--text-soft); font: 600 13px/1 var(--font); text-decoration: none; cursor: pointer; }
 .legend-item:first-child { padding-left: 4px; cursor: default; }
 .legend-item button { display: grid; place-items: center; min-width: 36px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -380,7 +390,7 @@ button.legend-item:hover .kg, .legend-item button:hover .kg { background: var(--
 .why-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .why-grid li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 16px; align-content: start; padding: 26px 26px 28px; border-radius: 22px; background: var(--surface); }
 .why-grid img { width: 40px; height: 40px; image-rendering: pixelated; grid-row: span 2; align-self: center; }
-.why-grid strong { font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -.05em; }
+.why-grid strong { font-size: min(30px, 7.5vw); line-height: 1.1; font-weight: 600; letter-spacing: -.05em; }
 .why-grid strong span { font-size: 19px; margin-left: 2px; }
 .why-grid h3 { font-size: 16px; color: var(--text-soft); letter-spacing: -.02em; }
 .why-grid p { grid-column: 1 / -1; margin-top: 14px; font-size: 14px; line-height: 1.6; color: var(--text-soft); }
@@ -471,6 +481,7 @@ a.join:hover { transform: translateY(-3px); }
 @media (max-width: 760px) {
   .cta { margin-top: 26px; gap: 10px; }
   .cta .button { flex: 1 1 100%; justify-content: center; }
+  .hero .cta { grid-template-columns: minmax(0, 1fr); max-width: none; }
   .news-line { font-size: 12px; margin-bottom: 22px; }
   .hero-fan { height: 340px; }
   .fan-item { left: calc(50% + var(--o, 0) * 26%); }

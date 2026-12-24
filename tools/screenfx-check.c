@@ -64,7 +64,7 @@ static int against_diatom(screenfx_kind k, filt f, int strength)
 	int x, y, worst = 0;
 
 	if (!m) return 255;
-	screenfx_mask_grid(k, strength, W, H, (float)SW, (float)SH, 0.0f, m);
+	screenfx_mask_grid(k, strength, W, H, (float)SW, (float)SH, 0.0f, (float)SH / H, m);
 	for (y = 0; y < H; y++)
 		for (x = 0; x < W; x++) {
 			v3 c = shade(f, x, y, scale, (float)strength / 100.0f);
@@ -78,6 +78,74 @@ static int against_diatom(screenfx_kind k, filt f, int strength)
 		}
 	free(m);
 	return worst;
+}
+
+/* What a screen pixel from a to b (in texels) of a row of texels `t` shows
+ * through the LCD's grid, worked out from the areas: each texel lit for 0.7
+ * of its width and 0.7 as bright past it */
+static float grid_area(const float *t, float a, float b)
+{
+	float color = 0;
+
+	for (int i = (int)floorf(a + 1e-4f); (float)i < b - 1e-4f; i++) {
+		const float lo = fmaxf(a, (float)i), hi = fminf(b, (float)i + 1.0f);
+		const float lit = clampf((float)i + 0.7f - lo, 0.0f, hi - lo);
+		const float w = lit + 0.7f * (hi - lo - lit);
+
+		color += w * t[i];
+	}
+	return color / (b - a);
+}
+
+/* The LCD's grid over random columns, `w` screen pixels wide: the most any
+ * pixel's color is from its area's, in levels */
+static float grid_worst(int w)
+{
+	const v2 scale = { (float)w / SW, 3.0f };
+	unsigned seed = 1;
+	float t[SW], worst = 0;
+
+	for (int x = 0; x < SW; x++) {
+		seed = seed * 1103515245u + 12345u;
+		t[x] = (seed >> 16 & 1) ? 1.0f : 0.0f;
+		for (int y = 0; y < SH; y++) memset(scene[y][x], t[x] > 0 ? 255 : 0, 3);
+	}
+	for (int x = 0; x < w; x++) {
+		const float want = grid_area(t, (float)x / scale.x, (float)(x + 1) / scale.x);
+
+		worst = fmaxf(worst, fabsf(shade(F_LCD, x, 0, scale, 1.0f).g - want) * 255.0f);
+	}
+	memset(scene, 255, sizeof scene);
+	return worst;
+}
+
+/* The CRT's bands: a white picture of SH lines on `h` rows, its rows' light
+ * (linear) smoothed over a line and a half, the most less the least of it in
+ * hundredths of its middle */
+static float crt_band(int h)
+{
+	const v2 scale = { 1.0f, (float)h / SH };
+	const float wide = 0.6f * scale.y;
+	const int r = (int)(4.0f * wide) + 1;
+	float lo = 1e9f, hi = 0;
+
+	for (int y = r; y < h - r; y++) {
+		float sum = 0, of = 0;
+
+		for (int k = -r; k <= r; k++) {
+			const float g = expf(-(float)(k * k) / (2.0f * wide * wide));
+
+			for (int x = 0; x < 3; x++) {
+				const float v = shade(F_CRT, x, y + k, scale, 1.0f).g;
+
+				sum += g * v * v;
+			}
+			of += g;
+		}
+		lo = fminf(lo, sum / of);
+		hi = fmaxf(hi, sum / of);
+	}
+	return (hi - lo) / ((hi + lo) / 2.0f) * 100.0f;
 }
 
 int main(void)
@@ -106,6 +174,26 @@ int main(void)
 			         KINDS[i].name, STRENGTHS[j], worst);
 			ok(what, worst <= 1);
 		}
+
+	printf("sizes that are not a whole number of times the picture's\n");
+	{
+		static const int WIDE[] = { 512, 640, 683, 720, 853, 1024, 1366 };
+		static const int TALL[] = { 480, 720, 768 };
+
+		for (i = 0; i < sizeof WIDE / sizeof WIDE[0]; i++) {
+			const float worst = grid_worst(WIDE[i]);
+
+			snprintf(what, sizeof what, "LCD Grid, 256 columns on %d: each pixel its area's color (worst %.1f)",
+			         WIDE[i], worst);
+			ok(what, worst <= 1.0f);
+		}
+		for (i = 0; i < sizeof TALL / sizeof TALL[0]; i++) {
+			const float band = crt_band(TALL[i]);
+
+			snprintf(what, sizeof what, "CRT, 224 lines on %d rows: no bands (%.1f%% of the light)", TALL[i], band);
+			ok(what, band < 2.0f);
+		}
+	}
 
 	printf("names\n");
 	ok("crt, crt-curved, scanlines and lcd are the four old screens",

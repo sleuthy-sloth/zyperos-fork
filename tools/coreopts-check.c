@@ -347,6 +347,112 @@ static void reset(void)
 	}
 }
 
+/* Whether `name` is among the `n` picks */
+static int picked(char (*picks)[COREOPTS_KEY], int n, const char *name)
+{
+	int i;
+
+	for (i = 0; i < n; i++)
+		if (!strcmp(picks[i], name)) return 1;
+	return 0;
+}
+
+/* With no game running (DESIGN.md 11.65): which of a system's picks are the
+ * core's its menu's Reset Core Settings forgets, and when a start that ended
+ * before its first frame asks */
+static void no_game(void)
+{
+	static char picks[COREOPTS_PICKS][COREOPTS_KEY];
+	static const char *const mgba[] = { "mgba_gb_model", "mgba_gb_colors", "mgba_frameskip" };
+	static const char *const gambatte[] = { "gambatte_gb_colorization", "gambatte_gb_hwmode" };
+	static const char *const one_mgba[] = { "mgba" }, *const one_gambatte[] = { "gambatte" };
+	char dir[] = "/tmp/zyperos-coreopts-XXXXXX", path[96], v[64];
+	const char *keys[COREOPTS_PICKS];
+	db *lib;
+	int n, i;
+
+	printf("with no game running:\n");
+	if (!mkdtemp(dir)) { ck(0, "a scratch folder"); return; }
+	snprintf(path, sizeof path, "%s/library.db", dir);
+	lib = db_open(path, DB_LIBRARY);
+	if (!lib) { ck(0, "the library opens"); return; }
+
+	/* A shelf of one core with options (the Dreamcast's flycast2021; its
+	 * standalone Flycast 2.7 is a program of its own, "run:", and none) */
+	ck(coreopts_core_picks(lib, "DC", "flycast2021", NULL, 0, picks, COREOPTS_PICKS) == 0,
+	   "a new card: no pick, the row quiet");
+	db_set_str(lib, "coreopt.DC.reicast_internal_resolution", "1280x960");
+	db_set_str(lib, "coreopt.DC.reicast_threaded_rendering", "disabled");
+	db_set_str(lib, "coreopt..reicast_hle_bios", "enabled");
+	db_set_str(lib, "coreopt.DCX.reicast_internal_resolution", "320x240");
+	n = coreopts_core_picks(lib, "DC", "flycast2021", NULL, 0, picks, COREOPTS_PICKS);
+	ck(n == 2 && picked(picks, n, "reicast_internal_resolution") && picked(picks, n, "reicast_threaded_rendering"),
+	   "one core: every row of the system's is its pick, never every system's nor another tag's");
+	ck(coreopts_core_picks(lib, "DC", "flycast2021", NULL, 0, picks, 1) == 1, "never more than asked for");
+	ck(coreopts_core_picks(lib, "", "flycast2021", NULL, 0, picks, COREOPTS_PICKS) == 0 &&
+	   coreopts_core_picks(NULL, "DC", "flycast2021", NULL, 0, picks, COREOPTS_PICKS) == 0 &&
+	   coreopts_core_picks(lib, "DC", "", NULL, 0, picks, COREOPTS_PICKS) == 0,
+	   "no tag, no library or no core: none");
+
+	/* The question after a start that failed: once for these picks */
+	n = coreopts_core_picks(lib, "DC", "flycast2021", NULL, 0, picks, COREOPTS_PICKS);
+	ck(coreopts_start_asks(lib, "DC", "flycast2021", picks, n), "picks, never kept: it asks");
+	ck(!coreopts_start_asks(lib, "DC", "flycast2021", picks, 0), "no picks: it never asks");
+	coreopts_start_kept(lib, "DC", "flycast2021", picks, n);
+	ck(!coreopts_start_asks(lib, "DC", "flycast2021", picks, n), "Cancel: not again for the same picks");
+	db_set_str(lib, "coreopt.DC.reicast_internal_resolution", "640x480");
+	ck(coreopts_start_asks(lib, "DC", "flycast2021", picks, n), "a value changed: it asks again");
+	coreopts_start_kept(lib, "DC", "flycast2021", picks, n);
+	db_set_str(lib, "coreopt.DC.reicast_widescreen_hack", "enabled");
+	n = coreopts_core_picks(lib, "DC", "flycast2021", NULL, 0, picks, COREOPTS_PICKS);
+	ck(n == 3 && coreopts_start_asks(lib, "DC", "flycast2021", picks, n), "a pick more: it asks again");
+	ck(coreopts_start_asks(lib, "DC", "flycast2021", picks, n) &&
+	   !coreopts_start_asks(lib, "GB", "mgba", picks, 0), "the kept picks are the core's and the system's own");
+	for (i = 0; i < n; i++) keys[i] = picks[i];
+	ck(coreopts_reset(lib, "DC", keys, n) == 3, "Reset forgets the three");
+	ck(coreopts_core_picks(lib, "DC", "flycast2021", NULL, 0, picks, COREOPTS_PICKS) == 0,
+	   "and the row is quiet, so nothing is asked");
+	db_get_str(lib, "coreopt..reicast_hle_bios", v, sizeof v, "");
+	ck(!strcmp(v, "enabled"), "every system's row stays");
+	db_get_str(lib, "coreopt.DCX.reicast_internal_resolution", v, sizeof v, "");
+	ck(!strcmp(v, "320x240"), "another system's row stays");
+
+	/* A shelf of two cores with options (the Game Boy's mGBA and Gambatte):
+	 * their picks share the system's rows */
+	db_set_str(lib, "coreopt.GB.mgba_gb_colors", "Grayscale");
+	db_set_str(lib, "coreopt.GB.gambatte_gb_colorization", "GBC");
+	n = coreopts_core_picks(lib, "GB", "mgba", one_gambatte, 1, picks, COREOPTS_PICKS);
+	ck(n == 2, "neither core seen yet: the Core row's core takes every pick no other core declared");
+	ck(coreopts_keys_note(lib, "gambatte", gambatte, 2), "Gambatte's options kept as it declared them");
+	n = coreopts_core_picks(lib, "GB", "mgba", one_gambatte, 1, picks, COREOPTS_PICKS);
+	ck(n == 1 && picked(picks, n, "mgba_gb_colors"), "mGBA not seen: every pick Gambatte did not declare");
+	n = coreopts_core_picks(lib, "GB", "gambatte", one_mgba, 1, picks, COREOPTS_PICKS);
+	ck(n == 1 && picked(picks, n, "gambatte_gb_colorization"), "Gambatte seen: the picks it declared");
+	ck(coreopts_keys_note(lib, "mgba", mgba, 3), "mGBA's kept too");
+	db_set_str(lib, "coreopt.GB.mgba_gb_model", "Game Boy Color");
+	n = coreopts_core_picks(lib, "GB", "mgba", one_gambatte, 1, picks, COREOPTS_PICKS);
+	ck(n == 2 && picked(picks, n, "mgba_gb_colors") && picked(picks, n, "mgba_gb_model") &&
+	   !picked(picks, n, "gambatte_gb_colorization"), "mGBA seen: its picks, never Gambatte's");
+	for (i = 0; i < n; i++) keys[i] = picks[i];
+	ck(coreopts_reset(lib, "GB", keys, n) == 2, "Reset forgets mGBA's two");
+	db_get_str(lib, "coreopt.GB.gambatte_gb_colorization", v, sizeof v, "");
+	ck(!strcmp(v, "GBC"), "and Gambatte's pick on the same shelf stays");
+	ck(!coreopts_keys_note(lib, "", mgba, 3) && !coreopts_keys_note(lib, "mgba", mgba, 0) &&
+	   !coreopts_keys_note(NULL, "mgba", mgba, 3), "no core, no names or no library: nothing kept");
+	db_close(lib);
+	{
+		const char *suffix[] = { "", "-wal", "-shm" };
+		char p[128];
+		unsigned k;
+
+		for (k = 0; k < 3; k++) {
+			snprintf(p, sizeof p, "%s%s", path, suffix[k]);
+			unlink(p);
+		}
+		rmdir(dir);
+	}
+}
+
 int main(void)
 {
 	merge();
@@ -355,6 +461,7 @@ int main(void)
 	refused();
 	migrate();
 	reset();
+	no_game();
 	if (fails) {
 		printf("coreopts: %d of %d checks failed\n", fails, checks);
 		return 1;
