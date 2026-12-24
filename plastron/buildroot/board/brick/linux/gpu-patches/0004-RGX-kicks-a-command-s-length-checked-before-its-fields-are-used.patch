@@ -1,0 +1,85 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] RGX kicks: a command's length checked before its fields are
+ used. The render kick fills in the start of each command it is given
+ (CMDTA3D_SHARED). It now answers "invalid parameters" when a command is
+ shorter than that, with the check that Imagination's DDK 24.2 has in the
+ same place; 1.19 has none. The compute and transfer kicks read the frame
+ number, the first field, for the driver's trace, and now do so only when
+ the command holds one
+
+---
+--- a/services/server/devices/rgxcompute.c
++++ b/services/server/devices/rgxcompute.c
+@@ -962,7 +962,7 @@
+ 
+ 	ui32FWCtx = FWCommonContextGetFWAddress(psComputeContext->psServerCommonContext).ui32Addr;
+ 
+-	if (psComputeCmdCmn)
++	if (psComputeCmdCmn && ui32CmdSize >= sizeof(*psComputeCmdCmn))
+ 	{
+ 		HTBLOGK(HTB_SF_MAIN_KICK_CDM,
+ 				sCmpKCCBCmd.uCmdData.sCmdKickData.psContext,
+--- a/services/server/devices/rogue/rgxta3d.c
++++ b/services/server/devices/rogue/rgxta3d.c
+@@ -3886,6 +3886,12 @@
+ 		*/
+ 		if (psGeomCmdShared != NULL)
+ 		{
++			if (ui32TACmdSize < sizeof(*psGeomCmdShared))
++			{
++				PVR_DPF((PVR_DBG_ERROR, "%s: Invalid TACmd size", __func__));
++				return PVRSRV_ERROR_INVALID_PARAMS;
++			}
++
+ 			psGeomCmdShared->sHWRTData = psKMHWRTDataSet->sHWRTDataFwAddr;
+ 
+ 			if (psZSBuffer != NULL)
+@@ -3902,6 +3908,12 @@
+ 		*/
+ 		if (ps3DCmdShared != NULL)
+ 		{
++			if (ui323DCmdSize < sizeof(*ps3DCmdShared))
++			{
++				PVR_DPF((PVR_DBG_ERROR, "%s: Invalid 3DCmd size", __func__));
++				return PVRSRV_ERROR_INVALID_PARAMS;
++			}
++
+ 			ps3DCmdShared->sHWRTData = psKMHWRTDataSet->sHWRTDataFwAddr;
+ 
+ 			if (psZSBuffer != NULL)
+@@ -3918,6 +3930,12 @@
+ 		*/
+ 		if (psPR3DCmdShared != NULL)
+ 		{
++			if (ui323DPRCmdSize < sizeof(*psPR3DCmdShared))
++			{
++				PVR_DPF((PVR_DBG_ERROR, "%s: Invalid 3DPRCmd size", __func__));
++				return PVRSRV_ERROR_INVALID_PARAMS;
++			}
++
+ 			psPR3DCmdShared->sHWRTData = psKMHWRTDataSet->sHWRTDataFwAddr;
+ 
+ 			if (psZSBuffer != NULL)
+--- a/services/server/devices/rogue/rgxtransfer.c
++++ b/services/server/devices/rogue/rgxtransfer.c
+@@ -1324,7 +1324,8 @@
+ 		HTBLOGK(HTB_SF_MAIN_KICK_3D,
+ 				s3DKCCBCmd.uCmdData.sCmdKickData.psContext,
+ 				ui323DCmdOffset,
+-				psTransferCmdCmn->ui32FrameNum,
++				psCmdHelper->ui32CmdSize >= sizeof(*psTransferCmdCmn) ?
++					psTransferCmdCmn->ui32FrameNum : 0,
+ 				ui32ExtJobRef,
+ 				ui32IntJobRef
+ 				);
+@@ -1391,7 +1392,8 @@
+ 		HTBLOGK(HTB_SF_MAIN_KICK_2D,
+ 				s2DKCCBCmd.uCmdData.sCmdKickData.psContext,
+ 				ui322DCmdOffset,
+-				psTransferCmdCmn->ui32FrameNum,
++				psCmdHelper->ui32CmdSize >= sizeof(*psTransferCmdCmn) ?
++					psTransferCmdCmn->ui32FrameNum : 0,
+ 				ui32ExtJobRef,
+ 				ui32IntJobRef);
+ 
