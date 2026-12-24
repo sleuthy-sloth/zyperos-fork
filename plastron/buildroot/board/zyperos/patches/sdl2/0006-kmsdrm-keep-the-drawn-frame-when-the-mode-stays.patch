@@ -1,0 +1,62 @@
+From: ZyperOS
+Subject: [PATCH] kmsdrm: keep the drawn frame when the mode stays the same
+
+A window that goes fullscreen, or is given a size, has its surfaces marked as
+old, and the next swap made new ones before it showed them. The frame the
+program had just drawn was in the old ones, so the swap put an empty, black
+frame on the display. A game that draws all the time loses one frame. One
+that draws only when something changes stays black: FreeCiv, which goes
+fullscreen as it starts and draws its menu once.
+
+The surfaces are made anew only for another display mode, and a handheld's
+panel has one. SDL 3 does the same since "Only change the mode when we need to
+in the KMSDRM video driver" (88a6d9966, 2026-12-02); SDL 2 does not have it.
+---
+--- a/src/video/kmsdrm/SDL_kmsdrmopengles.c
++++ b/src/video/kmsdrm/SDL_kmsdrmopengles.c
+@@ -107,7 +107,7 @@
+ 
+     /* Recreate the GBM / EGL surfaces if the display mode has changed */
+     if (windata->egl_surface_dirty) {
+-        KMSDRM_CreateSurfaces(_this, window);
++        KMSDRM_UpdateSurfaces(_this, window);
+     }
+ 
+     /* A turned panel swaps without waiting for the display (SDL_kmsdrmrotate.c) */
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.c
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.c
+@@ -1297,6 +1297,24 @@
+     return ret;
+ }
+ 
++/* At a swap, for a window whose size or fullscreen state was set since the
++   last one. New surfaces are empty ones: the frame the program has just drawn
++   is in the old. So they are made only for another display mode. */
++void KMSDRM_UpdateSurfaces(_THIS, SDL_Window *window)
++{
++    SDL_WindowData *windata = (SDL_WindowData *)window->driverdata;
++    SDL_DisplayData *dispdata = (SDL_DisplayData *)SDL_GetDisplayForWindow(window)->driverdata;
++    drmModeModeInfo mode;
++
++    KMSDRM_GetModeToSet(window, &mode);
++    if (windata->gs && SDL_memcmp(&mode, &dispdata->mode, sizeof(mode)) == 0) {
++        windata->egl_surface_dirty = SDL_FALSE;
++        return;
++    }
++
++    KMSDRM_CreateSurfaces(_this, window);
++}
++
+ #ifdef SDL_INPUT_LINUXEV
+ static void KMSDRM_ReleaseVT(void *userdata)
+ {
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.h
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.h
+@@ -154,6 +154,7 @@
+ 
+ /* Helper functions */
+ int KMSDRM_CreateSurfaces(_THIS, SDL_Window *window);
++void KMSDRM_UpdateSurfaces(_THIS, SDL_Window *window);
+ KMSDRM_FBInfo *KMSDRM_FBFromBO(_THIS, struct gbm_bo *bo);
+ KMSDRM_FBInfo *KMSDRM_FBFromBO2(_THIS, struct gbm_bo *bo, int w, int h);
+ SDL_bool KMSDRM_WaitPageflip(_THIS, SDL_WindowData *windata);

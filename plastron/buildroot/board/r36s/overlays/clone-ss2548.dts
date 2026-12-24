@@ -9,6 +9,7 @@
 
 &{/} {
 	model = "R36S clone: Y3506_V04_20250529 2548";
+	zyperos,jack-proven;
 };
 
 /* Its panel, in its stock tree's native mode */

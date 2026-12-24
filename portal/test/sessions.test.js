@@ -47,7 +47,7 @@ describe("a report's sessions", () => {
 });
 
 const machine = (sessions, o = {}) => ({ id: 1, name: "Mac", silent: false, state: { lanes: [{ name: "Build slots", kind: "build", slots: 3, running: [], waiting: [] }], sessions }, ...o });
-const snap = (...machines) => ({ now: T, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: "1.1.2", gh: null, machines, events: [] });
+const snap = (...machines) => ({ now: T, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [], lastDay: {}, planned: [], final: "1.1.2", gh: null, machines, events: [] });
 const waits = (min, o = {}) => ses({ state: "waits", why: "answer", since: iso(T - min * MIN), ...o });
 const alarm = (key, ...sessions) => line(snap(machine(sessions))).alarms.find(a => a.key === key);
 
@@ -77,7 +77,7 @@ describe("the line's sessions", () => {
     // A train is in both lanes and is one job
     m.state.lanes.push({ name: "Merge trains", kind: "train", running: [], waiting: [job("local_6d69abcd-1")] });
     const pr = (n, branch, outside = false) => ({ n, branch, outside, title: "PR", author: "a", created: T });
-    const r = line({ ...snap(m, machine([], { id: 2 })), gh: { at: T, open: [pr(1, "fix/lamp", true), pr(2, "fix/lamp"), pr(3, "main", true), pr(4, "theirs", true)], merged: [], days: [], releases: [] } });
+    const r = line({ ...snap(m, machine([], { id: 2 })), gh: { at: T, open: [pr(1, "fix/lamp", true), pr(2, "fix/lamp"), pr(3, "main", true), pr(4, "theirs", true)], merged: [], form: 2, out: [], releases: [] } });
     expect(r.sessions.map(s => [s.jobs.running, s.jobs.waiting, s.pr])).toEqual([[1, 2, 2], [0, 1, null], [0, 0, 4]]);
   });
 });
@@ -132,7 +132,7 @@ describe("the Sessions panel", () => {
   });
   it("shows each session's state, words, question, branch, pull request and jobs, as data", async () => {
     const [c, me] = await maint(), { token } = await newMachine(env, me, "Mac"), t = Date.now();
-    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)").bind(JSON.stringify({ at: t - 1000, merged: [], releases: [], days: Array.from({ length: 7 }, () => ({ n: 0 })),
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)").bind(JSON.stringify({ at: t - 1000, merged: [], releases: [], form: 2, out: [],
       open: [{ n: 1134, title: "Lamp", branch: "fix/lamp", author: "tarikbc", outside: false, created: t, waits: [] }] })).run();
     await send(token, { lanes: [{ name: "Build slots", kind: "build", slots: 3, running: [{ what: "make", since: t, session: "local_6d69abcd-1" }], waiting: [] }],
       sessions: [ses({ state: "waits", why: "answer", since: iso(t - 20 * MIN), title: "Mend <the> lamp", recap: "It is <b>mended</b>.", ask: "Push <it>?", answers: ["Push it", "Not <now>"] }, t), ses({ session: "0123abcd-2", host: "", title: "", branch: "", state: "idle", why: "error", ask: "", recap: "" }, t),

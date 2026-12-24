@@ -109,6 +109,24 @@ grep -q "^#define LASTOFF[[:space:]]*\"/usr/lib/zyperos/lastoff\"" src/powerscre
 	ok "the launcher asks the last step the image installs" ||
 	bad "src/powerscreens.c's LASTOFF is not where zyperos.mk installs zyperos-lastoff"
 
+# A charge that is over turns the handheld off on both, whose DC charger
+# cannot end one while it is on: the rule is pixel2.c's, for a board that
+# says so; the charging screen and the home dark on the cable both ask it
+for d in r36s g350; do
+	grep -q '^#define RK_DC_ENDS_OFF[[:space:]]*1$' src/device/$d.c &&
+		ok "the $d says its DC charger cannot end a charge (RK_DC_ENDS_OFF)" ||
+		bad "src/device/$d.c does not set RK_DC_ENDS_OFF to 1"
+done
+fn 'bool plat_charge_over(' | grep -q 'RK_DC_ENDS_OFF && read_int(RK817_ONLINE) != 1' &&
+	ok "plat_charge_over is that charger's alone, never the RK817's" ||
+	bad "pixel2.c's plat_charge_over does not ask RK_DC_ENDS_OFF and the RK817's own input"
+awk '/case CHARGE_GO_DARK:/ { on = 1 } on { print } /case CHARGE_WAKE:/ { exit }' src/main.c > "${TMPDIR:-/tmp}/dark.$$"
+grep -q 'charge_dark_began();' "${TMPDIR:-/tmp}/dark.$$" &&
+	grep -q 'charge_dark_over(&a, long_task_busy() ||' "${TMPDIR:-/tmp}/dark.$$" &&
+	ok "the home dark on the cable asks it, and not under a job" ||
+	bad "main.c's dark home does not ask charge_dark_over"
+rm -f "${TMPDIR:-/tmp}/dark.$$"
+
 # 5. No Charge Limit: both the R36S's DC port and the BatleXP G350's single
 # USB-C port feed a standalone charger IC beside the RK817 (proven on real
 # hardware for both: dc-charger/online=1 while rk817-charger/online=0 and

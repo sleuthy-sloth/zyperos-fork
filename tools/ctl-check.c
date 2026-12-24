@@ -45,6 +45,8 @@ static void check_parse(void)
 
 	printf("  the command lines:\n");
 	CHECK(ctl_parse("status", &c, err, sizeof err) && c.verb == CTL_STATUS, "status");
+	CHECK(ctl_parse("menu-select\n", &c, err, sizeof err) && c.verb == CTL_MENU_SELECT, "menu-select");
+	CHECK(!ctl_parse("menu-select\tpath=/x", &c, err, sizeof err), "menu-select with a field is refused");
 	CHECK(ctl_parse("quit\n", &c, err, sizeof err) && c.verb == CTL_QUIT, "quit with its newline");
 	CHECK(ctl_parse("open\tpath=/mnt/SDCARD/Roms/NES/A b.nes\r\n", &c, err, sizeof err) &&
 	      c.verb == CTL_OPEN && !strcmp(c.path, "/mnt/SDCARD/Roms/NES/A b.nes") &&

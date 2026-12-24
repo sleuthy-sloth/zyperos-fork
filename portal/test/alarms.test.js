@@ -46,7 +46,7 @@ describe("whose a job is", () => {
 
 describe("an alarm goes on and off", () => {
   it("knows the line's nineteen alarms by the same keys", () => {
-    const quiet = line({ now: Date.now(), items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: null, gh: null, machines: [], events: [] });
+    const quiet = line({ now: Date.now(), items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [], lastDay: {}, planned: [], final: null, gh: null, machines: [], events: [] });
     expect(quiet.alarms.map(a => a.key)).toEqual(ALARM_KEYS);
   });
   it("a machine's report writes it, with the machine, and the answer says every alarm as it is then", async () => {
@@ -270,7 +270,7 @@ describe("the page", () => {
     await send(token, { lanes: [{ name: "Build slots", kind: "build", slots: 3, running: [{ what: "make preflight", since: now - 9 * MIN, slots: 2, session: "11111111-2222-4333-8444-555555555555", folder: "app-shelf" }],
       waiting: [wait({ who: "late", since: now - 90 * MIN, place: 3 }), wait({ who: "study", folder: "study", session: SES, lane: "first", place: 1 }), wait({ who: "study", folder: "study", session: SES, place: 2 }), wait({ who: "study", folder: "study", session: "other", place: 4 })] },
       { name: "Merge trains", kind: "train", running: [], waiting: [{ what: "Train g", since: now - 190 * MIN, prs: [1101], held_by: { folder: "<b>study</b>", session: SES, since: now - 5 * MIN, slots: 1 } }] }] });
-    const room = line({ now, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: null, gh: null, events: [],
+    const room = line({ now, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [], lastDay: {}, planned: [], final: null, gh: null, events: [],
       machines: [{ id: 1, silent: false, state: JSON.parse((await all("SELECT state FROM machines"))[0].state) }] });
     // Together by folder and session, in the queue's order
     expect(room.rows.slots.slice(1).map(g => [g.who, g.session, g.n, g.lane])).toEqual([["study", SES, 2, "first"], ["late", "", 1, ""], ["study", "other", 1, ""]]);

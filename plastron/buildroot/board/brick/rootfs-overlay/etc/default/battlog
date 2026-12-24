@@ -1,0 +1,28 @@
+# plastron's battery log (package/zyperos/zyperos-battlog) on the TrimUI
+# Brick, and on the Brick Pro and the Smart Pro, which run its system with
+# the same AXP2202. Sourced by the script.
+#
+# The log beside the crash reports, in the device's logs folder that
+# Download logs packs, and the AXP2202's register file: crashlog's own
+# settings name both (CRASH_DIR, PMIC_REG).
+. /etc/default/crashlog
+LOG=$CRASH_DIR/battery.log
+# Written only while the card's games partition is mounted there (datapart)
+CARD=/mnt/SDCARD
+CAPACITY=/sys/class/power_supply/axp2202-battery/capacity
+VOLTAGE=/sys/class/power_supply/axp2202-battery/voltage_now
+STATUS=/sys/class/power_supply/axp2202-battery/status
+CABLE=/sys/class/power_supply/axp2202-usb/online
+# The registers, by the AXP2202's own names (its driver's axp2101.h):
+#   20 PWRON_STAT   how this start came: bit 0 POWER, bit 2 a cable
+#   21 PWROFF_STAT  how the last off went: 0x01 POWER held, 0x02 asked for
+#   a4 GAUGE_SOC    the gauge's percentage, the number the launcher shows
+#   a2 GAUGE_CONFIG the gauge's settings: bit 4, the battery model kept
+#   0b CLK_EN       the chip's blocks: bit 3, the USB-C port's CC logic
+#   19 MODULE_EN    bit 4, the 5 V boost out of the USB-C port
+#   e3 CC_MODE_CTRL and e7 CC_STAT0, the USB-C port's mode and state
+# Each read has no side effect (no register of the chip changes when read;
+# its regmap keeps no copy, so each read is the chip's), and the script
+# gives the file two hex digits only: from 0x100 on it would write.
+REGS_START="20 21 a4 a2 0b 19 e3 e7"
+REGS_OFF="a4 a2 0b 19 e3 e7"

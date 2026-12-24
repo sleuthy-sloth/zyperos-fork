@@ -44,6 +44,7 @@ spec = importlib.util.spec_from_file_location("readme_shots", ROOT / "tools/read
 shots_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shots_tool)
 DevTools = shots_tool.DevTools
+end_chrome = shots_tool.end_chrome
 
 FAKE_NAMES = [("testone", "Test Handheld One", "Test One", [80, 128]),
               ("testtwo", "Test Two", "Test Two", [58, 92]),
@@ -246,8 +247,7 @@ def run(chrome, extra, shots):
                 if opened != last:
                     problems.append(f"{count} handhelds at {width}: ?device={last} opened {opened}")
         finally:
-            browser.terminate()
-            browser.wait(timeout=10)
+            end_chrome(browser, base / "chrome")
             server.shutdown()
     return problems
 

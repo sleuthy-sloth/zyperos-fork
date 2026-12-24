@@ -288,6 +288,7 @@ class Browser:
         # keeps up: CHROME_FLAGS.
         # Chrome's own lines kept beside its profile, for a Chrome that
         # never comes up: what it said and how it ended (chrome_failed)
+        self.profile = profile
         self.err = profile.parent / f'{profile.name}-stderr.txt'
         with open(self.err, 'wb') as err:
             self.p = subprocess.Popen(
@@ -311,13 +312,7 @@ class Browser:
         return Tab(self, json.load(urllib.request.urlopen(req, timeout=30)), width, height, scale, phone)
 
     def close(self):
-        if self.p.poll() is None:
-            self.p.terminate()
-            try:
-                self.p.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                self.p.kill()
-                self.p.wait()
+        rs.end_chrome(self.p, self.profile)
 
 
 class Tab:
@@ -844,7 +839,7 @@ def left_and_back(tab, rig, fixture, say):
     why = wait_for(lambda: re.findall(left, rig.log.read_text(errors='replace'))[before:], 30)
     check(why and why[-1] != '5 s silent with a frame not acked',
           f'its socket went with the page, not by the 5 s rule: {why[-1:]}, in {took:.1f} s')
-    tab.js('history.back()')
+    tab.dt.back()
     check(tab.until(f"document.getElementById('state') && "
                     f"document.getElementById('state').textContent === {json.dumps(player(say, 2))}", 20),
           f'back, it is player 2 again: {tab.state()!r}')
@@ -1396,13 +1391,7 @@ def main():
             browser.close()
         if rig:
             rig.close()
-        # Chrome's helpers can write into its profile a moment after it
-        # exits, so the removal is tried until the folder is gone
-        for _ in range(50):
-            shutil.rmtree(tmp, ignore_errors=True)
-            if not tmp.exists():
-                break
-            time.sleep(0.1)
+        shutil.rmtree(tmp)
     if failures:
         print(f'play: {failures} check(s) failed')
         return 1

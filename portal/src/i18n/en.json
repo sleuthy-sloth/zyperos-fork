@@ -103,10 +103,6 @@
   "one": "{n} pull request",
   "other": "{n} pull requests"
  },
- "{n} pull requests, {age}": {
-  "one": "{n} pull request, {age}",
-  "other": "{n} pull requests, {age}"
- },
  "about {n} days": {
   "one": "about {n} day",
   "other": "about {n} days"
@@ -150,6 +146,14 @@
  "pull requests in trains": {
   "one": "pull request in a train",
   "other": "pull requests in trains"
+ },
+ "trains run": {
+  "one": "train runs",
+  "other": "trains run"
+ },
+ "trains wait": {
+  "one": "train waits",
+  "other": "trains wait"
  },
  "merges today": {
   "one": "merge today",

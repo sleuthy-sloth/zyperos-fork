@@ -678,6 +678,7 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 
 	memset(&gi, 0, sizeof gi);
 	gi.path = rom_path;
+	c->zip_damaged = false;
 
 	/* Zipped content - how a launcher's library actually arrives. The ROM is
 	 * extracted here rather than by the core: of the pinned set only some
@@ -696,6 +697,7 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 		diatom_zip_on_progress(NULL);
 		diatom_loading_stage(LOADPIC_LOAD);
 		if (!unzipped) {
+			c->zip_damaged = diatom_zip_damaged();
 			fprintf(stderr, "diatom: cannot extract %s\n", rom_path);
 			return false;
 		}

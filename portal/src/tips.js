@@ -15,6 +15,7 @@ import { gate } from "./auth/email.js";
 import { page, notFound } from "./pages/layout.js";
 import { zyper, zyperSide } from "./pages/zyper.js";
 import { cash, major, tipsBody } from "./pages/tips.js";
+import { zone } from "./zone.js";
 import { giveTreat, makeTreat, treatRole } from "./discord.js";
 import { tr } from "./i18n.js";
 
@@ -137,6 +138,9 @@ const listed = async env => {
   return { rows: [...names.results, ...others.results], count: all.results[0].n };
 };
 
+// Its days are UTC's, for everybody: it is one list for all. The day is all it
+// says of when: that is what a person agreed to show, and a time beside the
+// amount could point to who paid.
 // Kept at Cloudflare for a minute, and a minute in a browser, so a crowd reads
 // the database once a minute; a change here drops the copy nearest to it, the
 // others end by themselves
@@ -272,7 +276,7 @@ export async function ownerPage(req, env, url) {
     env.DB.prepare("SELECT id, amount, currency, monthly, paid_at, day_known, state, anonymous, name, words, answered_at, seen_at, refunded_at, session_id IS NOT NULL AS stripe, ref IS NULL AS no_ref FROM tips"),
     env.DB.prepare("SELECT tip_id, amount, currency, paid_at, refunded_at FROM tip_months")]);
   return page({ title: "Tips", person: p, crumb: "Tips", wide: true, headers: PRIVATE, body: tipsBody(tips.results, months.results, {
-    now: now(), by: url.searchParams.get("by"), all: url.searchParams.get("all") === "1",
+    now: now(), zone: zone(), by: url.searchParams.get("by"), all: url.searchParams.get("all") === "1",
     setup: { stripe: !!env.STRIPE_WEBHOOK_SECRET, role: !!(await treatRole(env)), nameMax: NAME_MAX, wordsMax: WORDS_MAX } }) });
 }
 
@@ -295,6 +299,7 @@ export async function ownerAdd(req, env) {
   if (!isOwner(await currentPerson(req, env), env)) return notFound();
   const f = await req.formData(), name = clean(f.get("name"), NAME_MAX), amount = Math.round(Number(f.get("amount")) * 100), cur = String(f.get("currency")).toLowerCase(), day = String(f.get("day") || "");
   if (f.get("agreed") !== "1" || !name || !(amount > 0) || !["usd", "eur", "brl"].includes(cur)) return redirect("/board/inbox/tips");
+  // Noon in UTC is on that day from the Americas to Japan, and in the site's list
   const at = /^\d{4}-\d\d-\d\d$/.test(day) ? Date.parse(day + "T12:00:00Z") : NaN;
   await env.DB.prepare("INSERT INTO tips (amount, currency, paid_at, day_known, answered_at, name, words, state) VALUES (?, ?, ?, ?, ?, ?, ?, 'shown')")
     .bind(amount, cur, at || Date.UTC(2026, 10, 1), at ? 1 : 0, now(), name, clean(f.get("words"), WORDS_MAX) || null).run();
