@@ -9986,9 +9986,11 @@ memory map, its save RAM and its states. The rest as the Game Boys':
 
 - **A resume point is one core's own:** "mGBA" or "gpSP" (src/corestate.c).
 - **The battery save is one file**, `<rom>.srm`. gpSP writes its whole save
-  memory, 128 KB, mGBA the save's own size, and the layouts are the same
-  (SRAM and flash byte for byte, EEPROM in 8-byte blocks); Diatom loads the
-  part that fits (diatom/src/save.c).
+  memory, 128 KB, and mGBA gives as much when Diatom asks, before the game
+  runs and shows its save's own size. The layouts are the same (SRAM and
+  flash byte for byte, EEPROM in 8-byte blocks). A file longer than a core's
+  save RAM, any core's, is loaded as far as it fits, and its end stays in
+  the file as it was (diatom/src/save.c, diatom/test/savetail_test.c).
 - **The same clock:** gpSP's cartridge clock is the time of day, as mGBA's
   is, where its own default counts emulated frames (src/coreopts.c), and its
   fast forward skips drawing as mGBA's does.

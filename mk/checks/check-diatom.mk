@@ -15,7 +15,8 @@ CHECKS += check-diatom
 #| game's own sound at the level reached, 3 dB a cell, none at 0, none for the brightness, on the
 #| sides Audio Channels gives, none with UI Sounds Off, SETPOP's file read or refused), the Microphone hotkey held a blow a core with a microphone open reads every frame
 #| and silence otherwise, SELECT+Y the game's before it listens (test/mic.py), game after
-#| game in one Diatom with each one's battery save on the card and no other's touched (test/savegames_test.c), a game that starts
+#| game in one Diatom with each one's battery save on the card and no other's touched (test/savegames_test.c), a battery save
+#| written back as the core's bytes, with the end of a longer file kept, the old file whole on a full card or a power cut (test/savetail_test.c), a game that starts
 #| paused (RUN paused=1, test/startpaused.py: the launcher's lines with it all taken, then PAUSED
 #| with one frame on the panel, the one it is paused at, and none of its sound; RESUME and it goes
 #| on; STOP before the PAUSE ends it unseen, its state written); then the launcher's own Diatom link against it (tools/gamezone-check.c): the zone

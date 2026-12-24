@@ -62,6 +62,13 @@ static uint8_t    *g_sram;        /* the core's buffer; the core owns it */
 static uint8_t    *g_shadow;      /* what we last handed to the writer */
 static uint8_t    *g_staging;     /* the writer's private copy */
 static size_t      g_sram_size;
+/* What the file had past the core's battery RAM, written back after it at
+ * every save. The core knows nothing of these bytes, another does: PicoDrive
+ * with its Sega CD RAM cartridge keeps 72 KB, and without it 8, the first of
+ * the same file. Written back at the core's size, the file lost the rest at
+ * the first save. NULL, and the file is the RAM alone, when it is no longer. */
+static uint8_t    *g_tail;
+static size_t      g_tail_size;
 static uint64_t    g_last_write;
 /* g_sram_path is this game's: set as its save is read in, kept past its
  * shutdown for the state written after it (the save mark, state_build) */
@@ -160,8 +167,10 @@ static void card_path(const char *path, char *out, size_t n)
 /* write, fsync, rename. The rename is what makes it atomic: a power cut can
  * lose the new save but can never corrupt the old one. fsync measured free on
  * this filesystem, so there is no argument for skipping it. Renamed onto the
- * name the file has on the card (card_path). */
-static bool write_atomic(const char *path, const void *data, size_t n)
+ * name the file has on the card (card_path). `tail`, when there is one, goes
+ * after the data in the same file. */
+static bool write_atomic_tail(const char *path, const void *data, size_t n,
+                              const void *tail, size_t tail_n)
 {
 	char tmp[1088], real[1024];
 	int  fd;
@@ -172,7 +181,8 @@ static bool write_atomic(const char *path, const void *data, size_t n)
 		logf_(DIATOM_LOG_ERROR, "save: open %s: %s", tmp, strerror(errno));
 		return false;
 	}
-	if (write(fd, data, n) != (ssize_t)n) {
+	if (write(fd, data, n) != (ssize_t)n ||
+	    (tail_n && write(fd, tail, tail_n) != (ssize_t)tail_n)) {
 		logf_(DIATOM_LOG_ERROR, "save: write %s: %s", tmp, strerror(errno));
 		close(fd);
 		unlink(tmp);
@@ -187,6 +197,11 @@ static bool write_atomic(const char *path, const void *data, size_t n)
 		return false;
 	}
 	return true;
+}
+
+static bool write_atomic(const char *path, const void *data, size_t n)
+{
+	return write_atomic_tail(path, data, n, NULL, 0);
 }
 
 bool diatom_write_atomic(const char *path, const void *data, size_t n)
@@ -204,7 +219,7 @@ static void *writer(void *arg)
 		g_pending = false;
 		pthread_mutex_unlock(&g_mx);
 
-		write_atomic(g_sram_path, g_staging, g_sram_size);
+		write_atomic_tail(g_sram_path, g_staging, g_sram_size, g_tail, g_tail_size);
 
 		pthread_mutex_lock(&g_mx);
 	}
@@ -225,7 +240,8 @@ static void name_files(const char *dir, const char *rom_path)
  * BGB, SameBoy and mGBA's own builds keep it (the 48 or 44 bytes after the
  * battery RAM, src/gbclock.h): a .sav from one of them, when the card has
  * no .rtc. Its battery RAM is read as any longer file is, the part that
- * fits (diatom_save_init). */
+ * fits (diatom_save_init), and the footer stays in the file (g_tail): the
+ * .rtc written on the way out is the clock from then on. */
 static void rtc_from_save(diatom_core *c, uint8_t *d, size_t n)
 {
 	size_t ram = c->get_memory_size(RETRO_MEMORY_SAVE_RAM);
@@ -304,9 +320,36 @@ static void rtc_flush(void)
 		logf_(DIATOM_LOG_INFO, "save: the cartridge's clock to %s", g_rtc_path);
 }
 
+/* The end of a file longer than the core's battery RAM, kept (g_tail): what
+ * the card can read of it, since a game that could not save for a bad spot
+ * there would lose more. False when there is no memory for it: the file is
+ * then not to be written, as when there is none for the RAM's copies. */
+static bool tail_load(FILE *f, long len)
+{
+	size_t got;
+
+	if (len <= 0 || (size_t)len <= g_sram_size) return true;
+	g_tail_size = (size_t)len - g_sram_size;
+	if (!(g_tail = malloc(g_tail_size))) return false;
+	got = fseek(f, (long)g_sram_size, SEEK_SET) ? 0 : fread(g_tail, 1, g_tail_size, f);
+	if (got != g_tail_size)
+		logf_(DIATOM_LOG_ERROR, "save: only %zu of the last %zu bytes of %s can be read",
+		      got, g_tail_size, g_sram_path);
+	g_tail_size = got;
+	return true;
+}
+
+static void buffers_free(void)
+{
+	free(g_shadow); free(g_staging); free(g_tail);
+	g_shadow = g_staging = g_tail = NULL;
+	g_tail_size = 0;
+}
+
 bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path)
 {
 	FILE *f;
+	bool whole = true;
 
 	/* A new game: its files' names looked at again (card_path) */
 	pthread_mutex_lock(&g_card_mx);
@@ -336,14 +379,19 @@ bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path
 	f = fopen(g_sram_path, "rb");
 	if (f) {
 		size_t got = fread(g_sram, 1, g_sram_size, f);
+		long len;
+
 		fseek(f, 0, SEEK_END);
-		if ((size_t)ftell(f) != g_sram_size)
-			/* A core that changed its layout between versions. Load what fits
-			 * and say so: a partial load usually still yields a working save,
-			 * whereas refusing guarantees the player loses it. */
+		len = ftell(f);
+		whole = tail_load(f, len);
+		if ((size_t)len != g_sram_size)
+			/* Another core's, or this one's before it changed its layout.
+			 * Load what fits and say so: a partial load usually still yields
+			 * a working save, whereas refusing guarantees the player loses
+			 * it. What does not fit stays in the file (g_tail). */
 			logf_(DIATOM_LOG_WARN,
-			      "save: %s is %ld bytes, core wants %zu; loaded %zu",
-			      g_sram_path, ftell(f), g_sram_size, got);
+			      "save: %s is %ld bytes, core wants %zu; loaded %zu, kept %zu",
+			      g_sram_path, len, g_sram_size, got, g_tail_size);
 		else
 			logf_(DIATOM_LOG_INFO, "save: loaded %zu bytes from %s",
 			      got, g_sram_path);
@@ -352,9 +400,8 @@ bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path
 
 	g_shadow  = malloc(g_sram_size);
 	g_staging = malloc(g_sram_size);
-	if (!g_shadow || !g_staging) {
-		free(g_shadow); free(g_staging);
-		g_shadow = g_staging = NULL;
+	if (!g_shadow || !g_staging || !whole) {
+		buffers_free();
 		g_sram_size = 0;
 		return false;
 	}
@@ -445,7 +492,7 @@ void diatom_save_flush(void)
 
 	/* Synchronous on purpose. This runs on the exit and signal paths, where a
 	 * stall costs nothing and a missed write costs the player's progress. */
-	if (write_atomic(g_sram_path, g_sram, g_sram_size)) {
+	if (write_atomic_tail(g_sram_path, g_sram, g_sram_size, g_tail, g_tail_size)) {
 		memcpy(g_shadow, g_sram, g_sram_size);
 		logf_(DIATOM_LOG_INFO, "save: flushed %zu bytes to %s",
 		      g_sram_size, g_sram_path);
@@ -469,8 +516,7 @@ void diatom_save_shutdown(void)
 		g_stop = g_pending = false;
 	}
 	diatom_save_flush();
-	free(g_shadow); free(g_staging);
-	g_shadow = g_staging = NULL;
+	buffers_free();
 	g_sram_size = 0;
 	g_late_core = NULL;
 	g_rtc_core = NULL;

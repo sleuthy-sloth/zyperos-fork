@@ -45,7 +45,7 @@ static size_t core_size(unsigned id)
 }
 
 /* A game started as a session starts it, its core's save RAM empty (0xff) */
-static void game_start(const char *name, size_t n)
+static inline void game_start(const char *name, size_t n)
 {
 	static diatom_core c;
 	char rom[256];

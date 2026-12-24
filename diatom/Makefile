@@ -739,6 +739,20 @@ $(SAVEGAMES_TEST): test/savegames_test.c test/savealone.h src/save.c src/diatom.
 	      -o $@ test/savegames_test.c src/gbclock.c src/statefile.c $(LZ4_DIR)/lz4.c -lpthread
 .PHONY: check-savegames
 
+# A battery save written back (src/save.c, by itself, on a card that can fill
+# up or lose its power): the core's save RAM and no byte more, except where the
+# file was longer, whose end stays as it was. Part of check, as every check
+# above.
+SAVETAIL_TEST := $(BUILD)/savetail-test
+check: check-savetail
+check-savetail: $(SAVETAIL_TEST)
+	@./$(SAVETAIL_TEST)
+$(SAVETAIL_TEST): test/savetail_test.c test/savealone.h src/save.c src/diatom.h src/gbclock.c src/statefile.c $(LZ4_DIR)/lz4.c
+	@mkdir -p $(BUILD)
+	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 -g -Isrc -Iinclude -I$(LZ4_DIR) \
+	      -o $@ test/savetail_test.c src/gbclock.c src/statefile.c $(LZ4_DIR)/lz4.c -lpthread
+.PHONY: check-savetail
+
 # The frame for the launcher's card of a game with no art: written once, a
 # minute into play, never over one already there, and not before the minute
 check-cardframe:
