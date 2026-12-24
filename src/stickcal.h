@@ -93,8 +93,10 @@ bool stickcal_here(void);
 /* The gains of the reaches d keeps, given to the reader; how many took
  * theirs. A direction with none kept is left as it is; a measure the
  * reader was left in ends. Where the reader counts in another unit than
- * the first calibrations and has no reach kept in it, theirs are converted
- * and kept beside them (from_first), so an older version keeps its own. */
+ * the first calibrations, theirs are converted and kept beside them
+ * (from_first), so an older version keeps its own: once, and again for a
+ * stick an older version calibrated since, after a Roll Back or in the other
+ * slot, so the newer calibration counts. */
 int stickcal_apply(db *d);
 
 /* Every direction read for the measure; how many */

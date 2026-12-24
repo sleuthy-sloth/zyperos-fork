@@ -7,7 +7,8 @@ CHECKS += check-stickcal
 #| measure (each case from before the readers had a file each, as it was); the unit the reaches are
 #| kept in: a driver that says it reads millivolts (`abs_unit`, plastron's
 #| 9-px2-joypad-stick-millivolts) keeps them as `stick.mv.*`, converted once from the ADC's count,
-#| whose own stay for an older version; none converted without `abs_unit` (an older system on the
+#| whose own stay for an older version, and again for a stick that version calibrated or reset
+#| after a Roll Back, as the newer calibration counts; none converted without `abs_unit` (an older system on the
 #| same device tree, brick-pad), after a Roll Back either; a reader whose
 #| sticks take no gains given, read and measured nothing; a learning reader's scale; and the shared files
 #| (`src/stickcal.c`, `.h`, the screen, the tutorial step) naming no handheld, no reader and no

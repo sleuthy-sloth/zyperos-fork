@@ -57,23 +57,55 @@ static const char *key_of(const stickcal_gains *r, int i, char out[STICKCAL_KEY]
 	return out;
 }
 
-/* The first unit's reaches converted to r's unit under its own keys, where
- * it has none yet. The first ones stay as they are. */
+/* The first unit's reaches as they were last converted, "1304 1800 - ...",
+ * a dash for one not kept; not there: none had been */
+static void seen_key(const stickcal_gains *r, char out[STICKCAL_KEY])
+{
+	snprintf(out, STICKCAL_KEY, "stick.%s.first", r->unit());
+}
+
+/* The first unit's reaches of a stick converted to r's unit under its own
+ * keys, where they are not the ones last converted: a version that knows no
+ * other unit calibrated that stick since (or reset it), after a Roll Back or
+ * in the other slot, and the newer calibration counts. The other stick, and
+ * one calibrated here since, stay. The first ones stay as they are. */
 static void from_first(db *d, const stickcal_gains *r)
 {
-	char key[STICKCAL_KEY];
-	int i, n = 0, to;
+	char key[STICKCAL_KEY], was[STICKCAL_DIRS * 12] = "", now[STICKCAL_DIRS * 12] = "", *p = was;
+	int first[STICKCAL_DIRS], seen[STICKCAL_DIRS], i, stick, n = 0;
 	bool one;
 
-	if (!r->unit || !r->unit() || !r->from_first || stickcal_kept(d)) return;
-	one = db_begin(d);
+	if (!r->unit || !r->unit() || !r->from_first) return;
+	seen_key(r, key);
+	db_get_str(d, key, was, sizeof was, "");
 	for (i = 0; i < STICKCAL_DIRS; i++) {
-		if (!db_has(d, keys[i]) || (to = r->from_first(db_get_int(d, keys[i], 0))) <= 0) continue;
-		db_set_int(d, key_of(r, i, key), to);
-		n++;
+		const size_t k = strlen(now);
+		char *end;
+
+		/* 0 where none is kept: no reach is */
+		first[i] = db_has(d, keys[i]) ? db_get_int(d, keys[i], 0) : 0;
+		if (first[i]) snprintf(now + k, sizeof now - k, "%s%d", i ? " " : "", first[i]);
+		else snprintf(now + k, sizeof now - k, "%s-", i ? " " : "");
+		seen[i] = (int)strtol(p, &end, 10);
+		if (end == p) end += strcspn(p, "-") + (strchr(p, '-') ? 1 : 0);
+		p = end;
 	}
+	if (!memcmp(first, seen, sizeof first)) return;
+	one = db_begin(d);
+	for (stick = 0; stick < 2; stick++) {
+		if (!memcmp(first + stick * 4, seen + stick * 4, 4 * sizeof first[0])) continue;
+		for (i = stick * 4; i < stick * 4 + 4; i++) {
+			const int to = first[i] ? r->from_first(first[i]) : 0;
+
+			key_of(r, i, key);
+			if (to > 0) { db_set_int(d, key, to); n++; }
+			else db_del(d, key);
+		}
+	}
+	seen_key(r, key);
+	db_set_str(d, key, now);
 	if (one) db_commit(d);
-	if (n) fprintf(stderr, "stickcal: %d reaches kept in the first unit converted to %s\n", n, r->unit());
+	fprintf(stderr, "stickcal: %d reaches kept in the first unit converted to %s\n", n, r->unit());
 }
 
 int stickcal_apply(db *d)
@@ -164,6 +196,10 @@ int stickcal_reset(db *d)
 	for (i = 0; d && i < STICKCAL_DIRS; i++) {
 		db_del(d, key_of(r, i, key));
 		db_del(d, keys[i]);
+	}
+	if (d && r && r->unit && r->unit()) {
+		seen_key(r, key);
+		db_del(d, key);
 	}
 	return r ? r->own() : 0;
 }

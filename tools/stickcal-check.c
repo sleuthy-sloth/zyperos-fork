@@ -559,6 +559,7 @@ int main(void)
 	{
 		static const int reach[STICKCAL_DIRS] = { 652, 900, 831, 707, 900, 615, 817, 788 };
 		static const int four[4] = { 1150, 1580, 1460, 1240 };
+		static const int redone[4] = { 700, 860, 790, 750 };
 		/* The driver's own numbers for these pushes read in millivolts
 		 * (its integer arithmetic, dead zone 64), to 1 in 100 */
 		static const int mv[STICKCAL_DIRS] = { 1196, 1632, 1511, 1293, 1632, 1131, 1486, 1435 };
@@ -608,31 +609,70 @@ int main(void)
 			      "abs_unit: %s changed, which an older version reads", stickcal_key(i));
 		}
 
-		/* A calibration made now is the one given, and an older version's
-		 * stays its own: one made there later does not replace it */
+		/* A calibration made now is the one given, at every start after */
 		stickcal_keep(d, 0, four);
 		stickcal_keep(d, 1, four);
-		db_set_int(d, stickcal_key(0), 500);
-		files_fresh();
-		n = apply_at(d, dir);
-		CHECK(n == STICKCAL_DIRS, "abs_unit: reaches kept in millivolts given to %d", n);
-		for (i = 0; i < STICKCAL_DIRS; i++)
-			CHECK(db_get_int(d, mvkey[i], 0) == four[i % 4] && atoi(file(i)) == stickcal_gain(four[i % 4]),
-			      "abs_unit: %s kept as %d, given %s", mvkey[i], db_get_int(d, mvkey[i], 0), file(i));
-		CHECK(db_get_int(d, stickcal_key(0), 0) == 500, "abs_unit: the older version's reach changed");
+		for (int again = 0; again < 2; again++) {
+			files_fresh();
+			n = apply_at(d, dir);
+			CHECK(n == STICKCAL_DIRS, "abs_unit: reaches kept in millivolts given to %d", n);
+			for (i = 0; i < STICKCAL_DIRS; i++)
+				CHECK(db_get_int(d, mvkey[i], 0) == four[i % 4] && atoi(file(i)) == stickcal_gain(four[i % 4]),
+				      "abs_unit: %s kept as %d, given %s", mvkey[i], db_get_int(d, mvkey[i], 0), file(i));
+		}
 
 		/* Roll Back to the older system: its own reaches and gains again, the
 		 * others kept for the way back */
 		unit_said(NULL);
 		files_fresh();
 		n = apply_at(d, dir);
-		CHECK(n == STICKCAL_DIRS && atoi(file(0)) == stickcal_gain(500) && atoi(file(1)) == stickcal_gain(reach[1]),
+		CHECK(n == STICKCAL_DIRS && atoi(file(0)) == stickcal_gain(reach[0]) && atoi(file(1)) == stickcal_gain(reach[1]),
 		      "Roll Back: %d given, %s to x neg", n, file(0));
 		CHECK(db_get_int(d, mvkey[0], 0) == four[0], "Roll Back: %s changed", mvkey[0]);
 		unit_said("mv\n");
 		files_fresh();
 		apply_at(d, dir);
 		CHECK(atoi(file(0)) == stickcal_gain(four[0]), "back on the newer system: %s to x neg", file(0));
+
+		/* The left stick calibrated on the older system meanwhile: it is the
+		 * newer one there, so it counts here too; the right one was not, and
+		 * keeps this system's. Once: a calibration made here after it stays. */
+		unit_said(NULL);
+		stickcal_keep(d, 0, redone);
+		unit_said("mv\n");
+		files_fresh();
+		n = apply_at(d, dir);
+		for (i = 0; i < 4; i++) {
+			const int now = db_get_int(d, mvkey[i], 0);
+
+			CHECK(now > 0 && now == plat_stick_gains()->from_first(redone[i]) && atoi(file(i)) == stickcal_gain(now),
+			      "calibrated after a Roll Back: %s is %d, given %s", mvkey[i], now, file(i));
+			CHECK(db_get_int(d, stickcal_key(i), 0) == redone[i], "calibrated after a Roll Back: %s changed",
+			      stickcal_key(i));
+			CHECK(db_get_int(d, mvkey[4 + i], 0) == four[i], "calibrated after a Roll Back: the other stick's %s is %d",
+			      mvkey[4 + i], db_get_int(d, mvkey[4 + i], 0));
+		}
+		stickcal_keep(d, 0, four);
+		apply_at(d, dir);
+		CHECK(db_get_int(d, mvkey[0], 0) == four[0], "a newer calibration here went for the older system's");
+
+		/* Reset on the older system is the newer word too */
+		unit_said(NULL);
+		reset_at(d, dir);
+		unit_said("mv\n");
+		files_fresh();
+		n = apply_at(d, dir);
+		CHECK(n == 0 && !stickcal_kept(d), "Reset after a Roll Back: %d given", n);
+
+		/* The first calibration made here, then one on the older system */
+		stickcal_keep(d, 0, four);
+		apply_at(d, dir);
+		unit_said(NULL);
+		stickcal_keep(d, 0, redone);
+		unit_said("mv\n");
+		apply_at(d, dir);
+		CHECK(db_get_int(d, mvkey[1], 0) == plat_stick_gains()->from_first(redone[1]),
+		      "the older system's first calibration: %s is %d", mvkey[1], db_get_int(d, mvkey[1], 0));
 
 		/* Reset takes both away, so the next start converts nothing */
 		reset_at(d, dir);

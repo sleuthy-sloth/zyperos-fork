@@ -11713,7 +11713,11 @@ another kind adds its file and names it; nothing shared changes.
   the count's reaches are converted into those once, at the first start, the
   driver's dead zone taken into account: a calibration survives the update.
   The old ones stay, so an older version, in the other slot too, still has
-  the calibration in the unit it knows. Reset deletes both. The Brick Pro's brick-pad, on I2C, keeps the first unit.
+  the calibration in the unit it knows. A stick calibrated or reset in that
+  version after a Roll Back is converted again at the next start here, as the
+  newer calibration counts (`stick.mv.first` keeps the count's reaches as they
+  were last converted); the other stick keeps its own. Reset deletes all of
+  them. The Brick Pro's brick-pad, on I2C, keeps the first unit.
 - **The Smart Pro** (`sppad_sticks.c`): no driver reads its controls; its
   pad program sppad does (`tools/sppad.c`), started before the launcher, and
   every program reads the gamepad sppad makes, -1800..1800 each way. sppad
