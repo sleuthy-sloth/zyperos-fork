@@ -78,6 +78,9 @@ static diatom_core    *g_late_core;
 static unsigned        g_late_ticks;
 #define LATE_EVERY 60
 
+/* The writer is reading g_staging, for as long as the card takes: nothing is
+ * copied into it until it is done */
+static bool            g_writing;
 static pthread_t       g_writer;
 static pthread_mutex_t g_mx = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  g_cv = PTHREAD_COND_INITIALIZER;
@@ -202,11 +205,13 @@ static void *writer(void *arg)
 			pthread_cond_wait(&g_cv, &g_mx);
 		if (g_stop && !g_pending) break;
 		g_pending = false;
+		g_writing = true;
 		pthread_mutex_unlock(&g_mx);
 
 		write_atomic(g_sram_path, g_staging, g_sram_size);
 
 		pthread_mutex_lock(&g_mx);
+		g_writing = false;
 	}
 	pthread_mutex_unlock(&g_mx);
 	return arg;
@@ -429,6 +434,15 @@ void diatom_save_tick(void)
 	if (now_us() - g_last_write < WRITE_INTERVAL_US) return;
 
 	pthread_mutex_lock(&g_mx);
+	/* The card is still busy with the save before: a card can stop for longer
+	 * than the interval. Its copy changed under it was a file half that save
+	 * and half this one, until the next write. This one is not noted as
+	 * handed over, so the first look after that write takes it, or the way
+	 * out does. */
+	if (g_writing) {
+		pthread_mutex_unlock(&g_mx);
+		return;
+	}
 	memcpy(g_staging, g_sram, g_sram_size);
 	memcpy(g_shadow,  g_sram, g_sram_size);
 	g_pending = true;

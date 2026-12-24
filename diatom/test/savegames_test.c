@@ -12,8 +12,14 @@
  * Main's writer ended with the first game and was told so for good: from the
  * second on, a save made in play reached no card, and was left waiting for
  * the next game's writer, which put its own empty copy over that game's file.
+ *
+ * And a card that stops half way through a write, as SD cards do, for longer
+ * than the second between two saves, while the game saves again: what the
+ * card gets is the first save whole, then the second.
  */
+#include <stdbool.h>
 #include <time.h>
+#include <unistd.h>
 
 /* A second between two saves (WRITE_INTERVAL_US) goes by at once */
 static time_t later;
@@ -24,9 +30,26 @@ static int card_clock(clockid_t c, struct timespec *t)
 	t->tv_sec += later;
 	return r;
 }
+/* On a slow card each write stops half way until `let` counts it */
+static bool slow;
+static int half_way, let;
+static ssize_t card_write(int fd, const void *d, size_t n)
+{
+	size_t half = n / 2;
+	int nth;
+
+	if (!__atomic_load_n(&slow, __ATOMIC_SEQ_CST)) return write(fd, d, n);
+	if (write(fd, d, half) != (ssize_t)half) return -1;
+	nth = __atomic_add_fetch(&half_way, 1, __ATOMIC_SEQ_CST);
+	while (__atomic_load_n(&let, __ATOMIC_SEQ_CST) < nth) usleep(500);
+	if (write(fd, (const char *)d + half, n - half) != (ssize_t)(n - half)) return -1;
+	return (ssize_t)n;
+}
 #define clock_gettime card_clock
+#define write         card_write
 #include "../src/save.c"
 #undef clock_gettime
+#undef write
 #include "savealone.h"
 
 /* What each game's file has to be */
@@ -114,6 +137,66 @@ static void game(const char *name, size_t n, how h)
 	      nth, name, n, HOW[h]);
 }
 
+static bool comes_true(bool (*f)(int), int i)
+{
+	int k;
+
+	for (k = 0; k < 2000 && !f(i); k++) usleep(1000);
+	return f(i);
+}
+
+static bool is_half_way(int nth) { return __atomic_load_n(&half_way, __ATOMIC_SEQ_CST) >= nth; }
+static bool is_there(int i)
+{
+	char path[300];
+
+	snprintf(path, sizeof path, "%s/%s.srm", saves, card[i].name);
+	return access(path, F_OK) == 0;
+}
+
+/* The game saves, all of its battery, and is played on for a look or two */
+static void saves_now(uint8_t with, size_t n)
+{
+	memset(ram, with, n);
+	later += 5;
+	frames(16);
+}
+
+static void slow_card(void)
+{
+	const size_t n = 0x8000;
+	int i = slot("Slow");
+
+	card[i].n = n;
+	card[i].there = true;
+	game_start("Slow", n);
+	__atomic_store_n(&slow, true, __ATOMIC_SEQ_CST);
+	saves_now(0x11, n);
+	check(comes_true(is_half_way, 1), "a slow card: half of a save is written");
+	saves_now(0x22, n);
+	/* The first one goes on; one after it stops half way, not in place yet */
+	__atomic_store_n(&let, 1, __ATOMIC_SEQ_CST);
+	comes_true(is_there, i);
+	memset(card[i].b, 0x11, n);
+	check(file_is(i), "the game saves again meanwhile: the first save is on the card, whole");
+	later += 5;
+	frames(16);
+	__atomic_store_n(&let, 2, __ATOMIC_SEQ_CST);
+	memset(card[i].b, 0x22, n);
+	check(comes_true(file_is, i), "and then the second, the game having saved no more");
+
+	/* Left while the card still writes */
+	saves_now(0x33, n);
+	comes_true(is_half_way, 3);
+	saves_now(0x44, n);
+	__atomic_store_n(&slow, false, __ATOMIC_SEQ_CST);
+	__atomic_store_n(&let, 1000, __ATOMIC_SEQ_CST);
+	diatom_save_shutdown();
+	memset(card[i].b, 0x44, n);
+	check(file_is(i), "left while the card still writes: the last save is on it");
+	all_right("the slow card's game ended");
+}
+
 int main(void)
 {
 	int i;
@@ -160,6 +243,8 @@ int main(void)
 		all_right("the late battery's game ended");
 	}
 	game("Zelda", 0x2000, NOTHING);
+	slow_card();
+	game("Gold", 0x8000, IN_PLAY);
 
 	for (i = 0; i < ncard; i++) {
 		snprintf(path, sizeof path, "%s/%s.srm", saves, card[i].name);
