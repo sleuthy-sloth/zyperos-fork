@@ -7,7 +7,8 @@
  * Queues it and returns at once; a thread of its own does the work. Silent and
  * best-effort: anything that fails leaves the file exactly as it arrived,
  * because art that is too large still works and a half-written PNG does not.
- * Never upscales. */
+ * Never upscales. Another cover put in its place meanwhile stays: the smaller
+ * one takes the place only of the file it was made of (mf_file_shrunk). */
 void art_shrink(const char *path);
 
 /* Finish the cover in hand, drop any still queued, and stop the thread.

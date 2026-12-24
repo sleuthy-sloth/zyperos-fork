@@ -5,4 +5,5 @@ CHECKS += check-album-walk
 #| with its line in the list; R1 the albums; Recently Deleted opened and Restore putting the file back
 #| where it was; B back to the home
 #| and a recording played by A in the viewer through a stand-in for MP4's daemon, paused, played again
-#| at its end, and stopped by Right and by B (builds the host launcher)
+#| at its end, and stopped by Right and by B; and Use as Cover on two screenshots of a screen's size,
+#| the cover from before both Before all along (builds the host launcher)

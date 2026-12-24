@@ -2196,7 +2196,7 @@ static int leftover(const int *list, int n, int why)
  * was asked for, for the game's Cover and Video page (src/artsrc.h) */
 static void lr_record(const char *stem)
 {
-	art_source as = { AS_LR, AK_BOX, "", "" };
+	art_source as = { .src = AS_LR, .kind = AK_BOX };
 
 	snprintf(as.by, sizeof as.by, "%s", g_asked);
 	if (g_si < g_nsys) artsrc_set(g_sys[g_si].folder, stem, &as);
@@ -2857,7 +2857,7 @@ int art_step(void)
 
 		if (r == 1) return 1;
 		if (r == 0) {
-			art_source as = { AS_SG, AK_FAN, "", "" };
+			art_source as = { .src = AS_SG, .kind = AK_FAN };
 
 			artsrc_set(g_sys[g_si].folder, g_roms[g_sg[g_sgi]], &as);
 			g_st.found++;

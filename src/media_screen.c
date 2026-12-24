@@ -882,7 +882,7 @@ void media_shot(app *a)
 		v.fix_asking = AS_NONE;
 		for (i = 0; i < AS_SOURCES; i++) v.fix.q[i] = MFQ_DONE;
 		v.have_now = !nothing;
-		v.now_as = (art_source){ AS_LR, AK_BOX, "", "Fixture (Japan)" };
+		v.now_as = (art_source){ .src = AS_LR, .kind = AK_BOX, .by = "Fixture (Japan)" };
 		if (nothing) {
 			v.now_tex = ui_make_card(a->r, v.title, v.sys_rgb, &v.now_w, &v.now_h);
 			v.fix.q[AS_SS] = nothing_off ? MFQ_OFF : MFQ_UNKNOWN;
@@ -898,8 +898,8 @@ void media_shot(app *a)
 		}
 		if (after) {
 			v.have_before = true;
-			v.before_as = (art_source){ AS_LR, AK_BOX, "", "Fixture (Japan)" };
-			v.now_as = (art_source){ AS_SS, AK_BOX, "us", "" };
+			v.before_as = (art_source){ .src = AS_LR, .kind = AK_BOX, .by = "Fixture (Japan)" };
+			v.now_as = (art_source){ .src = AS_SS, .kind = AK_BOX, .region = "us" };
 			media_fixture_tex(&v, &v.before_tex, &v.before_w, &v.before_h, "now.png", v.title);
 		}
 		if (fetching) {
@@ -912,7 +912,7 @@ void media_shot(app *a)
 			for (i = 0; i < 3; i++) {
 				char f[16];
 
-				v.fix.c[i].as = (art_source){ FIX[LR[i]].src, FIX[LR[i]].kind, "", "" };
+				v.fix.c[i].as = (art_source){ .src = FIX[LR[i]].src, .kind = FIX[LR[i]].kind };
 				snprintf(v.fix.c[i].as.by, sizeof v.fix.c[i].as.by, "%s", FIX[LR[i]].by);
 				v.fix.c[i].thumb_st = MFT_HAVE;
 				snprintf(f, sizeof f, "c%d.png", LR[i]);
@@ -927,7 +927,7 @@ void media_shot(app *a)
 			for (i = 0; i < n; i++) {
 				char f[16];
 
-				v.fix.c[i].as = (art_source){ FIX[i].src, FIX[i].kind, "", "" };
+				v.fix.c[i].as = (art_source){ .src = FIX[i].src, .kind = FIX[i].kind };
 				snprintf(v.fix.c[i].as.region, sizeof v.fix.c[i].as.region, "%s", FIX[i].reg);
 				snprintf(v.fix.c[i].as.by, sizeof v.fix.c[i].as.by, "%s", FIX[i].by);
 				v.fix.c[i].thumb_st = v.fix.c[i].full_st = MFT_HAVE;

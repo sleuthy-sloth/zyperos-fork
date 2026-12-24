@@ -3,6 +3,7 @@
 #define ZYPEROS_MEDIAFETCH_H
 
 #include <stdbool.h>
+#include <sys/stat.h>
 
 #include "artsrc.h"
 
@@ -134,14 +135,17 @@ bool mf_file_put_back(const char *roms, const char *folder, const char *stem);
  * another screenshot leaves Before alone, so Before is the cover from before
  * the screenshots however many are tried; the screenshot it replaces is still
  * in Screenshots. mf_file_use over a screenshot leaves it alone too, when
- * there is one. The caller shrinks `dest` and then says it is done, with the
- * shot's time, which records the cover as that screenshot. */
+ * there is one. `when` is the shot's time, which the record keeps. */
 bool mf_file_use_own(const char *roms, const char *folder, const char *stem, const char *from,
-                     char *dest, int destn);
-void mf_file_own_done(const char *roms, const char *folder, const char *stem, long when);
+                     long when, char *dest, int destn);
 /* The time (shot_secs) of the screenshot that is the cover, -1 when it is
  * none: the record's, while the cover is still the file that was recorded
  * (one put there by hand since has another size) */
 long mf_file_own_when(const char *roms, const char *folder, const char *stem);
+/* art_shrink's last step, on its own thread: `tmp`, made of the file `was`
+ * at `path`, takes its place, its size in the record before it does. False,
+ * nothing changed, when `path` is another file by now: a cover picked, or put
+ * back, while that one was made smaller. */
+bool mf_file_shrunk(const char *path, const char *tmp, const struct stat *was);
 
 #endif

@@ -63,24 +63,28 @@ static bool holds(const char *path, const char *text)
 
 static void records(void)
 {
-	art_source a = { AS_SS, AK_BOX, "us", "" }, b, c;
+	art_source a = { .src = AS_SS, .kind = AK_BOX, .region = "us", .by = "" }, b, c;
 	char line[256];
 
 	printf("where a cover came from, as a line:\n");
 	CHECK(artsrc_format(&a, line, sizeof line) && !strcmp(line, "ss|box|us|"), "wrote \"%s\"", line);
 	CHECK(artsrc_parse(line, &b) && artsrc_same(&a, &b), "read back as written");
-	a = (art_source){ AS_SG, AK_FAN, "", "Midgarsormr" };
+	a = (art_source){ .src = AS_SG, .kind = AK_FAN, .region = "", .by = "Midgarsormr" };
 	CHECK(artsrc_format(&a, line, sizeof line) && artsrc_parse(line, &b) && artsrc_same(&a, &b) &&
 	      !strcmp(b.by, "Midgarsormr"), "an artist kept: \"%s\"", line);
-	a = (art_source){ AS_LR, AK_BOX, "", "Pipe|Name" };
+	a = (art_source){ .src = AS_LR, .kind = AK_BOX, .region = "", .by = "Pipe|Name" };
 	CHECK(!artsrc_format(&a, line, sizeof line), "a name with | in it is not written");
 	CHECK(!artsrc_parse("xx|box||", &b) && b.src == AS_NONE, "a source it does not know is none");
 	CHECK(!artsrc_parse("ss|poster||", &b), "nor a kind");
 	CHECK(!artsrc_parse("ss|box", &b), "nor half a line");
-	a = (art_source){ AS_SS, AK_BOX, "us", "" };
-	c = (art_source){ AS_SS, AK_BOX, "jp", "" };
+	a = (art_source){ .src = AS_SS, .kind = AK_BOX, .region = "us", .size = 9000, .small = 4000 };
+	CHECK(artsrc_format(&a, line, sizeof line) && !strcmp(line, "ss|box|us||9000 4000") && artsrc_parse(line, &b) && artsrc_same(&a, &b) &&
+	      artsrc_of(&b, 9000) && artsrc_of(&b, 4000) && !artsrc_of(&b, 5000), "and the file it is of, in both its sizes");
+	CHECK(artsrc_parse("ss|box|us|", &b) && !artsrc_of(&b, 0), "a line with no size is of no file it knows");
+	a = (art_source){ .src = AS_SS, .kind = AK_BOX, .region = "us", .by = "" };
+	c = (art_source){ .src = AS_SS, .kind = AK_BOX, .region = "jp", .by = "" };
 	CHECK(!artsrc_same(&a, &c), "another region is another picture");
-	c = (art_source){ AS_LR, AK_BOX, "us", "" };
+	c = (art_source){ .src = AS_LR, .kind = AK_BOX, .region = "us", .by = "" };
 	CHECK(!artsrc_same(&a, &c), "another source too");
 	b.src = AS_NONE;
 	CHECK(!artsrc_same(&b, &b), "and no record is the same as nothing");
@@ -91,7 +95,7 @@ static void records(void)
 static void use_and_put_back(void)
 {
 	char roms[600], dest[1600], before[1600], from[700], p[1600];
-	art_source us = { AS_SS, AK_BOX, "us", "" }, jp = { AS_LR, AK_BOX, "", "Game (Japan)" }, got;
+	art_source us = { .src = AS_SS, .kind = AK_BOX, .region = "us", .by = "" }, jp = { .src = AS_LR, .kind = AK_BOX, .region = "", .by = "Game (Japan)" }, got;
 	struct stat st;
 
 	printf("Use as Cover and Put Back on a card:\n");
@@ -144,7 +148,7 @@ static void use_and_put_back(void)
 static void own_shots(void)
 {
 	char roms[600], dest[1600], before[1600], one[700], two[700];
-	art_source us = { AS_SS, AK_BOX, "us", "" }, got;
+	art_source us = { .src = AS_SS, .kind = AK_BOX, .region = "us", .by = "" }, got;
 	struct stat st;
 
 	printf("a screenshot of the game's own as its cover:\n");
@@ -164,25 +168,39 @@ static void own_shots(void)
 		CHECK(mf_file_use(roms, "SNES", "Own", from, &us, dest, sizeof dest), "a cover to start from");
 	}
 	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1, "which is no screenshot");
-	CHECK(mf_file_use_own(roms, "SNES", "Own", one, dest, sizeof dest), "the first shot is the cover");
-	mf_file_own_done(roms, "SNES", "Own", 1000);
+	CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest), "the first shot is the cover");
 	CHECK(holds(dest, "shot-one") && holds(before, "us-box"), "the box is Before");
 	CHECK(mf_file_own_when(roms, "SNES", "Own") == 1000, "and it is known as that shot");
-	CHECK(mf_file_use_own(roms, "SNES", "Own", two, dest, sizeof dest), "the second in its place");
-	mf_file_own_done(roms, "SNES", "Own", 2000);
+	CHECK(mf_file_use_own(roms, "SNES", "Own", two, 2000, dest, sizeof dest), "the second in its place");
 	CHECK(holds(dest, "the-second-shot") && holds(before, "us-box"), "Before is the box still, not the first shot");
 	CHECK(mf_file_own_when(roms, "SNES", "Own") == 2000, "and it is known as the second");
 	CHECK(mf_file_put_back(roms, "SNES", "Own") && holds(dest, "us-box"), "Put Back is the box");
 	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1 && artsrc_get("SNES", "Own", &got) && artsrc_same(&got, &us),
 	      "ScreenScraper's again, as it was recorded");
 
+	/* art_shrink, later and on its own thread, makes the file another size */
+	{
+		char small[700];
+		struct stat was;
+
+		snprintf(small, sizeof small, "%s/small.png", root);
+		CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest) && stat(dest, &was) == 0, "a shot over the box");
+		put(small, "s1");
+		CHECK(mf_file_shrunk(dest, small, &was) && holds(dest, "s1"), "made smaller");
+		CHECK(mf_file_own_when(roms, "SNES", "Own") == 1000, "it is that shot still");
+		CHECK(mf_file_use_own(roms, "SNES", "Own", two, 2000, dest, sizeof dest) && holds(before, "us-box"), "and the box Before, when another takes its place");
+		put(small, "s1");
+		CHECK(!mf_file_shrunk(dest, small, &was) && holds(dest, "the-second-shot"), "the first made smaller too late is not put over the second");
+		CHECK(stat(dest, &was) == 0 && mf_file_put_back(roms, "SNES", "Own") && !mf_file_shrunk(dest, small, &was) && holds(dest, "us-box"),
+		      "nor over the box put back");
+	}
+
 	/* A source's cover over a screenshot: the box is Before still */
 	{
 		char from[700];
-		art_source jp = { AS_SS, AK_BOX, "jp", "" };
+		art_source jp = { .src = AS_SS, .kind = AK_BOX, .region = "jp", .by = "" };
 
-		CHECK(mf_file_use_own(roms, "SNES", "Own", one, dest, sizeof dest), "a shot over the box");
-		mf_file_own_done(roms, "SNES", "Own", 1000);
+		CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest), "a shot over the box");
 		snprintf(from, sizeof from, "%s/offer2.img", root);
 		put(from, "jp-box");
 		CHECK(mf_file_use(roms, "SNES", "Own", from, &jp, dest, sizeof dest) && holds(dest, "jp-box") && holds(before, "us-box"),
@@ -193,21 +211,18 @@ static void own_shots(void)
 	}
 
 	/* A picture put there by hand since is no screenshot of the list: kept */
-	CHECK(mf_file_use_own(roms, "SNES", "Own", one, dest, sizeof dest), "a shot again");
-	mf_file_own_done(roms, "SNES", "Own", 1000);
+	CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest), "a shot again");
 	put(dest, "somebody's own picture");
 	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1, "another file in its place is not the shot");
-	CHECK(mf_file_use_own(roms, "SNES", "Own", two, dest, sizeof dest) && holds(before, "somebody's own picture"),
+	CHECK(mf_file_use_own(roms, "SNES", "Own", two, 2000, dest, sizeof dest) && holds(before, "somebody's own picture"),
 	      "and goes to Before when a shot takes its place");
-	CHECK(!mf_file_use_own(roms, "SNES", "Own", "/nonexistent/x.png", dest, sizeof dest) && holds(dest, "the-second-shot"),
+	CHECK(!mf_file_use_own(roms, "SNES", "Own", "/nonexistent/x.png", 1000, dest, sizeof dest) && holds(dest, "the-second-shot"),
 	      "a shot that is gone changes nothing");
 
 	/* A game that had none goes back to none */
-	CHECK(mf_file_use_own(roms, "SNES", "Bare", one, dest, sizeof dest), "a game with no cover");
-	mf_file_own_done(roms, "SNES", "Bare", 1000);
+	CHECK(mf_file_use_own(roms, "SNES", "Bare", one, 1000, dest, sizeof dest), "a game with no cover");
 	CHECK(mf_before_path(roms, "SNES", "Bare", before, sizeof before) && stat(before, &st) != 0, "has nothing Before");
-	CHECK(mf_file_use_own(roms, "SNES", "Bare", two, dest, sizeof dest) && stat(before, &st) != 0, "nor after a second");
-	mf_file_own_done(roms, "SNES", "Bare", 2000);
+	CHECK(mf_file_use_own(roms, "SNES", "Bare", two, 2000, dest, sizeof dest) && stat(before, &st) != 0, "nor after a second");
 }
 
 static void be32(unsigned char *p, uint32_t v)

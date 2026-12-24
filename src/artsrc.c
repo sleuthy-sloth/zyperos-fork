@@ -35,6 +35,8 @@ bool artsrc_format(const art_source *s, char *out, size_t n)
 	if (!s || s->src < 0 || s->src > AS_OWN || s->kind < 0 || s->kind >= AK_KINDS) return false;
 	if (!plain(s->region) || !plain(s->by)) return false;
 	len = snprintf(out, n, "%s|%s|%s|%s", SRC[s->src], KIND[s->kind], s->region, s->by);
+	if (len >= 0 && (size_t)len < n && s->size > 0)
+		len += snprintf(out + len, n - (size_t)len, "|%lld %lld", s->size, s->small);
 	if (len < 0 || (size_t)len >= n) { out[0] = '\0'; return false; }
 	return true;
 }
@@ -54,23 +56,25 @@ static bool part(const char **p, char *out, size_t n)
 
 bool artsrc_parse(const char *v, art_source *out)
 {
-	char src[8], kind[8];
+	char src[8], kind[8], file[48] = "";
 	int i;
 
 	if (!v || !out) return false;
 	memset(out, 0, sizeof *out);
 	out->src = AS_NONE;
-	/* Four parts, three bars: anything else is not a record */
+	/* Four parts, or five with the file's size: anything else is not a record */
 	{
 		const char *q;
 		int bars = 0;
 
 		for (q = v; *q; q++) bars += *q == '|';
-		if (bars != 3) return false;
+		if (bars != 3 && bars != 4) return false;
 	}
 	if (!part(&v, src, sizeof src) || !part(&v, kind, sizeof kind) ||
-	    !part(&v, out->region, sizeof out->region) || !part(&v, out->by, sizeof out->by))
+	    !part(&v, out->region, sizeof out->region) || !part(&v, out->by, sizeof out->by) ||
+	    !part(&v, file, sizeof file))
 		return false;
+	if (file[0] && sscanf(file, "%lld %lld", &out->size, &out->small) != 2) out->size = out->small = 0;
 	for (i = 0; i <= AS_OWN; i++) if (!strcmp(src, SRC[i])) out->src = (as_source)i;
 	for (i = 0; i < AK_KINDS; i++) if (!strcmp(kind, KIND[i])) break;
 	if (out->src == AS_NONE || i == AK_KINDS) { out->src = AS_NONE; return false; }
@@ -126,6 +130,11 @@ bool artsrc_set(const char *folder, const char *name, const art_source *s)
 bool artsrc_get_before(const char *folder, const char *name, art_source *out)
 {
 	return get("artbefore", folder, name, out);
+}
+
+bool artsrc_of(const art_source *s, long long size)
+{
+	return s && s->src != AS_NONE && size > 0 && (size == s->size || size == s->small);
 }
 
 void artsrc_swap(const char *folder, const char *name)

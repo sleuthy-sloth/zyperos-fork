@@ -22,7 +22,11 @@
  * text without a "|": source ss, lr, sg or own; kind box, box3d, title, shot or
  * fan; region ScreenScraper's code ("us", "jp") or empty; by the artist's
  * name, or libretro's name for the picture, or empty; for one of the game's
- * own screenshots, which one and the cover's size (mf_file_own_when). */
+ * own screenshots, the time it was taken (shot_secs).
+ *
+ * A fifth part, when it is there, is the file the record is of: its size in
+ * bytes, and after a space the size art_shrink made of it. A cover of another
+ * size was put there by hand since, and the record is not its. */
 
 /* AS_OWN, a screenshot of the player's own, is no source that is asked, so it
  * is past AS_SOURCES */
@@ -34,6 +38,7 @@ typedef struct {
 	as_kind   kind;
 	char      region[8];
 	char      by[200];         /* as long as a libretro name (artscrape.c's NAME_MAX_) */
+	long long size, small;     /* the file's, and made smaller; 0 not known */
 } art_source;
 
 /* Pure, for tools/media-check.c */
@@ -41,6 +46,8 @@ bool artsrc_format(const art_source *s, char *out, size_t n);
 bool artsrc_parse(const char *v, art_source *out);
 /* The same picture, as far as a record can say: source, kind, region and by */
 bool artsrc_same(const art_source *a, const art_source *b);
+/* The record is of a file this size */
+bool artsrc_of(const art_source *s, long long size);
 /* "ScreenScraper", "libretro", "SteamGridDB": a product's name, never
  * translated */
 const char *artsrc_name(as_source s);
