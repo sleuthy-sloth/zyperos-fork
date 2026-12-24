@@ -9,6 +9,8 @@
 #   BOOTDELAY                    no console delay at all
 #   LED_STATUS                   the status LED shows the loader is alive
 #                                before the panel is
+#   SUNXI_DRAM_H700_STRAP        an SP with LPDDR3 starts too
+#                                (patches/0003); the defconfig is LPDDR4's
 CONFIG_AXP_DISABLE_BOOT_ON_POWERON=y
 CONFIG_EFI_LOADER=n
 CONFIG_BOOTDELAY=0
@@ -17,3 +19,4 @@ CONFIG_LED_STATUS_GPIO=y
 CONFIG_LED_STATUS0=y
 CONFIG_LED_STATUS_BIT=267
 CONFIG_LED_STATUS_STATE=2
+CONFIG_SUNXI_DRAM_H700_STRAP=y

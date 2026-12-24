@@ -288,3 +288,14 @@
 &codec {
 	/delete-property/ hp-det-gpios;
 };
+
+/*
+ * The SP is built with LPDDR4 (1.1 V) or with LPDDR3 (1.2 V), and the boot
+ * loader sets the memory's supply for the one it finds (u-boot/patches/0003).
+ * Upstream's tree has 1.1 V alone, always on, so Linux would lower LPDDR3's at
+ * its start. A range leaves the supply as it is.
+ */
+&reg_dcdc3 {
+	regulator-min-microvolt = <1100000>;
+	regulator-max-microvolt = <1200000>;
+};

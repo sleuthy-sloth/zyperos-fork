@@ -43,6 +43,11 @@ device_log() {
 		echo "rg35xxsp: model $(tr -d '\0' < /proc/device-tree/model 2> /dev/null)"
 		echo "rg35xxsp: cmdline $(cat /proc/cmdline 2> /dev/null)"
 		grep -E '^(MemTotal|MemAvailable):' /proc/meminfo 2> /dev/null | sed 's/^/rg35xxsp: /'
+		# 1100000 is an SP with LPDDR4, 1200000 one with LPDDR3
+		for f in /sys/class/regulator/*/name; do
+			[ "$(cat "$f" 2> /dev/null)" = vdd-dram ] &&
+				echo "rg35xxsp: memory supply $(cat "${f%name}microvolts" 2> /dev/null) uV"
+		done
 		dmesg 2> /dev/null | grep -iE 'panel|drm|axp|mmc[0-9]|dcdc|rtw|gpio-keys|frame buffer device' |
 			sed 's/^/kernel: /'
 		grep -E '^(N|H):' /proc/bus/input/devices 2> /dev/null | sed 's/^/rg35xxsp: input /'
