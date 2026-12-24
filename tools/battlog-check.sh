@@ -3,7 +3,8 @@
 # plastron's battery log (package/zyperos/zyperos-battlog) on a stand-in
 # board: the power-off's line with the level, the voltage, the status, the
 # cable, whether it came from a game (the launcher's .playing with its "off"
-# line) and the power chip's registers; the start's lines at their times and
+# line), the gauge's counter word ("-" with no file) and the power chip's
+# registers; the start's lines at their times and
 # a line at a jump of the level and at a change of the charger's status; the
 # log kept to its last lines; nothing at all on a board with no settings
 # file. And the register file's one danger: only two hex digits from the
@@ -34,6 +35,7 @@ echo 78 > "$T/sys/capacity"
 echo 3912000 > "$T/sys/voltage"
 echo Discharging > "$T/sys/status"
 echo 0 > "$T/sys/online"
+echo 0x0000 > "$T/sys/gauge_word"
 echo "version 1.1.3" > "$T/system"
 echo "100.50 80.00" > "$T/uptime"
 cat > "$T/pmic" << 'EOF'
@@ -60,6 +62,7 @@ CABLE=$T/sys/online
 PMIC_REG=$T/axp_reg
 REGS_START="$1"
 REGS_OFF="$2"
+GAUGE_WORD=$T/sys/gauge_word
 EOF
 }
 run() {
@@ -82,8 +85,8 @@ rm -f "$T/asked" "$T/playing"
 run off
 l=$(last)
 case $l in
-*" up 100 off capacity=78 voltage=3912000 status=Discharging cable=0 game=no version=1.1.3 a4=0xa4 a2=0xa2 0b=0x0b 19=0x19 e3=0xe3 e7=0xe7")
-	ok "the power-off's line: level, voltage, status, cable, no game, version, the six registers" ;;
+*" up 100 off capacity=78 voltage=3912000 status=Discharging cable=0 game=no word=0x0000 version=1.1.3 a4=0xa4 a2=0xa2 0b=0x0b 19=0x19 e3=0xe3 e7=0xe7")
+	ok "the power-off's line: level, voltage, status, cable, no game, the gauge's word, version, the six registers" ;;
 *) bad "the power-off's line: $l" ;;
 esac
 [ "$(asked)" = "a4 a2 0b 19 e3 e7" ] && ok "  ...the reader given those six registers and nothing else" \
@@ -97,6 +100,14 @@ esac
 printf 'GBA\n/mnt/SDCARD/Roms/GBA/game.gba\noff\n' > "$T/playing"
 run off
 case $(last) in *" game=yes "*) ok "a power-off asked for over a game says game=yes" ;; *) bad "over a game: $(last)" ;; esac
+echo 0x0123 > "$T/sys/gauge_word"
+run off
+case $(last) in *" word=0x0123 version="*) ok "  ...the gauge's word as the kernel gives it (0x0123, ran over)" ;; *) bad "  ...the word: $(last)" ;; esac
+mv "$T/sys/gauge_word" "$T/sys/gauge_word.away"
+run off
+case $(last) in *" word=- version="*) ok "  ...a kernel with no gauge_word file: word=-" ;; *) bad "  ...no word file: $(last)" ;; esac
+mv "$T/sys/gauge_word.away" "$T/sys/gauge_word"
+echo 0x0000 > "$T/sys/gauge_word"
 printf 'GBA\n/mnt/SDCARD/Roms/GBA/game.gba\n' > "$T/playing"
 run off
 case $(last) in *" game=no "*) ok "  ...a game's record without its \"off\" line says game=no" ;; *) bad "  ...no off line: $(last)" ;; esac
@@ -170,7 +181,7 @@ rm -f "$T/asked"
 t0=$(date +%s)
 FLOCK_T=$T/flock-held run off
 t1=$(date +%s)
-case $(last) in *" off capacity="*" game=no version=1.1.3 regs=busy") ok "the lock held: the power-off's line at once, regs=busy" ;;
+case $(last) in *" off capacity="*" game=no word=0x0000 version=1.1.3 regs=busy") ok "the lock held: the power-off's line at once, regs=busy" ;;
 *) bad "the lock held: $(last)" ;; esac
 [ ! -s "$T/asked" ] && [ $((t1 - t0)) -le 2 ] && ok "  ...in $((t1 - t0)) s, the reader not asked" \
 	|| bad "  ...took $((t1 - t0)) s, the reader asked: $(asked)"
