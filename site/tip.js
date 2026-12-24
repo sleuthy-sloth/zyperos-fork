@@ -105,12 +105,18 @@
   const SIGNS = { USD: '$', EUR: '€', BRL: 'R$ ' };
   const add = (to, tag, text) => { const e = to.appendChild(document.createElement(tag)); if (text) e.textContent = text; return e; };
   const DAY = 86400000;
-  const when = (day, today) => {
-    const n = Math.round((today - Date.parse(day)) / DAY);
-    return n <= 0 ? t('today') : n === 1 ? t('yesterday') : new Date(day).toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  // A tip's day is its reader's: by the moment the Board gives for it (at), a
+  // tip late in the evening is today's until the reader's own midnight. With no
+  // moment there is only its day of UTC (day), and it is compared with UTC's
+  const dayOf = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const when = (tip, now) => {
+    const at = new Date(tip.at || NaN), own = !Number.isNaN(at.getTime());
+    const n = Math.round(own ? (dayOf(now) - dayOf(at)) / DAY : (Date.parse(now.toISOString().slice(0, 10)) - Date.parse(tip.day)) / DAY);
+    return n <= 0 ? t('today') : n === 1 ? t('yesterday')
+      : (own ? at : new Date(tip.day)).toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric', ...(own ? {} : { timeZone: 'UTC' }) });
   };
   const fill = (tips, count) => {
-    const today = Date.parse(new Date().toISOString().slice(0, 10));
+    const now = new Date(), today = Date.parse(now.toISOString().slice(0, 10));
     const days = tips.map(t => t.day).filter(Boolean).sort();
     // A quiet month: the names stay, the days go
     const dated = days.length && today - Date.parse(days[days.length - 1]) <= 30 * DAY;
@@ -120,7 +126,7 @@
       icon.src = `/pixel/icons/${ICONS[i % ICONS.length]}.png`;
       icon.alt = '';
       add(who, 'b', tip.anonymous ? t('Anonymous') : tip.name);
-      const small = [tip.monthly && t('each month'), dated && tip.day && when(tip.day, today)].filter(Boolean).join(', ');
+      const small = [tip.monthly && t('each month'), dated && tip.day && when(tip, now)].filter(Boolean).join(', ');
       if (small) add(who, 'small', small);
       add(li, 'strong', (SIGNS[tip.currency] || tip.currency + ' ') + (Number.isInteger(tip.amount) ? tip.amount : tip.amount.toFixed(2)));
       if (tip.words) add(li, 'q', tip.words);
