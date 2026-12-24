@@ -46,6 +46,7 @@ static int day_of(const struct tm *tm, bool south)
 	if (m == 10 && d == 5) return DAY_BIRTHDAY;
 	if (m == 7 && d == 26) return DAY_DOG;
 	if (south && m == 4 && d == 10) return DAY_CITY;
+	if (m == 4 && d == 23) return DAY_FRIEND;
 	easter(tm->tm_year + 1900, &em, &ed);
 	return m == em && d == ed ? DAY_EASTER : DAY_NONE;
 }
@@ -171,6 +172,8 @@ void clockmore_setup(scene *s)
 	s->season = season_of(tm->tm_mon, south);
 	s->day = day_of(tm, south);
 	s->wx = weather_of(tm, south, s->season, &s->much);
+	/* His friend's day is a fair one */
+	if (s->day == DAY_FRIEND) s->wx = WX_CLEAR, s->much = 0;
 	/* No snow where it does not snow */
 	if (south && s->wx == WX_SNOW) s->wx = WX_CLOUD;
 	if (s->wx == WX_RAINBOW && (s->hour < 6.6f || s->hour > 18)) s->wx = WX_CLEAR, s->much = 0;

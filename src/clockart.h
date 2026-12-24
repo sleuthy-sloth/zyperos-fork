@@ -1322,9 +1322,15 @@ static const struct { short minute; unsigned top, mid, low, far, near, hill, gra
 #define PIXEL_CLOCK_INK_GOLD_COAT 232, 186, 64
 #define PIXEL_CLOCK_INK_GOLD_CAP 176, 124, 34
 #define PIXEL_CLOCK_INK_GOLD_BEARD 255, 246, 206
+#define PIXEL_CLOCK_INK_BUTTERFLY 255, 158, 40
+#define PIXEL_CLOCK_INK_BUTTERFLY_RIM 90, 48, 30
+#define PIXEL_CLOCK_INK_LAMP_BEAM 255, 232, 150
+#define PIXEL_CLOCK_INK_LAMP_LIT 255, 244, 190
+#define PIXEL_CLOCK_INK_FRIEND_STAR 255, 214, 120
 
 /* What Zyper gets up to (design/pixel/clock-scenes.txt), in its order: when is 1 by day, 2 by night, 3 either;
- * where 0 both, 1 the valley, 2 Maringa; season a bit a season it is for, spring first; day the one day it is for */
+ * where 0 both, 1 the valley, 2 Maringa; season a bit a season it is for, spring first; day the one day it is for;
+ * own 1 for one that a minute of its own asks for, 2 for one of a friend's visit */
 #define PIXEL_CLOCK_SCENE_FLY 0
 #define PIXEL_CLOCK_SCENE_FETCH 1
 #define PIXEL_CLOCK_SCENE_BUTTERFLY 2
@@ -1356,6 +1362,11 @@ static const struct { short minute; unsigned top, mid, low, far, near, hill, gra
 #define PIXEL_CLOCK_SCENE_WISH 28
 #define PIXEL_CLOCK_SCENE_EGGHUNT 29
 #define PIXEL_CLOCK_SCENE_WHIRL 30
+#define PIXEL_CLOCK_SCENE_FRIENDPLAY 31
+#define PIXEL_CLOCK_SCENE_FRIENDREST 32
+#define PIXEL_CLOCK_SCENE_FRIENDNIGHT 33
+#define PIXEL_CLOCK_SCENE_HISDAYPLAY 34
+#define PIXEL_CLOCK_SCENE_HISDAYREST 35
 static const struct { const char *name; unsigned ms; unsigned char when, where, fair, season, day, own; } PIXEL_CLOCK_SCENES[] = {
 	{ "fly", 14000, 1, 0, 1, 0, 0, 0 },
 	{ "fetch", 11000, 1, 0, 0, 0, 0, 0 },
@@ -1388,6 +1399,11 @@ static const struct { const char *name; unsigned ms; unsigned char when, where, 
 	{ "wish", 8000, 3, 0, 0, 0, 0, 1 },
 	{ "egghunt", 12000, 1, 0, 1, 0, 5, 0 },
 	{ "whirl", 13000, 1, 2, 1, 0, 4, 0 },
+	{ "friendplay", 20800, 3, 0, 1, 0, 0, 2 },
+	{ "friendrest", 21200, 3, 0, 1, 0, 0, 2 },
+	{ "friendnight", 18800, 3, 0, 1, 0, 0, 2 },
+	{ "hisdayplay", 11400, 1, 0, 0, 0, 9, 0 },
+	{ "hisdayrest", 11800, 1, 0, 0, 0, 9, 0 },
 };
 
 #endif /* ZYPEROS_CLOCKART_H */

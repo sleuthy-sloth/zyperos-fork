@@ -217,16 +217,16 @@ def _clock_scenes():
             continue
         name, seconds, when, where, sky, season, day = part[:7]
         try:
-            row = (name, int(round(float(seconds) * 1000)), {"day": 1, "night": 2, "minute": 3}[when], {"both": 0, "valley": 1, "maringa": 2}[where],
+            row = (name, int(round(float(seconds) * 1000)), {"day": 1, "night": 2, "minute": 3, "visit": 3}[when], {"both": 0, "valley": 1, "maringa": 2}[where],
                    {"any": 0, "fair": 1}[sky], {"any": 0, "spring": 1, "summer": 2, "autumn": 4, "winter": 8}[season],
-                   {"any": 0, "october31": 4, "easter": 5}[day], int(when == "minute"))
+                   {"any": 0, "october31": 4, "easter": 5, "may23": 9}[day], {"minute": 1, "visit": 2}.get(when, 0))
         except (KeyError, ValueError):
             raise SystemExit(f"pixelart: clock-scenes.txt: {line}")
         if not re.fullmatch(r"[a-z0-9]+", name) or name in [s[0] for s in scenes]:
             raise SystemExit(f"pixelart: clock-scenes.txt: {line}")
         scenes.append(row)
-    if set(pace) != {"turn", "begin", "minute", "frame", "busy"}:
-        raise SystemExit("pixelart: clock-scenes.txt: its pace is turn, begin, minute, frame and busy")
+    if set(pace) != {"turn", "begin", "minute", "frame", "busy", "visit"}:
+        raise SystemExit("pixelart: clock-scenes.txt: its pace is turn, begin, minute, frame, busy and visit")
     return pace, scenes
 
 
@@ -234,7 +234,8 @@ def clock_scenes():
     """The scenes as C, for src/clockart.h: each one's place in the order and its length, and the table"""
     _, scenes = _clock_scenes()
     out = ["/* What Zyper gets up to (design/pixel/clock-scenes.txt), in its order: when is 1 by day, 2 by night, 3 either;",
-           " * where 0 both, 1 the valley, 2 Maringa; season a bit a season it is for, spring first; day the one day it is for */"]
+           " * where 0 both, 1 the valley, 2 Maringa; season a bit a season it is for, spring first; day the one day it is for;",
+           " * own 1 for one that a minute of its own asks for, 2 for one of a friend's visit */"]
     for i, s in enumerate(scenes):
         out.append("#define PIXEL_CLOCK_SCENE_%s %d" % (s[0].upper(), i))
     out.append("static const struct { const char *name; unsigned ms; unsigned char when, where, fair, season, day, own; } PIXEL_CLOCK_SCENES[] = {")
@@ -254,6 +255,7 @@ def clock_rules():
                       "#define CLOCKSCENE_OWN_AT   %du" % round(pace["minute"] * 1000),
                       "#define CLOCKSCENE_FRAME_MS %du" % round(pace["frame"]),
                       "#define CLOCKSCENE_BUSY_MS  %du" % round(pace["busy"]),
+                      "#define CLOCKSCENE_VISIT_MIN %d" % round(pace["visit"]),
                       "#define CLOCKSCENE_EGGS     %d" % len(scenes), "", f"#endif /* {guard} */", ""])
 
 

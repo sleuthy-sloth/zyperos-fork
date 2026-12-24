@@ -40,7 +40,7 @@ typedef struct {
 
 enum { SEASON_SPRING, SEASON_SUMMER, SEASON_AUTUMN, SEASON_WINTER };
 enum { WX_CLEAR, WX_CLOUD, WX_RAIN, WX_STORM, WX_SNOW, WX_FOG, WX_RAINBOW };
-enum { DAY_NONE, DAY_NEWYEAR, DAY_XMAS, DAY_JUNINA, DAY_HALLOWEEN, DAY_EASTER, DAY_BIRTHDAY, DAY_DOG, DAY_CITY };
+enum { DAY_NONE, DAY_NEWYEAR, DAY_XMAS, DAY_JUNINA, DAY_HALLOWEEN, DAY_EASTER, DAY_BIRTHDAY, DAY_DOG, DAY_CITY, DAY_FRIEND };
 enum { SKY_AURORA = 1, SKY_COMET = 2, SKY_BLOOD = 4, SKY_SHINY = 8, SKY_BALLOON = 16, SKY_METEORS = 32, SKY_BONECLOUD = 64 };
 enum { HAT_NONE, HAT_SANTA, HAT_STRAW, HAT_PARTY, HAT_CROWN, HAT_SHADES };
 
@@ -178,6 +178,11 @@ bool clockmore_night(const struct tm *tm);
 /* Which thing he gets up to, as clockscene_egg, and whether a minute of its own is on */
 int clockzyper_pick(const clockscene_now *now, const scene *s, uint32_t *t);
 bool clockzyper_has_flies(int egg);
+/* His friend and his friend's car (src/clockfriend.c): a frame of src/clockfriend.h, his middle at `cx`, his
+ * paws on row `foot`, the ground under him darker by `shade`; the car's middle at `cx`, its wheels on row
+ * `foot`, `gone` the cells it has come, for their turn */
+void clockfriend_him(scene *s, int frame, int cx, int foot, bool left, float shade);
+void clockfriend_car(scene *s, int cx, int foot, float gone, bool lamp);
 int clockscene_bonecloud_x(const scene *s);
 
 /* Zyper, and what he is up to (src/clockzyper.c): what is behind the digits,

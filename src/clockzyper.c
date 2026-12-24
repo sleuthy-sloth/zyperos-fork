@@ -388,6 +388,24 @@ static him fetch(scene *s, float t)
 	return z;
 }
 
+/* A butterfly: its middle, and its wings open or shut */
+static void butterfly_at(scene *s, int cx, int cy, bool open)
+{
+	const rgb wing = lit(INK(BUTTERFLY), s->light), rim = lit(INK(BUTTERFLY_RIM), s->light);
+
+	for (int k = -2; k <= 2; k++) {
+		if (!k) {
+			put(s, cx, cy, rim);
+			put(s, cx, cy + 1, rim);
+			continue;
+		}
+		if (!open && abs(k) == 2) continue;
+		put(s, cx + k, cy - 1, abs(k) == 2 ? rim : wing);
+		put(s, cx + k, cy, wing);
+		put(s, cx + k, cy + 1, abs(k) == 1 ? wing : rim);
+	}
+}
+
 /* A butterfly that will not be caught */
 static him butterfly(scene *s, float t)
 {
@@ -396,7 +414,6 @@ static him butterfly(scene *s, float t)
 	const float x = hx + 21 + 6 * sinf(t / 700) + (1 - in) * 90 + out * out * 100, up = 31 + 6 * sinf(t / 430) + (1 - in) * 12 + out * 34;
 	const int cx = (int)lroundf(x), cy = ground(s, (int)hx) - (int)lroundf(up);
 	const bool open = (uint32_t)t / 110u & 1;
-	const rgb wing = lit((rgb){ 255, 158, 40 }, s->light), rim = lit((rgb){ 90, 48, 30 }, s->light);
 
 	z.p.shut = false;
 	z.p.ear = in * (1 - out) * .5f;
@@ -409,17 +426,7 @@ static him butterfly(scene *s, float t)
 	z.p.squash = (t > 4450 && t < 4600) || (t > 7450 && t < 7600) || (t > 5150 && t < 5300) || (t > 8150 && t < 8300) ? .92f : 1;
 	draw_him(s, &z);
 	z.away = true;   /* it is before him */
-	for (int k = -2; k <= 2; k++) {
-		if (!k) {
-			put(s, cx, cy, rim);
-			put(s, cx, cy + 1, rim);
-			continue;
-		}
-		if (!open && abs(k) == 2) continue;
-		put(s, cx + k, cy - 1, abs(k) == 2 ? rim : wing);
-		put(s, cx + k, cy, wing);
-		put(s, cx + k, cy + 1, abs(k) == 1 ? wing : rim);
-	}
+	butterfly_at(s, cx, cy, open);
 	return z;
 }
 
@@ -1824,20 +1831,335 @@ enum { BY_DAY = 1, BY_NIGHT = 2, NORTH = 1, SOUTH = 2 };
 
 /* `fair` needs a sky with no rain in it; `season` is a bit a season it is for, 0 for all; `day` the day it
  * is for; `own` 1 for one that a minute of its own asks for, never the turn */
+/* ---- his friend comes to see him ---------------------------------------------------------------
+ *
+ * Shurastey, a golden retriever who travels: his white Fusca drives in from the right and stops, he comes
+ * down from its roof, the two have their time, up he goes, and it takes him on to the left, behind Zyper.
+ * No word of it is on the picture, and nobody is seen in the car. His cells are src/clockfriend.h's. */
+#include "clockfriend.h"
+
+typedef struct {
+	float x, up;       /* his middle, and his paws over the ground */
+	int f;             /* his frame */
+	bool left;
+	bool top;          /* on his car's roof */
+	float car, gone;   /* his car's middle, and how far it has come */
+	bool lamp;         /* its lamp is on: by night, while it goes */
+} guest;
+
+#define GUEST_IN 4200.0f    /* his car comes, and he is down */
+#define GUEST_OUT 5200.0f   /* he is up, and it goes */
+
+static float guest_park(const scene *s) { return (float)home_x(s) + 84; }
+static float guest_spot(const scene *s) { return (float)home_x(s) + 51; }
+static int guest_wag(int base, const scene *s, uint32_t every) { return base + (int)(s->ms / every % 8u); }
+static int inside(const scene *s, float x) { return x < 0 ? 0 : x >= (float)s->w ? s->w - 1 : (int)x; }
+
+/* On the roof tent: by day he sits, his ears in the wind as it goes; by night he lies there. One way of
+ * sitting for the whole ride, so he never changes it between two pictures. */
+static void guest_seat(guest *g, bool going, const scene *s)
+{
+	g->top = true;
+	g->x = g->car - FRIEND_ROOF_X;
+	g->up = FRIEND_ROOF_UP;
+	g->f = s->night ? guest_wag(FRIEND_LIE0, s, 110) : going ? FRIEND_RIDE0 + (int)(s->ms / 120u % 4u) : guest_wag(FRIEND_WATCH0, s, 110);
+}
+
+static guest guest_come(const scene *s, float t)
+{
+	const float park = guest_park(s), from = (float)s->w + 58, k = span(t, 0, 2600), spot = guest_spot(s);
+	guest g = { .left = true };
+
+	g.car = park + (from - park) * (1 - k) * (1 - k);
+	g.gone = from - g.car;
+	g.lamp = s->night && k < 1;
+	guest_seat(&g, k < 1, s);
+	if (t >= 3100) {
+		const float j = span(t, 3100, 3950), x0 = g.x, up0 = g.up;
+
+		g.top = false;
+		g.x = x0 + (spot - x0) * j;
+		g.up = up0 * (1 - j) * (1 - j) + 4 * j * (1 - j) * 9;
+		g.f = j < .25f ? FRIEND_JUMP0 : j < .7f ? FRIEND_JUMP1 : j < 1 ? FRIEND_JUMP2 : t < 4120 ? FRIEND_SQUASH : guest_wag(FRIEND_STAND0, s, 90);
+	}
+	return g;
+}
+
+static guest guest_go(const scene *s, float u)
+{
+	const float park = guest_park(s), spot = guest_spot(s), k = span(u, 1900, 4500);
+	guest g = { .left = u < 350, .x = spot, .f = guest_wag(FRIEND_STAND0, s, 90) };
+
+	g.car = park - (park + 62) * k * k;
+	g.gone = park - g.car;
+	g.lamp = s->night && u >= 1500;
+	if (u >= 350) {
+		const float j = span(u, 350, 1250);
+		guest seat = g;
+
+		guest_seat(&seat, k > 0, s);
+		g.x = spot + (seat.x - spot) * j;
+		g.up = seat.up * j + 4 * j * (1 - j) * 7;
+		g.f = j < .5f ? FRIEND_JUMP0 : FRIEND_JUMP1;
+		if (j >= 1) {
+			g = seat;
+			/* Past Zyper, he looks back at him */
+			g.left = g.x >= (float)home_x(s) - 4;
+			if (!g.left) g.f = guest_wag(s->night ? FRIEND_LIE0 : FRIEND_WATCH0, s, 90);
+		}
+	}
+	return g;
+}
+
+/* As he is between the scenes of his own day: before his car, lying; at sunset he sits and looks at it; at
+ * night he sleeps there, by Zyper */
+static guest guest_stays(const scene *s)
+{
+	const uint32_t beat = s->ms % 17000u;
+	guest g = { .left = true, .x = guest_spot(s), .car = guest_park(s) };
+
+	if (asleep_now(s)) {
+		g.f = s->ms / 1300u & 1 ? FRIEND_SLEEP1 : FRIEND_SLEEP0;
+	} else if (s->hour >= 17 && s->hour < 18.5f) {
+		g.left = false;
+		g.x += 6;
+		g.f = guest_wag(FRIEND_WATCH0, s, 160);
+	} else {
+		g.f = beat < 5000 ? guest_wag(FRIEND_LIE0, s, 110) : beat > 9000 && beat < 13500 ? FRIEND_DOWN : FRIEND_LIEQUIET;
+	}
+	return g;
+}
+
+/* One of the visit's scenes on his own day, when he is there already: it takes him from how he lay, and
+ * gives him back so. `t` and `len` are the scene's own. */
+static void guest_from_stay(guest *g, const scene *s, float t, float len)
+{
+	if (t < 250 || t >= len - 250) *g = guest_stays(s);
+	else if (t < 550 || t >= len - 550) g->f = FRIEND_BOW0;
+}
+
+static void guest_draw(scene *s, const guest *g)
+{
+	const int cx = (int)lroundf(g->car), gy = ground(s, inside(s, g->car)), x = (int)lroundf(g->x);
+
+	clockfriend_car(s, cx, gy, g->gone, g->lamp);
+	clockfriend_him(s, g->f, x, (g->top ? gy : ground(s, inside(s, g->x))) - (int)lroundf(g->up), g->left, g->top || g->up > 12 ? 0 : .2f);
+}
+
+/* Zyper as the car comes: he hears it, looks up at who is on it, and his tail goes */
+static void guest_seen(him *z, const guest *g, float t)
+{
+	z->p.shut = false;
+	z->p.ear = t > 300 && t < 1500 ? .7f : 0;
+	z->p.wag = t > 900;
+	z->p.pitch = g->top ? .5f * ease(t, 2000, 2700) : .5f * (1 - ease(t, 3100, 3900));
+}
+
+/* ...and as it goes: he looks after it as it passes behind him, and is as he was */
+static void guest_gone(him *z, const guest *g, const scene *s, float u)
+{
+	/* His head is up at who is on the roof, also once he has turned, and comes down as the car leaves */
+	z->p.pitch = .45f * ease(u, 1250, 1700) * (1 - ease(u, 4000, 4600));
+	z->left = g->car - FRIEND_ROOF_X < (float)home_x(s) - 4 && u < 4700;
+	z->p.wag = u < 4700;
+}
+
+/* What their paws throw up as they run in the valley: snow in winter, leaves in autumn */
+static void guest_kick(scene *s, float x, bool left, float t)
+{
+	const rgb leaf[4] = { INK(LEAF_1), INK(LEAF_2), INK(LEAF_3), INK(LEAF_4) };
+	const bool snow = s->season == SEASON_WINTER;
+
+	if (s->now->south || !(snow || s->season == SEASON_AUTUMN)) return;
+	for (int i = 0; i < 5; i++) {
+		const float k = fmodf(t / 300 + (float)i / 5, 1);
+		const int px = (int)lroundf(x + (left ? 1 : -1) * (9 + 13 * k)), py = ground(s, inside(s, (float)px)) - 1 - (int)(4 * k * (1 - k) * (5 + (float)(i & 1) * 3));
+
+		over(s, px, py, snow ? INK(WHITE) : leaf[i & 3], 1 - k);
+		if (snow) over(s, px + 1, py, INK(SNOW), (1 - k) * .7f);
+	}
+}
+
+/* They play. With `stay` he is there already and stays (his own day): the same, without the car's coming
+ * and going. */
+static him friend_play(scene *s, float t0, bool stay)
+{
+	him z = awake(s);
+	const float hx = (float)home_x(s), spot = guest_spot(s), zout = (float)s->w - hx + 30, zin = -hx - 30, gout = (float)s->w + 40, gin = -40;
+	const float go = 15600, t = stay ? t0 + GUEST_IN : t0;
+	guest g = t < GUEST_IN ? guest_come(s, t) : t >= go ? guest_go(s, t - go) : (guest){ .left = true, .x = spot, .car = guest_park(s), .f = guest_wag(FRIEND_STAND0, s, 90) };
+
+	if (!stay) guest_seen(&z, &g, t);
+	z.p.shut = false;
+	z.p.wag = stay ? t0 > 300 : z.p.wag;
+	z.p.pant = 1;
+	if (t >= GUEST_IN && t < 6700) {
+		/* A bow, a bow back, and two hops: yes */
+		z.p.bow = hop(t, 4400, 5800, 1);
+		z.up = hop(t, 5900, 6250, 4) + hop(t, 6300, 6650, 4);
+		z.p.air = z.up > 0;
+		if (t > 4800 && t < 6200) g.f = guest_wag(FRIEND_BOW0, s, 70);
+	} else if (t >= 6700 && t < 14100) {
+		float gone;
+		bool run_g = true, run_z = true;
+
+		/* Off to the right, him first, and in again from the left; then the other way, Zyper first */
+		if (t < 8700) g.x = spot + (gout - spot) * span(t, 6700, 8100), g.left = false;
+		else if (t < 11100) g.x = gin + (spot - gin) * (1 - powf(1 - span(t, 8700, 10500), 2)), g.left = t >= 10500, run_g = t < 10500;
+		else if (t < 12700) g.x = spot + (gin - spot) * span(t, 11100, 12200);
+		else g.x = gout + (spot - gout) * (1 - powf(1 - span(t, 12700, 14050), 2)), run_g = t < 14050;
+		gone = fabsf(g.x - spot) + (t >= 8700 && t < 11100 ? 400 : 0);
+		if (run_g) {
+			g.f = FRIEND_RUN0 + (int)(gone / 34 * 12) % 12;
+			guest_kick(s, g.x, g.left, t);
+		}
+		if (t < 7000) run_z = false;
+		else if (t < 9000) z.dx = zout * span(t, 7000, 8500);
+		else if (t < 10900) z.dx = zin * powf(1 - span(t, 9000, 10700), 2), run_z = t < 10700;
+		else if (t < 12400) z.dx = zin * span(t, 10900, 11700), z.left = true;
+		else z.dx = zout * powf(1 - span(t, 12400, 14000), 2), z.left = t < 14000, run_z = t < 14000;
+		if (run_z) {
+			run(&z, z.dx);
+			guest_kick(s, hx + z.dx, z.left, t + 130);
+		}
+	} else if (t >= 14100 && t < go) {
+		/* Out of breath, nose to nose */
+		const float in = ease(t, 14200, 14700) * (1 - ease(t, 15200, 15600));
+
+		g.x = spot - 4 * in;
+		g.f = guest_wag(in > .5f ? FRIEND_NEAR0 : FRIEND_PANT0, s, 80);
+		z.p.pant = .75f + .25f * sinf(t / 1000 * 3 * TAU);
+		z.p.pitch = .12f * in;
+	}
+	if (t >= go) guest_gone(&z, &g, s, t - go);
+	if (stay) guest_from_stay(&g, s, t0, go - GUEST_IN);
+	guest_draw(s, &g);
+	return z;
+}
+
+static him friendplay(scene *s, float t) { return friend_play(s, t, false); }
+static him hisdayplay(scene *s, float t) { return friend_play(s, t, true); }
+
+/* They lie down together, nose to nose, before his car */
+static him friend_rest(scene *s, float t0, bool stay)
+{
+	him z = awake(s);
+	const float hx = (float)home_x(s), spot = guest_spot(s), go = 16000, t = stay ? t0 + GUEST_IN : t0;
+	guest g = t < GUEST_IN ? guest_come(s, t) : t >= go ? guest_go(s, t - go) : (guest){ .left = true, .x = spot, .car = guest_park(s), .f = guest_wag(FRIEND_STAND0, s, 90) };
+	const bool valley = !s->now->south, flies = s->season != SEASON_WINTER && s->season != SEASON_AUTUMN && !s->night;
+
+	if (!stay) guest_seen(&z, &g, t);
+	if (t >= GUEST_IN && t < go) {
+		g.x = spot - 3 * ease(t, 4300, 4800);
+		g.f = t < 5600 ? guest_wag(FRIEND_NEAR0, s, 80) : t < 5950 ? FRIEND_BOW0 : t < 8900 ? (t > 7200 ? guest_wag(FRIEND_LIE0, s, 100) : FRIEND_LIE0) : t < 10200 ? FRIEND_DOWN
+		    : t < 12900 ? ((uint32_t)t / 1300u & 1 ? FRIEND_SLEEP1 : FRIEND_SLEEP0) : t < 13600 ? FRIEND_DOWN : t < 13800 ? FRIEND_LIEQUIET : t < 14500 ? FRIEND_LIEYAWN : t < 14700 ? FRIEND_LIEQUIET
+		    : t < 15000 ? FRIEND_BOW0 : t < 15700 ? guest_wag(FRIEND_BOW0, s, 80) : guest_wag(FRIEND_STAND0, s, 90);
+		z.p.shut = false;
+		z.p.pant = t < 5400;
+		z.p.wag = t < 7400 || t > 14600;
+		z.p.duck = ease(t, 5400, 6100) * (1 - ease(t, 14600, 15300));
+		z.p.pitch = .3f * ease(t, 6100, 6500) * (1 - ease(t, 8600, 9000)) + .3f * ease(t, 13400, 13900) * (1 - ease(t, 14600, 15000));
+		z.p.sleep = ease(t, 8600, 9400) * (1 - ease(t, 13400, 14000));
+		z.p.reach = hop(t, 15200, 16000, 1);
+		z.p.yawn = hop(t, 15300, 15900, 1) > .4f ? .8f : 0;
+		if (z.p.yawn > 0) z.p.shut = true;
+	}
+	if (t >= go) guest_gone(&z, &g, s, t - go);
+	if (stay) guest_from_stay(&g, s, t0, go - GUEST_IN);
+	guest_draw(s, &g);
+	draw_him(s, &z);
+	z.away = true;
+	/* What the season brings while they lie there */
+	if (t > 8200 && t < 14400) {
+		const float k = span(t, 8200, 10400), off = span(t, 13500, 14400), head = g.x - 22;
+		const int gy = ground(s, inside(s, g.x));
+
+		if (valley && s->season == SEASON_AUTUMN) {
+			/* A leaf, down onto his head: off it goes as he gets up */
+			const int x = (int)lroundf(head + (1 - k) * 12 + 4 * sinf(t / 380) * (1 - k) + off * 9), y = (int)lroundf((float)gy - 14 - (1 - k) * 60 + off * off * 13);
+
+			put(s, x, y, lit(INK(LEAF_1), s->light));
+			put(s, x + 1, y, lit(INK(LEAF_3), s->light));
+			put(s, x + 1, y - 1, lit(INK(LEAF_1), s->light));
+		} else if (valley && s->season == SEASON_WINTER) {
+			/* Their breath, each in his turn */
+			for (int i = 0; i < 2; i++) {
+				const float b = fmodf((t + (float)i * 1100) / 2200, 1), bx = i ? head - 9 - 5 * b : hx + 20 + 5 * b;
+
+				if (b > .5f) continue;
+				for (int d = 0; d < 3; d++) over(s, (int)lroundf(bx) + (i ? -d : d), gy - 9 - (int)(b * 8) - (d == 1), INK(WHITE), (.5f - b) * 1.4f);
+			}
+		} else if (flies) {
+			/* A butterfly, down onto his head, and off when he lifts it */
+			const int cx = (int)lroundf(head + (1 - k) * 46 + 5 * sinf(t / 600) * (1 - k) - off * off * 60), cy = (int)lroundf((float)gy - 14 - (1 - k) * 30 - 5 * sinf(t / 410) * (1 - k) - off * 40);
+
+			butterfly_at(s, cx, cy, k < 1 || off > 0 ? (uint32_t)t / 110u & 1 : (uint32_t)t / 700u & 1);
+		}
+	}
+	return z;
+}
+
+static him friendrest(scene *s, float t) { return friend_rest(s, t, false); }
+static him hisdayrest(scene *s, float t) { return friend_rest(s, t, true); }
+
+/* By night: he sniffs at Zyper, lies down by him and sleeps there a while; Zyper sleeps on */
+static him friendnight(scene *s, float t)
+{
+	him z = sleeping(s);
+	const float spot = guest_spot(s), go = 13600;
+	guest g = t < GUEST_IN ? guest_come(s, t) : t >= go ? guest_go(s, t - go) : (guest){ .left = true, .x = spot + 1, .car = guest_park(s), .f = FRIEND_QUIET };
+
+	if (t >= GUEST_IN && t < go)
+		g.f = t < 4900 ? FRIEND_QUIET : t < 6100 ? FRIEND_SNIFF0 + (int)((uint32_t)t / 160u % 4u) : t < 6400 ? FRIEND_BOW0 : t < 7200 ? FRIEND_LIEQUIET : t < 7900 ? FRIEND_DOWN
+		    : t < 12000 ? ((uint32_t)t / 1300u & 1 ? FRIEND_SLEEP1 : FRIEND_SLEEP0) : t < 12500 ? FRIEND_DOWN : t < 12900 ? FRIEND_LIEQUIET : t < 13200 ? FRIEND_BOW0 : FRIEND_QUIET;
+	guest_draw(s, &g);
+	return z;
+}
+
+/* His own day, between its scenes: he is there, and the night's one gold star over the two */
+static void friend_stays(scene *s, him *z)
+{
+	const guest g = guest_stays(s);
+
+	if (asleep_now(s)) {
+		const float glow = .55f + .45f * sinf((float)s->ms / 1700);
+		const int sx = home_x(s) + 30, sy = clockscene_digit_y(s) / 2;
+
+		spark(s, sx, sy, INK(FRIEND_STAR), 1);
+		for (int k = 0; k < 4; k++) {
+			const int dx = (k == 0) - (k == 1), dy = (k == 2) - (k == 3);
+
+			over(s, sx + dx, sy + dy, INK(FRIEND_STAR), .9f);
+			over(s, sx + 2 * dx, sy + 2 * dy, INK(FRIEND_STAR), glow * .7f);
+			over(s, sx + 3 * dx, sy + 3 * dy, INK(FRIEND_STAR), glow * .25f);
+		}
+	} else if (!g.left && s->egg < 0) {
+		/* The sunset: Zyper looks at it too */
+		z->p.pitch = .3f;
+		z->p.pant = 0;
+	}
+	guest_draw(s, &g);
+}
+
 static him (*const PLAY[])(scene *s, float t) = {
 	fly, fetch, butterfly, visit, zoomies, dig, saucer, dream, firefly, sing,
 	handheld, bump, tailspin, kite, bubbles, juggle, popup, coatis, lapwing, perch,
 	fox, leafpile, snowcatch, sleepwalk, starsnake, firebone, owl, wave, wish, egghunt,
-	whirl,
+	whirl, friendplay, friendrest, friendnight, hisdayplay, hisdayrest,
 };
 /* When each may play, and how long it is: design/pixel/clock-scenes.txt's, in the same order */
 #define EGG PIXEL_CLOCK_SCENES
 #define EGGS CLOCKSCENE_EGGS
 _Static_assert(sizeof PLAY / sizeof *PLAY == CLOCKSCENE_EGGS && sizeof EGG / sizeof *EGG == CLOCKSCENE_EGGS, "the scenes are not design/pixel/clock-scenes.txt's");
-_Static_assert(PIXEL_CLOCK_SCENE_FLY == 0 && PIXEL_CLOCK_SCENE_WHIRL == CLOCKSCENE_EGGS - 1, "the scenes are not in design/pixel/clock-scenes.txt's order");
+_Static_assert(PIXEL_CLOCK_SCENE_FLY == 0 && PIXEL_CLOCK_SCENE_WHIRL == 30 && PIXEL_CLOCK_SCENE_HISDAYREST == CLOCKSCENE_EGGS - 1, "the scenes are not in design/pixel/clock-scenes.txt's order");
 #define EGG_FIREBONE PIXEL_CLOCK_SCENE_FIREBONE
 #define EGG_WAVE PIXEL_CLOCK_SCENE_WAVE
 #define EGG_WISH PIXEL_CLOCK_SCENE_WISH
+#define EGG_FRIENDPLAY PIXEL_CLOCK_SCENE_FRIENDPLAY
+#define EGG_FRIENDREST PIXEL_CLOCK_SCENE_FRIENDREST
+#define EGG_FRIENDNIGHT PIXEL_CLOCK_SCENE_FRIENDNIGHT
+#define EGG_HISDAYPLAY PIXEL_CLOCK_SCENE_HISDAYPLAY
+#define EGG_HISDAYREST PIXEL_CLOCK_SCENE_HISDAYREST
 
 bool clockzyper_has_flies(int egg)
 {
@@ -1866,6 +2188,18 @@ static int own_minute(const clockscene_now *now)
 	return row ? EGG_WAVE : same && !(hh == 0 && now->tm.tm_min == 0) ? EGG_WISH : -1;
 }
 
+/* His friend's visit: one minute in each CLOCKSCENE_VISIT_MIN of the day is its own, fixed by the date and so
+ * the same everywhere. He does not come in the rain, nor on a day that has things of its own. By day they
+ * play or lie down together; by night he lies down by Zyper. */
+static int visit_minute(const clockscene_now *now, const scene *s, bool asleep, bool wet)
+{
+	const int at = now->tm.tm_hour * 60 + now->tm.tm_min;
+	const uint32_t key = (uint32_t)clockmore_days(&now->tm) * 16u + (uint32_t)(at / CLOCKSCENE_VISIT_MIN);
+
+	if (s->day != DAY_NONE || wet || at % CLOCKSCENE_VISIT_MIN != (int)(roll(key, 811) % CLOCKSCENE_VISIT_MIN)) return -1;
+	return asleep ? EGG_FRIENDNIGHT : roll(key, 812) & 1 ? EGG_FRIENDPLAY : EGG_FRIENDREST;
+}
+
 #define OWN_AT CLOCKSCENE_OWN_AT
 
 int clockzyper_pick(const clockscene_now *now, const scene *s, uint32_t *t)
@@ -1873,7 +2207,7 @@ int clockzyper_pick(const clockscene_now *now, const scene *s, uint32_t *t)
 	const uint32_t turn = now->ms / CLOCKSCENE_TURN_MS, into = now->ms % CLOCKSCENE_TURN_MS;
 	const uint32_t wall = (uint32_t)now->tm.tm_sec * 1000u + now->sub;
 	const bool asleep = asleep_now(s), wet = (s->wx == WX_RAIN || s->wx == WX_STORM) && s->much > .4f;
-	const int own = own_minute(now);
+	const int visit = visit_minute(now, s, asleep, wet), own = visit >= 0 ? visit : own_minute(now);
 	int deck[EGGS], n = 0, i;
 
 	if (own >= 0) {
@@ -1884,8 +2218,12 @@ int clockzyper_pick(const clockscene_now *now, const scene *s, uint32_t *t)
 		/* None of the turn's begins in that minute: it would be cut short, or come on top */
 		if (into >= CLOCKSCENE_EGG_AT && into - CLOCKSCENE_EGG_AT <= wall) return -1;
 	}
+	/* His friend's day: at its sunset the two only look at it */
+	if (s->day == DAY_FRIEND && s->hour >= 17 && s->hour < 18.5f) return -1;
 	for (i = 0; i < EGGS; i++) {
 		if (EGG[i].own || !(EGG[i].when & (asleep ? BY_NIGHT : BY_DAY))) continue;
+		/* ...and all day only what the two do plays */
+		if (s->day == DAY_FRIEND && EGG[i].day != DAY_FRIEND) continue;
 		if (EGG[i].where && EGG[i].where != (now->south ? SOUTH : NORTH)) continue;
 		if (EGG[i].fair && wet) continue;
 		if (EGG[i].season && !(EGG[i].season & 1 << s->season)) continue;
@@ -2012,5 +2350,7 @@ void clockzyper_draw(scene *s)
 			s->lift[i] = k < 1 ? (int)lroundf(52 * (1 - k * k)) : (int)lroundf(hop(t, from + 700, from + 1050, 3));
 		}
 	}
+	/* His friend's day: his friend is there between its scenes too */
+	if (s->day == DAY_FRIEND && s->egg != EGG_HISDAYPLAY && s->egg != EGG_HISDAYREST) friend_stays(s, &z);
 	draw_him(s, &z);
 }

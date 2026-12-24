@@ -6343,6 +6343,31 @@ pixels, so it is as sharp as the panel and fills any width.
   nights the Geminids, the Perseids (north) and the Eta Aquariids (south)
   are at their most; a balloon over the valley one clear hour in five; one
   cloud in five in the shape of a bone, which he looks up at.
+- **His friend** (src/clockfriend.c, and what he does in src/clockzyper.c):
+  Shurastey, a golden retriever who travels, comes by in his white Fusca.
+  One minute in each four hours of the day is his, fixed by the date and so
+  the same on every handheld, from 20 seconds into it, as a minute of its
+  own is; he does not come in the rain, nor on a day that has things of its
+  own. The car drives in from the right with him on its roof tent, his ears
+  in the wind, and stops, and he jumps down. By day the two play (a bow, a
+  bow back, a chase off to the right and in again from the left, then the
+  other way, and nose to nose, out of breath) or lie down together before
+  the car, their heads on their paws. By night, the car's lamp lit while it
+  goes, he sniffs at Zyper, lies down by him and sleeps there for a while,
+  and Zyper sleeps on. Then up he goes, and the car takes him on to the
+  left, behind Zyper, who looks after it. The valley's season is in it: snow
+  or leaves from their paws as they run, their breath in winter, a leaf down
+  onto his head in autumn; in the warm months a butterfly sits on his head,
+  in both places. On the roof he is as high as the time, which stays in
+  front of him. His mouth is shut at rest; his tongue is out when he runs,
+  rides and bows to play, and when he is out of breath. **May 23 is his
+  day**: a fair one in both places, his car there from the morning and he
+  before it, by Zyper. All that day the only scenes are the two's own, to
+  play and to lie down, with no coming and going; from 17:00 to 18:30 he
+  sits, both look at the sunset, and no scene plays; at night he sleeps by
+  Zyper under one gold star, the only gold one in that sky; the next morning
+  the grass is empty. No word of him is on the picture, and nobody is seen
+  in the car.
 - The digits are `design/pixel/glyphs/clock-*`, drawn at twice their size
   with their corners rounded at the grid's own cells. They follow **MENU >
   Clock**, 12-hour or 24-hour, and the colon beats once a second.
@@ -6359,7 +6384,11 @@ what is drawn by rule, weather, fire, flowers and lights
 (`clock-colors.txt`), and the scenes, their lengths and the pace
 (`clock-scenes.txt`). They reach the launcher as `src/clockart.h` and
 `src/clockrules.h`, by `make design`, and every sprite is in
-`design/export/web/things/` at 1x, 2x and 3x. Eight of the palette's colors
+`design/export/web/things/` at 1x, 2x and 3x. His friend and the Fusca are
+not sprites: what they look like is `design/tools/shurasteydef.py`'s alone,
+the drawing the site's game has too; `design/tools/genclockfriend.py` asks
+it for the poses the visit needs and writes `src/clockfriend.h`, by `make
+design`, and `check-design` fails on a stale one. Eight of the palette's colors
 came with them: orange, red, blue and brown, each with its shade. Host shot:
 `--saver clock HH:MM`, with `--saver-at MS` (how far into it),
 `--saver-south` and `--saver-day YYYY-MM-DD` (its date, 2026-12-22 with

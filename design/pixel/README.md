@@ -59,6 +59,10 @@ tilt, the tongue, a blink), so `design/tools/zyperdef.py` stays his definition, 
   `src/clockart.h` (every `things/clock-*` sprite, the digits, the sky, the
   colors and the scenes) and `clock-rules` writes `src/clockrules.h` (the
   pace); `make design` runs both.
+  Zyper's friend there, Shurastey, and his Fusca are no sprites of this
+  folder: `design/tools/shurasteydef.py` is the one drawing of them, and
+  `design/tools/genclockfriend.py` writes the poses the clock needs into
+  `src/clockfriend.h` (`make design` runs it too).
 - **The launcher**: `design/tools/pixelart.py c NAMES...` writes a C header of the
   sprites and the palette, `PIXEL_<FOLDER>_<NAME>` with its `_W` and `_H`:
 

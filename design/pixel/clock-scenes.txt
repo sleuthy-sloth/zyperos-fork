@@ -7,13 +7,15 @@
 @minute  20     seconds into its minute that a minute's own scene begins
 @frame   100    ms a quiet picture holds: ten a second
 @busy    50     ms a picture holds while he is up to something: twenty a second
+@visit   240    minutes between a friend's visits: one minute in each such span of the day is his, fixed by the date
 #
 # seconds  how long it is
-# when     day or night (he sleeps from 21:30 to 6:36), or minute for one that a minute of its own asks for
+# when     day or night (he sleeps from 21:30 to 6:36), minute for one that a minute of its own asks for, or
+#          visit for one of a friend's visit: never the turn's, and not on a day of its own
 # where    both, valley or maringa
 # sky      fair for one that waits while it rains, any
 # season   any, or the valley's season it is for
-# day      any, or the one day it is for: easter, october31
+# day      any, or the one day it is for: easter, october31, may23 (his friend's day: no other scene plays)
 #
 # name       seconds  when    where    sky   season  day        what happens
 fly          14       day     both     fair  any     any        his cape on, once round the world, behind the time
@@ -47,3 +49,8 @@ wave         6        minute  both     any   any     any        digits in a row,
 wish         8        minute  both     any   any     any        digits all the same, 11:11: a light, and a falling star
 egghunt      12       day     both     fair  any     easter     he finds one of the Easter eggs
 whirl        13       day     maringa  fair  any     october31  a whirl of dust with a red cap on it
+friendplay   20.8     visit   both     fair  any     any        his friend's Fusca drives in: a bow, a chase both ways, nose to nose, and on it goes
+friendrest   21.2     visit   both     fair  any     any        ...or the two lie down together before it
+friendnight  18.8     visit   both     fair  any     any        ...or, by night, his friend lies down by him, and he sleeps on
+hisdayplay   11.4     day     both     any   any     may23      his friend is there all day: they play
+hisdayrest   11.8     day     both     any   any     may23      ...and lie down together

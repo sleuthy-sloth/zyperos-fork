@@ -70,3 +70,8 @@ moon-red-glow   C8503C  ...and the glow round it
 gold-coat       E8BA40  his coat, the one turn in 512
 gold-cap        B07C22  ...his cap
 gold-beard      FFF6CE  ...his beard
+butterfly       FF9E28  a butterfly's wings
+butterfly-rim   5A301E  ...and their edge
+lamp-beam       FFE896  a car's lamp on the grass before it, by night
+lamp-lit        FFF4BE  ...and the lamp itself, lit
+friend-star     FFD678  the one gold star over the two, the night of May 23
