@@ -10,7 +10,7 @@ import { now, requestById, addEvent, dbRefused } from "./db.js";
 import { notify } from "./notify.js";
 import { currentPerson, randomToken, sha256 } from "./auth/session.js";
 import { withContext } from "./ctx.js";
-import { canSee } from "./requests.js";
+import { canSee, follow } from "./requests.js";
 import { page, notFound } from "./pages/layout.js";
 import { px } from "./pages/pixel.js";
 import { tr, en, fw } from "./i18n.js";
@@ -200,7 +200,8 @@ export async function serve(req, env, key) {
   const m = await env.DB.prepare("SELECT request_id, type, kind, name, person_id, comment_id FROM media WHERE key = ?").bind(key).first();
   if (!m) return notFound();
   // A comment's picture goes with its comment: hidden, or its author blocked, it is gone
-  if (m.comment_id && !(await env.DB.prepare("SELECT 1 FROM comments c JOIN people pe ON pe.id = c.person_id WHERE c.id = ? AND c.hidden = 0 AND pe.blocked = 0").bind(m.comment_id).first())) return notFound();
+  // Its log is the item's, under Logs, and stays there
+  if (m.comment_id && m.kind !== "log" && !(await env.DB.prepare("SELECT 1 FROM comments c JOIN people pe ON pe.id = c.person_id WHERE c.id = ? AND c.hidden = 0 AND pe.blocked = 0").bind(m.comment_id).first())) return notFound();
   const p = await currentPerson(req, env) || (m.kind === "log" ? await linkPerson(req, env, key) : null);
   const r = await requestById(env.DB, m.request_id);
   if (!canSee(r, p)) return notFound();
@@ -272,12 +273,16 @@ ${mine ? html`<form method="post" action="${`/board/${r.id}/media`}" enctype="mu
 // ---- Logs -----------------------------------------------------------------
 // An item's logs, on a bug or an idea: File Transfer's Download logs file (.tar.gz), a .zip, a text
 // log such as zyperos-setup.txt, or the board's device tree (.dtb, .dtbo) a
-// developer asked for, or a new handheld needs. Added any time by the people
-// the item is about (its reporter, voters and followers); seen only
-// by them and developers, and always as a download.
+// developer asked for, or a new handheld needs. Added any time by anyone
+// signed in, here or with a comment (src/comments.js), who then follows the
+// item; seen only by whoever added each and the item's developers, and always
+// as a download.
 const DTB = /\.dtbo?$/i;
 // A text log by its name; what it holds is looked at after its padding is off
 const TEXT = /\.(txt|log)$/i;
+// What a file picker offers for logs
+export const LOG_ACCEPT = ".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain";
+const LOG_NAME = /\.(zip|t?gz|txt|log|dtbo?)$/i;
 // U-Boot and some tools fill a log's last block with zero bytes: they are not
 // of the log, and are not kept
 const unpadded = b => { let n = b.length; while (n && !b[n - 1]) n--; return n === b.length ? b : b.subarray(0, n); };
@@ -287,8 +292,16 @@ function logKind(b, name) {
   if (TEXT.test(name) && !b.slice(0, 8192).includes(0)) return true;
   return false;
 }
+// What a file picked with a comment is: "log", "video", "picture", or null. A
+// log's name is enough, so what its sender takes for private is never shown as
+// a picture; an archive is a log whatever its name
+export async function fileKind(f) {
+  if (LOG_NAME.test(f.name)) return "log";
+  if (await isVideo(f)) return "video";
+  const b = new Uint8Array(await f.slice(0, 16).arrayBuffer());
+  return kindOf(b) ? "picture" : logKind(b, "") ? "log" : null;
+}
 const cleanName = n => String(n || "log").split(/[\\/]/).pop().replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[-.]+/, "").slice(0, 80) || "log";
-const isDev = p => !!p && !p.blocked && (p.roles.has("dev") || p.roles.has("maint"));
 // Logs hold a person's own details: they open only for whoever added them,
 // maintainers, and the developers on the request's approved claim whose
 // GitHub account is 30 days old or whom a maintainer let in
@@ -318,11 +331,6 @@ export async function allowLogs(req, env, id) {
   if (Number.isInteger(who) && who > 0) await env.DB.prepare("UPDATE people SET logs_ok = 1 WHERE id = ?").bind(who).run();
   return done(`/board/${id}#logs`, "saved");
 }
-async function affected(env, r, p) {
-  if (!p || p.blocked) return false;
-  if (r.person_id === p.id || r.voted || r.followed || isDev(p)) return true;
-  return false;
-}
 
 // The item's log files: how many it has, and how many it can have now
 export async function logRoom(env, id) {
@@ -338,26 +346,17 @@ function noRoom({ limit, left }, picked) {
   return tr("This item has no room for more log files. Write a comment, and ask a maintainer to ask you for your logs again: that makes room for {n} more.", { n: LOGS });
 }
 
-export async function addLog(req, env, ctx, id) {
-  const p = await currentPerson(req, env);
-  if (!p) return redirect("/board/signin?return=" + encodeURIComponent(`/board/${id}`));
-  const r = await requestById(env.DB, id, p.id);
-  const no = (status, msg) => page({ title: tr("Logs"), status, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}#logs`}">${tr("Back to the request")}</a></p>` });
-  if (!r || ["closed", "merged", "hidden", "draft"].includes(r.status)) return no(403, tr("This request takes no logs now."));
-  if (!(await affected(env, r, p))) return no(403, tr("Vote for it or follow it first: then you can add your logs."));
-  // One file or several at once (a crash's logs come in a few), up to the
-  // places left: each is checked before any is kept, so a bad one keeps none
-  let files;
-  try { files = (await req.formData()).getAll("file").filter(x => typeof x !== "string" && x.size); } catch { return no(400, tr("That file did not arrive. Try again.")); }
-  if (!files.length) return no(400, tr("Pick your log file first."));
-  // Before any file is read: each one's size, the request's places left,
-  // and the day's files and bytes for them all
-  const which = (f, why) => files.length > 1 ? tr("{file}: {why}", { file: cleanName(f.name), why }) : why;
+// The checks of log files, each before any is kept, so a bad one keeps none:
+// each one's size, the item's places left, the day's files and bytes with
+// what comes beside them (more), then what is in each. { stop: [status, why] }
+// or { ready, room }
+export async function checkLogs(env, p, id, files, more = { count: 0, size: 0 }) {
+  const which = (f, why) => files.length > 1 ? tr("{file}: {why}", { file: cleanName(f.name), why }) : why, stop = (status, why) => ({ stop: [status, why] });
   const big = files.find(f => f.size > LOG_MAX);
-  if (big) return no(400, which(big, tr("A log file can be 10 MB at most.")));
+  if (big) return stop(400, which(big, tr("A log file can be 10 MB at most.")));
   const room = await logRoom(env, id);
-  if (files.length > room.left) return no(400, noRoom(room, files.length));
-  if (await dayFull(env, p, files.reduce((n, f) => n + f.size, 0), files.length)) return no(429, tr("That is a day's uploads. You can add more tomorrow."));
+  if (files.length > room.left) return stop(400, noRoom(room, files.length));
+  if (await dayFull(env, p, files.reduce((n, f) => n + f.size, more.size), files.length + more.count)) return stop(429, tr("That is a day's uploads. You can add more tomorrow."));
   const ready = [];
   for (const f of files) {
     const name = cleanName(f.name);
@@ -370,17 +369,24 @@ export async function addLog(req, env, ctx, id) {
       : TEXT.test(name) && !logKind(bytes, name) ? tr("This file is not plain text: it has zero bytes in it. Save it as text (UTF-8), or put it in a .zip.")
       : !logKind(bytes, name) ? tr("Logs can be File Transfer's Download logs file (.tar.gz), a .zip, a .txt or .log file, or a device tree (.dtb, .dtbo).")
       : await archiveProblem(bytes, name);
-    if (bad) return no(400, which(f, bad));
+    if (bad) return stop(400, which(f, bad));
     ready.push({ name, bytes });
   }
+  return { ready, room };
+}
+// Keeps checked logs, of a comment when one is given. Who added one follows
+// the item from then on, as its reporter hears of it anyway. kept: how many;
+// stop: why the rest were not
+export async function keepLogs(env, ctx, p, r, { ready, room }, commentId = null) {
+  const id = r.id;
   let kept = 0, stop = null;
   for (const { name, bytes } of ready) {
     const key = `l/${id}/${randomToken(12)}-${name}`;
     let took;
     try {
-      took = await env.DB.prepare(`INSERT INTO media (key, request_id, person_id, type, size, slot, kind, name, created_at)
-        SELECT ?, ?, ?, 'application/octet-stream', ?, ? + (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log'), 'log', ?, ?
-        WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log') < ?${DAY_SQL}`).bind(key, id, p.id, bytes.length, LOG_SLOT, id, name, now(), id, room.limit, ...dayBinds(p, bytes.length)).run();
+      took = await env.DB.prepare(`INSERT INTO media (key, request_id, person_id, type, size, slot, kind, name, comment_id, created_at)
+        SELECT ?, ?, ?, 'application/octet-stream', ?, ? + (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log'), 'log', ?, ?, ?
+        WHERE (SELECT COUNT(*) FROM media WHERE request_id = ? AND kind = 'log') < ?${DAY_SQL}`).bind(key, id, p.id, bytes.length, LOG_SLOT, id, name, commentId, now(), id, room.limit, ...dayBinds(p, bytes.length)).run();
     } catch (e) { if (dbRefused(e)) throw e; took = { meta: { changes: 0 } }; }
     if (!took.meta.changes) { stop = await dayFull(env, p, bytes.length) ? [429, tr("That is a day's uploads. You can add more tomorrow.")] : [400, noRoom(await logRoom(env, id), 1)]; break; }
     try { await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: "application/octet-stream" } }); }
@@ -388,12 +394,30 @@ export async function addLog(req, env, ctx, id) {
     kept++;
   }
   // The ones kept: one update for them all, joined with this person's last
-  // ones on the post (src/notify.js), and an answer to an ask
+  // ones on the post (src/notify.js)
   if (kept) {
+    if (r.person_id !== p.id && !r.followed) await follow(env.DB, id, p.id).run();
     const said = n => n === 1 ? en("{name} added logs to #{id}.", { name: p.name, id }) : en("{name} added {n} log files to #{id}.", { name: p.name, n, id });
     await notify(env, ctx, id, said(kept), { to: "claimers", actor: p.id, join: { key: `logs:${p.id}`, add: kept, text: said } });
-    await answered(env, ctx, r, p);
   }
+  return { kept, stop };
+}
+
+export async function addLog(req, env, ctx, id) {
+  const p = await currentPerson(req, env);
+  if (!p) return redirect("/board/signin?return=" + encodeURIComponent(`/board/${id}`));
+  const r = await requestById(env.DB, id, p.id);
+  const no = (status, msg) => page({ title: tr("Logs"), status, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}#logs`}">${tr("Back to the request")}</a></p>` });
+  if (!canSee(r, p) || ["closed", "merged", "hidden", "draft"].includes(r.status)) return no(403, tr("This request takes no logs now."));
+  if (p.blocked) return no(403, tr("You cannot add logs here."));
+  // One file or several at once (a crash's logs come in a few), up to the places left
+  let files;
+  try { files = (await req.formData()).getAll("file").filter(x => typeof x !== "string" && x.size); } catch { return no(400, tr("That file did not arrive. Try again.")); }
+  if (!files.length) return no(400, tr("Pick your log file first."));
+  const ok = await checkLogs(env, p, id, files);
+  if (ok.stop) return no(...ok.stop);
+  const { kept, stop } = await keepLogs(env, ctx, p, r, ok);
+  if (kept) await answered(env, ctx, r, p);
   if (stop) return no(...stop);
   return done(`/board/${id}#logs`, "logs");
 }
@@ -428,7 +452,7 @@ export async function logsBlock(env, r, p) {
   const open = !["closed", "merged", "hidden", "draft", "released"].includes(r.status);
   // An idea's files are seldom logs (a new handheld's .dtb), so its button says files
   const add = r.kind === "bug" ? tr("Add logs") : tr("Add files");
-  const canAdd = open && await affected(env, r, p), room = canAdd ? await logRoom(env, r.id) : null;
+  const canAdd = open && !!p && !p.blocked, room = canAdd ? await logRoom(env, r.id) : null;
   const reads = await readsLogs(env, r.id, p);
   const sees = x => p && (reads || x.person_id === p.id);
   const why = rows.length ? await logsWhyNot(env, r.id, p) : "";
@@ -447,8 +471,7 @@ ${rows.length ? html`<p class="small">${count}. ${tr("Only whoever added each on
 ${why ? html`<div class="notice" role="status">${px("warn")}<div>${why}</div></div>` : ""}
 ${waiting.map(w => html`<form method="post" action="${`/board/${r.id}/logs/allow`}" class="inline"><input type="hidden" name="person" value="${w.id}"><span class="small">${tr("{name}'s GitHub account is {n} days old.", { name: w.name, n: githubDays(w) })} </span><button class="btn small">${tr("Let {name} read logs", { name: w.name })}</button></form>`)}
 ${!p && open ? html`<details class="addlogs"><summary>${add}</summary>${HOW(r.handheld)}<a class="btn" href="${"/board/signin?return=" + encodeURIComponent(`/board/${r.id}#logs`)}">${r.kind === "bug" ? tr("Sign in to add your logs") : tr("Sign in to add your files")}</a></details>` : ""}
-${p && open && !p.blocked && !canAdd ? html`<details class="addlogs"><summary>${add}</summary><p class="small">${r.kind === "bug" ? tr("Vote for it or follow it first: then you can add your logs.") : tr("Vote for it or follow it first: then you can add your files.")}</p></details>` : ""}
 ${canAdd && !room.left ? html`<p class="small">${noRoom(room, 1)}</p>` : ""}
-${canAdd && room.left ? html`<details class="addlogs"><summary>${add}</summary>${HOW(r.handheld)}<p class="small">${tr("There is room for {n} more log files here. A .zip counts as one.", { n: room.left })}</p><form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept=".gz,.tgz,.zip,.txt,.log,.dtb,.dtbo,application/gzip,application/zip,text/plain" multiple required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
+${canAdd && room.left ? html`<details class="addlogs"><summary>${add}</summary>${HOW(r.handheld)}<p class="small">${tr("There is room for {n} more log files here. A .zip counts as one.", { n: room.left })}</p><form method="post" action="${`/board/${r.id}/logs`}" enctype="multipart/form-data" class="row2"><label class="filebtn" for="logf">${tr("Add a log or .dtb file")}</label><input id="logf" class="sr" type="file" name="file" accept="${LOG_ACCEPT}" multiple required><button class="btn">${tr("Upload")}</button></form></details>` : ""}
 </section>`;
 }

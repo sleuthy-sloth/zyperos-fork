@@ -1,0 +1,19 @@
+diff --git a/src/libretro.cpp b/src/libretro.cpp
+index b8a118e..6b4b1c8 100644
+--- a/src/libretro.cpp
++++ b/src/libretro.cpp
+@@ -867,7 +867,13 @@ RETRO_API void retro_unload_game(void) {
+   gba_path.clear();
+   analog_on = false;
+ #if DSPERATE_JIT
+-  if (jit_on) ds::jit::detach(*nds);
++  // The game's translated blocks go with it, and the code arena starts over,
++  // as DSperate's own frontend does (flush_all) before it boots another game
++  // or resets, and retro_reset does here. detach() alone only marks them
++  // dead: their records and their code stayed until the 64 MiB arena or the
++  // block count filled up, so a frontend that keeps the core loaded between
++  // games (Diatom does) held every DS game's JIT, about 13 MB a game.
++  if (jit_on) { ds::jit::flush_all(); ds::jit::detach(*nds); }
+ #endif
+   nds.reset();
+   layout_end();

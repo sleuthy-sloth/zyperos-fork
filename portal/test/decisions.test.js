@@ -14,10 +14,10 @@ const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR, ON = { DECISIONS_LEVEL_2: "
 const run = (sql, ...b) => env.DB.prepare(sql).bind(...b).run();
 const get = id => env.DB.prepare("SELECT * FROM decisions WHERE id = ?").bind(id).first();
 const FACTS = { changes: "The live Board", breaks: "Sign-in", touches: "Every visitor", undo: "Roll back" };
-const CHOICE = { kind: "choice", level: 1, who: "Train 5", question: "Which goes first?", answers: [{ key: "train", label: "Train first" }, { key: "image", label: "Image first" }] };
-const REPLY = { kind: "reply", level: 1, who: "helper", rank: "contributor", question: "Answer their review?", facts: { more: [{ label: "The facts behind it", value: "Fixed in rc.3" }] },
+const CHOICE = { kind: "choice", level: 1, who: "Train 5", question: "Which goes first?", answers: [{ key: "train", label: "Train first" }, { key: "image", label: "Image first" }], why: "It waited longer" };
+const REPLY = { kind: "reply", level: 1, who: "helper", rank: "contributor", question: "Answer their review?", why: "They <asked> twice", facts: { more: [{ label: "The facts behind it", value: "Fixed in rc.3" }] },
   reply: { to: "helper on #955", url: "https://github.com/tarikbc/ZyperOS/pull/955", text: "Thanks!\nIt is in rc.3.", exchange: [{ name: "helper", at: "2026-12-20T10:00:00Z", text: "Is <it> in?" }, { name: "Tarik", text: "I look.", me: true }] } };
-const DEPLOY = { kind: "approve", level: 2, who: "The Board", question: "Take it live?", facts: FACTS, answers: [{ key: "yes", label: "Take it live" }, { key: "no", label: "Not yet" }] };
+const DEPLOY = { kind: "approve", level: 2, who: "The Board", question: "Take it live?", facts: FACTS, answers: [{ key: "yes", label: "Take it live" }, { key: "no", label: "Not yet" }], why: "The tests passed" };
 
 let c, me, tok, sid;
 const mcp = (name, args = {}) => tool(tok, sid, name, args);
@@ -51,8 +51,8 @@ describe("what a session asks", () => {
   });
   it("is refused when it is wrong, and nothing is kept", async () => {
     for (const [x, why] of [[{ kind: "order" }, "kind is one of"], [{ level: 4 }, "level is 1, 2 or 3"], [{ level: "2" }, "level is"], [{ rank: "top" }, "rank is one of"], [{ who: "" }, "Give who."], [{ question: "x".repeat(201) }, "question is at most 200"],
-      [{ since: "soon" }, "since is an ISO time"], [{ since: new Date(Date.now() + HOUR).toISOString() }, "not in the future"], [{ answers: [] }, "Give the answers"], [{ answers: [1, 2, 3, 4, 5].map(n => ({ key: "k" + n, label: "x" })) }, "at most 4"],
-      [{ answers: [{ key: "a", label: "x" }, { key: "a", label: "y" }] }, "same key"], [{ answers: [{ key: "A b", label: "x" }] }, "The key of answer 1"], [{ url: "javascript:alert(1)" }, "https://"], [{ url: "http://x.y" }, "https://"], [{ facts: { why: "x" } }, 'facts has no "why"'],
+      [{ since: "soon" }, "since is an ISO time"], [{ since: new Date(Date.now() + HOUR).toISOString() }, "not in the future"], [{ answers: [] }, "Give at least two answers"], [{ answers: [{ key: "a", label: "x" }] }, "Give at least two answers"], [{ why: undefined }, "Give why: one line"], [{ why: " " }, "Give why"], [{ why: "x".repeat(201) }, "why is at most 200"], [{ why: "a\u200bb" }, "why has a character"], [{ answers: [1, 2, 3, 4, 5].map(n => ({ key: "k" + n, label: "x" })) }, "at most 4"],
+      [{ answers: [{ key: "a", label: "x" }, { key: "a", label: "y" }] }, "same key"], [{ answers: [{ key: "A b", label: "x" }, { key: "b", label: "y" }] }, "The key of answer 1"], [{ url: "javascript:alert(1)" }, "https://"], [{ url: "http://x.y" }, "https://"], [{ facts: { why: "x" } }, 'facts has no "why"'],
       [{ kind: "session" }, "level 3"], [{ reply: REPLY.reply }, "Only a decision of the kind reply"], [{ session: "a b" }, "session is"], [{ question: "Send it\u202e?" }, "does not show (U+202E)"], [{ answers: [{ key: "a", label: "Yes\u200b" }] }, "U+200B"]])
       expect(await refused("ask", { ...CHOICE, ...x }), JSON.stringify(x)).toContain(why);
     for (const [x, why] of [[{ level: 2, facts: FACTS }, "A reply is level 1"], [{ reply: null }, "Give reply"], [{ reply: { ...REPLY.reply, text: " " } }, "Give reply.text"], [{ reply: { ...REPLY.reply, text: "a\u200bb" } }, "reply.text has a character"], [{ reply: { ...REPLY.reply, text: "x".repeat(10001) } }, "at most 10000"], [{ reply: { ...REPLY.reply, url: "data:x" } }, "https://"], [{ reply: { ...REPLY.reply, exchange: [{ name: "a" }] } }, "Message 1 has a name and a text"]])
@@ -148,7 +148,7 @@ describe("rule 2: an answer is for one exact thing", () => {
     expect(JSON.parse((await get(id)).reply)).toMatchObject({ to: "helper on #955", text: "Another text", exchange: [{ name: "helper" }, { me: true }] });
   });
   it("a change of the question, the facts, the answers or the draft voids the answer, and the row says so", async () => {
-    for (const [first, change] of [[CHOICE, { question: "Which one first?" }], [DEPLOY, { facts: { ...FACTS, breaks: "Every page" } }], [CHOICE, { answers: [{ key: "train", label: "Image first" }] }], [REPLY, { reply: { text: "New words" } }], [CHOICE, { level: 3 }]]) {
+    for (const [first, change] of [[CHOICE, { question: "Which one first?" }], [DEPLOY, { facts: { ...FACTS, breaks: "Every page" } }], [CHOICE, { answers: [{ key: "train", label: "Image first" }, { key: "image", label: "Train first" }] }], [CHOICE, { why: "It is shorter" }], [REPLY, { reply: { text: "New words" } }], [CHOICE, { level: 3 }]]) {
       const { id } = await data("ask", first), key = first === REPLY ? "send" : first === DEPLOY ? "yes" : "train";
       expect(await answer(id, { version: 1, answer: key, text: "My words", held: "1" }, { envOver: ON })).toBe("answered");
       const d = await data("revise", { id, ...change });
@@ -243,8 +243,11 @@ describe("level 2 and level 3", () => {
   });
   it("turned on, it takes the held button, and a press alone is refused", async () => {
     const { id } = await data("ask", DEPLOY), r = rowOf(await pageOf("", { envOver: ON }), id);
-    expect(r.match(/<button[^>]*>/g)).toEqual(['<button type="button" class="btn pri" data-gate="yes">', '<button type="button" class="btn" data-gate="no">', '<button type="button" class="btn pri hold" data-hold>', '<button type="button" class="btn quiet" data-back>']);
-    expect(r).toContain("<dt>How to undo it</dt><dd>Roll back</dd>");
+    // Nothing in it sends an answer with no script: the first button is off, so Enter does nothing
+    expect(r.match(/<button[^>]*>/g)).toEqual(['<button disabled hidden>', '<button type="button" class="btn pri hold" data-hold>', '<button class="btn quiet" name="only" value="thoughts">']);
+    // What it changes is right above the button, and there only
+    expect(r).toMatch(/<div class="gate"><dl class="facts">(?:<div><dt>[^<]+<\/dt><dd>[^<]+<\/dd><\/div>){4}<\/dl><p>Hold the button for[^<]+<\/p><button type="button" class="btn pri hold" data-hold><i><\/i><span>Hold: Take it live<\/span><\/button><\/div>/);
+    expect(r.split("<dt>How to undo it</dt><dd>Roll back</dd>")).toHaveLength(2);
     expect(await answer(id, { version: 1, answer: "yes" }, { envOver: ON })).toBe("not-held");
     expect(await answer(id, { version: 1, answer: "yes", held: "1" }, { envOver: ON })).toBe("answered");
   });
@@ -255,6 +258,120 @@ describe("level 2 and level 3", () => {
   });
 });
 
+describe("a reply of several messages", () => {
+  const { text: _, ...TO } = REPLY.reply, SAYS = ["Thanks!", "It is in rc.3.\n\nTell me if it holds.", "See you <there>"], MANY = { ...REPLY, reply: { ...TO, messages: SAYS } };
+  // A form with a field more than once
+  const send = async (id, pairs, o = {}) => { const r = await call(`/board/control-room/decisions/${id}`, { method: "POST", cookie: c, body: new URLSearchParams(pairs), headers: { "x-zb-async": "1", "content-type": "application/x-www-form-urlencoded" }, ...o }); expect(r.status).toBe(200); return (await r.json()).ok; };
+  const say = (id, list, { version = 1, answer: key = "send" } = {}) => send(id, [["version", version], ["answer", key], ...list.map(m => ["message", m])]);
+  const boxes = r => [...r.matchAll(/<div class="msg">(?:<div class="msgh"><label for="([\w-]+)">([^<]*)<\/label><\/div>)?<textarea id="([\w-]+)"(?: aria-labelledby="[\w-]+")? name="message"[^>]*>\n([^<]*)<\/textarea><\/div>/g)].map(m => (m[1] ? [m[2], m[4], m[1] === m[3]] : ["alone", m[4]]));
+  const blocks = r => [...r.matchAll(/<blockquote class="exact" aria-label="([^"]*)">([^<]*)<\/blockquote>/g)].map(m => [m[1], m[2]]);
+  it("is asked with a list in place of the text, and refused with both, with none, or past a limit", async () => {
+    const { id } = await data("ask", MANY);
+    expect(JSON.parse((await get(id)).reply)).toMatchObject({ messages: SAYS });
+    expect(JSON.parse((await get(id)).reply)).not.toHaveProperty("text");
+    for (const [x, why] of [[{ text: "a" }, "Give reply.text or reply.messages, not both"], [{ messages: undefined }, "Give reply.text."], [{ messages: [] }, "reply.messages is a list of 1 to 10 texts."], [{ messages: "a" }, "a list of 1 to 10"], [{ messages: Array(11).fill("a") }, "a list of 1 to 10"],
+      [{ messages: ["a", " "] }, "Give reply.messages 2."], [{ messages: [1] }, "reply.messages 1 is a text."], [{ messages: ["a\u200bb"] }, "reply.messages 1 has a character"], [{ messages: ["x".repeat(6000), "y".repeat(4001)] }, "at most 10000 characters together"]])
+      expect(await refused("ask", { ...MANY, question: "Another?", reply: { ...MANY.reply, ...x } }), JSON.stringify(x).slice(0, 60)).toContain(why);
+    expect((await data("ask", { ...MANY, question: "Ten?", reply: { ...TO, messages: Array(10).fill("x".repeat(1000)) } })).state).toBe("open");
+    expect(await data("ask", MANY)).toMatchObject({ id, already: true });
+  });
+  it("a change of one message is a new version; revise turns a text into messages and back, never both", async () => {
+    const { id } = await data("ask", MANY), kept = async () => { const { exchange, to, ...r } = JSON.parse((await get(id)).reply); expect([to, exchange.length]).toEqual(["helper on #955", 2]); return r; };
+    await say(id, SAYS);
+    expect(await data("revise", { id, reply: { messages: [SAYS[1], SAYS[0], SAYS[2]] } })).toMatchObject({ version: 2, state: "open" });
+    expect(await data("revise", { id, rank: "rest" })).toMatchObject({ version: 2 });
+    await data("revise", { id, reply: { to: "helper on #955" } });
+    expect(await kept()).toEqual({ messages: [SAYS[1], SAYS[0], SAYS[2]] });
+    expect(await data("revise", { id, reply: { text: "One" } })).toMatchObject({ version: 3 });
+    expect(await kept()).toEqual({ text: "One" });
+    expect(await data("revise", { id, reply: { messages: ["One"] } })).toMatchObject({ version: 4 });
+    expect(await kept()).toEqual({ messages: ["One"] });
+    expect(await refused("revise", { id, reply: { text: "a", messages: ["b"] } })).toContain("not both");
+  });
+  it("is a box for each on the row, with its name, and no other text box for the reply", async () => {
+    const { id } = await data("ask", MANY), r = rowOf(await pageOf(), id);
+    expect(boxes(r)).toEqual([["Message 1 of 3", "Thanks!", true], ["Message 2 of 3", SAYS[1], true], ["Message 3 of 3", "See you &lt;there&gt;", true]]);
+    expect(r).toContain(`<div class="msgs" id="say-${id}-1" role="group" aria-labelledby="say-${id}-1-l" data-max="10" data-long="10000"><p class="lbl" id="say-${id}-1-l">Your reply, as it will be sent</p>`);
+    expect(r).not.toContain('name="text"');
+    // The buttons are the script's: without it there is nothing that does nothing
+    expect(r).not.toContain("data-msg");
+  });
+  it("of one message says no place, and the box has the group's name", async () => {
+    const { id } = await data("ask", { ...MANY, reply: { ...TO, messages: ["Just one"] } }), r = rowOf(await pageOf(), id);
+    expect(boxes(r)).toEqual([["alone", "Just one"]]);
+    expect(r).not.toContain("Message 1");
+    expect(r).toContain(`<p class="lbl" id="say-${id}-1-l">Your reply, as it will be sent</p><div class="msg"><textarea id="say-${id}-1-1" aria-labelledby="say-${id}-1-l" name="message"`);
+    await say(id, ["Just one", "And one added at the end"]);
+    expect((await data("decision", { id })).answer).toMatchObject({ messages: ["Just one", "And one added at the end"], count: 2, edited: true });
+  });
+  it("is answered with the list as it stands: the order, the lines inside, less the empty ones; and read as one text too", async () => {
+    const { id } = await data("ask", MANY), sent = ["See you", "  First.\r\n\r\nSecond. ", " \r\n ", "New one"], list = ["See you", "First.\n\nSecond.", "New one"];
+    expect(await say(id, sent)).toBe("answered");
+    const want = { key: "send", messages: list, count: 3, text: "See you\n\nFirst.\n\nSecond.\n\nNew one", edited: true, version: 1 };
+    expect(await get(id)).toMatchObject({ answer_messages: JSON.stringify(list), answer_text: want.text });
+    expect((await data("decision", { id })).answer).toMatchObject(want);
+    expect((await data("my_decisions")).decisions[0].answer).toMatchObject(want);
+    const r = rowOf(await pageOf(), id);
+    expect(blocks(r)).toEqual(list.map((m, i) => [`Message ${i + 1} of 3`, m]));
+    // Undo has them again
+    await undo(id);
+    expect(boxes(rowOf(await pageOf(), id)).map(b => b[1])).toEqual(list);
+    await say(id, list);
+    expect((await data("decision_progress", { id, state: "in work" })).answer).toMatchObject(want);
+  });
+  it("untouched it is not edited", async () => {
+    const { id } = await data("ask", MANY);
+    await say(id, SAYS.map(m => m.replace(/\n/g, "\r\n")));
+    expect((await data("decision", { id })).answer).toMatchObject({ messages: SAYS, count: 3, edited: false });
+  });
+  it("all empty cannot be sent, but can be left unsent; and Undo then shows what was asked", async () => {
+    const { id } = await data("ask", MANY);
+    expect(await say(id, ["", " "])).toBe("not-empty");
+    expect((await get(id)).state).toBe("open");
+    expect(await say(id, ["", " "], { answer: "ignore" })).toBe("answered");
+    expect((await data("decision", { id })).answer).toMatchObject({ key: "ignore", messages: [], count: 0 });
+    await undo(id);
+    expect(boxes(rowOf(await pageOf(), id))).toHaveLength(3);
+  });
+  it("more than 10, or too long together, are refused", async () => {
+    const { id } = await data("ask", MANY);
+    expect(await say(id, Array(11).fill("a"))).toBe("not-many");
+    expect(await say(id, ["x".repeat(6000), "y".repeat(4001)])).toBe("not-long");
+    expect(await say(id, [...Array(10).fill("a"), ""])).toBe("answered");
+    expect(await (await call("/board/board.js")).text()).toContain('"not-many": T("At most 10 messages.")');
+  });
+  it("a post with no box at all is not of what is asked, whatever it answers", async () => {
+    const { id } = await data("ask", MANY);
+    for (const key of ["send", "ignore"]) expect(await send(id, [["version", 1], ["answer", key], ["text", "Hand made"]])).toBe("not-same");
+    expect(await get(id)).toMatchObject({ state: "open", answer_text: null, answer_messages: null });
+  });
+  it("changed since the answer, the row has the old messages, each as its own", async () => {
+    const { id } = await data("ask", MANY);
+    await say(id, ["Old one", "Old two"]);
+    await data("revise", { id, reply: { messages: ["New"] } });
+    const r = rowOf(await pageOf(), id);
+    expect(blocks(r)).toEqual([["Message 1 of 2", "Old one"], ["Message 2 of 2", "Old two"]]);
+    expect(boxes(r)).toEqual([["alone", "New"]]);
+  });
+  it("thoughts alone send none, and no tool can write them", async () => {
+    const { id } = await data("ask", { ...MANY, answer_messages: ["x"] });
+    await data("revise", { id, answer_messages: ["x"] });
+    expect(await send(id, [["version", 1], ["only", "thoughts"], ["thoughts", "Shorter"], ["message", "a"]])).toBe("answered");
+    expect(await get(id)).toMatchObject({ answer: null, answer_text: null, answer_messages: null });
+    for (const t of DECISION_TOOLS) expect(Object.keys(t.input.properties), t.name).not.toContain("answer_messages");
+  });
+  it("a reply of one text is as before, with the fields a page from before posts", async () => {
+    const { id } = await data("ask", REPLY), r = rowOf(await pageOf(), id);
+    expect(r).toContain(`<label for="say-${id}-1">Your reply, as it will be sent</label><textarea id="say-${id}-1" name="text" rows="4" maxlength="10000">\n${REPLY.reply.text}</textarea>`);
+    expect(r).not.toContain('class="msg');
+    expect(await send(id, [["version", 1], ["answer", "send"], ["text", "My\r\n\r\nedit"], ["thoughts", ""]])).toBe("answered");
+    const { answer: a } = await data("decision_progress", { id, state: "in work" });
+    expect(a).toEqual({ key: "send", label: "Send it", text: "My\n\nedit", edited: true, version: 1, at: expect.any(String) });
+    expect((await get(id)).answer_messages).toBeNull();
+    expect(rowOf(await pageOf(), id)).toContain('<blockquote class="exact">My\n\nedit</blockquote>');
+  });
+});
+
 describe("the row", () => {
   it("of a reply has the exchange folded, what does not show as its code, and its text once", async () => {
     const { id } = await data("ask", { ...REPLY, reply: { ...REPLY.reply, exchange: [{ name: "he\u202elper", text: "Hi\u200b <there>" }] } }), r = rowOf(await pageOf(), id);
@@ -262,14 +379,17 @@ describe("the row", () => {
     expect(r).toContain('<span class="q">Answer their review?<small>To helper on #955</small></span>');
     expect(r).toContain('<span class="tg contributor">Contributor</span><span class="tg">Reply</span><span class="by">from Claude Code</span>');
     expect(r).toContain('<summary>The exchange, 1 message</summary><ol class="exch"><li><b>heU+202Elper</b><p>HiU+200B &lt;there&gt;</p></li></ol>');
-    expect(r).toContain('<button class="btn pri" name="answer" value="send">Send it</button><button class="btn" name="answer" value="ignore">Do not send</button><a class="fyl" href="https://github.com/tarikbc/ZyperOS/pull/955">Open on GitHub</a>');
+    expect(r).toContain('<button class="btn pri">Confirm</button><button class="btn quiet" name="only" value="thoughts">Send only my thoughts</button><a class="fyl" href="https://github.com/tarikbc/ZyperOS/pull/955" target="_blank" rel="noopener">Open on GitHub<span class="sr"> Opens in a new tab</span></a>');
+    expect(r.match(/name="(answer|text|thoughts|only)"/g)).toEqual(['name="answer"', 'name="answer"', 'name="text"', 'name="thoughts"', 'name="only"']);
     expect(r.split("It is in rc.3.")).toHaveLength(2);
   });
-  it("stays in its place, quiet, with how far it is; the count is of those that wait", async () => {
+  it("once answered is in the fold Answered, quiet, with how far it is; the count is of those that wait", async () => {
     const { id } = await data("ask", { ...CHOICE, since: "2026-12-01T00:00:00Z" });
     await data("ask", { ...CHOICE, question: "Another?" });
-    const order = async () => (await pageOf()).match(/id="fy-decision-\d+"/g), before = await order();
-    const now = async () => { const t = await pageOf(), r = rowOf(t, id); expect(await order()).toEqual(before); expect(t).toContain('<span class="cnt some">1</span>'); return [r.match(/<b class="said">(.*?)<\/b><span class="res is-\w+">(.*?)<\/span>/).slice(1), /class="undo"/.test(r)]; };
+    const other = id + 1;
+    expect(await pageOf()).not.toContain("fy-answered");
+    const now = async () => { const t = await pageOf(), l = laneOf(t), r = rowOf(t, id), at = l.indexOf('<details class="fold aside" id="fy-answered"><summary>Answered, 1</summary>');
+      expect(l.indexOf(`id="fy-decision-${other}"`)).toBeLessThan(at); expect(l.indexOf(`id="fy-decision-${id}"`)).toBeGreaterThan(at); expect(t).toContain('<span class="cnt some">1</span>'); return [r.match(/<b class="said">(.*?)<\/b><span class="res is-\w+">(.*?)<\/span>/).slice(1), /class="undo"/.test(r)]; };
     await answer(id, { version: 1, answer: "train" });
     expect(await now()).toEqual([["Train first", "Sent to its session"], true]);
     await data("decision_progress", { id, state: "in work", note: "Moves it up" });
@@ -277,12 +397,27 @@ describe("the row", () => {
     expect(rowOf(await pageOf(), id)).toContain("<dt>Note</dt><dd>Moves it up</dd>");
     await data("decision_progress", { id, state: "done" });
     expect(await now()).toEqual([["Train first", "Done"], false]);
+    // A link to it opens the fold and the row
+    expect(laneOf(await pageOf(`?row=decision-${id}`))).toMatch(new RegExp(`id="fy-answered" open>[^]*id="fy-decision-${id}" open>`));
+    expect(laneOf(await pageOf(`?row=decision-${other}`))).toContain('id="fy-answered"><summary>');
     // An hour after, one line under the rows; the day after, gone
     await run("UPDATE decisions SET closed_at = ? WHERE id = ?", Date.now() - 2 * HOUR, id);
     expect(rowOf(await pageOf(), id)).toBe("");
     expect(laneOf(await pageOf())).toContain("<summary>Closed in the last day, 1</summary>");
     await run("UPDATE decisions SET closed_at = ? WHERE id = ?", Date.now() - DAY - MIN, id);
     expect(laneOf(await pageOf())).not.toContain("Closed in the last day");
+  });
+  it("answered with thoughts alone, expired or withdrawn after an answer is in the fold too, and then nothing waits", async () => {
+    const ids = [];
+    for (const q of ["One?", "Two?", "Three?"]) { const { id } = await data("ask", { ...CHOICE, question: q }); ids.push(id); await answer(id, { version: 1, answer: "train", thoughts: "Hm", ...(q === "One?" ? { only: "thoughts" } : {}) }); }
+    await run("UPDATE decisions SET answered_at = ? WHERE id = ?", Date.now() - DAY - MIN, ids[1]);
+    await data("withdraw", { id: ids[2], why: "Late" });
+    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: Date.now(), merged: [], releases: [], days: Array.from({ length: 7 }, () => ({ n: 0 })), open: [] }));
+    const l = laneOf(await pageOf()), fold = l.slice(l.indexOf('id="fy-answered"'));
+    expect(l).toContain('For you <span class="cnt">0</span></h2><p>Nothing waits for you.</p>');
+    expect(fold).toContain("<summary>Answered, 3</summary>");
+    expect([...fold.matchAll(/class="res is-(\w+)"/g)].map(m => m[1]).sort()).toEqual(["expired", "noted", "withdrawn"]);
+    expect((await data("control_room")).for_you.filter(r => r.kind === "decision")).toEqual([]);
   });
   it("one withdrawn before an answer leaves the rows at once, with why", async () => {
     const { id } = await data("ask", CHOICE);
@@ -309,6 +444,9 @@ describe("the row", () => {
     expect(laneOf(await pageOf())).not.toContain('id="fy-session-s1"');
     await run("UPDATE decisions SET answered_at = ? WHERE id = ?", t - 2 * MIN, id);
     expect(laneOf(await pageOf())).toContain('id="fy-session-s1"');
+    // Thoughts alone are an answer to the same wait
+    await undo(id); await answer(id, { version: 1, only: "thoughts", thoughts: "Hm" });
+    expect(laneOf(await pageOf())).not.toContain('id="fy-session-s1"');
   });
   it("control_room lists it while it waits, and only then", async () => {
     const { id } = await data("ask", { ...DEPLOY, session: "local_1" }), rows = async () => (await data("control_room")).for_you.filter(r => r.kind === "decision");
@@ -328,6 +466,148 @@ describe("the row", () => {
     await moves(() => answer(id, { version: 2, answer: "train" }));
     await moves(() => data("decision_progress", { id, state: "in work" }));
     await moves(() => data("decision_progress", { id, state: "done" }));
+  });
+});
+
+describe("the suggestion", () => {
+  const radios = r => [...r.matchAll(/<input type="radio" id="[\w-]+" name="answer" value="(\w+)"( checked)?>/g)].map(m => [m[1], !!m[2]]);
+  it("is the first answer: picked, marked, with why under it; the others are plain", async () => {
+    const { id } = await data("ask", { ...CHOICE, why: "It <waited> longer", answers: [...CHOICE.answers, { key: "none", label: "Neither" }] }), r = rowOf(await pageOf(), id);
+    expect(radios(r)).toEqual([["train", true], ["image", false], ["none", false]]);
+    expect(r).toContain(`<label class="opt sug"><input type="radio" id="opt-${id}-1-train" name="answer" value="train" checked><span><b>Train first</b> <span class="tg">Suggested</span><small>Why: It &lt;waited&gt; longer</small></span></label><label class="opt"><input type="radio" id="opt-${id}-1-image" name="answer" value="image"><span><b>Image first</b></span></label>`);
+    expect(r.split("Suggested")).toHaveLength(2);
+    expect(r).toContain('<button class="btn pri">Confirm</button>');
+    // Picked is not answered
+    expect((await get(id)).state).toBe("open");
+  });
+  it("level 3 needs neither why nor answers", async () => {
+    expect(await data("ask", { kind: "session", level: 3, who: "x", question: "Look?" })).toMatchObject({ state: "open", answered_in: "session" });
+  });
+  it("a row from before, with no why and one answer, is drawn and answered; revise asks for what it lacks", async () => {
+    const { id } = await data("ask", CHOICE);
+    await run("UPDATE decisions SET why = NULL, answers = ? WHERE id = ?", '[{"key":"train","label":"Train first"}]', id);
+    const r = rowOf(await pageOf(), id);
+    expect(radios(r)).toEqual([["train", true]]);
+    expect(r).toContain('<b>Train first</b> <span class="tg">Suggested</span></span></label>');
+    expect(await refused("revise", { id, question: "Which?" })).toContain("Give at least two answers");
+    expect(await refused("revise", { id, answers: CHOICE.answers })).toContain("Give why");
+    expect(await answer(id, { version: 1, answer: "train" })).toBe("answered");
+  });
+});
+
+describe("the person's thoughts", () => {
+  const only = (id, thoughts, o) => answer(id, { version: 1, only: "thoughts", answer: "train", thoughts }, o);
+  it("go with an answer, as they were typed, and stay through Undo", async () => {
+    const { id } = await data("ask", CHOICE), words = "Yes, but <after> lunch.\n  And tell me.";
+    expect(await answer(id, { version: 1, answer: "train", thoughts: "  " + words.replace(/\n/g, "\r\n") + "\r\n" })).toBe("answered");
+    expect((await data("decision", { id }))).toMatchObject({ state: "answered", answer: { key: "train" }, maintainer_note: words });
+    expect((await data("my_decisions")).decisions[0].maintainer_note).toBe(words);
+    expect(rowOf(await pageOf(), id)).toContain('<p class="lbl">Your thoughts</p><blockquote class="exact">Yes, but &lt;after&gt; lunch.\n  And tell me.</blockquote>');
+    await undo(id);
+    expect(rowOf(await pageOf(), id)).toContain('name="thoughts" rows="2" maxlength="1000">\nYes, but &lt;after&gt; lunch.\n  And tell me.</textarea>');
+    expect((await data("decision", { id })).maintainer_note).toBeUndefined();
+    // A new answer has its own
+    await answer(id, { version: 1, answer: "image" });
+    expect((await get(id)).answer_note).toBeNull();
+    await undo(id); await answer(id, { version: 1, answer: "image", thoughts: "Fine" });
+    // The session's own note is another field, and who comes second gets neither the answer nor the thoughts
+    expect(await data("decision_progress", { id, state: "in work", note: "On it" })).toMatchObject({ answer: { key: "image" }, maintainer_note: "Fine", note: "On it" });
+    const second = await data("decision_progress", { id, state: "in work" });
+    expect([second.already, second.answer, second.maintainer_note]).toEqual([true, undefined, undefined]);
+    expect(await data("decision_progress", { id, state: "done" })).toMatchObject({ state: "done", maintainer_note: "Fine" });
+  });
+  it("too long are refused, and so are none when they are all that is sent", async () => {
+    const { id } = await data("ask", CHOICE);
+    expect(await answer(id, { version: 1, answer: "train", thoughts: "x".repeat(1001) })).toBe("not-long");
+    for (const t of ["", " \r\n "]) expect(await only(id, t)).toBe("not-thoughts");
+    expect(await get(id)).toMatchObject({ state: "open", answer_note: null });
+    expect(await (await call("/board/board.js")).text()).toContain('"not-thoughts": T("Write your thoughts first.")');
+  });
+  it("alone they approve nothing: a state of its own, no answer, and no session can take it", async () => {
+    const { id } = await data("ask", { ...CHOICE, session: "local_1" }), { token } = await newMachine(env, me, "Mac");
+    expect(await only(id, "Why not both?")).toBe("answered");
+    expect(await get(id)).toMatchObject({ state: "answered", answer: null, answer_note: "Why not both?", answer_version: 1 });
+    expect(await env.DB.prepare("SELECT via, version, answer FROM decision_steps WHERE step = 'answer'").first()).toEqual({ via: "browser", version: 1, answer: null });
+    const d = await data("decision", { id });
+    expect(d).toMatchObject({ state: "answered with a note", maintainer_note: "Why not both?", next: expect.stringMatching(/^Not approved: .*revise.*withdraw/) });
+    expect(d).not.toHaveProperty("answer");
+    for (const state of ["in work", "done"]) expect(await refused("decision_progress", { id, state })).toMatch(/^Not approved: the maintainer sent only their thoughts/);
+    expect((await get(id)).state).toBe("answered");
+    // The session is told all the same, and not the words
+    const r = await (await call("/board/machine", { method: "POST", body: '{"lanes":[]}', headers: { Authorization: "Bearer " + token } })).json();
+    expect(r.decisions).toMatchObject([{ id, session: "local_1" }]);
+    expect(JSON.stringify(r)).not.toContain("both");
+  });
+  it("alone on the page: quiet, with its own label and Undo", async () => {
+    const { id } = await data("ask", CHOICE);
+    await only(id, "Why not <both>?");
+    const t = await pageOf(), r = rowOf(t, id);
+    expect(r).toMatch(/<b class="said">Only your thoughts<\/b><span class="res is-noted">Sent to its session<\/span><button class="undo"/);
+    expect(r).toContain('<blockquote class="exact">Why not &lt;both&gt;?</blockquote>');
+    expect(r).not.toContain("<dt>Your answer</dt>");
+    expect(t).toContain('For you <span class="cnt">0</span>');
+    expect(await undo(id)).toBe("undone");
+    expect(await data("decision", { id })).toMatchObject({ state: "open" });
+    expect(rowOf(await pageOf(), id)).toContain(">\nWhy not &lt;both&gt;?</textarea>");
+    expect(await answer(id, { version: 1, answer: "train", thoughts: "" })).toBe("answered");
+    expect((await data("decision", { id })).maintainer_note).toBeUndefined();
+  });
+  it("revise asks again, also with the same fields, and the row shows the old thoughts", async () => {
+    const { id } = await data("ask", CHOICE);
+    await only(id, "Why not both?");
+    const d = await data("revise", { id });
+    expect(d).toMatchObject({ state: "open", version: 2 });
+    expect([d.voided, d.maintainer_note]).toEqual([undefined, undefined]);
+    const r = rowOf(await pageOf(), id);
+    expect(r).toContain('<span class="tg line">Changed since your answer</span>');
+    expect(r).toContain('Your answer was: Only your thoughts</p><p class="lbl">Your thoughts</p><blockquote class="exact">Why not both?</blockquote>');
+    expect(r).toContain('name="thoughts" rows="2" maxlength="1000">\n</textarea>');
+  });
+  it("withdraw closes it, and it stays an hour as an answered one does", async () => {
+    const { id } = await data("ask", CHOICE);
+    await only(id, "Drop it");
+    expect(await data("withdraw", { id, why: "As you said" })).toMatchObject({ state: "withdrawn" });
+    expect(rowOf(await pageOf(), id)).toContain('<span class="res is-withdrawn">Withdrawn</span>');
+    await run("UPDATE decisions SET closed_at = ? WHERE id = ?", Date.now() - 2 * HOUR, id);
+    expect(laneOf(await pageOf())).toContain("Which goes first? <b>Withdrawn</b> · As you said");
+  });
+  it("of a reply send no text", async () => {
+    const { id } = await data("ask", REPLY);
+    expect(await only(id, "Say it shorter")).toBe("answered");
+    expect(await get(id)).toMatchObject({ answer: null, answer_text: null });
+  });
+  it("need no held button at level 2, and level 3 takes none", async () => {
+    const a = await data("ask", DEPLOY), b = await data("ask", { ...CHOICE, kind: "session", level: 3 });
+    expect(await only(a.id, "Not today")).toBe("not-here");
+    expect(await only(a.id, "Not today", { envOver: ON })).toBe("answered");
+    expect((await get(a.id)).answer).toBeNull();
+    expect(await refused("decision_progress", { id: a.id, state: "in work" })).toContain("Not approved");
+    expect(await only(b.id, "Hm", { envOver: ON })).toBe("not-here");
+  });
+  it("no tool can write them", async () => {
+    const { id } = await data("ask", { ...CHOICE, answer_note: "Yes", maintainer_note: "Yes", thoughts: "Yes" });
+    await data("revise", { id, answer_note: "Yes", maintainer_note: "Yes", thoughts: "Yes" });
+    expect((await get(id)).answer_note).toBeNull();
+    await withContext({ actAs: me, via: "x" }, () => answerPage(new Request(`https://zyperos.com/board/control-room/decisions/${id}`, { method: "POST", body: new URLSearchParams({ version: "1", only: "thoughts", thoughts: "Yes" }), headers: { Origin: "https://zyperos.com" } }), env, id));
+    await answer(id, { version: 1, answer: "train" });
+    await data("decision_progress", { id, state: "in work", note: "n", answer_note: "Yes", maintainer_note: "Yes" });
+    expect(await get(id)).toMatchObject({ answer_note: null, note: "n" });
+    for (const t of DECISION_TOOLS) for (const k of Object.keys(t.input.properties)) expect(["answer_note", "maintainer_note", "thoughts"], t.name).not.toContain(k);
+  });
+  it("alone they age as an answer does, and the daily run closes them", async () => {
+    const { id } = await data("ask", CHOICE);
+    await only(id, "Later");
+    await run("UPDATE decisions SET answered_at = ? WHERE id = ?", Date.now() - DAY - MIN, id);
+    expect((await data("decision", { id })).state).toBe("expired");
+    expect(await refused("decision_progress", { id, state: "done" })).toContain("does not count any more");
+    expect(rowOf(await pageOf(), id)).toMatch(/<b class="said">Only your thoughts<\/b><span class="res is-expired">Expired<\/span>/);
+    await run("UPDATE decisions SET answered_at = ? WHERE id = ?", Date.now() - 3 * DAY, id);
+    await dropOldDecisions(env.DB);
+    expect((await get(id)).closed_at).toBeTruthy();
+    expect((await pageOf()).length).toBeGreaterThan(0);
+    await run("UPDATE decisions SET closed_at = ? WHERE id = ?", Date.now() - 91 * DAY, id);
+    await dropOldDecisions(env.DB);
+    expect(await get(id)).toBeNull();
   });
 });
 

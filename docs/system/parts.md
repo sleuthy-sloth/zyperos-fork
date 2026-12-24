@@ -45,7 +45,7 @@ It never asks which handheld it runs on. Each handheld has a profile, a file of 
 
 ## Diatom
 
-Diatom is the program that loads an emulator core and runs a game with it. It is started one time, when the handheld starts, and then waits. When you press **A** on a game, the launcher gives it the screen and one line of text: which core, which game, which save state. So a game starts with no program to load first.
+Diatom is the program that loads an emulator core and runs a game with it. It is started one time, when the handheld starts, and then waits. When you press **A** on a game, the launcher gives it the screen and tells it over a socket which core, which game and which save state. So a game starts with no program to load first. [How a game starts](game-start.md) follows it step by step.
 
 The cores themselves are not in this repository. The build fetches each one at a set version. Diatom has its own license, the Mozilla Public License 2.0, and its own Makefile.
 
@@ -72,17 +72,9 @@ plastron is the name of the Linux system. It is built with Buildroot. For each s
 | [`android/`](../../android) | ZyperOS Installer for an Android phone or handheld. |
 | [`simulator/`](../../simulator) | The Simulator: a handheld on a Mac's screen, with ZyperOS in a virtual machine. |
 | [`portal/`](../../portal) | The Board, zyperos.com/board, where every bug and idea is tracked. |
-| [`site/`](../../site) | zyperos.com. |
+| [`site/`](../../site) | zyperos.com. Cloudflare Pages builds it from main when a change touches one of the project's build watch paths, and `mk/site-paths.txt` is that list. |
 | [`docs/`](..) | These pages, the player's guide, and the notes of each port. |
 
 ## Words you will meet
 
-| Word | What it means |
-|---|---|
-| Shelf | A row of games or of systems on the screen. |
-| Slot | One of the two partitions that can hold the system. One runs, and the other waits for the next system update. |
-| Port | A game made for Linux itself, which runs as its own program and not in a core. |
-| Profile | The file of facts about one handheld. |
-| Core | An emulator built as a library, which Diatom loads. |
-| Desk mode | The launcher in a window on your computer, drawn as a handheld. |
-| The Board | zyperos.com/board. Every change starts with an item there. |
+Shelf, slot, port, profile, core: [Words we use](words.md) says what each name means here, and where it lives.

@@ -7,6 +7,7 @@ the boot loader and the closed parts.
 
 | Package | Version | License | From |
 |---|---|---|---|
+| 7zip | 26.06 | LGPL-2.1+, BSD-3-Clause (LZFSE, Zstandard), BSD-2-Clause (XXH64) | https://github.com/ip7z/7zip/releases/download/26.06 |
 | aic8800 | 139780f220e8d9b3fe59d453996f208fc77ab9da | GPL-2.0-only (driver), PROPRIETARY (firmware) | https://github.com/shenmintao/aic8800d80/archive/139780f220e8d9b3fe59d453996f208fc77ab9da |
 | alsa-lib | 1.2.15.3 | LGPL-2.1+ (library), GPL-2.0+ (aserver) | https://www.alsa-project.org/files/pub/lib |
 | alsa-lib (32-bit) | 1.2.15.3 | LGPL-2.1+ (library), GPL-2.0+ (aserver) | https://www.alsa-project.org/files/pub/lib |
@@ -113,6 +114,7 @@ the boot loader and the closed parts.
 | splash | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | sqlite | 3.51.3 | blessing | https://www.sqlite.org/2026 |
 | syncthing | 2.2.0 | MPL-2.0, vendored dependencies licenses probably not listed | https://github.com/syncthing/syncthing/releases/download/v2.2.0 |
+| unzip | 6.0 | Info-ZIP | https://snapshot.debian.org/archive/debian/20250311T215724Z/pool/main/u/unzip |
 | usb_modeswitch | 2.6.2 | GPL-2.0+, BSD-2-Clause | http://www.draisberghof.de/usb_modeswitch |
 | usb_modeswitch_data | 20251207 | GPL-2.0+ | http://www.draisberghof.de/usb_modeswitch |
 | usbdrive | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |

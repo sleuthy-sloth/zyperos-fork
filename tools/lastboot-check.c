@@ -103,8 +103,37 @@ int main(void)
 	memset(&a, 0, sizeof a);
 	CHECK(!lastboot_row(&a, now), "a row with no copy");
 
+	/* A crash of ZyperOS itself: "HC", no time in the code, not a freeze;
+	 * the same record is the same report, a later one is another; its copy
+	 * on the card reads back as it */
+	{
+		lastboot c, c2, kept;
+		char got[48];
+
+		lastboot_crash(&c, "2026-12-22 10:00:05", "1.1.3", "pixel2");
+		lastboot_code(&c, got, sizeof got);
+		CHECK(c.valid && !strcmp(got, "HC"), "a crash's code is \"%s\", wanted \"HC\"", got);
+		CHECK(lastboot_crashed(&c) && !lastboot_froze(&c), "a crash read as a freeze, or not as a crash");
+		lastboot_parse("reason=P\nstage=H\nkernel_time=1834.2\n", &a);
+		CHECK(!lastboot_crashed(&a), "a panic read as a crash of ZyperOS");
+		CHECK(lastboot_parse("reason=crash\nstage=home\ntime=2026-12-22 10:00:05\n", &c2) && lastboot_same(&c, &c2),
+		      "a crash in words is not the crash in letters");
+		memset(&kept, 0, sizeof kept);
+		CHECK(lastboot_due(&c, &kept, now, &kept), "a new crash is not said");
+		CHECK(!lastboot_due(&c, &kept, now + 60, &c2), "the same crash's record said twice");
+		lastboot_crash(&c2, "2026-12-22 10:07:41", "1.1.3", "pixel2");
+		CHECK(lastboot_due(&c2, &kept, now + 600, &a), "a second crash is not said");
+		snprintf(path, sizeof path, "/tmp/lastboot-check.XXXXXX");
+		CHECK(mkdtemp(path) != NULL, "no scratch folder");
+		snprintf(file, sizeof file, "%s/lastboot.txt", path);
+		CHECK(lastboot_write(file, &kept) && lastboot_read(file, &a) && lastboot_crashed(&a) && lastboot_same(&a, &c),
+		      "a crash's copy does not read back");
+		remove(file);
+		rmdir(path);
+	}
+
 	if (fails) { printf("lastboot-check: %d failed\n", fails); return 1; }
-	printf("lastboot-check: the summary in letters and words, the code, said once, the card's copy, the About row's %d days\n",
+	printf("lastboot-check: the summary in letters and words, the code, a crash of ZyperOS, said once, the card's copy, the About row's %d days\n",
 	       LASTBOOT_KEEP_DAYS);
 	return 0;
 }

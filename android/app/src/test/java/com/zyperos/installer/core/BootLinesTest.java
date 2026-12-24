@@ -375,6 +375,36 @@ public class BootLinesTest {
         assertNull(CardProbe.boardLinesOf(disk, card, null));
     }
 
+    /**
+     * A Brick card whose brick-boot.txt names the Brick Pro is the Brick Pro's card, as carried.rs's
+     * named_on reads it: the last line wins, and no other name makes it another handheld's
+     */
+    @Test
+    public void aCardThatNamesTheBrickProIsTheBrickPros() throws Exception {
+        InstallerData d = Repo.data();
+        assertEquals("brickpro", d.carried.named("zy_handheld=brickpro\n"));
+        assertEquals("brickpro", d.carried.named("zy_handheld=brick\nzy_handheld=brickpro\n"));
+        assertNull(d.carried.named("# zy_handheld=brickpro\n"));
+        String label = d.handheld("brick").bootLabel;
+        for (String line : new String[]{"zy_handheld=brickpro\n", null, "", "zy_handheld=brick\n", "zy_handheld=pixel2\n", "zy_handheld=rgb20s\n"}) {
+            File img = BootFatTest.imageHead(BootFatTest.fat16(32768, label));
+            try (RandomAccessFile f = new RandomAccessFile(img, "rw")) {
+                BootFat fat = BootFat.open(f, BootFatTest.PART_AT);
+                fat.put("a", "brick.dtb", new byte[]{1});
+                if (line != null) fat.put("", "brick-boot.txt", line.getBytes(StandardCharsets.UTF_8));
+                fat.flush();
+            }
+            CardProbe.Disk disk = disk(java.nio.file.Files.readAllBytes(img.toPath()));
+            CardProbe.Card card = CardProbe.read(disk, java.util.Collections.singletonList(label));
+            assertEquals(label, card.system);
+            String want = "zy_handheld=brickpro\n".equals(line) ? "brickpro" : null;
+            assertEquals(String.valueOf(line), want, CardProbe.carriedOf(disk, card, d, "brick"));
+            // Read for another system, or with no system: none
+            assertNull(CardProbe.carriedOf(disk, card, d, "pixel2"));
+            assertNull(CardProbe.carriedOf(disk, card, d, null));
+        }
+    }
+
     /** A card's bytes as a Disk */
     private static CardProbe.Disk disk(byte[] bytes) {
         return new CardProbe.Disk() {

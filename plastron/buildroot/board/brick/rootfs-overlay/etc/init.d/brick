@@ -15,6 +15,10 @@ L=/usr/lib/brick
 # BRICK_INIT_TEST)
 CLOSED_LISTS=${CLOSED_LISTS:-/usr/share/zyperos/closed}
 CLOSED_DIR=${CLOSED_DIR:-/boot/closed}
+# The handheld's words for them in the card's note (closed_report): its own
+# /etc/default/closed, CLOSED_WHAT and CLOSED_HANDHELD (the Smart Pro's and
+# the Smart Pro S's overlays have one), the Brick's without it
+CLOSED_DEFAULT=${CLOSED_DEFAULT:-/etc/default/closed}
 
 mark() { echo "$(cut -d' ' -f1 /proc/uptime) $1" >> /tmp/boot-times; }
 
@@ -49,7 +53,7 @@ closed_check() {
 	[ "$found" = 1 ] || { echo "(no list of them)"; return 1; }
 }
 
-# Why the check failed, as this start saw it, for the card's
+# What the player can do, then why the check failed, as this start saw it, for the card's
 # zyperos-no-start.txt (ZyperOS's init copies /tmp/zyperos-no-start.txt to
 # the games partition, which a computer shows, once it is mounted; /tmp is
 # gone at the next start). The files of a card that failed were whole on a
@@ -59,6 +63,24 @@ closed_check() {
 # folders as they are, the system and its slot, the card's partitions, and
 # the kernel's lines on the card and FAT
 closed_report() {
+	CLOSED_WHAT="the Brick's graphics and Wi-Fi files"
+	CLOSED_HANDHELD="TrimUI Brick"
+	[ -r "$CLOSED_DEFAULT" ] && . "$CLOSED_DEFAULT"
+	# What the player reads first: what is missing and what to do, the
+	# missing-files screen's steps (ZyperOS's res/strings, boot.closed_*)
+	echo "This card needs ZyperOS Installer."
+	echo "It lacks $CLOSED_WHAT, which the $CLOSED_HANDHELD needs to start."
+	echo "ZyperOS Installer adds what is missing when it writes the card; another"
+	echo "disk image writer can't. Your card is fine:"
+	echo
+	echo "  1. Open ZyperOS Installer on this computer (zyperos.com/download)."
+	echo "  2. Pick your handheld, then this card, then Update card."
+	echo "     Your games, music and saves stay."
+	echo "  3. Put the card back in the handheld."
+	echo
+	echo "Help: https://zyperos.com/fix/"
+	echo
+	echo "---- for a bug report: what the start saw ----"
 	echo "ZyperOS could not start: the closed files check failed at $1."
 	sed -n 's/^version /System version: /p' /etc/zyperos/system 2> /dev/null
 	echo "Kernel: $(uname -r), up $(cut -d' ' -f1 /proc/uptime 2> /dev/null) s, $(date '+%Y-%m-%d %H:%M:%S')"

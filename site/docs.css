@@ -270,6 +270,7 @@ figcaption { font-size: 14.5px; color: var(--text-dim); line-height: 1.45; max-w
 .refs li { box-shadow: 0 0 0 1px var(--edge); }
 .refs a { display: grid; gap: 2px; align-content: start; height: 100%; padding: 16px 22px; text-decoration: none; }
 .refs a:hover { background: var(--surface); }
+.refs img { display: block; width: 40px; height: 40px; image-rendering: pixelated; margin-bottom: 2px; }
 .refs b { font-weight: 600; }
 .refs span { font-size: 15px; color: var(--text-soft); line-height: 1.45; }
 .refs .n { font-size: 13.5px; color: var(--accent-ink); font-weight: 600; }
@@ -392,6 +393,10 @@ dialog.search::backdrop { background: var(--scrim); }
   .table-wrap th, .table-wrap td { padding: 10px 12px; }
   .table-wrap tr > :first-child { padding-left: 20px; }
   .table-wrap th:first-child { min-width: 7em; }
+  /* a phone has no room for a long path or a command on one line: it may break, so no table runs out sideways */
+  .table-wrap th:first-child:has(code) { min-width: 9.5em; }
+  .table-wrap.checks td { overflow-wrap: anywhere; }
+  .table-wrap tbody th code, .table-wrap td code, .table-wrap td code.nb { white-space: normal; overflow-wrap: anywhere; }
   .step { padding: 26px 0 0 0; }
   .step-top, .step.no-screen .step-top { display: block; }
   .step .step-head { padding-left: 46px; font-size: 22px; min-height: 34px; }

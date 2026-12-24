@@ -250,6 +250,18 @@ fn board_on(root: &Path, d: Device) -> Option<String> {
     }
 }
 
+/// A card with `system`'s system whose boot partition, mounted at `boot`,
+/// names a handheld that image carries in its brick-boot.txt (carried.rs):
+/// the card is that one's. A Brick Pro's card is then picked as the Brick
+/// Pro's on the page, and its update writes the line again; read as the
+/// Brick's, the update wrote the Brick's boot partition over it, and the
+/// Brick Pro started with the Brick's keys and tree
+fn named_on_boot(card: &mut Card, boot: Option<&str>, system: Device) {
+    if let Some(d) = boot.and_then(|m| crate::carried::on_volume(Path::new(m), system)) {
+        card.device = Some(d);
+    }
+}
+
 /// A handheld this installer knows: a row of DEVICES. The page gets its id.
 #[derive(Clone, Copy)]
 pub struct Device(&'static Spec);
@@ -332,7 +344,9 @@ pub struct Card {
     pub size_bytes: u64,
     /// The reader or drive, as the system names it
     pub reader: String,
-    /// Which device's system is on it, if any
+    /// Which device's system is on it, if any: or the handheld that
+    /// system's image carries that its boot partition's brick-boot.txt
+    /// names, where it is mounted (named_on_boot: a Brick Pro's card)
     pub device: Option<Device>,
     /// "ZyperOS", or "TortOS" for a card from before ZyperOS: whose folder
     /// the games partition has. None until the games partition can be read
@@ -647,14 +661,16 @@ mod system {
             Some(m) => read_contents(&mut card, Path::new(&m), system),
             None => card.device = system,
         }
-        // The row its boot partition's own file picks, where it is mounted
+        // The row its boot partition's own file picks, where it is mounted,
+        // and the handheld its brick-boot.txt names (carried.rs)
         if let Some(d) = system {
-            card.board = partitions
+            let boot = partitions
                 .iter()
                 .find(|p| text(p, "VolumeName") == d.spec().boot_label)
                 .map(|p| text(p, "MountPoint"))
-                .filter(|m| !m.is_empty())
-                .and_then(|m| board_on(Path::new(&m), d));
+                .filter(|m| !m.is_empty());
+            card.board = boot.as_deref().and_then(|m| board_on(Path::new(m), d));
+            named_on_boot(&mut card, boot.as_deref(), d);
         }
         Some(card)
     }
@@ -845,14 +861,16 @@ mod system {
                 Some(m) => read_contents(&mut card, Path::new(m), system),
                 None => card.device = system,
             }
-            // The row its boot partition's own file picks, where it is mounted
+            // The row its boot partition's own file picks, where it is mounted,
+            // and the handheld its brick-boot.txt names (carried.rs)
             if let Some(d) = system {
-                card.board = parts
+                let boot = parts
                     .iter()
                     .find(|p| text(p, "label") == d.spec().boot_label)
                     .map(|p| text(p, "mountpoint"))
-                    .filter(|m| !m.is_empty())
-                    .and_then(|m| board_on(Path::new(m), d));
+                    .filter(|m| !m.is_empty());
+                card.board = boot.and_then(|m| board_on(Path::new(m), d));
+                named_on_boot(&mut card, boot, d);
             }
             cards.push(card);
         }
@@ -1103,12 +1121,15 @@ mod system {
                 // partition says, if anything
                 None => card.device = system,
             }
-            // The row its boot partition's own file picks, where it has a letter
+            // The row its boot partition's own file picks, where it has a
+            // letter, and the handheld its brick-boot.txt names (carried.rs)
             if let Some(d) = system {
-                card.board = volumes
+                let boot = volumes
                     .iter()
                     .find(|(_, l)| l == d.spec().boot_label)
-                    .and_then(|(letter, _)| board_on(Path::new(&format!("{letter}:\\")), d));
+                    .map(|(letter, _)| format!("{letter}:\\"));
+                card.board = boot.as_deref().and_then(|m| board_on(Path::new(m), d));
+                named_on_boot(&mut card, boot.as_deref(), d);
             }
             cards.push(card);
         }
