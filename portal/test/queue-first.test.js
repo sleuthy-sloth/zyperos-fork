@@ -150,7 +150,7 @@ describe("the work that goes first", () => {
     clock.mockReturnValue(t0 + 5 * MIN);
     const r = await (await send(token, { lanes: [] })).json();
     expect(r.queue).toEqual({ first: [{ pr: 77, item: id, why: "urgent" }] });
-    expect(r.alarms).toHaveLength(18);
+    expect(r.alarms).toHaveLength(19);
     expect(lines()).toBe(2);
     // Never the reason: a machine needs the order only
     expect(JSON.stringify(r)).not.toContain(WHY);

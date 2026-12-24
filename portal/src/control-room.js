@@ -11,6 +11,7 @@
 // its stations with no number and a lamp that is off: no number is made up.
 // The words are the page's (src/pages/control-room.js).
 import { wrongIn } from "./kept.js";
+import { READS, dayKey, readsNow } from "./reads.js";
 import { now, getSetting, putSetting, inMain } from "./db.js";
 import { reviewRows, statesOf, conf, isOn } from "./zyperbot-queue.js";
 import { plannedVersions, newestFinal, cmpVersion } from "./plans.js";
@@ -151,7 +152,7 @@ const avg3 = days => (days.length >= 4 ? Math.round(days.slice(-4, -1).reduce((a
 const oldest = (list, key) => list.reduce((m, x) => (x[key] && (m == null || x[key] < m) ? x[key] : m), null);
 
 export function line(snap) {
-  const t = snap.now, gh = snap.gh || null, me = snap.viewer || {};
+  const t = snap.now, gh = snap.gh || null, me = snap.viewer || {}, reads = snap.reads || null;
   // ---- the machines that report now
   const live = snap.machines.filter(m => !m.silent && m.state);
   const lanes = kind => live.flatMap(m => m.state.lanes.filter(l => l.kind === kind));
@@ -246,7 +247,7 @@ export function line(snap) {
   stations.forEach((s, i) => { const next = stations[i + 1]; s.out = s.lamp === "bad" || (next && next.lamp === "bad") ? "held" : s.pipe; });
   const by = Object.fromEntries(stations.map(s => [s.id, s]));
 
-  // ---- the alarms: eighteen fixed tiles, each on at its own line. machine is
+  // ---- the alarms: nineteen fixed tiles, each on at its own line. machine is
   // the one whose report lights it; the Board's and GitHub's have none
   const from = f => (live.find(f) || {}).id ?? null;
   const waits = m => m.state.lanes.filter(l => l.kind === "build").reduce((a, l) => a + (l.waiting_total ?? l.waiting.length), 0), most1 = Math.max(0, ...live.map(waits));
@@ -283,6 +284,8 @@ export function line(snap) {
     { key: "device", on: shared.length > 0, level: "warn", st: "slots", f: { n: shared.length, name: shared.length ? shared[0].name : null, sessions: shared.length ? shared[0].uses.map(u => ({ title: nameOf(names, u) || u.folder, since: Date.parse(u.last) })) : [] }, machine: (shared[0] || {}).machine },
     // A number kept on an item is not what its tables say (src/kept.js)
     { key: "kept", on: !!(snap.wrong || []).length, level: "warn", st: "backlog", f: { wrong: snap.wrong || [] } },
+    // The Board's own rows read today, near its first step or past it (src/reads.js)
+    { key: "reads", on: !!reads && reads.rows >= READS.warn * READS.careful, level: reads && reads.mode ? "bad" : "warn", st: "reports", f: { rows: reads ? reads.rows : 0 } },
   ];
   // Since when each is on and who handles it (src/alarms.js)
   const kept = snap.alarms || new Map();
@@ -337,7 +340,7 @@ export function line(snap) {
   return { now: t, version, final: snap.final, stations, by, held: stations.find(s => s.lamp === "bad") || null, warned: stations.some(s => s.lamp === "warn"), forYou: lane, duty,
     autoN: stations.filter(s => s.mode === "auto").length, alarms, rows, unplanned: unplanned.slice(0, 50).map(it => ({ id: it.id, title: it.title, kind: it.kind })), sessions, names, classes, holds, unlisted: waitN - waiting.length, contributors: theirs, first: firstWork(items, version, prs), notes: (snap.notes || []).map(n => ({ ...n, st: (tiles.find(a => a.key === n.key) || {}).st })),
     top: { posts, merges: gh ? merges : null, rel: rel.map(it => ({ id: it.id, stage: it.stage })), done: relDone },
-    machines: snap.machines, gates, log, sources: { github: gh ? { at: gh.at, failed: !!gh.failed } : null } };
+    machines: snap.machines, gates, log, reads, sources: { github: gh ? { at: gh.at, failed: !!gh.failed } : null } };
 }
 
 const OPEN = "('new', 'accepted', 'progress', 'ready')";
@@ -409,7 +412,7 @@ export async function snapshot(env, person, t = now(), old = 0, asKept = false) 
   const db = env.DB, day0 = Math.floor(t / DAY) - 6;
   const [board, sets, drafts, final, gh, machines, alarms, notes, waiting, holds] = await Promise.all([
     keptBoard(env, t, old),
-    db.prepare("SELECT key, value FROM settings WHERE key IN ('zyperbot_stopped', 'zyperbot_person', 'kept_checked')").all(),
+    db.prepare("SELECT key, value FROM settings WHERE key IN ('zyperbot_stopped', 'zyperbot_person', 'kept_checked', ?)").bind(dayKey(t)).all(),
     // With no viewer (the timer, a machine's report): the most that wait for
     // one maintainer, so an alarm that any of them sees is on
     person ? null
@@ -436,7 +439,7 @@ export async function snapshot(env, person, t = now(), old = 0, asKept = false) 
   return { now: t, viewer: person ? { id: person.id, name: person.name, login: person.github || null } : {}, items: board.items, states, linked: new Set(board.linked),
     bot: { day: used, cap: daily, stopped, week: week.length, acted: sum("acted"), undone: sum("undone") },
     drafts: waiting ? waiting.drafts.length : drafts.n, forYou: waiting, reports: board.reports, posts, today: { bugs: today.filter(x => x.kind === "bug").length, ideas: today.filter(x => x.kind === "idea").length, top, tickets: today.filter(x => x.ticket).length },
-    planned: board.planned, final, gh, machines, events: board.events, alarms, notes, holds, wrong: wrongIn(set.kept_checked) };
+    planned: board.planned, final, gh, machines, events: board.events, alarms, notes, holds, wrong: wrongIn(set.kept_checked), reads: readsNow(env, set[dayKey(t)], t) };
 }
 
 // A short string that changes when what the page shows can have changed. An

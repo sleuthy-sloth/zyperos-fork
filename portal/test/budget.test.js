@@ -9,6 +9,7 @@ import { meter, bigBoard } from "./rows.js";
 import worker from "../src/index.js";
 import { countSeasoned } from "../src/trust.js";
 import { checkKept } from "../src/kept.js";
+import { guard, writeReads } from "../src/reads.js";
 import { startSession } from "../src/auth/session.js";
 import { newMachine } from "../src/machines.js";
 import { controlRoomData, recordAlarms } from "../src/control-room.js";
@@ -37,7 +38,7 @@ describe("rows read, on a Board of the real one's size", () => {
     await costs("a report whose answer is made again", 300, report);
     await costs("a report", 30, report);
     // A machine's report between two reads moves no table: the page is made from the kept part
-    await costs("the Control Room, after a report", 150, page("/board/control-room", c));
+    await costs("the Control Room, after a report", 155, page("/board/control-room", c));
     expect(m.top(99)).not.toContain("FROM claim_people");
     await costs("the timer's alarms", 200, () => recordAlarms({ ...env, DB: m.DB }));
     await costs("the stamp", 25, page("/board/control-room/stamp", c));
@@ -80,8 +81,9 @@ describe("a day of the Board", () => {
   // the page asks for the stamp each 15 seconds, and reads itself again each
   // minute, which is the most it does.
   //
-  // 1.58 million. 1.51 is what was measured; the rest are the guesses at the end
-  const VISIBLE = 10, LIMIT = 1600000;
+  // 1.62 million. 1.51 is what was measured; the rest are the count of the day's
+  // reads and the guesses at the end
+  const VISIBLE = 10, LIMIT = 1640000;
   it("24 busy hours are well under the free plan's rows", async () => {
     await bigBoard();
     const c = "zb_s=" + (await startSession(env, 1)).match(/zb_s=([^;]+)/)[1], { token } = await newMachine(env, 1, "Mac"), m = meter(), envOver = { DB: m.DB };
@@ -127,6 +129,12 @@ describe("a day of the Board", () => {
       return call("/board/hooks/github", { method: "POST", body, headers: { "X-GitHub-Event": "pull_request", "X-GitHub-Delivery": "d1", "X-Hub-Signature-256": "sha256=" + sig }, envOver: { ...envOver, GITHUB_WEBHOOK_SECRET: "s" } });
     };
     await hour("GitHub's webhook", 40, told);
+    // The count of the day's reads (src/reads.js), in two isolates that are busy all day: written each 15 seconds and
+    // asked each minute, which is the most. A visitor's page asks in its own statement, so it is less
+    const g = guard({ DB: m.DB });
+    await g.DB.prepare("SELECT COUNT(*) FROM people").first();
+    await hour("the day's reads, written", 2 * 240, () => writeReads(g));
+    await hour("the day's reads, asked", 2 * 60, () => guard({ DB: { ...m.DB } }).DB.prepare("SELECT 1").first());
     // How often these come was not measured: they are guesses, on the high side
     await hour("an item, signed in", 20, page("/board/50", c2));
     await hour("a search for a number", 2, page("/board?q=%2350"));

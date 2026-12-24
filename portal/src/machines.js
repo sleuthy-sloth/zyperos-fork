@@ -18,6 +18,7 @@ import { page, notFound } from "./pages/layout.js";
 import { tr } from "./i18n.js";
 import { alarmsForReport } from "./control-room.js";
 import { answersWaiting } from "./decisions.js";
+import { saving } from "./reads.js";
 
 // A machine that sent nothing for this long is silent: its numbers leave the
 // stations, and the page says when it was last seen
@@ -306,11 +307,13 @@ export async function machineReport(req, env) {
   // minutes ago at most, so a watcher and the build queue on the machine ask
   // for nothing more. The report is kept already: a fault here is the Board's,
   // and does not refuse it
-  const { alarms, queue } = await alarmsForReport(env).catch(e => { console.error("alarms", e && e.message || e); return {}; });
+  // While the day's reads are saved (src/reads.js) the answer has neither, and says so
+  const paused = await saving(env);
+  const { alarms, queue } = paused ? {} : await alarmsForReport(env).catch(e => { console.error("alarms", e && e.message || e); return {}; });
   // and which decisions have an answer that waits for its session, so the
   // watcher can tell that session. Not the answer: its own tool reads it
   const answered = await answersWaiting(env, m.person_id).catch(e => { console.error("decisions", e && e.message || e); return null; });
-  return json({ ok: true, ...(alarms ? { alarms } : {}), ...(queue ? { queue } : {}), ...(answered ? { decisions: answered } : {}) });
+  return json({ ok: true, ...(alarms ? { alarms } : {}), ...(queue ? { queue } : {}), ...(answered ? { decisions: answered } : {}), ...(paused ? { paused: "The Board saves its database's reads until 00:00 UTC. Until then this answer has no alarms and no queue; the report is kept." } : {}) });
 }
 
 // Every maintainer's machine with its last report, oldest machine first

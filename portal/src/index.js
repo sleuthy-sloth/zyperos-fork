@@ -8,6 +8,7 @@ import { over, unlimited } from "./limits.js";
 import { withBoardHeader, sameOrigin, redirect, cookies } from "./http.js";
 import { withContext } from "./ctx.js";
 import { ASSET_V } from "./gen/assets.js";
+import { guard, saving, writeReads, dayColumn, dropOldReads, midnight, PAUSED } from "./reads.js";
 import { pagesChanged, putSetting, dbRefused } from "./db.js";
 import { markRemoved, dropMarks, putPending, onlyAdds } from "./removed.js";
 import { softAnswer, keepLast, CACHED, cacheSeconds, SAYS } from "./soft.js";
@@ -87,8 +88,9 @@ export const ROUTES = [
   ["OPTIONS", /^\/board\/tickets$/, () => ticketsPreflight()],
   ["GET", /^\/board\/r$/, async (req, env, ctx, m, url) => { await askTicket(env, url.searchParams.get("t")); return shortReport(url); }],
   ["POST", /^\/board\/new$/, (req, env, ctx, m, url) => sendNew(req, env, url, ctx)],
-  // New requests show only to signed-in people, here as on the board
-  ["GET", /^\/board\/api\/similar$/, async (req, env, ctx, m, url) => await over(env.DB, `sim:${req.headers.get("cf-connecting-ip") || "?"}`, 20, 60000) && !unlimited(await currentPerson(req, env))
+  // New requests show only to signed-in people, here as on the board. While the
+  // day's reads are saved none shows as a title is typed: Post looks for them itself
+  ["GET", /^\/board\/api\/similar$/, async (req, env, ctx, m, url) => await saving(env) === "careful" ? json([]) : await over(env.DB, `sim:${req.headers.get("cf-connecting-ip") || "?"}`, 20, 60000) && !unlimited(await currentPerson(req, env))
     ? json({ error: tr("Too many searches. Try again in a minute.") }, 429) : json(await findSimilar(env, (url.searchParams.get("q") || "").slice(0, 400),
     url.searchParams.get("handheld") || "", { includeNew: !!(await currentPerson(req, env)) }))],
   ["GET", /^\/board\/(\d+)$/, (req, env, ctx, m, url) => requestPage(req, env, Number(m[0]), {}, url)],
@@ -252,7 +254,7 @@ async function cacheKey(req, env, ctx, url, lang) {
   if (!(cacheSeconds(env) > 0) || req.method !== "GET" || !CACHED.test(url.pathname)) return null;
   const c = cookies(req);
   if (c.zb_s || c.zb_ok) return null;
-  const r = await env.DB.prepare("SELECT (SELECT n FROM changes WHERE id = 1) AS n, (SELECT value FROM settings WHERE key = 'page_v') AS v, (SELECT value FROM settings WHERE key = 'removed_pending') AS waits").first().catch(() => null);
+  const r = await env.DB.prepare("SELECT (SELECT n FROM changes WHERE id = 1) AS n, (SELECT value FROM settings WHERE key = 'page_v') AS v, (SELECT value FROM settings WHERE key = 'removed_pending') AS waits" + dayColumn(env)).first().catch(() => null);
   if (!r) return null;
   // A mark of a removal that R2 did not take: this request writes it (src/removed.js)
   if (r.waits) ctx.waitUntil(putPending(env, r.waits).catch(e => console.error("mark that waits", e.message)));
@@ -282,6 +284,8 @@ const board = {
       const r = await env.ASSETS.fetch(req);
       if (r.status !== 404) return withBoardHeader(r);
     }
+    // The day's reads are saved (src/reads.js): an open Control Room asks nothing more until midnight UTC
+    if (STAMP.test(url.pathname) && await saving(env) === "careful") return new Response("paused", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-board": "1", [PAUSED]: String(midnight(began)) } });
     // The page's language: the switch's cookie, else the browser's
     let lang = pickLang(req);
     // GitHub's and Stripe's webhooks, the import and a machine's report carry their own proof (a signature, a token)
@@ -356,6 +360,9 @@ const board = {
   // tick lets ZyperBot read what is new, tells #mod-log what it could not
   // decide, and asks for the README's numbers when they are an hour old; the 09:00 UTC tick also runs the daily jobs
   async scheduled(event, env, ctx) {
+    try { await this.tick(event, env, ctx); } finally { await writeReads(env); }
+  },
+  async tick(event, env, ctx) {
     // One small write first. When the database refuses it, the tick ends here:
     // a step that sends (to Discord, to Claude) and then cannot write that it
     // sent would send the same again at each tick
@@ -369,6 +376,9 @@ const board = {
     }
     // A mark that R2 did not take when something was removed (src/removed.js)
     await putPending(env).catch(e => console.error("mark that waits", e.message));
+    // The rest can wait a day, and does when the day's reads are saved: nobody
+    // waits for it now, and each job takes up what is due when it runs again
+    if (await saving(env)) return;
     await translatePending(env).catch(e => console.error("translate", e.message));
     // ZyperBot reads what is in English now (src/zyperbot.js)
     await zyperbot.reviewPending(env, ctx).catch(e => console.error("zyperbot", e.message));
@@ -405,6 +415,7 @@ const board = {
       // ZyperBot's failed tries count for a day (src/zyperbot.js); a post's stay while it is New
       env.DB.prepare("DELETE FROM bot_tries WHERE created_at < ? AND request_id NOT IN (SELECT id FROM requests WHERE status = 'new')").bind(t - 86400000),
     ]);
+    await dropOldReads(env.DB, t);
     await dropOldAlarms(env.DB, t);
     await dropOldDecisions(env.DB, t);
     await dropOldHolds(env.DB, t);
@@ -440,7 +451,8 @@ function provider(origin, env) {
     clientRegistrationCallback: async ({ clientMetadata, request }) => {
       // 20 tools an hour from one address
       const ip = request.headers.get("cf-connecting-ip") || "unknown", hour = Math.floor(Date.now() / 3600000);
-      const r = await env.DB.prepare("INSERT INTO mcp_rate (k, n, until) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n").bind(`reg:${ip}:${hour}`, (hour + 1) * 3600000).first()
+      // The provider is made once, with the first request's env: this one has a database of its own
+      const r = await guard(env).DB.prepare("INSERT INTO mcp_rate (k, n, until) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n").bind(`reg:${ip}:${hour}`, (hour + 1) * 3600000).first()
         .catch(e => { if (dbRefused(e)) return null; throw e; });
       // The library answers for a fault here itself, so this one is said here
       if (!r) return { code: "temporarily_unavailable", description: SAYS, status: 503 };
@@ -478,16 +490,16 @@ async function answer(req, env, ctx) {
 }
 
 export default {
-  fetch: (req, env, ctx) => said(answer(req, env, ctx)),
-  scheduled: (event, env, ctx) => board.scheduled(event, env, ctx),
+  fetch: (req, env, ctx) => said(answer(req, guard(env, ctx), ctx)),
+  scheduled: (event, env, ctx) => board.scheduled(event, guard(env, ctx, { timer: true }), ctx),
 };
 
 // Zyper's /bug and /idea forms (discord/worker): a service binding's method,
 // which nothing on the web can call
 export class DiscordPosts extends WorkerEntrypoint {
   async post(form) {
-    const out = await discordPost(this.env, form);
-    if (out && out.id) this.ctx.waitUntil(translateRequest(this.env, out.id).catch(() => {}));
+    const env = guard(this.env, this.ctx), out = await discordPost(env, form);
+    if (out && out.id) this.ctx.waitUntil(translateRequest(env, out.id).catch(() => {}));
     return out;
   }
 }

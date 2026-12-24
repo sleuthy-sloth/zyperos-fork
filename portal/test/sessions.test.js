@@ -110,7 +110,7 @@ describe("the alarms", () => {
     expect((await tool(tok, s.id, "take_alarm", { key: "asks", note: "Looking" })).data).toMatchObject({ key: "asks", on: true });
     expect((await tool(tok, s.id, "take_alarm", { key: "lost", note: "Looking" })).data).toMatchObject({ key: "lost", on: true });
     const room = (await tool(tok, s.id, "control_room")).data;
-    expect(room.alarms).toHaveLength(18);
+    expect(room.alarms).toHaveLength(19);
     expect(room.alarms.find(a => a.key === "asks")).toMatchObject({ title: "A session waits for you", detail: "1 session, 3 hours", sessions: [{ title: "Mend the lamp", since: new Date(Date.parse(iso(t - 3 * HOUR))).toISOString() }] });
     expect(room.machines[0].sessions[0]).toMatchObject({ state: "waits", why: "question", ask: "Which way?", answers: ["Left", "Right"], blocked: true, recap: "The lamp is mended.", app: "Desk", jobs: { running: 0, waiting: 1 } });
     expect(room.machines[0].sessions[1].jobs).toEqual({ running: 0, waiting: 0 });

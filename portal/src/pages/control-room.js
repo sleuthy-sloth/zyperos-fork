@@ -17,9 +17,10 @@ import { votesLabel } from "../requests.js";
 import { timeTag } from "../when.js";
 import { page, notFound } from "./layout.js";
 import { px, station as art } from "./pixel.js";
+import { READS, midnight } from "../reads.js";
 import { lane, laneWords, notYet } from "./for-you.js";
 import { KIND, hhName } from "./parts.js";
-import { tr, tk, fw, trStored } from "../i18n.js";
+import { tr, tk, fw, trStored, lang, locale } from "../i18n.js";
 
 
 // A link of the Control Room. One that leaves it opens in a tab of its own, so
@@ -84,9 +85,9 @@ const STEPS = {
 };
 export const ALARM = { queue: tk("Build queue is high"), held: tk("A train is held"), gates: tk("Gates fail"), checks: tk("GitHub's checks are red"), conflicts: tk("Conflicts"),
   contributors: tk("Contributors wait"), review: tk("Review waits"), flaky: tk("A check is not steady"), bot: tk("ZyperBot is stopped"), reporter: tk("A reporter is silent"),
-  disk: tk("The disk is low"), machine: tk("A machine is silent"), label: tk("A job's label is wrong"), unplanned: tk("Work has no version"), asks: tk("A session waits for you"), lost: tk("A session is gone"), device: tk("Two sessions on one handheld"), kept: tk("A kept number is wrong") };
+  disk: tk("The disk is low"), machine: tk("A machine is silent"), label: tk("A job's label is wrong"), unplanned: tk("Work has no version"), asks: tk("A session waits for you"), lost: tk("A session is gone"), device: tk("Two sessions on one handheld"), kept: tk("A kept number is wrong"), reads: tk("The day's reads run out") };
 // The alarms that a panel of the page shows, not a station
-const PANEL = { asks: "sessions", lost: "sessions", device: "machines" };
+const PANEL = { asks: "sessions", lost: "sessions", device: "machines", reads: "reads" };
 // What a job says it is, and the build queue's classes (src/machines.js)
 const JOB = { release: tk("Release build"), train: tk("Merge train"), preflight: tk("Preflight"), checks: tk("Checks"), build: tk("Build"), kit: tk("Test kit"), study: tk("Study") };
 const CLASS = { 1: tk("Release builds"), 2: tk("Merge trains"), 3: tk("Work that goes first"), 5: tk("Other declared work"), 0: tk("Everything else") };
@@ -213,6 +214,7 @@ export function alarmSays(a, t) {
     case "unplanned": return tr("{n} items in progress", { n: f.n });
     // The first three, with both values; the MCP's tool has them all
     case "kept": return f.wrong.slice(0, 3).map(w => (w.what === "step" ? tr(WRONG.step, { id: w.id, a: utc(w.kept), b: utc(w.counted) }) : tr(WRONG[w.what], { id: w.id, a: w.kept, b: w.counted }))).join("; ") + (f.wrong.length > 3 ? ` +${f.wrong.length - 3}` : "");
+    case "reads": return tr("{n} million rows read today, of {all} million", { n: million(f.rows), all: million(READS.plan) });
     case "label": return tr("{n} jobs of session {id}", { n: f.n, id: shortId(f.session) });
   }
   return "";
@@ -367,9 +369,19 @@ ${mine < LIMITS.machines ? html`<form method="post" action="/board/control-room/
 }
 const logPanel = room => html`<section class="panel"><h2>${tr("Log")}</h2>${room.log.length ? html`<ol class="log">${room.log.map(e => html`<li><time datetime="${new Date(e.t).toISOString()}">${span(room.now - e.t)}</time><span>${e.pr ? go(`${GH}pull/${e.pr}`, tr("Pull request #{n} merged", { n: e.pr })) : html`${go(`/board/${e.id}`, `#${e.id}`)} ${trStored(e.text)}`}</span></li>`)}</ol>` : html`<p class="none">${tr("Nothing yet.")}</p>`}</section>`;
 // Each source with its age: the Board's rows are read as the page is drawn
+const million = n => (n / 1e6).toLocaleString(locale(lang()), { maximumFractionDigits: 2 });
+// The Board's rows read today against its two steps, and when the next one
+// comes at the last hour's rate (src/reads.js). time: how a moment is written
+function readsSay(room, time) {
+  const { rows, next } = room.reads, day = tr("Rows read today: {n} million of {all} million ({share}%). The Board reads less from {careful} million and stops at {stop} million, until 00:00 UTC.",
+    { n: million(rows), all: million(READS.plan), share: Math.round(rows * 100 / READS.plan), careful: million(READS.careful), stop: million(READS.stop) });
+  const then = !next ? "" : next.step === "careful" ? (next.at ? tr("At this rate it reads less from about {time}.", { time: time(next.at) }) : tr("At this rate it reaches neither today."))
+    : next.at ? tr("At this rate it stops at about {time}.", { time: time(next.at) }) : tr("At this rate it does not stop today.");
+  return [day, then];
+}
 function sources(room) {
   const g = room.sources.github, t = room.now;
-  return html`<p class="crsrc">${tr("The Board: read now.")} ${!g ? tr(OFF.prs) : g.failed ? tr("GitHub did not answer. This is its read of {age} ago.", { age: span(t - g.at) }) : tr("GitHub: read {age} ago.", { age: span(t - g.at) })} ${tr("The page reads again each minute.")} <span class="stale" hidden>${tr("It could not read again. This is the last page it got.")}</span></p>`;
+  return html`<p id="reads" class="crsrc">${readsSay(room, timeTag).map((x, i) => (i ? html` ${x}` : x))}</p><p class="crsrc">${tr("The Board: read now.")} ${!g ? tr(OFF.prs) : g.failed ? tr("GitHub did not answer. This is its read of {age} ago.", { age: span(t - g.at) }) : tr("GitHub: read {age} ago.", { age: span(t - g.at) })} <span data-live${room.reads.mode ? raw(" hidden") : ""}>${tr("The page reads again each minute.")}</span> <span class="stale" hidden>${tr("It could not read again. This is the last page it got.")}</span></p>`;
 }
 
 // GET /board/control-room/stamp: whether an open page is still what the Board
@@ -386,8 +398,9 @@ export async function controlRoomPage(req, env, url) {
   if (!p || !p.roles.has("maint")) return notFound();
   const board = await stamp(env, p), room = await controlRoomData(env, p, now(), url.searchParams.has("kept")), mark = await wholeStamp(env, p, now(), board);
   const asked = url.searchParams.get("open"), open = STATION_IDS.includes(asked) ? asked : "";
-  const r = page({ title: tr("Control Room"), person: p, crumb: tr("Control Room"), wide: true, body: html`<div class="cr" id="cr" data-stamp="${mark}"><h1 class="sr">${tr("Control Room")}</h1>
+  const r = page({ title: tr("Control Room"), person: p, crumb: tr("Control Room"), wide: true, body: html`<div class="cr" id="cr" data-stamp="${mark}"${room.reads.mode ? html` data-until="${midnight(room.now)}"` : ""}><h1 class="sr">${tr("Control Room")}</h1>
 ${lane(room, p.id, url.searchParams.get("row"))}
+<div class="notice paused" data-paused role="status"${room.reads.mode ? "" : raw(" hidden")}>${px("warn")}<div>${tr("Live updates are paused until {time}, to save the database's reads of today. Open the page again to see what is new.", { time: timeTag(midnight(room.now)) })}</div></div>
 ${strip(room)}${deck(room, open)}<div class="sheets">${room.stations.map(s => sheet(s, room, open))}</div>
 <div class="crgrid">${alarmsPanel(room)}${machinesPanel(room, p.id)}${logPanel(room)}</div>
 ${sessionsPanel(room)}${sources(room)}</div>` });
@@ -403,6 +416,7 @@ const titled = (l, names) => { const t = w => (w ? { ...w, title: nameOf(names, 
 export const controlRoomWords = async (env, person) => {
   const room = await controlRoomData(env, person, now());
   return { ...words(room), for_you: laneWords(room), not_yet: notYet(room), contributors_waiting: room.contributors.map(w => ({ pr: w.pr, author: w.author, waits_for: tr(WAITS[w.waits_for]), since: new Date(w.since).toISOString(), ...(w.held ? { not_yet: true } : {}) })), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(l => titled(owned(l), room.names)), usage: (m.state.usage || []).map(u => (u.name ? u : { ...u, title: nameOf(room.names, u) || null })), sessions: (m.state.sessions || []).map(s => ({ ...s, jobs: jobsOf(m, s) })) } : {}) })),
+    reads_today: { rows: room.reads.rows, of: READS.plan, reads_less_from: READS.careful, stops_at: READS.stop, says: readsSay(room, t => utc(t)).filter(Boolean).join(" ") },
     sources: { board: new Date(room.now).toISOString(), github: room.sources.github ? { read: new Date(room.sources.github.at).toISOString(), answered: !room.sources.github.failed } : null } };
 };
 // The lane's rows that wait with this maintainer's coordinator, and the pull

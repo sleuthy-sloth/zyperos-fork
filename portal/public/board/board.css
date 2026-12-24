@@ -1024,7 +1024,7 @@ pre.welcome { white-space: pre-wrap; font: inherit; font-size: 14px; background:
 .notice{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:12px 14px;border-radius:var(--radius-card);border:1px solid var(--warning);background:rgba(var(--warning-rgb),.08);font-size:14px;line-height:1.45;color:var(--text)}
 .notice .px{width:16px;height:16px;color:var(--warning);margin-top:2px}
 .notice b{display:block}
-.notice.last{margin-bottom:16px}
+.notice.last,.notice.paused{margin-bottom:16px}
 .go2{display:grid;gap:6px}
 .stepn{margin:0;font-size:13px;font-weight:600;color:var(--text-dim)}
 .q2{font-size:21px;margin:0}

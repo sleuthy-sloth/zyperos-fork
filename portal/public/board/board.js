@@ -99,15 +99,16 @@
     },
     // An open page kept live. Each tick, while the page shows: ask for the
     // Board's stamp, and swap when it is not the page's; with none, or the
-    // same for a minute, swap once a minute as before. Never two at once
-    watcher({ hidden, busy, stamp, ask, swap, now = Date.now, every = 60000 }) {
+    // same for a minute, swap once a minute as before. Never two at once.
+    // until(): the time to which the Board asks for nothing (it saves its reads)
+    watcher({ hidden, busy, stamp, ask, swap, until = () => 0, now = Date.now, every = 60000 }) {
       let last = now(), at = false;
       return async () => {
-        if (at || hidden() || busy()) return;
+        if (at || hidden() || busy() || now() < until()) return;
         at = true;
         try {
           const s = await ask().catch(() => null);
-          if (hidden() || busy()) return;
+          if (hidden() || busy() || now() < until()) return;
           if ((s && s !== stamp()) || now() - last >= every) { last = now(); await swap(); }
         } finally { at = false; }
       };
@@ -793,6 +794,7 @@
         ZB.keepScroll(content, () => {
           cr.innerHTML = next.innerHTML;
           cr.dataset.stamp = next.dataset.stamp || "";
+          cr.dataset.until = next.dataset.until || "";
           ZB.clocks(cr);
           messageGroups(cr);
           show(open);
@@ -830,7 +832,12 @@
       // Not under a name being typed, and not under an answer on its way
       busy: () => !!cr.querySelector("form:focus-within, .busy"),
       stamp: () => cr.dataset.stamp,
-      ask: async () => { const r = await fetch("/board/control-room/stamp", { credentials: "same-origin", cache: "no-store" }); return r.ok ? r.text() : null; },
+      until: () => Number(cr.dataset.until) || 0,
+      ask: async () => {
+        const r = await fetch("/board/control-room/stamp", { credentials: "same-origin", cache: "no-store" }), until = r.headers.get("x-board-paused-until");
+        if (until) { cr.dataset.until = until; cr.querySelector("[data-paused]").hidden = false; cr.querySelector("[data-live]").hidden = true; }
+        return r.ok ? r.text() : null;
+      },
       swap,
     });
     setInterval(tick, 15000);
