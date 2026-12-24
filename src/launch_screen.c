@@ -1899,6 +1899,7 @@ static void launch_on(app *a)
 			}
 		} else {
 			fprintf(stderr, "resident emulator did not take the game\n");
+			no_diatom = tries > 0;   /* nor the new one: said at the shelf */
 		}
 	}
 

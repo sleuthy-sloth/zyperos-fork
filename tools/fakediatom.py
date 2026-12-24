@@ -18,6 +18,9 @@ the root it is installed in:
 - diatom-ends: how the games end instead of EXIT reason=user: "crash" (EXIT
   reason=crash, then gone, as a signal in a core), "gone" (no word at all, as
   a kill), or "quit" (played until STOP comes, then as "crash");
+- diatom-badpop: while it is there, SETPOP is answered with ERROR code=bad_pop,
+  as when the menu sound's file is missing or damaged;
+- diatom-leaves: while it is there, a Diatom says READY and is gone;
 - diatom-err.txt: what it says itself, a fault of its own among it.
 
 It ends by itself when nothing has asked anything of it for 20 s, so a check
@@ -74,6 +77,8 @@ def main():
             return 0
         c.settimeout(20)
         c.sendall(b'READY\tproto=14\tstate=idle\n')
+        if (root / 'diatom-leaves').exists():
+            return 0
         buf, playing = b'', False
         while True:
             try:
@@ -89,6 +94,8 @@ def main():
                 with open(root / 'diatom-lines.txt', 'a') as f:
                     f.write(line + '\n')
                 verb = line.split('\t')[0]
+                if verb == 'SETPOP' and (root / 'diatom-badpop').exists():
+                    c.sendall(b'ERROR\tcode=bad_pop\tmsg=move.wav\n')
                 if verb == 'RUN':
                     dies = root / 'diatom-dies'
                     left = int(dies.read_text()) if dies.exists() else 0

@@ -24,7 +24,8 @@ buttons, hotkeys and a display mode of the player's own, and a stand-in Diatom
 
 and every line the game is given, RUN's keys and the lines before and after
 it, is the same each way. Then: a game that dies at every start is tried
-twice and not again, and the shelf says it stopped; one that dies as it is
+twice and not again, and the shelf says it stopped; one that Diatom had a
+word against another line for (a menu sound that is missing) starts; one that dies as it is
 played ends at the shelf, which says so, and its next start goes on from the
 state it had, while one asked to stop that dies on its way out is not spoken
 of; a launcher with no Diatom to start comes back to the
@@ -192,6 +193,13 @@ def each_way(tag):
           n == 2 and got == usual[tag], (n, differs(usual[tag], got)) if got else log[-600:])
     if tag != 'PSP':
         return
+    # A menu sound that is not there: Diatom says so before the game's RUNNING
+    bad = ALL / tag / 'root/diatom-badpop'
+    bad.touch()
+    got, n, log = start(env, tag, up=True)
+    check('a menu sound that is missing: said in the log, and the game starts, once',
+          n == 1 and 'code=bad_pop' in log and got == usual[tag] and 'launch: said' not in log, (n, log[-600:]))
+    bad.unlink()
     got, n, log = start(env, tag, up=True, dies=9)
     check('a game that dies at every start: tried twice, then the shelf, which says so',
           n == 2 and 'exit: back' in log and BEFORE in log and ITSELF not in log,
@@ -213,6 +221,11 @@ def each_way(tag):
     got, n, log = start(env, tag, up=True, ends='quit', more={'ZYPEROS_AUTOSTOP_S': '1'})
     check('one asked to stop that dies on its way out: nothing said',
           n == 1 and 'exit: back' in log and 'reason=crash' in log and 'launch: said' not in log, (n, log[-600:]))
+    (ALL / tag / 'root/diatom-leaves').touch()
+    got, n, log = start(env, tag, up=True)
+    check('a Diatom that is gone before it takes the game, twice: the shelf, which says so',
+          n == 0 and 'exit: back' in log and "couldn't start it" in log, (n, log[-600:]))
+    (ALL / tag / 'root/diatom-leaves').unlink()
     (ALL / tag / 'root/diatom').unlink()
     got, n, log = start(env, tag)
     check('no Diatom to start: the shelf, which says so',

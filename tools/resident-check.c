@@ -674,6 +674,18 @@ int main(void)
 		CHECK(!strcmp(plat_resident_error(), ""), "and no refusal's code");
 	}
 
+	/* An ERROR that answers another line is no refusal: the wait goes on to
+	 * what comes next, here the core's own */
+	{
+		plat_start_error e;
+		bool got;
+		int r = refused_by("ERROR\tcode=bad_pop\tmsg=/x/move.wav\nERROR\tcode=bad_option\tmsg=y\n"
+		                   "ERROR\tcode=core_missing\tmsg=no core given\n", &e, &got, 0);
+
+		CHECK(r == RES_DEAD && !strcmp(plat_resident_error(), "core_missing"),
+		      "a bad menu sound and a bad option before RUNNING: not what ends the start");
+	}
+
 	/* A core that dies as its game loads: Diatom's last line, then its end
 	 * of the socket closed. The launcher still sends the levels then, and
 	 * draws the loading picture: a send that failed, and the end of the
