@@ -16,12 +16,18 @@ import { LIMITS } from "../machines.js";
 import { votesLabel } from "../requests.js";
 import { timeTag } from "../when.js";
 import { page, notFound } from "./layout.js";
-import { context } from "../ctx.js";
 import { px, station as art } from "./pixel.js";
-import { lane, laneWords } from "./for-you.js";
+import { lane, laneWords, notYet } from "./for-you.js";
 import { KIND, hhName } from "./parts.js";
 import { tr, tk, fw, trStored } from "../i18n.js";
 
+
+// A link of the Control Room. One that leaves it opens in a tab of its own, so
+// the room stays as it was left, and says so to a screen reader; a station, a
+// panel or an anchor stays in this one
+const STAYS = /^(#|\/board\/control-room(?:[?#]|$))/;
+export const go = (href, inner, cls = "") => { const out = !STAYS.test(href);
+  return html`<a${cls ? html` class="${cls}"` : ""} href="${href}"${out ? raw(' target="_blank" rel="noopener"') : ""}>${inner}${out ? html`<span class="sr"> ${tr("Opens in a new tab")}</span>` : ""}</a>`; };
 const MIN = 60000;
 export const GH = "https://github.com/tarikbc/ZyperOS/";
 // How long, in the Board's own words: "now", "12 minutes", "9 hours", "3 days"
@@ -78,7 +84,7 @@ const STEPS = {
 };
 export const ALARM = { queue: tk("Build queue is high"), held: tk("A train is held"), gates: tk("Gates fail"), checks: tk("GitHub's checks are red"), conflicts: tk("Conflicts"),
   contributors: tk("Contributors wait"), review: tk("Review waits"), flaky: tk("A check is not steady"), bot: tk("ZyperBot is stopped"), reporter: tk("A reporter is silent"),
-  disk: tk("The disk is low"), machine: tk("A machine is silent"), label: tk("A job's label is wrong"), unplanned: tk("Work has no version"), asks: tk("A session waits for you"), lost: tk("A session is gone"), device: tk("Two sessions on one handheld") };
+  disk: tk("The disk is low"), machine: tk("A machine is silent"), label: tk("A job's label is wrong"), unplanned: tk("Work has no version"), asks: tk("A session waits for you"), lost: tk("A session is gone"), device: tk("Two sessions on one handheld"), kept: tk("A kept number is wrong") };
 // The alarms that a panel of the page shows, not a station
 const PANEL = { asks: "sessions", lost: "sessions", device: "machines" };
 // What a job says it is, and the build queue's classes (src/machines.js)
@@ -89,6 +95,8 @@ export const WAITS = { run: tk("a run to approve"), review: tk("a review"), answ
 
 // ---- the words of a station: its line when closed, its sentence and readouts when open
 const top = x => (x ? `${hhName(x.name)}, ${x.n}` : null);
+// How many a maintainer said Not yet to, when there are any
+const withHeld = (said, f) => (f.held ? `${said} ${tr("Not yet: {n}.", { n: f.held })}` : said);
 function lineOf(s, t) {
   const f = s.f;
   if (s.lamp === "off") return tr(OFF[s.id]);
@@ -97,7 +105,7 @@ function lineOf(s, t) {
     case "triage": return tr("ZyperBot read {a} of {b} today", { a: f.day, b: f.cap });
     case "backlog": return tr("Bugs: {bugs}. Ideas: {ideas}.", f);
     case "work": return tr("{n} have no pull request", { n: f.nopr });
-    case "prs": return tr("Drafts: {drafts}. Conflicts: {conflicts}.", f);
+    case "prs": return withHeld(tr("Drafts: {drafts}. Conflicts: {conflicts}.", f), f);
     case "slots": return f.oldJob ? tr("{a} of {b} busy. The oldest waits {age}.", { a: f.busy, b: f.total, age: span(t - f.oldJob) }) : tr("{a} of {b} busy", { a: f.busy, b: f.total });
     case "train": return f.held ? tr("The oldest waits {age}. Gates failed in a row: {n}.", { age: span(t - f.held), n: f.failRun }) : tr("No train waits. Gates failed in a row: {n}.", { n: f.failRun });
     case "tests": return !f.version ? "" : f.rc ? tr("{version} has the test build rc.{n}", { version: f.version, n: f.rc }) : tr("No test build of {version} yet", { version: f.version });
@@ -114,7 +122,7 @@ function sayOf(s, room) {
     case "triage": return tr("ZyperBot reads each new post first. Ready for you: {ready}. With ZyperBot: {bot}. Waiting for the reporter: {reporter}.", { ready: f.ready, bot: f.withBot, reporter: f.onReporter });
     case "backlog": return tr("Accepted items that nobody started. A person picks what starts next.");
     case "work": return tr("Claimed items. A tool does the work and a person steers it. With no pull request yet: {a} of {b}.", { a: f.nopr, b: s.n });
-    case "prs": return tr("From contributors, waiting for us: {outside}. In conflict with main: {conflicts}.", f);
+    case "prs": return withHeld(tr("From contributors, waiting for us: {outside}. In conflict with main: {conflicts}.", f), f);
     case "slots": return tr("Heavy jobs take a build slot: image builds, full checks, a train's gate. Busy: {a} of {b}. Waiting: {n}.", { a: f.busy, b: f.total, n: s.n });
     case "train": return tr("A train takes ready pull requests through the gate together, then merges them. Gates failed in a row: {n}.", { n: f.failRun });
     case "main": return f.red * 2 > f.open ? tr("GitHub's checks are red on {a} of {b} pull requests. With most of them red, the fault is in the checks, not in each pull request.", { a: f.red, b: f.open })
@@ -183,6 +191,9 @@ function rowsOf(id, room) {
 }
 // What holds a train that waits: the job at the head of the queue
 const heldSays = (h, t) => tr("Behind {name}: it waits {age} and wants {n} slots.", { name: h.folder || h.what || tr("No name"), age: span(t - h.since), n: h.slots });
+const WRONG = { votes: tk("#{id}, votes: {a}, counted {b}"), comments: tk("#{id}, comments: {a}, counted {b}"), looking: tk("#{id}, interested: {a}, counted {b}"), fixed: tk("#{id}, fix merged: {a}, by its pull requests {b}"),
+  step: tk("#{id}, step since {a}, by its events {b}") };
+const utc = at => (at == null ? "–" : new Date(at).toISOString().slice(0, 16).replace("T", " ") + " UTC");
 export function alarmSays(a, t) {
   const f = a.f;
   switch (a.key) {
@@ -200,6 +211,8 @@ export function alarmSays(a, t) {
     case "asks": return tr("{n} sessions, the longest {age}", { n: f.n, age: span(t - f.since) });
     case "lost": return tr("{n} sessions stopped at work", { n: f.n });
     case "unplanned": return tr("{n} items in progress", { n: f.n });
+    // The first three, with both values; the MCP's tool has them all
+    case "kept": return f.wrong.slice(0, 3).map(w => (w.what === "step" ? tr(WRONG.step, { id: w.id, a: utc(w.kept), b: utc(w.counted) }) : tr(WRONG[w.what], { id: w.id, a: w.kept, b: w.counted }))).join("; ") + (f.wrong.length > 3 ? ` +${f.wrong.length - 3}` : "");
     case "label": return tr("{n} jobs of session {id}", { n: f.n, id: shortId(f.session) });
   }
   return "";
@@ -213,7 +226,7 @@ export function words(room) {
       for_you: s.hands || 0, readouts: readouts(s, room).map(([label, value]) => ({ label, value: value == null ? tr(NONE) : value })), now: rowsOf(s.id, room).map(r => ({ title: r.title, ...(r.code ? { what: r.code } : {}), note: r.meta, ...(r.session ? { session: r.session } : {}), ...(r.lane ? { lane: r.lane } : {}), ...(r.held ? { held_by: heldSays(r.held, t) } : {}), ...(r.href ? { url: r.href } : {}) })) })),
     alarms: room.alarms.map(a => ({ key: a.key, title: tr(ALARM[a.key]), on: a.on, level: a.level, station: a.st, detail: a.on ? alarmSays(a, t) : "",
       machine: (room.machines.find(m => m.id === a.machine) || {}).name || null, since: a.since ? new Date(a.since).toISOString() : null, taken_by: a.taken_by, taken_client: a.taken_client, note: a.note, ...(a.key === "unplanned" ? { items: room.unplanned } : {}),
-      ...(a.key === "device" ? { device: a.f.name } : {}), ...(a.f.sessions ? { sessions: a.f.sessions.map(s => ({ title: s.title, since: new Date(s.since).toISOString(), ...(s.kind ? { kind: s.kind } : {}) })) } : {}) })),
+      ...(a.key === "device" ? { device: a.f.name } : {}), ...(a.key === "kept" && a.on ? { wrong: a.f.wrong.map(w => (w.what === "step" ? { ...w, kept: utc(w.kept), counted: utc(w.counted) } : w)) } : {}), ...(a.f.sessions ? { sessions: a.f.sessions.map(s => ({ title: s.title, since: new Date(s.since).toISOString(), ...(s.kind ? { kind: s.kind } : {}) })) } : {}) })),
     line: room.held ? tr("The line is held at {station}", { station: tr(NAME[room.held.id]) }) : room.warned ? tr("The line runs, with warnings") : tr("The line runs"),
     runs_alone: room.autoN, next_release: room.version,
   };
@@ -253,14 +266,9 @@ ${lower.map((id, i) => html`<div class="c" style="${`grid-area:3/${11 - i * 2};o
 <div class="c" style="grid-area:3/1/4/4;order:20">${st("release")}</div>
 <div class="c pv back" style="grid-area:2/1;order:21">${pipe(S.release.out, "v rev")}<span class="ret">${tr("Players use it, and report")}</span></div></div></section>`;
 }
-// The owner's way to the tips (src/tips.js), with the names that wait for a check
-function tipsWay() {
-  const n = context().tipsToCheck;
-  return n == null ? "" : html`<p class="acts crtips"><a class="btn small" href="/board/inbox/tips">Tips${n ? html` <b class="cnt">${n}</b>` : ""}</a></p>`;
-}
 function strip(room) {
   const h = room.held, rel = room.top.rel, posts = room.top.posts, merges = room.top.merges;
-  return html`${tipsWay()}<section class="crtop">
+  return html`<section class="crtop">
 <div class="${`cell state ${h ? "bad" : room.warned ? "warn" : "ok"}`}"><i class="lamp"></i><div><b>${h ? tr("The line is held at {station}", { station: tr(NAME[h.id]) }) : room.warned ? tr("The line runs, with warnings") : tr("The line runs")}</b>
 <span>${h ? sayOf(h, room) : room.warned ? tr("A lamp is amber. No station holds the line.") : tr("Every station is inside its limits.")}</span></div></div>
 <div class="cell relc"><span class="k">${tr("Next release")}</span>${room.version ? html`<div class="relrow"><b>${room.version}</b><span>${tr("{a} of {b} items merged", { a: room.top.done, b: rel.length })}</span></div>${relCells(room)}` : html`<div class="relrow"><span>${tr(OFF.release)}</span></div>`}</div>
@@ -272,7 +280,7 @@ function strip(room) {
 const sessionTag = (r, room) => { const name = room && r.session && room.names.get(r.session); return name ? html`<span class="sname" title="${name}">${name}</span>` : r.session ? html`<span class="ses" title="${r.session}">${tr("session {id}", { id: shortId(r.session) })}</span>` : ""; };
 const laneTag = r => (r.lane ? html`<span class="lane">${tr("Priority")}</span>` : "");
 // What a job is and what it serves, each a link
-const servesTags = r => (r.kind || r.pr || r.item ? html`<span class="tags">${r.kind ? html`<span>${tr(JOB[r.kind])}</span>` : ""}${r.pr ? html`<a href="${`${GH}pull/${r.pr}`}">${tr("Pull request #{n}", { n: r.pr })}</a>` : ""}${r.item ? html`<a href="${`/board/${r.item}`}">${tr("Item #{n}", { n: r.item })}</a>` : ""}</span>` : "");
+const servesTags = r => (r.kind || r.pr || r.item ? html`<span class="tags">${r.kind ? html`<span>${tr(JOB[r.kind])}</span>` : ""}${r.pr ? go(`${GH}pull/${r.pr}`, tr("Pull request #{n}", { n: r.pr })) : ""}${r.item ? go(`/board/${r.item}`, tr("Item #{n}", { n: r.item })) : ""}</span>` : "");
 // The jobs that wait, by class in the queue's order, each class with its
 // longest wait; then those on hold, each with the end of its hold
 function classList(room) {
@@ -296,9 +304,9 @@ function sheet(s, room, open) {
 <div class="xph"><span class="${"xg " + s.lamp}">${art(ART[s.id], 3)}</span><div><h2>${name} ${modeChip(s)}</h2><p>${sayOf(s, room)}</p></div>
 <div class="xn"><b>${big(s)}</b><span>${s.lamp === "off" ? "" : unitOf(s)}</span></div><a class="xpx" href="/board/control-room" data-close aria-label="${tr("Close {name}", { name })}">${px("x")}</a></div>
 <div class="xpg"><div><h3>${tr("Readouts")}</h3>${outs.length ? html`<div class="ros">${outs.map(([label, value]) => html`<div class="${value == null ? "ro2 na" : "ro2"}"><b>${value == null ? tr(NONE) : value}</b><span>${label}</span></div>`)}</div>` : html`<p class="none">${tr(NONE)}</p>`}</div>
-${alarmLog(s, room)}<div><h3>${tr("In it now")}</h3><ul class="minis tight">${rows.length ? rows.map(r => html`<li>${r.href ? html`<a class="mini" href="${r.href}"><span class="ti">${r.title}${r.waits ? html`<span class="heldby">${r.waits}</span>` : ""}</span><span class="minimeta">${r.meta}</span></a>`
-  : html`<span class="mini"><span class="ti">${r.title}${laneTag(r)}${r.code ? html`<code>${r.code}</code>` : ""}${servesTags(r)}${r.held ? html`<span class="heldby">${heldSays(r.held, room.now)} ${sessionTag(r.held, room)}</span>` : ""}</span><span class="minimeta">${r.meta} ${sessionTag(r, room)}</span></span>`}</li>`) : html`<li class="none">${tr("Nothing is in it.")}</li>`}</ul>${slots ? classList(room) : ""}${s.id === "work" && room.unplanned.length ? html`<h3>${tr("In progress with no version")}</h3><ul class="minis tight">${room.unplanned.map(it => html`<li><a class="mini" href="${`/board/${it.id}`}"><span class="ti">${it.title}</span><span class="minimeta">#${it.id} · ${tr(KIND[it.kind])}</span></a></li>`)}</ul>` : ""}</div>
-<div><h3>${tr("You can do today")}</h3><div class="acts">${acts.length ? acts.map(([w, href]) => href ? html`<a class="btn small" href="${href}">${tr(w)}</a>` : html`<span class="btn small ghost" title="${tr("The Board does this today, on the item's own page.")}">${tr(w)}</span>`)
+${alarmLog(s, room)}<div><h3>${tr("In it now")}</h3><ul class="minis tight">${rows.length ? rows.map(r => html`<li>${r.href ? go(r.href, html`<span class="ti">${r.title}${r.waits ? html`<span class="heldby">${r.waits}</span>` : ""}</span><span class="minimeta">${r.meta}</span>`, "mini")
+  : html`<span class="mini"><span class="ti">${r.title}${laneTag(r)}${r.code ? html`<code>${r.code}</code>` : ""}${servesTags(r)}${r.held ? html`<span class="heldby">${heldSays(r.held, room.now)} ${sessionTag(r.held, room)}</span>` : ""}</span><span class="minimeta">${r.meta} ${sessionTag(r, room)}</span></span>`}</li>`) : html`<li class="none">${tr("Nothing is in it.")}</li>`}</ul>${slots ? classList(room) : ""}${s.id === "work" && room.unplanned.length ? html`<h3>${tr("In progress with no version")}</h3><ul class="minis tight">${room.unplanned.map(it => html`<li>${go(`/board/${it.id}`, html`<span class="ti">${it.title}</span><span class="minimeta">#${it.id} · ${tr(KIND[it.kind])}</span>`, "mini")}</li>`)}</ul>` : ""}</div>
+<div><h3>${tr("You can do today")}</h3><div class="acts">${acts.length ? acts.map(([w, href]) => href ? go(href, tr(w), "btn small") : html`<span class="btn small ghost" title="${tr("The Board does this today, on the item's own page.")}">${tr(w)}</span>`)
   : html`<p class="none">${tr("Nothing yet. This station's switches come later.")}</p>`}</div>
 <h3>${tr("To run alone")}</h3><ol class="steps">${steps.map(([w, done]) => html`<li class="${done ? "done" : ""}">${tr(w)}</li>`)}</ol></div></div></section>`;
 }
@@ -319,7 +327,7 @@ function sessionsPanel(room) {
   const waits = room.sessions.filter(forPerson).length, name = s => (room.machines.length > 1 ? (room.machines.find(m => m.id === s.machine) || {}).name : "");
   return html`<section class="panel sess" id="sessions"><h2>${tr("Sessions")} <span class="${waits ? "cnt warn" : "cnt"}">${room.sessions.length}</span></h2>${room.sessions.length ? html`<ul class="minis tight">${room.sessions.map(s => {
     const from = [s.app, name(s)].filter(Boolean).join(" · "), jobs = s.jobs.running + s.jobs.waiting;
-    return html`<li><span class="${`mini ${s.lamp}`}"><i class="lamp"></i><span class="ti">${s.title || s.folder || tr("No name")}<span class="tags">${from ? html`<span>${from}</span>` : ""}${s.branch ? html`<span><code class="in">${s.branch}</code></span>` : ""}${s.pr ? html`<a href="${`${GH}pull/${s.pr}`}">${tr("Pull request #{n}", { n: s.pr })}</a>` : ""}${jobs ? html`<span>${tr("In the build queue: {run} run, {wait} wait", { run: s.jobs.running, wait: s.jobs.waiting })}</span>` : ""}</span>${s.recap ? html`<span class="heldby">${s.recap}</span>` : ""}${s.refused && forPerson(s) ? html`<span class="heldby"><b>${s.refused_what ? tr("a step was refused: {what}", { what: s.refused_what }) : tr("a step was refused")}</b></span>` : ""}${s.state === "waits" && s.ask ? html`<span class="heldby"><b>${s.ask}</b>${s.answers.length ? html` ${tr("Answers: {list}", { list: s.answers.join(" · ") })}` : ""}</span>` : ""}</span><span class="minimeta">${sessionSays(s, room.now)} ${sessionTag({ session: s.host || s.session })}</span></span></li>`; })}</ul>`
+    return html`<li><span class="${`mini ${s.lamp}`}"><i class="lamp"></i><span class="ti">${s.title || s.folder || tr("No name")}<span class="tags">${from ? html`<span>${from}</span>` : ""}${s.branch ? html`<span><code class="in">${s.branch}</code></span>` : ""}${s.pr ? go(`${GH}pull/${s.pr}`, tr("Pull request #{n}", { n: s.pr })) : ""}${jobs ? html`<span>${tr("In the build queue: {run} run, {wait} wait", { run: s.jobs.running, wait: s.jobs.waiting })}</span>` : ""}</span>${s.recap ? html`<span class="heldby">${s.recap}</span>` : ""}${s.refused && forPerson(s) ? html`<span class="heldby"><b>${s.refused_what ? tr("a step was refused: {what}", { what: s.refused_what }) : tr("a step was refused")}</b></span>` : ""}${s.state === "waits" && s.ask ? html`<span class="heldby"><b>${s.ask}</b>${s.answers.length ? html` ${tr("Answers: {list}", { list: s.answers.join(" · ") })}` : ""}</span>` : ""}</span><span class="minimeta">${sessionSays(s, room.now)} ${sessionTag({ session: s.host || s.session })}</span></span></li>`; })}</ul>`
     : html`<p class="none">${tr("No session reports. Claude Code's hooks report them with {script}.", { script: html`<code class="in">tools/session-state.py</code>` })}</p>`}</section>`;
 }
 function alarmsPanel(room) {
@@ -357,7 +365,7 @@ function machinesPanel(room, me) {
 ${room.gates.length ? html`<p class="k">${tr("The last {n} train gates", { n: room.gates.length })}</p><div class="gates" role="img" aria-label="${tr("Passed: {a}. Failed: {b}.", { a: room.gates.filter(g => g.ok).length, b: room.gates.filter(g => !g.ok).length })}">${room.gates.map(g => raw(`<i class="${g.ok ? "ok" : "bad"}"></i>`))}</div>` : ""}
 ${mine < LIMITS.machines ? html`<form method="post" action="/board/control-room/machines" class="addm"><label for="mname">${tr("Add a machine")}</label><input id="mname" name="name" maxlength="40" required placeholder="${tr("Its name")}" autocomplete="off"><button class="btn small">${tr("Make its token")}</button></form>` : ""}</section>`;
 }
-const logPanel = room => html`<section class="panel"><h2>${tr("Log")}</h2>${room.log.length ? html`<ol class="log">${room.log.map(e => html`<li><time datetime="${new Date(e.t).toISOString()}">${span(room.now - e.t)}</time><span>${e.pr ? html`<a href="${`${GH}pull/${e.pr}`}">${tr("Pull request #{n} merged", { n: e.pr })}</a>` : html`<a href="${`/board/${e.id}`}">#${e.id}</a> ${trStored(e.text)}`}</span></li>`)}</ol>` : html`<p class="none">${tr("Nothing yet.")}</p>`}</section>`;
+const logPanel = room => html`<section class="panel"><h2>${tr("Log")}</h2>${room.log.length ? html`<ol class="log">${room.log.map(e => html`<li><time datetime="${new Date(e.t).toISOString()}">${span(room.now - e.t)}</time><span>${e.pr ? go(`${GH}pull/${e.pr}`, tr("Pull request #{n} merged", { n: e.pr })) : html`${go(`/board/${e.id}`, `#${e.id}`)} ${trStored(e.text)}`}</span></li>`)}</ol>` : html`<p class="none">${tr("Nothing yet.")}</p>`}</section>`;
 // Each source with its age: the Board's rows are read as the page is drawn
 function sources(room) {
   const g = room.sources.github, t = room.now;
@@ -371,10 +379,12 @@ export async function stampPage(req, env) {
   if (!p || !p.roles.has("maint")) return notFound();
   return new Response(await wholeStamp(env, p), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 }
+// ?kept: with GitHub as it was read last, for an open page whose own answer went
+// through just now (public/board/board.js), so it does not wait for GitHub
 export async function controlRoomPage(req, env, url) {
   const p = await currentPerson(req, env);
   if (!p || !p.roles.has("maint")) return notFound();
-  const board = await stamp(env, p), room = await controlRoomData(env, p, now()), mark = await wholeStamp(env, p, now(), board);
+  const board = await stamp(env, p), room = await controlRoomData(env, p, now(), url.searchParams.has("kept")), mark = await wholeStamp(env, p, now(), board);
   const asked = url.searchParams.get("open"), open = STATION_IDS.includes(asked) ? asked : "";
   const r = page({ title: tr("Control Room"), person: p, crumb: tr("Control Room"), wide: true, body: html`<div class="cr" id="cr" data-stamp="${mark}"><h1 class="sr">${tr("Control Room")}</h1>
 ${lane(room, p.id, url.searchParams.get("row"))}
@@ -392,6 +402,12 @@ const titled = (l, names) => { const t = w => (w ? { ...w, title: nameOf(names, 
 // The words in English whatever the request's language: the MCP's tool
 export const controlRoomWords = async (env, person) => {
   const room = await controlRoomData(env, person, now());
-  return { ...words(room), for_you: laneWords(room), contributors_waiting: room.contributors.map(w => ({ pr: w.pr, author: w.author, waits_for: tr(WAITS[w.waits_for]), since: new Date(w.since).toISOString() })), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(l => titled(owned(l), room.names)), usage: (m.state.usage || []).map(u => (u.name ? u : { ...u, title: nameOf(room.names, u) || null })), sessions: (m.state.sessions || []).map(s => ({ ...s, jobs: jobsOf(m, s) })) } : {}) })),
+  return { ...words(room), for_you: laneWords(room), not_yet: notYet(room), contributors_waiting: room.contributors.map(w => ({ pr: w.pr, author: w.author, waits_for: tr(WAITS[w.waits_for]), since: new Date(w.since).toISOString(), ...(w.held ? { not_yet: true } : {}) })), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(l => titled(owned(l), room.names)), usage: (m.state.usage || []).map(u => (u.name ? u : { ...u, title: nameOf(room.names, u) || null })), sessions: (m.state.sessions || []).map(s => ({ ...s, jobs: jobsOf(m, s) })) } : {}) })),
     sources: { board: new Date(room.now).toISOString(), github: room.sources.github ? { read: new Date(room.sources.github.at).toISOString(), answered: !room.sources.github.failed } : null } };
+};
+// The lane's rows that wait with this maintainer's coordinator, and the pull
+// requests that the maintainer said Not yet to
+export const coordinatorWords = async (env, person) => {
+  const room = await controlRoomData(env, person, now());
+  return { on_duty: !!room.duty, on_duty_until: room.duty ? new Date(room.duty.until).toISOString() : null, rows: laneWords(room).filter(r => r.with === "coordinator"), not_yet: notYet(room) };
 };

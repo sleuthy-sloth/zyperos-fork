@@ -4,12 +4,19 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, request, signedIn, person, vote } from "./helpers.js";
 import { addEvent } from "../src/db.js";
+import { ASSET_V } from "../src/gen/assets.js";
 import { translateComment } from "../src/translate.js";
 beforeEach(wipe);
 const ON = { envOver: { PAGE_CACHE_SECONDS: "300" } };
 let n = 0;
 const fresh = () => `?f=open&t=${Date.now()}${++n}`;
 describe("the page cache", () => {
+  it("has the build's styles and script in its key, so a deploy draws the pages again", async () => {
+    const keys = [], put = vi.spyOn(caches.default, "put").mockImplementation(async k => { const v = new URL(k.url || k).searchParams.get("__pv"); if (v) keys.push(v); });
+    await call("/board" + fresh(), ON);
+    put.mockRestore();
+    expect(keys).toEqual([`0.${(await env.DB.prepare("SELECT n FROM changes WHERE id = 1").first()).n}.${ASSET_V.css}.${ASSET_V.js}`]);
+  });
   it("keeps a signed-out list for the next visitor, and tells the browser not to keep it", async () => {
     await request({ status: "accepted", title: "First one" });
     const q = fresh();
@@ -18,7 +25,7 @@ describe("the page cache", () => {
     expect(a.headers.get("x-board-cache")).toBe(null);
     const b = await call("/board" + q, ON);
     expect(b.headers.get("x-board-cache")).toBe("hit");
-    expect(b.headers.get("cache-control")).toBe("no-cache");
+    for (const r of [a, b]) expect(r.headers.get("cache-control")).toBe("private, no-store");
     expect(await b.text()).toContain("First one");
   });
   it("follows a write from any path, at once: a new item, a vote, a status, a claim, with no page asked to change it", async () => {

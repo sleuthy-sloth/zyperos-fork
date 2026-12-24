@@ -3,7 +3,8 @@
 // A hosted page cannot read a computer, so a small script on the machine
 // (tools/board-report.py) sends them, once a minute, with the machine's own
 // token. The token is made on the page, shown once, and kept as its SHA-256.
-// The Board keeps each machine's last report and when it came, nothing more.
+// The Board keeps each machine's last report and when it came, nothing more,
+// but for the coordinator it last named: a report with none leaves that one.
 //
 // A report is data from another computer: every field is checked, texts are
 // cut by a limit and shown escaped, and a report past a limit is refused
@@ -117,6 +118,15 @@ function deviceUse(l, t) {
   }
   return { use: { connected: l.connected, uses, last_use } };
 }
+// The session that coordinates its owner's others on this machine, and when it
+// last said so (its beat). src/for-you.js says what that changes
+function coordinator(c, t) {
+  if (!isObj(c)) return { error: '"coordinator" is an object' };
+  if (!session(c.session) || !c.session) return { error: `the coordinator's "session" is 1 to ${LIMITS.session} letters, digits, _ and -` };
+  if (c.host != null && !session(c.host)) return { error: `the coordinator's "host" is at most ${LIMITS.session} letters, digits, _ and -` };
+  if (!past(c.beat, t)) return { error: 'the coordinator\'s "beat" is an ISO time in UTC, not in the future' };
+  return { coordinator: { session: c.session, host: c.host || "", beat: c.beat } };
+}
 // Who uses the processor: a session with all that it started, or a program by its name
 function usageRow(u) {
   if (!isObj(u)) return { error: 'a "usage" row is an object' };
@@ -221,6 +231,11 @@ export function checkPayload(x, t = now()) {
     state.sessions = [];
     for (const s of x.sessions) { const c = sessionRow(s, t); if (c.error) return c; state.sessions.push(c.row); }
   }
+  if (x.coordinator != null) {
+    const c = coordinator(x.coordinator, t);
+    if (c.error) return c;
+    state.coordinator = c.coordinator;
+  }
   return { state };
 }
 
@@ -284,7 +299,9 @@ export async function machineReport(req, env) {
   try { x = JSON.parse(body); } catch { return json({ error: "not JSON" }, 400); }
   const c = checkPayload(x, now());
   if (c.error) return json({ error: c.error }, 400);
-  await env.DB.prepare("UPDATE machines SET state = ?, seen_at = ? WHERE id = ?").bind(JSON.stringify(c.state), now(), m.id).run();
+  // The report replaces the kept one, and the coordinator it does not name stays
+  await env.DB.prepare(`UPDATE machines SET seen_at = ?2, state = CASE WHEN json_type(?1, '$.coordinator') IS NULL AND json_type(state, '$.coordinator') IS NOT NULL
+    THEN json_set(?1, '$.coordinator', json_extract(state, '$.coordinator')) ELSE ?1 END WHERE id = ?3`).bind(JSON.stringify(c.state), now(), m.id).run();
   // The answer says which alarms are on and which work goes first, as of 5
   // minutes ago at most, so a watcher and the build queue on the machine ask
   // for nothing more. The report is kept already: a fault here is the Board's,

@@ -40,6 +40,7 @@ enum class Screen { MAIN, WORKING, FINISHED }
  */
 data class CardInfo(
     val size: Long,
+    /** The handheld whose system is on it, or the one its own file names (CardProbe.carriedOf: a Brick Pro's card) */
     val device: String? = null,
     val started: Boolean = true,
     val label: String? = null,
