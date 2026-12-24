@@ -6,7 +6,10 @@
 #
 # 1. The signal. A look every LOOK seconds (wpa_cli signal_poll, a small fork:
 #    this is not the launcher), and a line at least every EVERY seconds while
-#    joined, or at once when the signal moves by JUMP dB. When the link drops,
+#    joined, or at once when the signal moves by JUMP dB. With it, the packets
+#    sent, received and failed since the line before: a radio that stopped
+#    working while it stays joined (an RG35XX SP's, after a game) sends and
+#    receives nothing, and its signal looks as good as ever. When the link drops,
 #    a line with the last look and how old it was: a log then says whether the
 #    adapter was on a weak signal when it lost the network. No network name in
 #    any of it (File Transfer's Download logs masks the names the supplicant
@@ -28,11 +31,12 @@
 #
 # Settings for tools/wifi-watch-check.sh, which runs this on a computer
 # against a stand-in wpa_cli and log: WIFI_LOG, WPA_CLI, WIFI_IFACE,
-# WIFI_FIFO, LOOK, EVERY, JUMP.
+# WIFI_FIFO, WIFI_NET, LOOK, EVERY, JUMP.
 LOG=${WIFI_LOG:-${USERDATA_PATH:-/mnt/SDCARD/.userdata/pixel2}/logs/wifi.log}
 CLI=${WPA_CLI:-wpa_cli}
 IFACE=${WIFI_IFACE:-wlan0}
 FIFO=${WIFI_FIFO:-/var/run/wifi-watch.fifo}
+NET=${WIFI_NET:-/sys/class/net}
 LOOK=${LOOK:-10}
 EVERY=${EVERY:-60}
 JUMP=${JUMP:-8}
@@ -44,6 +48,7 @@ looked=0          # when the signal was last asked for
 seen_at=0         # when it last answered, and what it said
 rssi="" speed="" freq=""
 said_at=0 said_rssi=""   # the last signal line written
+sent0="" got0="" bad0="" # the packets at that line, "" for none since the join
 
 now() { date +%s; }
 
@@ -60,6 +65,29 @@ due() {
 	[ "$d" -ge "$JUMP" ]
 }
 
+# The packets since the last line, as the end of this one, into $moved: ""
+# for the first line after a join, for counts that began again (the adapter
+# out and in) and for a driver that has none. Sent and received are the
+# interface's own, which are data alone: the supplicant's RXGOOD goes up with
+# every beacon, so a link that only hears its router would look alive. The
+# failed ones only the supplicant has, from the driver, and some never say one
+packets() {
+	moved="" sent="" got=""
+	{
+		read -r sent < "$NET/$IFACE/statistics/tx_packets"
+		read -r got < "$NET/$IFACE/statistics/rx_packets"
+	} 2> /dev/null
+	bad=$(cli pktcnt_poll | sed -n 's/^TXBAD=\([0-9][0-9]*\)$/\1/p')
+	if [ -n "$sent" ] && [ -n "$got" ] && [ -n "$sent0" ] && [ -n "$got0" ] &&
+		[ "$sent" -ge "$sent0" ] && [ "$got" -ge "$got0" ]; then
+		moved="; since the last line $((sent - sent0)) packets sent, $((got - got0)) received"
+		if [ -n "$bad" ] && [ -n "$bad0" ] && [ "$bad" -ge "$bad0" ]; then
+			moved="$moved, $((bad - bad0)) failed"
+		fi
+	fi
+	sent0=$sent got0=$got bad0=$bad
+}
+
 look() {
 	t=$1
 	out=$(cli signal_poll) || return
@@ -72,7 +100,8 @@ look() {
 	seen_at=$t
 	[ "$joined" -eq 1 ] || return
 	if due "$t"; then
-		note "signal $rssi dBm, ${speed:-?} Mbps, ${freq:-?} MHz"
+		packets
+		note "signal $rssi dBm, ${speed:-?} Mbps, ${freq:-?} MHz$moved"
 		said_at=$t
 		said_rssi=$rssi
 	fi
@@ -86,6 +115,7 @@ on_line() {
 		joined=1
 		armed=1
 		said_at=0
+		sent0="" got0="" bad0=""
 		looked=0            # a signal line soon after each join
 		case "$ok_ids" in *" $id "*) ;; *) [ -n "$id" ] && ok_ids="$ok_ids$id " ;; esac
 		;;
