@@ -501,6 +501,7 @@
  "On the board. Waiting for someone to work on it.": "Board に載っています。担当してくれる人を待っています。",
  "On the handheld, choose I'm Done. It sends your logs and shows a new code: scan it, then send.": "本体で「完了」を選んでください。ログが送られ、新しいコードが表示されます：読み取ってから送信してください。",
  "On the handheld, open {path} (or {usb} with the cable in).": "本体で {path} を開きます（ケーブル接続中は {usb}）。",
+ "On zyperos.com, a video loads from YouTube only when you press it. YouTube then sees your visit.": "zyperos.com では、動画は押したときにだけ YouTube から読み込まれます。その時点で、YouTube にあなたの訪問が伝わります。",
  "On {page}, Delete my account removes your email and your sign-ins. Your requests, comments and their history stay, under \"deleted user\", so the work they started stays readable. Your votes and bones go, and Zyper takes back your roles on Discord.": "{page}の「アカウントを削除」で、メールアドレスとサインイン情報が削除されます。投稿、コメント、その履歴は「削除されたユーザー」として残り、始まった作業は読めるままになります。票とホネは消え、Zyper は Discord のロールを外します。",
  "One idea per post": "1 回の投稿にアイデアは 1 つ",
  "One problem per post": "1 回の投稿に問題は 1 つ",

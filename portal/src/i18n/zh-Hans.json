@@ -501,6 +501,7 @@
  "On the board. Waiting for someone to work on it.": "已在 Board 上。等待有人认领。",
  "On the handheld, choose I'm Done. It sends your logs and shows a new code: scan it, then send.": "在掌机上选择“我完成了”。它会发送你的日志并显示一个新的二维码：扫描后再发送。",
  "On the handheld, open {path} (or {usb} with the cable in).": "在掌机上打开 {path}（插着数据线时打开 {usb}）。",
+ "On zyperos.com, a video loads from YouTube only when you press it. YouTube then sees your visit.": "在 zyperos.com 上，只有当你点按视频时，它才会从 YouTube 加载。这时 YouTube 会看到你的访问。",
  "On {page}, Delete my account removes your email and your sign-ins. Your requests, comments and their history stay, under \"deleted user\", so the work they started stays readable. Your votes and bones go, and Zyper takes back your roles on Discord.": "在{page}上，“删除我的账号”会删除你的邮箱和登录方式。你的反馈、评论及其历史会保留，显示为“已删除用户”，这样它们引发的工作仍可阅读。你的投票和骨头会被删除，Zyper 也会收回你在 Discord 上的身份组。",
  "One idea per post": "每条只写一个建议",
  "One problem per post": "每条只写一个问题",

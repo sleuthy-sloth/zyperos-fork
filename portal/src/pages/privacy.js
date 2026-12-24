@@ -24,6 +24,7 @@ export function privacyPage() {
 <li>${tr("A cookie that keeps you signed in for 90 days.")}</li>
 <li>${tr("When you are signed in, a cookie with the name of your browser's time zone, for example Europe/Rome, so the days on a page are yours. It is not kept with your account.")}</li>
 </ul>
+<p>${tr("On zyperos.com, a video loads from YouTube only when you press it. YouTube then sees your visit.")}</p>
 <h2>${tr("Messages")}</h2>
 <p>${tr("You get a message when something you follow moves. Turn them off on {page}.", { page: html`<a href="/board/me">${tr("your page")}</a>` })}</p>
 <h2>${tr("Deleting your account")}</h2>

@@ -501,6 +501,7 @@
  "On the board. Waiting for someone to work on it.": "Board에 올라갔어요. 맡을 사람을 기다리고 있어요.",
  "On the handheld, choose I'm Done. It sends your logs and shows a new code: scan it, then send.": "기기에서 ‘완료’를 선택하세요. 로그를 보내고 새 코드를 보여 줘요. 스캔한 뒤 보내세요.",
  "On the handheld, open {path} (or {usb} with the cable in).": "기기에서 {path} 메뉴를 여세요(케이블이 연결돼 있으면 {usb}).",
+ "On zyperos.com, a video loads from YouTube only when you press it. YouTube then sees your visit.": "zyperos.com에서는 영상을 눌렀을 때만 YouTube에서 불러와요. 그때 YouTube가 방문 사실을 알게 돼요.",
  "On {page}, Delete my account removes your email and your sign-ins. Your requests, comments and their history stay, under \"deleted user\", so the work they started stays readable. Your votes and bones go, and Zyper takes back your roles on Discord.": "{page}에서 ‘내 계정 삭제’를 누르면 이메일과 로그인 정보가 삭제돼요. 요청, 댓글과 그 기록은 ‘삭제된 사용자’ 이름으로 남아서, 시작된 작업을 계속 읽을 수 있어요. 표와 뼈다귀는 사라지고, Zyper가 Discord 역할을 회수해요.",
  "One idea per post": "글 하나에 아이디어 하나",
  "One problem per post": "글 하나에 문제 하나",
