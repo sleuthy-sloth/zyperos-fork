@@ -934,8 +934,12 @@ bool db_commit(db *d)
 
 bool db_begin_kept(db *d)
 {
-	/* Not to be changed within a transaction */
-	return d && run(d, "PRAGMA synchronous=FULL;") && db_begin(d);
+	/* Not to be changed within a transaction: with one of another thread's
+	 * open this is already refused */
+	if (!d || !run(d, "PRAGMA synchronous=FULL;")) return false;
+	if (db_begin(d)) return true;
+	run(d, "PRAGMA synchronous=NORMAL;");
+	return false;
 }
 
 bool db_commit_kept(db *d)

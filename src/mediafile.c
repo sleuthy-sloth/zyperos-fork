@@ -110,8 +110,9 @@ static void settle(const char *roms, const char *folder, const char *stem)
 	n = size_of(dest);
 	w = size_of(before);
 	if (!astray(&now, n) && !astray(&was, w)) return;
-	/* Each to the cover it is of, or to none */
-	a = !astray(&now, n) ? now : astray(&was, w) && artsrc_of(&was, n) ? was : none;
+	/* Each to the cover it is of, or to none. One that is not of its own file
+	 * and is of the other's says more than no record there does. */
+	a = astray(&was, w) && artsrc_of(&was, n) ? was : !astray(&now, n) ? now : none;
 	b = astray(&now, n) && artsrc_of(&now, w) ? now : !astray(&was, w) ? was : none;
 	artsrc_records(folder, stem, &a, &b);
 }
@@ -303,6 +304,8 @@ static bool put_back(const char *roms, const char *folder, const char *stem)
 	} else if (card2io_rename(before, dest) != 0) {
 		return false;
 	}
+	keep_folder_of(before);
+	keep_folder_of(dest);
 	/* After a power cut before this one, settle() puts them right */
 	artsrc_records(folder, stem, &was, &now);
 	return true;

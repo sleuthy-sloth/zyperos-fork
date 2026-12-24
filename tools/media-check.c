@@ -23,7 +23,9 @@
  * adapter whose USB cable's network is up.
  *
  * And the power that goes at each step of a change of covers: the one from
- * before the screenshots is never lost, and never said to be one of them.
+ * before the screenshots is never lost, and never said to be one of them. A
+ * change beside another thread's transaction on the library works, and leaves
+ * that one open.
  *
  * Links src/mediafile.c (by tools/media-cut.c), src/artsrc.c and src/db.c, and not SDL or the
  * network.
@@ -357,6 +359,57 @@ static void power_cuts(void)
 	}
 }
 
+/* A new game Cut: the real cover on its shelf and nothing else */
+static void fresh(char *roms, char *dest, char *before)
+{
+	char p[1600];
+
+	snprintf(roms, 600, "%s/Roms", root);
+	mf_media_path(roms, "SNES", "Cut", ".png", dest, 1600);
+	mf_before_path(roms, "SNES", "Cut", before, 1600);
+	unlink(before);
+	artsrc_forget("SNES", "Cut");
+	put(dest, REAL);
+	snprintf(p, sizeof p, "%s/one.png", root); put(p, "the first shot");
+	snprintf(p, sizeof p, "%s/two.png", root); put(p, "the second one, larger");
+}
+
+/* The card may have a change's records and not its files, moved after them:
+ * Put Back's, with the screenshot still on the shelf */
+static void records_first(void)
+{
+	char roms[600], dest[1600], before[1600];
+	art_source now, was;
+
+	fresh(roms, dest, before);
+	CHECK(change("one", 0) == 0 && holds(before, REAL), "a screenshot in its place");
+	artsrc_get("SNES", "Cut", &now);
+	artsrc_get_before("SNES", "Cut", &was);
+	artsrc_records("SNES", "Cut", &was, &now);
+	CHECK(change("two", 0) == 0 && holds(before, REAL), "Put Back's records with no file moved: the real cover stays Before");
+	CHECK(change("back", 0) == 0 && holds(dest, REAL), "and Put Back gives it");
+}
+
+/* Another thread's transaction on the library, as a gamelist's import has */
+static void beside_another(void)
+{
+	char roms[600], dest[1600], before[1600], v[8];
+	art_source as;
+
+	printf("while another has a transaction:\n");
+	fresh(roms, dest, before);
+	CHECK(db_begin(db_lib()), "a transaction open");
+	db_set_str(db_lib(), "media-check", "1");
+	CHECK(change("one", 0) == 0 && holds(dest, "the first shot") && holds(before, REAL), "a pick works");
+	db_set_str(db_lib(), "media-check", "2");
+	CHECK(db_commit(db_lib()), "and the other's is still its own to end");
+	CHECK(db_get_str(db_lib(), "media-check", v, sizeof v, "") && !strcmp(v, "2"), "with all it wrote");
+	CHECK(artsrc_get("SNES", "Cut", &as) && as.src == AS_OWN, "and the pick's record");
+	CHECK(db_begin(db_lib()), "one more open");
+	CHECK(change("back", 0) == 0 && holds(dest, REAL), "Put Back works");
+	CHECK(db_commit(db_lib()), "and it ends too");
+}
+
 static void be32(unsigned char *p, uint32_t v)
 {
 	p[0] = (unsigned char)(v >> 24); p[1] = (unsigned char)(v >> 16);
@@ -617,6 +670,8 @@ int main(int argc, char **argv)
 	own_shots();
 	hand_kept();
 	power_cuts();
+	records_first();
+	beside_another();
 	lengths();
 	crafted_files();
 	unreachable();
