@@ -21,7 +21,11 @@
 # POWER held 6 s (-p): the card written and read-only, and the handheld off,
 # ahead of the AXP's own cut at 10 s (pmu_powkey_off_time), which took what
 # the card had not been given yet (Board #250)
-::sysinit:/usr/sbin/hwdog -b -n /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem:28 -p 6000
+::sysinit:/usr/sbin/hwdog -b -n /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem:28 -p 6000 -t
+# This test card's: the supplies, clocks and heat of the last two seconds, kept
+# across a freeze and said at the next start (Board #225), and the system and
+# GPU supply's mode the other way at each start
+::sysinit:/usr/sbin/railnote -m /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem /dev/i2c-6
 ::sysinit:/etc/init.d/brick start
 ::sysinit:/etc/init.d/datapart start
 # The start before's report, as soon as the card is there: no pstore on the
@@ -48,7 +52,7 @@ null::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr
 ::sysinit:/etc/init.d/usbgadget start
 
 # The watchdog's second petter: waits while the first has it (package/hwdog)
-::respawn:/usr/sbin/hwdog -n /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem:28 -p 6000
+::respawn:/usr/sbin/hwdog -n /sys/bus/nvmem/devices/sunxi-rtc-gpdata0/nvmem:28 -p 6000 -t
 
 # The battery on the LEDs, and what ZyperOS asks of them (package/gauge,
 # its board's /etc/default/gauge)

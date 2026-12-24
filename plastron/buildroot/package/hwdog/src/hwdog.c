@@ -109,6 +109,7 @@
 #include <poll.h>
 #include <sched.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -154,6 +155,11 @@ static const char *g_note_file;
 #define NOTE_LAUNCHER "hwdL"
 #define NOTE_SHUTDOWN "hwdS"
 #define NOTE_POWER    "hwdP"
+#define NOTE_KEY      "hwdK"        /* POWER down, seen, and not yet held long enough */
+/* -t: the seconds since the start at each pet, in the RTC's word 4, for
+ * railnote's report (a test card's, Board #225) */
+static bool g_pet_note;
+#define PET_WORD_AT   16
 
 static void on_term(int sig)
 {
@@ -267,6 +273,17 @@ static void note_put(const char *what)
 	}
 }
 
+/* The time of this pet, as railnote.c reads it (pet_at, sum) */
+static void pet_put(void)
+{
+	unsigned s = mono_s() / 2u;
+	uint32_t w = (s > 65535u ? 65535u : s) << 16 | 0xd600u;
+	uint8_t sum = (uint8_t)(0x5au * 3u + (w >> 24) + (w >> 16) + (w >> 8));
+
+	w |= sum;
+	if (g_note < 0 || pwrite(g_note, &w, 4, PET_WORD_AT) != 4) { /* the note says enough */ }
+}
+
 /* How the session before ended, from its note, said once at the start */
 static void note_said(void)
 {
@@ -288,6 +305,9 @@ static void note_said(void)
 		say("the session before ended with no shutdown while the watchdog was petted: the watchdog's "
 		    "reset of a system that had stopped, a restart that skipped the shutdown, or the power cut "
 		    "(the note in %s)", g_note_file);
+	else if (!memcmp(v, NOTE_KEY, 4))
+		say("the session before ended with POWER down and seen here, but not turned off by this: let go "
+		    "never seen, or the power chip's cut came first (the note in %s)", g_note_file);
 	else if (!memcmp(v, NOTE_SHUTDOWN, 4))
 		say("the session before ended with a shutdown (the note in %s)", g_note_file);
 	else if (!memcmp(v, NOTE_POWER, 4))
@@ -401,6 +421,17 @@ static void power_held(void)
 	forever();
 }
 
+/* The key's press or release, noted with -t: a press seen here leaves "hwdK"
+ * until its release, so a power chip's cut says whether this ran at all */
+static unsigned key_seen(unsigned since)
+{
+	static bool down;
+
+	if (g_pet_note && down != (since != 0)) note_put(since ? NOTE_KEY : NOTE_ARMED);
+	down = since != 0;
+	return since;
+}
+
 /* The wait between two pets, with the power key's events read as they
  * come: POWER held for g_hold_ms ends in power_held. *held: since when it
  * is held, 0 not. The key's descriptor back, -1 once its device is gone. */
@@ -417,7 +448,7 @@ static int pet_wait(int key, unsigned *held)
 
 		if ((int)(end - now) <= 0) break;
 		left = end - now;
-		if (*held && !power_key_down(key)) *held = 0;
+		if (*held && !power_key_down(key)) *held = key_seen(0);
 		if (*held) {
 			if ((int)(*held + g_hold_ms - now) <= 0) power_held();
 			if (*held + g_hold_ms - now < left) left = *held + g_hold_ms - now;
@@ -428,7 +459,7 @@ static int pet_wait(int key, unsigned *held)
 			unsigned at = mono_ms();
 
 			close(key);
-			*held = 0;
+			*held = key_seen(0);
 			say("the power key's device went: looked for again at each pet");
 			nap((int)(end - at) > 0 ? (end - at) / 1000u : 0);
 			return -1;
@@ -436,7 +467,7 @@ static int pet_wait(int key, unsigned *held)
 		while ((n = read(key, ev, sizeof ev)) > 0)
 			for (i = 0; i < (int)(n / (ssize_t)sizeof ev[0]); i++)
 				if (ev[i].type == EV_KEY && ev[i].code == KEY_POWER && ev[i].value != 2)
-					*held = ev[i].value ? (mono_ms() | 1u) : 0;
+					*held = key_seen(ev[i].value ? (mono_ms() | 1u) : 0);
 	}
 	return key;
 }
@@ -451,10 +482,11 @@ int main(int argc, char **argv)
 	unsigned held = 0;
 	bool waited = false, key_missed = false;
 
-	while ((opt = getopt(argc, argv, "bn:p:")) != -1) {
+	while ((opt = getopt(argc, argv, "bn:p:t")) != -1) {
 		if (opt == 'b') background = true;
 		else if (opt == 'n') note_open(optarg);
 		else if (opt == 'p') g_hold_ms = (unsigned)atoi(optarg);
+		else if (opt == 't') g_pet_note = true;
 	}
 
 #ifdef HWDOG_CHECK
@@ -533,6 +565,7 @@ int main(int argc, char **argv)
 			forever();
 		}
 		ioctl(fd, WDIOC_KEEPALIVE, 0);
+		if (g_pet_note) pet_put();
 		/* The power key, and again at each pet while there is none: its
 		 * driver may come after this, which starts right after the mounts */
 		if (g_hold_ms && key < 0) {
