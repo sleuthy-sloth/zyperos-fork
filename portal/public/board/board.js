@@ -719,15 +719,21 @@
     const kb = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
     let urls = [], kept = [], note = "", busy = false;
     const set = list => { kept = list; const dt = new DataTransfer(); list.forEach(f => dt.items.add(f)); pics.files = dt.files; draw(); };
+    // Each thumbnail is made of nodes, so a file's name is only ever text
+    const part = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
+    const off = (i, label) => { const b = part("button", "x", "\u00d7"); b.type = "button"; b.dataset.drop = i; b.setAttribute("aria-label", label); return b; };
     const draw = () => {
       urls.forEach(u => u && URL.revokeObjectURL(u));
       urls = kept.map(f => ZB.isLogFile(f) ? "" : URL.createObjectURL(f));
       thumbs.hidden = !kept.length;
-      thumbs.innerHTML = kept.map((f, i) => ZB.isLogFile(f)
-        ? `<span class="logf"><span>${esc(f.name)} · ${kb(f.size)}</span><button type="button" class="x" aria-label="${esc(T("Take {file} off", { file: f.name }))}" data-drop="${i}">×</button></span>`
-        : ZB.isVideoFile(f)
-        ? `<span class="thumb vid"><video src="${urls[i]}" muted preload="metadata" aria-label="${esc(T("Your video"))}"></video><button type="button" class="x" aria-label="${esc(T("Take the video off"))}" data-drop="${i}">×</button></span>`
-        : `<span class="thumb"><img src="${urls[i]}" alt="${esc(T("Picture {n}", { n: i + 1 }))}"><button type="button" class="x" aria-label="${esc(T("Take picture {n} off", { n: i + 1 }))}" data-drop="${i}">×</button></span>`).join("");
+      thumbs.replaceChildren(...kept.map((f, i) => {
+        if (ZB.isLogFile(f)) return part("span", "logf", part("span", "", `${f.name} · ${kb(f.size)}`), off(i, T("Take {file} off", { file: f.name })));
+        if (!ZB.isVideoFile(f)) return part("span", "thumb", Object.assign(new Image(), { src: urls[i], alt: T("Picture {n}", { n: i + 1 }) }), off(i, T("Take picture {n} off", { n: i + 1 })));
+        const vid = document.createElement("video");
+        vid.muted = true; vid.preload = "metadata"; vid.src = urls[i];
+        vid.setAttribute("aria-label", T("Your video"));
+        return part("span", "thumb vid", vid, off(i, T("Take the video off")));
+      }));
       const v = kept.filter(ZB.isVideoFile).length, l = kept.filter(ZB.isLogFile).length;
       pcount.textContent = [ZB.picCount(kept.length - v - l, v, l), note].filter(Boolean).join(". ");
     };
