@@ -932,6 +932,24 @@ bool db_commit(db *d)
 	return d && run(d, "COMMIT;");
 }
 
+bool db_begin_kept(db *d)
+{
+	/* Not to be changed within a transaction: with one of another thread's
+	 * open this is already refused */
+	if (!d || !run(d, "PRAGMA synchronous=FULL;")) return false;
+	if (db_begin(d)) return true;
+	run(d, "PRAGMA synchronous=NORMAL;");
+	return false;
+}
+
+bool db_commit_kept(db *d)
+{
+	const bool ok = db_commit(d);
+
+	if (d) run(d, "PRAGMA synchronous=NORMAL;");
+	return ok;
+}
+
 void db_each_prefix(db *d, const char *prefix, db_each_fn fn, void *ctx)
 {
 	sqlite3_stmt *st = NULL;

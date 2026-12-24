@@ -288,6 +288,25 @@ wifi_on() {
 	}
 }
 
+# A USB adapter's Wi-Fi (wifi_follow, device.sh's): on when it was left on.
+# But not at the start after one that was reset as it came up (crashlog's
+# summary, wifi=usb): an adapter that pulls the handheld's supply down as it
+# starts to send resets it again at every start, and nobody can get in between
+# (an R36S, 2026-12-23). Left off for this start alone, the setting as it is:
+# the menu's switch turns it on, and so does pulling the adapter and putting
+# it back. Zyper's bubble says it (src/lastboot.h).
+WIFI_HELD=${WIFI_HELD:-/run/zyperos-wifi-held}
+wifi_adapter_on() {
+	boot_env
+	[ "$WIFI" = 1 ] || return 0
+	if [ ! -e "$WIFI_HELD" ] && grep -qx 'wifi=usb' "${LASTBOOT:-/run/zyperos-lastboot.txt}" 2> /dev/null; then
+		: > "$WIFI_HELD"
+		echo "wifi: left off this start: the last one was reset as the adapter came up" >> "$LOG"
+		return 0
+	fi
+	wifi_on
+}
+
 # Running already? By the pid file and /proc, rather than pidof's walk of
 # every process. A pid reused after a crash is caught by the name.
 diatom_running() {

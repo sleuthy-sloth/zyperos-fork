@@ -54,7 +54,9 @@ static mb_choice g_mb;
 static app *g_app;
 static bool g_cap, g_locked, g_tour;
 static int g_caught = -1;
-static unsigned g_unlocks, g_tour_locks, g_tour_shots;
+static unsigned g_unlocks, g_tour_locks, g_tour_shots, g_own_menus;
+/* This unit has no MENU key (mb_no_key), as kept in MB_NO_KEY_DB */
+static bool g_no_key;
 
 /* src/hotkeys.h's keys as the handheld's buttons, its one table */
 int mk_key_of(in_button b) { return hk_key_of(b); }
@@ -80,20 +82,25 @@ const char *mk_menu_word(void) { return mb_menu_word(plat_profile(), mb_shown(pl
 
 bool mk_menu_held(void) { return mb_held(mb_shown(plat_profile(), g_mb)); }
 
-/* Everything that reads it told: the buttons (the engine); the glyph MENU is
- * drawn as, the drawing's key and the words that name it, which show the
- * handheld's own key where it has one (mb_shown); and Home's chord's file
- * (tools/zyhome.c), which has no database */
-static void menu_button_apply(void)
+/* The glyph MENU is drawn as, the drawing's key and the words that name it,
+ * which show the handheld's own key where it has one (mb_shown) */
+static void menu_button_show(void)
 {
 	const in_button shown = mb_stand_in(mb_shown(plat_profile(), g_mb));
 	const in_info *in = shown != IN_NONE ? in_info_of(shown) : NULL;
 
-	plat_menu_as(mb_stand_in(g_mb));
 	ds_keys_menu_as(shown);
 	tourdev_menu_key(in ? (td_key)in->key : TD_MENU);
 	tour_menu_word(mk_menu_word());
 	tour_menu_held(mk_menu_held());
+}
+
+/* Everything that reads it told: the buttons (the engine), what shows it,
+ * and Home's chord's file (tools/zyhome.c), which has no database */
+static void menu_button_apply(void)
+{
+	plat_menu_as(mb_stand_in(g_mb));
+	menu_button_show();
 	if (!ctl_menu_write(ctl_dir(), mb_word(g_mb)))
 		fprintf(stderr, "menubutton: cannot leave %s/%s for Home's chord\n", ctl_dir(), CTL_MENU_NAME);
 	fprintf(stderr, "menubutton: %s\n", mb_word(g_mb));
@@ -106,16 +113,56 @@ void mk_wear_menu_button(mb_choice c)
 	menu_button_apply();
 }
 
-void mk_set_menu_button(mb_choice c)
+/* g_mb kept as the database has it (mb_store) */
+static void menu_button_keep(void)
 {
 	char s[16];
 
-	if (!mb_offered(plat_profile(), c)) return;
-	g_mb = c;
-	mb_store(plat_profile(), c, s, sizeof s);
+	mb_store(plat_profile(), g_mb, s, sizeof s);
 	if (s[0]) db_set_str(db_dev(), MB_DB_KEY, s);
 	else db_del(db_dev(), MB_DB_KEY);
+}
+
+void mk_set_menu_button(mb_choice c)
+{
+	if (!mb_offered(plat_profile(), c)) return;
+	g_mb = c;
+	menu_button_keep();
 	menu_button_apply();
+}
+
+/* Whether this unit has no MENU key, kept */
+static void no_key_put(bool none)
+{
+	g_no_key = none;
+	mb_no_key(none);
+	if (none) db_set_int(db_dev(), MB_NO_KEY_DB, 1);
+	else db_del(db_dev(), MB_NO_KEY_DB);
+}
+
+void mk_no_menu_key(mb_choice c)
+{
+	if (c == MB_OWN || !mb_offered(plat_profile(), c)) return;
+	no_key_put(true);
+	fprintf(stderr, "menubutton: this unit has no MENU key\n");
+	mk_set_menu_button(c);
+}
+
+unsigned mk_own_menus(void) { return g_own_menus; }
+
+/* The handheld's own MENU key went down: a unit said to have none has one.
+ * The button chosen without it stays the MENU Button, as one picked in
+ * Hotkeys beside the key; only what shows MENU goes back to the key. Inside
+ * the poll that read it, so the buttons are left as they are (the stand-in
+ * is the same one). */
+static void own_menu(void)
+{
+	g_own_menus++;
+	if (!g_no_key) return;
+	no_key_put(false);
+	menu_button_keep();
+	menu_button_show();
+	fprintf(stderr, "menubutton: its MENU key was pressed, so it has one\n");
 }
 
 void mk_capture(bool on)
@@ -349,7 +396,8 @@ void mk_note_long(const char *head, const char *body, const char *picture)
 }
 
 /* The notice made from its file: "Screenshot saved" over Screenshots/ZyperOS,
- * the picture small beside them, as a game's (DESIGN.md 11.7) */
+ * the picture small beside them, as a game's (DESIGN.md 11.7), or what
+ * mk_note was given */
 static void note_make(SDL_Renderer *r)
 {
 	char dt[300];
@@ -380,6 +428,33 @@ static void note_make(SDL_Renderer *r)
 		fclose(f);
 	}
 	unlink(dt);
+}
+
+void mk_rescue(bool game)
+{
+	/* As its row in Hotkeys says them: MENU Button, Hold SELECT */
+	const char *said = T(S_HOTKEYS_MENU_BUTTON_HOLD);
+
+	if (!mb_offered(plat_profile(), MB_SELECT)) return;
+	unlink(plat_flag(CTL_MENU_FLAG));   /* heard late: not again at the next start */
+	fprintf(stderr, "menubutton: START+SELECT held\n");
+	/* Already so (the tutorial's answer, or Hotkeys'): only said, and a unit
+	 * with a MENU key is not marked as one with none */
+	if (g_mb != MB_SELECT) {
+		mk_no_menu_key(MB_SELECT);
+		/* The game's MENU too, with no wait for its next start: paused under
+		 * the launcher's menu or not, and nothing to a Diatom with no game */
+		plat_resident_line("SETMENU\tmenu=%s", mb_word(MB_SELECT));
+	}
+	uisound_play(DS_SOUND_REWARD);
+	if (game) {
+		popup_say(T(S_HOTKEYS_MENU_BUTTON), said);
+		uisound_release();
+		return;
+	}
+	if (!g_app) return;
+	mk_note(T(S_HOTKEYS_MENU_BUTTON), said, NULL);
+	g_say.ms = DS_MS_HOLD_LONG;
 }
 
 /* Where a notice stands over a screen: centered at the foot, as the shots
@@ -822,7 +897,7 @@ void mk_lock_shot(app *a, float k)
 
 void mk_notice_shot(app *a)
 {
-	snprintf(g_saved_path, sizeof g_saved_path, "%s", "tools/fixtures/screenshot.png");
+	mk_note(T(S_HOTKEYS_SHOT_SAVED), NULL, "tools/fixtures/screenshot.png");
 	note_make(a->r);
 	if (g_note) {
 		note_draw(a->r, 255);
@@ -907,8 +982,13 @@ void mk_init(app *a)
 	/* The MENU Button: a word this handheld does not offer (a card moved
 	 * from one with sticks) is its first choice */
 	db_get_str(db_dev(), MB_DB_KEY, s, sizeof s, "");
+	g_no_key = db_get_int(db_dev(), MB_NO_KEY_DB, 0) != 0;
+	mb_no_key(g_no_key);
 	g_mb = mb_parse(plat_profile(), s);
+	plat_in_own_menu(own_menu);
 	menu_button_apply();
+	/* START+SELECT held while no launcher ran (CTL_MENU_FLAG) */
+	if (!unlink(plat_flag(CTL_MENU_FLAG)) && mb_offered(plat_profile(), MB_SELECT)) mk_no_menu_key(MB_SELECT);
 	/* POWER while music plays: a click locks, a hold turns off */
 	plat_power_on_music(music_plays, power_click);
 }

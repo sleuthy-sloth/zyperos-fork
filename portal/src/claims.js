@@ -10,7 +10,8 @@ import { now, requestById, setStatus, addEvent } from "./db.js";
 import { currentPerson } from "./auth/session.js";
 import { notify } from "./notify.js";
 import { page, notFound } from "./pages/layout.js";
-import { tr, en, tk, lang, locale } from "./i18n.js";
+import { tr, en, tk } from "./i18n.js";
+import { dateSay, dayTag } from "./when.js";
 
 const DAY = 86400000, WARN = 11 * DAY, END = 14 * DAY;
 
@@ -37,7 +38,7 @@ export async function claim(req, env, ctx, id) {
   if (!r || r.status !== "accepted") return refuse(id, tr("This request cannot be claimed now."));
   const db = env.DB, t = now();
   const asked = await db.prepare("SELECT c.created_at AS at FROM claims c JOIN claim_people cp ON cp.request_id = c.request_id AND cp.person_id = ? WHERE c.request_id = ? AND c.approved = 0").bind(p.id, id).first();
-  if (asked) return refuse(id, tr("Your request from {date} waits for a maintainer's approval.", { date: new Date(asked.at).toLocaleDateString(locale(lang()), { day: "numeric", month: "short", timeZone: "UTC" }) }), 409);
+  if (asked) return refuse(id, tr("Your request from {date} waits for a maintainer's approval.", { date: dateSay(asked.at) }), 409);
   // A developer holds 5 claims at a time; a maintainer runs the Board and
   // works on as many as the release needs
   if (!p.roles.has("maint")) {
@@ -199,7 +200,6 @@ export async function expireClaims(env, ctx, t = now()) {
 }
 
 const first = s => [...String(s || "?")][0].toUpperCase();
-const ago = t => { const d = Math.floor((now() - t) / DAY); return d <= 0 ? tr("today") : d === 1 ? tr("yesterday") : tr("{n} days ago", { n: d }); };
 // The work on an item, for the card at the top of its page: who works on
 // it, its PRs, Done means (done: from maint.js), who is Interested, the
 // Fixes line and the buttons. interest: the Interested button for the head
@@ -232,7 +232,7 @@ export async function workParts(env, r, p, done = "") {
   const prList = prs.map(x => x.number).join(", #");
   const summary = c ? `${!c.approved ? tr("{names} asked to work on it", { names: team }) : who.length === 1 ? tr("{names} works on it", { names: team }) : tr("{names} work on it", { names: team })}${prs.length ? ` · #${prList}` : ""}`
     : prs.length ? `#${prList}` : tr("Nobody works on it yet");
-  const card = html`<div class="wk-who">${c ? html`<p class="who2">${who.map(w => html`<span class="av" aria-hidden="true">${first(w.name)}</span>`)}<span>${who.length === 1 ? tr("{names} works on it", { names: html`<b>${team}</b>` }) : tr("{names} work on it", { names: html`<b>${team}</b>` })}${c.approved ? html`<span class="small"> · ${tr("last activity {when}", { when: ago(c.last_activity) })}</span>` : ""}</span></p>
+  const card = html`<div class="wk-who">${c ? html`<p class="who2">${who.map(w => html`<span class="av" aria-hidden="true">${first(w.name)}</span>`)}<span>${who.length === 1 ? tr("{names} works on it", { names: html`<b>${team}</b>` }) : tr("{names} work on it", { names: html`<b>${team}</b>` })}${c.approved ? html`<span class="small"> · ${tr("last activity {when}", { when: dayTag(c.last_activity) })}</span>` : ""}</span></p>
 ${c.approved ? "" : html`<p class="wait">${r.needs_design ? tr("Asked to work on it. It needs design first, so it waits for a maintainer's OK.") : tr("Asked to work on it. It waits for a maintainer's OK.")}</p>`}`
   : html`<p class="small">${tr("Nobody works on it yet.")}${r.status === "new" ? html` ${tr("A maintainer accepts it first.")}` : ""}</p>${r.needs_design ? html`<p class="wait">${tr("Needs design: a maintainer OKs who works on it, after the design is agreed.")}</p>` : ""}`}
 ${prs.length ? html`<p class="prs">${prs.map(x => html`<span class="pr"><a href="${`https://github.com/tarikbc/ZyperOS/pull/${x.number}`}"><b>#${x.number}</b></a> ${x.rel === "fixes" ? tr("Fixes") : tr("Part of")} <span class="chip">${PRSTATE[x.state] ? tr(PRSTATE[x.state]) : x.state}</span></span>`)}</p>` : ""}</div>

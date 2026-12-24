@@ -89,9 +89,10 @@ async function mayAnswer(env, r, p) {
   return !(await env.DB.prepare("SELECT 1 FROM claim_people WHERE request_id = ? AND person_id = ?").bind(r.id, p.id).first());
 }
 
-// A comment or a file from someone the ask went to answers what was asked
+// A comment or a file from someone the ask went to answers what was asked.
+// Gives the asker's id when they were told so
 export async function answered(env, ctx, r, p) {
-  if (!r.asked || !(await mayAnswer(env, r, p))) return;
+  if (!r.asked || !(await mayAnswer(env, r, p))) return null;
   await env.DB.prepare("UPDATE requests SET asked = NULL, asked_note = NULL WHERE id = ?").bind(r.id).run();
   await addEvent(env.DB, r.id, en("{name} answered", { name: p.name }), p.id);
   if (r.asked_by) await notify(env, ctx, r.id, en("{name} answered on #{id}.", { name: p.name, id: r.id }), { to: r.asked_by, actor: p.id });
@@ -100,6 +101,7 @@ export async function answered(env, ctx, r, p) {
   // instead: anyone can vote, so others' words never steer its steps
   if (p.id === r.person_id) await env.DB.prepare(`UPDATE bot_reviews SET requeued_at = ? WHERE request_id = ? AND action = 'ask_reporter' AND round = 1 AND requeued_at IS NULL
     AND ? = (SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'zyperbot_person')`).bind(now(), r.id, r.asked_by || 0).run();
+  return r.asked_by || null;
 }
 
 // The developer saw the answer somewhere else (a vote's comment, Discord)

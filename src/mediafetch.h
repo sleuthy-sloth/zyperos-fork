@@ -3,6 +3,7 @@
 #define ZYPEROS_MEDIAFETCH_H
 
 #include <stdbool.h>
+#include <sys/stat.h>
 
 #include "artsrc.h"
 
@@ -98,7 +99,7 @@ bool mf_want_full(int i);
 bool mf_get_video(void);
 
 /* Candidate `i` becomes the game's cover: the one there was goes to
- * .media/.before/<stem>.png, and the records with them (artsrc_swap). The
+ * .media/.before/<stem>.png, and the records with them (artsrc_records). The
  * shelf's art_shrink is the caller's, as the page knows when. False with
  * nothing changed when it could not be copied. */
 bool mf_use(int i, char *dest, int destn);
@@ -130,5 +131,25 @@ bool mf_before_path(const char *roms, const char *folder, const char *stem,
 bool mf_file_use(const char *roms, const char *folder, const char *stem, const char *from,
                  const art_source *as, char *dest, int destn);
 bool mf_file_put_back(const char *roms, const char *folder, const char *stem);
+/* One of the game's own screenshots as its cover. One that takes the place of
+ * another screenshot leaves Before alone, so Before is the cover from before
+ * the screenshots however many are tried; the screenshot it replaces is still
+ * in Screenshots. mf_file_use over a screenshot leaves it alone too, when
+ * there is one. `when` is the shot's time, which the record keeps. */
+bool mf_file_use_own(const char *roms, const char *folder, const char *stem, const char *from,
+                     long when, char *dest, int destn);
+/* The time (shot_secs) of the screenshot that is the cover, -1 when it is
+ * none: the record's, while the cover is still the file that was recorded
+ * (one put there by hand since has another size) */
+long mf_file_own_when(const char *roms, const char *folder, const char *stem);
+/* The two records go with the covers they are of, by the files' sizes: after a
+ * power cut in the middle of a change, or a cover put there by hand, one may
+ * be of the other's file or of none. Before they are read to be shown. */
+void mf_file_settle(const char *roms, const char *folder, const char *stem);
+/* art_shrink's last step, on its own thread: `tmp`, made of the file `was`
+ * at `path`, takes its place, its size in the record before it does. False,
+ * nothing changed, when `path` is another file by now: a cover picked, or put
+ * back, while that one was made smaller. */
+bool mf_file_shrunk(const char *path, const char *tmp, const struct stat *was);
 
 #endif

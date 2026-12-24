@@ -783,10 +783,18 @@ static const struct { SDL_Scancode key; int btn; } keymap[] = {
  * of their own, so a 0 is a stick at rest and anything else a push.
  *
  * A poll is a frame: the core polls once in each. OR'd with the keyboard,
- * so a script and a person can share a window. Read once, at the first poll. */
+ * so a script and a person can share a window. Read once, at the first poll.
+ *
+ * DIATOM_INPUT_SCRIPT_WAIT=poll:path stands the script at that poll, its
+ * buttons held and the game running on, until the file `path` is there: for a
+ * test that has something to say while they are held. On the test clock a
+ * hundred polls go by in a tenth of a second or less, so a line sent "at" a
+ * poll with no wait there lands anywhere. */
 static struct { long at; uint32_t held, tap; int16_t lx, ly, rx, ry; } g_script[64];
 static int  g_script_n = -1;
 static long g_polls;
+static long g_wait_at;               /* DIATOM_INPUT_SCRIPT_WAIT's poll, 0 none or over */
+static const char *g_wait_for;
 static bool g_script_stick;          /* the script moves a left stick */
 static int16_t g_lx, g_ly, g_rx, g_ry; /* where it has them at this poll */
 
@@ -801,6 +809,11 @@ static void script_load(void)
 
 	g_script_n = 0;
 	if (!e || !*e) return;
+	g_wait_for = getenv("DIATOM_INPUT_SCRIPT_WAIT");
+	if (g_wait_for && (g_wait_for = strchr(g_wait_for, ':'))) {
+		g_wait_at = strtol(getenv("DIATOM_INPUT_SCRIPT_WAIT"), NULL, 10);
+		g_wait_for++;
+	}
 	snprintf(buf, sizeof buf, "%s", e);
 	for (step = strtok_r(buf, ";", &save); step && g_script_n < 64;
 	     step = strtok_r(NULL, ";", &save)) {
@@ -843,6 +856,10 @@ static uint32_t script_held(uint32_t *tap)
 	int i;
 
 	if (g_script_n < 0) script_load();
+	if (g_wait_at && g_polls == g_wait_at) {
+		if (access(g_wait_for, F_OK) == 0) g_wait_at = 0;
+		else g_polls--;
+	}
 	g_polls++;
 	*tap = 0;
 	g_lx = g_ly = g_rx = g_ry = 0;

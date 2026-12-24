@@ -12,6 +12,10 @@ book that docs/nav.txt calls unannounced is built and opens by its address,
 but its pages ask search engines not to list them (noindex) and stay out of
 the sitemap: pages for something no release has yet.
 
+Each page is built in every language of the site too, /<language>/docs/...,
+from the tables of site/i18n/docs/ (mk/site_docs_i18n.py): a text with a
+translation is put in its place, and one with none shows in English.
+
 One text, one place. A page is a Markdown file of the repository, the same
 file GitHub shows: its first heading is its title and its first paragraph
 its lead. docs/nav.txt has the books, the order and each page's kind; a
@@ -43,9 +47,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'mk'))
+import site_docs_i18n as i18n  # noqa: E402 (beside this file; each page in each language)
 SITE = 'https://zyperos.com'
 SOURCE = 'https://github.com/tarikbc/ZyperOS/blob/main/'
 NAV = ROOT / 'docs/nav.txt'
@@ -250,27 +257,28 @@ class Page:
             held.append(f'<a href="{esc(self.href(m.group(2)))}">{self.inline(m.group(1))}</a>')
             return f'\x00{len(held) - 1}\x00'
         text = re.sub(r'\[((?:[^\]`]|`[^`]*`)+)\]\(([^)\s]+)\)', link, text)
-        out = []
-        for part in re.split(r'(`[^`]+`)', text):
-            if len(part) > 2 and part.startswith('`') and part.endswith('`'):
-                self.named.append(part[1:-1])
-                keep = ' class="nb"' if len(part) <= 30 else ''
-                out.append(f'<code{keep}>{esc(part[1:-1])}</code>')
-                continue
-            s = esc(part, quote=False)
-            s = re.sub(r'&lt;(/?kbd)&gt;', r'<\1>', s)
 
-            def bold(m):
-                word = m.group(1)
-                if word in ROUND:
-                    return f'<kbd class="key round">{word}</kbd>'
-                if word in PILL:
-                    return f'<kbd class="key">{word}</kbd>'
-                return f'<strong>{word}</strong>'
-            s = re.sub(r'\*\*([^*]+)\*\*', bold, s)
-            s = re.sub(r'(?<![\w*])\*([^*\s][^*]*)\*(?!\w)', r'<em>\1</em>', s)
-            out.append(s)
-        return re.sub(r'\x00(\d+)\x00', lambda m: held[int(m.group(1))], ''.join(out))
+        # code is held as a link is, so that bold words around it are found
+        # in the whole line (a line cut at its code had no bold across it)
+        def code(m):
+            self.named.append(m.group(1))
+            keep = ' class="nb"' if len(m.group(0)) <= 30 else ''
+            held.append(f'<code{keep}>{esc(m.group(1))}</code>')
+            return f'\x00{len(held) - 1}\x00'
+        text = re.sub(r'`([^`]+)`', code, text)
+        s = esc(text, quote=False)
+        s = re.sub(r'&lt;(/?kbd)&gt;', r'<\1>', s)
+
+        def bold(m):
+            word = m.group(1)
+            if word in ROUND:
+                return f'<kbd class="key round">{word}</kbd>'
+            if word in PILL:
+                return f'<kbd class="key">{word}</kbd>'
+            return f'<strong>{word}</strong>'
+        s = re.sub(r'\*\*([^*]+)\*\*', bold, s)
+        s = re.sub(r'(?<![\w*])\*([^*\s][^*]*)\*(?!\w)', r'<em>\1</em>', s)
+        return re.sub(r'\x00(\d+)\x00', lambda m: held[int(m.group(1))], s)
 
     def blocks(self, src):
         lines = src.split('\n')
@@ -432,8 +440,8 @@ def checks_table(page):
         raise Fault('docs/building.md: the table of the checks has no row')
     page.checks = rows
     out = ['<p class="filter"><input type="search" placeholder="Filter the checks" aria-label="Filter the checks" data-filter>'
-           f'<span data-filter-count>{len(rows)} checks</span></p>',
-           '<div class="table-wrap checks"><table><thead><tr><th>Check</th><th>What it holds</th></tr></thead><tbody data-filter-rows>']
+           f'<span data-filter-count translate="no">{len(rows)} checks</span></p>',
+           '<div class="table-wrap checks"><table><thead><tr><th>Check</th><th>What it holds</th></tr></thead><tbody data-filter-rows translate="no">']
     plain = Page.__new__(Page)
     plain.file, plain.by_file, plain.links, plain.named = 'docs/building.md', page.by_file, [], []
     for name, what in rows:
@@ -478,6 +486,7 @@ def head(page, title, lead, live, assets):
 <title>{esc(title)} | ZyperOS Docs</title>
 <meta name="description" content="{esc(desc)}">
 {robots}<link rel="canonical" href="{url}">
+{i18n.alternates(i18n.table_name(page.entry), address(page.entry))}
 <link rel="alternate" type="text/markdown" href="{SITE}{text_copy(page.entry)}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
@@ -593,7 +602,7 @@ def render(page, books, built, order, live, assets):
 <div class="prose">
 {page.body}
 </div>
-<p class="page-source"><span>This page is <code>{esc(page.file)}</code></span><a href="{SOURCE}{esc(page.file)}">Change this page</a><a href="{twin}">Read it as text</a></p>
+<p class="page-source"><span><span>This page is</span> <code>{esc(page.file)}</code></span><a href="{SOURCE}{esc(page.file)}">Change this page</a><a href="{twin}">Read it as text</a></p>
 <nav class="legend" aria-label="Pages">{a}{b}</nav>
 </article>
 </main>
@@ -607,12 +616,14 @@ def text_of(htm):
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', htm))).strip()
 
 
-def search_entries(page, book_title):
+def search_entries(page, book_title, kind=None, base=''):
+    """kind and base: a language's word for the page's kind, and the folder
+    its pages are under"""
     body = re.sub(r'<div class="code[^"]*">.*?</pre></div>', ' ', page.body, flags=re.S)
     body = re.sub(r'<div class="(cardstrip|table-wrap checks)".*?</div>\n?</div>', ' ', body, flags=re.S)
     body = re.sub(r'<p class="(step-time|where|filter)">.*?</p>', ' ', body, flags=re.S)
     cut = re.split(r'<h2[^>]*id="([^"]+)"[^>]*>(.*?)</h2>', body, flags=re.S)
-    kind, url = KINDS[page.entry['kind']], address(page.entry)
+    kind, url = kind or KINDS[page.entry['kind']], base + address(page.entry)
     out = [{'k': kind, 't': page.title, 'p': book_title, 'u': url, 'x': (text_of(page.lead) + ' ' + text_of(cut[0]))[:400], 'w': 3}]
     for k in range(1, len(cut), 3):
         out.append({'k': kind, 't': text_of(cut[k + 1]), 'p': page.title, 'u': f'{url}#{cut[k]}', 'x': text_of(cut[k + 2])[:400], 'w': 2})
@@ -653,40 +664,67 @@ def into_sitemap(out, pages):
     if not sitemap.is_file():
         return
     text = sitemap.read_text(encoding='utf-8')
-    lines = ''.join(f'  <url><loc>{SITE}{address(e)}</loc><lastmod>{day_of(e["file"])}</lastmod></url>\n' for e in pages)
+    lines = ''.join(f'  <url><loc>{SITE}{i18n.address(L, address(e))}</loc><lastmod>{day_of(e["file"])}</lastmod></url>\n'
+                    for e in pages for L in i18n.site().LANGS if i18n.written(i18n.table_name(e), L))
     if text.count('</urlset>') != 1:
         raise Fault('sitemap.xml has no one </urlset> to put the docs\' pages before')
     sitemap.write_text(text.replace('</urlset>', lines + '</urlset>'), encoding='utf-8')
 
 
+def asset_versions():
+    return {kind: hashlib.sha256((ROOT / f'site/docs.{kind}').read_bytes()).hexdigest()[:12] for kind in ('css', 'js')}
+
+
+def english_pages(loaded=None):
+    """Every page as it is built in English: {its table's name: (its address,
+    its HTML)}. mk/site_docs_i18n.py reads the texts to translate from these."""
+    home, books, built = loaded or load()
+    order, assets = pages_of(books), asset_versions()
+    return {i18n.table_name(page.entry): (address(page.entry), render(page, books, built, order, announced(page.entry, books), assets))
+            for page in built.values()}
+
+
 def build(out):
     home, books, built = load()
-    order = pages_of(books)
     docs = out / 'docs'
     if docs.exists():
         shutil.rmtree(docs)
     (docs / 'img').mkdir(parents=True)
-    assets = {}
     for kind in ('css', 'js'):
         src = ROOT / f'site/docs.{kind}'
         shutil.copyfile(src, out / src.name)
-        assets[kind] = hashlib.sha256(src.read_bytes()).hexdigest()[:12]
+    pages = english_pages((home, books, built))
     index = []
     titles = {b['id']: b['title'] for b in books}
     for page in built.values():
         e = page.entry
         where = docs if e['kind'] == 'home' else docs / e['book'] / e['slug']
         where.mkdir(parents=True, exist_ok=True)
-        (where / 'index.html').write_text(render(page, books, built, order, announced(e, books), assets), encoding='utf-8')
+        (where / 'index.html').write_text(pages[i18n.table_name(e)][1], encoding='utf-8')
         (out / text_copy(e).lstrip('/')).write_text(page.source, encoding='utf-8')
         for rel in getattr(page, 'pictures', []):
             shutil.copyfile(ROOT / rel, docs / 'img' / Path(rel).name)
         if e['kind'] != 'home':
             index += search_entries(page, titles[e['book']])
     (docs / 'search.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+    def index_for(fragment, word, L):
+        """The search rows in a language: each page's texts as its tables say them"""
+        rows = []
+        for page in built.values():
+            e = page.entry
+            if e['kind'] == 'home':
+                continue
+            name = i18n.table_name(e)
+            lead = fragment(name, f'<p>{page.lead}</p>')[3:-4] if page.lead else ''
+            said = types.SimpleNamespace(body=fragment(name, page.body), title=word(name, page.title), lead=lead, entry=e,
+                                         checks=getattr(page, 'checks', []))
+            rows += search_entries(said, word(name, titles[e['book']]), word(name, KINDS[e['kind']]), '/' + L['dir'])
+        return rows
+    left = i18n.build(out, pages, index_for)
     listed = [page.entry for page in built.values() if announced(page.entry, books)]
     into_sitemap(out, listed)
-    return len(built), len(index), len(built) - len(listed)
+    return len(built), len(index), len(built) - len(listed), left
 
 
 # ---------------------------------------------------------------------- check
@@ -706,9 +744,10 @@ def check():
         home, books, built = load()
     except Fault as e:
         return [str(e)]
-    targets = set(re.findall(r'^([A-Za-z0-9_.-]+):', (ROOT / 'Makefile').read_text(encoding='utf-8'), re.M))
-    for mk in (ROOT / 'mk/checks').glob('*.mk'):
-        targets.add(mk.stem)
+    # the targets make knows: the Makefile's, and the ones its mk/ files define
+    targets = set()
+    for mk in [ROOT / 'Makefile', *sorted((ROOT / 'mk').glob('*.mk')), *sorted((ROOT / 'mk/checks').glob('*.mk'))]:
+        targets.update(re.findall(r'^([A-Za-z0-9_.-]+):', mk.read_text(encoding='utf-8'), re.M))
     for file, page in built.items():
         text = page.source
         if '\u2014' in text:
@@ -770,20 +809,39 @@ def check():
         except Fault as e:
             problems.append(str(e))
         else:
-            problems += dead_links(out)
+            problems += dead_links(out) + loose_marks(out)
+    # the translations: what is wrong, never what is missing
+    names = {'frame'} | {i18n.table_name(page.entry) for page in built.values()}
+    for b in books:
+        if b['id'] in ('frame', 'home'):
+            problems.append(f'docs/nav.txt: a book cannot be called {b["id"]}: that is a table of site/i18n/docs/')
+    problems += i18n.faults(names)
+    return problems
+
+
+def loose_marks(out):
+    """A built page that still shows the marks of bold: a ** that made no
+    bold word, which a reader would see as two stars"""
+    problems = []
+    for page in sorted(out.rglob('*.html')):
+        text = page.read_text(encoding='utf-8')
+        m = re.search(r'<article.*?</article>', text, re.S)
+        body = re.sub(r'<(pre|code)\b.*?</\1>', '', m.group(0) if m else text, flags=re.S)
+        for hit in re.findall(r'[^<>\n]{0,40}\*\*[^<>\n]{0,20}', body):
+            problems.append(f'{page.relative_to(out).as_posix()}: two stars show in the page, a bold that did not form: "{html.unescape(hit).strip()}"')
     return problems
 
 
 def dead_links(out):
-    """Each link of a built page to an address of the docs that no file of
-    the build answers"""
+    """Each link of a built page to an address of the docs, in any language,
+    that no file of the build answers"""
     problems = []
     for page in sorted(out.rglob('*.html')):
         rel = page.relative_to(out).as_posix()
         for href in sorted(set(re.findall(r'\b(?:href|src)="([^"]+)"', page.read_text(encoding='utf-8')))):
             path = href[len(SITE):] if href.startswith(SITE + '/') else href
             path = path.partition('#')[0].partition('?')[0]
-            if not re.match(r'/docs(?:[/.]|$)', path):
+            if not re.match(r'(?:/[a-z]{2}(?:-[a-z]+)?)?/docs(?:[/.]|$)', path):
                 continue
             file = out / path.lstrip('/')
             if path.endswith('/') or file.is_dir():
@@ -809,8 +867,11 @@ def main():
     if not args.out:
         ap.error('--out OUT, or --check')
     try:
-        n, rows, quiet = build(args.out)
+        n, rows, quiet, left = build(args.out)
         print(f'docs: {n} pages, {rows} search entries' + (f' ({quiet} pages not announced: noindex, not in the sitemap)' if quiet else ''))
+        if any(left.values()):
+            print('docs: texts shown in English: ' + ', '.join(f'{code} {n}' for code, n in left.items() if n)
+                  + ' (python3 mk/site_docs_i18n.py --todo)')
     except Fault as e:
         print(f'docs: {e}', file=sys.stderr)
         return 1

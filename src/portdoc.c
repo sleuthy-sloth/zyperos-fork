@@ -558,6 +558,20 @@ void pd_script(const char *text, char *dir, size_t dn, char *gptk, size_t gn, bo
 	}
 }
 
+bool pd_on_portmaster(const char *text)
+{
+	static const char NAME[] = "control.txt";
+	const char *l, *at;
+
+	for (l = text; l && *l; l = strchr(l, '\n'), l = l ? l + 1 : NULL) {
+		while (*l == ' ' || *l == '\t') l++;
+		if (*l == '#') continue;
+		for (at = l; *at && *at != '\n'; at++)
+			if (!strncasecmp(at, NAME, sizeof NAME - 1)) return true;
+	}
+	return false;
+}
+
 /* ---- all of it ---------------------------------------------------------------- */
 
 /* The port's folder's own file of this kind: the one whose name (cased any

@@ -826,18 +826,62 @@ class DevTools:
             whole+=self._take(n)
             if b0&0x0f==0x8: raise EOFError('DevTools closed')
             if b0&0x80: return whole.decode()
-    def call(self,method,**params):
+    def _send(self,method,params):
         self.n+=1
         data=json.dumps({'id':self.n,'method':method,'params':params}).encode()
         mask=os.urandom(4);head=bytearray([0x81])
         if len(data)<126: head.append(0x80|len(data))
         else: head.append(0x80|126);head+=struct.pack('>H',len(data))
         self.s.sendall(bytes(head)+mask+bytes(b^mask[i%4] for i,b in enumerate(data)))
+    def call(self,method,**params):
+        self._send(method,params)
         while True:
             m=json.loads(self._message())
             if m.get('id')==self.n:
                 if 'error' in m: raise RuntimeError(f'{method}: {m["error"]}')
                 return m.get('result',{})
+    def back(self):
+        """Back, as the browser's button: asked of the browser, not of the
+        page with history.back(), whose answer is lost when the page is gone
+        before it is sent ("Inspected target navigated or closed"). Returns
+        once the page before is the tab's, so the next call is for it."""
+        self.call('Page.enable')
+        history=self.call('Page.getNavigationHistory')
+        entry=history['entries'][history['currentIndex']-1]['id']
+        self._send('Page.navigateToHistoryEntry',{'entryId':entry})
+        answered=there=False
+        while not (answered and there):
+            m=json.loads(self._message())
+            if m.get('id')==self.n:
+                if 'error' in m: raise RuntimeError(f'Page.navigateToHistoryEntry: {m["error"]}')
+                answered=True
+            elif m.get('method')=='Page.frameNavigated' and 'parentId' not in m['params']['frame']: there=True
+
+def end_chrome(browser,profile):
+    """End a Chrome started with --remote-debugging-port=0 on `profile`, and
+    return once the profile is nobody's, so its folder can be removed. The
+    browser process does not wait for its network service, which writes its
+    state into the profile's Default as it ends, after the browser has. The
+    processes to wait for are the ones Chrome lists itself: Google Chrome's
+    updater, which it starts and which stays 20 s and more, is not one."""
+    others=[];port=profile/'DevToolsActivePort'
+    try:
+        if browser.poll() is None and port.is_file() and len(port.read_text().split())==2:
+            number,path=port.read_text().split()
+            dt=DevTools(f'ws://127.0.0.1:{number}{path}')
+            others=[p['id'] for p in dt.call('SystemInfo.getProcessInfo')['processInfo'] if p['id']!=browser.pid]
+            dt.s.close()
+    finally:
+        browser.terminate()
+        try: browser.wait(timeout=30)
+        except subprocess.TimeoutExpired: browser.kill();browser.wait()
+    end=time.monotonic()+30
+    while others:
+        for pid in list(others):
+            try: os.kill(pid,0)
+            except ProcessLookupError: others.remove(pid)
+        if others and time.monotonic()>end: raise RuntimeError(f"Chrome's processes {others} still run 30 s after it ended")
+        if others: time.sleep(0.02)
 
 def page_shots(chrome,dest,only,manifest):
     with tempfile.TemporaryDirectory(prefix='zyperos-portal-') as temporary:
@@ -909,7 +953,7 @@ def page_shots(chrome,dest,only,manifest):
                     'sha256':hashlib.sha256(target.read_bytes()).hexdigest()})
                 print('light/'+name,flush=True)
         finally:
-            if browser: browser.terminate();browser.wait()
+            if browser: end_chrome(browser,profile)
             server.stdin.close();server.wait(timeout=10)
 
 # NES Player 2's play page on a phone held upright and on its side, as the
@@ -1008,7 +1052,7 @@ def play_shots(chrome,dest,only,manifest):
                 dt.s.close()
                 urllib.request.urlopen(f'http://127.0.0.1:{debug}/json/close/{tab["id"]}',timeout=30)
         finally:
-            if browser: browser.terminate();browser.wait()
+            if browser: end_chrome(browser,profile)
             for proc in (server,feed):
                 if not proc: continue
                 proc.terminate()

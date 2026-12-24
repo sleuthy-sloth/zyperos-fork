@@ -19,11 +19,18 @@
  * then credits nothing rather than guessing.
  *
  * The value is one line, "<source>|<kind>|<region>|<by>", every part plain
- * text without a "|": source ss, lr or sg; kind box, box3d, title, shot or
+ * text without a "|": source ss, lr, sg or own; kind box, box3d, title, shot or
  * fan; region ScreenScraper's code ("us", "jp") or empty; by the artist's
- * name, or libretro's name for the picture, or empty. */
+ * name, or libretro's name for the picture, or empty; for one of the game's
+ * own screenshots, the time it was taken (shot_secs).
+ *
+ * A fifth part, when it is there, is the file the record is of: its size in
+ * bytes, and after a space the size art_shrink made of it. A cover of another
+ * size was put there by hand since, and the record is not its. */
 
-typedef enum { AS_NONE = -1, AS_LR, AS_SS, AS_SG, AS_SOURCES } as_source;
+/* AS_OWN, a screenshot of the player's own, is no source that is asked, so it
+ * is past AS_SOURCES */
+typedef enum { AS_NONE = -1, AS_LR, AS_SS, AS_SG, AS_SOURCES, AS_OWN = AS_SOURCES } as_source;
 typedef enum { AK_BOX, AK_BOX3D, AK_TITLE, AK_SHOT, AK_FAN, AK_KINDS } as_kind;
 
 typedef struct {
@@ -31,6 +38,7 @@ typedef struct {
 	as_kind   kind;
 	char      region[8];
 	char      by[200];         /* as long as a libretro name (artscrape.c's NAME_MAX_) */
+	long long size, small;     /* the file's, and made smaller; 0 not known */
 } art_source;
 
 /* Pure, for tools/media-check.c */
@@ -38,6 +46,8 @@ bool artsrc_format(const art_source *s, char *out, size_t n);
 bool artsrc_parse(const char *v, art_source *out);
 /* The same picture, as far as a record can say: source, kind, region and by */
 bool artsrc_same(const art_source *a, const art_source *b);
+/* The record is of a file this size */
+bool artsrc_of(const art_source *s, long long size);
 /* "ScreenScraper", "libretro", "SteamGridDB": a product's name, never
  * translated */
 const char *artsrc_name(as_source s);
@@ -47,9 +57,11 @@ bool artsrc_key(const char *prefix, const char *folder, const char *name, char *
 bool artsrc_get(const char *folder, const char *name, art_source *out);
 bool artsrc_set(const char *folder, const char *name, const art_source *s);
 bool artsrc_get_before(const char *folder, const char *name, art_source *out);
-/* The shelf's record becomes Before's and Before's the shelf's, either
- * missing as it is: Use as Cover and Put Back move the files the same way */
-void artsrc_swap(const char *folder, const char *name);
+/* Both records at once, src AS_NONE for none, and on the card when it is back:
+ * the covers' files are moved by them (src/mediafile.c); within another
+ * thread's transaction, on the card as that one ends. True with no library
+ * too. */
+bool artsrc_records(const char *folder, const char *name, const art_source *shelf, const art_source *before);
 /* Both records gone: the game was deleted */
 void artsrc_forget(const char *folder, const char *name);
 

@@ -9,6 +9,7 @@
 
 &{/} {
 	model = "R36S clone: Y3506_V05_20251215 2601";
+	zyperos,jack-proven;
 };
 
 /* Its panel, in its stock tree's native mode */
@@ -53,7 +54,7 @@
 
 &{/rk817-sound-amplified} {
 	status = "okay";
-	simple-audio-card,hp-det-gpios = <&gpio2 22 1>;	/* gpio2 PC6, active low, as its stock tree has it */
+	simple-audio-card,hp-det-gpios = <&gpio2 22 0>;	/* gpio2 PC6, active high, its line low with nothing in it, its stock tree's active low notwithstanding */
 };
 
 /* Its battery and charging */

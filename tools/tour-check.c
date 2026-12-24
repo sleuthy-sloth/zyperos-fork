@@ -41,9 +41,9 @@ static bool near(float a, float b) { return a - b < 0.002f && b - a < 0.002f; }
 static const tour_key RIGHT[TOUR_STEPS] = {
 	[TOUR_WELCOME] = TK_A, [TOUR_MOVE] = TK_RIGHT, [TOUR_A] = TK_A, [TOUR_B] = TK_B,
 	[TOUR_Y] = TK_Y, [TOUR_X] = TK_X, [TOUR_MENU] = TK_MENU, [TOUR_SELECT] = TK_SELECT,
-	/* MENU first, then X (walk presses MENU); the lock's chord, taken by
-	 * the tutorial; the unlock is a hold (walk holds it) */
-	[TOUR_QUIT] = TK_X, [TOUR_LOCK] = TK_LOCK, [TOUR_UNLOCK] = TK_KEYS,
+	/* MENU first, then X (walk presses MENU); the screenshot's chord; the
+	 * lock's, taken by the tutorial; the unlock is a hold (walk holds it) */
+	[TOUR_QUIT] = TK_X, [TOUR_SHOT] = TK_SHOT, [TOUR_LOCK] = TK_LOCK, [TOUR_UNLOCK] = TK_KEYS,
 	[TOUR_VOL] = TK_VOL, [TOUR_BRIGHT] = TK_BRIGHT, [TOUR_POWER] = TK_POWER,
 	[TOUR_THEME] = TK_A, [TOUR_HOME] = TK_A, [TOUR_SAVER] = TK_A, [TOUR_SOUNDS] = TK_A, [TOUR_MUSIC] = TK_A,
 	[TOUR_FINISH] = TK_A,
@@ -200,10 +200,10 @@ static void choices(void)
 
 	tour_start(&t, T0, DEV(false));
 	ck(tour_segments(&t) == TOUR_LESSONS + TOUR_CHOICES - 1 && tour_segment(&t) == -1,
-	   "no menu music: 17 segments, and the welcome has none");
+	   "no menu music: 18 segments, and the welcome has none");
 	tour_set_music(&t, true);
-	ck(tour_segments(&t) == TOUR_LESSONS + TOUR_CHOICES && TOUR_LESSONS + TOUR_CHOICES == 18,
-	   "with it, 18");
+	ck(tour_segments(&t) == TOUR_LESSONS + TOUR_CHOICES && TOUR_LESSONS + TOUR_CHOICES == 19,
+	   "with it, 19");
 	for (c = TOUR_MOVE; c <= TOUR_MUSIC; c++) {
 		if (c == TOUR_STICKS) continue;
 		tour_pose(&t, (tour_step)c, T0, 2000, -1, DEV(false));
@@ -214,7 +214,7 @@ static void choices(void)
 		ck(tour_segment(&t) == c - TOUR_MOVE, "...counting the sticks step where it comes");
 	}
 	tour_set_sticks(&t, true);
-	ck(tour_segments(&t) == 19, "with the sticks step, 19");
+	ck(tour_segments(&t) == 20, "with the sticks step, 20");
 	tour_pose(&t, TOUR_SOUNDS, T0, 2000, 0, DEV(false));
 	tour_set_music(&t, true);
 	tour_tick(&t, T0 + DS_MS_TOUR_REWARD);
@@ -804,7 +804,7 @@ static void every_key(void)
 				if ((key == TK_VOL && st != TOUR_VOL && st != TOUR_BRIGHT) ||
 				    (key == TK_BRIGHT && st != TOUR_BRIGHT) ||
 				    (key == TK_POWER && st != TOUR_POWER) || (key == TK_LOCK && st != TOUR_LOCK) ||
-				    (key == TK_SHOT && st != TOUR_MENU) || key == TK_HOME)
+				    (key == TK_SHOT && st != TOUR_MENU && st != TOUR_SHOT) || key == TK_HOME)
 					quiet = true;
 				want = lands ? DS_SOUND_REWARD
 				     : key == TK_START && st != TOUR_UNLOCK ? DS_SOUND_BACK
@@ -1044,10 +1044,10 @@ static void menu_jobs(void)
 	tour t;
 
 	printf("Leave a Game and Lock the Screen:\n");
-	ck(TOUR_QUIT == TOUR_MENU + 1 && TOUR_LOCK == TOUR_QUIT + 1 && TOUR_UNLOCK == TOUR_LOCK + 1 &&
+	ck(TOUR_QUIT == TOUR_MENU + 1 && TOUR_SHOT == TOUR_QUIT + 1 && TOUR_LOCK == TOUR_SHOT + 1 && TOUR_UNLOCK == TOUR_LOCK + 1 &&
 	   TOUR_SELECT == TOUR_UNLOCK + 1,
 	   "they come after Settings, the unlock after the lock, before Music");
-	ck(TOUR_LESSONS == 13, "thirteen lessons now");
+	ck(TOUR_LESSONS == 14, "fourteen lessons now");
 	tour_pose(&t, TOUR_QUIT, T0, 2000, -1, DEV(true));
 	ck(tour_step_info(TOUR_QUIT)->glyph == TG_KEYS && !strcmp(tour_step_info(TOUR_QUIT)->label, "MENU, X"),
 	   "Leave a Game's glyph is MENU, a comma and X");
@@ -1077,7 +1077,7 @@ static void menu_jobs(void)
 	ck(t.step == TOUR_QUIT && tour_key_checked(&t, 0) && tour_key_checked(&t, 1),
 	   "both kept through the reward");
 	tour_tick(&t, T0 + 80 + DS_MS_TOUR_REWARD);
-	ck(t.step == TOUR_LOCK && !tour_key_checked(&t, 0) && !tour_key_checked(&t, 1),
+	ck(t.step == TOUR_SHOT && !tour_key_checked(&t, 0) && !tour_key_checked(&t, 1),
 	   "and no glyph of the next lesson is checked");
 	tour_pose(&t, TOUR_QUIT, T0, 4000, 300, DEV(true));
 	ck(tour_key_checked(&t, 0) && tour_key_checked(&t, 1) && tour_quit_menu_in(&t),
@@ -1115,6 +1115,27 @@ static void menu_jobs(void)
 	ck(tour_part_press(&t, TP_X, T0) > 0.5f && tour_part_press(&t, TP_MENU, T0) == 0.0f,
 	   "and then X");
 
+	tour_menu_keys(IN_L1, IN_L2, "MENU+L1", "MENU+L2");
+	/* Take a Screenshot: the chord the launcher takes as on any screen */
+	tour_pose(&t, TOUR_SHOT, T0, 2000, -1, DEV(true));
+	ck(tour_step_info(TOUR_SHOT)->glyph == TG_KEYS && !strcmp(tour_step_info(TOUR_SHOT)->label, "MENU+L1"),
+	   "Take a Screenshot's glyph is MENU, a plus and L1");
+	ck(!strcmp(tour_step_info(TOUR_SHOT)->line, "Hold MENU, then press L1 to take one."), "its line");
+	ck(tour_press(&t, TK_MENU, T0) == DS_SOUND_DENY && !strcmp(t.hint, "Hold MENU, then press L1."),
+	   "MENU alone: how the chord goes");
+	ck(tour_press(&t, TK_L1, T0 + 10) == DS_SOUND_DENY && !strcmp(t.hint, "That's L1. Hold MENU too."),
+	   "L1 alone: hold MENU too");
+	ck(tour_press(&t, TK_L2, T0 + 20) == DS_SOUND_DENY && !strcmp(t.hint, "That's L2. Try MENU+L1."),
+	   "L2, the lock's: try MENU+L1");
+	ck(tour_press(&t, TK_LOCK, T0 + 25) == TOUR_QUIET && !t.done, "the lock's chord is nothing here");
+	ck(tour_press(&t, TK_SHOT, T0 + 30) == DS_SOUND_REWARD && t.done && !t.wrong, "the chord: the reward");
+	tour_pose(&t, TOUR_SHOT, T0, 500 + TOUR_SHOT_KEY_AT + 80, -1, DEV(true));
+	ck(tour_part_press(&t, TP_MENU, T0) > 0.5f && tour_part_press(&t, TP_L1, T0) > 0.5f &&
+	   tour_part_press(&t, TP_L2, T0) == 0.0f, "its loop holds MENU over L1");
+	tour_menu_keys(IN_R1, IN_L2, "MENU+R1", "MENU+L2");
+	ck(!strcmp(tour_step_info(TOUR_SHOT)->label, "MENU+R1") &&
+	   !strcmp(tour_step_info(TOUR_SHOT)->line, "Hold MENU, then press R1 to take one."),
+	   "with Screenshot on R1 in Hotkeys, the lesson says R1");
 	tour_menu_keys(IN_L1, IN_L2, "MENU+L1", "MENU+L2");
 	tour_lock_hold(2000);
 	tour_pose(&t, TOUR_LOCK, T0, 2000, -1, DEV(true));
@@ -1212,12 +1233,10 @@ static void menu_jobs(void)
 	   !strcmp(tour_step_info(TOUR_LOCK)->line, "Hold MENU, then press R2 to lock.") &&
 	   !strcmp(tour_step_info(TOUR_UNLOCK)->line, "Hold SELECT and START 3 s to unlock."),
 	   "the lock's button and hold as Hotkeys has them");
-	ck(!strcmp(tour_step_info(TOUR_MENU)->note, "MENU+L1 takes a screenshot, in a game too."),
-	   "Settings' note says the screenshot, the lock being a lesson of its own");
+	ck(!tour_step_info(TOUR_MENU)->note, "Settings has no note of its own");
 	tour_menu_word("FN");
 	ck(!strcmp(tour_step_info(TOUR_LOCK)->line, "Hold FN, then press R2 to lock.") &&
-	   !strcmp(tour_step_info(TOUR_QUIT)->line, "In a game, press FN, then X.") &&
-	   !strcmp(tour_step_info(TOUR_MENU)->note, "FN+L1 takes a screenshot, in a game too."),
+	   !strcmp(tour_step_info(TOUR_QUIT)->line, "In a game, press FN, then X."),
 	   "with the R36S's FN for MENU");
 	tour_menu_word("MENU");
 	tour_menu_keys(IN_L1, IN_L2, "MENU+L1", "MENU+L2");
@@ -1338,6 +1357,80 @@ static void sticks(void)
 	ck(tour_sticks_done(&t, T0) == TOUR_QUIET && !t.done, "the measure's end lands no other step");
 }
 
+/* Settings on a unit with no MENU key: after TOUR_OTHER_MS another button is
+ * offered, and lands it */
+static void other_way(void)
+{
+	static const struct { tour_key k; in_button took; } LANDS[] = {
+		{ TK_R3, IN_R3 }, { TK_MENU, IN_SELECT }, { TK_SHOT, IN_SELECT } };
+	const uint32_t up = T0 + TOUR_OTHER_MS;
+	tour t;
+	size_t i;
+	int s;
+
+	printf("Settings with no MENU key:\n");
+	tour_menu_word("FN");
+	tour_pose(&t, TOUR_MENU, T0, 0, -1, DEV(true));
+	ck(!tour_other_up(&t, up + 60000) && !tour_note(&t, up), "nothing is offered unless the caller says so");
+
+	tour_set_other(&t, true, IN_R3);
+	ck(!tour_other_up(&t, up - 1) && !tour_note(&t, up - 1), "it has no note until then");
+	ck(tour_other_at(&t) == up, "which comes TOUR_OTHER_MS in");
+	ck(tour_other_up(&t, up) && !strcmp(tour_note(&t, up), "No FN button? Press R3, or hold SELECT."),
+	   "then it offers R3 or SELECT held, naming the key as it is printed");
+	ck(tour_press(&t, TK_SELECT, up + 10) == TOUR_QUIET && !t.done, "SELECT let go too soon is no wrong press");
+	ck(tour_press(&t, TK_A, up + 20) == DS_SOUND_DENY && tour_press(&t, TK_L3, up + 30) == DS_SOUND_DENY && !t.done,
+	   "another button still is, the other stick's too");
+	ck(tour_other_at(&t) == up, "and moves the offer that is up no more");
+	/* A wrong press before it: the answer, and the offer with it */
+	tour_pose(&t, TOUR_MENU, T0, 0, -1, DEV(true));
+	tour_set_other(&t, true, IN_R3);
+	ck(tour_press(&t, TK_R3, T0 + 1500) == DS_SOUND_DENY && !strcmp(t.hint, "That's R3. Try FN.") &&
+	   !t.done && tour_other(&t) == IN_NONE, "before it R3 is a wrong press, as in every lesson");
+	ck(tour_other_up(&t, T0 + 1500) && tour_other_at(&t) == T0 + 1500 &&
+	   !strcmp(tour_note(&t, T0 + 1500), "No FN button? Press R3, or hold SELECT."),
+	   "and brings the offer at once");
+	ck(tour_press(&t, TK_R3, T0 + 1600) == DS_SOUND_REWARD && tour_other(&t) == IN_R3, "so R3 again lands it");
+	tour_pose(&t, TOUR_MENU, T0, 0, -1, DEV(true));
+	ck(tour_press(&t, TK_A, T0 + 1500) == DS_SOUND_DENY && !tour_other_up(&t, T0 + 60000),
+	   "a wrong press brings none where none is offered");
+	for (i = 0; i < sizeof LANDS / sizeof LANDS[0]; i++) {
+		tour_pose(&t, TOUR_MENU, T0, 0, -1, DEV(true));
+		tour_set_other(&t, true, IN_R3);
+		ck(tour_press(&t, LANDS[i].k, up + 10) == DS_SOUND_REWARD && t.done && tour_other(&t) == LANDS[i].took,
+		   LANDS[i].took == IN_R3 ? "R3 lands it, and is MENU from then on"
+		                               : "SELECT held, MENU while it is offered, lands it, and is MENU from then on");
+		ck(!tour_other_up(&t, up + 20) &&
+		   !strcmp(tour_line(&t), LANDS[i].took == IN_R3 ? "R3 opens settings now." : "Holding SELECT opens settings now.") &&
+		   !strcmp(tour_note(&t, up + 20), "MENU > System > Hotkeys changes it."),
+		   "the lesson says which button opens settings now, and where that is changed");
+		tour_tick(&t, up + 10 + DS_MS_TOUR_TOLD - 1);
+		ck(t.step == TOUR_MENU, "for as long as a two-line message is up");
+		tour_tick(&t, up + 10 + DS_MS_TOUR_TOLD);
+		ck(t.step == TOUR_QUIT, "and the next lesson comes on");
+	}
+	tour_pose(&t, TOUR_MENU, T0, 0, -1, DEV(true));
+	tour_set_other(&t, true, IN_NONE);
+	ck(!strcmp(tour_note(&t, up), "No FN button? Hold SELECT."), "with no stick to press it is SELECT held alone");
+	ck(tour_press(&t, TK_R3, up + 10) == DS_SOUND_DENY && tour_other(&t) == IN_NONE, "and R3 stays a wrong press");
+	/* The key is there: pressed, it lands the lesson and is no other button */
+	tour_set_other(&t, true, IN_R3);
+	tour_own_menu(&t);
+	ck(!tour_other_up(&t, up + 20), "the key pressed takes the offer down");
+	ck(tour_press(&t, TK_MENU, up + 20) == DS_SOUND_REWARD && tour_other(&t) == IN_NONE,
+	   "and lands it as ever, nothing else chosen");
+	ck(!strcmp(tour_line(&t), "Press FN for settings, anywhere.") && !tour_note(&t, up + 30) &&
+	   tour_reward_ms(&t) == DS_MS_TOUR_REWARD, "with its own line, and the reward every lesson has");
+	for (s = 0; s < TOUR_STEPS; s++) {
+		if (s == TOUR_MENU) continue;
+		tour_pose(&t, (tour_step)s, T0, 0, -1, DEV(true));
+		tour_set_other(&t, true, IN_R3);
+		if (tour_other_up(&t, up + 60000)) break;
+	}
+	ck(s == TOUR_STEPS, "no other step offers it");
+	tour_menu_word("MENU");
+}
+
 int main(void)
 {
 	language();
@@ -1362,6 +1455,7 @@ int main(void)
 	little();
 	copy();
 	menu_jobs();
+	other_way();
 	saved();
 	if (fails) { printf("\n%d tour check(s) FAILED\n", fails); return 1; }
 	printf("ok: the tutorial's steps\n");

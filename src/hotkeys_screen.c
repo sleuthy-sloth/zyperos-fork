@@ -383,8 +383,9 @@ static void capture_draw_as(app *a, hk_page *p, const char *heading, float k)
 	menu_style st = p->st;
 	static char hint[128];
 
-	/* MENU's as the handheld prints it: FN on the R36S */
-	if (g_cap.menu) snprintf(hint, sizeof hint, T(S_HOTKEYS_MENU_CAPTURE_HINT), dev_menu_word(plat_profile()));
+	/* MENU's as the handheld prints it: FN on the R36S, or the MENU Button
+	 * where it has no such key */
+	if (g_cap.menu) snprintf(hint, sizeof hint, T(S_HOTKEYS_MENU_CAPTURE_HINT), mk_menu_word());
 	rows[0] = MENU_NOTE(g_cap.menu ? hint : T(S_HOTKEYS_CAPTURE_HINT));
 	rows[1] = MENU_NOTE(T(g_cap.key >= 0 ? S_HOTKEYS_CAPTURE_KEEP : S_HOTKEYS_CAPTURE_BACK));
 	/* the widest panel, the lab's 800, so the line under the keys stays
@@ -476,9 +477,10 @@ static void mk_swap_text(const mk_table *t, mk_act m, int key, int other, char *
 {
 	char chord[24], was[24];
 
-	/* the keys in words, MENU as the handheld prints it (FN on the R36S) */
-	snprintf(chord, sizeof chord, "%s+%s", dev_menu_word(plat_profile()), hk_key_name(key));
-	if (hk_key_name(t->key[m])) snprintf(was, sizeof was, "%s+%s", dev_menu_word(plat_profile()), hk_key_name(t->key[m]));
+	/* the keys in words, MENU as the handheld prints it (FN on the R36S), or
+	 * the MENU Button where it has no such key */
+	snprintf(chord, sizeof chord, "%s+%s", mk_menu_word(), hk_key_name(key));
+	if (hk_key_name(t->key[m])) snprintf(was, sizeof was, "%s+%s", mk_menu_word(), hk_key_name(t->key[m]));
 	else was[0] = '\0';
 	cq_text(CQ_HOTKEYS_SWAP, q, n, chord, mk_label(m), mk_label((mk_act)other), was);
 }

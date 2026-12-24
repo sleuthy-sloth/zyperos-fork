@@ -477,6 +477,10 @@ window.ZYPER_TOKENS = {
       "ms": 1100,
       "curve": "-"
     },
+    "tour-told": {
+      "ms": 2600,
+      "curve": "-"
+    },
     "tour-pulse": {
       "ms": 440,
       "curve": "-"

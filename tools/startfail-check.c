@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* What the shelf says when a core would not load (src/startfail.h).
+/* What the shelf says when a core would not load, or a game's zip is damaged
+ * (src/startfail.h).
  *
  * Diatom answers a RUN whose core dlopen refused with ERROR code=core_load and
  * why= machine, library, version, symbol or other, and the name dlerror gave
@@ -89,6 +90,21 @@ int main(void)
 	e = err("machine", "", "");
 	e.core[0] = '\0';
 	ck(startfail_message(&e, msg, sizeof msg) && strstr(msg, "could not be loaded"), "no path: still said");
+
+	/* ---- a damaged zip ---- */
+	memset(&e, 0, sizeof e);
+	snprintf(e.code, sizeof e.code, "rom_unreadable");
+	ck(!startfail_message(&e, msg, sizeof msg) && msg[0] == '\0', "a game its core refused: left to the log");
+	snprintf(e.why, sizeof e.why, "damaged");
+	ck(startfail_message(&e, msg, sizeof msg) &&
+	   !strcmp(msg, "This game file is damaged. Copy it to the card again."), "English: a damaged zip");
+	for (l = 0; l < LANG_COUNT; l++) {
+		i18n_set((lang)l);
+		snprintf(what, sizeof what, "%s: a damaged zip, in its own words", lang_code((lang)l));
+		ck(startfail_message(&e, msg, sizeof msg) && msg[0] &&
+		   (l == LANG_EN) == !strcmp(msg, "This game file is damaged. Copy it to the card again."), what);
+	}
+	i18n_set(LANG_EN);
 
 	/* ---- a long name: cut, with an ellipsis ---- */
 	e = err("symbol", "_ZN5bsnes7SuperFamicom3SMP4readEjNSt3__16vectorIhNS1_9allocatorIhEEEE", "");

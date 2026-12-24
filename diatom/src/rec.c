@@ -246,6 +246,8 @@ bool rec_start(const rec_spec *s)
 		return false;
 	R.cap = one * RING_FRAMES;
 	if (R.cap > RING_MOST) R.cap = RING_MOST;
+	/* A check's own room, in frames (test/rec.py) */
+	if ((e = getenv("DIATOM_REC_RING")) && atoi(e) > 0) R.cap = one * (size_t)atoi(e);
 	if (R.cap < big * 2) R.cap = big * 2;
 	R.cap += RING_SOUND;
 	if (!(R.ring = malloc(R.cap))) return false;

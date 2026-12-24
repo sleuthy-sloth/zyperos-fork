@@ -1,6 +1,7 @@
 // What the Board answers when its database refuses. D1's free plan has a
 // limit of rows for a UTC day; past it every query, reads and writes, throws
-// until 00:00 UTC (dbRefused in src/db.js). Nothing here reads the database:
+// until 00:00 UTC (dbRefused in src/db.js). The Board refuses its own queries
+// the same way before that, to leave the account some rows (src/reads.js). Nothing here reads the database:
 // - a page visitors have a copy of (the list, an item, the Pack) comes back as
 //   it was last shown to one, with a line that says from when it is;
 // - anything else is a small page, or JSON where a program asks, with status
@@ -17,10 +18,11 @@ import { px } from "./pages/pixel.js";
 import { TICKET, isHeld } from "./tickets.js";
 import { lastRemoved } from "./removed.js";
 import { wordsOf } from "./comments.js";
+import { midnight, PAUSED } from "./reads.js";
 import { unsaved } from "./pages/parts.js";
 
+export { midnight };
 const DAY = 86400000, HOME_EVERY = 10 * 60000;
-export const midnight = t => t - t % DAY + DAY;
 
 // The pages that are kept for visitors (cacheKey in src/index.js), and how long
 export const CACHED = /^\/board(\/(\d+|pack))?$/;
@@ -108,7 +110,7 @@ export async function softAnswer(req, env, e = null, t = Date.now()) {
   const head = { "retry-after": String(Math.ceil((until - t) / 1000)), "cache-control": "no-store" };
   if (JSON_PATHS.test(url.pathname) || req.headers.get("x-zb-async") === "1") {
     return json(url.pathname === "/board/mcp" ? { jsonrpc: "2.0", id: null, error: { code: -32003, message: SAYS } }
-      : url.pathname.startsWith("/board/oauth/") ? { error: "temporarily_unavailable", error_description: SAYS } : { error: SAYS }, 503, head);
+      : url.pathname.startsWith("/board/oauth/") ? { error: "temporarily_unavailable", error_description: SAYS } : { error: SAYS }, 503, { ...head, [PAUSED]: String(until) });
   }
   if (PICTURE.test(url.pathname)) return new Response("Not now\n", { status: 503, headers: { ...head, "content-type": "text/plain; charset=utf-8", "x-board": "1" } });
   // The page's frame draws no person and no count: the database knows them
@@ -121,7 +123,7 @@ export async function softAnswer(req, env, e = null, t = Date.now()) {
     const comment = await commentOf(req, url, e).catch(() => null);
     const ticket = ticketOf(req, url), held = ticket ? await isHeld(env, ticket, until).catch(() => null) : null;
     return page({ title: tr("Not now"), status: 503, headers: head, board: false, body: html`<div class="lone">${zyper("tilt")}<h1>${tr("Not now")}</h1>
-<p class="sub">${tr("The Board cannot use its database until {time}: it reached its limit for today.", { time })}</p>
+<p class="sub">${tr("The Board cannot use its database until {time}: it reached its daily limit.", { time })}</p>
 <p>${comment && comment.saved ? comment.files ? tr("Your comment was saved. Not all of its files may be: look after that, and add what is missing.") : tr("Your comment was saved.") : req.method === "GET" ? tr("Nothing was lost. Open this page again after that.") : tr("What you just did was not saved: do it again after that. Nothing else was lost.")}</p>${comment && !comment.saved ? unsaved(comment.text) : ""}
 ${held === null ? "" : held ? html`<p class="sub"><b>${tr("The logs from your handheld are kept for 2 days. The link you opened works again after {time}.", { time })}</b></p>`
       : html`<p class="sub"><b>${tr("The logs from your handheld wait one hour at most. After {time}, send them again with {report} on the handheld.", { time, report: fw("report.row") })}</b></p>`}</div>` });

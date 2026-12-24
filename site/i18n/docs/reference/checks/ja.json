@@ -1,0 +1,12 @@
+{
+ "Every check of ZyperOS, and what it holds. Run one with make and its name.": "ZyperOS のすべてのチェックと、それぞれが確認する内容の一覧です。make とチェック名で実行します。",
+ "Every check of ZyperOS, and what it holds. Run one with <code class=\"nb\">make</code> and its name. This table is made from the checks' own files each time the website is built, so the newest checks can be a few merges away.": "ZyperOS のすべてのチェックと、それぞれが確認する内容の一覧です。<code class=\"nb\">make</code> とチェック名で実行します。この表はウェブサイトをビルドするたびにチェックのファイルから作られるため、最新のチェックはマージ数回分遅れて反映されることがあります。",
+ "How to use it": "使い方",
+ "All of them": "すべてのチェック",
+ "Type a word in the field to find the checks that read what you changed: a file's name, a screen, a handheld.": "入力欄に単語（ファイル名、画面、携帯ゲーム機など）を入力すると、変更した内容を読み取るチェックを探せます。",
+ "Terminal": "ターミナル",
+ "Before a pull request, run <code class=\"nb\">make preflight</code>. <a href=\"/docs/contributing/pull-requests/\">Contributing to ZyperOS</a> says what else a pull request needs.": "プルリクエストの前に、<code class=\"nb\">make preflight</code> を実行してください。プルリクエストにほかに必要なものは、<a href=\"/docs/contributing/pull-requests/\">ZyperOS へのコントリビュート</a>にあります。",
+ "Filter the checks": "チェックを絞り込む",
+ "Check": "チェック",
+ "What it holds": "内容"
+}

@@ -76,6 +76,10 @@ def run(tag, script, frames, rec=FAKE, keys="", env=None, fake="", resume=0.0, u
     inp = f"{TMP}/{tag}.input"
     e = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_AUDIODRIVER="dummy",
              DIATOM_INPUT_SCRIPT=script, STUBCORE_INPUT_LOG=inp, DIATOM_HOLD_LOG="1", FAKE_REC=fake)
+    # Room for the whole of a recording, but where it is the encoder that is
+    # slow: a busy machine can keep a quick one from its turn for longer than
+    # the 0.8 s a handheld's has room for, and what is dropped then is right
+    if fake not in ("slow", "stuck"): e["DIATOM_REC_RING"] = "600"
     e.update(env or {})
     logf = open(f"{TMP}/{tag}.log", "w")
     p = subprocess.Popen([BIN, "--socket", sock, "--save", TMP, "--system", TMP], env=e,
@@ -130,6 +134,8 @@ def run(tag, script, frames, rec=FAKE, keys="", env=None, fake="", resume=0.0, u
     r.saved = (float(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))) if m else None
     m = re.search(r"recording saved .*?: (\d+x\d+), .* the game at ([\d.]+)% of its speed( \(and fast forward\))?,", r.log)
     r.said = (m.group(1), float(m.group(2)), bool(m.group(3))) if m else None
+    m = re.search(r"recording saved .*, the encoder ([\d.]+) s of CPU", r.log)
+    r.cpu = float(m.group(1)) if m else None
     return r
 
 lines = lambda r, word: [l for l in r.got if l.startswith(word)]
@@ -359,6 +365,8 @@ if os.environ.get("ZYREC"):
         n, v, a = int(g["frames"]), float(g["v"]), float(g["a"])
         check("the game's size, in the shape it is shown at", (g["w"], g["h"], g["sar"], g["cover"]) == ("256", "224", "7:6", "256x224"), got)
         check("every frame, as the game drew them: none longer than two", r.saved[2] == 0 and abs(n - 240) <= 4 and float(g["longest"]) < 2.5 / FPS, (r.saved, got))
+        # Its processor's time and not the clock's: that is what says it keeps up
+        check("and quick enough to keep up: under half of the time it records", r.cpu is not None and r.cpu < 2.0, r.cpu)
         check("four seconds, picture and sound the same within 50 ms", abs(v - 240 / FPS) < 0.1 and abs(v - a) < 0.05, got)
         left = [f for f in os.listdir(os.path.dirname(r.files[0])) if f.startswith(".")]
         check("and nothing beside it", not left, left)

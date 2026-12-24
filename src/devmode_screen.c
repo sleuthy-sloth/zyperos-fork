@@ -211,6 +211,9 @@ void dev_ssh_tick(void)
 	/* The port and the radio are read five times a second at most */
 	if (g_dv.at && now - g_dv.at < 200u) return;
 	g_dv.at = now ? now : 1;
+	/* The link SSH over USB runs on, where no shelf has asked for it yet:
+	 * a start straight back into a game */
+	usblink_first_look(db_dev(), now);
 	f.cable = g_dv_cable = plat_usb_peer() == USB_PEER_COMPUTER;
 	f.over_wifi = devmode_wifi(db_dev());
 	/* The address only when it is wanted: no getifaddrs with the choice off */

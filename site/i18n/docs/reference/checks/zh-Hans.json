@@ -1,0 +1,12 @@
+{
+ "Every check of ZyperOS, and what it holds. Run one with make and its name.": "ZyperOS 的所有检查及各自保证的内容。用 make 加检查名称运行。",
+ "Every check of ZyperOS, and what it holds. Run one with <code class=\"nb\">make</code> and its name. This table is made from the checks' own files each time the website is built, so the newest checks can be a few merges away.": "ZyperOS 的所有检查及各自保证的内容。用 <code class=\"nb\">make</code> 加检查名称运行。本表在每次构建网站时根据检查脚本自身生成，因此最新的检查可能要再过几次合并才会出现。",
+ "How to use it": "使用方法",
+ "All of them": "全部检查",
+ "Type a word in the field to find the checks that read what you changed: a file's name, a screen, a handheld.": "在输入框中输入一个词，查找读取你改动内容的检查：文件名、界面或掌机均可。",
+ "Terminal": "终端",
+ "Before a pull request, run <code class=\"nb\">make preflight</code>. <a href=\"/docs/contributing/pull-requests/\">Contributing to ZyperOS</a> says what else a pull request needs.": "提交 pull request 之前，运行 <code class=\"nb\">make preflight</code>。<a href=\"/docs/contributing/pull-requests/\">为 ZyperOS 做贡献</a>说明了 pull request 还需要满足什么。",
+ "Filter the checks": "筛选检查",
+ "Check": "检查",
+ "What it holds": "保证内容"
+}

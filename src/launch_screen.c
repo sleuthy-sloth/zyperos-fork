@@ -40,6 +40,7 @@
 #include "p8fx_send.h"
 #include "place.h"
 #include "pminstall.h"
+#include "portdoc.h"
 #include "portload.h"
 #include "portmenu.h"
 #include "private.h"
@@ -689,6 +690,8 @@ static unsigned g_pm_read_at, g_pm_started;
  * PortMaster closed with when that is why it opened */
 static bool g_pm_repair, g_pm_asked, g_pm_crashed;
 static char g_pm_failed[PM_WHY];
+/* The port whose A opened the page (port_needs_pm), "" for none */
+static char g_pm_needs[LIB_NAME];
 /* --portmaster [running,nonet,nopython,installed]: a host shot's view, the
  * status from ZYPEROS_PM_STATUS; -1 none */
 int g_pm_shot = -1;
@@ -737,6 +740,7 @@ const pm_view *pm_view_read(const system_cfg *s, bool now)
 	g_pm.asked = g_pm_asked;
 	g_pm.crashed = g_pm_crashed;
 	snprintf(g_pm.failed, sizeof g_pm.failed, "%s", g_pm_failed);
+	g_pm.needs = g_pm_needs[0] ? g_pm_needs : NULL;
 	if (g_pm_shot >= 0) {
 		const char *why = getenv("ZYPEROS_PM_WHY");
 
@@ -752,6 +756,10 @@ const pm_view *pm_view_read(const system_cfg *s, bool now)
 			snprintf(g_pm.failed, sizeof g_pm.failed, "%s",
 			         why ? why : "ModuleNotFoundError: No module named 'sdl2'");
 		snprintf(g_pm.have, sizeof g_pm.have, "%s", "2026.11.12-1059");
+		if (g_pm_shot & PM_SHOT_NEEDS) {
+			g_pm.needs = getenv("ZYPEROS_PM_NEEDS");
+			if (!g_pm.needs) g_pm.needs = "Star Farm";
+		}
 		return &g_pm;
 	}
 	pm_have(s->folder, g_pm.have, sizeof g_pm.have);
@@ -885,6 +893,46 @@ void pm_install_screen(app *a, const system_cfg *s, bool repair, const char *fai
 	g_pm_failed[0] = 0;
 	g_pm_read_at = 0;
 	if (icon) SDL_DestroyTexture(icon);
+}
+
+/* The start of a port's script, enough of it for what it sources */
+#define PORT_SCRIPT_READ (64 * 1024)
+
+/* A on a port that runs on PortMaster while PortMaster is not on the card:
+ * its script would end at its first line, control.txt, with nothing said
+ * (Board #241). PortMaster's page opens instead and says which port needs
+ * it. PortMaster is the system card's, whichever card the port is on: a
+ * folder of it another system left on the second card is not looked at. The
+ * script is in `dir`. False when it can start: PortMaster is there, or the
+ * script never asks for it. */
+static bool port_needs_pm(app *a, const system_cfg *s, const char *dir, const game_entry *g)
+{
+	char path[LIB_PATH * 2], *text;
+	bool needs;
+	size_t n;
+	FILE *f;
+
+	if (strcmp(s->core, PORT_CORE) || !strcasecmp(g->file, PM_SCRIPT) ||
+	    !pm_can_install() || pm_runs_ports(s->folder))
+		return false;
+	snprintf(path, sizeof path, "%s/%s", dir, g->file);
+	if (!(f = card2io_fopen(path, "rb"))) return false;
+	if (!(text = malloc(PORT_SCRIPT_READ + 1))) {
+		fclose(f);
+		return false;
+	}
+	n = fread(text, 1, PORT_SCRIPT_READ, f);
+	fclose(f);
+	text[n] = 0;
+	needs = pd_on_portmaster(text);
+	free(text);
+	if (!needs) return false;
+	fprintf(stderr, "launch: %s refused: %s needs PortMaster, which is not on the card\n", s->name, g->file);
+	if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_DENY);
+	snprintf(g_pm_needs, sizeof g_pm_needs, "%s", g->title);
+	pm_install_screen(a, s, false, NULL, false);
+	g_pm_needs[0] = 0;
+	return true;
 }
 
 /* The last `n` bytes of a file at most, from a line's start, into a buffer
@@ -1119,6 +1167,11 @@ static void launch_on(app *a)
 		return;
 	}
 	if (is_port(s)) {
+		char dir[sizeof rom];
+
+		snprintf(dir, sizeof dir, "%s/%s", game_roms_root(s, &v->list.items[v->cursor]),
+		         game_folder(s, &v->list.items[v->cursor]));
+		if (port_needs_pm(a, s, dir, &v->list.items[v->cursor])) return;
 		launch_port_core(a, s, romfile, s->core, game_roms_root(s, &v->list.items[v->cursor]),
 		                 game_folder(s, &v->list.items[v->cursor]));
 		return;
@@ -1808,10 +1861,14 @@ static void launch_on(app *a)
 				/* A core that would not load: the fallback is the same Diatom
 				 * and the same core, and the game would go straight back to
 				 * the shelf with nothing said (Davistoa's bsnes and MAME,
-				 * Discord, 2026-11-18). The reason is on the shelf instead. */
+				 * Discord, 2026-11-18). The reason is on the shelf instead. A
+				 * damaged zip is the same. */
 				if (plat_resident_start_error(&se) && startfail_message(&se, core_msg, sizeof core_msg)) {
-					fprintf(stderr, "launch: %s refused: its core would not load: %s (%s%s%s)\n", s->name,
-					        se.core, se.why, se.name[0] ? " " : "", se.name);
+					if (!strcmp(se.code, "core_load"))
+						fprintf(stderr, "launch: %s refused: its core would not load: %s (%s%s%s)\n",
+						        s->name, se.core, se.why, se.name[0] ? " " : "", se.name);
+					else
+						fprintf(stderr, "launch: %s refused: %s is damaged\n", s->name, romfile);
 					core_said = true;
 				} else {
 					fprintf(stderr, "resident emulator stopped answering, falling back\n");

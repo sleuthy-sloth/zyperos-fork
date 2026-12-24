@@ -117,6 +117,19 @@ it = Questo file di gioco è incompleto: %s
 vi = Tệp trò chơi này chưa đủ: %s
 ko = 불완전한 게임 파일: %s
 
+[launch.game_damaged]
+note = A message under the game's name when its zip is damaged: cut short, or the game in it is not what its checksum says. Nothing started. Says what to do: copy the file to the card again. Drawn on up to five lines
+en = This game file is damaged. Copy it to the card again.
+zh-Hans = 此游戏文件已损坏。请重新复制到存储卡。
+es = Este archivo de juego está dañado. Vuelve a copiarlo a la tarjeta.
+pt-BR = Este arquivo de jogo está danificado. Copie-o para o cartão de novo.
+fr = Ce fichier de jeu est endommagé. Copiez-le de nouveau sur la carte.
+de = Diese Spieldatei ist beschädigt. Kopiere sie noch einmal auf die Karte.
+ja = このゲームファイルは壊れています。もう一度カードにコピーしてください。
+it = Questo file di gioco è danneggiato. Copialo di nuovo sulla scheda.
+vi = Tệp trò chơi này bị hỏng. Hãy chép lại vào thẻ nhớ.
+ko = 게임 파일이 손상되었습니다. 카드에 다시 복사하세요.
+
 [launch.couldnt_start]
 note = A message under a port's name when it could not be handed to the system to start
 en = couldn't start it

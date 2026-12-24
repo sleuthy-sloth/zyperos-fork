@@ -89,6 +89,7 @@ bool lastboot_parse(const char *text, lastboot *out)
 			else if (!strcmp(key, "version")) field(out->version, sizeof out->version, val, vn, false);
 			else if (!strcmp(key, "device")) field(out->device, sizeof out->device, val, vn, false);
 			else if (!strcmp(key, "last")) field(out->last, sizeof out->last, val, vn, true);
+			else if (!strcmp(key, "wifi")) out->wifi = !strcmp(val, "usb");
 			else if (!strcmp(key, "seen")) out->seen = strtol(val, NULL, 10);
 		}
 		p = end ? end + 1 : NULL;
@@ -163,6 +164,7 @@ bool lastboot_write(const char *path, const lastboot *lb)
 	if (!(f = fopen(tmp, "w"))) return false;
 	fprintf(f, "reason=%c\nstage=%s\n", lb->reason, lb->stage);
 	if (lb->kernel_time >= 0.0) fprintf(f, "kernel_time=%.2f\n", lb->kernel_time);
+	if (lb->wifi) fprintf(f, "wifi=usb\n");
 	fprintf(f, "time=%s\nversion=%s\ndevice=%s\nlast=%s\nseen=%ld\n",
 	        lb->time[0] ? lb->time : "-", lb->version, lb->device, lb->last, lb->seen);
 	ok = fflush(f) == 0 && fsync(fileno(f)) == 0;

@@ -29,6 +29,7 @@ import { glyphPath } from "./pages/pixel.js";
 import { KIND } from "./pages/parts.js";
 import { getSetting, putSetting, dbRefused } from "./db.js";
 import { lastRemoved } from "./removed.js";
+import { saving } from "./reads.js";
 import { memberCount } from "./discord.js";
 import { repoCounts, cardImageDownloads } from "./github.js";
 
@@ -128,14 +129,22 @@ async function hash(s) {
   return [...new Uint8Array(d).slice(0, 8)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-// The last one drawn, when the database refuses. titles: it has items' titles,
+// The last one drawn, when the database refuses or its reads are saved
+// (src/reads.js). titles: it has items' titles,
 // so not one from before something was removed (src/removed.js)
 async function pictureOf(env, ctx, name, svg, titles = false) {
+  const last = async () => {
+    const kept = await env.MEDIA.get(`readme/${name}.png`).catch(() => null);
+    return !kept || (titles && kept.uploaded.getTime() <= await lastRemoved(env).catch(() => Infinity)) ? null : new Response(kept.body, { headers: PNG_HEAD });
+  };
+  // Nobody waits for it to be new
+  const saved = await saving(env) && await last();
+  if (saved) return saved;
   let s;
   try { s = await svg(); } catch (e) {
-    const kept = dbRefused(e) && await env.MEDIA.get(`readme/${name}.png`).catch(() => null);
-    if (!kept || (titles && kept.uploaded.getTime() <= await lastRemoved(env).catch(() => Infinity))) throw e;
-    return new Response(kept.body, { headers: PNG_HEAD });
+    const kept = dbRefused(e) && await last();
+    if (!kept) throw e;
+    return kept;
   }
   return picture(env, ctx, name, s);
 }

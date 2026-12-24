@@ -805,6 +805,8 @@ static void tutorial(const device_profile *p)
 			 * where brightness is MENU with it */
 			if (s == TOUR_LOCK && (b == IN_L2 || b == IN_MENU)) ext = menu;
 			if (s == TOUR_LOCK && b == IN_MENU) ext = "L2";
+			if (s == TOUR_SHOT && b == IN_L1) ext = menu;
+			if (s == TOUR_SHOT && b == IN_MENU) ext = "L1";
 			if (s == TOUR_QUIT && b == IN_X) ext = menu;
 			if (s == TOUR_MOVE) ext = "LEFT or RIGHT";
 			if (s == TOUR_BRIGHT && fn && (b == IN_VOLUP || b == IN_VOLDN || b == IN_MENU)) {
@@ -843,7 +845,7 @@ static void tutorial(const device_profile *p)
 		tour_on(&r, (tour_step)s);
 		chord(&r, IN_L1);
 		snprintf(what, sizeof what, "%s+L1", menu);
-		answered(&r, (tour_step)s, what, s == TOUR_MENU ? X_DONE : X_QUIET, "", NULL);
+		answered(&r, (tour_step)s, what, s == TOUR_MENU || s == TOUR_SHOT ? X_DONE : X_QUIET, "", NULL);
 		ck(g_shots == 1, "%s: %s in %s takes the screenshot", p->id, what, tour_step_info((tour_step)s)->title);
 		if (fn) {
 			rig_init(&r, p);

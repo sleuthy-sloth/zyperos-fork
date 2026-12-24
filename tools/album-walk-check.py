@@ -38,6 +38,9 @@ MP4's daemon: A on it in the viewer plays it, by its file, A again pauses it
 and A goes on; the zoom's keys do nothing to it; at its end A plays it from
 the start; Right stops it as it goes to the next picture, and so does B.
 
+And a game's two screenshots, each made its cover by Use as Cover: the cover
+there was is Before all along, also once the first was made smaller.
+
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the screen and the focus desk's `state` says.
 
@@ -247,6 +250,53 @@ def recording(binary, desk, rs, dw, tmp):
     return log
 
 
+def album_cover(binary, desk, rs, dw, tmp):
+    """Album's Use as Cover on two of a game's screenshots, one after the
+    other: the cover there was is Before all along"""
+    card = tmp / 'card-album-cover'
+    rs.demo_card(card, None, {'artwork': {}})
+    desk.card_sounds(card)
+    roms = card / 'Roms/PlayStation'
+    game = sorted(p.stem for p in roms.iterdir() if p.is_file() and p.suffix in ('.chd', '.cue', '.pbp', '.m3u'))[0]
+    names = [f'Screenshots/PlayStation/{game} {t}.png' for t in ('2026-11-20 09.12.40', '2026-11-19 12.44.09')]
+    # As large as a handheld's screen: the cover is made smaller once it is in
+    # its place (src/artshrink.h), and has another size from then on
+    for f, wh in zip(names, ((1280, 720), (640, 480))):
+        (card / f).parent.mkdir(parents=True, exist_ok=True)
+        (card / f).write_bytes(png(*wh))
+    cover, before = roms / f'.media/{game}.png', roms / f'.media/.before/{game}.png'
+    cover.parent.mkdir(exist_ok=True)
+    cover.write_bytes(png(200, 200))
+    was = cover.read_bytes()
+    size = lambda p: struct.unpack('>II', p.read_bytes()[16:24])
+    env = desk.card_env(card, None)
+    subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([str(binary), '--set', 'startup_system=Album'], env=env, check=True, stdout=subprocess.DEVNULL)
+    place = Path(tempfile.mkdtemp(prefix='zya-', dir='/tmp'))
+    log = tmp / 'pixel2-album-cover.log'
+    e = dict(env, ZYPEROS_DESK_SOCK=str(place / 'desk'), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+             ZYPEROS_DESK_FORCE='1')
+    e.pop('ZYPEROS_HEADLESS', None)
+    proc = subprocess.Popen([str(binary), '--device', 'pixel2'], env=e, stdout=open(log, 'w'),
+                            stderr=subprocess.STDOUT)
+    w = dw.Walk(place / 'desk', proc, log)
+    use = lambda: w.step('x', 'Album Sheet') and w.to('down', 'Use as Cover', 'Album Sheet') and (w.press('a') or True)
+    now = lambda wh: dw.until(lambda: proc.poll() is not None or size(cover) == wh) and size(cover) == wh
+    try:
+        check(w.up('systems') and w.step('a', 'Album Library', names[0]) and w.step('a', 'Album Viewer', names[0]),
+              'covers: the viewer, on the newest screenshot')
+        check(use() and now((512, 288)), 'X, Use as Cover: it is the cover, made smaller')
+        check(before.read_bytes() == was, 'and the one there was is Before')
+        check(dw.until(lambda: w.at('Album Viewer')) and w.step('right', 'Album Viewer', names[1]) and use() and now((512, 384)),
+              'Right, X, Use as Cover: the older one is')
+        check(before.read_bytes() == was, 'and Before is the cover from before both')
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+    return log
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--binary', default=str(ROOT / 'build-native/zyperos'))
@@ -364,8 +414,9 @@ def main():
         sock.unlink(missing_ok=True)
     log2 = under_menu(binary, desk, rs, dw, tmp)
     log3 = recording(binary, desk, rs, dw, tmp)
+    log4 = album_cover(binary, desk, rs, dw, tmp)
     if fails:
-        print(f'check-album-walk: {len(fails)} failed (logs {log}, {log2}, {log3})')
+        print(f'check-album-walk: {len(fails)} failed (logs {log}, {log2}, {log3}, {log4})')
         return 1
     print('ok: Album by its keys: the Library, the viewer and its sheet, Delete into Recently Deleted, and Restore; '
           'photos read under its menu; a recording played, paused and stopped')

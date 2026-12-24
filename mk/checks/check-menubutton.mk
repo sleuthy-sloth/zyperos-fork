@@ -7,4 +7,5 @@ CHECKS += check-menubutton
 #| filling from the press, full as MENU, gone let go, chorded or taken by MENU's chord, and MENU's
 #| key on it as each handheld's running text writes it; MENU drawn as the button that
 #| opens it; one hold for the launcher, Diatom and Home. On every handheld and on two made up from
-#| the R36S's with no MENU key (and no sticks)
+#| the R36S's with no MENU key (and no sticks); and each as a unit without the MENU key its profile
+#| prints (mb_no_key), its own key telling when it is pressed after all

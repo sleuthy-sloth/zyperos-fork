@@ -231,6 +231,9 @@ void plat_each_poll(void (*fn)(void));   /* shared: platform.c */
  * the handheld's own key alone, IN_R3 or IN_L3, or IN_SELECT for SELECT
  * held. Kept across a profile change on the host (--device) */
 void plat_menu_as(in_button as);   /* shared: platform.c */
+/* Told each time the handheld's own MENU key goes down, from inside
+ * plat_input_poll: never for its stand-in. NULL for nobody */
+void plat_in_own_menu(void (*fn)(void));   /* shared: platform.c */
 /* The next frame presented, as it was drawn and before the volume bar over
  * it, given to `done` as an ARGB8888 surface at the drawing's size (the
  * caller's to free), on this thread; NULL to forget one asked for. A video
@@ -949,8 +952,8 @@ struct ch_reading;
 bool plat_charge_read(struct ch_reading *r);   /* optional: false */
 
 /* Whether `r`'s charge is over on a charger that cannot end one while the
- * handheld is on, so that the dark charging screen turns it off (CS_OVER,
- * src/charging.h). False, the default, where the charger ends its charge by
+ * handheld is on, so that the dark charging screen (CS_OVER, src/charging.h)
+ * and the home dark on the cable (charge_dark_over) turn it off. False, the default, where the charger ends its charge by
  * itself with the handheld on. */
 bool plat_charge_over(const struct ch_reading *r);   /* optional: false */
 

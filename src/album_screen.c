@@ -1436,18 +1436,18 @@ bool album_do_fav(album_state *st, int at)
 }
 
 /* Use as Cover (Board 21): the picture copied in as the game's cover, as
- * the Cover and Video page's own choice is (mf_file_use), the cover there
- * was kept as Before; no source's, so it has no record of one */
+ * the Cover and Video page's own choice is, the cover from before the game's
+ * screenshots kept as Before however many are tried (mf_file_use_own) */
 bool album_do_cover(album_state *st, int at, int shelf, int game)
 {
 	app *a = st->a;
 	const system_cfg *s = &a->sys.systems[shelf];
 	const game_entry *g = &sys_games_c(&a->view[shelf])->items[game];
-	art_source as = { .src = AS_NONE, .kind = AK_SHOT };
 	char from[1536], dest[1536], said[320];
 
 	album_path(album_at(st, at), from, sizeof from);
-	if (!mf_file_use(game_roms_root(s, g), game_folder(s, g), g->name, from, &as, dest, (int)sizeof dest)) {
+	if (!mf_file_use_own(game_roms_root(s, g), game_folder(s, g), g->name, from, album_at(st, at)->when, dest,
+	                     (int)sizeof dest)) {
 		result_message(a, T(S_ALBUM_NAME), T(S_ALBUM_NO_COVER));
 		return false;
 	}

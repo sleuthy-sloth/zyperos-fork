@@ -22,7 +22,12 @@
  * or every source asked gave no answer, as on a Pixel 2 with no Wi-Fi
  * adapter whose USB cable's network is up.
  *
- * Links src/mediafile.c, src/artsrc.c and src/db.c, and not SDL or the
+ * And the power that goes at each step of a change of covers: the one from
+ * before the screenshots is never lost, and never said to be one of them. A
+ * change beside another thread's transaction on the library works, and leaves
+ * that one open.
+ *
+ * Links src/mediafile.c (by tools/media-cut.c), src/artsrc.c and src/db.c, and not SDL or the
  * network.
  */
 #include "../src/artsrc.h"
@@ -34,6 +39,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 static char root[] = "/tmp/zyperos-media-check-XXXXXX";
@@ -63,24 +69,28 @@ static bool holds(const char *path, const char *text)
 
 static void records(void)
 {
-	art_source a = { AS_SS, AK_BOX, "us", "" }, b, c;
+	art_source a = { .src = AS_SS, .kind = AK_BOX, .region = "us", .by = "" }, b, c;
 	char line[256];
 
 	printf("where a cover came from, as a line:\n");
 	CHECK(artsrc_format(&a, line, sizeof line) && !strcmp(line, "ss|box|us|"), "wrote \"%s\"", line);
 	CHECK(artsrc_parse(line, &b) && artsrc_same(&a, &b), "read back as written");
-	a = (art_source){ AS_SG, AK_FAN, "", "Midgarsormr" };
+	a = (art_source){ .src = AS_SG, .kind = AK_FAN, .region = "", .by = "Midgarsormr" };
 	CHECK(artsrc_format(&a, line, sizeof line) && artsrc_parse(line, &b) && artsrc_same(&a, &b) &&
 	      !strcmp(b.by, "Midgarsormr"), "an artist kept: \"%s\"", line);
-	a = (art_source){ AS_LR, AK_BOX, "", "Pipe|Name" };
+	a = (art_source){ .src = AS_LR, .kind = AK_BOX, .region = "", .by = "Pipe|Name" };
 	CHECK(!artsrc_format(&a, line, sizeof line), "a name with | in it is not written");
 	CHECK(!artsrc_parse("xx|box||", &b) && b.src == AS_NONE, "a source it does not know is none");
 	CHECK(!artsrc_parse("ss|poster||", &b), "nor a kind");
 	CHECK(!artsrc_parse("ss|box", &b), "nor half a line");
-	a = (art_source){ AS_SS, AK_BOX, "us", "" };
-	c = (art_source){ AS_SS, AK_BOX, "jp", "" };
+	a = (art_source){ .src = AS_SS, .kind = AK_BOX, .region = "us", .size = 9000, .small = 4000 };
+	CHECK(artsrc_format(&a, line, sizeof line) && !strcmp(line, "ss|box|us||9000 4000") && artsrc_parse(line, &b) && artsrc_same(&a, &b) &&
+	      artsrc_of(&b, 9000) && artsrc_of(&b, 4000) && !artsrc_of(&b, 5000), "and the file it is of, in both its sizes");
+	CHECK(artsrc_parse("ss|box|us|", &b) && !artsrc_of(&b, 0), "a line with no size is of no file it knows");
+	a = (art_source){ .src = AS_SS, .kind = AK_BOX, .region = "us", .by = "" };
+	c = (art_source){ .src = AS_SS, .kind = AK_BOX, .region = "jp", .by = "" };
 	CHECK(!artsrc_same(&a, &c), "another region is another picture");
-	c = (art_source){ AS_LR, AK_BOX, "us", "" };
+	c = (art_source){ .src = AS_LR, .kind = AK_BOX, .region = "us", .by = "" };
 	CHECK(!artsrc_same(&a, &c), "another source too");
 	b.src = AS_NONE;
 	CHECK(!artsrc_same(&b, &b), "and no record is the same as nothing");
@@ -91,7 +101,7 @@ static void records(void)
 static void use_and_put_back(void)
 {
 	char roms[600], dest[1600], before[1600], from[700], p[1600];
-	art_source us = { AS_SS, AK_BOX, "us", "" }, jp = { AS_LR, AK_BOX, "", "Game (Japan)" }, got;
+	art_source us = { .src = AS_SS, .kind = AK_BOX, .region = "us", .by = "" }, jp = { .src = AS_LR, .kind = AK_BOX, .region = "", .by = "Game (Japan)" }, got;
 	struct stat st;
 
 	printf("Use as Cover and Put Back on a card:\n");
@@ -137,6 +147,214 @@ static void use_and_put_back(void)
 	artsrc_forget("SNES", "Game");
 	CHECK(!artsrc_get("SNES", "Game", &got) && !artsrc_get_before("SNES", "Game", &got),
 	      "a deleted game's records go");
+}
+
+/* A screenshot of the game as its cover (Album): however many are
+ * tried, the way back is to the cover from before them */
+static void own_shots(void)
+{
+	char roms[600], dest[1600], before[1600], one[700], two[700];
+	art_source us = { .src = AS_SS, .kind = AK_BOX, .region = "us", .by = "" }, got;
+	struct stat st;
+
+	printf("a screenshot of the game's own as its cover:\n");
+	snprintf(roms, sizeof roms, "%s/Roms", root);
+	snprintf(one, sizeof one, "%s/one.png", root);
+	snprintf(two, sizeof two, "%s/two.png", root);
+	put(one, "shot-one");
+	put(two, "the-second-shot");
+	CHECK(mf_before_path(roms, "SNES", "Own", before, sizeof before), "Before has a path");
+
+	/* Over a cover from a source */
+	{
+		char from[700];
+
+		snprintf(from, sizeof from, "%s/offer.img", root);
+		put(from, "us-box");
+		CHECK(mf_file_use(roms, "SNES", "Own", from, &us, dest, sizeof dest), "a cover to start from");
+	}
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1, "which is no screenshot");
+	CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest), "the first shot is the cover");
+	CHECK(holds(dest, "shot-one") && holds(before, "us-box"), "the box is Before");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == 1000, "and it is known as that shot");
+	CHECK(mf_file_use_own(roms, "SNES", "Own", two, 2000, dest, sizeof dest), "the second in its place");
+	CHECK(holds(dest, "the-second-shot") && holds(before, "us-box"), "Before is the box still, not the first shot");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == 2000, "and it is known as the second");
+	CHECK(mf_file_put_back(roms, "SNES", "Own") && holds(dest, "us-box"), "Put Back is the box");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1 && artsrc_get("SNES", "Own", &got) && artsrc_same(&got, &us),
+	      "ScreenScraper's again, as it was recorded");
+
+	/* art_shrink, later and on its own thread, makes the file another size */
+	{
+		char small[700];
+		struct stat was;
+
+		snprintf(small, sizeof small, "%s/small.png", root);
+		CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest) && stat(dest, &was) == 0, "a shot over the box");
+		put(small, "s1");
+		CHECK(mf_file_shrunk(dest, small, &was) && holds(dest, "s1"), "made smaller");
+		CHECK(mf_file_own_when(roms, "SNES", "Own") == 1000, "it is that shot still");
+		CHECK(mf_file_use_own(roms, "SNES", "Own", two, 2000, dest, sizeof dest) && holds(before, "us-box"), "and the box Before, when another takes its place");
+		put(small, "s1");
+		CHECK(!mf_file_shrunk(dest, small, &was) && holds(dest, "the-second-shot"), "the first made smaller too late is not put over the second");
+		CHECK(stat(dest, &was) == 0 && mf_file_put_back(roms, "SNES", "Own") && !mf_file_shrunk(dest, small, &was) && holds(dest, "us-box"),
+		      "nor over the box put back");
+	}
+
+	/* A source's cover over a screenshot: the box is Before still */
+	{
+		char from[700];
+		art_source jp = { .src = AS_SS, .kind = AK_BOX, .region = "jp", .by = "" };
+
+		CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest), "a shot over the box");
+		snprintf(from, sizeof from, "%s/offer2.img", root);
+		put(from, "jp-box");
+		CHECK(mf_file_use(roms, "SNES", "Own", from, &jp, dest, sizeof dest) && holds(dest, "jp-box") && holds(before, "us-box"),
+		      "a source's cover over the shot leaves the first one Before");
+		CHECK(artsrc_get("SNES", "Own", &got) && artsrc_same(&got, &jp) && artsrc_get_before("SNES", "Own", &got) &&
+		      artsrc_same(&got, &us), "each with its own record");
+		CHECK(mf_file_put_back(roms, "SNES", "Own") && holds(dest, "us-box"), "and Put Back is that one");
+	}
+
+	/* A picture put there by hand since is no screenshot of the list: kept */
+	CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest), "a shot again");
+	put(dest, "somebody's own picture");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1, "another file in its place is not the shot");
+	CHECK(mf_file_use_own(roms, "SNES", "Own", two, 2000, dest, sizeof dest) && holds(before, "somebody's own picture"),
+	      "and goes to Before when a shot takes its place");
+	CHECK(!mf_file_use_own(roms, "SNES", "Own", "/nonexistent/x.png", 1000, dest, sizeof dest) && holds(dest, "the-second-shot"),
+	      "a shot that is gone changes nothing");
+
+	/* A game that had none goes back to none */
+	CHECK(mf_file_use_own(roms, "SNES", "Bare", one, 1000, dest, sizeof dest), "a game with no cover");
+	CHECK(mf_before_path(roms, "SNES", "Bare", before, sizeof before) && stat(before, &st) != 0, "has nothing Before");
+	CHECK(mf_file_use_own(roms, "SNES", "Bare", two, 2000, dest, sizeof dest) && stat(before, &st) != 0, "nor after a second");
+}
+
+/* ---- the power ----------------------------------------------------------- */
+
+extern int media_cut;                 /* tools/media-cut.c */
+static const char *g_me;
+
+#define REAL "the real cover, nowhere else"
+
+/* One change of the game Cut's cover, by a program that the power takes */
+static int change(const char *what, int at)
+{
+	char roms[600], from[700], dest[1600];
+	struct stat was;
+
+	snprintf(roms, sizeof roms, "%s/Roms", root);
+	snprintf(from, sizeof from, "%s/%s", root, !strcmp(what, "one") ? "one.png" : !strcmp(what, "two") ? "two.png" : "less.png");
+	if (!mf_media_path(roms, "SNES", "Cut", ".png", dest, sizeof dest)) return 1;
+	media_cut = at;
+	if (!strcmp(what, "back")) return !mf_file_put_back(roms, "SNES", "Cut");
+	if (!strcmp(what, "less")) return stat(dest, &was) != 0 || !mf_file_shrunk(dest, from, &was);
+	return !mf_file_use_own(roms, "SNES", "Cut", from, !strcmp(what, "one") ? 1000 : 2000, dest, sizeof dest);
+}
+
+/* What was done before, what the power goes in, and what after: the real cover
+ * is there each time, no screenshot, and Put Back's in the end */
+static void power(const char *before_it, const char *what, bool again)
+{
+	char roms[600], dest[1600], before[1600], p[1600], cmd[1500];
+	int st, at = 0;
+	art_source as;
+
+	snprintf(roms, sizeof roms, "%s/Roms", root);
+	mf_media_path(roms, "SNES", "Cut", ".png", dest, sizeof dest);
+	mf_before_path(roms, "SNES", "Cut", before, sizeof before);
+	do {
+		at++;
+		unlink(before);
+		mf_media_path(roms, "SNES", "Cut", ".png.swap", p, sizeof p);
+		unlink(p);
+		artsrc_forget("SNES", "Cut");
+		put(dest, REAL);
+		snprintf(p, sizeof p, "%s/one.png", root); put(p, "the first shot");
+		snprintf(p, sizeof p, "%s/two.png", root); put(p, "the second one, larger");
+		snprintf(p, sizeof p, "%s/less.png", root); put(p, "less");
+		if (*before_it && change(before_it, 0)) { CHECK(false, "%s before it", before_it); return; }
+		snprintf(cmd, sizeof cmd, "'%s' --cut %d %s '%s'", g_me, at, what, root);
+		st = system(cmd);
+		st = WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+		CHECK(st == 9 || st == 0, "%s, %d: %d", what, at, st);
+		CHECK(holds(dest, REAL) || holds(before, REAL), "%s after %s, the power gone at %d: the real cover is there", what, before_it, at);
+		if (holds(dest, REAL)) {
+			CHECK(mf_file_own_when(roms, "SNES", "Cut") == -1, "%s, %d: and is no screenshot", what, at);
+			mf_file_settle(roms, "SNES", "Cut");
+			CHECK(!artsrc_get("SNES", "Cut", &as), "%s, %d: nor said to be", what, at);
+		}
+		/* Straight on, by another screenshot, or by Put Back first */
+		if (again && holds(before, REAL)) CHECK(change("back", 0) == 0 && holds(dest, REAL), "%s, %d: Put Back is the real one", what, at);
+		if (again && st == 9 && stat(before, &(struct stat){ 0 }) == 0) change("back", 0);
+		change("two", 0);
+		CHECK(holds(before, REAL), "%s after %s, %d%s: the next one leaves it Before", what, before_it, at, again ? ", put back and forth" : "");
+		CHECK(change("back", 0) == 0 && holds(dest, REAL), "%s after %s, %d: and Put Back gives it", what, before_it, at);
+	} while (st == 9);
+	CHECK(at > 1, "%s: the power went in it", what);
+}
+
+static void power_cuts(void)
+{
+	printf("the power gone at each step:\n");
+	for (int again = 0; again < 2; again++) {
+		power("", "one", again);
+		power("one", "two", again);
+		power("one", "less", again);
+		power("one", "back", again);
+	}
+}
+
+/* A new game Cut: the real cover on its shelf and nothing else */
+static void fresh(char *roms, char *dest, char *before)
+{
+	char p[1600];
+
+	snprintf(roms, 600, "%s/Roms", root);
+	mf_media_path(roms, "SNES", "Cut", ".png", dest, 1600);
+	mf_before_path(roms, "SNES", "Cut", before, 1600);
+	unlink(before);
+	artsrc_forget("SNES", "Cut");
+	put(dest, REAL);
+	snprintf(p, sizeof p, "%s/one.png", root); put(p, "the first shot");
+	snprintf(p, sizeof p, "%s/two.png", root); put(p, "the second one, larger");
+}
+
+/* The card may have a change's records and not its files, moved after them:
+ * Put Back's, with the screenshot still on the shelf */
+static void records_first(void)
+{
+	char roms[600], dest[1600], before[1600];
+	art_source now, was;
+
+	fresh(roms, dest, before);
+	CHECK(change("one", 0) == 0 && holds(before, REAL), "a screenshot in its place");
+	artsrc_get("SNES", "Cut", &now);
+	artsrc_get_before("SNES", "Cut", &was);
+	artsrc_records("SNES", "Cut", &was, &now);
+	CHECK(change("two", 0) == 0 && holds(before, REAL), "Put Back's records with no file moved: the real cover stays Before");
+	CHECK(change("back", 0) == 0 && holds(dest, REAL), "and Put Back gives it");
+}
+
+/* Another thread's transaction on the library, as a gamelist's import has */
+static void beside_another(void)
+{
+	char roms[600], dest[1600], before[1600], v[8];
+	art_source as;
+
+	printf("while another has a transaction:\n");
+	fresh(roms, dest, before);
+	CHECK(db_begin(db_lib()), "a transaction open");
+	db_set_str(db_lib(), "media-check", "1");
+	CHECK(change("one", 0) == 0 && holds(dest, "the first shot") && holds(before, REAL), "a pick works");
+	db_set_str(db_lib(), "media-check", "2");
+	CHECK(db_commit(db_lib()), "and the other's is still its own to end");
+	CHECK(db_get_str(db_lib(), "media-check", v, sizeof v, "") && !strcmp(v, "2"), "with all it wrote");
+	CHECK(artsrc_get("SNES", "Cut", &as) && as.src == AS_OWN, "and the pick's record");
+	CHECK(db_begin(db_lib()), "one more open");
+	CHECK(change("back", 0) == 0 && holds(dest, REAL), "Put Back works");
+	CHECK(db_commit(db_lib()), "and it ends too");
 }
 
 static void be32(unsigned char *p, uint32_t v)
@@ -383,16 +601,23 @@ static void unreachable(void)
 	CHECK(!mf_unreachable(&st), "nothing asked at all (no collection, account or key) is not offline");
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
 	char dev[700], lib[700];
 
-	if (!mkdtemp(root)) { perror("mkdtemp"); return 1; }
+	g_me = argv[0];
+	if (argc == 5 && !strcmp(argv[1], "--cut")) snprintf(root, sizeof root, "%s", argv[4]);
+	else if (!mkdtemp(root)) { perror("mkdtemp"); return 1; }
 	snprintf(dev, sizeof dev, "%s/device.db", root);
 	snprintf(lib, sizeof lib, "%s/library.db", root);
 	if (!db_init(dev, lib, NULL)) { printf("FAIL: no database\n"); return 1; }
+	if (argc == 5) return change(argv[3], atoi(argv[2]));
 	records();
 	use_and_put_back();
+	own_shots();
+	power_cuts();
+	records_first();
+	beside_another();
 	lengths();
 	crafted_files();
 	unreachable();

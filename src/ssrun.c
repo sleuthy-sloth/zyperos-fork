@@ -410,7 +410,7 @@ static int run_step(void)
 		art_shrink(g_run.dest);
 		/* Where it came from, for the game's Cover and Video page */
 		{
-			art_source as = { AS_SS, AK_BOX, "", "" };
+			art_source as = { .src = AS_SS, .kind = AK_BOX };
 
 			snprintf(as.region, sizeof as.region, "%s", g_run.got.art_region);
 			artsrc_set(g_run.folder, g_run.stem, &as);

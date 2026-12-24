@@ -13,11 +13,13 @@ void ie_init(inengine *e, const device_profile *p)
 {
 	bool (*take)(in_button) = e->take;
 	void (*battery)(void) = e->battery;
+	void (*own)(void) = e->own;
 
 	memset(e, 0, sizeof *e);
 	e->p = p;
 	e->take = take;
 	e->battery = battery;
+	e->own = own;
 	e->vol_as[0] = e->vol_as[1] = IN_NONE;
 	e->due = IN_NONE;
 	e->menu_as = IN_NONE;
@@ -242,8 +244,11 @@ static void source(inengine *e, const ie_sink *s, in_button b, int src, bool dow
 
 	if (!in_info_of(b) || !e->p) return;
 	/* A stick's press that is MENU's stand-in is MENU, never itself, but
-	 * under Developer Tools' test, where every key is its own */
-	if (b == e->menu_as && (b == IN_R3 || b == IN_L3) && !e->capture) {
+	 * under Developer Tools' test, where every key is its own; and one held
+	 * as itself since before it became the stand-in (the tutorial's R3) is
+	 * let go as itself, or it would stay held for good */
+	if (b == e->menu_as && (b == IN_R3 || b == IN_L3) && !e->capture &&
+	    (down || !(e->src[b] & 1u << src))) {
 		b = IN_MENU;
 		src = IE_SRC_AS;
 	}
@@ -258,6 +263,7 @@ static void source(inengine *e, const ie_sink *s, in_button b, int src, bool dow
 	s->hand(s->ctx, b, now);
 	edge(e, s, b, now);
 	if (b == IN_MENU || b == IN_START) home_edge(e);
+	if (b == IN_MENU && now && src != IE_SRC_AS && e->own) e->own();
 }
 
 bool ie_key(inengine *e, const ie_sink *s, int code, int value)
