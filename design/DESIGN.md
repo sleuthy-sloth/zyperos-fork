@@ -10020,12 +10020,14 @@ piece(s) of sound dropped, the game at 100.0% of its speed, ...", the speed
 being the game's own clock against the real one while it recorded, with "(and
 fast forward)" where there was some. In a release a handheld keeps its list
 only where a log shows nothing dropped and the full speed; one that nobody
-measured has none, and tools/release.sh stops a release that still has one. A system that is not on it: the hold takes the
-screenshot, and the pop-up says "Recording is not on for this system". A handheld with no list
-has no hold, and its screenshot is at the press, as it was. A file,
+measured has none, and tools/release.sh stops a release that still has one. In a system that is not on it the hold records
+the whole screen (below), into the game's own folder and under its name. Where
+that cannot be, on a card without its programs, the hold takes the
+screenshot, and the pop-up says "Recording is not on for this system"; a handheld with no list
+has no hold there, and its screenshot is at the press, as it was. A file,
 `/tmp/zyperos_record_all`, turns every system on for a measurement, a GPU
-core's too, each frame read back. Not over a port or your PICO-8, and not on
-the launcher's screens: there the hold is the press.
+core's too, each frame read back. Over a port, your PICO-8 and on the launcher's
+screens the hold is the whole screen's.
 
 **Everything, not one game** *(2026-12-23)*: the home, a port, your PICO-8 and
 the systems a GPU draws are recorded from the panel, by `zycap` (src/zycap/),
@@ -10039,6 +10041,13 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   on a plane of its own is not in it: the volume bar over a port, a recording's
   pill. A handheld whose GPU cannot has its CPU read the panel, at three to
   four times the cost.
+- **One hold ends what runs.** A recording begun on the home goes on through
+  the games opened after it, and there the hold ends it, in a system on the
+  list too: there is never one of the game beside one of the screen. It has the
+  in-game menu in it, and goes on as the game ends. Its pop-ups come over the
+  game as every other's. Diatom judges the hold and the launcher does the rest:
+  RUN and SETREC `recwhole=` say whether there can be one (1) or is one (2),
+  and the hold answers HOTKEY `key=recwhole`.
 - **The game comes first.** How long a picture waits for the GPU says how much
   room a game leaves: over 6 ms, the middle one of a second's, there are fewer
   pictures, 60, 30, 20, 15 and at the least 10 a second, and more again after

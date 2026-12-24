@@ -23,4 +23,11 @@ void sysrec_off(void);
  * second at the one there is, and says its end */
 void sysrec_poll(void);
 
+/* The same two behind a game in Diatom, which has the panel and judges the
+ * hold: said over the game. `base` is where the game's screenshots go, with
+ * its name ("/mnt/SDCARD/Screenshots/PSP/Wipeout Pure"), and the video with
+ * them; NULL for the launcher's own folder. */
+void sysrec_held_over(const char *base);
+void sysrec_poll_over(void);
+
 #endif

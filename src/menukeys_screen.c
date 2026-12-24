@@ -175,6 +175,8 @@ static int mkdirs(const char *dir)
 	return mkdir(p, 0755) && errno != EEXIST ? -1 : 0;
 }
 
+bool mk_dirs(const char *dir) { return !mkdirs(dir); }
+
 bool mk_shot_dir(char *to, size_t n)
 {
 	return (size_t)snprintf(to, n, "%s/%s/%s", P_CARD, SHOT_DIR, MK_SHOT_FOLDER) < n && !mkdirs(to);

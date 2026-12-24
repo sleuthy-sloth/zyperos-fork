@@ -3472,6 +3472,7 @@ static void on_game_tick(void)
 	/* A recording or a stream that began over the game may look, and a
 	 * pop-up from before it goes: it can name a computer */
 	if (capjoin_behind()) plat_resident_line("OVERLAY\tms=0");
+	record_tick();
 	/* Developer Mode's SSH, which a game does not end (see dev_ssh_tick) */
 	dev_ssh_tick();
 	/* Night Mode's hour behind the game: Diatom loads its table, and this

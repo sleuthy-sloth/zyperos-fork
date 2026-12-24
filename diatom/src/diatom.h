@@ -399,7 +399,8 @@ typedef enum {
 	DIATOM_MSG_SETPOP,
 	/* The recording pill's words (diatom_port_rec): `path`, a picture as
 	 * OVERLAY's is, sent as HOTKEY key=rec is heard. No answer; one that
-	 * cannot be read leaves the pill its dot and its time. */
+	 * cannot be read leaves the pill its dot and its time. Or `recwhole`,
+	 * how the launcher's own recording stands now. */
 	DIATOM_MSG_SETREC,
 	/* The launcher went away - or was displaced by a newer one, which means
 	 * the same thing. The game keeps running. */
@@ -537,6 +538,12 @@ typedef struct {
 	/* RUN recgpu=1: a core that draws with the GPU is recorded too, each
 	 * frame read back. Absent, its hold is as rec=off's */
 	int  recgpu;
+	/* RUN and SETREC recwhole=: the launcher records the whole screen
+	 * (src/sysrec.h there). 1: a hold for a game that rec= does not make is
+	 * HOTKEY key=recwhole, and the launcher begins one. 2: one runs, and
+	 * every hold is that, to end it. 0, absent in RUN: it does not. -1, a
+	 * SETREC without it */
+	int  recwhole;
 	char layout[16];       /* SETSCREENS: a name from scr_layout_names */
 	char swap[4];          /* SETSCREENS: "1" | "0"; empty leaves it */
 	int  console;          /* RUN / SETCHEEVOS */

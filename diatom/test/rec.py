@@ -210,6 +210,27 @@ if r:
     check("rec=off: a hold is the screenshot, and why", lines(r, "HOTKEY") == ["HOTKEY\tkey=norec", "HOTKEY\tkey=shot"] and
           len(r.shots) == 1 and not r.recs, r.got)
 
+r = run("not this system's, and the whole screen can be", f"40:{M};43:{ML};{43+HELD}:;", 120, rec="off", keys="\trecwhole=1")
+if r:
+    check("recwhole=1: a hold is the launcher's, with no screenshot", lines(r, "HOTKEY") == ["HOTKEY\tkey=recwhole"] and
+          not r.shots and not r.recs, r.got)
+
+r = run("no rec= at all, and the whole screen can be", f"40:{M};43:{ML};46:{M};49:;80:{M};83:{ML};{83+HELD}:;", 160, rec="",
+        keys="\trecwhole=1")
+if r:
+    check("a press is a screenshot, and a hold the launcher's", lines(r, "HOTKEY") == ["HOTKEY\tkey=shot", "HOTKEY\tkey=recwhole"] and
+          len(r.shots) == 1, r.got)
+
+r = run("this system's, and the whole screen can be", f"40:{M};43:{ML};{43+HELD}:;200:{M};203:{ML};{203+HELD}:;", 203 + HELD + 10,
+        keys="\trecwhole=1", until=said("REC\t"))
+if r:
+    check("the hold is the game's own", lines(r, "HOTKEY") == ["HOTKEY\tkey=rec"] and len(r.recs) == 1, r.got)
+
+r = run("this system's, and one of the whole screen runs", f"40:{M};43:{ML};{43+HELD}:;", 120, keys="\trecwhole=2")
+if r:
+    check("recwhole=2: the hold ends that one, and begins none", lines(r, "HOTKEY") == ["HOTKEY\tkey=recwhole"] and
+          not r.shots and not r.recs, r.got)
+
 r = run("no recording here", f"40:{M};43:{ML};140:;", 80, rec="", until=said("SHOT\t"))
 if r:
     check("no rec=: the screenshot at the press, still held", lines(r, "HOTKEY") == ["HOTKEY\tkey=shot"] and r.polls < 140 and

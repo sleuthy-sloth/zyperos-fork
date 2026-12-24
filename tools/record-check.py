@@ -44,6 +44,7 @@ DIATOM = ROOT / 'diatom/build/desktop/diatom'
 STUB = ROOT / 'diatom/build/desktop/stubcore.so'
 ZYREC = ROOT / 'build-native/zyrec'
 FAKE = ROOT / 'diatom/build/desktop/fakerec'
+ZYCAP = ROOT / 'build-native/zycap-fake'
 
 
 def load(name, path):
@@ -78,9 +79,9 @@ def until(ok, timeout=30):
 class Handheld:
     """One handheld: its card, its Diatom and its launcher"""
 
-    def __init__(self, desk, tmp, device, encoder=True):
+    def __init__(self, desk, tmp, device, encoder=True, whole=False):
         self.device = device
-        self.dir = tmp / (device if encoder else device + '-none')
+        self.dir = tmp / (device + ('-whole' if whole else '' if encoder else '-none'))
         self.card = card = self.dir / 'card'
         desk.make_card(card, device, False)
         desk.card_sounds(card)
@@ -100,6 +101,8 @@ class Handheld:
         (card / 'ZyperOS/diatom').symlink_to(DIATOM)
         if encoder:
             (card / 'ZyperOS/zyrec').symlink_to(ZYREC if ZYREC.exists() else FAKE)
+        if whole:
+            (card / 'ZyperOS/zycap').symlink_to(ZYCAP)
         (card / 'ZyperOS/cores').symlink_to(cores)
         place = Path(tempfile.mkdtemp(prefix='zyr-', dir='/tmp'))
         self.sock, self.ctl = place / 'desk', place / 'ctl'
@@ -231,6 +234,46 @@ def none(desk, tmp):
         h.end()
 
 
+def whole(desk, tmp):
+    """The whole screen's, held for in a game: the panel is one made here"""
+    h = Handheld(desk, tmp, 'pixel2', whole=True)
+
+    def begun(n):
+        return said(h, 'sysrec: ' + str(h.card), n)
+
+    try:
+        check(h.play('VB', 'mednafen_vb'), 'the whole screen: a Virtual Boy game runs, not on the list')
+        h.chord(0.2)
+        check(until(lambda: len(shots(h.card, '.png')) == 1), 'a press: a screenshot')
+        h.chord(HOLD + 0.6)
+        check(begun(0), 'held: the whole screen is recorded')
+        time.sleep(2)
+        h.chord(HOLD + 0.6)
+        check(said(h, 'said over the game: Recording saved / Screenshots/Virtual Boy'), 'held again: "Recording saved" over the game')
+        rec = shots(h.card, '.mp4')
+        check(len(rec) == 1 and rec[0].parent.name == 'Virtual Boy' and
+              re.fullmatch(r'Red Test \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.mp4', rec[0].name),
+              f"in the game's folder, under its name ({[f.name for f in rec]})")
+        check(len(shots(h.card, '.png')) == 1 and not count(h.llog, 'Recording is not on'), 'and no hold took a screenshot')
+
+        h.chord(HOLD + 0.6)
+        check(begun(2), 'held: another, which goes on as the game ends')
+        check(h.leave(), 'MENU, and the game quits')
+        check(h.play('SNES', 'snes9x2010'), 'an SNES game, on the list')
+        h.chord(HOLD + 0.6)
+        check(until(lambda: len(shots(h.card, '.mp4')) == 2) and not count(h.dlog, 'diatom: recording'),
+              "held there: the screen's ends, and none of the game begins")
+        check(said(h, 'said over the game: Recording saved', 1), 'and it is said')
+        time.sleep(0.5)
+        h.chord(HOLD + 0.6)
+        check(wait_count(h.dlog, 'diatom: recording: 256x224', 0), "held again: the game's own")
+        h.chord(HOLD + 0.6)
+        check(until(lambda: len(shots(h.card, '.mp4')) == 3), 'saved')
+        check(not count(h.llog, 'did not say it is hidden'), 'the launcher never waited for an answer that did not come')
+    finally:
+        h.end()
+
+
 def main():
     if not BINARY.exists() or not DIATOM.exists() or not STUB.exists() or not (ZYREC.exists() or FAKE.exists()):
         print('check-record: skipped, no built launcher, Diatom, stub core or encoder')
@@ -240,6 +283,8 @@ def main():
     pixel2(desk, tmp)
     brick(desk, tmp)
     none(desk, tmp)
+    if ZYREC.exists() and ZYCAP.exists():
+        whole(desk, tmp)
     if sb.fails:
         print(f'check-record: {len(sb.fails)} failed (logs under {tmp})')
         return 1

@@ -12,6 +12,7 @@
 #include "recsys.h"
 #include "shotname.h"
 #include "shots_screen.h"
+#include "sysrec_screen.h"
 #include "theme.h"
 #include "ui.h"
 
@@ -31,12 +32,30 @@
 #define WORDS_EDGE 4
 
 static bool g_refused;
+static char g_shots[CFG_STR * 4];     /* the game's, for the whole screen's recording */
+static int  g_told;                   /* recwhole= as Diatom has it */
 
-void record_run_keys(const system_cfg *s, char *keys, size_t n)
+static int whole_now(void) { return !sysrec_can() ? 0 : sysrec_runs() ? 2 : 1; }
+
+/* `add` onto RUN's keys, whole or not at all */
+static void key_on(char *keys, size_t n, const char *add)
+{
+	const size_t at = strlen(keys);
+
+	if (at + strlen(add) + 2 <= n) snprintf(keys + at, n - at, "%s%s", at ? "\t" : "", add);
+}
+
+void record_run_keys(const system_cfg *s, const char *shots, char *keys, size_t n)
 {
 	const recsys on = recsys_of(s->tag);
 	char bin[512], add[560];
 
+	snprintf(g_shots, sizeof g_shots, "%s", shots);
+	g_told = whole_now();
+	if (g_told) {
+		snprintf(add, sizeof add, "recwhole=%d", g_told);
+		key_on(keys, n, add);
+	}
 	if (on == RECSYS_NONE) return;
 	snprintf(bin, sizeof bin, "%s/zyrec", P_ROOT);
 	/* A card with no encoder (its ZyperOS folder an older one's) records as
@@ -44,8 +63,15 @@ void record_run_keys(const system_cfg *s, char *keys, size_t n)
 	if (access(bin, X_OK) != 0) return;
 	if (on == RECSYS_OFF) snprintf(add, sizeof add, "rec=off");
 	else snprintf(add, sizeof add, "rec=%s%s", bin, on == RECSYS_ALL ? "\trecgpu=1" : "");
-	if (strlen(keys) + strlen(add) + 2 > n) return;
-	snprintf(keys + strlen(keys), n - strlen(keys), "%s%s", keys[0] ? "\t" : "", add);
+	key_on(keys, n, add);
+}
+
+void record_tick(void)
+{
+	sysrec_poll_over();
+	if (whole_now() == g_told) return;
+	g_told = whole_now();
+	plat_resident_line("SETREC\trecwhole=%d", g_told);
 }
 
 /* ---- the pill's words ---------------------------------------------------- */
@@ -171,6 +197,11 @@ bool record_said(app *a, const char *key, const char *path)
 		if (s && border_write_dtov(s, plat_flag(WORDS_FILE))) plat_resident_line("SETREC\tpath=%s", plat_flag(WORDS_FILE));
 		else fprintf(stderr, "record: no words for the pill\n");
 		if (s) SDL_FreeSurface(s);
+		return true;
+	}
+	if (!strcmp(key, "recwhole")) {
+		sysrec_held_over(g_shots[0] ? g_shots : NULL);
+		record_tick();
 		return true;
 	}
 	if (!strcmp(key, "norec")) {

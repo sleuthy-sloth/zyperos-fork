@@ -43,6 +43,8 @@ void mk_note(const char *head, const char *body, const char *picture);
 /* The folder of the launcher's own shots and recordings on the card, made
  * where there is none */
 bool mk_shot_dir(char *to, size_t n);
+/* A folder and those it is in, made where they are not */
+bool mk_dirs(const char *dir);
 
 /* The capture screen of MENU > System > Hotkeys: while it is open, every
  * button pressed with MENU held is taken, and none is carried out. The

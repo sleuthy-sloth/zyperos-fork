@@ -1201,7 +1201,7 @@ static void launch_on(app *a)
 		 * screens, the system's clock ceiling, controller type and d-pad
 		 * stick, and its button map (config.h: power, controller, stick,
 		 * map) */
-		char keys[1536], stick[24];
+		char keys[1536], stick[24], shots[CFG_STR * 4];
 		rm_table sent;
 		char map[320];
 		bool stick_on = rms_stick_get(s, romfile);
@@ -1248,7 +1248,7 @@ static void launch_on(app *a)
 		 * game, so a key given in its Controls tab works at once */
 		{
 			hk_table hk, def;
-			char run[200], name[LIB_NAME], shots[CFG_STR * 4];
+			char run[200], name[LIB_NAME];
 
 			hks_get(HKS_GAME, s->tag, romfile, &hk);
 			hk_default(&def);
@@ -1286,7 +1286,7 @@ static void launch_on(app *a)
 		}
 		/* A hold of the screenshot's chord is a recording, on a handheld
 		 * that makes them (src/record.h) */
-		record_run_keys(s, keys, sizeof keys);
+		record_run_keys(s, shots, keys, sizeof keys);
 		/* The MENU Button where it is not the handheld's own key
 		 * (src/menubutton.h): R3, L3 or SELECT held is MENU in the game too,
 		 * and the game never sees it. None where it is the key's own, as

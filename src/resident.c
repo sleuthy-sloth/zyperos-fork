@@ -1426,8 +1426,10 @@ static int diatom_wait(void)
 				if (d_on_hotkey) d_on_hotkey("shot", l + 10);
 			}
 			/* A recording of the game (src/record.h): begun, or held for in
-			 * a system that has none; and its file, saved */
-			else if (strcmp(l, "HOTKEY\tkey=rec") == 0 || strcmp(l, "HOTKEY\tkey=norec") == 0) {
+			 * a system that has none, or for the whole screen's; and its
+			 * file, saved */
+			else if (strcmp(l, "HOTKEY\tkey=rec") == 0 || strcmp(l, "HOTKEY\tkey=norec") == 0 ||
+			         strcmp(l, "HOTKEY\tkey=recwhole") == 0) {
 				if (d_on_hotkey) d_on_hotkey(l + 11, NULL);
 			}
 			else if (strncmp(l, "REC\tpath=", 9) == 0) {

@@ -15,8 +15,14 @@
 
 /* RUN's part of it for a game of `s`, onto `keys` (n bytes, its keys joined
  * by tabs): rec=<the encoder>, rec=off where this handheld does not record
- * that system, or nothing where it records none */
-void record_run_keys(const system_cfg *s, char *keys, size_t n);
+ * that system, or nothing where it records none; and recwhole= where the whole
+ * screen can be recorded (src/sysrec_screen.h), which a hold in a game that
+ * rec= does not make begins. `shots` is where the game's pictures go and its
+ * name, or "" */
+void record_run_keys(const system_cfg *s, const char *shots, char *keys, size_t n);
+/* Behind the game, as often as the launcher looks: the whole screen's
+ * recording, its end said over the game, and Diatom told whether one runs */
+void record_tick(void);
 
 /* The words of the pill's first moments, "Hold MENU + L1 to stop", the keys
  * as this handheld's glyphs, as an ARGB8888 surface on the pill's color in
@@ -29,7 +35,7 @@ SDL_Surface *record_words(SDL_Renderer *r);
 void record_pill_shot(SDL_Renderer *r, unsigned ms);
 
 /* What Diatom said over the game (main.c's on_hotkey): "rec" as one starts,
- * its words sent; "norec", a hold in a system that is not recorded, whose
+ * its words sent; "recwhole", a hold that is the whole screen's; "norec", a hold in a system that is not recorded, whose
  * screenshot comes next; "rec-saved" with the file, "rec-failed" with where
  * it would have been, and both with "-full" after them where the card had no
  * room, the first with "-big" where its file came to the largest there is. True when it was one of them. */

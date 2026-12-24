@@ -259,7 +259,7 @@ static void parse_line(char *line, diatom_msg *out)
 	else if (!strcmp(field, "SETFFWD"))      out->kind = DIATOM_MSG_SETFFWD;
 	else if (!strcmp(field, "SETSCREEN"))    out->kind = DIATOM_MSG_SETSCREEN;
 	else if (!strcmp(field, "SETPOP"))       out->kind = DIATOM_MSG_SETPOP;
-	else if (!strcmp(field, "SETREC"))       out->kind = DIATOM_MSG_SETREC;
+	else if (!strcmp(field, "SETREC"))     { out->kind = DIATOM_MSG_SETREC; out->recwhole = -1; }
 	else {
 		log_(DIATOM_LOG_WARN, "proto: ignoring unknown verb '%s'", field);
 		out->kind = DIATOM_MSG_NONE;
@@ -365,6 +365,7 @@ static void parse_line(char *line, diatom_msg *out)
 		else if (!strcmp(field, "rec"))
 			snprintf(out->rec, sizeof out->rec, "%s", v);
 		else if (!strcmp(field, "recgpu")) out->recgpu = (strcmp(v, "1") == 0);
+		else if (!strcmp(field, "recwhole")) out->recwhole = v[0] == '1' ? 1 : v[0] == '2' ? 2 : 0;
 		else if (!strcmp(field, "menukeys"))
 			snprintf(out->menukeys, sizeof out->menukeys, "%s", v);
 		else if (!strcmp(field, "menu"))
@@ -590,6 +591,12 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * key=norec, before the screenshot's own two. Additive: an old
 		 * Diatom ignores it and the chord is its press; an old launcher
 		 * sends none, and nothing changes. */
+		/* RUN recwhole= (later, with a recording of the whole screen, which
+		 * is the launcher's): a hold in a game that rec= does not make says
+		 * HOTKEY key=recwhole and takes no screenshot, and so does every
+		 * hold while the launcher has said, there or by SETREC recwhole=2,
+		 * that one runs. Additive: an old Diatom ignores it and says norec;
+		 * an old launcher sends none, and nothing changes. */
 		/* RUN menu= (later, with the launcher's MENU Button): r3 or l3, that
 		 * stick's press is MENU and never the game's; select, SELECT alone
 		 * held a second is MENU (chord.h). Additive: an old Diatom ignores

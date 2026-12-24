@@ -43,10 +43,12 @@ bool sysrec_can(void)
 
 bool sysrec_runs(void) { return g_now.state == SYSREC_ON; }
 
-/* "Screenshots/ZyperOS/ZyperOS 2026-12-26 20.04.31.mp4", its folder made */
-static bool file_name(char *to, size_t n)
+/* "Screenshots/ZyperOS/ZyperOS 2026-12-26 20.04.31.mp4", its folder made; a
+ * game's, by its `base` */
+static bool file_name(const char *base, char *to, size_t n)
 {
-	char dir[512], name[128];
+	const char *slash = base ? strrchr(base, '/') : NULL;
+	char dir[1024], name[400];
 	time_t t = time(NULL);
 	struct tm tm;
 	size_t k;
@@ -54,14 +56,32 @@ static bool file_name(char *to, size_t n)
 
 	localtime_r(&t, &tm);
 	when = shot_secs(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
-	if (when < 0 || !shot_file_name(SHOT_LAUNCHER_DIR, when, name, sizeof name) || !mk_shot_dir(dir, sizeof dir)) return false;
+	if (when < 0 || !shot_file_name(slash ? slash + 1 : SHOT_LAUNCHER_DIR, when, name, sizeof name)) return false;
+	if (slash) {
+		if ((size_t)snprintf(dir, sizeof dir, "%.*s", (int)(slash - base), base) >= sizeof dir || !mk_dirs(dir)) return false;
+	} else if (!mk_shot_dir(dir, sizeof dir)) {
+		return false;
+	}
 	/* A recording's is a shot's, but for its end (shot_parse) */
 	k = strlen(name);
 	memcpy(name + k - 3, "mp4", 3);
 	return (size_t)snprintf(to, n, "%s/%s", dir, name) < n;
 }
 
-static void failed(const char *path)
+/* On the screen that is up, or over the game that has it */
+static void say(bool over, bool deny, const char *head, const char *body, const char *picture)
+{
+	if (!over) {
+		if (deny) uisound_play(DS_SOUND_DENY);
+		mk_note(head, body, picture);
+	} else if (picture) {
+		popup_picture(head, body, picture);
+	} else {
+		popup_say(head, body);
+	}
+}
+
+static void failed(bool over, const char *path)
 {
 	const char *base = path ? strrchr(path, '/') : NULL;
 	char name[256];
@@ -70,13 +90,12 @@ static void failed(const char *path)
 	snprintf(name, sizeof name, "%s", base ? base + 1 : "");
 	k = strlen(name);
 	if (k > SHOT_TAIL_LEN) name[k - SHOT_TAIL_LEN] = '\0';
-	uisound_play(DS_SOUND_DENY);
-	mk_note(T(S_HOTKEYS_REC_FAILED), name, NULL);
+	say(over, true, T(S_HOTKEYS_REC_FAILED), name, NULL);
 }
 
-void sysrec_held(void)
+static void held(bool over, const char *base)
 {
-	char path[700];
+	char path[1100];
 
 	if (!sysrec_can()) return;
 	if (sysrec_runs()) {
@@ -84,8 +103,8 @@ void sysrec_held(void)
 		sysrec_stop();
 		return;
 	}
-	if (!file_name(path, sizeof path) || !sysrec_start(P_ROOT, path, FPS)) {
-		failed(NULL);
+	if (!file_name(base, path, sizeof path) || !sysrec_start(P_ROOT, path, FPS)) {
+		failed(over, NULL);
 		return;
 	}
 	fprintf(stderr, "sysrec: %s\n", path);
@@ -93,12 +112,15 @@ void sysrec_held(void)
 	g_due = 0;
 }
 
+void sysrec_held(void) { held(false, NULL); }
+void sysrec_held_over(const char *base) { held(true, base); }
+
 void sysrec_off(void)
 {
 	if (sysrec_runs()) sysrec_stop();
 }
 
-void sysrec_poll(void)
+static void poll(bool over)
 {
 	const Uint32 now = plat_now_ms();
 
@@ -109,16 +131,18 @@ void sysrec_poll(void)
 	fprintf(stderr, "sysrec: %s: %s, %ld ms%s%s%s\n", g_now.path, g_now.saved ? "saved" : g_now.cut ? "cut short" : "not saved", g_now.ms,
 	        g_now.big ? ", its file at 4 GB" : g_now.full ? ", the card is full" : "", g_now.why[0] ? ": " : "", g_now.why);
 	if (g_now.saved) {
-		mk_note(T(S_HOTKEYS_REC_SAVED), g_now.big ? T(S_HOTKEYS_REC_BIG) : g_now.full ? T(S_HOTKEYS_REC_FULL) : NULL, g_now.path);
+		say(over, false, T(S_HOTKEYS_REC_SAVED), g_now.big ? T(S_HOTKEYS_REC_BIG) : g_now.full ? T(S_HOTKEYS_REC_FULL) : NULL, g_now.path);
 		shots_taken();
 	} else if (g_now.cut) {
 		/* Album finds what there is of it, makes it whole and lists it */
 		shots_taken();
 	} else if (g_now.full) {
-		uisound_play(DS_SOUND_DENY);
-		mk_note(T(S_HOTKEYS_REC_FAILED), T(S_HOTKEYS_REC_FULL), NULL);
+		say(over, true, T(S_HOTKEYS_REC_FAILED), T(S_HOTKEYS_REC_FULL), NULL);
 	} else {
-		failed(g_now.path);
+		failed(over, g_now.path);
 	}
-	redraw_now();
+	if (!over) redraw_now();
 }
+
+void sysrec_poll(void) { poll(false); }
+void sysrec_poll_over(void) { poll(true); }
