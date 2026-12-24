@@ -22,11 +22,11 @@
 .tip-set { position: relative; width: 600px; height: 392px; }
 .tip-set > * { position: absolute; }
 .tip-px { bottom: 18px; background: url(/pixel/lineup.webp) no-repeat; image-rendering: pixelated; }
-.px-dark { left: 6px; z-index: 2; width: 146px; height: 222px; background-position: -21px -110px; }
-.px-clam { left: 140px; width: 178px; height: 326px; background-position: -1883px -6px; }
-.px-pearl { left: 424px; width: 168px; height: 242px; background-position: -1176px -90px; }
-.px-white { left: 112px; z-index: 3; width: 376px; height: 166px; background-position: -386px -166px; }
-.px-lime { left: 466px; z-index: 3; width: 128px; height: 168px; background-position: -1361px -164px; }
+.px-dark { left: 6px; z-index: 2; width: 146px; height: 222px; background-position: -88px -110px; }
+.px-clam { left: 140px; width: 178px; height: 326px; background-position: -1816px -6px; }
+.px-pearl { left: 424px; width: 168px; height: 242px; background-position: -585px -90px; }
+.px-white { left: 112px; z-index: 3; width: 376px; height: 166px; background-position: -58px -396px; }
+.px-lime { left: 466px; z-index: 3; width: 128px; height: 168px; background-position: -1096px -164px; }
 .zyper-run { display: block; width: 120px; height: 116px; background: url(/pixel/zyper-run.png) 0 0 / 1440px 116px no-repeat; image-rendering: pixelated; animation: zyper-run 960ms steps(12) infinite; }
 @keyframes zyper-run { to { background-position: -1440px 0; } }
 /* Zyper from the side, a strip of frames with a pixel for a cell (design/tools/genzyperside.py),
