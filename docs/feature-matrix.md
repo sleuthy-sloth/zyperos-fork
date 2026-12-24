@@ -50,7 +50,7 @@ The R36S's column holds for its clone boards too, which wear its profile: R36S-V
 
 | Feature | Pixel 2 | Brick | Smart Pro | R36S | RG35XX SP | G350 | Smart Pro S | R36S Plus | R36H | RGB20S | Brick Pro | R46H | R36H Pro Max |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Screen | 640x480 | 1024x768 | 1280x720 | 640x480 | 640x480 | 640x480 | 1280x720 | 720x720 | 640x480 | 640x480 | 1024x768 | 1024x768 or 640x480 | 1024x768 |
+| Screen | 640x480 | 1024x768 | 1280x720 | 640x480 or 720x720 | 640x480 | 640x480 | 1280x720 | 720x720 | 640x480 | 640x480 | 1024x768 | 1024x768 or 640x480 | 1024x768 |
 | Screen Colors and Night Mode | Yes | Yes | Yes | Yes | Not built yet | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | GPU shaders | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | GPU consoles (N64, Dreamcast, PSP, Saturn) | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
@@ -758,14 +758,15 @@ Yes where its image's build carries `DEV_HELPER_P8FX`.
 
 - **GKD Pixel 2** (Not built yet): it is built and measured on the Pixel 2, and comes in with the Album. ([Board #343](https://zyperos.com/board/343))
 - **TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro** (Not built yet): what a recording costs a game on it is to be measured first. ([Board #343](https://zyperos.com/board/343))
-- **R36S** (Not built yet): it is built for the R36S, and comes in with the Album. ([Board #343](https://zyperos.com/board/343))
+- **R36S** (Not built yet): it is built for the R36S, and comes in with the Album. ([Board #343](https://zyperos.com/board/343)) ([pull request #1162](https://github.com/tarikbc/ZyperOS/pull/1162))
 - **BatleXP G350, R36S Plus, R36H, Powkiddy RGB20S, R46H, R36H Pro Max** (Not built yet): it has the R36S's chip, and follows once a recording is measured on that. ([Board #343](https://zyperos.com/board/343))
 
 <details><summary>How the table knows</summary>
 
 Yes where the profile's `rec_systems` lists the systems measured to run as well with a recording as without.
 
-- GKD Pixel 2, TrimUI Brick, TrimUI Smart Pro, R36S, Anbernic RG35XX SP, BatleXP G350, TrimUI Smart Pro S, R36S Plus, R36H, Powkiddy RGB20S, TrimUI Brick Pro, R46H, R36H Pro Max: no recorder in this tree: the profile has no `rec_systems`
+- GKD Pixel 2, TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, BatleXP G350, TrimUI Smart Pro S, R36S Plus, R36H, Powkiddy RGB20S, TrimUI Brick Pro, R46H, R36H Pro Max: no recorder in this tree: the profile has no `rec_systems`
+- R36S: its 720x720 board, the R36 Ultra's, gets the same list: the same chip, not measured on that board; no recorder in this tree: the profile has no `rec_systems`
 
 </details>
 

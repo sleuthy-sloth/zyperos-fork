@@ -238,7 +238,7 @@
    "group": "Display",
    "name": "Screen",
    "rule": "The panel's pixels as the launcher draws them (the profile's `screen`, turned), and its other board's (`panel_twin`)",
-   "cells": [{"on": ["pixel2","r36s","rg35xxsp","g350","r36h","rgb20s"],"state": "works","text": "640x480"},{"on": ["brick","brickpro","r36hpromax"],"state": "works","text": "1024x768"},{"on": ["smartpro","smartpros"],"state": "works","text": "1280x720"},{"on": ["r36splus"],"state": "works","text": "720x720"},{"on": ["r46h"],"state": "works","text": "1024x768 or 640x480"}],
+   "cells": [{"on": ["pixel2","rg35xxsp","g350","r36h","rgb20s"],"state": "works","text": "640x480"},{"on": ["brick","brickpro","r36hpromax"],"state": "works","text": "1024x768"},{"on": ["smartpro","smartpros"],"state": "works","text": "1280x720"},{"on": ["r36s"],"state": "works","text": "640x480 or 720x720"},{"on": ["r36splus"],"state": "works","text": "720x720"},{"on": ["r46h"],"state": "works","text": "1024x768 or 640x480"}],
    "how": []
   },
   {
@@ -448,8 +448,8 @@
    "group": "Games and ports",
    "name": "Screen recording",
    "rule": "Yes where the profile's `rec_systems` lists the systems measured to run as well with a recording as without",
-   "cells": [{"on": ["pixel2"],"state": "unbuilt","why": "it is built and measured on the Pixel 2, and comes in with the Album","links": ["board/343"]},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "what a recording costs a game on it is to be measured first","links": ["board/343"]},{"on": ["r36s"],"state": "unbuilt","why": "it is built for the R36S, and comes in with the Album","links": ["board/343"]},{"on": ["g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "unbuilt","why": "it has the R36S's chip, and follows once a recording is measured on that","links": ["board/343"]}],
-   "how": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"text": "no recorder in this tree: the profile has no `rec_systems`"}]
+   "cells": [{"on": ["pixel2"],"state": "unbuilt","why": "it is built and measured on the Pixel 2, and comes in with the Album","links": ["board/343"]},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "what a recording costs a game on it is to be measured first","links": ["board/343"]},{"on": ["r36s"],"state": "unbuilt","why": "it is built for the R36S, and comes in with the Album","links": ["board/343","pull/1162"]},{"on": ["g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "unbuilt","why": "it has the R36S's chip, and follows once a recording is measured on that","links": ["board/343"]}],
+   "how": [{"on": ["pixel2","brick","smartpro","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"text": "no recorder in this tree: the profile has no `rec_systems`"},{"on": ["r36s"],"text": "its 720x720 board, the R36 Ultra's, gets the same list: the same chip, not measured on that board; no recorder in this tree: the profile has no `rec_systems`"}]
   },
   {
    "id": "system-update",

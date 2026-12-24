@@ -1506,6 +1506,7 @@ FACTS = {
     "DEV_HELPER_SPPAD": "the Smart Pro's pad reader, in its system: its controls, not a feature",
 }
 PLUMBING = {
+    "7zip": "7-Zip, which the port stores unpack with",
     "brick-kmods": "the A133 images' kernel modules (the pad, the GPU, the Wi-Fi driver)",
     "brick-rootswitch": "the A133 images' first program, which finds the root",
     "brick-tools": "the A133 images' backlight and boot-time tools",

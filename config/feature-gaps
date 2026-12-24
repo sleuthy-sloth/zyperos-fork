@@ -173,7 +173,7 @@ rg35xxsp | 32-bit ports | unbuilt | it runs no ports yet | board/117
 rg35xxsp | Desktop OpenGL for ports | unbuilt | it runs no ports yet | board/117
 * | Screen recording | unbuilt | what a recording costs a game on it is to be measured first | board/343
 pixel2 | Screen recording | unbuilt | it is built and measured on the Pixel 2, and comes in with the Album | board/343
-r36s | Screen recording | unbuilt | it is built for the R36S, and comes in with the Album | board/343
+r36s | Screen recording | unbuilt | it is built for the R36S, and comes in with the Album // its 720x720 board, the R36 Ultra's, gets the same list: the same chip, not measured on that board | board/343 pull/1162
 g350 | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
 r36splus | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
 r36h | Screen recording | unbuilt | it has the R36S's chip, and follows once a recording is measured on that | board/343
