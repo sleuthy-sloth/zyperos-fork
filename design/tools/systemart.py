@@ -49,9 +49,11 @@ KEY = re.compile(r"[A-Z0-9_]{1,32}\Z")
 # no system on the File Transfer page and the Storage page, is the small
 # folder drawn for rows; the card's own folders have theirs, the same in
 # both places: Music wears its vinyl album, and the menu music's Menu Music
-# its cassette (design/systems/original/README.md).
+# its cassette (design/systems/original/README.md). BORDERS is the page's
+# place for Border's pictures.
 EXTRA = {"FOLDER": "FOLDER_SMALL", "ROMS": "ROMS", "MUSIC": "MUSIC", "BOOKS": "BOOKS", "VIDEOS": "VIDEOS",
-         "BIOS": "BIOS", "SAVES": "SAVES", "STATES": "STATES", "BGM": "BGM"}
+         "BIOS": "BIOS", "SAVES": "SAVES", "STATES": "STATES", "BGM": "BGM",
+         "BORDERS": "BORDERS"}
 # Shelves that are not in config/systems.cfg
 SYNTHETIC = [("FAVORITES", "FAV", "Favorites"), ("RECENTS", "RECENT", "Recents"),
              ("COLLECTIONS", "COLL", "Collections"), ("SCREENSHOTS", "SHOT", "Screenshots"),

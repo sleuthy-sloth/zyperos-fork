@@ -454,12 +454,13 @@ build-native/hare-check: tools/hare-check.c src/hare.c src/sheet.c $(CARD2IO_SRC
 check-portal: build-native/portal-serve
 	@python3 tools/portal-check.py
 
-build-native/portal-serve: tools/portal-serve.c src/album_share.c src/album.c src/shotname.c src/vidstill.c src/spawn.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) FORCE
+build-native/portal-serve: tools/portal-serve.c src/album_share.c src/border_share.c src/border.c src/dmodefit.c src/album.c src/shotname.c src/vidstill.c src/spawn.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -D_GNU_SOURCE -O1 -g \
 	      -DHARE_PORTS=0 -DPICK_TMP='"$(CURDIR)/build-native/portal-serve-albumpick"' \
+	      -DBORDER_TMP='"$(CURDIR)/build-native/portal-serve-border"' \
 	      -DART_NAMES_TMP='"$(CURDIR)/build-native/portal-serve-artnames"' \
-	      -o $@ tools/portal-serve.c src/album_share.c src/album.c src/shotname.c src/vidstill.c src/spawn.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c \
+	      -o $@ tools/portal-serve.c src/album_share.c src/border_share.c src/border.c src/dmodefit.c src/album.c src/shotname.c src/vidstill.c src/spawn.c src/hare.c src/sheet.c $(CARD2IO_SRC) src/clients.c src/httpd.c src/xfer.c src/card2.c src/mp4lib.c src/captive.c src/atomic.c src/look.c \
 	      $(HARE_GAME_MEDIA) $(HARE_CARD2_LIB) $(I18N_SRC) -lz -lm -lsqlite3 -lpthread
 
 # Hare's transport, driven by a real client over a real socket. An HTTP parser
@@ -577,9 +578,9 @@ build-native/premap-check: tools/premap-check.c src/premap.c src/premap.h src/ho
 check-shotname: build-native/shotname-check
 	@./build-native/shotname-check
 
-build-native/shotname-check: tools/shotname-check.c src/shotname.c src/shotname.h FORCE
+build-native/shotname-check: tools/shotname-check.c src/shotname.c src/shotname.h src/gameshots.c src/gameshots.h FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/shotname-check.c src/shotname.c
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -o $@ tools/shotname-check.c src/shotname.c src/gameshots.c
 
 # Album's model (src/album.h, DESIGN.md 11.68): the files it lists, the days'
 # headings, the albums, favorites and a deleted picture's 30 days, on a card

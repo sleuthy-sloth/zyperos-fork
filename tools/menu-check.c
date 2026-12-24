@@ -2278,8 +2278,8 @@ static void what_scrolls(void)
  * of the card's has none, and the rows below are such an entry's until
  * info_file_rows. */
 /* Every row of a scraped game but Rename, Buttons, Add to Collection, Core,
- * File, Discs and Card: GI_MAX less those seven */
-#define INFO_FULL (GI_MAX - 7)
+ * File, Discs, Card and Change Cover: GI_MAX less those eight */
+#define INFO_FULL (GI_MAX - 8)
 
 static void info_rows(void)
 {
@@ -2369,6 +2369,21 @@ static void info_rows(void)
 	   "then what there is to shoot for, which is worth seeing before starting");
 	ck(!strcmp(rows[4].label, "Cover and Video"), "then Cover and Video");
 	ck(!strcmp(rows[5].label, "Delete Game"), "and Delete Game last");
+	{
+		game_info sg = gi;
+		menu_row sr[GI_MAX];
+		int sn;
+
+		sg.shots = 4;
+		sn = gi_rows(sr, &sg, true);
+		ck(sn == n + 1 && !strcmp(sr[5].label, "Change Cover") && sr[5].live && !strcmp(val(&sr[5]), "4 screenshots"),
+		   "a game with screenshots: Change Cover under Cover and Video, with how many");
+		sg.shots = 1;
+		gi_rows(sr, &sg, true);
+		ck(!strcmp(val(&sr[5]), "1 screenshot"), "one of them is one");
+		sg.shots = 4;
+		ck(gi_rows(sr, &sg, false) >= 1 && !strcmp(sr[5].label, "Change Cover"), "with no network too: they are on the card");
+	}
 	k = reachable(rows, n, got, GI_MAX);
 	ck(k == 4, "four stops: the synopsis, the set and the two actions");
 
@@ -2434,6 +2449,7 @@ static void info_rows(void)
 		snprintf(rg.collected, sizeof rg.collected, "In 2");
 		snprintf(rg.core, sizeof rg.core, "gambatte");
 		rg.own_buttons = true;
+		rg.shots = 2;
 		rg.scraped = true;
 		rg.has_synopsis = true;
 		snprintf(rg.year, sizeof rg.year, "1995");

@@ -133,9 +133,16 @@
     </section>
     <!-- Album: the screenshots, OpenBOR's and Pictures', by day; a tap picks,
          and the bar downloads what is picked (app.js, "Album"). -->
-    <div id="album" class="album" hidden>
+    <div id="albumpage" class="album" hidden>
       <p id="albumnote" class="empty" role="status" hidden></p>
       <div id="albumdays"></div>
+    </div>
+    <!-- Borders: the picture around each system's games, on its screen; one is
+         put in by a tap or a drop (app.js, "Borders"). Its id, as Album's, is
+         not its place in the address, or the browser would scroll to it. -->
+    <div id="borderpage" class="borders" hidden>
+      <p id="bordernote" class="lead"></p>
+      <ul id="borderlist"></ul>
     </div>
     <ul id="list" class="list"></ul>
     <p id="empty" class="empty" hidden data-t="list.empty"></p>
@@ -210,6 +217,7 @@
   </main>
 
   <input id="picker" type="file" multiple hidden>
+  <input id="borderpicker" type="file" accept="image/png,.png" hidden>
   <input id="folderpicker" type="file" webkitdirectory multiple hidden>
   <!-- A phone's Upload, under the thumb, and its uploads, folded to a line. -->
   <label id="fab" class="fab i i-up" for="picker" tabindex="0" data-t="tool.upload"></label>

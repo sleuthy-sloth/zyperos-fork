@@ -41,6 +41,38 @@ it = Nessun video
 vi = Chưa có video
 ko = 영상 없음
 
+[media.shots_row]
+note = The details page's row (X on a game) under Cover and Video: opens the game's own screenshots, one of which can be its cover. The button that picks one there is media.use. tight: a row's label, its value is media.shots
+en = Change Cover
+zh-Hans = 更换封面
+es = Cambiar carátula
+pt-BR = Trocar capa
+fr = Changer la jaquette
+de = Cover ändern
+ja = 画像を変更
+it = Cambia copertina
+vi = Đổi ảnh bìa
+ko = 표지 바꾸기
+
+[media.shots]
+note = The value of Change Cover in a game's details: how many screenshots of the game the card has, one of which can be its cover. As media.kind_shot has the word.
+en.one = %d screenshot
+en.other = %d screenshots
+zh-Hans = %d 张截图
+es.one = %d captura
+es.other = %d capturas
+pt-BR.one = %d captura
+pt-BR.other = %d capturas
+fr.one = %d capture
+fr.other = %d captures
+de.one = %d Screenshot
+de.other = %d Screenshots
+ja = %d 枚のスクショ
+it.one = %d screenshot
+it.other = %d screenshot
+vi = %d ảnh chụp
+ko = 스크린샷 %d장
+
 [media.now]
 note = The heading over the cover the shelf shows now. tight: 264 units
 en = Now

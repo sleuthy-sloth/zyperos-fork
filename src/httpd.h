@@ -85,6 +85,11 @@ const char *httpd_body(const httpd_req *r, size_t *len);  /* HTTPD_BODY_MEM */
 /* Deciding what to do with the body. Call at most once, on the first call. */
 void httpd_want_body(httpd_req *r, httpd_body_mode mode, const char *sink_path);
 
+/* The path HTTPD_BODY_FILE was given, for the second call: requests arrive
+ * side by side, so a handler that takes more than one at a time names a file
+ * for each and asks here which was this one's */
+const char *httpd_body_path(const httpd_req *r);
+
 /* The body into `fd`, the file `name` in the folder `dir_fd`, both opened by
  * the caller from its root with no link followed (src/pathat.h's at_parent
  * and at_open: a plain file, never a FIFO or a device). This takes `fd`, and

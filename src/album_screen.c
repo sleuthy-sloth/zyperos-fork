@@ -76,7 +76,7 @@ static int g_pending;
 
 /* When a picture was taken, as the shelf said it: "today 21:40", "3d ago"
  * (stats_ago's days, and the time it was taken for today and yesterday) */
-static void when_words(long when, char *out, size_t n)
+void album_when_words(long when, char *out, size_t n)
 {
 	char ago[48], clock[16];
 	int y, mo, d, h, mi, s;
@@ -175,7 +175,7 @@ void album_words(album_state *st, const alb_item *it, char *name, size_t nn, cha
 	if (it->days > 0) {
 		snprintf(facts, fn, TN(S_ALBUM_GOES_IN, it->days), it->days);
 	} else {
-		when_words(it->when, when, sizeof when);
+		album_when_words(it->when, when, sizeof when);
 		snprintf(facts, fn, "%s \xc2\xb7 %s", sys, when);
 	}
 	if (it->ms) {
@@ -1436,8 +1436,8 @@ bool album_do_fav(album_state *st, int at)
 }
 
 /* Use as Cover (Board 21): the picture copied in as the game's cover, as
- * the Cover and Video page's own choice is, the cover from before the game's
- * screenshots kept as Before however many are tried (mf_file_use_own) */
+ * the row of that name in the game's details does (media_screen.h), the
+ * cover from before its screenshots kept as Before */
 bool album_do_cover(album_state *st, int at, int shelf, int game)
 {
 	app *a = st->a;

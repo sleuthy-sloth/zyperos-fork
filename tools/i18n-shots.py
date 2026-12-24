@@ -1583,6 +1583,13 @@ for _name, _arg in (("album-library", "library"), ("album-library-scrolled", "li
                     ("album-slideshow-fade", "slideshow-fade")):
     EXTRA.setdefault(_name, ("demo", "PS1", ["--album", _arg]))
     SHOT_TEXT[_name] = _ALBUM
+# A game's details with Change Cover, and its page on the game's own
+# screenshots: as it opens, with one made the cover, and on Before then
+for _name, _args in (("info-cover", ["--info-cover"]), ("cover-own", ["--media", "own"]), ("cover-own-used", ["--media", "own-used"]),
+                     ("cover-own-before", ["--media", "own-before"])):
+    EXTRA.setdefault(_name, ("demo", "PS1", ["--screen", "games", *_args]))
+    SHOT_TEXT[_name] = {**_ALBUM, "Roms/PlayStation/.media/Metal Gear Solid (USA).png":
+                        scene_png(300, 300, (40, 70, 80), (20, 30, 40), (220, 70, 50))}
 # Its viewer (src/album_view.h): a screenshot on the whole screen with its
 # card and its band, with them away, a file of the player's own fitted, a
 # file that is no picture, and the picture's sheet, on the card and in

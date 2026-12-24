@@ -3,11 +3,9 @@
 #include "border_pic.h"
 
 #include <SDL_image.h>
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 
 #include "db.h"
 #include "i18n.h"
@@ -15,42 +13,9 @@
 #include "handframe.h"
 #include "platform.h"
 
-/* The first PNG by name in `dir`, or false */
-static bool first_png(const char *dir, char *out, size_t n)
-{
-	DIR *d = opendir(dir);
-	struct dirent *e;
-	char best[256] = "";
-
-	if (!d) return false;
-	while ((e = readdir(d))) {
-		size_t l = strlen(e->d_name);
-
-		if (e->d_name[0] == '.' || l < 5 || strcasecmp(e->d_name + l - 4, ".png")) continue;
-		if (!best[0] || strcmp(e->d_name, best) < 0) snprintf(best, sizeof best, "%s", e->d_name);
-	}
-	closedir(d);
-	if (!best[0]) return false;
-	snprintf(out, n, "%s/%s", dir, best);
-	return true;
-}
-
 bool border_own_path(const system_cfg *s, char *out, size_t n)
 {
-	char dir[CFG_STR * 2];
-	const char *nt = border_nextui_tag(s->tag);
-
-	out[0] = '\0';
-	snprintf(dir, sizeof dir, "%s/Borders/%s", P_CARD, s->folder);
-	if (first_png(dir, out, n)) return true;
-	snprintf(dir, sizeof dir, "%s/Overlays/%s", P_CARD, s->tag);
-	if (first_png(dir, out, n)) return true;
-	if (nt) {
-		snprintf(dir, sizeof dir, "%s/Overlays/%s", P_CARD, nt);
-		if (first_png(dir, out, n)) return true;
-	}
-	out[0] = '\0';
-	return false;
+	return border_own_find(P_CARD, s->folder, s->tag, out, n);
 }
 
 bool border_blur_here(void)

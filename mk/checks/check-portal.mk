@@ -21,4 +21,7 @@ CHECKS += check-portal
 #| Report a Bug's logs on the card sent through the computer to a stand-in Board (its CORS
 #| preflight, the limit said, the ticket in the form's link, the card's copy gone);
 #| the page's Album: the card's pictures by day, one downloaded as it is and several as a ZIP that
-#| opens to the byte, no other file of the card sent and none without the PIN (needs Chrome)
+#| opens to the byte, no other file of the card sent and none without the PIN; its Borders: a PNG of
+#| another shape, a smaller one, a broken one and no PNG refused by the page and by the handheld with
+#| nothing written, one that fits in to the byte, changed under its name and removed, NextUI's never
+#| deleted (needs Chrome)

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "album_read.h"
+#include "border_page.h"
 #include "syncd.h"
 #include "xfer_screen.h"
 #include "reportsend.h"
@@ -990,6 +991,7 @@ static void xfer_stop(bool cable)
 	hare_set_ssh(NULL);
 	hare_stop();
 	album_share_card(NULL, false);
+	border_page_card(NULL, false);
 	hotspot_stop();     /* nothing when the screen was not the hotspot */
 	if (cable) usblink_after_transfer(db_dev());
 }
@@ -1938,6 +1940,7 @@ static bool xs_open(app *a, int way)
 		hare_set_albums(NULL, NULL);
 	}
 	album_share_card(a, true);
+	border_page_card(a, true);
 	hare_set_after_write(xfer_after_write);
 	/* The SteamGridDB key, pasted on the page: over Wi-Fi it is checked at
 	 * once; over the cable, which has no internet, it is kept unchecked */

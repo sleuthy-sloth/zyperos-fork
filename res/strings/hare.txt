@@ -788,3 +788,29 @@ ja = %2$s にはすでに %1$s があります
 it = %s è già in %s
 vi = %s đã có trong %s
 ko = %s 항목이 %s에 이미 있습니다
+
+[hare.border_not_png]
+note = What the handheld answers a border sent by the page that is no PNG, or did not arrive whole (web.borders.not_png)
+en = Only a PNG picture can be a border.
+zh-Hans = 只有 PNG 图片可以用作边框。
+es = Solo una imagen PNG puede ser un borde.
+pt-BR = Só uma imagem PNG pode ser uma borda.
+fr = Seule une image PNG peut servir de bordure.
+de = Nur ein PNG-Bild kann ein Rahmen sein.
+ja = 枠にできるのは PNG 画像だけです。
+it = Solo un'immagine PNG può essere una cornice.
+vi = Chỉ ảnh PNG mới làm viền được.
+ko = PNG 이미지만 테두리로 쓸 수 있습니다.
+
+[hare.border_not_fit]
+note = What the handheld answers a border that does not fit its screen (web.borders.not_fit). %1$d x %2$d is the picture's size, %3$d x %4$d the screen's of this handheld, in pixels
+en = This picture is %1$d x %2$d. This handheld needs %3$d x %4$d or larger in the same shape.
+zh-Hans = 这张图片是 %1$d x %2$d，本机需要 %3$d x %4$d，或同比例的更大尺寸。
+es = Esta imagen es de %1$d x %2$d. Esta consola necesita %3$d x %4$d o mayor con la misma forma.
+pt-BR = Esta imagem tem %1$d x %2$d. Este portátil precisa de %3$d x %4$d ou maior no mesmo formato.
+fr = Cette image fait %1$d x %2$d. Cette console demande %3$d x %4$d ou plus grand, de même forme.
+de = Dieses Bild hat %1$d x %2$d. Dieser Handheld braucht %3$d x %4$d oder größer in derselben Form.
+ja = この画像は %1$d x %2$d です。この本体には %3$d x %4$d、または同じ比率の大きいサイズが必要です。
+it = Questa immagine è %1$d x %2$d. A questa console serve %3$d x %4$d o più grande con la stessa forma.
+vi = Ảnh này là %1$d x %2$d. Máy này cần %3$d x %4$d hoặc lớn hơn cùng tỷ lệ.
+ko = 이 이미지는 %1$d x %2$d 입니다. 이 기기에는 %3$d x %4$d 또는 같은 비율의 더 큰 이미지가 필요합니다.

@@ -864,17 +864,17 @@ def album(page, card, web):
         check(signed_in(page, server), 'the page came up past the PIN')
         check(page.js("[...document.querySelectorAll('#places button')].pop().textContent") == 'Album', 'Album is the last of the places')
         page.js("document.querySelector('#places button[data-album]').click()")
-        check(page.until("document.querySelectorAll('#album .pic').length === 5", 10), 'its four pictures and a recording, no Mac file, no text file, no link')
-        got = page.js("({ heads: [...document.querySelectorAll('#album h2')].map((h) => h.textContent), "
-                      "first: document.querySelector('#album .pic').dataset.p, hash: location.hash, list: document.getElementById('list').hidden, "
+        check(page.until("document.querySelectorAll('#albumpage .pic').length === 5", 10), 'its four pictures and a recording, no Mac file, no text file, no link')
+        got = page.js("({ heads: [...document.querySelectorAll('#albumpage h2')].map((h) => h.textContent), "
+                      "first: document.querySelector('#albumpage .pic').dataset.p, hash: location.hash, list: document.getElementById('list').hidden, "
                       "bar: document.getElementById('albumbar').hidden })")
         check(got['heads'][:2] == ['Today', 'Yesterday'] and len(got['heads']) == 5 and '2025' in got['heads'][3], f"a heading a day ({got['heads']})")
         check(got['first'].startswith('Screenshots/SNES/Alpha') and got['hash'] == '#album' and got['list'] and got['bar'], 'the newest first, a place of its own')
-        check(page.until("[...document.querySelectorAll('#album .pic img')].every((i) => i.complete && i.naturalWidth > 1)", 10), 'every picture drawn')
+        check(page.until("[...document.querySelectorAll('#albumpage .pic img')].every((i) => i.complete && i.naturalWidth > 1)", 10), 'every picture drawn')
         shot(page, 'album')
-        page.js("document.querySelectorAll('#album .pic').forEach((b, i) => { if (i < 3) b.click(); })")
+        page.js("document.querySelectorAll('#albumpage .pic').forEach((b, i) => { if (i < 3) b.click(); })")
         check(page.js("document.getElementById('albumcount').textContent") == '3 selected' and
-              page.js("document.querySelectorAll('#album .pic[aria-pressed=true]').length") == 3, 'a tap picks')
+              page.js("document.querySelectorAll('#albumpage .pic[aria-pressed=true]').length") == 3, 'a tap picks')
         shot(page, 'album-picked', dark=True)
         page.js("""(() => { window.saved = []; const was = URL.createObjectURL;
             URL.createObjectURL = (b) => { window.saved.push(b); return was.call(URL, b); };
@@ -888,7 +888,7 @@ def album(page, card, web):
                   f'which opens, each file to the byte ({names})')
         cookie = page.js('document.cookie')
         page.js("document.querySelector('#places button').click()")
-        check(page.until("document.getElementById('album').hidden && !document.getElementById('list').hidden && !document.getElementById('newfolder').hidden", 10),
+        check(page.until("document.getElementById('albumpage').hidden && !document.getElementById('list').hidden && !document.getElementById('newfolder').hidden", 10),
               'and a folder again')
         out = page.js("""Promise.all(['Pictures/out.png', 'Pictures/notes.txt', 'Pictures/../Roms/x.png', '.album/deleted/a.png',
             'Screenshots/../ZyperOS/zyperos.png', '/etc/hosts.png', 'Roms/NES/.media/x.png', 'Pictures/._Lighthouse.png'].map((p) =>
@@ -898,6 +898,134 @@ def album(page, card, web):
         check(got == [200, 4012, 'video/mp4'], f'a recording of its list downloads, as a video ({got})')
         try:
             code = urllib.request.urlopen(f'{server.origin}/api/album').status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        check(code in (401, 403), f'and nothing without the PIN ({code})')
+    finally:
+        server.stop()
+
+
+def borders(page, card, web):
+    """The page's Borders (src/border_share.h) on a 640x480 screen: what each
+    system has, a picture that does not fit refused on the page and by the
+    handheld with nothing written, one that fits put in, changed and removed,
+    NextUI's shown and never removed"""
+    import struct
+    import urllib.error
+    import zlib
+
+    def png(w, h, level=9):
+        def chunk(kind, data):
+            return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+        rows = b''.join(b'\0' + bytes((x ^ y) & 255 for x in range(w)) for y in range(h))
+        return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 0, 0, 0, 0)) +
+                chunk(b'IDAT', zlib.compress(rows, level)) + chunk(b'IEND', b''))
+
+    fits, wide, small, big = png(640, 480), png(1280, 720), png(320, 240), png(1280, 960)
+    # One whose size is a whole number of 128 KiB takes the page's trailer
+    raw = png(640, 480, 0)
+    pad = 131072 * (len(raw) // 131072 + 1) - len(raw) - 12
+    even = raw[:-12] + struct.pack('>I', pad) + b'teXt' + bytes(pad) + struct.pack('>I', zlib.crc32(b'teXt' + bytes(pad))) + raw[-12:]
+    (card / 'Overlays/GBC').mkdir(parents=True)
+    (card / 'Overlays/GBC/shell.png').write_bytes(fits)
+    print('Borders on the page:')
+    server = Server(card, web, 'usb', 'update=off', 'album', 'borders')
+    cards = "[...document.querySelectorAll('#borderlist li')]"
+    said = lambda i: page.js(f"{cards}[{i}].querySelector('.said').textContent")
+
+    def drop(i, data, name='mine.png'):
+        page.js(f"""(() => {{ const d = new DataTransfer();
+            d.items.add(new File([Uint8Array.from(atob('{base64.b64encode(data).decode()}'), (c) => c.charCodeAt(0))], '{name}'));
+            {cards}[{i}].dispatchEvent(new DragEvent('drop', {{ bubbles: true, cancelable: true, dataTransfer: d }})); }})()""")
+
+    # The list is drawn anew once the card has the change: the cards of before
+    # carry a mark, so a wait ends on the new ones and not on what stood there
+    mark = lambda: page.js(f"{cards}.forEach((l) => {{ l.dataset.before = '' }})")
+    anew = "document.querySelector('#borderlist li') && !document.querySelector('#borderlist li[data-before]')"
+
+    def files():
+        return sorted(str(p.relative_to(card)) for p in (card / 'Borders').rglob('*') if p.is_file())
+
+    try:
+        check(signed_in(page, server), 'the page came up past the PIN')
+        check(page.js("[...document.querySelectorAll('#places button')].pop().textContent") == 'Borders', 'Borders after Album')
+        page.js("document.querySelector('#places button[data-borders]').click()")
+        check(page.until(f"{cards}.length === 4", 10), 'a screen for each system')
+        got = page.js(f"""({{ names: {cards}.map((l) => l.querySelector('.name').textContent), hash: location.hash,
+            note: document.getElementById('bordernote').textContent, none: {cards}.map((l) => l.classList.contains('none')),
+            menus: {cards}.filter((l) => l.querySelector('.iconbtn')).length,
+            list: document.getElementById('list').hidden, up: scrollY }})""")
+        check(got['names'] == ['Game Boy Color', 'Game Boy', 'Game Boy Advance', 'NES'] and got['none'] == [False, True, True, True],
+              f"the one with a picture first ({got['names']})")
+        check('640 x 480' in got['note'] and got['hash'] == '#borders' and got['list'] and got['up'] == 0, 'what fits is said, a place of its own')
+        check('fills the screen' in said(3) and not said(1), 'and where Display leaves no room')
+        shot(page, 'borders')
+        page.js(f"{cards}[0].querySelector('.iconbtn').click()")
+        check(page.js("document.querySelectorAll('#menu button').length") == 1, "NextUI's own can be changed, not removed")
+        page.js("closeMenu(true)")
+
+        drop(1, wide)
+        check(page.until(f"{cards}[1].querySelector('.said').textContent.includes('1280 x 720')", 5), f'another shape is refused ({said(1)})')
+        shot(page, 'borders-refused', dark=True)
+        drop(1, small)
+        check(page.until(f"{cards}[1].querySelector('.said').textContent.includes('320 x 240')", 5), 'a smaller one too')
+        drop(1, b'GIF89a and no more than that, really', 'x.png')
+        check(page.until(f"{cards}[1].querySelector('.said').textContent.includes('PNG')", 5), 'and what is no PNG')
+        drop(1, fits[:len(fits) // 2])
+        page.js("new Promise((ok) => setTimeout(ok, 400))")
+        check(page.until(f"{cards}[1].querySelector('.said').textContent.includes('PNG')", 5) and not files(), 'or half of one: nothing written')
+
+        put = lambda folder, data: page.js(f"""fetch('/api/borders?s=' + encodeURIComponent({json.dumps(folder)}), {{ method: 'PUT',
+            body: Uint8Array.from(atob('{base64.b64encode(data).decode()}'), (c) => c.charCodeAt(0)) }}).then((r) => r.status)""")
+        out = [put('Game Boy', wide), put('Game Boy', small), put('Game Boy', fits[:-9]), put('Game Boy', b'no'),
+               put('../Roms', fits), put('Borders', fits), put('', fits)]
+        check(all(s == 400 for s in out) and not files(), f'the handheld refuses them itself, and any folder but a system\'s ({out})')
+
+        drop(1, fits)
+        check(page.until(f"{cards}.filter((l) => !l.classList.contains('none')).length === 2", 10), 'one that fits is in')
+        check(files() == ['Borders/Game Boy/Border.png'] and (card / 'Borders/Game Boy/Border.png').read_bytes() == fits, 'to the byte')
+        check(page.until(f"[...document.querySelectorAll('#borderlist .shot img')].every((i) => i.complete && i.naturalWidth === 640)", 10),
+              'and drawn, with NextUI\'s')
+        (card / 'Borders/Game Boy/Border.png').rename(card / 'Borders/Game Boy/A name of mine.png')
+        at = page.js(f"{cards}.findIndex((l) => l.querySelector('.name').textContent === 'Game Boy')")
+        mark()
+        drop(at, even)
+        check(page.until(anew, 10) and
+              files() == ['Borders/Game Boy/A name of mine.png'] and (card / files()[0]).read_bytes() == even,
+              f'another takes its place under its name, {len(even) // 131072} times 128 KiB to the byte')
+        check(put('Game Boy Advance', big) == 200 and 'Borders/Game Boy Advance/Border.png' in files(), 'a larger one of the shape too')
+        # Two on their way at once, a piece of each in turn
+        note = b'teXt' + b'\1' * pad
+        other = raw[:-12] + struct.pack('>I', pad) + note + struct.pack('>I', zlib.crc32(note)) + raw[-12:]
+        throttle(page, 400000)
+        two = page.js("Promise.all([" + ', '.join(f"""fetch('/api/borders?s=' + encodeURIComponent('{n}'), {{ method: 'PUT',
+            body: Uint8Array.from(atob('{base64.b64encode(d).decode()}'), (c) => c.charCodeAt(0)) }}).then((r) => r.status)"""
+            for n, d in (('Game Boy', even), ('Game Boy Advance', other))) + '])')
+        throttle(page, -1)
+        check(two == [200, 200] and (card / 'Borders/Game Boy/A name of mine.png').read_bytes() == even and
+              (card / 'Borders/Game Boy Advance/Border.png').read_bytes() == other, f'two sent at once, each whole in its own place ({two})')
+        off = page.js("""Promise.all(['Game Boy Color', 'NES', '../Roms'].map((s) => fetch('/api/borders/remove?s=' + encodeURIComponent(s),
+            { method: 'POST' }).then((r) => r.status)))""")
+        check(off == [400, 400, 400] and (card / 'Overlays/GBC/shell.png').is_file(), f"NextUI's is never deleted ({off})")
+        page.js(f"{cards}[{at}].querySelector('.iconbtn').click()")
+        page.js("[...document.querySelectorAll('#menu button')].pop().click()")
+        check(page.until("!document.getElementById('dialog').hidden", 5), 'Remove asks')
+        mark()
+        page.js("document.getElementById('dlgyes').click()")
+        check(page.until(f"{anew} && {cards}.filter((l) => !l.classList.contains('none')).length === 2", 10) and
+              files() == ['Borders/Game Boy Advance/Border.png'], 'and the picture is gone, no other')
+        page.dt.call('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=2, mobile=True)
+        page.js('location.reload()')
+        check(page.until("!!document.querySelector('#chips .on') && document.fonts.status === 'loaded' && (() => { "
+                         "const r = document.querySelector('#chips .on').getBoundingClientRect(); "
+                         "return document.querySelector('#chips .on').textContent === 'Borders' && r.left >= 0 && r.right <= innerWidth; })()", 10),
+              'on a phone, the page opened again: its chip whole in sight')
+        page.dt.call('Emulation.setDeviceMetricsOverride', width=1280, height=800, deviceScaleFactor=1, mobile=False)
+        page.js("document.querySelector('#places button').click()")
+        check(page.until("document.getElementById('borderpage').hidden && !document.getElementById('list').hidden && !document.getElementById('newfolder').hidden", 10),
+              'and a folder again')
+        try:
+            code = urllib.request.urlopen(f'{server.origin}/api/borders').status
         except urllib.error.HTTPError as e:
             code = e.code
         check(code in (401, 403), f'and nothing without the PIN ({code})')
@@ -990,6 +1118,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--chrome', default=rs.CHROME)
     ap.add_argument('--album', action='store_true', help='the page\'s Album alone')
+    ap.add_argument('--borders', action='store_true', help='the page\'s Borders alone')
     args = ap.parse_args()
     if not Path(args.chrome).is_file():
         print(f'FAIL: no browser at {args.chrome} (--chrome PATH)')
@@ -1007,8 +1136,12 @@ def main():
         (card / 'Roms/NES/.media').mkdir()
         page = Page(args.chrome, base)
         try:
-            album(page, card, web)
+            if not args.borders:
+                album(page, card, web)
             if args.album:
+                return 1 if failures else 0
+            borders(page, card, web)
+            if args.borders:
                 return 1 if failures else 0
             print('the folders, their art, and what is hidden:')
             server = Server(card, web, 'usb', 'update=off')

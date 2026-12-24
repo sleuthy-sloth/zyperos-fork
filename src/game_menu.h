@@ -96,7 +96,7 @@ const char *gm_pak_other(const char *value);           /* the one it steps to */
 const char *gm_pak_name(const char *value);            /* "Rumble Pak" ... */
 void gm_pak_key(const char *tag, const char *file, char *out, size_t n);
 
-#define GI_MAX 14         /* eight facts at most, Favorite, Add to Collection, Buttons and three actions;
+#define GI_MAX 15         /* eight facts at most, Favorite, Add to Collection, Buttons and four actions;
                            * PortMaster's page, with no scraped fact, has its own two in their room */
 
 /* The genre line, from the scrape. Sized from the card rather than guessed:
@@ -127,6 +127,7 @@ typedef struct {
 	ra_hash_kind cheevos_no_hash;
 	bool  has_art;         /* Cover and Video's value: "no cover" */
 	bool  has_snap;        /* ...and "no video" */
+	int   shots;           /* its own screenshots on the card (src/gameshots.h): Use as Cover, with how many */
 	/* Art of its own that no fetch replaces: PortMaster's entry on the
 	 * Ports shelf (src/pminstall.h, PM_COVER_LIGHT), so no Box Art row */
 	bool  own_art;

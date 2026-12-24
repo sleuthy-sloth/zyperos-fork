@@ -3727,8 +3727,8 @@ question, 74 dp. *(My picks in the Android installer lab, 2026-12-16.)*
   on the same card, and the page's server runs in the launcher's loop, so a
   disc image would hold File Transfer for minutes.
 
-**Album** *(asked for on the Board: the screenshots on the Wi-Fi page)*, the
-last place of the sidebar and of a phone's chips, in Album's own pixel art:
+**Album** *(asked for on the Board: the screenshots on the Wi-Fi page)*, after
+the folders of the sidebar and of a phone's chips, in Album's own pixel art:
 what the handheld's Album lists (11.68), a heading a day, the newest first,
 each cut square. A tap picks, and the bar says how many with **Select all**
 and **Download**: one as it is, several as one ZIP. The page makes the ZIP,
@@ -3739,6 +3739,26 @@ nothing: a picture is deleted in Album. `GET /api/album` is the list,
 /api/album/file?p=` a file of it, opened with no link followed, for a path
 in `Screenshots/`, OpenBOR's folder or `Pictures/` alone, no part of it
 starting with a dot (src/album_share.h). `check-portal` drives it.
+
+**Borders** *(asked for on the Board: borders from the Wi-Fi page)*, the last
+place after Album, in pixel art of its own (`BORDERS`): Border's Your Own (11.59), a screen for each system with
+games on the card, in the panel's shape. Its picture is on it with the game's
+place dark, where the system's display mode puts its games by the size they
+last said; those with one come first. One with none is dashed, as a drop is,
+and says **Add**. A tap or a drop puts a picture in; the ⋯ has **Change** and
+**Remove**, and no Remove for NextUI's, which the page never deletes. The line
+at the top says what fits: a PNG of the panel's size, or larger in its shape
+(within 1 %, up to 4096 a side). The browser looks at the file before a byte
+goes, and the handheld again in memory before the card is written
+(`border_png_fit`, src/border_share.h); what does not fit is said on the
+system's card, in **warning**, with both sizes: "This picture is 1280 x 720.
+This handheld needs 640 x 480 or larger in the same shape." It is written as `Borders/<system>/Border.png`,
+or over the one there is under its name. One put in turns the system's Border
+to Your Own, since it was put there to be seen. Where the display mode fills
+the panel a line says no border shows. On a phone, no Upload here or in
+Album: they are no folder. `GET` and `PUT /api/borders`, `GET
+/api/borders/file?s=` and `POST /api/borders/remove?s=`, `s` a system's folder
+letter for letter and nothing else.
 
 ### 11.16 Hotspot screen
 Wi-Fi File Transfer when the handheld is its own network (src/hotspot.h): a
@@ -5974,12 +5994,31 @@ pictures on screen are fetched (at most 256 across), and the whole (512) only
 for Look Closer; libretro's come whole with the answer. They land in RAM and
 are decoded off the frame (src/mediatex.h).
 
+**Change Cover** *(asked for on the Board: a screenshot as a cover, from the
+game)* is the row under Cover and Video in a game's details, its value how
+many screenshots the game has ("4 screenshots"); with none there is no row.
+Its page is the look of this one: **Now** small at the left, the screenshot
+large at the right with "Screenshot" and "today 19:51 · 1 / 4" under it. It
+opens on the newest; Left and Right step them, the newest first, and **A** is
+**Use as Cover**. The one that is the cover reads **Now**, and there A is
+**Put Back**. **Before**, first in the row once there is one, is the cover
+from before the screenshots, and A is Put Back there too. A screenshot that
+takes another's place leaves Before alone (`mf_file_use_own`), so the way back
+is always to the real cover; Album's own row does the same. A game that had
+no cover has its name card as Before, and Put Back leaves it with none. The
+record says "own", with the screenshot's time and the file's size, so a
+picture put there by hand since is not taken for it and goes to Before. The
+pictures are those of `Screenshots/<the system>/` with the game's part in
+their name (src/gameshots.h), never a recording.
+
 **On the card**, the cover is `.media/<name>.png` as before; Use as Cover
 copies the picture in beside it and renames it over, the one there was
 renamed to `.media/.before/<name>.png` first; Put Back swaps the two. A cover
 that is one of the game's own screenshots (Album's **Use as Cover**) does not
 push out the one Before when another takes its place: however many screenshots
-are tried, the way back is to the cover from before them. A cover is made
+are tried, the way back is to the cover from before them. Nor does a source's
+push out one no source gave, the player's own: it stays Before, also when a
+second and a third source's are tried, until it is put back. A cover is made
 smaller on a thread once it is in its place (src/artshrink.h); its new size
 goes into its record, and it takes the place only of the file it was made of. Where
 each came from is kept in the library database (src/artsrc.h), and a Box Art
@@ -5992,7 +6031,8 @@ Host shots: `--media page|look|video|videoget|fetching|offline|nothing|after|nov
 `--media live` (the real sources for the game under the cursor, over the network, then the page; never in a check),
 from a fixture, with `--media-art DIR`'s pictures (now.png, before.png,
 c0.png..., snap.png) or the generated card; `--info-art`, the details as for
-a game with a cover and no video.
+a game with a cover and no video. `--media own|own-used|own-before` is Use as
+Cover's page over the shot card's own screenshots, and `--info-cover` its row.
 
 ### 11.35 File Transfer's heading and steps
 The transfer panel (11.3) of USB and Wi-Fi File Transfer, 2026-11-10. Its
@@ -9442,7 +9482,8 @@ offered in every mode.
   them), so a NextUI card's overlays work as they are. Shown only when there
   is one. Made the screen's shape from its middle, never stretched out of its
   own shape, and drawn under the game: a transparent window where a game was
-  meant to show is where the game is. ZyperOS ships none.
+  meant to show is where the game is. ZyperOS ships none. File Transfer's page
+  puts one there (Borders, 11.15).
 
 A opens the list: beside it the game's picture where the mode puts it, each
 kind around it (the paused frame in a game; the game under the cursor's last
@@ -11016,7 +11057,7 @@ read from the file's first bytes, so such a file is never decoded.
   game whose system is turned off the home (11.48) the row is dead: the
   home has no shelf to start it from. **Use
   as Cover**, for the same: the picture becomes the game's cover as the
-  Cover and Video page's own choice does (11.34, `mf_file_use`), the cover
+  Cover and Video page's own choice does (11.34, `mf_file_use_own`), the cover
   there was kept as Before, and a pop-up says "Now the cover of Super
   Metroid". **Add to Favorites** or **Remove from Favorites**. **Delete**. In
   Recently Deleted the rows are **Restore** and **Delete Forever**.

@@ -3172,3 +3172,159 @@ ja = カードにまだ画像はありません
 it = Ancora nessuna immagine sulla scheda
 vi = Chưa có ảnh nào trên thẻ
 ko = 카드에 아직 사진이 없어요
+
+[web.borders]
+note = A place in the page's sidebar, after Album, and its page: the picture of your own around each system's games (gamemenu.border, here the plural)
+en = Borders
+zh-Hans = 边框
+es = Bordes
+pt-BR = Bordas
+fr = Bordures
+de = Rahmen
+ja = 枠
+it = Cornici
+vi = Viền
+ko = 테두리
+
+[web.borders.note]
+note = The line over the page's Borders: what one is, and the size this handheld takes, %1$d x %2$d pixels
+en = A picture around the game, where Display leaves room. PNG, %1$d x %2$d or larger in the same shape.
+zh-Hans = 游戏周围的图片，在画面模式留有空间时显示。PNG，%1$d x %2$d，或同比例的更大尺寸。
+es = Una imagen alrededor del juego, donde Pantalla deja espacio. PNG, %1$d x %2$d o mayor con la misma forma.
+pt-BR = Uma imagem em volta do jogo, onde Tela deixa espaço. PNG, %1$d x %2$d ou maior no mesmo formato.
+fr = Une image autour du jeu, là où Affichage laisse de la place. PNG, %1$d x %2$d ou plus grand, de même forme.
+de = Ein Bild um das Spiel, wo Anzeige Platz lässt. PNG, %1$d x %2$d oder größer in derselben Form.
+ja = 画面の設定で余白ができるとき、ゲームの周りに出る画像です。PNG、%1$d x %2$d、または同じ比率の大きいサイズ。
+it = Un'immagine intorno al gioco, dove Schermo lascia spazio. PNG, %1$d x %2$d o più grande con la stessa forma.
+vi = Ảnh quanh trò chơi, khi Hiển thị còn chỗ trống. PNG, %1$d x %2$d hoặc lớn hơn cùng tỷ lệ.
+ko = 화면 설정에서 여백이 생길 때 게임 둘레에 나오는 이미지입니다. PNG, %1$d x %2$d 또는 같은 비율의 더 큰 크기.
+
+[web.borders.empty]
+note = The page's Borders on a card with no games
+en = Borders are for the systems with games on the card. There are none yet.
+zh-Hans = 边框用于存储卡上有游戏的系统，目前还没有。
+es = Los bordes son para los sistemas con juegos en la tarjeta. Aún no hay ninguno.
+pt-BR = As bordas são para os sistemas com jogos no cartão. Ainda não há nenhum.
+fr = Les bordures sont pour les systèmes qui ont des jeux sur la carte. Il n'y en a pas encore.
+de = Rahmen gibt es für Systeme mit Spielen auf der Karte. Noch ist keines da.
+ja = 枠はカードにゲームがある機種に付けられます。まだありません。
+it = Le cornici sono per i sistemi con giochi sulla scheda. Non ce ne sono ancora.
+vi = Viền dành cho các hệ máy có trò chơi trên thẻ. Hiện chưa có.
+ko = 테두리는 카드에 게임이 있는 시스템에 쓸 수 있습니다. 아직 없습니다.
+
+[web.borders.add]
+note = On an empty screen in the page's Borders: picks a picture for that system. tight
+en = Add
+zh-Hans = 添加
+es = Añadir
+pt-BR = Adicionar
+fr = Ajouter
+de = Hinzufügen
+ja = 追加
+it = Aggiungi
+vi = Thêm
+ko = 추가
+
+[web.borders.change]
+note = In the menu of a system's border: picks another picture in its place
+en = Change
+zh-Hans = 更换
+es = Cambiar
+pt-BR = Trocar
+fr = Changer
+de = Ändern
+ja = 変更
+it = Cambia
+vi = Đổi
+ko = 변경
+
+[web.borders.add_for]
+note = Said by a screen reader for an empty screen in Borders; %s the system
+en = Add a border for %s
+zh-Hans = 为 %s 添加边框
+es = Añadir un borde para %s
+pt-BR = Adicionar uma borda para %s
+fr = Ajouter une bordure pour %s
+de = Rahmen für %s hinzufügen
+ja = %s の枠を追加
+it = Aggiungi una cornice per %s
+vi = Thêm viền cho %s
+ko = %s 테두리 추가
+
+[web.borders.change_for]
+note = Said by a screen reader for a system's border; %s the system
+en = Change the border of %s
+zh-Hans = 更换 %s 的边框
+es = Cambiar el borde de %s
+pt-BR = Trocar a borda de %s
+fr = Changer la bordure de %s
+de = Rahmen von %s ändern
+ja = %s の枠を変更
+it = Cambia la cornice di %s
+vi = Đổi viền của %s
+ko = %s 테두리 변경
+
+[web.borders.on]
+note = The message once a border is on the card, and on for that system; %s the system
+en = %s has its new border
+zh-Hans = %s 的新边框已启用
+es = %s ya tiene su nuevo borde
+pt-BR = %s já está com a borda nova
+fr = %s a sa nouvelle bordure
+de = %s hat den neuen Rahmen
+ja = %s の枠を新しくしました
+it = %s ha la sua nuova cornice
+vi = %s đã có viền mới
+ko = %s에 새 테두리를 적용했습니다
+
+[web.borders.no_room]
+note = Under a system's border, or the empty place for one: its display mode fills the screen now, so the border does not show. Display is gamemenu.display, Sharp Pixels one of its modes (gamemenu.mode_integer)
+en = Display fills the screen here, so a border doesn't show.
+zh-Hans = 该系统的画面模式占满屏幕，因此不显示边框。
+es = Aquí Pantalla llena todo, así que el borde no se ve.
+pt-BR = Aqui a Tela ocupa tudo, por isso a borda não aparece.
+fr = Ici, Affichage remplit l'écran : la bordure ne se voit pas.
+de = Anzeige füllt hier den Bildschirm, darum ist kein Rahmen zu sehen.
+ja = この機種は画面いっぱいに表示する設定なので、枠は見えません。
+it = Qui Schermo riempie tutto, quindi la cornice non si vede.
+vi = Ở đây Hiển thị lấp đầy màn hình nên viền không hiện.
+ko = 여기서는 화면 설정이 화면을 가득 채워 테두리가 보이지 않습니다.
+
+[web.borders.not_png]
+note = On a system's card, in the warning color: the file picked is no PNG, or a broken one
+en = Only a PNG picture can be a border.
+zh-Hans = 只有 PNG 图片可以用作边框。
+es = Solo una imagen PNG puede ser un borde.
+pt-BR = Só uma imagem PNG pode ser uma borda.
+fr = Seule une image PNG peut servir de bordure.
+de = Nur ein PNG-Bild kann ein Rahmen sein.
+ja = 枠にできるのは PNG 画像だけです。
+it = Solo un'immagine PNG può essere una cornice.
+vi = Chỉ ảnh PNG mới làm viền được.
+ko = PNG 이미지만 테두리로 쓸 수 있습니다.
+
+[web.borders.not_fit]
+note = On a system's card, in the warning color: the PNG has another shape than the screen or is smaller. %1$d x %2$d is the picture's size, %3$d x %4$d the screen's of this handheld, in pixels
+en = This picture is %1$d x %2$d. This handheld needs %3$d x %4$d or larger in the same shape.
+zh-Hans = 这张图片是 %1$d x %2$d，本机需要 %3$d x %4$d，或同比例的更大尺寸。
+es = Esta imagen es de %1$d x %2$d. Esta consola necesita %3$d x %4$d o mayor con la misma forma.
+pt-BR = Esta imagem tem %1$d x %2$d. Este portátil precisa de %3$d x %4$d ou maior no mesmo formato.
+fr = Cette image fait %1$d x %2$d. Cette console demande %3$d x %4$d ou plus grand, de même forme.
+de = Dieses Bild hat %1$d x %2$d. Dieser Handheld braucht %3$d x %4$d oder größer in derselben Form.
+ja = この画像は %1$d x %2$d です。この本体には %3$d x %4$d、または同じ比率の大きいサイズが必要です。
+it = Questa immagine è %1$d x %2$d. A questa console serve %3$d x %4$d o più grande con la stessa forma.
+vi = Ảnh này là %1$d x %2$d. Máy này cần %3$d x %4$d hoặc lớn hơn cùng tỷ lệ.
+ko = 이 이미지는 %1$d x %2$d 입니다. 이 기기에는 %3$d x %4$d 또는 같은 비율의 더 큰 이미지가 필요합니다.
+
+[web.borders.remove_ask]
+note = The question before a system's border is deleted from the card; %s the system
+en = Remove the border of %s?
+zh-Hans = 移除 %s 的边框？
+es = ¿Quitar el borde de %s?
+pt-BR = Remover a borda de %s?
+fr = Retirer la bordure de %s ?
+de = Rahmen von %s entfernen?
+ja = %s の枠を削除しますか？
+it = Rimuovere la cornice di %s?
+vi = Gỡ viền của %s?
+ko = %s 테두리를 제거할까요?

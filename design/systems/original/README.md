@@ -1,6 +1,6 @@
 # Original ZyperOS system art
 
-The set contains 61 designs: 50 systems and shelves, PortMaster, two generic folders, and eight card folders.
+The set contains 62 designs: 50 systems and shelves, PortMaster, two generic folders, eight card folders, and the File Transfer page's Borders.
 Four of them, Recents, Collections, Album and the SG-1000, are placeholders drawn by scripts (see Placeholders).
 Every animated design has a 256 × 256 atlas and a separate still image.
 The folders also have standalone PNGs for their actual display sizes.
@@ -8,7 +8,7 @@ The folders also have standalone PNGs for their actual display sizes.
 ## View
 
 Open `gallery.html` through a local HTTP server to view the exported animations.
-The gallery includes all 61 designs, pause, and a dark background.
+The gallery includes all 62 designs, pause, and a dark background.
 It starts paused when the system requests reduced motion.
 
 ```sh
@@ -86,7 +86,7 @@ Run `check.js` through the Playwright `browser_run_code` tool against `index.htm
 The browser check covers every system, fixed case pixels, moving regions, clipping, loop return, controls, narrow layout, and reduced motion.
 The PNG check covers full catalogue coverage, every unique pose, alpha, source hashes, renderer hashes, dimensions, and frame budgets.
 
-The PNG check covers all 61 designs.
+The PNG check covers all 62 designs.
 The independent visual review has no remaining material findings. It did not include the placeholders.
 The review corrected controller colors, cable plugs, screen proportions, and the TurboGrafx-16 regional model.
 PICO-8 and TIC-80 use isolated symbols and whole-pixel motion.
@@ -138,6 +138,16 @@ It also writes `animations/SG1000.json` and adds the design to `animations/catal
 The catalogue records the script as the renderer, with its hash, and marks the design `placeholder`.
 `manifest.json` lists it under `placeholders`.
 Change the script, and run it again before the PNG check: the check compares the script's hash.
+
+## Borders
+
+The File Transfer page's place for the pictures around a game (`BORDERS`) is drawn by `placeholders/borders.py`, on the same 32-cell grid as Album.
+It is a screen with a band of violet and pink, ZyperOS's lime at its corners, and Zyper in the game in the middle.
+It has one pose, as the card folders have, and uses no image generation, no other artist's work, and no photograph.
+
+```sh
+/usr/bin/python3 design/systems/original/placeholders/borders.py design/systems/original/animations
+```
 
 ## Utility files
 

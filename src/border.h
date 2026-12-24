@@ -117,4 +117,16 @@ bool border_room(const char *mode, int src_w, int src_h, double aspect, int surf
  * SNES is SFC in both), else NULL */
 const char *border_nextui_tag(const char *tag);
 
+/* Your Own's picture for a system: its path under `card` (Borders/, else
+ * NextUI's Overlays/, as above), or false */
+bool border_own_find(const char *card, const char *folder, const char *tag, char *out, size_t n);
+
+/* Whether a PNG fits a screen `w` x `h` as a border, by its first 24 bytes:
+ * the screen's own shape (within 1 %, else its sides or its top and bottom
+ * are cut off) and no smaller than it (else it is drawn soft), and no wider
+ * or taller than BORDER_PNG_MAX. Its size into *pw and *ph (0 for no PNG). */
+#define BORDER_PNG_MAX 4096
+typedef enum { BORDER_FIT_OK, BORDER_FIT_NOT_PNG, BORDER_FIT_SHAPE, BORDER_FIT_SMALL, BORDER_FIT_LARGE } border_fit;
+border_fit border_png_fit(const unsigned char *head, size_t n, int w, int h, int *pw, int *ph);
+
 #endif

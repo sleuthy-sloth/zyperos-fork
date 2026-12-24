@@ -3,9 +3,12 @@
  * Screenshot hotkey writes it, every other file in the folder left alone,
  * the time kept by the calendar and read back to the same name. */
 #include <stdio.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "../src/gameshots.h"
 #include "../src/shotname.h"
 
 static int checks, failures;
@@ -116,6 +119,49 @@ int main(void)
 	   shot_days_before(shot_secs(2026, 11, 13, 12, 0, 0), shot_secs(2026, 11, 20, 1, 0, 0)) == 7,
 	   "days apart on the calendar, not by the hours between");
 	ck(!shot_file_name("A long game", shot_secs(2026, 1, 1, 0, 0, 0), name, 12), "a name that does not fit is said");
+
+	/* One game's own, for Use as Cover (src/gameshots.h) */
+	{
+		static const char *const PUT[] = {
+			"Mario 2026-11-18 21.40.05.png", "Mario 2026-11-20 08.00.00.PNG", "Mario 2025-01-02 03.04.05.png",
+			"Mario 2026-11-19 10.00.00.mp4", "Mario Kart 2026-11-21 10.00.00.png", "._Mario 2026-11-18 21.40.05.png",
+			"Mario.png", "Doom-Doom 2 2026-11-18 21.40.05.png",
+		};
+		char card[] = "/tmp/zyperos-gameshots-XXXXXX", p[512];
+		gameshot *g = NULL;
+
+		if (!mkdtemp(card)) return 1;
+		snprintf(p, sizeof p, "%s/Screenshots", card);
+		mkdir(p, 0777);
+		snprintf(p, sizeof p, "%s/Screenshots/SNES", card);
+		mkdir(p, 0777);
+		for (size_t i = 0; i < sizeof PUT / sizeof PUT[0]; i++) {
+			FILE *f;
+
+			snprintf(p, sizeof p, "%s/Screenshots/SNES/%s", card, PUT[i]);
+			if ((f = fopen(p, "wb"))) fclose(f);
+		}
+		ck(gameshots(card, "SNES", "Mario", NULL) == 3, "a game's own pictures: no recording, no other game, no Mac file");
+		ck(gameshots(card, "SNES", "Mario", &g) == 3 && g && g[0].when > g[1].when && g[1].when > g[2].when, "newest first");
+		if (g)
+			ck(gameshot_path(card, "SNES", "Mario", &g[0], p, sizeof p) &&
+			   strstr(p, "/Screenshots/SNES/Mario 2026-11-20 08.00.00.PNG") && access(p, F_OK) == 0, "its path is the file");
+		if (g) ck(!gameshot_path(card, "SNES", "Mario", &g[0], p, 20), "a path that does not fit is said");
+		free(g);
+		ck(gameshots(card, "SNES", "Doom/Doom 2", NULL) == 1, "a name as its file has it");
+		g = (gameshot *)1;
+		ck(gameshots(card, "SNES", "Zelda", &g) == 0 && !g && gameshots(card, "NES", "Mario", NULL) == 0,
+		   "none, and no folder");
+		for (size_t i = 0; i < sizeof PUT / sizeof PUT[0]; i++) {
+			snprintf(p, sizeof p, "%s/Screenshots/SNES/%s", card, PUT[i]);
+			unlink(p);
+		}
+		snprintf(p, sizeof p, "%s/Screenshots/SNES", card);
+		rmdir(p);
+		snprintf(p, sizeof p, "%s/Screenshots", card);
+		rmdir(p);
+		rmdir(card);
+	}
 
 	printf("shotname: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;

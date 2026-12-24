@@ -34,6 +34,10 @@ void album_screen(app *a);
  * draws through that pass. */
 bool album_put(texload_got *g);
 
+/* When a picture was taken (shot_secs), as Album says it: "Yesterday 21:40",
+ * "3 months ago" */
+void album_when_words(long when, char *out, size_t n);
+
 /* --album NAME, for a shot: library, library-scrolled, albums, open,
  * deleted, deleted-empty, empty, or delete-now (X on the first picture); and the viewer's (src/album_view.h):
  * viewer, viewer-bars-off, viewer-photo, viewer-broken, sheet,

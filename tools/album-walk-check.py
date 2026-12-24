@@ -41,6 +41,10 @@ the start; Right stops it as it goes to the next picture, and so does B.
 And a game's two screenshots, each made its cover by Use as Cover: the cover
 there was is Before all along, also once the first was made smaller.
 
+And a PlayStation game with a cover and two screenshots: X on the shelf, Change
+Cover, and each of the two made its cover; the one there was is Before all
+along, and Put Back gives it again to the byte.
+
 Every wait is for an event, never a time or a count of frames
 (tools/deskwalk.py): the screen and the focus desk's `state` says.
 
@@ -297,9 +301,64 @@ def album_cover(binary, desk, rs, dw, tmp):
     return log
 
 
+def own_cover(binary, desk, rs, dw, tmp):
+    """Change Cover in a game's details: two of its screenshots tried, and the
+    cover from before them put back"""
+    card = tmp / 'card-cover'
+    rs.demo_card(card, None, {'artwork': {}})
+    desk.card_sounds(card)
+    roms = card / 'Roms/PlayStation'
+    game = sorted(p.stem for p in roms.iterdir() if p.is_file() and p.suffix in ('.chd', '.cue', '.pbp', '.m3u'))[0]
+    shots, sizes = [(1280, 720), (640, 480)], [(512, 288), (512, 384)]     # the newest first, and each made smaller
+    for (w, h), t in zip(shots, ('2026-11-20 09.12.40', '2026-11-19 12.44.09')):
+        f = card / f'Screenshots/PlayStation/{game} {t}.png'
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(png(w, h))
+    cover = roms / f'.media/{game}.png'
+    cover.parent.mkdir(exist_ok=True)
+    cover.write_bytes(png(200, 200))
+    was = cover.read_bytes()
+    size = lambda p: struct.unpack('>II', p.read_bytes()[16:24])
+    now = lambda wh: dw.until(lambda: proc.poll() is not None or size(cover) == wh) and size(cover) == wh
+    env = desk.card_env(card, None)
+    subprocess.run([str(binary), '--set', 'tour.done=1'], env=env, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([str(binary), '--set', 'startup_system=PlayStation'], env=env, check=True, stdout=subprocess.DEVNULL)
+    place = Path(tempfile.mkdtemp(prefix='zyc-', dir='/tmp'))
+    log = tmp / 'pixel2-cover.log'
+    e = dict(env, ZYPEROS_DESK_SOCK=str(place / 'desk'), SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
+             ZYPEROS_DESK_FORCE='1')
+    e.pop('ZYPEROS_HEADLESS', None)
+    proc = subprocess.Popen([str(binary), '--device', 'pixel2'], env=e, stdout=open(log, 'w'),
+                            stderr=subprocess.STDOUT)
+    w = dw.Walk(place / 'desk', proc, log)
+    page = 'Change Cover'
+    before = roms / f'.media/.before/{game}.png'
+    try:
+        check(w.up('systems'), 'a cover: the home is up, on the PlayStation')
+        check(w.step('a', 'games'), 'A opens its shelf')
+        w.press('x')
+        check(dw.until(lambda: proc.poll() is not None or not w.at('games')) and w.to('down', page, most=16), 'X, Details: Change Cover is in it')
+        check(w.step('a', page, 'Use as Cover') and w.state().get('cursor') == 0, 'A opens the newest screenshot')
+        check(w.step('a', page, 'Put Back') and w.state().get('cursor') == 1 and now(sizes[0]),
+              'A: it is the cover, and A there is Put Back now')
+        check(before.read_bytes() == was, 'the cover there was is Before')
+        check(w.step('right', page, 'Use as Cover') and w.step('a', page, 'Put Back') and now(sizes[1]), 'Right and A: the older one is')
+        check(before.read_bytes() == was, 'and Before is the cover from before both')
+        check(w.step('a', page, 'Use as Cover') and cover.read_bytes() == was, 'A on the one in use: the cover there was, to the byte')
+        w.press('b')
+        check(dw.until(lambda: proc.poll() is not None or w.at(None, page)) and not w.at(page), 'B: the details, on the row')
+        check(len(list((card / 'Screenshots/PlayStation').iterdir())) == 2, 'both screenshots where they were')
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+    return log
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--binary', default=str(ROOT / 'build-native/zyperos'))
+    ap.add_argument('--cover', action='store_true', help='the two of covers alone')
     args = ap.parse_args()
     binary = Path(args.binary)
     if not binary.is_file():
@@ -309,6 +368,9 @@ def main():
     rs = module('readme_shots', ROOT / 'tools/readme-shots.py')
     dw = module('deskwalk', ROOT / 'tools/deskwalk.py')
     tmp = Path(tempfile.mkdtemp(prefix='zyperos-album-walk-'))
+    if args.cover:
+        print(f'logs {own_cover(binary, desk, rs, dw, tmp)}, {album_cover(binary, desk, rs, dw, tmp)}')
+        return 1 if fails else 0
     card = tmp / 'card'
     rs.demo_card(card, None, {'artwork': {}})
     desk.card_sounds(card)
@@ -415,8 +477,9 @@ def main():
     log2 = under_menu(binary, desk, rs, dw, tmp)
     log3 = recording(binary, desk, rs, dw, tmp)
     log4 = album_cover(binary, desk, rs, dw, tmp)
+    log5 = own_cover(binary, desk, rs, dw, tmp)
     if fails:
-        print(f'check-album-walk: {len(fails)} failed (logs {log}, {log2}, {log3}, {log4})')
+        print(f'check-album-walk: {len(fails)} failed (logs {log}, {log2}, {log3}, {log4}, {log5})')
         return 1
     print('ok: Album by its keys: the Library, the viewer and its sheet, Delete into Recently Deleted, and Restore; '
           'photos read under its menu; a recording played, paused and stopped')

@@ -487,8 +487,23 @@ function places() {
 		b.onclick = () => { if (!inAlbum) openAlbum(); };
 		$(id).append(b);
 	}
-	const on = $('chips').querySelector('.on');
-	if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	/* Borders after it: a picture a system, looked at and put in */
+	for (const [id, rows] of hasBorders ? [['places', true], ['chips', false]] : []) {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.textContent = t('borders');
+		b.dataset.borders = '';
+		if (rows) {
+			const i = document.createElement('img');
+			i.alt = '';
+			i.onerror = () => i.remove();
+			i.src = '/icons/BORDERS.png';
+			b.prepend(i);
+		}
+		b.onclick = () => { if (!inBorders) openBorders(); };
+		$(id).append(b);
+	}
+	chipSeen();
 }
 
 /* `hist` says what this navigation does to browser history:
@@ -520,6 +535,7 @@ let goSeq = 0;
 async function go(path, hist) {
 	if (path === SETTINGS) return openSettings(hist);
 	if (path === ALBUM && hasAlbum) return openAlbum(hist);
+	if (path === BORDERS && hasBorders) return openBorders(hist);
 	if (!path) path = roots.length ? roots[0].path : 'roms';
 	const seq = ++goSeq;
 	let r;
@@ -618,6 +634,7 @@ $('showhidden').addEventListener('change', () => {
 function settingsShown(on) {
 	inSettings = on;
 	albumShown(false);
+	bordersShown(false);
 	$('settings').hidden = !on;
 	$('list').hidden = on;
 	$('tools').hidden = on;
@@ -675,7 +692,7 @@ let albumAsk = 0, albumBusy = false;
 
 function albumShown(on) {
 	inAlbum = on;
-	$('album').hidden = !on;
+	$('albumpage').hidden = !on;
 	if (!on) {
 		albumPicked.clear();
 		albumBar();
@@ -685,6 +702,40 @@ function albumShown(on) {
 	document.body.classList.toggle('inalbum', on);
 }
 
+/* A place that is no folder of the card is open: nothing is dropped, listed
+ * again or picked behind it */
+const aside = () => inAlbum || inBorders;
+
+/* On a phone the open place's chip in sight: now, and again once the letters
+ * are in, which are wider than the ones that stood in for them */
+function chipSeen() {
+	const see = () => {
+		const on = $('chips').querySelector('.on');
+		if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	};
+	see();
+	if (document.fonts.status !== 'loaded') document.fonts.ready.then(see);
+}
+
+/* The head, the sidebar and the history of a place that is no folder */
+function placeHead(path, name, hist) {
+	const here = document.createElement('span');
+	here.className = 'here';
+	here.textContent = name;
+	$('crumbs').replaceChildren(here);
+	places();
+	for (const b of document.querySelectorAll('#places button, #chips button')) {
+		const on = path in b.dataset;
+		b.classList.toggle('on', on);
+		if (on) b.setAttribute('aria-current', 'page');
+		else b.removeAttribute('aria-current');
+	}
+	chipSeen();
+	const url = '#' + path;
+	if (hist === 'replace') history.replaceState({ path }, '', url);
+	else if (hist !== 'none') history.pushState({ path }, '', url);
+}
+
 async function openAlbum(hist) {
 	settingsShown(true);        /* the list, its tools and the drop line give way */
 	inSettings = false;
@@ -692,20 +743,7 @@ async function openAlbum(hist) {
 	$('setgo').classList.remove('on');
 	$('setgo').removeAttribute('aria-current');
 	albumShown(true);
-	const here = document.createElement('span');
-	here.className = 'here';
-	here.textContent = t('album');
-	$('crumbs').replaceChildren(here);
-	places();
-	for (const b of document.querySelectorAll('#places button, #chips button')) {
-		const on = 'album' in b.dataset;
-		b.classList.toggle('on', on);
-		if (on) b.setAttribute('aria-current', 'page');
-		else b.removeAttribute('aria-current');
-	}
-	const url = '#' + ALBUM;
-	if (hist === 'replace') history.replaceState({ path: ALBUM }, '', url);
-	else if (hist !== 'none') history.pushState({ path: ALBUM }, '', url);
+	placeHead(ALBUM, t('album'), hist);
 	pics = [];
 	$('albumdays').textContent = '';
 	albumNote('');
@@ -931,6 +969,7 @@ async function start() {
 	const data = await r.json();
 	roots = data.entries;
 	hasAlbum = !!data.album;
+	hasBorders = !!data.borders;
 	info = { ssh: data.ssh || '' };
 	$('ssh').hidden = !info.ssh;
 	$('sshcmd').textContent = info.ssh ? 'ssh ' + info.ssh : '';
@@ -945,6 +984,171 @@ async function start() {
 	drawSgdb();
 	drawRoom();
 	drawReport();
+}
+
+
+/* ---- Borders ----------------------------------------------------------------
+ *
+ * Border's Your Own (DESIGN.md 11.59): the picture around each system's games,
+ * drawn as the handheld shows it, the game's place dark in it. One is put in
+ * by the button, a tap on an empty screen, or a drop on it. A picture that
+ * does not fit the handheld's screen is said so on the card, before a byte
+ * goes; the handheld looks again before it writes (src/border_share.c). */
+const BORDERS = 'borders';
+let hasBorders = false, inBorders = false;
+let screen_ = { w: 0, h: 0 };
+let borderFor = null;               /* the system the file picker is open for */
+
+function bordersShown(on) {
+	inBorders = on;
+	$('borderpage').hidden = !on;
+	if (on) { $('newfolder').hidden = true; document.body.classList.add('inalbum'); }
+}
+
+async function openBorders(hist) {
+	settingsShown(true);
+	inSettings = false;
+	$('settings').hidden = true;
+	$('setgo').classList.remove('on');
+	$('setgo').removeAttribute('aria-current');
+	bordersShown(true);
+	placeHead(BORDERS, t('borders'), hist);
+	$('borderlist').textContent = '';
+	$('bordernote').textContent = '';
+	await bordersRead();
+}
+
+async function bordersRead() {
+	const data = await (await api('GET', '/api/borders')).json();
+	if (!inBorders) return;
+	screen_ = { w: data.w, h: data.h };
+	$('bordernote').textContent = data.items.length ? t('borders.note', data.w, data.h) : t('borders.empty');
+	/* Those with a picture first, then the home's order */
+	$('borderlist').replaceChildren(...data.items.sort((a, b) => !!b.pic - !!a.pic).map(borderCard));
+}
+
+function borderCard(e) {
+	const li = document.createElement('li');
+	const shot = document.createElement('button');
+	const foot = document.createElement('div');
+	const name = document.createElement('span');
+	const said = document.createElement('p');
+	li.className = 'border' + (e.pic ? '' : ' none');
+	shot.type = 'button';
+	shot.className = 'shot';
+	shot.style.aspectRatio = screen_.w + ' / ' + screen_.h;
+	shot.setAttribute('aria-label', e.pic ? t('borders.change_for', e.n) : t('borders.add_for', e.n));
+	shot.onclick = () => borderPick(e, li);
+	if (e.pic) {
+		const i = document.createElement('img');
+		i.alt = '';
+		i.loading = 'lazy';
+		i.decoding = 'async';
+		i.src = '/api/borders/file?s=' + enc(e.f) + '&v=' + e.pic;
+		shot.append(i);
+	}
+	if (e.g) {
+		const g = document.createElement('span');
+		const pc = (n, of) => (100 * n / of) + '%';
+		g.className = 'game';
+		g.style.left = pc(e.g[0], screen_.w);
+		g.style.top = pc(e.g[1], screen_.h);
+		g.style.width = pc(e.g[2], screen_.w);
+		g.style.height = pc(e.g[3], screen_.h);
+		shot.append(g);
+	}
+	if (!e.pic) {
+		const plus = document.createElement('span');
+		plus.className = 'plus';
+		plus.textContent = t('borders.add');
+		shot.append(plus);
+	}
+	const icon = document.createElement('img');
+	icon.alt = '';
+	icon.onerror = () => icon.remove();
+	icon.src = '/icons/' + e.i + '.png';
+	name.className = 'name';
+	name.textContent = e.n;
+	foot.className = 'foot';
+	foot.append(icon, name);
+	if (e.pic) {
+		const more = document.createElement('button');
+		more.type = 'button';
+		more.className = 'iconbtn i i-dots';
+		more.setAttribute('aria-label', t('list.more_for', e.n));
+		more.setAttribute('aria-haspopup', 'menu');
+		more.onclick = () => openMenu([item(t('borders.change'), 'art', () => borderPick(e, li)),
+			...(e.own ? [item(t('act.remove'), 'bin', () => borderOff(e), 'danger')] : [])], more, li);
+		foot.append(more);
+	}
+	said.className = 'said';
+	said.setAttribute('role', 'status');
+	said.textContent = e.room ? '' : t('borders.no_room');
+	li.append(shot, foot, said);
+	li.addEventListener('dragover', (ev) => { ev.preventDefault(); ev.stopPropagation(); li.classList.add('over'); });
+	li.addEventListener('dragleave', (ev) => { if (!li.contains(ev.relatedTarget)) li.classList.remove('over'); });
+	li.addEventListener('drop', (ev) => {
+		ev.preventDefault();
+		ev.stopPropagation();
+		li.classList.remove('over');
+		dragDepth = 0;
+		dragUI(false);
+		borderPut(e, li, ev.dataTransfer.files[0]);
+	});
+	return li;
+}
+
+function borderPick(e, li) {
+	borderFor = { e, li };
+	$('borderpicker').click();
+}
+$('borderpicker').onchange = (ev) => {
+	const f = ev.target.files[0];
+	ev.target.value = '';
+	if (f && borderFor) borderPut(borderFor.e, borderFor.li, f);
+};
+
+/* Why a picture cannot be a border, or '' : src/border.c's border_png_fit,
+ * and that the browser can draw it */
+async function borderWhy(f) {
+	const d = new DataView(await f.slice(0, 24).arrayBuffer());
+	if (d.byteLength < 24 || d.getUint32(0) !== 0x89504e47 || d.getUint32(4) !== 0x0d0a1a0a ||
+	    d.getUint32(12) !== 0x49484452) return t('borders.not_png');
+	const w = d.getUint32(16), h = d.getUint32(20);
+	if (w > 4096 || h > 4096 || w < screen_.w || h < screen_.h ||
+	    Math.abs(w * screen_.h - h * screen_.w) * 100 > h * screen_.w)
+		return t('borders.not_fit', w, h, screen_.w, screen_.h);
+	try { (await createImageBitmap(f)).close(); } catch (err) { return t('borders.not_png'); }
+	return '';
+}
+
+async function borderPut(e, li, f) {
+	if (!f) return;
+	const said = li.querySelector('.said');
+	const why = await borderWhy(f);
+	said.classList.toggle('bad', !!why);
+	said.textContent = why;
+	if (why) return;
+	li.classList.add('busy');
+	try {
+		const put = trailed('/api/borders?s=' + enc(e.f), f);
+		await api('PUT', put.url, put.body);
+		toast(t('borders.on', e.n));
+		await bordersRead();
+	} catch (err) {
+		li.classList.remove('busy');
+		if (err.message === 'unauthorized') return;
+		said.classList.add('bad');
+		said.textContent = err.message;
+	}
+}
+
+async function borderOff(e) {
+	if (!await ask({ title: t('borders.remove_ask', e.n), yes: t('act.remove'), danger: true })) return;
+	try {
+		await api('POST', '/api/borders/remove?s=' + enc(e.f));
+		await bordersRead();
+	} catch (err) { if (err.message !== 'unauthorized') toast(err.message, true); }
 }
 
 /* ---- Report a Bug -----------------------------------------------------------
@@ -1342,7 +1546,7 @@ function pickNone() {
 }
 
 function drawPicked() {
-	const on = selected.size > 0 && !inSettings && !inAlbum;
+	const on = selected.size > 0 && !inSettings && !aside();
 	$('list').classList.toggle('picking', on);
 	$('app').classList.toggle('picking', on);
 	for (const row of document.querySelectorAll('#list li.row')) {
@@ -1366,7 +1570,7 @@ $('selmove').onclick = () => moveTo([...selected]);
 $('seldel').onclick = () => delMany([...selected]);
 
 addEventListener('keydown', (ev) => {
-	if (ev.defaultPrevented || drag || inSettings || inAlbum || !$('dialog').hidden || !$('movedlg').hidden ||
+	if (ev.defaultPrevented || drag || inSettings || aside() || !$('dialog').hidden || !$('movedlg').hidden ||
 	    !$('menu').hidden || !$('app').offsetParent) return;
 	if (ev.target.closest && ev.target.closest('input, textarea, select')) return;
 	const mod = ev.ctrlKey || ev.metaKey;
@@ -1982,13 +2186,13 @@ async function followCard2(st) {
 		places();
 		crumbs();
 		/* Its folder open as it went: ROMs instead */
-		if (cwd && !rootOf(cwd) && !inSettings && !inAlbum) go('', 'none').catch(() => {});
+		if (cwd && !rootOf(cwd) && !inSettings && !aside()) go('', 'none').catch(() => {});
 		return;
 	}
 	if (!place) return;
 	const out = !st.card2.in;
 	placeState(place.path, out, st.card2.why);
-	if (!onCard2(cwd) || inSettings || inAlbum) return;
+	if (!onCard2(cwd) || inSettings || aside()) return;
 	if (out && $('cardout').hidden) cardOut(cwd.split('/')[0], place.why, 'none');
 	else if (!out && !$('cardout').hidden) go(cwd, 'none').catch(() => {});
 }
@@ -2233,7 +2437,7 @@ function next() {
 			queue.length = 0; samples.length = 0; drawQueue();
 		} }, 2500);
 		drawQueue();
-		if (!inSettings && !inAlbum) go(cwd, 'none').catch(() => {});
+		if (!inSettings && !aside()) go(cwd, 'none').catch(() => {});
 		drawArt();
 		drawRoom();
 		return;
@@ -2857,7 +3061,7 @@ function dragUI(on) {
 
 addEventListener('dragenter', (e) => {
 	e.preventDefault();
-	if (++dragDepth === 1 && !$('app').hidden && !inSettings && !inAlbum) dragUI(true);
+	if (++dragDepth === 1 && !$('app').hidden && !inSettings && !aside()) dragUI(true);
 });
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; dragUI(false); } });
@@ -2867,7 +3071,7 @@ addEventListener('drop', (e) => {
 	dragUI(false);
 	/* Settings has no folder to drop into: the update's own zone takes its
 	 * files, and a drop anywhere else there is nothing */
-	if (!$('app').hidden && !inSettings && !inAlbum) dropped(e.dataTransfer);
+	if (!$('app').hidden && !inSettings && !aside()) dropped(e.dataTransfer);
 });
 
 
@@ -3147,7 +3351,7 @@ async function getCovers() {
 		lastRun = sentences(t('art.last_stopped', err.message), failNote(fails));
 	} finally {
 		artBusy = false;
-		if (!inSettings && !inAlbum) go(cwd, 'none').catch(() => {});
+		if (!inSettings && !aside()) go(cwd, 'none').catch(() => {});
 		drawArt();
 	}
 }

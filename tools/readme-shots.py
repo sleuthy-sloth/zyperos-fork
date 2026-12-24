@@ -831,7 +831,8 @@ class DevTools:
         data=json.dumps({'id':self.n,'method':method,'params':params}).encode()
         mask=os.urandom(4);head=bytearray([0x81])
         if len(data)<126: head.append(0x80|len(data))
-        else: head.append(0x80|126);head+=struct.pack('>H',len(data))
+        elif len(data)<65536: head.append(0x80|126);head+=struct.pack('>H',len(data))
+        else: head.append(0x80|127);head+=struct.pack('>Q',len(data))
         self.s.sendall(bytes(head)+mask+bytes(b^mask[i%4] for i,b in enumerate(data)))
         while True:
             m=json.loads(self._message())

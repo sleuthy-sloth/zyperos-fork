@@ -1213,6 +1213,49 @@
       "still_sha256": "f968f67753a7714848172f84b344c220b43cf8161991bea3e3386d5981c62625"
     },
     {
+      "key": "BORDERS",
+      "name": "Borders",
+      "description": "A game in its border, Zyper in it (drawn by script)",
+      "cell": 256,
+      "cols": 1,
+      "rows": 1,
+      "unique": 1,
+      "duration_ms": 1000,
+      "kind": "card-folder",
+      "static": true,
+      "expected_poses": 1,
+      "motion_bounds": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "frames": [
+        {
+          "tile": 0,
+          "ms": 1000
+        }
+      ],
+      "still_time_ms": 0,
+      "decoded_atlas_bytes": 262144,
+      "inputs": [
+        "placeholders/borders.py"
+      ],
+      "renderers": [
+        "placeholders/borders.py"
+      ],
+      "input_sha256": {
+        "placeholders/borders.py": "719447e904a26fd64f3f24f7644003e3a0747aa734db33e8a9c55dd836143c75"
+      },
+      "renderer_sha256": {
+        "placeholders/borders.py": "719447e904a26fd64f3f24f7644003e3a0747aa734db33e8a9c55dd836143c75"
+      },
+      "atlas": "BORDERS.png",
+      "still": "BORDERS-still.png",
+      "atlas_sha256": "d855dfb8f9cc01ac06950b3c62f0dccfc73b22bd1357e2caa875b4fd85014ee1",
+      "still_sha256": "d855dfb8f9cc01ac06950b3c62f0dccfc73b22bd1357e2caa875b4fd85014ee1"
+    },
+    {
       "key": "COLECO",
       "name": "ColecoVision",
       "description": "Cartridge lowers into the top slot",
@@ -7283,6 +7326,6 @@
       "still_sha256": "720489e430bf46129b472b4c817508a0dfd1ec120f4e623ab9df1e0a8771aa07"
     }
   ],
-  "total_png_bytes": 20877642,
+  "total_png_bytes": 20879858,
   "largest_decoded_atlas_bytes": 12582912
 }

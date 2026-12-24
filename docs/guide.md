@@ -1234,7 +1234,7 @@ The system menu opens on a shelf of games and applies to that system alone:
 | **Favorites First** | right under Sort By: `Off` to start with, or `On`, where the shelf's favorites come first and its other games after them, each part in the Sort By order. Left, right or A turn it over. For this shelf alone; folders of games stay first |
 | **View** | left/right, or A for the list; `Covers`, the row of covers, `Grid`, two rows of covers in cells shaped like the shelf's own art, `List`, the games as a list of names with the focused one's cover, or its video snap, beside it at full height, or `Video`, the focused game's video snap on the whole screen with the covers in a band at the foot; after 2 seconds with no press while a snap plays, the band and the game's name go away so the video has the whole screen, and any button brings them back. START on the shelf steps it too, without the menu |
 | **Display** | how the picture fills the screen: Full Screen, Original Shape, Square Pixels, Sharp Pixels, Sharp Pixels, Tall, Sharp Pixels, Zoomed, Fill, Edges Cut or Actual Size; left/right cycles it, and A opens the list, with a small picture of your game in the mode under the cursor and a line that says what it does; saved the moment it changes. `Square Pixels` (1.1.0) draws every pixel of the game square, whatever shape its core asks for, as tall as the screen (as wide, for a wide game such as the GBA's): an NES or SNES game at 8:7, a Game Gear game at 10:9, a PC Engine game at 16:15, as RetroArch's 1:1 PAR does with integer scaling off. `Sharp Pixels` draws them square too, at a whole number of times their size, so it can leave a border all round |
-| **Border** | under Display, while the display mode leaves room around the system's games, and always on the Game Boys (the Game Boys and other handhelds, a Sharp Pixels picture smaller than the screen): `Off` to start with, black as before; `Blur`, the game's own picture blurred and darker around it; on the Game Boy, Game Boy Color and Game Boy Advance, in any display mode, `Handheld`, a drawing of the handheld's own face around the game at its full size, cut at the screen's edge, and `Handheld, Whole`, the game smaller so the whole screen glass and some of the body show (not for the Advance on the Pixel 2, where the game would be tiny); choosing either turns the system's Display to Sharp Pixels, the size the frames are drawn for; or `Your Own`, the first PNG in `Borders/<the system's folder>/` on the card (or in NextUI's `Overlays/<tag>/`), shown only when there is one. For this system alone; the same row is in a game's Display tab, where it changes the game's at once |
+| **Border** | under Display, while the display mode leaves room around the system's games, and always on the Game Boys (the Game Boys and other handhelds, a Sharp Pixels picture smaller than the screen): `Off` to start with, black as before; `Blur`, the game's own picture blurred and darker around it; on the Game Boy, Game Boy Color and Game Boy Advance, in any display mode, `Handheld`, a drawing of the handheld's own face around the game at its full size, cut at the screen's edge, and `Handheld, Whole`, the game smaller so the whole screen glass and some of the body show (not for the Advance on the Pixel 2, where the game would be tiny); choosing either turns the system's Display to Sharp Pixels, the size the frames are drawn for; or `Your Own`, the first PNG in `Borders/<the system's folder>/` on the card (or in NextUI's `Overlays/<tag>/`), shown only when there is one; **Borders** on the [File Transfer page](#the-file-transfer-page) puts one there and shows how it sits. For this system alone; the same row is in a game's Display tab, where it changes the game's at once |
 | **Handheld Color** | under Border while it is a Game Boy Color frame: the handheld's color, `Yellow`, `Red`, `Purple`, `Green`, `Teal` or `Clear Purple` |
 | **Shader** | `Off`, `Sharp-Shimmerless`, `CRT`, `CRT Curved`, `Scanlines` or `LCD Grid`, and on the Game Boy, Game Boy Color and Game Boy Advance `LCD No Backlight` too, for this system alone: left, right or A steps it, saved the moment it changes. The next game started plays with it |
 | **Strength** | right under Shader while it is `CRT`, `CRT Curved`, `Scanlines`, `LCD Grid` or `LCD No Backlight`: `10%` to `100%`, for this system alone. Left and right step it 10% at a time and stop at the ends |
@@ -1326,7 +1326,7 @@ on when you leave the recording. A recording does not zoom.
 | Row | What it does |
 |---|---|
 | **Play Game** | starts the game the screenshot or the recording is of. Not for a system you turned off in Home Systems |
-| **Use as Cover** | makes the screenshot the game's cover (not for a recording). The cover you had is kept as **Before**, however many screenshots you try, on the game's [Cover and Video](#where-covers-names-and-videos-come-from) page |
+| **Use as Cover** | makes the screenshot the game's cover (not for a recording). The cover you had is kept as **Before**. **Change Cover** in a game's own details has that game's screenshots, and the way back ([a game's details](#where-covers-names-and-videos-come-from)) |
 | **Add to Favorites** | or **Remove from Favorites** |
 | **Delete** | moves it to Recently Deleted |
 
@@ -1909,6 +1909,7 @@ The page that opens in the browser is the same for Wi-Fi File Transfer, the hand
 - **The Second Card**, on a handheld with a second card in ([Storage](#storage)), is a place of its own beside the system card's folders: the card as it is, with its own folder names, as the handheld reads them. Its games folder stays where it is, so ZyperOS can find its games, and under the folders each card's free space shows, one line a card.
 - **Each game wears the cover the shelf shows for it:** its own from `.media`, or the one EmulationStation left beside it ([coming from EmulationStation](#coming-from-emulationstation)).
 - **Album** is your screenshots and pictures by day. Tap the ones you want and **Download**: one comes as it is, several as one ZIP. Nothing here is changed or deleted.
+- **Borders** has a screen for each system with games on the card, with your picture around the place its games take. Tap one, or drop a picture on it, to put yours there; **⋯** has **Change** and **Remove**. It is a PNG of your handheld's screen size, or larger in the same shape, and the page says so before it stores one that does not fit. A new one turns the system's **Border** to `Your Own`. A line under it says when the system's Display fills the screen and no border shows.
 - **Upload** by dropping files anywhere on the page, into the folder that is open, or onto a folder's row. A dropped folder keeps the folders inside it, and a console's `.media` folder of covers too. **Upload** and **Upload folder** use the file picker instead. The uploads under the folders say how much is left and about how long it takes, and each file shows its progress.
 - **The card's free space** is under the folders. Files that don't fit are caught before anything is sent, and the page offers to send the ones that fit.
 - **Drag to move:** drag a file or a folder onto a folder's row, or onto a folder above in the path at the top, and it moves there on the card. On a phone, hold a row still for a moment to lift it. A disc set's folder moves whole and a `.cue` takes its tracks with it; a game's covers, saves and save states stay where they are, since they go by its name. If the folder already has something of that name, nothing moves and the page says so.
@@ -2999,6 +3000,13 @@ neighbors. Its full scraped title, play time and achievement count appear below.
 A resumes an available saved game or starts it otherwise. Y toggles Favorite;
 X opens game details. A game without a cover keeps a readable text fallback.
 
+**Change Cover**, for a game you took screenshots of, opens them beside the
+cover the shelf shows now. Left and right move along them, the newest first,
+and A makes one the cover. **Put Back** gives you the old one again: press A on
+the screenshot that is the cover, or go left to **Before**. The old cover stays
+kept however many screenshots you try, and a game that had none goes back to
+none.
+
 Above it, **Cover and Video** opens a page for the game's cover and its video
 snap. At the left, **Now** is the cover the shelf shows, with where it came
 from. At the right, **Found** is what the sources offer: libretro first, then
@@ -3006,7 +3014,8 @@ ScreenScraper (with an account) and SteamGridDB (with a key), each picture
 named under it ("Box Front · USA", "Title Screen", "Fan Cover") with its
 source. Left and right move along them; A shows one big beside Now, and A
 again makes it the cover. The cover it replaces is kept as **Before**, first
-in the row: A on it puts it back (one level, either way). Below, the game's
+in the row: A on it puts it back (one level, either way). A cover of your own
+stays there however many you try after it. Below, the game's
 video: its picture plays muted while a row of it is chosen; **Watch** plays it
 on the whole screen with its sound, **Download** or **Replace** fetches it
 from ScreenScraper, and **Delete** removes it after a question. Download and

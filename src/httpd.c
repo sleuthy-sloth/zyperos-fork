@@ -227,6 +227,8 @@ void httpd_want_body(httpd_req *r, httpd_body_mode mode, const char *sink_path)
 		snprintf(r->sink, sizeof r->sink, "%s", sink_path);
 }
 
+const char *httpd_body_path(const httpd_req *r) { return r->sink; }
+
 bool httpd_want_body_in(httpd_req *r, int dir_fd, const char *name, int fd, long long at)
 {
 	int dir;

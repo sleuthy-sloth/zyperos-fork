@@ -73,6 +73,8 @@
 #include <unistd.h>
 
 #include "../src/album_share.h"
+#include "../src/border_share.h"
+#include "../src/dmodefit.h"
 #include "../src/card2.h"
 #include "../src/esmedia.h"
 #include "../src/hare.h"
@@ -378,6 +380,31 @@ int main(int argc, char **argv)
 		if (strcmp(argv[i], "album")) continue;
 		album_share_begin(argv[1], SYS, 2, -1);
 		hare_set_album(album_share_list, album_share_open);
+	}
+	/* `borders`: the page's Borders on a 640x480 screen, three handhelds
+	 * whose games leave room and one console whose games fill it;
+	 * `borders=1280x720` on a screen of that size */
+	for (int i = 3; i < argc; i++) {
+		static const hare_borders PAGE = { border_share_list, border_share_open, border_share_place, border_share_remove };
+		border_sys sys[] = {
+			{ .name = "Game Boy", .folder = "Game Boy", .tag = "GB", .icon = "GB" },
+			{ .name = "Game Boy Color", .folder = "Game Boy Color", .tag = "GBC", .icon = "GBC" },
+			{ .name = "Game Boy Advance", .folder = "Game Boy Advance", .tag = "GBA", .icon = "GBA" },
+			{ .name = "NES", .folder = "NES", .tag = "NES", .icon = "NES" },
+		};
+		static const int SRC[][2] = { { 160, 144 }, { 160, 144 }, { 240, 160 }, { 256, 224 } };
+		int w = 640, h = 480;
+
+		if (strncmp(argv[i], "borders", 7)) continue;
+		if (argv[i][7] == '=') sscanf(argv[i] + 8, "%dx%d", &w, &h);
+		for (int k = 0; k < 4; k++) {
+			const dmode_rect r = dmode_fit(k == 3 ? "stretch" : "integer", SRC[k][0], SRC[k][1], 0.0, w, h);
+
+			sys[k].x = r.x; sys[k].y = r.y; sys[k].w = r.w; sys[k].h = r.h;
+			sys[k].room = k != 3;
+		}
+		border_share_begin(argv[1], w, h, sys, 4, NULL);
+		hare_set_borders(&PAGE);
 	}
 	for (int i = 3; i < argc; i++) {
 		if (!strcmp(argv[i], "usb")) {

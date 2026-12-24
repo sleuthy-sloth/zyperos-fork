@@ -18,6 +18,17 @@ static void ck(int ok, const char *what)
 	if (!ok) { fails++; printf("  FAIL %s\n", what); }
 }
 
+static border_fit fit(unsigned iw, unsigned ih, int w, int h, int *pw, int *ph)
+{
+	unsigned char b[24] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R' };
+
+	for (int i = 0; i < 4; i++) {
+		b[16 + i] = (unsigned char)(iw >> (24 - 8 * i));
+		b[20 + i] = (unsigned char)(ih >> (24 - 8 * i));
+	}
+	return border_png_fit(b, sizeof b, w, h, pw, ph);
+}
+
 int main(void)
 {
 	border_kind list[BORDER_KINDS];
@@ -108,6 +119,29 @@ int main(void)
 	ck(!strcmp(border_nextui_tag("NES"), "FC") && !strcmp(border_nextui_tag("PS1"), "PS") &&
 	   !border_nextui_tag("GB") && !border_nextui_tag("SFC") && !border_nextui_tag(NULL),
 	   "NextUI's tags where they differ from ours");
+
+	/* A picture for Your Own, by its first bytes (File Transfer's Borders) */
+	{
+		int w, h;
+
+		ck(fit(640, 480, 640, 480, &w, &h) == BORDER_FIT_OK && w == 640 && h == 480, "the screen's own size fits");
+		ck(fit(1280, 960, 640, 480, &w, &h) == BORDER_FIT_OK && fit(1920, 1080, 1280, 720, &w, &h) == BORDER_FIT_OK,
+		   "and a larger one of its shape");
+		ck(fit(1283, 960, 640, 480, &w, &h) == BORDER_FIT_OK, "a pixel or two off the shape is the shape");
+		ck(fit(1280, 720, 640, 480, &w, &h) == BORDER_FIT_SHAPE && w == 1280 && h == 720 &&
+		   fit(1024, 768, 1280, 720, &w, &h) == BORDER_FIT_SHAPE && fit(720, 720, 640, 480, &w, &h) == BORDER_FIT_SHAPE,
+		   "another shape does not, and its size is said");
+		ck(fit(640, 480, 1024, 768, &w, &h) == BORDER_FIT_SMALL && fit(320, 240, 640, 480, &w, &h) == BORDER_FIT_SMALL,
+		   "nor a smaller one");
+		ck(fit(8192, 6144, 640, 480, &w, &h) == BORDER_FIT_LARGE && fit(4096, 3072, 640, 480, &w, &h) == BORDER_FIT_OK,
+		   "nor one over the limit");
+		ck(fit(0, 480, 640, 480, &w, &h) == BORDER_FIT_NOT_PNG && fit(0xffffffffu, 0xffffffffu, 640, 480, &w, &h) == BORDER_FIT_NOT_PNG,
+		   "nor one with no size, or a size past any");
+		ck(border_png_fit((const unsigned char *)"\xff\xd8\xff\xe0 a JPEG and more", 24, 640, 480, &w, &h) == BORDER_FIT_NOT_PNG &&
+		   border_png_fit((const unsigned char *)"\x89PNG\r\n\x1a\n", 8, 640, 480, &w, &h) == BORDER_FIT_NOT_PNG && !w && !h,
+		   "a JPEG is no PNG, nor eight bytes of one");
+	}
+
 	if (fails) {
 		printf("border: %d of %d checks failed\n", fails, checks);
 		return 1;

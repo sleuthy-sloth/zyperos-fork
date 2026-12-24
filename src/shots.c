@@ -2233,7 +2233,8 @@ static void shot_compose_once(app *a)
 	                                     : shot_info == 3 ? T(S_GAMEMENU_RENAME)
 	                                     : shot_info == 5 ? T(S_COLLECT_ADD)
 	                                     : shot_info == 6 ? T(S_GAMEMENU_BUTTONS)
-	                                     : shot_info == 7 ? T(S_PORTMASTER_PORTS_ON) : NULL);
+	                                     : shot_info == 7 ? T(S_PORTMASTER_PORTS_ON)
+	                                     : shot_info == 8 ? T(S_MEDIA_SHOTS_ROW) : NULL);
 	if (shot_delete_ask) delete_ask_preview(a);
 	if (shot_collect_page >= 0) collect_page_preview(a, shot_collect_page);
 	if (shot_collect_delete) collect_delete_preview(a);

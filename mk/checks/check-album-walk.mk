@@ -6,4 +6,5 @@ CHECKS += check-album-walk
 #| where it was; B back to the home
 #| and a recording played by A in the viewer through a stand-in for MP4's daemon, paused, played again
 #| at its end, and stopped by Right and by B; and Use as Cover on two screenshots of a screen's size,
-#| the cover from before both Before all along (builds the host launcher)
+#| the cover from before both Before all along, and the same by Change Cover in the game's details,
+#| with Put Back (builds the host launcher)

@@ -127,6 +127,14 @@ int gi_rows(menu_row *out, const game_info *gi, bool net)
 		out[n++] = (menu_row){ T(S_MEDIA_ROW),
 		                       !gi->has_art ? T(S_MEDIA_VALUE_NO_COVER)
 		                       : !gi->has_snap ? T(S_MEDIA_VALUE_NO_VIDEO) : NULL, true };
+	/* Change Cover, under it: one of the game's own screenshots, as Album's
+	 * Use as Cover does with the one in sight. Absent with none. */
+	if (!gi->own_art && gi->shots > 0) {
+		static char many[64];
+
+		snprintf(many, sizeof many, TN(S_MEDIA_SHOTS, gi->shots), gi->shots);
+		out[n++] = (menu_row){ T(S_MEDIA_SHOTS_ROW), many, true };
+	}
 	/* Which card PortMaster installs ports on, where there are two */
 	if (gi->pm_cards)
 		out[n++] = (menu_row){ T(S_PORTMASTER_PORTS_ON),

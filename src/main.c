@@ -7670,6 +7670,8 @@ int main(int argc, char *argv[])
 		/* PortMaster's details with a second card in: the cursor on Install
 		 * Ports On, the second card chosen */
 		else if (!strcmp(argv[i], "--info-pm-cards")) shot_info = 7;
+		/* --info-cover: the cursor on Change Cover */
+		else if (!strcmp(argv[i], "--info-cover")) shot_info = 8;
 		else if (!strcmp(argv[i], "--delete-ask")) shot_delete_ask = 1;
 		/* --gm-said K: Delete Game's and Rename's messages (shots.c's
 		 * GM_SAID: 0 the delete's wait, 1-6 Delete Game's, 7-10 Rename's) */

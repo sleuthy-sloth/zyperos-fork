@@ -896,6 +896,32 @@ a.btn { text-decoration: none; }
 .album .len { position: absolute; right: 6px; top: 6px; padding: 1px 8px; border-radius: 10px; background: rgba(0, 0, 0, .66);
               color: #fff; font-size: 13px; }
 @media (max-width: 879px) { .album .day { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; } }
+/* Borders (app.js, "Borders"): a screen for each system, its picture on it
+ * and the game's place dark; an empty one is dashed, as a drop is */
+.borders .lead { color: var(--text-dim); padding: 4px 2px 16px; }
+.borders ul { list-style: none; margin: 0; padding: 0; display: grid;
+              grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px 18px; align-items: start; }
+.borders .shot { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 10px;
+                 overflow: hidden; background: #000; cursor: pointer; }
+.borders .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.borders .shot .game { position: absolute; background: #111310; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
+.borders .none .shot { background: var(--surface); border: 2px dashed var(--edge); }
+.borders .none .shot .game { background: var(--raised); box-shadow: none; opacity: .6; }
+.borders .none .shot:hover, .borders .over .shot { border-color: var(--accent-ink); }
+.borders .over .shot, .borders .shot:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+.borders .plus { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 600; color: var(--text); }
+.borders .foot { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0 0 2px; }
+.borders .foot img { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.borders .foot .name { flex: 1; min-width: 0; }
+.borders .said { font-size: var(--fs-meta); color: var(--text-dim); padding: 0 2px; }
+.borders .said:empty { display: none; }
+.borders .said.bad { color: var(--warning); }
+.borders .busy { opacity: .55; pointer-events: none; }
+@media (max-width: 879px) {
+	.borders { padding: 0 16px; }
+	.borders ul { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; }
+	.album h2 { padding-left: 16px; }
+}
 /* Move to folder's panel: the crumbs, the folders as rows, and the button
  * that says where they go */
 /* One height whatever the folder holds, so it does not jump while walked */
@@ -1150,6 +1176,8 @@ a.btn { text-decoration: none; }
 	.app.picking .fab { display: none; }
 	/* Nor with the second card out: nothing goes to it */
 	.app.card2out .fab { display: none; }
+	/* Album and Borders are no folder: nothing is sent into them from here */
+	.inalbum .fab { display: none; }
 	/* Two lines on a phone: how many and Select all, then Move to folder
 	 * across under the thumb, and Delete */
 	.selbar:not([hidden]) {

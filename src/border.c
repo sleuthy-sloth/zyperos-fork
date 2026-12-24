@@ -2,8 +2,11 @@
 /* Border, a display row. See src/border.h. */
 #include "border.h"
 
+#include <dirent.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "dmodefit.h"
 
@@ -129,4 +132,63 @@ const char *border_nextui_tag(const char *tag)
 	for (i = 0; tag && i < sizeof MAP / sizeof MAP[0]; i++)
 		if (!strcmp(tag, MAP[i][0])) return MAP[i][1];
 	return NULL;
+}
+
+/* The first PNG by name in `dir`, or false */
+static bool first_png(const char *dir, char *out, size_t n)
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	char best[256] = "";
+
+	if (!d) return false;
+	while ((e = readdir(d))) {
+		size_t l = strlen(e->d_name);
+
+		if (e->d_name[0] == '.' || l < 5 || strcasecmp(e->d_name + l - 4, ".png")) continue;
+		if (!best[0] || strcmp(e->d_name, best) < 0) snprintf(best, sizeof best, "%s", e->d_name);
+	}
+	closedir(d);
+	if (!best[0]) return false;
+	snprintf(out, n, "%s/%s", dir, best);
+	return true;
+}
+
+bool border_own_find(const char *card, const char *folder, const char *tag, char *out, size_t n)
+{
+	char dir[1024];
+	const char *nt = border_nextui_tag(tag);
+
+	snprintf(dir, sizeof dir, "%s/Borders/%s", card, folder);
+	if (first_png(dir, out, n)) return true;
+	snprintf(dir, sizeof dir, "%s/Overlays/%s", card, tag);
+	if (first_png(dir, out, n)) return true;
+	if (nt) {
+		snprintf(dir, sizeof dir, "%s/Overlays/%s", card, nt);
+		if (first_png(dir, out, n)) return true;
+	}
+	out[0] = '\0';
+	return false;
+}
+
+static long be32(const unsigned char *p)
+{
+	return (long)p[0] << 24 | (long)p[1] << 16 | (long)p[2] << 8 | p[3];
+}
+
+border_fit border_png_fit(const unsigned char *head, size_t n, int w, int h, int *pw, int *ph)
+{
+	static const unsigned char SIG[8] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' };
+	long iw, ih;
+
+	*pw = *ph = 0;
+	if (n < 24 || memcmp(head, SIG, 8) || memcmp(head + 12, "IHDR", 4)) return BORDER_FIT_NOT_PNG;
+	iw = be32(head + 16);
+	ih = be32(head + 20);
+	if (iw <= 0 || ih <= 0 || iw > 0x7fffffffL || ih > 0x7fffffffL) return BORDER_FIT_NOT_PNG;
+	*pw = (int)iw;
+	*ph = (int)ih;
+	if (iw > BORDER_PNG_MAX || ih > BORDER_PNG_MAX) return BORDER_FIT_LARGE;
+	if (labs(iw * h - ih * w) * 100 > ih * w) return BORDER_FIT_SHAPE;
+	return iw < w || ih < h ? BORDER_FIT_SMALL : BORDER_FIT_OK;
 }
