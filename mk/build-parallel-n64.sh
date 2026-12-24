@@ -31,8 +31,8 @@
 # ROM's size behind in Diatom (parallel-n64's master, 352e808c).
 # mk/patches/parallel-n64-glide64-joined-draws.patch: Glide64 drew every
 # polygon with a draw call of its own and set the whole GL state before each;
-# now the triangles are joined while the state stays, which takes a fifth of
-# a core off Diatom's main thread in F-Zero X on an RK3326. The patches
+# now the triangles are joined while the state stays, which takes an eighth
+# of a core off Diatom's main thread in F-Zero X on an RK3326. The patches
 # say more. mk/core-stamp.sh stamps the core with them, so a core built
 # without them is never put on a card.
 #

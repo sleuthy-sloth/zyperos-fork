@@ -25,9 +25,11 @@ bindings too, since GL gives the name out again; and vbo_disable draws
 what waits before the frontend's own GL state comes back.
 
 Pixel 2, 75 s from a fresh start, the same core without this patch beside
-it: F-Zero X's main thread 77% of a core to 59%, the core's time a drawn
-frame 15.5 ms to 14.0, the pacing debts Diatom had to cut 550 to 40; Mario
-Kart 64 67% to 53%, 11.7 ms to 8.8, 90 debts to 17 and no sound dropped.
+it, two runs each: F-Zero X's main thread 71% of a core to 58%, the core's
+time a drawn frame 14.8-15.9 ms to 13.7, the pacing debts Diatom had to cut
+240 to 35; Mario Kart 64 61% to 51%, 10.4 ms to 8.5, 33 debts to 22. From
+states inside a scene: Super Mario 64 83% to 67%, Ocarina of Time 70% to
+61%, a Mario Party 2 board 83% to 67%.
 tools/n64-joined-draws-check.c holds the changed geometry.c to the
 original, triangle for triangle, against a GL that only keeps state.
 
