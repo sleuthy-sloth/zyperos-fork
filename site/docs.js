@@ -8,14 +8,21 @@
   'use strict';
   var doc = document, root = doc.documentElement;
 
+  /* The words this script writes, in the page's language: the builder puts
+     them in the page (mk/site_docs_i18n.py); with none, English. A word is
+     text: where one goes into HTML it goes through esc() */
+  var W = {};
+  try { W = JSON.parse(doc.getElementById('docs-words').textContent); } catch (e) { W = {}; }
+  function t(s) { return W[s] || s; }
+
   /* Copy */
   doc.querySelectorAll('[data-copy]').forEach(function (button) {
     button.addEventListener('click', function () {
       var text = button.closest('.code').querySelector('pre').innerText;
       var done = function () {
-        button.textContent = 'Copied';
+        button.textContent = t('Copied');
         button.classList.add('done');
-        setTimeout(function () { button.textContent = 'Copy'; button.classList.remove('done'); }, 1400);
+        setTimeout(function () { button.textContent = t('Copy'); button.classList.remove('done'); }, 1400);
       };
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done); else done();
     });
@@ -54,8 +61,8 @@
   var count = doc.querySelector('[data-search-count]');
   var index = null;
   var kind = '', at = 0, shown = [];
-  var KINDS = ['Tutorial', 'Guide', 'Reference', 'How it works'];
-  var TRY = ['start', 'slot', 'preflight', 'pull request', 'card'];
+  var KINDS = [t('Tutorial'), t('Guide'), t('Reference'), t('How it works')];
+  var TRY = [t('start'), t('slot'), 'preflight', t('pull request'), t('card')];
 
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -100,8 +107,8 @@
     if (!words.length) {
       filters.innerHTML = '';
       count.textContent = '';
-      list.innerHTML = '<div class="search-empty"><b>Search every page</b>Type a word, or the name of a check.<ul>' +
-        TRY.map(function (t) { return '<li><button type="button" data-try="' + t + '">' + t + '</button></li>'; }).join('') + '</ul></div>';
+      list.innerHTML = '<div class="search-empty"><b>' + esc(t('Search every page')) + '</b>' + esc(t('Type a word, or the name of a check.')) + '<ul>' +
+        TRY.map(function (w) { return '<li><button type="button" data-try="' + esc(w) + '">' + esc(w) + '</button></li>'; }).join('') + '</ul></div>';
       shown = [];
       return;
     }
@@ -111,21 +118,21 @@
     var per = {};
     all.forEach(function (r) { per[r.e.k] = (per[r.e.k] || 0) + 1; });
     if (kind && !per[kind]) kind = '';
-    filters.innerHTML = '<button type="button" data-kind="" aria-pressed="' + (!kind) + '">All<span>' + all.length + '</span></button>' +
+    filters.innerHTML = '<button type="button" data-kind="" aria-pressed="' + (!kind) + '">' + esc(t('All')) + '<span>' + all.length + '</span></button>' +
       KINDS.filter(function (k) { return per[k]; }).map(function (k) {
-        return '<button type="button" data-kind="' + k + '" aria-pressed="' + (kind === k) + '">' + k + '<span>' + per[k] + '</span></button>';
+        return '<button type="button" data-kind="' + esc(k) + '" aria-pressed="' + (kind === k) + '">' + esc(k) + '<span>' + per[k] + '</span></button>';
       }).join('');
     shown = all.filter(function (r) { return !kind || r.e.k === kind; }).slice(0, 30);
     if (at >= shown.length) at = 0;
-    count.textContent = all.length + (all.length === 1 ? ' result' : ' results');
+    count.textContent = all.length + ' ' + (all.length === 1 ? t('result') : t('results'));
     if (!shown.length) {
-      list.innerHTML = '<div class="search-empty"><b>Nothing for "' + esc(input.value.trim()) + '"</b>Try one word, or fewer letters.</div>';
+      list.innerHTML = '<div class="search-empty"><b>' + esc(t('Nothing for')) + ' "' + esc(input.value.trim()) + '"</b>' + esc(t('Try one word, or fewer letters.')) + '</div>';
       return;
     }
     list.innerHTML = shown.map(function (r, i) {
       var e = r.e, cls = (e.c ? 'is-code' : '') + (e.u === '#' && !e.c ? ' later' : '');
       var href = e.u;
-      return '<a href="' + href + '" class="' + cls + '" role="option" aria-selected="' + (i === at) + '">' +
+      return '<a href="' + esc(href) + '" class="' + cls + '" role="option" aria-selected="' + (i === at) + '">' +
         '<b>' + mark(e.t, words) + '</b><span class="where">' + esc(e.k + ' / ' + e.p) + '</span>' +
         (e.x ? '<span class="x">' + mark(excerpt(e.x, words), words) + '</span>' : '') + '</a>';
     }).join('');
@@ -147,8 +154,8 @@
     input.focus();
     if (index) { run(); return; }
     index = [];
-    fetch('/docs/search.json').then(function (r) { return r.json(); }).then(function (rows) { index = rows; run(); }, function () {
-      list.innerHTML = '<div class="search-empty"><b>The search did not load</b>Check the connection, then open the search again.</div>';
+    fetch(dialog.getAttribute('data-search-index') || '/docs/search.json').then(function (r) { return r.json(); }).then(function (rows) { index = rows; run(); }, function () {
+      list.innerHTML = '<div class="search-empty"><b>' + esc(t('The search did not load')) + '</b>' + esc(t('Check the connection, then open the search again.')) + '</div>';
       index = null;
     });
   }
@@ -184,6 +191,9 @@
   if (filter) {
     var rows = [].slice.call(doc.querySelectorAll('[data-filter-rows] tr'));
     var said = doc.querySelector('[data-filter-count]');
+    /* The count in the page's language: a number has its place in the words */
+    var count = function (n) { return n === 1 ? t('1 check') : t('{n} checks').replace('{n}', n); };
+    said.textContent = count(rows.length);
     filter.addEventListener('input', function () {
       var words = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean), n = 0;
       rows.forEach(function (tr) {
@@ -192,7 +202,7 @@
         tr.hidden = !show;
         if (show) n++;
       });
-      said.textContent = n + (n === 1 ? ' check' : ' checks');
+      said.textContent = count(n);
     });
   }
 

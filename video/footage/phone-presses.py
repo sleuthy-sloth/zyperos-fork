@@ -109,7 +109,9 @@ def main():
                 print(f'play-phone-{name}', flush=True)
             dt.s.close()
         finally:
-            for proc in (browser, server, feed):
+            if browser:
+                rs.end_chrome(browser, profile)
+            for proc in (server, feed):
                 if not proc:
                     continue
                 proc.terminate()

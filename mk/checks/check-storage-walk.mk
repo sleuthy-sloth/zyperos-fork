@@ -9,5 +9,7 @@ CHECKS += check-storage-walk
 #| the card is mounted again and read, then "refused repair busy", something left and nothing left
 #| (no Repair row after); a card whose mount the kernel refused (its exFAT known): A Repair at its
 #| foot, asked first, "Repairing..." until it is mounted and read, "It could not be repaired." when
-#| it is refused again; an unreadable card no Repair; the card pulled out, "No card in TF2"; as the Pixel 2, one slot, and an
+#| it is refused again; an unreadable card no Repair; the card pulled out, "No card in TF2"; pulled out, and
+#| put in again, after a repair and before the page has read it (`ZYPEROS_STORAGE_HOLD`, a file,
+#| holds its walk): "Repairing..." ends and the tab says what is so; as the Pixel 2, one slot, and an
 #| R36S whose system has no cardslot: no tab, MENU's row the system card's alone

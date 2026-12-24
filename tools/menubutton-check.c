@@ -213,6 +213,78 @@ static void choices(const device_profile *p)
 		   own ? "its own key" : "itself");
 }
 
+/* ---- a unit without the MENU key its profile prints ------------------------- */
+
+static int g_owns;
+static void own(void) { g_owns++; }
+
+/* mb_no_key: every answer as on a handheld that prints none, and back; the
+ * choice kept as its word, which reads back the same with or without the
+ * fact, as portkeys reads the word alone */
+static void no_key(const device_profile *p)
+{
+	mb_choice o[MB_COUNT];
+	const mb_choice st = mb_stick(p);
+	const int full = mb_options(p, o);
+	char s[16];
+	int i, n;
+
+	if (!mb_offered(p, MB_OWN)) return;
+	ck(st == MB_COUNT ? !mb_offered(p, MB_R3) && !mb_offered(p, MB_L3) : mb_offered(p, st),
+	   "%s: the stick's press it can offer", p->id);
+	mb_no_key(true);
+	n = mb_options(p, o);
+	ck(n == full - 1 && !mb_offered(p, MB_OWN), "%s, no MENU key: the others alone, %d", p->id, n);
+	ck(mb_default(p) == (st == MB_COUNT ? MB_SELECT : st), "%s, no MENU key: %s is its first", p->id,
+	   mb_word(mb_default(p)));
+	for (i = 0; i < n; i++) {
+		ck(mb_shown(p, o[i]) == o[i], "%s, no MENU key: %s shown as itself", p->id, mb_word(o[i]));
+		mb_store(p, o[i], s, sizeof s);
+		ck(!strcmp(s, mb_word(o[i])), "%s, no MENU key: %s kept as its word ('%s')", p->id, mb_word(o[i]), s);
+		mb_no_key(false);
+		ck(mb_parse(p, s) == o[i], "%s: and %s reads back without the fact", p->id, s);
+		ck(mb_shown(p, o[i]) == MB_OWN, "%s: its key there after all: %s shown as the key", p->id, s);
+		mb_no_key(true);
+	}
+	ck(mb_parse(p, "menu") == mb_default(p) && mb_parse(p, "") == mb_default(p),
+	   "%s, no MENU key: its own key kept is its first", p->id);
+	mb_no_key(false);
+	ck(mb_options(p, o) == full && mb_default(p) == MB_OWN, "%s: and as it was", p->id);
+}
+
+/* Who is told of the handheld's own key, and a stick held as it becomes MENU */
+static void own_key(const device_profile *p)
+{
+	const int menu = code_of(p, IN_MENU), r3 = code_of(p, IN_R3), sel = code_of(p, IN_SELECT);
+	rig r;
+
+	if (menu < 0) return;
+	rig_init(&r, p, IN_SELECT);
+	r.e.own = own;
+	g_owns = 0;
+	key(&r, sel, 1);
+	idle(&r, MB_HOLD_MS + 40);
+	key(&r, sel, 0);
+	ck(r.presses[IN_MENU] == 1 && !g_owns, "%s: SELECT held is MENU, not its own key", p->id);
+	key(&r, menu, 1);
+	ck(g_owns == 1, "%s: its own key said as it goes down", p->id);
+	key(&r, menu, 0);
+	ck(g_owns == 1 && r.presses[IN_MENU] == 2, "%s: once, and MENU's press as ever", p->id);
+	if (r3 < 0) return;
+	/* The tutorial's R3: held as itself while it becomes MENU */
+	ie_menu_as(&r.e, &r.sk, IN_NONE);
+	key(&r, r3, 1);
+	ck(r.presses[IN_R3] == 1, "%s: R3 is R3", p->id);
+	ie_menu_as(&r.e, &r.sk, IN_R3);
+	key(&r, r3, 0);
+	ck(!r.st.down[IN_R3] && !r.st.held[IN_R3] && r.presses[IN_MENU] == 2,
+	   "%s: made MENU while held, it is let go as R3, and opens nothing", p->id);
+	key(&r, r3, 1);
+	key(&r, r3, 0);
+	ck(r.presses[IN_MENU] == 3 && r.presses[IN_R3] == 1 && g_owns == 1,
+	   "%s: and is MENU from its next press, not its own key", p->id);
+}
+
 /* ---- a stick's press as MENU ---------------------------------------------- */
 
 static void stick_as_menu(const device_profile *p, in_button as)
@@ -597,6 +669,8 @@ int main(void)
 		if (!strcmp(p->id, "desktop")) continue;
 		n++;
 		choices(p);
+		no_key(p);
+		own_key(p);
 		stick_as_menu(p, IN_R3);
 		stick_as_menu(p, IN_L3);
 		select_as_menu(p);

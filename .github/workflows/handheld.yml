@@ -1,0 +1,28 @@
+# Every handheld is a complete port: its 3D model, its page, its README line
+# and the rest (docs/porting.md, "What a complete port has"). make check has
+# the same check among all the others, half an hour in; here it answers in
+# seconds, with what is missing on the run's own page, so somebody bringing a
+# handheld sees it at once.
+name: Handhelds
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  complete:
+    name: every handheld is complete
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Its model, page, README line and the rest
+        shell: bash
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/port-complete.py | tee -a "$GITHUB_STEP_SUMMARY" || rc=1
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "${rc:-0}"

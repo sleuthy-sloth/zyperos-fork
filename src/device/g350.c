@@ -13,7 +13,9 @@
  *   and 3.5 mm jack on HPOL/HPOR (HP);
  * - charging read from dc-charger (gpio0 PB3, RK_DC_ONLINE): proven on
  *   hardware 2026-12-07 that the single USB-C port feeds an external charger
- *   IC (dc-charger/online=1 while rk817-charger/online=0 and in=0 V);
+ *   IC (dc-charger/online=1 while rk817-charger/online=0 and in=0 V), an
+ *   ME4057AN as the R36S's, so a charge that is over turns it off as there
+ *   (RK_DC_ENDS_OFF);
  * - its levels (RK_LEVELS_H, src/device/g350_levels.h): SPK 0..97, HP 7..188
  *   (HP_ATT_TOP tuned by ear on hardware) and backlight ladder;
  * - single top USB-C port defaulting to cold device mode (0 V) with
@@ -30,6 +32,7 @@
 #define RK_LINK_OWNER    "/run/usbrole"
 #define RK_LEVELS_H      "g350_levels.h"
 #define RK_JACK          1
+#define RK_DC_ENDS_OFF   1
 
 #include "pixel2.c"
 

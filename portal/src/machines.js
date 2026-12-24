@@ -18,6 +18,7 @@ import { page, notFound } from "./pages/layout.js";
 import { tr } from "./i18n.js";
 import { alarmsForReport } from "./control-room.js";
 import { answersWaiting } from "./decisions.js";
+import { saving } from "./reads.js";
 
 // A machine that sent nothing for this long is silent: its numbers leave the
 // stations, and the page says when it was last seen
@@ -148,6 +149,18 @@ function holder(h, t) {
   return { held: { what: (h.what || "").trim(), ...o.owner, since: h.since, slots: h.slots || 1 } };
 }
 
+// Where a train is, and when it should end (tools/board-report.py): "cause" is
+// a failed gate that looks for the pull request that broke it
+export const TRAIN_STAGES = ["preflight", "check", "linux", "merge", "cause"];
+// An end is at most a week away: more is a wrong clock
+const END_MAX = 7 * 86400000;
+function trainEnd(r, t) {
+  if (r.stage != null && r.stage !== "" && !TRAIN_STAGES.includes(r.stage)) return { error: `a row's "stage" is one of ${TRAIN_STAGES.join(", ")}` };
+  if (r.eta != null && !(Number.isInteger(r.eta) && r.eta > 0 && r.eta < t + END_MAX)) return { error: 'a row\'s "eta" is a time in milliseconds, a week ahead at most' };
+  if (r.late != null && typeof r.late !== "boolean") return { error: 'a row\'s "late" is true or false' };
+  return { end: { ...(r.stage ? { stage: r.stage } : {}), ...(r.eta ? { eta: r.eta } : {}), ...(r.late ? { late: true } : {}) } };
+}
+
 // One job: what runs, who it is for, since when, and (a train) its pull requests
 function row(r, t) {
   if (!isObj(r)) return { error: "a row is an object" };
@@ -159,10 +172,10 @@ function row(r, t) {
   if (r.prs != null && !(Array.isArray(r.prs) && r.prs.length <= LIMITS.prs && r.prs.every(n => whole(n) && n > 0))) return { error: `a row's "prs" is at most ${LIMITS.prs} pull request numbers` };
   if (r.lane != null && r.lane !== "" && r.lane !== "first") return { error: 'a row\'s "lane" is "first" or empty' };
   if (r.place != null && !(whole(r.place) && r.place >= 1)) return { error: `a row's "place" is 1 to ${LIMITS.count}` };
-  const o = owner(r, "a row's"), h = r.held_by != null ? holder(r.held_by, t) : {}, d = declared(r);
-  if (o.error || h.error || d.error) return { error: o.error || h.error || d.error };
+  const o = owner(r, "a row's"), h = r.held_by != null ? holder(r.held_by, t) : {}, d = declared(r), e = trainEnd(r, t);
+  if (o.error || h.error || d.error || e.error) return { error: o.error || h.error || d.error || e.error };
   return { row: { what: r.what.trim(), who: (r.who || "").trim(), since: r.since, slots: r.slots || 1, ...o.owner, ...(r.lane ? { lane: r.lane } : {}), ...(r.place ? { place: r.place } : {}), ...d.said,
-    ...(r.prs && r.prs.length ? { prs: [...new Set(r.prs)] } : {}), ...(h.held ? { held_by: h.held } : {}) } };
+    ...(r.prs && r.prs.length ? { prs: [...new Set(r.prs)] } : {}), ...(h.held ? { held_by: h.held } : {}), ...e.end } };
 }
 function rows(list, t) {
   if (list == null) return { rows: [] };
@@ -306,11 +319,13 @@ export async function machineReport(req, env) {
   // minutes ago at most, so a watcher and the build queue on the machine ask
   // for nothing more. The report is kept already: a fault here is the Board's,
   // and does not refuse it
-  const { alarms, queue } = await alarmsForReport(env).catch(e => { console.error("alarms", e && e.message || e); return {}; });
+  // While the day's reads are saved (src/reads.js) the answer has neither, and says so
+  const paused = await saving(env);
+  const { alarms, queue } = paused ? {} : await alarmsForReport(env).catch(e => { console.error("alarms", e && e.message || e); return {}; });
   // and which decisions have an answer that waits for its session, so the
   // watcher can tell that session. Not the answer: its own tool reads it
   const answered = await answersWaiting(env, m.person_id).catch(e => { console.error("decisions", e && e.message || e); return null; });
-  return json({ ok: true, ...(alarms ? { alarms } : {}), ...(queue ? { queue } : {}), ...(answered ? { decisions: answered } : {}) });
+  return json({ ok: true, ...(alarms ? { alarms } : {}), ...(queue ? { queue } : {}), ...(answered ? { decisions: answered } : {}), ...(paused ? { paused: "The Board saves its database's reads until 00:00 UTC. Until then this answer has no alarms and no queue; the report is kept." } : {}) });
 }
 
 // Every maintainer's machine with its last report, oldest machine first

@@ -314,12 +314,12 @@ export async function webhook(req, env, ctx) {
 
 // The Control Room's read of GitHub (src/control-room.js): the open pull
 // requests with their checks, what each contributor's one waits for, the last
-// merges, the merges of each of the last 7 days, the releases, and the checks
-// that run now. One read, kept for a minute in settings, so a page that
-// reloads each minute for several maintainers asks GitHub once. When GitHub
+// merges, when each merge of the last days was (the page counts them by its
+// reader's days), the releases, and the checks that run now. One read, kept
+// for a minute in settings, so a page that reloads each minute for several maintainers asks GitHub once. When GitHub
 // does not answer, the kept read stands, marked failed, with its own time;
 // with none kept, null.
-export const STATE_KEY = "control_room_github";
+export const STATE_KEY = "control_room_github", STATE_FORM = 2;
 const STATE_MS = 60000;
 const CI = { FAILURE: "red", ERROR: "red", SUCCESS: "green", PENDING: "running", EXPECTED: "running" };
 const utcDay = t => new Date(t).toISOString().slice(0, 10);
@@ -378,14 +378,25 @@ const openPull = p => {
     created: Date.parse(p.createdAt) || 0, updated: Date.parse(p.updatedAt) || 0, author: p.author ? String(p.author.login) : "", bot,
     outside, branch: String(p.headRefName || ""), waits: [] };
 };
-async function readGithub(env, t) {
+// The merges are asked for from the day of UTC (GitHub's search counts so) that
+// the last read, last, may not have had whole: an hour is left for the search to
+// learn of one. The days before it are finished, so they are taken from that
+// read. With none, or an old one, all eight days are asked for: they hold the
+// last seven of any zone
+async function readGithub(env, t, last) {
   const repo = env.REPO || "tarikbc/ZyperOS", [owner, name] = repo.split("/"), q = JSON.stringify;
-  const days = Array.from({ length: 7 }, (_, i) => utcDay(t - (6 - i) * 86400000));
+  const first8 = ms(utcDay(t - 7 * 86400000)), from = Math.max(first8, last ? ms(utcDay(last.at - 3600000)) : 0);
+  const merges = after => `out: search(query: ${q(`repo:${repo} is:pr is:merged merged:>=${utcDay(from)}`)}, type: ISSUE, first: 100${after ? `, after: ${q(after)}` : ""}) { pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { mergedAt } } }`;
   const pulls = after => `open: pullRequests(states: OPEN, first: 100, orderBy: { field: CREATED_AT, direction: ASC }${after ? `, after: ${q(after)}` : ""}) { pageInfo { hasNextPage endCursor } nodes { ${PR_FIELDS} } }`;
   const first = await graphql(env, `query { repository(owner: ${q(owner)}, name: ${q(name)}) { ${pulls()}
     merged: pullRequests(states: MERGED, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number title createdAt mergedAt } }
     releases(first: 40, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { tagName isPrerelease isDraft publishedAt } } }
-    ${days.map((d, i) => `d${i}: search(query: ${q(`repo:${repo} is:pr is:merged merged:${d}`)}, type: ISSUE) { issueCount }`).join(" ")} }`);
+    ${merges()} }`);
+  const out = last ? last.out.filter(x => x >= first8 && x < from) : [];
+  for (let part = first.out; part;) {
+    out.push(...part.nodes.map(p => ms(p.mergedAt)));
+    part = part.pageInfo.hasNextPage ? (await graphql(env, `query { repository(owner: ${q(owner)}, name: ${q(name)}) { id } ${merges(part.pageInfo.endCursor)} }`)).out : null;
+  }
   const open = [...first.repository.open.nodes];
   // 100 a page, 300 open pull requests at most
   for (let info = first.repository.open.pageInfo, page = 1; info.hasNextPage && page < 3; page++) {
@@ -400,9 +411,8 @@ async function readGithub(env, t) {
   }
   const running = await timedGet(env, "/actions/runs?status=in_progress&per_page=1"), queued = await timedGet(env, "/actions/runs?status=queued&per_page=1");
   const count = x => (x && Number.isInteger(x.total_count) ? x.total_count : null);
-  return { at: t, open: pullsNow,
+  return { form: STATE_FORM, at: t, open: pullsNow, out,
     merged: first.repository.merged.nodes.filter(p => p.mergedAt).map(p => ({ n: p.number, title: String(p.title || "").slice(0, 200), created: Date.parse(p.createdAt) || 0, merged: Date.parse(p.mergedAt) || 0 })).sort((a, b) => b.merged - a.merged),
-    days: days.map((d, i) => ({ d, n: first[`d${i}`].issueCount })),
     releases: first.repository.releases.nodes.filter(x => !x.isDraft && x.publishedAt).map(x => ({ tag: x.tagName, pre: !!x.isPrerelease, at: Date.parse(x.publishedAt) || 0 })),
     runs: count(running) == null || count(queued) == null ? null : { running: count(running), queued: count(queued) } };
 }
@@ -420,9 +430,9 @@ export async function keptGithub(env) {
 // asKept: the kept read whatever its age, for a page that is read again only
 // because of an answer on it
 export async function githubState(env, t = now(), asKept = false) {
-  const kept = await keptGithub(env);
+  const last = await keptGithub(env), kept = last && last.form === STATE_FORM ? last : null;
   if (kept && (asKept || t - kept.at < STATE_MS)) return { ...kept, failed: false };
-  const read = env.GITHUB_TOKEN ? await readGithub(env, t).catch(e => { console.error("control room: GitHub", e && e.message || e); return null; }) : null;
+  const read = env.GITHUB_TOKEN ? await readGithub(env, t, kept).catch(e => { console.error("control room: GitHub", e && e.message || e); return null; }) : null;
   if (!read) return kept ? { ...kept, failed: true } : null;
   await putSetting(env.DB, STATE_KEY, JSON.stringify(read));
   return { ...read, failed: false };

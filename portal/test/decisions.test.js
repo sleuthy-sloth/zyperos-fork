@@ -412,7 +412,7 @@ describe("the row", () => {
     for (const q of ["One?", "Two?", "Three?"]) { const { id } = await data("ask", { ...CHOICE, question: q }); ids.push(id); await answer(id, { version: 1, answer: "train", thoughts: "Hm", ...(q === "One?" ? { only: "thoughts" } : {}) }); }
     await run("UPDATE decisions SET answered_at = ? WHERE id = ?", Date.now() - DAY - MIN, ids[1]);
     await data("withdraw", { id: ids[2], why: "Late" });
-    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: Date.now(), merged: [], releases: [], days: Array.from({ length: 7 }, () => ({ n: 0 })), open: [] }));
+    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: Date.now(), merged: [], releases: [], form: 2, out: [], open: [] }));
     const l = laneOf(await pageOf()), fold = l.slice(l.indexOf('id="fy-answered"'));
     expect(l).toContain('For you <span class="cnt">0</span></h2><p>Nothing waits for you.</p>');
     expect(fold).toContain("<summary>Answered, 3</summary>");

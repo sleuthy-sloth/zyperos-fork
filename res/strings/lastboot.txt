@@ -42,6 +42,19 @@ it = La console si è bloccata. Codice %s.
 vi = Máy đã bị treo. Mã %s.
 ko = 기기가 멈췄습니다. 코드 %s.
 
+[lastboot.wifi]
+note = Under lastboot.zyper, in place of lastboot.start and lastboot.froze: the handheld was reset as a USB Wi-Fi adapter came up, so Zyper left Wi-Fi off for this one start; the player turns it on again in MENU. Zyper speaks. %s is the code. tight: two lines of about 600 units at meta size, three at most.
+en = The Wi-Fi adapter was starting, so I left Wi-Fi off this time. Code %s.
+zh-Hans = 当时 Wi-Fi 适配器正在启动，所以这次我没有打开 Wi-Fi。代码 %s。
+es = El adaptador estaba arrancando, así que esta vez dejé el Wi-Fi apagado. Código %s.
+pt-BR = O adaptador estava ligando, então deixei o Wi-Fi desligado desta vez. Código %s.
+fr = L'adaptateur Wi-Fi démarrait, alors j'ai laissé le Wi-Fi désactivé cette fois. Code %s.
+de = Der Adapter startete gerade, daher ließ ich WLAN diesmal aus. Code %s.
+ja = Wi-Fi アダプターの起動中だったため、今回は Wi-Fi をオフのままにしました。コード %s。
+it = L'adattatore si stava avviando, quindi stavolta ho lasciato il Wi-Fi spento. Codice %s.
+vi = Bộ chuyển đổi Wi-Fi đang khởi động, nên lần này tớ để Wi-Fi tắt. Mã %s.
+ko = Wi-Fi 어댑터가 켜지던 중이어서 이번에는 Wi-Fi를 꺼 두었어요. 코드 %s.
+
 [lastboot.zyper_crash]
 note = Zyper's bubble on the home, first line, in place of lastboot.zyper when ZyperOS itself stopped (a crash of the launcher) and started again; the handheld did not restart. Zyper speaks. A ! belongs only here. tight: about 600 units at label size, two lines at most.
 en = I had to start again!

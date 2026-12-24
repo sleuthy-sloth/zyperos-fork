@@ -21,6 +21,7 @@ import { zyper } from "./pages/zyper.js";
 import { page, notFound } from "./pages/layout.js";
 import { STATUS, KIND, hhName } from "./pages/parts.js";
 import { tr, tk, en, trStored } from "./i18n.js";
+import { zone, dayStart } from "./zone.js";
 import { mergeInterest } from "./imports.js";
 import { botPart, didList, dropDrafts, stoppedLine } from "./zyperbot.js";
 import { reviewStates } from "./zyperbot-queue.js";
@@ -80,7 +81,7 @@ async function reviewCard(env, p, id) {
   const r = await requestById(env.DB, id);
   const who = r.person_id ? await env.DB.prepare("SELECT * FROM people WHERE id = ?").bind(r.person_id).first() : null;
   const via = who ? (await identitiesOf(env.DB, who.id)).map(x => tr(NAMES[x.provider])).join(", ") : r.origin_provider ? tr(NAMES[r.origin_provider]) : "";
-  const day = who ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE person_id = ? AND created_at > ?").bind(who.id, now() - 86400000).first()).n : 0;
+  const day = who ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE person_id = ? AND created_at >= ?").bind(who.id, dayStart(now(), zone())).first()).n : 0;
   const burst = who ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE person_id = ? AND created_at > ?").bind(who.id, r.created_at - 600000).first()).n : 0;
   // A post that asked to join an item: that one. What any other looks like is
   // on the page to merge it, where it is searched for: a search reads every

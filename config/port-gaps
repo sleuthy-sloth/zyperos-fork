@@ -1,0 +1,24 @@
+# What a handheld ZyperOS already runs on still lacks of a complete port
+# (docs/porting.md, "What a complete port has"), one line each: the
+# handheld's id, the part, and why. make check-port-complete reads it.
+#
+# This list only gets shorter. A part that comes in takes its line out in
+# the same pull request, and the check says so. A new handheld does not add
+# itself here: if a part has to wait, open the pull request as a draft and
+# ask in it. A line for a new handheld needs the maintainer's word, and
+# BEFORE in tools/port-complete.py says so again.
+
+pixel2   notes  never got a page of its own in docs/devices/; still to write
+brick    notes  never got a page of its own in docs/devices/; still to write
+rg35xxsp llms   its line is still to write
+r36splus model  shown with the R36S's model; its own is still to build
+r36h     model  shown with the R36S's model; its own is still to build
+r46h     model  shown with the R36S's model; its own is still to build
+r36xx    model  shown with the R36S's model; its own is still to build
+k36      model  shown with the R36S's model; its own is still to build
+k36      place  one of "the clone boards" in the R36S's line, not named
+k36      readme one of "the clone boards" in the R36S's cell, not named
+k36      guide  the R36S's section does not name it yet
+r36ultra model  shown with the R36S's model; its own is still to build
+r36ultra place  one of "the clone boards" in the R36S's line, not named
+r36ultra readme one of "the clone boards" in the R36S's cell, not named

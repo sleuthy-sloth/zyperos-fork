@@ -95,6 +95,19 @@ it = Si installa dal file di PortMaster sulla scheda.
 vi = Cài từ tệp PortMaster trên thẻ nhớ.
 ko = 카드의 PortMaster 파일로 설치합니다.
 
+[portmaster.need_wifi]
+note = Where the bar goes, when there is no network and no PortMaster file on the card, so there is no Install: the two ways to get it. ZyperOS Installer is the program on a computer that writes the card. tight: two centered lines of about 44 characters, under the two points
+en = Connect to Wi-Fi to download it, or add it to the card with ZyperOS Installer.
+zh-Hans = 请连接 Wi-Fi 下载，或用电脑上的 ZyperOS 安装程序将它添加到存储卡。
+es = Conéctate al Wi-Fi para descargarlo o añádelo a la tarjeta con el Instalador de ZyperOS.
+pt-BR = Conecte-se ao Wi-Fi para baixar ou coloque-o no cartão com o Instalador do ZyperOS.
+fr = Téléchargez-le en Wi-Fi ou ajoutez-le à la carte avec l'Installateur ZyperOS.
+de = Lade es über WLAN oder füge es mit dem ZyperOS-Installer zur Karte hinzu.
+ja = Wi-Fi に接続してダウンロードするか、ZyperOS インストーラーでカードに追加してください。
+it = Connettiti al Wi-Fi per scaricarlo, o aggiungilo alla scheda con l'Installer di ZyperOS.
+vi = Hãy kết nối Wi-Fi để tải về, hoặc thêm vào thẻ nhớ bằng ZyperOS Installer.
+ko = Wi-Fi에 연결해 다운로드하거나 ZyperOS Installer로 카드에 추가하세요.
+
 [portmaster.looking]
 note = The line under "PortMaster" while it asks GitHub which release is the newest
 en = Looking for the newest release…
@@ -237,6 +250,19 @@ ja = 未インストール
 it = Non installato
 vi = Chưa cài
 ko = 설치 안 됨
+
+[portmaster.needed]
+note = Why the page opened, when A was pressed on a port with no PortMaster on the card: %.*s is the port's name, "Stardew Valley". Said in full where the points go, and as the first point while PortMaster installs, at most two lines there
+en = %.*s needs PortMaster to run.
+zh-Hans = 运行 %.*s 需要 PortMaster。
+es = %.*s necesita PortMaster para funcionar.
+pt-BR = %.*s precisa do PortMaster para rodar.
+fr = %.*s a besoin de PortMaster pour fonctionner.
+de = %.*s braucht PortMaster, um zu laufen.
+ja = %.*s の実行には PortMaster が必要です。
+it = %.*s ha bisogno di PortMaster per funzionare.
+vi = %.*s cần PortMaster để chạy.
+ko = %.*s 실행에는 PortMaster가 필요합니다.
 
 [portmaster.err_network]
 note = The problem, said in full: GitHub, where PortMaster's releases are, did not answer

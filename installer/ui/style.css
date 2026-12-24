@@ -119,6 +119,7 @@
 	--t-hold-away: 600ms;
 	--t-zyper-return: 1000ms;
 	--t-tour-reward: 1100ms;
+	--t-tour-told: 2600ms;
 	--t-tour-pulse: 440ms;
 	--t-hold-unlock: 2000ms;
 	--t-hold-power: 1000ms;

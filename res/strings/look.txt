@@ -120,7 +120,7 @@ vi = Đánh dấu
 ko = 선택 강조
 
 [look.focus_bar]
-note = Highlight's value: the item in focus grows a little, a short bar under it (as it ships)
+note = Highlight's value: the item in focus grows a little, a short bar under it
 en = Bar
 zh-Hans = 横条
 es = Barra
@@ -146,7 +146,7 @@ vi = Viền
 ko = 테두리
 
 [look.focus_lift]
-note = Highlight's value: the item in focus rises on a soft shadow
+note = Highlight's value: the item in focus rises on a soft shadow (as it ships)
 en = Lift
 zh-Hans = 浮起
 es = Elevación

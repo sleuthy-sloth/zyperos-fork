@@ -1808,6 +1808,14 @@ static void store_card_moved(store_view *v)
 			return;
 		}
 	}
+	/* Repaired and mounted again, and gone before the page had read it:
+	 * pulled out, unreadable, or put in again (no repair's statuses then,
+	 * or another card's serial). Its walk is stopped and never ends
+	 * (st2_walks), so nothing else would answer: the wait is over, and its
+	 * tab says what is so */
+	if (v->repairing && v->repair_back &&
+	    (v->cs.state != CARD2_MOUNTED || v->cs.repaired < 0 || strcmp(was_serial, v->cs.serial)))
+		v->repairing = false;
 	if (v->repairing && !v->repair_back) {
 		bool answered = v->cs.seq != v->repair_seq;
 

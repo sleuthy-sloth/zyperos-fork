@@ -1393,9 +1393,10 @@ def check(out, posts):
     for page in pages:
         text = page.read_text(encoding="utf-8")
         rel = page.relative_to(out)
-        # A page of the developer docs is made from a file of the repository
-        # and links to it, and to the files it names: `make check-docs` holds those
-        if rel.parts[0] != "docs" and re.search(r'href="https://github\.com/tarikbc/ZyperOS/(?:blob|raw)/[^\"]+\.md(?:[#?][^\"]*)?"', text):
+        # A page of the developer docs (/docs/, and /<language>/docs/) is made
+        # from a file of the repository and links to it, and to the files it
+        # names: `make check-docs` holds those
+        if "docs" not in rel.parts[:2] and re.search(r'href="https://github\.com/tarikbc/ZyperOS/(?:blob|raw)/[^\"]+\.md(?:[#?][^\"]*)?"', text):
             problems.append("%s: a GitHub Markdown help link; use an on-site guide" % rel)
         for ld in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S):
             try:

@@ -1495,7 +1495,7 @@ void look_load(void)
 	db_get_str(db_dev(), "look.corners", co, sizeof co, "rounded");
 	db_get_str(db_dev(), "look.zyper", zy, sizeof zy, "on");
 	db_get_str(db_dev(), "look.folders", fo, sizeof fo, "system");
-	db_get_str(db_dev(), "look.focus", hl, sizeof hl, "bar");
+	db_get_str(db_dev(), "look.focus", hl, sizeof hl, "lift");
 	l = look_parse(ac, li, dk, co, zy);
 	l.folder = look_folder_parse(fo);
 	l.focus = look_focus_parse(hl);
@@ -1508,26 +1508,27 @@ void look_load(void)
 	}
 }
 
-/* A new look: on, kept, and every screen told. The bar's other programs read
- * it from the theme file theme_init writes (themefile.h), so that is written
- * again too; cards and marks drawn in the old colors are drawn again. */
+static void look_put_db(void *ctx, const char *key, const char *word)
+{
+	(void)ctx;
+	db_set_str(db_dev(), key, word);
+}
+
+/* A new look: on, the rows it changes kept (look_keep), and every screen
+ * told. The bar's other programs read it from the theme file theme_init
+ * writes (themefile.h), so that is written again too; cards and marks drawn
+ * in the old colors are drawn again. */
 static void look_change(app *a, const look *l)
 {
-	const int was = look_now()->accent;
+	const look was = *look_now();
 
 	look_set(l);
 	look_bar_colors();
-	db_set_str(db_dev(), "look.accent", DS_ACCENT_ID[l->accent]);
-	db_set_str(db_dev(), "look.light", DS_TONE_ID[DS_LIGHT][l->tone[DS_LIGHT]]);
-	db_set_str(db_dev(), "look.dark", DS_TONE_ID[DS_DARK][l->tone[DS_DARK]]);
-	db_set_str(db_dev(), "look.corners", l->square ? "square" : "rounded");
-	db_set_str(db_dev(), "look.zyper", l->zyper_off ? "off" : "on");
-	db_set_str(db_dev(), "look.folders", look_folder_word(l->folder));
-	db_set_str(db_dev(), "look.focus", look_focus_word(l->focus));
+	look_keep(&was, look_now(), look_put_db, NULL);
 	theme_init(theme_appearance());
 	theme_changed(a);
 	/* LED Lights' Theme Accent at rest follows it (src/sidelights.h) */
-	if (l->accent != was) lights_accent_changed();
+	if (l->accent != was.accent) lights_accent_changed();
 }
 
 /* A time of day, `m` minutes in, as MENU > Clock writes one: "7:00 AM",

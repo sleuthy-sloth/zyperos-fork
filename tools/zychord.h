@@ -158,4 +158,65 @@ static inline int zychord_wait(const zychord *c, long now)
 	return left < 0 ? 0 : (int)left;
 }
 
+/* ---- no working MENU key: START and SELECT held -----------------------------
+ *
+ * START and SELECT held together ZYRESCUE_MS, with nothing else, make SELECT
+ * held the MENU Button (zyperos.com/board/298): the way back to MENU where
+ * the handheld has no such key, or one that does nothing, and the tutorial's
+ * offer (src/tour.h) is past. zyhome judges it, as it reads the pad through
+ * a screen, a game and a port alike, where a screen that opens forgets what
+ * is held; the launcher makes the change (src/ctl.h's menu-select).
+ *
+ * Long past the lock's Hold to Unlock (5 s at most), which is the same two.
+ * Another button with them is a game's own combo (the soft reset, A+B+START+
+ * SELECT) and starts the wait again; the level keys and POWER are not. Once
+ * a hold: due again only after one of the two is let go. */
+#define ZYRESCUE_MS 10000
+
+typedef struct {
+	unsigned long long held;   /* 1 << in_button, down now */
+	long since;                /* when the two alone were held, or -1 */
+	bool fired;
+} zyrescue;
+
+_Static_assert(IN_COUNT <= 64, "zyrescue's held is a bit for each button");
+
+static inline void zyrescue_init(zyrescue *r)
+{
+	r->held = 0;
+	r->since = -1;
+	r->fired = false;
+}
+
+/* A button of the pad's went down or up at `now`; IN_NONE for none */
+static inline void zyrescue_key(zyrescue *r, in_button b, bool down, long now)
+{
+	const unsigned long long two = 1ull << IN_SELECT | 1ull << IN_START;
+
+	if (b == IN_NONE || b == IN_POWER || b == IN_VOLUP || b == IN_VOLDN || b == IN_BRIGHTUP || b == IN_BRIGHTDN)
+		return;
+	if (down) r->held |= 1ull << b;
+	else r->held &= ~(1ull << b);
+	if ((r->held & two) != two) r->fired = false;
+	if (r->held != two) r->since = -1;
+	else if (r->since < 0) r->since = now;
+}
+
+/* Whether the hold is done at `now`: true once a hold */
+static inline bool zyrescue_due(zyrescue *r, long now)
+{
+	if (r->fired || r->since < 0 || now - r->since < ZYRESCUE_MS) return false;
+	r->fired = true;
+	return true;
+}
+
+/* How long a poll may sleep before it can be due: -1 for no limit */
+static inline int zyrescue_wait(const zyrescue *r, long now)
+{
+	const long left = ZYRESCUE_MS - (now - r->since);
+
+	if (r->fired || r->since < 0) return -1;
+	return left < 0 ? 0 : (int)left;
+}
+
 #endif

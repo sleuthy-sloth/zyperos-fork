@@ -11,7 +11,8 @@ export function developersPage(env) {
   const url = `${env.ORIGIN || "https://zyperos.com"}/board/mcp`;
   const line = (text) => html`<p class="prline"><code>${text}</code><button type="button" class="btn quiet" data-copy="${text}">${tr("Copy")}</button></p>`;
   return page({ title: tr("For developers"), crumb: tr("For developers"), description: tr("Use the ZyperOS Board from your coding tool: read bugs and ideas with their comments, claim one, and post what you find."), body: html`<div class="devhead"><div><h1>${tr("For developers")}</h1>
-<p class="sub">${tr("Working on ZyperOS? Your coding tool can use the Board while you work: read a bug with its comments, pictures and videos, claim it, and tell people how it goes. The Board is an MCP server, so any tool that speaks MCP can connect.")}</p></div><img class="devart" src="/board/dev-art.svg" width="244" height="116" alt=""></div>
+<p class="sub">${tr("Working on ZyperOS? Your coding tool can use the Board while you work: read a bug with its comments, pictures and videos, claim it, and tell people how it goes. The Board is an MCP server, so any tool that speaks MCP can connect.")}</p>
+<p class="sub">${tr("{docs} say how to run ZyperOS on your computer, how the system works and how to find something to do.", { docs: html`<a href="https://zyperos.com/docs/">${tr("The developer docs")}</a>` })}</p></div><img class="devart" src="/board/dev-art.svg" width="244" height="116" alt=""></div>
 <h2>${tr("Connect")}</h2>
 <p>${tr("With Claude Code, add the Board once:")}</p>
 ${line(ADD)}

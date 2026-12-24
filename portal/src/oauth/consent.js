@@ -10,7 +10,8 @@ import { dbRefused } from "../db.js";
 import { page, notFound } from "../pages/layout.js";
 import { zyper } from "../pages/zyper.js";
 import { px } from "../pages/pixel.js";
-import { tr, tk, lang, locale } from "../i18n.js";
+import { tr, tk } from "../i18n.js";
+import { dateSay } from "../when.js";
 
 export const SCOPE_WORDS = {
   "board:read": tk("Read the Board as you"),
@@ -103,7 +104,7 @@ export async function revokeAllGrants(env, personId) {
   } while (cursor);
 }
 
-const day = t => new Date(t * (t < 1e12 ? 1000 : 1)).toLocaleDateString(locale(lang()), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const day = t => dateSay(t * (t < 1e12 ? 1000 : 1), { year: "numeric" });
 export async function connectedTools(env, personId) {
   const api = env.OAUTH_PROVIDER;
   if (!api) return "";

@@ -67,14 +67,15 @@ bool ctl_parse(const char *line, ctl_cmd *c, char *err, size_t en)
 	if (!strcmp(f, "open")) c->verb = CTL_OPEN;
 	else if (!strcmp(f, "quit")) c->verb = CTL_QUIT;
 	else if (!strcmp(f, "status")) c->verb = CTL_STATUS;
-	else { say(err, en, "no command '%.40s' (open, quit, status)", f); return false; }
+	else if (!strcmp(f, "menu-select")) c->verb = CTL_MENU_SELECT;
+	else { say(err, en, "no command '%.40s' (open, quit, status, menu-select)", f); return false; }
 
 	while ((f = strtok_r(NULL, "\t", &save))) {
 		char *eq = strchr(f, '=');
 		const char *v;
 
 		if (c->verb != CTL_OPEN) {
-			say(err, en, "%s takes nothing more", c->verb == CTL_QUIT ? "quit" : "status");
+			say(err, en, "%s takes nothing more", c->verb == CTL_QUIT ? "quit" : c->verb == CTL_STATUS ? "status" : "menu-select");
 			return false;
 		}
 		if (!eq) { say(err, en, "'%.40s' is not a key=value field", f); return false; }
