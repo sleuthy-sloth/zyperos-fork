@@ -31,6 +31,10 @@
       } catch { return null; }
     },
     clearDraft(store) { try { store.removeItem(KEY); } catch {} },
+    // The height that shows all of a text box's words, or null when the box
+    // is not drawn: in a row that is closed it has no size to measure, and its
+    // text would count as 0 high, which hides the box when the row opens
+    boxHeight(x) { return x.getClientRects().length ? x.scrollHeight + x.offsetHeight - x.clientHeight + "px" : null; },
     similarHtml(list) {
       if (!list || !list.length) return "";
       return `<p class="small">${esc(T("Is it one of these? Your vote counts more than a second post."))}</p><ul class="simlist">${list.map(s =>
@@ -305,8 +309,9 @@
   // among them and the buttons that move and remove it, and one button under
   // the last that adds one there. The form sends the boxes in their order
   const boxesIn = g => [...g.querySelectorAll("textarea")], valuesOf = g => boxesIn(g).map(x => x.value);
-  // The height of its text, where the styles cannot say so (field-sizing)
-  const grow = x => { if (CSS.supports("field-sizing", "content")) return; x.style.height = "auto"; x.style.height = x.scrollHeight + x.offsetHeight - x.clientHeight + "px"; };
+  // The height of its text, where the styles cannot say so (field-sizing). A
+  // box that is not drawn keeps the rows the Board gave it (ZB.boxHeight)
+  const grow = x => { if (CSS.supports("field-sizing", "content")) return; x.style.height = "auto"; const h = ZB.boxHeight(x); if (h) x.style.height = h; };
   let boxN = 0;
   function newBox(g, value = "") {
     const m = document.createElement("div"), x = document.createElement("textarea");
