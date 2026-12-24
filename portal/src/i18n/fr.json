@@ -1589,6 +1589,7 @@
  "At this rate it stops at about {time}.": "À ce rythme, il s'arrêtera vers {time}.",
  "At this rate it reaches neither today.": "À ce rythme, il n'atteindra ni l'un ni l'autre aujourd'hui.",
  "At this rate it does not stop today.": "À ce rythme, il ne s'arrêtera pas aujourd'hui.",
+ "The number comes from {w} writes.": "Le nombre vient de {w} écritures.",
  "The day's reads run out": "Les lectures du jour s'épuisent",
  "{n} million rows read today, of {all} million": "{n} millions de lignes lues aujourd'hui, sur {all} millions",
  "Live updates are paused until {time}, to save the database's reads of today. Open the page again to see what is new.": "Les mises à jour en direct sont en pause jusqu'au {time}, pour économiser les lectures de la base de données d'aujourd'hui. Ouvre de nouveau la page pour voir les nouveautés.",

@@ -340,7 +340,8 @@ a Bug, To review and the answers in For you.
 step is cut in the middle.
 
 The Control Room says the day's number at its foot, with when the next step comes at the
-last hour's rate, and `control_room` has it as `reads_today`. The alarm **The day's
+last hour's rate and how many writes made the number (few of them on a day of much use
+would mean that isolates lose their counts, and D1 has a limit for writes as well), and `control_room` has it as `reads_today`. The alarm **The day's
 reads run out** is amber from 2,400,000 and red from the first step.
 
 ## Files with a comment, and logs

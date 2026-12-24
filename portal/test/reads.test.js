@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import worker, { ROUTES } from "../src/index.js";
-import { READS, guard, saving, writeReads, dayKey, readsNow, dropOldReads, midnight, SAVES, PAUSED } from "../src/reads.js";
+import { READS, newIsolate, guard, saving, writeReads, dayKey, readsNow, dropOldReads, midnight, SAVES, PAUSED } from "../src/reads.js";
 import { wipe, call, request, signedIn } from "./helpers.js";
 import { toolToken, session, tool, rpc } from "./oauth-helpers.js";
 import { tarGz } from "./fixtures.js";
@@ -17,9 +17,10 @@ const HOUR = 3600000, DAY = 24 * HOUR, NOON = Date.UTC(2026, 11, 23, 12), NUMBER
 const run = (sql, ...b) => env.DB.prepare(sql).bind(...b).run();
 const sum = async (t = Date.now()) => { const r = await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(dayKey(t)).first(); return r ? JSON.parse(r.value) : null; };
 const setSum = (n, t = Date.now(), more = {}) => run("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", dayKey(t), JSON.stringify({ n, h: new Date(t).getUTCHours(), now: 0, last: 0, ...more }));
-// A database with an isolate's count of its own: it says each statement that is
+// A new isolate, and its database: it says each statement that is
 // sent, and what each read. rows: what every answer says it read, in place of D1's number
 function isolate({ rows, fails } = {}) {
+  newIsolate();
   const raw = Symbol("raw"), sent = [];
   const go = async (sql, st) => {
     sent.push(sql);
@@ -59,8 +60,8 @@ describe("the database that counts", () => {
     for (let i = 0; i < 5; i++) await request({ title: "Item " + i });
     const DB = guard(env).DB, sql = "SELECT title FROM requests", counted = async f => { await writeReads({ DB }); const was = ((await sum()) || { n: 0 }).n; await f(); await writeReads({ DB }); return (await sum()).n - was; };
     const one = (await env.DB.prepare(sql).all()).meta.rows_read;
-    await counted(() => DB.prepare(sql).all());
-    // The write before has two rows of its own
+    for (let i = 0; i < 2; i++) await counted(() => DB.prepare(sql).all());
+    // The write before has two rows of its own (the day's first has one)
     const own = await counted(() => DB.prepare(sql).all()) - one;
     expect([one, own]).toEqual([5, 2]);
     for (const [name, times, f] of [["all", 1, () => DB.prepare(sql).all()], ["run", 1, () => DB.prepare(sql).run()], ["first", 1, () => DB.prepare(sql).first()], ["bound", 1, () => DB.prepare(sql + " WHERE id > ?").bind(0).all()], ["batch", 3, () => DB.batch([1, 2, 3].map(() => DB.prepare(sql)))]])
@@ -124,9 +125,9 @@ describe("the count written", () => {
     expect([x.of(WRITES), (await sum()).n]).toEqual([1, 900]);
   });
   it("adds up from many isolates, and gives back the sum of all", async () => {
-    const a = isolate({ rows: 1000 }), b = isolate({ rows: 1000 });
-    for (const x of [a, b]) { const g = guard(x); await g.DB.prepare("SELECT 1 AS a").all(); await writeReads(g); }
-    expect((await sum()).n).toBe(4000);
+    let b;
+    for (let i = 0; i < 2; i++) { const x = b = isolate({ rows: 1000 }), g = guard(x); await g.DB.prepare("SELECT 1 AS a").all(); await writeReads(g); }
+    expect(await sum()).toMatchObject({ n: 4000, w: 2 });
     expect(readsNow(guard(b), JSON.stringify(await sum()), NOON).rows).toBe(5000);
   });
   it("is written by the timer", async () => {
@@ -160,6 +161,28 @@ describe("the count written", () => {
     const [, now] = await write(NOON + 1000);
     expect((await write(NOON + HOUR)).slice(0, 3)).toEqual([13, expect.any(Number), now]);
     expect((await write(NOON + 5 * HOUR)).slice(2)).toEqual([0]);
+  });
+});
+
+describe("an isolate", () => {
+  it("has one count, whatever object each request has for the database", async () => {
+    // The same database as other objects, as when each request gets an env of its own
+    const x = isolate({ rows: 150 }), other = () => ({ ...env, DB: new Proxy(x.DB, {}) }), w = waits(), one = e => guard(e, w).DB.prepare("SELECT 1 AS a").all(), [a, b] = [other(), other()];
+    expect(a.DB).not.toBe(b.DB);
+    await one(a); at(NOON + READS.askMs - 1);
+    expect([x.of(ASKS), x.of(WRITES)]).toEqual([1, 0]);
+    // The second does not ask, and its rows go with the first one's in one write
+    await one(b); await w.done();
+    expect([x.of(ASKS), x.of(WRITES), (await sum()).n]).toEqual([1, 1, 450]);
+    // The write gave the sum back, so the next question is a minute after it
+    await setSum(READS.stop); at(NOON + 2 * READS.askMs);
+    await expect(one(other())).rejects.toThrow(/daily row read limit/); x.reset();
+    await expect(one(other())).rejects.toThrow(/daily row read limit/); expect(x.sent).toEqual([]);
+  });
+  it("through the Worker too: requests with an env each ask once and write one sum", async () => {
+    const x = isolate(), get = () => call("/board", { envOver: { DB: new Proxy(x.DB, {}) } });
+    for (let i = 0; i < 5; i++) expect((await get()).status).toBe(200);
+    expect(x.sent.filter(q => q.includes("rows_read_today"))).toHaveLength(1);
   });
 });
 
@@ -406,22 +429,22 @@ describe("the Control Room's line", () => {
   const say = async (n, more, t = NOON + HOUR / 2) => { at(t); await setSum(n, t, more); return readsNow(env, JSON.stringify(await sum(t)), t); };
   it("says when the next step comes at the last hour's rate, or that it does not today", async () => {
     // Half of this hour, and half of the one before: 200,000 an hour
-    expect(await say(2000000, { now: 100000, last: 200000 })).toEqual({ rows: 2000000, mode: "", next: { step: "careful", at: NOON + HOUR / 2 + 5 * HOUR } });
-    expect(await say(100000, { now: 10000, last: 20000 })).toEqual({ rows: 100000, mode: "", next: { step: "careful", at: null } });
-    expect(await say(3500000, { now: 100000, last: 200000 })).toEqual({ rows: 3500000, mode: "careful", next: { step: "stop", at: NOON + HOUR / 2 + 2.5 * HOUR } });
-    expect(await say(4100000, { now: 1, last: 1 })).toEqual({ rows: 4100000, mode: "stop", next: null });
+    expect(await say(2000000, { now: 100000, last: 200000 })).toEqual({ rows: 2000000, writes: 0, mode: "", next: { step: "careful", at: NOON + HOUR / 2 + 5 * HOUR } });
+    expect(await say(100000, { now: 10000, last: 20000 })).toEqual({ rows: 100000, writes: 0, mode: "", next: { step: "careful", at: null } });
+    expect(await say(3500000, { now: 100000, last: 200000 })).toEqual({ rows: 3500000, writes: 0, mode: "careful", next: { step: "stop", at: NOON + HOUR / 2 + 2.5 * HOUR } });
+    expect(await say(4100000, { now: 1, last: 1 })).toEqual({ rows: 4100000, writes: 0, mode: "stop", next: null });
     // With nothing read, and in the day's first minutes
     expect((await say(0, { now: 0, last: 0 })).next).toEqual({ step: "careful", at: null });
     expect((await say(5000, { now: 5000 }, midnight(NOON) + 60000)).next).toBe(null);
   });
   it("is on the page and in the tool's answer, and the alarm is amber near the first step and red from it", async () => {
     const { c } = await board(), tok = await toolToken(c), s = await session(tok), page = async x => (await call("/board/control-room", { cookie: c, envOver: { DB: x.DB } })).text(), t = NOON + HOUR / 2;
-    at(t); await setSum(2000000, t, { now: 100000, last: 200000 });
+    at(t); await setSum(2000000, t, { now: 100000, last: 200000, w: 41 });
     const calm = await page(isolate());
-    expect(calm).toMatch(/<p id="reads" class="crsrc">Rows read today: 2 million of 5 million \(40%\)\. The Board reads less from 3 million and stops at 4 million, until 00:00 UTC\. At this rate it reads less from about <time [^>]+>23 Dec, 17:\d\d UTC<\/time>\.<\/p>/);
+    expect(calm).toMatch(/<p id="reads" class="crsrc">Rows read today: 2 million of 5 million \(40%\)\. The Board reads less from 3 million and stops at 4 million, until 00:00 UTC\. At this rate it reads less from about <time [^>]+>23 Dec, 17:\d\d UTC<\/time>\. The number comes from 41 writes\.<\/p>/);
     expect(calm).toContain('<a id="al-reads" class="al" href="#reads">');
     const said = (await tool(tok, s.id, "control_room", {}, { envOver: { DB: isolate().DB } })).data;
-    expect(said.reads_today).toMatchObject({ of: 5000000, reads_less_from: 3000000, stops_at: 4000000, says: expect.stringMatching(/^Rows read today: 2 million .* about 2026-12-23 17:\d\d UTC\.$/) });
+    expect(said.reads_today).toMatchObject({ of: 5000000, reads_less_from: 3000000, stops_at: 4000000, writes: 41, says: expect.stringMatching(/^Rows read today: 2 million .* about 2026-12-23 17:\d\d UTC\. The number comes from 41 writes\.$/) });
     expect(said.alarms.find(a => a.key === "reads")).toMatchObject({ on: false, title: "The day's reads run out" });
     await setSum(2500000, t); await recordAlarms(env, t);
     expect(await page(isolate())).toContain('<a id="al-reads" class="al on warn" href="#reads"><b>The day&#39;s reads run out</b><span>2.5 million rows read today, of 5 million</span>');

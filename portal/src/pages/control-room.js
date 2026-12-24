@@ -373,11 +373,11 @@ const million = n => (n / 1e6).toLocaleString(locale(lang()), { maximumFractionD
 // The Board's rows read today against its two steps, and when the next one
 // comes at the last hour's rate (src/reads.js). time: how a moment is written
 function readsSay(room, time) {
-  const { rows, next } = room.reads, day = tr("Rows read today: {n} million of {all} million ({share}%). The Board reads less from {careful} million and stops at {stop} million, until 00:00 UTC.",
+  const { rows, writes, next } = room.reads, day = tr("Rows read today: {n} million of {all} million ({share}%). The Board reads less from {careful} million and stops at {stop} million, until 00:00 UTC.",
     { n: million(rows), all: million(READS.plan), share: Math.round(rows * 100 / READS.plan), careful: million(READS.careful), stop: million(READS.stop) });
   const then = !next ? "" : next.step === "careful" ? (next.at ? tr("At this rate it reads less from about {time}.", { time: time(next.at) }) : tr("At this rate it reaches neither today."))
     : next.at ? tr("At this rate it stops at about {time}.", { time: time(next.at) }) : tr("At this rate it does not stop today.");
-  return [day, then];
+  return [day, then, tr("The number comes from {w} writes.", { w: writes })].filter(Boolean);
 }
 function sources(room) {
   const g = room.sources.github, t = room.now;
@@ -416,7 +416,7 @@ const titled = (l, names) => { const t = w => (w ? { ...w, title: nameOf(names, 
 export const controlRoomWords = async (env, person) => {
   const room = await controlRoomData(env, person, now());
   return { ...words(room), for_you: laneWords(room), not_yet: notYet(room), contributors_waiting: room.contributors.map(w => ({ pr: w.pr, author: w.author, waits_for: tr(WAITS[w.waits_for]), since: new Date(w.since).toISOString(), ...(w.held ? { not_yet: true } : {}) })), machines: room.machines.map(m => ({ name: m.name, owner: m.owner, last_report: m.seen_at ? new Date(m.seen_at).toISOString() : null, silent: m.silent, ...(m.state ? { ...m.state, lanes: m.state.lanes.map(l => titled(owned(l), room.names)), usage: (m.state.usage || []).map(u => (u.name ? u : { ...u, title: nameOf(room.names, u) || null })), sessions: (m.state.sessions || []).map(s => ({ ...s, jobs: jobsOf(m, s) })) } : {}) })),
-    reads_today: { rows: room.reads.rows, of: READS.plan, reads_less_from: READS.careful, stops_at: READS.stop, says: readsSay(room, t => utc(t)).filter(Boolean).join(" ") },
+    reads_today: { rows: room.reads.rows, of: READS.plan, reads_less_from: READS.careful, stops_at: READS.stop, writes: room.reads.writes, says: readsSay(room, t => utc(t)).join(" ") },
     sources: { board: new Date(room.now).toISOString(), github: room.sources.github ? { read: new Date(room.sources.github.at).toISOString(), answered: !room.sources.github.failed } : null } };
 };
 // The lane's rows that wait with this maintainer's coordinator, and the pull

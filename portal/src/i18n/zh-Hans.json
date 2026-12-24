@@ -1538,6 +1538,7 @@
  "At this rate it stops at about {time}.": "按此速度，约在 {time} 停止。",
  "At this rate it reaches neither today.": "按此速度，今天两者都不会达到。",
  "At this rate it does not stop today.": "按此速度，今天不会停止。",
+ "The number comes from {w} writes.": "该数字来自 {w} 次写入。",
  "The day's reads run out": "今天的读取快用完了",
  "{n} million rows read today, of {all} million": "今天读取了 {n} 百万行，共 {all} 百万",
  "Live updates are paused until {time}, to save the database's reads of today. Open the page again to see what is new.": "为节省数据库今天的读取，实时更新暂停到 {time}。重新打开页面可查看新内容。",

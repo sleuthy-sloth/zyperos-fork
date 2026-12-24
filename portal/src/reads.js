@@ -49,22 +49,28 @@ const HOUR = 3600000, DAY = 24 * HOUR, GOES_ON_MS = 60000, TIMER_MS = 15 * 60000
 export const midnight = t => t - t % DAY + DAY;
 
 // The day's sum is one setting: { n: the day's rows, h: the last hour that
-// wrote, now: that hour's rows, last: those of the hour before it }
+// wrote, now: that hour's rows, last: those of the hour before it, w: how many
+// writes made it }. w is for the eye: a sum that comes from a few writes while
+// the Board is used all day is one that isolates lose
 const PREFIX = "rows_read:";
 export const dayKey = t => PREFIX + new Date(t).toISOString().slice(0, 10);
-const WRITE = `INSERT INTO settings (key, value) VALUES (?1, json_object('n', ?2, 'h', ?3, 'now', ?2, 'last', 0)) ON CONFLICT(key) DO UPDATE SET value = json_object(
+const WRITE = `INSERT INTO settings (key, value) VALUES (?1, json_object('n', ?2, 'h', ?3, 'now', ?2, 'last', 0, 'w', 1)) ON CONFLICT(key) DO UPDATE SET value = json_object(
   'n', json_extract(value, '$.n') + ?2, 'h', ?3, 'now', CASE json_extract(value, '$.h') WHEN ?3 THEN json_extract(value, '$.now') + ?2 ELSE ?2 END,
-  'last', CASE json_extract(value, '$.h') WHEN ?3 THEN json_extract(value, '$.last') WHEN ?3 - 1 THEN json_extract(value, '$.now') ELSE 0 END) RETURNING value`;
+  'last', CASE json_extract(value, '$.h') WHEN ?3 THEN json_extract(value, '$.last') WHEN ?3 - 1 THEN json_extract(value, '$.now') ELSE 0 END, 'w', COALESCE(json_extract(value, '$.w'), 0) + 1) RETURNING value`;
 const parsed = value => { try { const v = JSON.parse(value); return v && Number.isFinite(v.n) ? v : null; } catch { return null; } };
 export const dropOldReads = (db, t) => db.prepare("DELETE FROM settings WHERE key >= ? AND key < ?").bind(PREFIX, dayKey(t - KEPT_DAYS * DAY)).run();
 
-// What an isolate knows, for each database: an isolate has one env, so one
-// database. Only plain values: a promise of one request is no other's to wait for
-const known = new WeakMap();
-const knownOf = db => { if (!known.has(db)) known.set(db, { day: 0, kept: 0, asked: null, tally: 0, since: null, waiting: 0, failed: null }); return known.get(db); };
+// What this isolate knows of the Board's one database, whatever object a
+// request has for it: with a state for each object, a new object for each
+// request would ask each time and write next to nothing, and nobody would see
+// it. Only plain values: a promise of one request is no other's to wait for
+let isolate;
+// The state of an isolate that just began. Also for the tests, where one isolate runs them all
+export const newIsolate = () => { isolate = { day: 0, kept: 0, asked: null, tally: 0, since: null, waiting: 0, failed: null }; };
+newIsolate();
 // At the day's turn all is new but the rows not written yet: they are few, and count for the new day
-function today(db, t) {
-  const s = knownOf(db), day = Math.floor(t / DAY);
+function today(t) {
+  const s = isolate, day = Math.floor(t / DAY);
   if (s.day !== day) Object.assign(s, { day, kept: 0, asked: null });
   return s;
 }
@@ -118,11 +124,11 @@ class Brake {
     if (this.mode() === "stop") throw stopped();
     this.began ??= Date.now();
   }
-  mode() { return modeOf(today(this[DB], Date.now())); }
+  mode() { return modeOf(today(Date.now())); }
   // Knows the day's sum, asked when it is older than READS.askMs. In the stop
   // nothing is asked, until the day's turn
   async ask() {
-    const t = Date.now(), s = today(this[DB], t);
+    const t = Date.now(), s = today(t);
     if (near(s.asked, t, READS.askMs) || modeOf(s) === "stop") return;
     // Of two requests at once one asks again; none goes on that knows nothing yet
     if (s.asked !== null) s.asked = t;
@@ -133,15 +139,15 @@ class Brake {
     await this.asking;
   }
   // The sum did not come: the last one known stands, and is asked again when its time passed
-  unknown(e) { const t = Date.now(); console.error("the day's reads", e.message); today(this[DB], t).asked = t; }
+  unknown(e) { const t = Date.now(); console.error("the day's reads", e.message); today(t).asked = t; }
   learn(value) {
-    const t = Date.now(), s = today(this[DB], t), v = parsed(value);
+    const t = Date.now(), s = today(t), v = parsed(value);
     s.asked = t;
     // It only grows: an answer that comes late takes nothing back
     if (v) s.kept = Math.max(s.kept, v.n);
   }
   count({ rows_read: rows }) {
-    const t = Date.now(), s = today(this[DB], t);
+    const t = Date.now(), s = today(t);
     if (!(rows > 0)) return;
     const before = modeAt(s.kept + s.tally);
     s.tally += rows;
@@ -159,7 +165,7 @@ class Brake {
   // The rows not written yet, as one statement. When it fails they are counted
   // still. Its own rows go with the next, and are no reason for one
   async write() {
-    const t = Date.now(), db = this[DB], s = today(db, t), n = s.tally;
+    const t = Date.now(), db = this[DB], s = today(t), n = s.tally;
     if (s.since === null) return;
     Object.assign(s, { tally: 0, since: null, kept: s.kept + n });
     try {
@@ -196,20 +202,20 @@ export const writeReads = env => env.DB.write();
 // The day's sum as one more column of a statement that is made anyway, when it is time to ask
 export function dayColumn(env) {
   const t = Date.now();
-  return env.DB instanceof Brake && !near(today(env.DB[DB], t).asked, t, READS.askMs) ? `, (SELECT value FROM settings WHERE key = '${dayKey(t)}') ${COLUMN}` : "";
+  return env.DB instanceof Brake && !near(today(t).asked, t, READS.askMs) ? `, (SELECT value FROM settings WHERE key = '${dayKey(t)}') ${COLUMN}` : "";
 }
 
 // ---- what the Control Room says of it (src/pages/control-room.js). value is
-// the day's setting: { rows, mode, next: { step, at } }. next is the step that
+// the day's setting: { rows, writes, mode, next: { step, at } }. next is the step that
 // comes next and when, by the last hour's reads; at is null when it is not
 // today, and next is null when no step is left, or nothing can be said yet
 export function readsNow(env, value, t) {
-  const v = parsed(value) || { n: 0, h: -2, now: 0, last: 0 }, left = env.DB instanceof Brake ? today(env.DB[DB], t).tally : 0;
-  const rows = v.n + left, mode = modeAt(rows), hour = new Date(t).getUTCHours(), part = t % HOUR / HOUR;
+  const v = parsed(value) || { n: 0, h: -2, now: 0, last: 0, w: 0 }, left = env.DB instanceof Brake ? today(t).tally : 0;
+  const rows = v.n + left, writes = v.w || 0, mode = modeAt(rows), hour = new Date(t).getUTCHours(), part = t % HOUR / HOUR;
   const [cur, last] = v.h === hour ? [v.now + left, v.last] : [left, v.h === hour - 1 ? v.now : 0];
   // The last 60 minutes: this hour's, and the part of the one before that they still have
   const hours = hour ? 1 : part, rate = (cur + (hour ? last * (1 - part) : 0)) / hours, step = mode === "" ? "careful" : mode === "careful" ? "stop" : null;
-  if (!step || hours < .1) return { rows, mode, next: null };
+  if (!step || hours < .1) return { rows, writes, mode, next: null };
   const at = rate > 0 ? t + (READS[step] - rows) / rate * HOUR : Infinity;
-  return { rows, mode, next: { step, at: at < midnight(t) ? Math.round(at) : null } };
+  return { rows, writes, mode, next: { step, at: at < midnight(t) ? Math.round(at) : null } };
 }

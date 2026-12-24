@@ -9,7 +9,7 @@ import { meter, bigBoard } from "./rows.js";
 import worker from "../src/index.js";
 import { countSeasoned } from "../src/trust.js";
 import { checkKept } from "../src/kept.js";
-import { guard, writeReads } from "../src/reads.js";
+import { guard, writeReads, newIsolate } from "../src/reads.js";
 import { startSession } from "../src/auth/session.js";
 import { newMachine } from "../src/machines.js";
 import { controlRoomData, recordAlarms } from "../src/control-room.js";
@@ -134,7 +134,7 @@ describe("a day of the Board", () => {
     const g = guard({ DB: m.DB });
     await g.DB.prepare("SELECT COUNT(*) FROM people").first();
     await hour("the day's reads, written", 2 * 240, () => writeReads(g));
-    await hour("the day's reads, asked", 2 * 60, () => guard({ DB: { ...m.DB } }).DB.prepare("SELECT 1").first());
+    await hour("the day's reads, asked", 2 * 60, () => { newIsolate(); return guard({ DB: m.DB }).DB.prepare("SELECT 1").first(); });
     // How often these come was not measured: they are guesses, on the high side
     await hour("an item, signed in", 20, page("/board/50", c2));
     await hour("a search for a number", 2, page("/board?q=%2350"));

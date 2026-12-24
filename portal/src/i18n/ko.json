@@ -1538,6 +1538,7 @@
  "At this rate it stops at about {time}.": "이 속도라면 {time}쯤 멈춰요.",
  "At this rate it reaches neither today.": "이 속도라면 오늘은 어느 쪽에도 이르지 않아요.",
  "At this rate it does not stop today.": "이 속도라면 오늘은 멈추지 않아요.",
+ "The number comes from {w} writes.": "이 숫자는 {w}번의 쓰기로 모였어요.",
  "The day's reads run out": "오늘의 읽기가 얼마 남지 않았어요",
  "{n} million rows read today, of {all} million": "오늘 읽은 행: {all}백만 중 {n}백만",
  "Live updates are paused until {time}, to save the database's reads of today. Open the page again to see what is new.": "데이터베이스의 오늘 읽기를 아끼려고 실시간 업데이트를 {time}까지 멈췄어요. 새 내용을 보려면 페이지를 다시 여세요.",

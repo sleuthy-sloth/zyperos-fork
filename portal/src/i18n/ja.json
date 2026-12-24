@@ -1538,6 +1538,7 @@
  "At this rate it stops at about {time}.": "このペースでは、{time}ごろに停止します。",
  "At this rate it reaches neither today.": "このペースでは、今日はどちらにも達しません。",
  "At this rate it does not stop today.": "このペースでは、今日は停止しません。",
+ "The number comes from {w} writes.": "この数は{w}回の書き込みによるものです。",
  "The day's reads run out": "今日の読み取りが残りわずかです",
  "{n} million rows read today, of {all} million": "今日読み取った行: {all}百万行中{n}百万行",
  "Live updates are paused until {time}, to save the database's reads of today. Open the page again to see what is new.": "データベースの今日の読み取りを節約するため、ライブ更新は{time}まで停止しています。新しい内容を見るには、ページをもう一度開いてください。",
