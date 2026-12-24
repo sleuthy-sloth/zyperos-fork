@@ -113,7 +113,8 @@ export async function importPast(req, env) {
     if (!name || !item || !prov || !/^\d{1,25}$/.test(pid) || !PAST[x.kind] || !planVersion(x.release)) continue;
     const r = await env.DB.prepare("INSERT OR IGNORE INTO past_credits (name, provider, provider_id, release, kind, item) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(name, prov, pid, planVersion(x.release), x.kind, item).run();
-    saved += r.meta.changes;
+    // One row, whatever the triggers on it changed besides
+    if (r.meta.changes) saved++;
     accounts.add(prov + ":" + pid);
   }
   // Someone who already signed in with that account is credited now
@@ -127,8 +128,7 @@ export async function importPast(req, env) {
 
 // The helpers whose past credits and thanks wait for their first sign-in: the
 // All time board and Shipped show them by name, their rank from their credits
-export async function unclaimed(db, tab) {
-  if (tab !== "all" && tab !== "shipped") return [];
+export async function unclaimed(db) {
   const people = new Map();
   const add = (key, name) => people.get(key) || people.set(key, { key, name, all: 0, shipped: 0, kinds: new Set(), seasons: new Set(), fixed: false, deeds: 0 }).get(key);
   for (const c of (await db.prepare("SELECT name, provider, provider_id, release, kind FROM past_credits WHERE given_to IS NULL").all()).results) {
@@ -140,6 +140,5 @@ export async function unclaimed(db, tab) {
     const p = add(f.discord_id ? "discord:" + f.discord_id : "name:" + f.name, f.name);
     for (const v of JSON.parse(f.releases)) { p.all += 20; p.seasons.add(v); p.deeds++; }
   }
-  return [...people.values()].map(p => ({ id: null, name: p.name, n: tab === "all" ? p.all : p.shipped, unclaimed: true,
-    all: p.all, facts: { deeds: p.deeds, kinds: p.kinds.size, fixed: p.fixed, logs: false, seasons: p.seasons.size } })).filter(p => p.n > 0);
+  return [...people.values()].map(p => ({ name: p.name, all: p.all, shipped: p.shipped, facts: { deeds: p.deeds, kinds: p.kinds.size, fixed: p.fixed, logs: false, seasons: p.seasons.size } }));
 }

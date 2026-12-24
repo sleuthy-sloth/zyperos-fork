@@ -590,9 +590,9 @@ list and a version's page are sorted in the Worker.
 The Control Room's page asks for nothing while its tab is hidden, and once when it
 shows again. A machine's report alone makes no read of the tables: the page is made
 from the kept value, about 145 rows, and 1,130 after a change of a table. A day of 24 busy
-hours, with 10 of them watched, is 1.62 million rows (`VISIBLE` in
+hours, with 10 of them watched, is 1.63 million rows (`VISIBLE` in
 `test/budget.test.js`). It counts the page's most, one whole read a minute; with
-one in 3 minutes, as was measured, it is 1.16 million. What is left to save, with
+one in 3 minutes, as was measured, it is 1.18 million. What is left to save, with
 what it costs on that Board:
 
 - **The Control Room's page after a change**, 0.68 million a day at most: each open
@@ -602,9 +602,27 @@ what it costs on that Board:
 - **An item's page**, 0.2 million. Its kept page ends with a change of any item. A
   version of its own would help only a page that is opened twice in 5 minutes.
 
-To review searches nothing for its cards: a search for what a post looks like reads
-every item's words, about 630 rows. The page to merge a post makes that search, for
-that post. To review itself is about 740 rows with 14 new posts, some 8 for each.
+A search for similar items (as a title is typed, on the page to merge a post, for
+ZyperBot and the MCP's `similar`) looks at every item's title and text. They are kept
+ready in the isolate and in the edge cache (`src/words.js`), and the database is asked
+only for the items that changed since, which `requests.words_v` tells
+(`migrations/0050_heavy_reads.sql`): no row when none did, one for each that did, and
+every item once for a data centre with no copy. A new column that a search uses goes in
+that trigger. After D1 is put back to an earlier time, raise `FORM` in `src/words.js`, so
+the copies are made anew.
+
+What happened on a person's items (the MCP's `activity`, `events/poll` and
+`events/stream`) is found by `src/mcp/happened.js`: by time for the last 6 hours, 5 to 40
+rows, and item by item for a longer look back, some 750 for a person with 239 items.
+
+The pack's ranking (the list's card and `/board/pack`) is one kept value
+(`src/ranking.js`, `settings.pack_ranking`), 2 rows, with each person's rank in it. It is
+made again, each bone that counts once, when `pack_changes` moved: triggers in the same migration count
+each change of a bone, a name, a block, a test report's proof and the credits from before
+the Board. A new source of the ranking needs its triggers too.
+
+To review searches nothing for its cards. The page to merge a post makes that search,
+for that post. To review itself is about 740 rows with 14 new posts, some 8 for each.
 
 **What goes first.** The answer to a report has the work that goes first in the
 build queue, `queue.first`, a list of `{ pr, item, why }`: every open pull

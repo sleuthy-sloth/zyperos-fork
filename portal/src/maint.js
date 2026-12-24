@@ -14,7 +14,7 @@ import { now, requestById, setStatus, addEvent, identitiesOf, createRequest } fr
 import { linkPr, settle } from "./github.js";
 import { inboxSeen } from "./discord.js";
 import { currentPerson } from "./auth/session.js";
-import { similar, versions, handhelds, cutTitle, BODY_MAX, BOARD_GROUPS, pickBoard } from "./requests.js";
+import { versions, handhelds, cutTitle, BODY_MAX, BOARD_GROUPS, pickBoard } from "./requests.js";
 import { notify } from "./notify.js";
 import { dropClaim, leaveAllClaims, designAgreed, waitingClaims } from "./claims.js";
 import { zyper } from "./pages/zyper.js";

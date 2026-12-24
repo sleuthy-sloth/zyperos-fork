@@ -24,7 +24,7 @@ import { mePage, setNotify, saveName as saveMyName } from "./pages/me.js";
 import { boardPage } from "./pages/board.js";
 import { newPage, sendNew } from "./pages/new.js";
 import { requestPage } from "./pages/request.js";
-import { toggleVote, toggleFollow, similar, works, broken } from "./requests.js";
+import { toggleVote, toggleFollow, works, broken } from "./requests.js";
 import { postComment, toggleHelpful } from "./comments.js";
 import * as maint from "./maint.js";
 import * as claims from "./claims.js";

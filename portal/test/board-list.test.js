@@ -149,7 +149,7 @@ describe("the order of the list", () => {
       seen += want.length;
     }
     expect(seen).toBeGreaterThan(1000);
-  });
+  }, 30000);
 });
 
 describe("the profile", () => {

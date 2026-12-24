@@ -7,7 +7,7 @@ import { RANKS, TOYS, rankOf, totals, facts, takeBack } from "./bones.js";
 import { latestRun, quests } from "./runs.js";
 import { planChoices } from "./plans.js";
 import { TOY_ART } from "./gen/pixel.js";
-import { unclaimed } from "./founding.js";
+import { ranking } from "./ranking.js";
 import { ASSET_V } from "./gen/assets.js";
 import { tr, tk, en, trStored } from "./i18n.js";
 import { tones } from "./pages/pixel.js";
@@ -122,23 +122,16 @@ export async function packPage(req, env) {
   const p = await currentPerson(req, env);
   const db = env.DB;
   const next = (await planChoices(env))[0] || tr("the next release");
-  // The tabs: which bones count. Shipped bones come at a release, which also
+  // The tabs: which bones count is COUNTS in src/ranking.js. Shipped bones come at a release, which also
   // ends the season, so Testers and Shipped count all time
   const TABS = {
-    season: { label: tr("This season"), where: "b.season IS NULL", sub: tr("This season's bones: they count from the last release to {next}. Ranks keep everything you ever earned; the season starts from zero each release, so anyone can top it.", { next }) },
-    all: { label: tr("All time"), where: "1 = 1", sub: tr("Every bone ever earned, every season.") },
-    testers: { label: tr("Testers"), where: "b.kind IN ('answer', 'verify', 'logs_helped')", sub: tr("Bones from test reports, fixes tried and logs that found a cause, all time.") },
-    shipped: { label: tr("Shipped"), where: "b.kind IN ('bug_fixed', 'idea_shipped', 'pr_released')", sub: tr("Bones from bugs fixed, ideas shipped and pull requests released, all time.") },
+    season: { label: tr("This season"), sub: tr("This season's bones: they count from the last release to {next}. Ranks keep everything you ever earned; the season starts from zero each release, so anyone can top it.", { next }) },
+    all: { label: tr("All time"), sub: tr("Every bone ever earned, every season.") },
+    testers: { label: tr("Testers"), sub: tr("Bones from test reports, fixes tried and logs that found a cause, all time.") },
+    shipped: { label: tr("Shipped"), sub: tr("Bones from bugs fixed, ideas shipped and pull requests released, all time.") },
   };
   const tab = TABS[url.searchParams.get("tab")] ? url.searchParams.get("tab") : "season";
-  const all = (await db.prepare(`SELECT pe.id, pe.name, SUM(b.amount) AS n FROM bones b JOIN people pe ON pe.id = b.person_id
-    WHERE ${TABS[tab].where} AND b.status = 'ok' AND pe.blocked = 0 AND pe.deleted_at IS NULL GROUP BY pe.id ORDER BY n DESC, MIN(b.created_at)`).all()).results;
-  // Helpers from before the Board, waiting for their first sign-in
-  all.push(...await unclaimed(db, tab));
-  all.sort((x, y) => y.n - x.n);
-  const rows = all.slice(0, 30);
-  const ranks = [];
-  for (const r of rows) ranks.push(r.unclaimed ? rankOf(r.all, r.facts) : rankOf((await totals(db, r.id)).all, await facts(db, r.id)));
+  const all = await ranking(db, tab), rows = all.slice(0, 30), ranks = rows.map(r => r.rank);
   const rankLine = k => html`${rankMark(k)}${tr(RANKS[k].name)}`;
   const run = tab === "season" ? await latestRun(db) : null;
   const qs = run ? await quests(db, run.version) : [];
@@ -165,8 +158,7 @@ ${run ? html`<h2 class="sm">${tr("Fetch quests for {v}", { v: run.version })}</h
 
 // The board's pack card: who leads this season, your place, the way in
 export async function packCard(env, p) {
-  const all = (await env.DB.prepare(`SELECT pe.id, pe.name, SUM(b.amount) AS n FROM bones b JOIN people pe ON pe.id = b.person_id
-    WHERE b.season IS NULL AND b.status = 'ok' AND pe.blocked = 0 AND pe.deleted_at IS NULL GROUP BY pe.id ORDER BY n DESC, MIN(b.created_at)`).all()).results;
+  const all = await ranking(env.DB, "season");
   const next = (await planChoices(env))[0] || tr("the next release");
   const lead = all[0], at = p ? all.findIndex(r => r.id === p.id) : -1;
   const you = at === 0 ? tr("You lead") : at > 0 ? tr("You're #{place}, {more} to pass {name}", { place: at + 1, more: all[at - 1].n - all[at].n + 1, name: all[at - 1].name }) : "";

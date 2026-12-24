@@ -5,7 +5,7 @@
 // on the website.
 import { findSimilar } from "../meaning.js";
 import { now, createRequest, addEvent } from "../db.js";
-import { similar, handhelds, cutTitle, addVote, TITLE_MAX, BODY_MAX } from "../requests.js";
+import { handhelds, cutTitle, addVote, TITLE_MAX, BODY_MAX } from "../requests.js";
 import { act } from "./act.js";
 import * as claims from "../claims.js";
 import * as maint from "../maint.js";
