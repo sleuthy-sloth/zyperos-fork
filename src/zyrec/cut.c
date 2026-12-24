@@ -405,9 +405,12 @@ int cut_finish(const char *part, long *ms, long *frames)
 		goto out;
 	rows = (mp4_rows){ .fd = l, .from = (int64_t)sizeof h + h.v_head + h.a_head };
 	rows.n = (st.st_size - rows.from) / (int64_t)sizeof(mp4_row);
-	if (rows.n < 1 || !(b = malloc((size_t)(h.v_head + h.a_head))) || !(png = av_packet_alloc()) ||
+	if (rows.n < 1) goto out;
+	rc = 2;
+	if (!(b = malloc((size_t)(h.v_head + h.a_head))) || !(png = av_packet_alloc()) ||
 	    read(l, b, (size_t)(h.v_head + h.a_head)) != h.v_head + h.a_head)
 		goto out;
+	rc = 1;
 	rows.n = rows_whole(fd, &rows);
 	mp4_read(&in, &rows, 0);
 	for (int64_t i = 0; mp4_next(&in, &r); i++) {
@@ -418,19 +421,20 @@ int cut_finish(const char *part, long *ms, long *frames)
 		shown = r.pts + r.dur - first;
 	}
 	/* Less than a second is no recording */
-	if (in.bad || shown < h.v_tick) goto out;
+	if (!in.bad && shown < h.v_tick) goto out;
+	rc = 2;
+	if (in.bad) goto out;
 	if (ms) *ms = (long)(shown * 1000 / h.v_tick);
 	if (frames) *frames = pictures;
 	cover = cover_of(fd, &rows, &h, b);
 	if (cover && !cut_png(cover, h.w, h.h, png)) av_packet_unref(png);
-	rc = 2;
 	/* A second try, after this one is cut short too, takes the same rows: what
 	 * is past them is written over from here on */
 	if (ftruncate(l, (off_t)(rows.from + rows.n * (int64_t)sizeof r)) == 0 && fsync(l) == 0 &&
 	    mp4_end(fd, &rows, &h, b, b + h.v_head, png->size ? png->data : NULL, (size_t)png->size) && fsync(fd) == 0)
 		rc = 0;
 out:
-	fprintf(stderr, "zyrec: %s: %lld packet(s), %s\n", part, (long long)rows.n, rc == 1 ? "too little to finish" : rc ? "its index not written" : "finished");
+	fprintf(stderr, "zyrec: %s: %lld packet(s), %s\n", part, (long long)rows.n, rc == 1 ? "too little to finish" : rc ? "not finished" : "finished");
 	if (l >= 0) close(l);
 	close(fd);
 	av_packet_free(&png);
