@@ -11,8 +11,9 @@
   const make = id => $('dv-t-' + id).content.cloneNode(true);
   const all = names.filter(e => e.k !== 'same').map(e => ({ ...e, keys: [...new Set([...e.a, ...(e.p || []), e.n].map(key))] }));
   const same = names.filter(e => e.k === 'same');
-  // What may follow a board's print and still be that board: its version and date
-  const tail = /^(v?\d[\d.]*|board|panel\w*|rev\w*)+$/;
+  // What may follow a board's print and still be that board: its version and date.
+  // One way to read each letter, so a long number that ends wrong is refused at once
+  const tail = /^(?:v?\d|board)+(?:(?:panel|rev)\w*)?$|^(?:panel|rev)\w*$/;
 
   // A print stays in one piece at its dashes
   const whole = s => s.replace(/-/g, '\u2060-\u2060');
@@ -208,7 +209,7 @@
   // tap elsewhere takes back
   const frame = table.parentNode, tip = document.createElement('div'), band = document.createElement('i');
   const full = new Map([...picks[0].options].map(o => [o.value, o.textContent]));
-  tip.className = 'dv-tip'; tip.id = 'dv-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
+  tip.className = 'dv-say'; tip.id = 'dv-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
   tip.append(document.createElement('b'), document.createElement('span'));
   band.className = 'dv-band'; band.hidden = true;
   frame.append(band, tip);

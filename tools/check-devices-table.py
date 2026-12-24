@@ -137,6 +137,13 @@ def main():
             key("Escape", 27)
             problems += js("dvLook(null, 'Escape')")
 
+            # The label's class is the label's alone: the answer's hints have their own look
+            others = js("document.querySelectorAll('.dv-say').length")
+            if others != 1:
+                problems.append(f"{others} elements wear the cell's label's class, not one")
+            # A page's errors go with the page: these are the computer's
+            problems += js("window.__errs")
+
             # A phone, the two handhelds picked: a finger
             open_page(390, 800, True)
             x, y = middle("dvCells()[1]")

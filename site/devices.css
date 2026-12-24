@@ -188,12 +188,12 @@
 .dv-table td.dv-at, .dv-table td:focus-visible { position: relative; outline: 0; }
 .dv-table td.dv-at::after, .dv-table td:focus-visible::after { content: ""; position: absolute; inset: 3px; border-radius: 8px; box-shadow: 0 0 0 2px var(--accent-ink); pointer-events: none; }
 .dv-table td:focus-visible::after { box-shadow: 0 0 0 3px var(--accent-ink); }
-.dv-tip { position: absolute; z-index: 4; left: 0; top: 0; display: grid; gap: 1px; width: max-content; max-width: min(320px, calc(100% - 16px)); padding: 8px 12px; border-radius: 12px; background: var(--text); color: var(--ground); font-size: 14px; line-height: 1.4; pointer-events: none; }
-.dv-tip[hidden] { display: none; }
-.dv-tip b { font-weight: 600; }
-.dv-tip span::before { width: 15px; height: 15px; margin-right: 7px; background-size: 15px; opacity: 1; }
-.dv-tip .dv-not::before { box-shadow: inset 0 0 0 2px currentColor; }
-.dv-tip .dv-cant::before { width: 11px; height: 3px; margin: 0 9px 0 2px; background: currentColor; }
+.dv-say { position: absolute; z-index: 4; left: 0; top: 0; display: grid; gap: 1px; width: max-content; max-width: min(320px, calc(100% - 16px)); padding: 0 12px 8px; border-radius: 12px; background: var(--text); color: var(--ground); font-size: 16px; line-height: 1.4; pointer-events: none; }
+.dv-say[hidden] { display: none; }
+.dv-say b { font-weight: 600; }
+.dv-say span::before { width: 15px; height: 15px; margin-right: 7px; background-size: 15px; opacity: 1; }
+.dv-say .dv-not::before { box-shadow: inset 0 0 0 2px currentColor; }
+.dv-say .dv-cant::before { width: 11px; height: 3px; margin: 0 9px 0 2px; background: currentColor; }
 
 /* The handhelds' names stay at the screen's top while the table passes under
  * them: their pictures go, the names and the pickers stay. Only in a table
