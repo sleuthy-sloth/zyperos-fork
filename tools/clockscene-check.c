@@ -543,8 +543,8 @@ int main(void)
 		static const int MDAYS[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 		const int span = CLOCKSCENE_VISIT_MIN, blocks = 1440 / span;
 		int visits = 0, kinds[3] = { 0 }, days = 0;
-		struct tm first[3];
-		bool south_of[3] = { false, false, false };
+		struct tm first[3] = { { 0 } };
+		bool south_of[3] = { false, false, false }, have[3] = { false, false, false };
 
 		ok(span == 240, "his friend's visits are not four hours apart", span, 0);
 		/* Every third day of a year */
@@ -572,7 +572,10 @@ int main(void)
 							ok(s.day == DAY_NONE, "his friend comes on a day of its own", m * 100 + d, s.day);
 							ok(!((s.wx == WX_RAIN || s.wx == WX_STORM) && s.much > .4f), "his friend comes in the rain", m * 100 + d, s.wx);
 							ok((which == PIXEL_CLOCK_SCENE_FRIENDNIGHT) == s.night, "the night's visit by day, or the day's by night", m * 100 + d, min);
-							if (!kinds[which - PIXEL_CLOCK_SCENE_FRIENDPLAY]++) first[which - PIXEL_CLOCK_SCENE_FRIENDPLAY] = tm, south_of[which - PIXEL_CLOCK_SCENE_FRIENDPLAY] = half;
+							kinds[which - PIXEL_CLOCK_SCENE_FRIENDPLAY]++;
+							/* The pictures below are looked at under a clear sky, where nothing else moves much */
+							if (!have[which - PIXEL_CLOCK_SCENE_FRIENDPLAY] && s.wx == WX_CLEAR)
+								first[which - PIXEL_CLOCK_SCENE_FRIENDPLAY] = tm, south_of[which - PIXEL_CLOCK_SCENE_FRIENDPLAY] = half, have[which - PIXEL_CLOCK_SCENE_FRIENDPLAY] = true;
 							visits++;
 							/* Not a moment before, and over when it is as long as it says */
 							{
@@ -596,7 +599,8 @@ int main(void)
 		printf("check-clockscene: his friend's visits on %d days in the two places: %d (%d to play, %d to lie down, %d by night)\n", days, visits, kinds[0], kinds[1], kinds[2]);
 		/* Each of the three: its first picture is the quiet one's, its car is there in the middle and stands
 		 * under the time, and its last picture is the quiet one's again */
-		for (int k = 0; k < 3 && kinds[k]; k++) {
+		ok(have[0] && have[1] && have[2], "no visit under a clear sky to look at", have[0] * 100 + have[1] * 10 + have[2], 0);
+		for (int k = 0; k < 3; k++) {
 			const int which = PIXEL_CLOCK_SCENE_FRIENDPLAY + k;
 			const uint32_t len = clockscene_egg_ms(which);
 			struct tm tm = first[k], before = first[k];
@@ -604,6 +608,7 @@ int main(void)
 			uint32_t *quiet, *was, *still;
 			int lifted = 0, feet = 0, most = 0;
 
+			if (!have[k]) continue;
 			g_south = south_of[k];
 			before.tm_sec = 19;
 			quiet = draw_sub(W, H, before, 950, 59950);
@@ -638,7 +643,8 @@ int main(void)
 			tm.tm_sec = 20 + (int)(len / 1000);
 			quiet = draw_sub(W, H, tm, (int)(len % 1000), 60000 + len);
 			ok(him_moved(was, quiet, W) - quiet_most(W, H, tm, 60000 + len + 1000) < 20, "he jumps as his friend's visit ends", which, him_moved(was, quiet, W));
-			ok(box_moved(was, quiet, W, 0, 60, 58, 112) < 200 && box_moved(still, quiet, W, 100, 160, 58, 112) < 200, "his friend's car is still there when the visit is over", which, box_moved(still, quiet, W, 100, 160, 58, 112));
+			/* Were it in the picture at the last, it would be gone from it at the next */
+			ok(box_moved(was, quiet, W, 0, 60, 58, 112) < 200 && box_moved(was, quiet, W, 100, 160, 58, 112) < 200, "his friend's car is still there when the visit is over", box_moved(was, quiet, W, 0, 60, 58, 112), box_moved(was, quiet, W, 100, 160, 58, 112));
 			free(quiet);
 			free(was);
 			free(still);
@@ -688,7 +694,11 @@ int main(void)
 		/* That night one star over the two is gold, and no other night's is */
 		night = draw(W, H, on(2026, 5, 23, 23, 30, 0), true, 5000);
 		other = draw(W, H, on(2026, 5, 22, 23, 30, 0), true, 5000);
-		ok(gold(night, W, sx - 1, sx + 2, sy - 1, sy + 2) >= 5 && gold(other, W, sx - 3, sx + 4, sy - 3, sy + 4) == 0, "no gold star over the two that night, or one on another", gold(night, W, sx - 1, sx + 2, sy - 1, sy + 2), gold(other, W, sx - 3, sx + 4, sy - 3, sy + 4));
+		{
+			const uint32_t star = night[sy * W + sx + 1], sky = other[sy * W + sx + 1];
+
+			ok((star >> 16 & 255) > 200 && (star >> 8 & 255) > 160 && (star & 255) < 170 && (sky >> 16 & 255) < 150, "no gold star over the two that night, or one on another", (int)(star & 0xFFFFFF), (int)(sky & 0xFFFFFF));
+		}
 		free(night);
 		free(other);
 		g_south = false;

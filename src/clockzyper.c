@@ -60,6 +60,7 @@ static void run(him *z, float cells)
 
 static void thing(scene *s, const char *const *rows, int w, int h, int x0, int y0, bool left, bool edge, rgb tint, float a);
 static him awake(const scene *s);
+static him quiet(const scene *s);
 static bool asleep_now(const scene *s);
 static float lerp(float a, float b, float k)
 {
@@ -90,7 +91,7 @@ static void draw_him(scene *s, const him *is)
 		const float len = (float)clockscene_egg_ms(s->egg), t = (float)s->egg_t, k = fminf(span(t, 0, 340), 1 - span(t, len - 400, len - 60));
 
 		if (k < 1) {
-			const him was = awake(s);
+			const him was = quiet(s);
 
 			pose.p.wag = lerp(was.p.wag, pose.p.wag, k);
 			pose.p.pant = lerp(was.p.pant, pose.p.pant, k);
@@ -1844,7 +1845,7 @@ typedef struct {
 	bool left;
 	bool top;          /* on his car's roof */
 	float car, gone;   /* his car's middle, and how far it has come */
-	bool lamp;         /* its lamp is on: by night, while it goes */
+	float lamp;        /* its lamp: on by night while it goes, 0 to 1 */
 } guest;
 
 #define GUEST_IN 4200.0f    /* his car comes, and he is down */
@@ -1872,7 +1873,8 @@ static guest guest_come(const scene *s, float t)
 
 	g.car = park + (from - park) * (1 - k) * (1 - k);
 	g.gone = from - g.car;
-	g.lamp = s->night && k < 1;
+	/* Its light comes up as it comes, and goes out once it stands */
+	g.lamp = s->night ? ease(t, 0, 500) * (1 - ease(t, 2600, 3000)) : 0;
 	guest_seat(&g, k < 1, s);
 	if (t >= 3100) {
 		const float j = span(t, 3100, 3950), x0 = g.x, up0 = g.up;
@@ -1892,7 +1894,7 @@ static guest guest_go(const scene *s, float u)
 
 	g.car = park - (park + 62) * k * k;
 	g.gone = park - g.car;
-	g.lamp = s->night && u >= 1500;
+	g.lamp = s->night ? ease(u, 1500, 1900) : 0;
 	if (u >= 350) {
 		const float j = span(u, 350, 1250);
 		guest seat = g;
@@ -2060,8 +2062,9 @@ static him friend_rest(scene *s, float t0, bool stay)
 		z.p.duck = ease(t, 5400, 6100) * (1 - ease(t, 14600, 15300));
 		z.p.pitch = .3f * ease(t, 6100, 6500) * (1 - ease(t, 8600, 9000)) + .3f * ease(t, 13400, 13900) * (1 - ease(t, 14600, 15000));
 		z.p.sleep = ease(t, 8600, 9400) * (1 - ease(t, 13400, 14000));
-		z.p.reach = hop(t, 15200, 16000, 1);
-		z.p.yawn = hop(t, 15300, 15900, 1) > .4f ? .8f : 0;
+		/* His stretch is over before the scene is, also on the day it ends here */
+		z.p.reach = hop(t, 15000, 15700, 1);
+		z.p.yawn = hop(t, 15100, 15650, 1) > .4f ? .8f : 0;
 		if (z.p.yawn > 0) z.p.shut = true;
 	}
 	if (t >= go) guest_gone(&z, &g, s, t - go);
@@ -2197,6 +2200,8 @@ static int visit_minute(const clockscene_now *now, const scene *s, bool asleep, 
 	const uint32_t key = (uint32_t)clockmore_days(&now->tm) * 16u + (uint32_t)(at / CLOCKSCENE_VISIT_MIN);
 
 	if (s->day != DAY_NONE || wet || at % CLOCKSCENE_VISIT_MIN != (int)(roll(key, 811) % CLOCKSCENE_VISIT_MIN)) return -1;
+	/* Nor at 4:04, when Zyper is not found */
+	if (now->tm.tm_min == 4 && now->tm.tm_hour % 12 == 4) return -1;
 	return asleep ? EGG_FRIENDNIGHT : roll(key, 812) & 1 ? EGG_FRIENDPLAY : EGG_FRIENDREST;
 }
 
@@ -2269,33 +2274,23 @@ uint32_t clockscene_egg_ms(int egg)
 	return egg >= 0 && egg < EGGS ? EGG[egg].ms : 0;
 }
 
-/* As he is with nothing on: what the weather and the sky do to him */
-static him idle(scene *s)
+/* How he stands with nothing on: what the weather and the sky do to his tail, his tongue, his ears and where
+ * he looks. A scene takes him from this, and gives him back to it (draw_him). */
+static him quiet(const scene *s)
 {
 	him z = awake(s);
 	const int hx = home_x(s), cloud = clockscene_bonecloud_x(s);
 	const struct tm *tm = &s->now->tm;
 
 	if ((s->wx == WX_RAIN || s->wx == WX_STORM) && s->much > .4f) {
-		/* Wet: no tongue, his ears back, and a shake now and then */
-		const uint32_t in = s->ms % 12000u;
-
+		/* Wet: no tongue, his ears back */
 		z.p.pant = 0;
 		z.p.wag = 0;
 		z.p.ear = .5f;
 		z.p.pitch = -.15f;
-		if (in < 900) {
-			z.p.rock = .07f * sinf((float)in / 38);
-			for (int i = 0; i < 8; i++) {
-				const float k = fmodf((float)in / 300 + (float)i / 8, 1);
-
-				over(s, hx + (int)(cosf((float)i * 2.4f) * (10 + 12 * k)), ground(s, hx) - 16 - (int)(sinf((float)i * 2.4f) * 8 + 6 * k * (1 - k) * 4), INK(ICE), 1 - k);
-			}
-		}
 		/* Thunder: down he goes */
 		if (s->flash >= 0) {
 			z.p.ear = 1;
-			z.p.duck = .5f * (1 - ease(s->flash, 700, 1400));
 			z.p.pitch = -.5f;
 		}
 	} else if (s->wx == WX_SNOW && s->much > .4f) {
@@ -2308,6 +2303,31 @@ static him idle(scene *s)
 		z.p.pitch = .8f;
 		z.p.wag = 1;
 		z.p.pant = 0;
+	}
+	return z;
+}
+
+/* As he is with nothing on: that, and what goes with it */
+static him idle(scene *s)
+{
+	him z = quiet(s);
+	const int hx = home_x(s);
+	const struct tm *tm = &s->now->tm;
+
+	if ((s->wx == WX_RAIN || s->wx == WX_STORM) && s->much > .4f) {
+		/* Wet: a shake now and then */
+		const uint32_t in = s->ms % 12000u;
+
+		if (in < 900) {
+			z.p.rock = .07f * sinf((float)in / 38);
+			for (int i = 0; i < 8; i++) {
+				const float k = fmodf((float)in / 300 + (float)i / 8, 1);
+
+				over(s, hx + (int)(cosf((float)i * 2.4f) * (10 + 12 * k)), ground(s, hx) - 16 - (int)(sinf((float)i * 2.4f) * 8 + 6 * k * (1 - k) * 4), INK(ICE), 1 - k);
+			}
+		}
+		/* Thunder: down he goes */
+		if (s->flash >= 0) z.p.duck = .5f * (1 - ease(s->flash, 700, 1400));
 	}
 	/* 4:04, not found: he is behind the edge of the picture, and looks in */
 	if (tm->tm_min == 4 && tm->tm_hour % 12 == 4) {

@@ -54,20 +54,20 @@ void clockfriend_him(scene *s, int frame, int cx, int foot, bool left, float sha
 	runs(s, frame, FRIEND_COLS, cx - FRIEND_COLS / 2, foot - (FRIEND_ROWS - 1), left);
 }
 
-void clockfriend_car(scene *s, int cx, int foot, float gone, bool lamp)
+void clockfriend_car(scene *s, int cx, int foot, float gone, float lamp)
 {
 	for (int dx = -44; dx <= 44; dx++)
 		for (int y = 0; y < 2; y++) over(s, cx + dx, foot - 1 + y, (rgb){ 0, 0, 0 }, abs(dx) > 40 ? .1f : .2f);
 	/* Its nose is to the left here: it comes in from the right. Its wheels turn with the ground it covers */
 	runs(s, FRIEND_CAR + ((int)(fabsf(gone) / 4) & 1), FRIEND_CAR_COLS, cx - FRIEND_CAR_COLS / 2, foot - (FRIEND_CAR_ROWS - 1), true);
-	if (lamp) {
+	if (lamp > 0) {
 		/* By night its lamp is on while it goes, and lights the grass before it */
 		const int lx = cx - FRIEND_LAMP_X, ly = foot - FRIEND_LAMP_UP;
 
 		for (int d = 2; d < 44; d++)
 			for (int y = -1 - d / 5; y <= 2 + d / 3; y++)
-				if (weave(lx - d, ly + y) < .6f) over(s, lx - d, ly + y, INK(LAMP_BEAM), .3f * (1 - (float)d / 44));
+				if (weave(lx - d, ly + y) < .6f) over(s, lx - d, ly + y, INK(LAMP_BEAM), .3f * lamp * (1 - (float)d / 44));
 		for (int y = -1; y <= 1; y++)
-			for (int k = 0; k <= 2; k++) put(s, lx - k, ly + y, INK(LAMP_LIT));
+			for (int k = 0; k <= 2; k++) over(s, lx - k, ly + y, INK(LAMP_LIT), lamp);
 	}
 }

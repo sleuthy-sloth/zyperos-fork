@@ -180,9 +180,9 @@ int clockzyper_pick(const clockscene_now *now, const scene *s, uint32_t *t);
 bool clockzyper_has_flies(int egg);
 /* His friend and his friend's car (src/clockfriend.c): a frame of src/clockfriend.h, his middle at `cx`, his
  * paws on row `foot`, the ground under him darker by `shade`; the car's middle at `cx`, its wheels on row
- * `foot`, `gone` the cells it has come, for their turn */
+ * `foot`, `gone` the cells it has come, for their turn, `lamp` how far its lamp is on, 0 to 1 */
 void clockfriend_him(scene *s, int frame, int cx, int foot, bool left, float shade);
-void clockfriend_car(scene *s, int cx, int foot, float gone, bool lamp);
+void clockfriend_car(scene *s, int cx, int foot, float gone, float lamp);
 int clockscene_bonecloud_x(const scene *s);
 
 /* Zyper, and what he is up to (src/clockzyper.c): what is behind the digits,
