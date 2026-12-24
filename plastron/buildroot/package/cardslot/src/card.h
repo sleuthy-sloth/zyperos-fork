@@ -62,6 +62,19 @@ typedef struct {
 	cs_fs fs;
 } cs_part;
 
+/* The slot's disk is there with its partitions, from its sysfs folder and
+ * its device. The folder alone comes before the partitions do: the block
+ * layer makes it, then reads the partition table, then sends the disk's
+ * "add" (block/genhd.c's __add_disk). A look in between found no partition,
+ * read the partition table as a filesystem and called the card unreadable,
+ * and the "add" after it was taken for a card already read (an R36S,
+ * 2026-12-21: the card's SDR104 tuning failed once and its table took
+ * 220 ms). Opening the disk waits for the table: the kernel reads it inside
+ * the first open and holds every other open until it is done (block/bdev.c,
+ * GD_NEED_PART_SCAN and open_mutex). ENXIO or no device yet: not there, and
+ * its "add" is still to come. */
+bool cs_disk_there(const char *sys, const char *dev);
+
 /* The best of a card's candidates: the largest with a filesystem. -1 for
  * none. `ok[i]` says candidate i was read. */
 int cs_pick(const cs_part *c, const bool *ok, int n);

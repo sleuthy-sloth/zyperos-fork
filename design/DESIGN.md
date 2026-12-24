@@ -601,6 +601,23 @@ its own says why beside it.
 | **confirm-glyph** | 40 | B's glyph in the answer B gives |
 | **confirm-glyph-gap** | 14 | between that glyph and the answer's word |
 | **confirm-press** | 94 | a pressed answer's slab, percent of its size |
+| **bottom-side** | 64 | the bottom menu's panel from the screen's sides, as a shelf's row |
+| **bottom-pad** | 40 | ...its title, its lines, its rule and its rows' words from the panel's sides |
+| **bottom-top** | 26 | ...its title's line from the panel's top |
+| **bottom-title** | 46 | ...the title's line |
+| **bottom-title-size** | 37 | ...its size, semibold |
+| **bottom-line** | 38 | ...a line under it, in meta |
+| **bottom-rule-at** | 12 | ...the rule, under the last of them |
+| **bottom-rows-at** | 26 | ...the first row, under the last of them |
+| **bottom-row** | 60 | ...a row |
+| **bottom-row-size** | 37 | ...its words' size |
+| **bottom-fill-in** | 26 | ...the focus fill from the panel's sides |
+| **bottom-foot** | 18 | ...the room under the last row |
+| **bottom-rows** | 6 | ...the most rows in sight; the more marks say there are others |
+| **bottom-more-up** | 1 | ...the more mark's top under the rule |
+| **bottom-more-down** | 3 | ...and the other's under the last row |
+| **bottom-value-gap** | 24 | ...between a row's words and its value, at the least |
+| **bottom-rise** | 90 | ...how far under its place it starts as it opens |
 | **badge** | 40 | a disc with a mark on a cover: its source, a video |
 | **badge-small** | 30 | the same on a small cover |
 | **badge-ring** | 2 | the edge round a badge, and a switch mark's ring |
@@ -684,7 +701,6 @@ its own says why beside it.
 | **album-name-at** | 30 | ...the name's middle from its top |
 | **album-facts-at** | 70 | ...and the facts' |
 | **album-count-h** | 54 | ...the count, 3 / 86 |
-| **album-sheet-row** | 60 | Album's viewer: a row of a picture's sheet |
 | **album-slab-pad-x** | 28 | Album's slideshow: the words' slab, in from its sides, as the screensaver's |
 | **album-slab-pad-y** | 14 | ...from its top and its foot |
 | **album-slab-gap** | 12 | ...between its two lines |
@@ -940,7 +956,14 @@ headset's A2DP stream is one program's at a time (bluealsa 3.1), so it is
 handed between them (`aout_headset_holder`, src/audioout.h): MP4 while it
 is heard, a game from its launch until the shelf, its in-game menu
 included, and the launcher on its own screens, which opens it once and
-mixes the two into it (src/pcm_share.h). Whoever has it lets go before the
+mixes the two into it (src/pcm_share.h). A port, PortMaster and a program
+of its own (OpenBOR) have it from their start to their end, their in-game
+menu included: the launcher names the headset as it hands over
+(`aout_port_headset`), launch.sh makes it that port's ALSA default
+(`bt_port_sound`, sd/zyperos/bt-alsa.sh), and portkeys sets the headset's
+volume with the keys. It is chosen as the port starts: a headset connected
+or lost while it runs is followed at the next start. Your PICO-8 is the one
+left out, as MP4 plays on over it (11.55). Whoever has it lets go before the
 next one opens it. Before a game or MP4, the launcher lets the press that
 starts it finish (60 ms; A's accept is 55), fades to silence over 10 ms,
 writes a buffer of that silence so the fade is heard whole, and closes, all
@@ -1726,6 +1749,36 @@ It is one drawer and one run: `src/ds/confirm.h` lays it out and draws it,
 its words (`cq_text`). `check-confirm` holds the table, the keys and every
 question in every language on the Pixel 2 and the Brick; `--ask NAME` shoots
 any of them (check-i18n-shots' `ask-*`).
+
+
+**The bottom menu.** What can be done with the thing on the screen - a
+picture in Album's viewer - without leaving it: **X** (Details) raises a panel
+from the screen's foot, over the thing itself. It is one drawer,
+`src/ds/bottom_menu.h`, for every page that has one.
+
+- **The panel** is **bottom-side** from the screen's sides, as a shelf's row,
+  and its foot is the screen's, so its lower corners are never seen. It is
+  as high as what it holds. **scrim** is over the page.
+- **Words.** A title of one line, 37 semibold, then up to three lines of
+  facts in **meta** **text-dim**, then a rule and the rows, 37 and
+  **bottom-row** apart, all on **bottom-pad**. A title too long is cut with an
+  ellipsis: the thing itself is on the screen over it.
+- **Rows.** The one under the cursor has the **accent** fill,
+  **bottom-fill-in** from the panel's sides. One that does nothing here is
+  **text-dim** and the cursor still stops on it. A row that is set to
+  something says what at its right end, **text-dim**, on **bottom-pad**, and
+  **on-accent** under the cursor; its words stop **bottom-value-gap** short of
+  it. Left and Right turn it with the menu still up.
+- **More rows** than **bottom-rows** (6) are gone through in a window of six,
+  so the panel never reaches a page's top line; the more marks (as a menu's)
+  say where there are others: under the rule, and under the last row.
+- **Motion.** It rises **bottom-rise** in **move**.
+- **The page under it** is the page's own, drawn first each frame: what moves
+  on it goes on moving.
+
+`check-bottom-menu` holds its places: the foot on the screen's, nothing
+over anything else, the value clear of its words, and the cursor's row
+always among the six in sight.
 
 
 **MENU's tabs.** MENU is in six tabs, **Games**, **Display**, **Sound**,
@@ -2559,7 +2612,8 @@ of the player's own goes on from wherever the loop was.
   words in a bubble at x 452, 120
   high, **text** at **radius.panel** with a tail toward him, in **title**
   **ground**; two **meta** **text-soft** lines on y 392 and 440; A at (500, 536)
-  and "Let's go" or "Start playing" in **menu** **text-soft**. The finish has
+  and "Let's go" or "Start playing" ("Add your games" on a card with no games,
+  which the empty home, 11.19, comes after) in **menu** **text-soft**. The finish has
   the progress strip full, Zyper hopping and panting every **tour-reward**, and about
   40 bits of confetti falling and turning, in **accent** and **accent-ink**
   only: lime is success (3.3). Its A is heard from 600 ms, so the A that ends
@@ -2885,7 +2939,8 @@ lines of ZyperOS's own programs (`portkeys:`, `zyhome:`, `ssh:` and `mdns:`,
 which portkeys runs over a port, also where one lands in the middle of a
 progress line the port has not ended yet; `port:` and `kernel:` at a line's
 start) and all the log gets while the in-game menu is over the screen are
-passed over. The launcher writes the letters at the panel's size (18 px), the box and
+passed over. The launcher writes the letters at the panel's size (18 px on a 640x480
+panel; the screen's own scale on every other, `plat_still_size`), the box and
 the ink (src/portload.c, `port_out_write`), the letters drawn once and kept on
 the card, so a start does not wait for them; plastron's splash draws them into
 its own buffer only, a few times a second while that buffer is on the panel
@@ -3152,7 +3207,8 @@ the corner and for Date & Time's own row and Hour.
 ### 11.13 About ZyperOS
 Six read-only pages, Left/Right to change them, round from the last to the
 first. The first keeps Version, Address, Battery and Awake for, and Last
-Restart for 30 days after ZyperOS restarted a start (11.70). The second
+Restart for 30 days after ZyperOS restarted a start (11.70), with the one
+key About has while that row shows: A, Report a Bug, hinted after the rows. The second
 shows Storage used, Storage free, Storage total, Battery health, Full charge
 and Design charge, then **Panel** on a handheld built with more than one
 panel, whose kernel tells them apart and whose start marks which it found
@@ -3315,8 +3371,15 @@ keyed by the file, not the tag, and keep their names.
   X, L1/R1 (a folder of more than one), the d-pad with its sides lit
   (11.4). Now Playing's music view keeps Y (its mode or a book's speed).
   The picture is drawn under the screen at the panel's own resolution
-  (plat_video_under), so nothing scales it twice. A video keeps its place
-  as a book does, per file; none is kept in its first or last minute.
+  (plat_video_under), so nothing scales it twice. A video keeps its place,
+  per file, however it is left: another file by L1, R1 or a pick, a
+  power-off. None is kept in its first or last minute, and one played out
+  has none: it starts from the top next time, as does one taken back to its
+  start (L1, the d-pad) and left there. A file the queue moves on to (L1,
+  R1, the next by itself) starts from the top, and the place it had stays
+  until it is past its first minute; only the file picked starts at its
+  place. While it plays it is written every thirty seconds, as a book's is,
+  so a battery that dies loses half a minute at most.
 - **Lock screen.** X on any MP4 screen while something plays, **SELECT** and
   **START** pressed together there (2026-11-09: one gesture locks and
   unlocks), or MENU > Lock Screen; and MENU+L2 (11.61) on any MP4 screen
@@ -3754,7 +3817,11 @@ versions stays short ("Back on 0.1.0"). *(2026-11-05: the error was
 hard to read as a cut **meta** line in **warning**.)* A card too full says what the update needs free and what the card has ("The card needs 410 MB free for the
 update and has 230 MB."), and A is **Check Again**, which runs the download again: the program measures
 again, and goes on if the update fits now *(2026-11-22: say how much it needs, and offer
-Check Again)*. The buttons at the foot, centered on y 714: 11.9's glyph at 48
+Check Again)*. When it is the system that holds a newer ZyperOS and its start found no
+room for it, the page says the same between the two versions, and A is **Restart Now**,
+as the start is what looks again; once there is room the line under is "goes in at the
+next start". Zyper's bubble on the shelf says it once a version: "No room on the card for
+ZyperOS 1.1.3", over the row to open *(2026-12-23)*. The buttons at the foot, centered on y 714: 11.9's glyph at 48
 and its word in **meta** **text-soft**, 40 between pairs. A is the page's
 action (Download, Continue, Restart Now, Look Again, Try Again), B is Back
 ("Continue in background" while it works; "Later" when it is ready), Y is "Roll
@@ -4462,6 +4529,25 @@ level, as before, or at the launcher's own for a new card where the kernel
 leaves the backlight at 0 (the RG35XX SP); a value of 0, or above the backlight's maximum, is never
 taken.
 
+**A card that needs ZyperOS Installer** *(my pick of three layouts,
+2026-12-23)*: a TrimUI handheld whose card lacks its closed files can't start
+the launcher, so the splash holds this picture until POWER. It is the
+launcher's page: Zyper, glad (nothing is lost), beside the heading in
+**title**, both 40 over a page's places; two **raised** tiles from y 224 to
+664, the steps at the left and the QR code at the right (352 wide, 440 on
+16:9); POWER as its key at the foot. The two steps have their number in a
+**badge** disc of the accent, and what Update card keeps has a check, for it
+is a promise and not a thing to do. The steps are in **menu** where the
+language has them in two lines each, else all in **meta**, the names to look
+for (ZyperOS Installer, Update card) in SemiBold. The code is as large as its
+tile holds, dark on a **surface** board in both themes, over its address. It
+says nothing of which files the card lacks: that does not help with the next
+step, and the help page and the card's zyperos-no-start.txt have it. The
+picture is in the theme of the boot animation before it on a card that never
+started: Beard on the Brick and the Smart Pro S, Salt & Pepper on the Smart
+Pro. design/tools/genclosed.py draws it at the panel's own pixels, so the
+code's modules are whole pixels, and stops where a language does not fit.
+
 ### 11.22 Song pop-up
 Zyper saying the menu music's new song on the home and the games shelf
 *(2026-11-06: Zyper pops up
@@ -4469,7 +4555,12 @@ with the new song's name whenever the menu music changes)*: whenever a new song 
 at the last one's end, by the shuffle, or by **L2**/**R2** - and never over a
 menu, a game, a port or MP4, nor when the music is off or quiet, nor for a
 song that changed while a menu was open. One track starting over by itself
-is not new. **MENU > Menu Music > Song Pop-up** turns it off.
+is not new. **MENU > Menu Music > Song Pop-up** turns it off. *(2026-12-22,
+with the restart's bubble that waits for a press, 11.70: one Zyper at a
+time.)* A new song while a bubble of his is up on the home (the last
+start's restart, Getting hot, news) is not said over it: it waits, and is
+said as he goes, if it still plays and the home kept the display meanwhile;
+after a menu or Report a Bug it is not said late.
 
 The notice's slab (11.7) with Zyper where an achievement's badge is:
 **surface** at 85%, **radius.panel**, its padding the notice's (a third of
@@ -4517,8 +4608,9 @@ thermometer)*. The Pixel 2's kernel slows the CPU
 and GPU at 70 and 85 C and powers off at 115 C; at 85 C, the second step, a
 game gets visibly slower. src/heat.h: read every 5 s from the two thermal
 zones, the hotter counting; said after two readings in a row at 85 C or
-more; said again only once the chip has been under 80 C since, and never
-within 5 minutes of the last time. No sound: the slow-down is nothing the
+more (or at the trip Slow Down At gives, below); said again only once the
+chip has been 5 C under it since (80 C), and never within 5 minutes of the
+last time. No sound: the slow-down is nothing the
 player did.
 
 On the home and the shelves Zyper says it himself *(My pick, "Zyper's
@@ -4544,6 +4636,29 @@ At 115 C the kernel powers the handheld off in order (/sbin/poweroff): the
 system's shutdown ends the launcher and Diatom, Diatom saves the game and its
 state as it does for POWER, and the game stays marked so the next start goes
 back into it. The chip's own cut, at 120 C, is outside Linux.
+
+**Slow Down At** in MENU > System, under LED Lights and over Storage, moves
+that second trip *(2026-12-20: 85, 90 or 95 C; 2026-12-22: 90 C on a new R36S)*:
+**85°C**, the device tree's own; **90°C**; **95°C**. Until the player picks,
+it is the profile's default (`def_c`): 90°C on the R36S, 85°C on the others. Left and right step it round, A opens the three
+with one note under each, "Higher keeps games fast longer, but runs
+hotter.", heard as a ring, as Charge Limit is. Its value is
+written as On-Screen Stats writes the chip's temperature, "90°C". The kernel
+takes it in both zones' `trip_point_1_temp` (soc-thermal's on the CPU's
+cpufreq, gpu-thermal's on the GPU's devfreq; the 70 C trip has no cooling
+map and the 115 C critical trip is never touched) and forgets it at a
+power-off, so the launcher gives it at every start and at once when the row
+changes, writing a zone only where it holds another value: at 85°C nothing
+is written. "Getting hot" moves with it, said at the chosen trip and again
+once the chip has cooled 5 C under it, over a game, on the home and over a
+port (portkeys reads the same setting). On a genuine R36S at full load the
+chip passes 85 C in about 2 min 20 s, and the kernel then holds its CPU at
+1008 MHz about half the time; the GPU has one step there, so only the CPU
+slows. The row trades heat for that speed. Only where the profile names
+such a trip (`throttle`, src/throttle.h): every RK3326 handheld, whose trees
+all take px30.dtsi's zones. Not on the TrimUI handhelds or the RG35XX SP,
+whose trees slow their chips at other trips (the Brick's at 58 and 63 C,
+its critical trip at 90 C).
 
 ### 11.24 A battery too low to start
 A start at 2% or less off the charger (BATT_EMPTY_PCT, where a game already
@@ -4642,7 +4757,16 @@ starts again onto it (plastron's last step of the power-off, as the charger
 itself starts an off handheld only for a cable that comes while it is off).
 POWER pressed from "Unplugged" to the end of those 5 s starts ZyperOS, as a
 press starts an off handheld, without the hold the charging screen asks
-for. src/charging.h has the words, the time to full (the current smoothed
+for. On an R36S charging from its DC port the dark screen also turns the
+handheld off by itself, once the charge has been over for ten minutes in a
+row (the battery at 100% and taking under 100 mA), with nothing drawn and
+nothing lit, and it stays off with the cable in: that port's charger cannot
+end a charge while the handheld draws through it, and an R36S Plus left on
+this screen stayed hot for as long as the cable was in (docs/devices/
+r36s.md, "Charging"). Any button before that lights the screen as ever and
+the handheld stays on while it is lit; after it, POWER starts it as from off
+(2026-12-23, Board #244).
+src/charging.h has the words, the time to full (the current smoothed
 over 30 s; the last 15% of the charge falling toward the end current, as a
 battery's CV phase does) and the rules; a host shot:
 `--charging MS [hold|unplugged|off|pending|kept|limit]`; a test from a
@@ -5028,7 +5152,8 @@ screen), in this order, the rows in brackets only where they apply:
    its short label where the name does not fit beside the row.
 2. [A quiet row, "This game keeps its own buttons.", under it, while it says
    the system and this game has buttons of its own.]
-3. [**D-pad as Stick**, On or Off, this game's whatever Applies To says (11.45).]
+3. [**D-pad as Stick**, On or Off, this game's whatever Applies To says (11.45);
+   it starts Off in a game played with the d-pad alone (`dpadgames|`).]
 3b. [**Left Stick as D-pad**, On or Off for the scope Applies To shows, a
    game of a system whose controllers had no stick on a handheld with a left
    stick (11.76).]
@@ -5480,6 +5605,14 @@ card's (its size sold, used and free, the bar, the legend), then its rows:
   library", the card's mark): the answer is the card's, by its
   filesystem's serial (`card2_use_set`), and the library joins or drops its
   games when it sees it move. Until a card's first answer it reads Off.
+- **Use for PortMaster**, a switch as Use for Games is, under it while
+  PortMaster is on the system card and this card's games are in the library
+  (`pm_card2_offered`): "PortMaster installs ports on this card and shows
+  the ones on it." or "PortMaster installs ports on the system card.", Off
+  until it is turned. The pop-up: "PortMaster now uses this card" /
+  "PortMaster now uses the system card". The answer is the card's, by its
+  serial (`card2_pm_set`), and PortMaster's details page has the same one
+  (11.33's Install Ports On).
 - **Eject**, with Eject's mark (a triangle over a bar, `UI_GLYPH_EJECT`, the
   lab's), its line "Stops reading it, so it can leave TF2 safely." (the slot
   as the handheld prints it, `plat_slot2_name()`). A lets go of the card
@@ -5703,6 +5836,13 @@ Update's page (11.17) with its own words, and its own art.
   opens it again rather than a PortMaster about to be swapped.
   *(2026-11-12: a player's PortMaster closed at every start after its own
   update and a few ports, with no way back but deleting it.)*
+- **Install Ports On**, above Reinstall PortMaster on that details page
+  while a second card can be PortMaster's (`pm_card2_offered`): **System
+  Card** or **Second Card**, turned by A, Left or Right, heard as a move.
+  It is Storage's Use for PortMaster (11.32) said from PortMaster's side,
+  one answer in both. PortMaster is started on that card's Ports folder
+  (`card2_pm_dir`, launch.sh's `HM_PORTS_DIR` and `HM_SCRIPTS_DIR`); its
+  program, settings and runtimes stay on the system card.
 - **A PortMaster that closed with an error** opens this page by itself when
   the launcher comes back (launch.sh's `/tmp/zyperos_pm_ran`, its log read
   by `pm_failure`): the problem in full where the points go ("PortMaster
@@ -8097,6 +8237,7 @@ the tiles' style is read off a name.
 | Tiles and the list | `src/ds/tiles.c`, `tiles.h` | `ds_tiles_draw`: `DS_TILES_ROW`, `DS_TILES_GRID`, `DS_TILES_LIST`. In `src/main.c`, `tiles_show` takes the style as the panel's kind (`PANEL_TILES`, `PANEL_TILES_GRID`, `PANEL_LIST`) and each tile's mark. |
 | The grid | `src/gamegrid.c`, `gamegrid.h`; the rule `src/gridrule.c`, `gridrule.h` | 11.47: the shape from the art, the cells, the covers in them, the band; `check-gridrule` |
 | The focus | `src/ds/focus.c`, `focus.h`; its pixels `src/focusgeo.c`, `focusgeo.h` | 3.5's Highlight on the home and the shelves: `ds_focus_marks_of` (what a choice draws for a cover or a still), `ds_focus_tile` (the focused item grown on whole pixels, or on its way), `ds_focus_ring`, `ds_focus_ring_in`, `ds_focus_bar`, `ds_focus_hairline`, `ds_focus_dim`, `ds_focus_sheen`, `ds_round_ring`, the glide's weights (`ds_focus_weights`); `ui_lift_focus` in `src/ui.c`. `check-focusgeo` holds the pixels to the Pixel 2's filter. |
+| The bottom menu | `src/ds/bottom_menu.c`, `bottom_menu.h` | 11.3: `ds_bottom_menu_layout`, `ds_bottom_menu_draw` (the scrim, the panel risen from the foot, the title, its lines, the rule, the rows and the fill). The cursor and what a row does are the page's. `check-bottom-menu` |
 | Panel | `src/ds/panel.c`, `panel.h` | `ds_panel_open` / `ds_panel_close` (the slab and its lift, at rest or posed through the caller's `ds_pass`), `ds_panel_slab`, `ds_panel_rule`, `ds_panel_legend`: the menus, the tiles, the list, Player 2's panel, the hotspot |
 | Marks | `src/ds/mark.c`, `mark.h` | `ds_badge`, `ds_switch` (a switch as a mark), `ds_play_disc` (a cover's video snap), `ds_more` (more rows above or below, `DS_MORE_W` by `DS_MORE_H`, 24 by 12), `ds_bar` and `ds_bar_in` (a bar of any size and colors; one rule for a small fill: never shorter than its own round end) |
 | Distances | `src/ds/sdf.h` | the segment, polygon and rounded-box distances the distance-field marks share: the status corner, the cover badges |
@@ -8158,11 +8299,28 @@ shows the frames it changes in the before and after sheets it writes.
 should be required to shut down. My Pixel shuts down after a momentary press,
 which is too easy to do accidentally." My pick: a MENU setting.)*
 **Power Button** in MENU's System tab, over Auto Off, the first of the rows
-about the handheld going off: **Press**, the default on every card, POWER
-pressed saves the game and turns the handheld off, as it always has; **Hold**,
-POWER held for **hold-power**, one second (my pick, 2026-11-17; the
-charging screen's Hold (POWER) to start is the same second,
-11.25), with the pill of 11.6 filling while it is held. Two choices, so A switches it, as Left and Right do, heard as a ring.
+about the handheld going off. *(My pick, 2026-12-22, with Turn On below:
+the row opens a page of its own and says no value, as the page has two.)*
+A opens the page, headed Power Button, with two rows; Left and Right, or A,
+step each round, heard as a ring:
+
+- **Turn On**, how long POWER is held to start a handheld that is off. The
+  handheld's power chip waits for it and keeps the time, so the choices are
+  the chip's own, said as **Press** for its shortest (100 ms on the RK817,
+  128 ms on the AXP717) and **Hold 0.5 s**, **Hold 1 s**, **Hold 2 s** for
+  the others it has (the RK817: 500 ms alone). Press is the default on every
+  card: ZyperOS sets it at every start, for the next one, where the chips
+  came with 500 ms (the Pixel 2, the R36S) or one second (the Brick as TrimUI
+  left it). The longer ones are for a handheld that starts in a bag. A time
+  is in the chip as it is chosen; a battery run flat puts the chip's own
+  back for one start. Only where the handheld's chip has a time ZyperOS
+  reaches (src/pwron.h, the profile's `pwron`): elsewhere the page is Turn
+  Off alone.
+- **Turn Off**: **Press**, the default on every card, POWER pressed saves
+  the game and turns the handheld off, as it always has; **Hold**, POWER
+  held for **hold-power**, one second (my pick, 2026-11-17; the charging
+  screen's Hold (POWER) to start is the same second, 11.25), with the pill
+  of 11.6 filling while it is held.
 
 One rule wherever POWER is read (src/powerhold.h): every screen of the
 launcher, its watch over a game and over a program it waits for, and
@@ -9581,7 +9739,8 @@ The device's own number, a CPU-heavy game and a port with it On and Off,
 is measured on the test card before it ships.
 
 **Ports.** No sound server runs: every program, ports included, opens
-ALSA's `default`. While the bands are not flat and the image has ZyperOS's
+ALSA's `default`. On a Bluetooth headset that default is the headset (9),
+without the equalizer. While the bands are not flat and the image has ZyperOS's
 plugin (plastron's `zyperos-eq`, `/usr/lib/ladspa/zyperos_eq.so`),
 launch.sh starts a port with an ALSA config of its own
 (`sd/zyperos/eq-port.sh`): `default` is plug, then alsa-lib's ladspa PCM
@@ -10061,7 +10220,9 @@ config/systems.cfg, the first its default: the Game Boy's and the Game Boy
 Color's, **mgba** or **gambatte** (1.0.7), beside the Nintendo 64's and the
 Dreamcast's. Two choices, so Left, Right or A turns it over; kept by the
 shelf's tag (`core.<TAG>`), and the next game started runs on it. Timing,
-Display, Shader and the buttons stay the system's, whatever the core.
+Display, Shader and the buttons stay the system's, whatever the core. Under
+Core and Timing, **Reset Core Settings** puts back the options of the core
+in the Core row, and only that core's, with no game running (11.65).
 
 - **A resume point is one core's own.** A game left on the other core
   starts fresh, and says so, as the N64's do (src/corestate.h: the state's
@@ -10350,8 +10511,9 @@ running and its bars moving. Left and Right step it round. Kept as
 The in-game menu's Game-tab **Core Settings** row opens one page while a
 game is running: every option that core offers (mapper, palette, sound
 cart, …), or only the keys listed for it in `config/coreopts-show.cfg`
-when that file names some. There is no shelf row: without a running core
-there is nothing to ask.
+when that file names some. There is no shelf row for the options: without
+a running core there is nothing to ask. Their reset works with no game
+(**With no game running**, below).
 
 **Where the list comes from.** Diatom's `OPTIONS` lines fill it live over
 the paused game. With none, the page says **No options.** Values the
@@ -10401,6 +10563,48 @@ starts changes at Reset or the next start, as one changed by hand does,
 which the question's second sentence says in the in-game menu's own word
 for Reset. *(`coreopts_own`, `coreopts_reset`, src/coreopts.h;
 check-coreopts, check-confirm, check-coreopts-x.)*
+
+**With no game running** *(1.1.3, a player on the Board: a Dreamcast core
+setting made every game stop at its start, and the reset was only inside a
+game)*. The same Reset two more ways, neither one asking a core:
+
+- **A system's menu's Reset Core Settings**, under Core, Game Language,
+  Super Game Boy and Timing (11.62): the in-game row's words and question,
+  without its second sentence (no game waits for a Reset), Cancel first,
+  Reset in **warning**. It forgets the picks of the core the system's games
+  run on now, its Core row's, and is live while that core has one, quiet
+  and passed by the cursor otherwise, as the in-game row is. Nothing is
+  sent: no core runs, and the next game is sent the defaults.
+- **The shelf asks once after a start that ended before its first frame**,
+  when all of these hold: the game's resident Diatom died with it before
+  RUNNING (its `ERROR code=crash`, or `EXIT reason=crash`) or refused it (any
+  other `ERROR` before `RUNNING`), and the standalone Diatom the launcher
+  runs after did not play it either: after a death, any exit but 0; after a
+  refusal, its own exit 3 or 4 (a signal there is no answer, as the game may
+  have run); it was not a core that would not load, which says so instead
+  (src/startfail.h), nor a start the player ended; the game's core has picks of the player's for its system;
+  and those picks, values and all, are not the ones the player kept after
+  this question last time. The question says what happened and never why,
+  as a missing BIOS or a damaged game stops a start too: heading **Reset
+  Core Settings**, "The game stopped before it started. Put back the default
+  core settings for every Dreamcast game?", **Cancel** first (the cursor on
+  it, B gives it), **Reset** in **warning**. Reset forgets the picks as the
+  menu's row does. Cancel keeps them and a print of them
+  (`coreopts.kept.<tag>.<core>`), so the question comes again only once a
+  pick is added, changed or forgotten.
+
+Which picks are a core's: on a shelf with one core that has options (the
+Dreamcast's flycast2021; Flycast 2.7 is a program of its own and has none),
+every row of the system's (`coreopt.<TAG>.<key>`); on a shelf of two (11.62),
+the ones that core declared the last time Core Settings opened on it (kept
+as `coreopts.keys.<core>`, every option it declared, before
+config/coreopts-show.cfg cuts the list), or, for a core never seen there,
+every pick no other core of the shelf declared. Every system's rows and
+another system's stay. *(`coreopts_core_picks`, `coreopts_start_asks`,
+`coreopts_start_kept`, src/coreopts.h; `coreopts_shelf_reset`,
+`coreopts_start_failed`, src/coreopts_page.h; check-coreopts, check-confirm,
+check-coreopts-x; host shots `system-menu-coreopts-reset`,
+`ask-coreopts-reset-shelf`, `ask-coreopts-start`.)*
 
 **The core's words for its values** *(1.1.1, for issue #507, LeroyGreen:
 "Is there currently a way in ZyperOS to change from MVS to AES mode?")*.
@@ -10765,7 +10969,7 @@ smaller than its new tile is read again larger, and shows meanwhile. At an
 end, and on the albums, **edge**. An album's grid zooms too, with no
 headings to group.
 
-The keys on a picture: **A** View, **X** More, **B** Systems (Back in an
+The keys on a picture: **A** View, **X** Details, **B** Systems (Back in an
 album), MENU the page's menu. X is a picture's details here as it is a game's
 on a shelf (11.1) *(2026-12-23; until then X deleted and Y made a favorite,
 which no other page does)*, and Y does nothing. X opens the picture with its
@@ -10803,7 +11007,7 @@ read from the file's first bytes, so such a file is never decoded.
   held moves the picture, both ways at once, 1100 units a second, never past
   its edge; **B** is the whole of it again. L2 on the whole of it goes back
   to the grid, as B does.
-- **X**, More, opens the picture's sheet, up from the foot in **move** (MENU
+- **X**, Details, opens the picture's sheet, the bottom menu (11.3; MENU
   too, and either closes it as B does): a line
   that says where the picture is ("On this card", or "In Recently Deleted,
   26 days left"), then its rows. **Play Game**, for a screenshot of a game
@@ -10822,14 +11026,14 @@ A still picture does not hold the screensaver.
 (`album.fav:<path>`), so they go with the card. A picture deleted loses its
 mark.
 
-**Delete**, a row of More, asks nothing *(my pick: into
+**Delete**, a row of Details, asks nothing *(my pick: into
 Recently Deleted at once)*: the file moves to `.album/deleted/` on the
 card, a line in `.album/deleted.txt` keeps where it was and the day, and a
 pop-up says "Moved to Recently Deleted". The line is written before the
 move, so a card pulled between the two leaves a line with no file, which is
 dropped, never a file with no line. **Recently Deleted** shows each picture
 with the days it has left at its corner ("26 d") and "Goes in 26 days" under
-the grid; in its More, **Restore** puts it back where it was, and **Delete
+the grid; in its Details, **Restore** puts it back where it was, and **Delete
 Forever** asks, the one question Album has: "Take this picture off the card now? This
 cannot be undone.", Delete over **Cancel**, the cursor on Cancel. A picture
 there 30 days is taken off the card when the page opens, and only when the
@@ -11107,7 +11311,11 @@ ways); `check-gamenames-shots` the List view's rows under each, as the Pixel
 *(2026-11-23, with the slow start of 11.20: something that helps debug it
 if players ever see it; my picks in the boot notice lab, 2026-11-24:
 Zyper's bubble on the home, the report and the Discord, the code "K1W ·
-0.6 s", also a freeze while playing, a row in About.)*
+0.6 s", also a freeze while playing, a row in About. 2026-12-22, my picks in
+the restart report lab, now that the Board takes reports: the bubble has one
+key, X, which opens Report a Bug, in place of the Discord's sentence; he
+waits for a press; A on About's first page opens it too; a crash of ZyperOS
+itself is said the same way; no logs sent without a press.)*
 
 A start that stops in the kernel (a GKD Pixel 2 that stays black after a
 cold start, 1.1.0) or a handheld that freezes while playing is restarted by
@@ -11122,11 +11330,23 @@ it once (src/lastboot.h):
 
 - **Zyper's bubble on the home** (11.23's, as System Update's news): "I had
   to restart!" in **label**, and in **meta**, balanced on up to three lines,
-  "The last start did not finish. Code K1W · 0.6 s. Sending your logs on the
-  Discord helps." A freeze after the home says "The handheld froze." first.
-  Held **hold-heat**, then gone, as his other words; never over a game or a
-  menu (it waits for the home), and never twice for one report: the card
-  keeps a copy (`.userdata/<device>/lastboot.txt`) with the day it was said.
+  "The last start did not finish. Code K1W · 0.6 s." A freeze after the home
+  says "The handheld froze." first. Under the lines, 12 below them, **the
+  key row**: X's glyph, 40 units, plain (11.9: **raised** in an **edge**
+  ring, which reads on the bubble's **text** in both themes), then **Report
+  a Bug** in **meta** **ground**, the row a hint's 44 high; the bubble grows
+  upward by it, its tail where it was. **X** opens Report a Bug (11.84) at
+  once, **accept**, and its link has the code; B there comes back to the
+  home, the bubble gone. He takes no **hold-heat** here: he waits for a
+  press. Any other press puts him away from the hold's end (the bubble out
+  over **fade-out**, Zyper down in **exit**) and still does its own job, so
+  he never holds the home up, and X is the home's own again once he is
+  gone. A screen that takes the display by itself does not put him away,
+  nor does a pass of the home that comes late, as his other words go: he is
+  said once, so he is there, still waiting, when the home is back. Never
+  over a game or a menu (it waits for the home), and
+  never twice for one report: the card keeps a copy
+  (`.userdata/<device>/lastboot.txt`) with the day it was said.
 - **The code**: the stage, the reason and the kernel's time at its last
   line, the same in every language and easy to read from a photo, its spaces
   no-break so it never breaks across lines. Stage: K1 the kernel before the
@@ -11135,7 +11355,8 @@ it once (src/lastboot.h):
   the home. Reason: W a watchdog (the launcher's, or a reset with no panic
   before the home, which is the chip's), P a panic (a lockup and an RCU stall
   panic too), T a task stuck (hung_task), R the card not found (rootwait), X a
-  reset after the home with nothing of its own to say. One decimal under 10 s, whole seconds above. K1W against
+  reset after the home with nothing of its own to say, C a crash of ZyperOS
+  itself (below). One decimal under 10 s, whole seconds above. K1W against
   K2W tells the card's probe from what comes after it.
 - **A reset that takes the RAM with it** (the PMIC's power cut, POWER held
   over a frozen start) leaves pstore empty. So crashlog keeps a marker on the
@@ -11147,16 +11368,36 @@ it once (src/lastboot.h):
   the chip's own reset (`zyreset=chip` on the kernel's line, from the Pixel
   2's RK817), else X, and no time ("L1X"). Its cost: one small
   write at every start, synced in the background.
+- **A crash of ZyperOS itself** (a signal in the launcher, src/crashrec.h):
+  the handheld does not restart, the boot screen shows for a moment and the
+  home comes back. The launcher that starts next finds the record and says
+  it in the same bubble, with the same key: "I had to start again!" over
+  "ZyperOS stopped by itself. Code HC." HC is H, after the home, and C, with
+  no time. Only when the handheld itself did not restart this start, and
+  once for one record: the summary takes the record's own time, so a record
+  that stays in /run (a handheld without crashlog) is the same report at
+  the launcher's next start. The Board takes HC as it takes the other
+  codes.
 - **About ZyperOS, page 1**: a **Last Restart** row after Awake for, its
-  value the code, for 30 days after it was said, so the code a helper asks
-  for is still there once the bubble has gone. Read-only, as the rest of
-  About.
+  value the code, for 30 days after it was said, so the code is still there
+  once the bubble has gone. While the row shows, the page has one hint
+  as a note after its last row: **A** Report a Bug. No rule over it on the
+  page that fits, the five rows: a rule pins what follows as the panel's
+  foot, and the five rows no longer fit over one on a 4:3 canvas. With more
+  rows (the Test channel's, Developer Mode's) the page walks, and the hint
+  is then its foot, under a rule, on the screen wherever the rows are. A
+  opens Report a Bug (**accept**), and B there comes back to the page. The
+  rest of About stays read-only.
 
 Host shots: `--lastboot "stage=L1;reason=W;kernel_time=118.4"` (the bubble;
-`;` for the summary's line ends), `--about 0` on a card whose
+`;` for the summary's line ends; `stage=H;reason=C` a crash of ZyperOS),
+`--about 0` on a card whose
 `.userdata/<device>/lastboot.txt` was said within 30 days.
-`check-lastboot` holds the summary in letters and in words, the code, said
-once, the card's copy and the 30 days; check-i18n-shots the bubble with the
+`check-lastboot` holds the summary in letters and in words, the code, a
+crash of ZyperOS, said once, the card's copy and the 30 days;
+`check-restart-key` the keys in the real launcher (X on the bubble, another
+press, About's A) and a launcher that dies of a signal, its record at
+`$ZYPEROS_CRASHREC` on a computer; check-i18n-shots the bubble with the
 longest code and the row, in every language.
 
 ### 11.72 The Link Cable
@@ -12344,10 +12585,11 @@ moved). The next start without it lists none of them.
 
 **A game on it at a power-off** *(2026-12-12, my pick: an R36H powered off
 by Auto Off in a game on TF2 started on the home)*: the start does not wait
-for the card. Its home comes as ever, and when the card's games join
-("Second card ready") the start goes back into the game, as it does into one
-on the system card, if the player is still on the home where the start put
-them; else the record waits for the next start. With the card not in, or
+for the card. Its home comes as ever, and once the card is mounted that
+game's shelf is read first, alone, and the start goes back into the game, as
+it does into one on the system card, if the player is still on the home where
+the start put them; else the record waits for the next start. The rest of the
+card's games join after the game ("Second card ready"). With the card not in, or
 its games not used, the record waits too; with its games read and the game
 not among them, the record is cleared.
 
@@ -12593,7 +12835,9 @@ in place, as before.
 
 **One Zyper at a time.** The song's pop-up has the place while it is up;
 Zyper's bubbles with news (11.70, System Update's, Downloads') wait while
-the library's is up, as they wait for the song's. The thread that reads the
+the library's is up, as they wait for the song's. And the song's waits for
+a bubble of his (11.22): the restart's holds until a press, so without it
+each new song came up over him. The thread that reads the
 card hands the count to the frame through one atomic number; the shelves
 are built on the frame's own thread, as before.
 

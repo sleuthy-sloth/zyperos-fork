@@ -45,7 +45,7 @@ describe("whose a job is", () => {
 });
 
 describe("an alarm goes on and off", () => {
-  it("knows the line's twelve alarms by the same keys", () => {
+  it("knows the line's eighteen alarms by the same keys", () => {
     const quiet = line({ now: Date.now(), items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: null, gh: null, machines: [], events: [] });
     expect(quiet.alarms.map(a => a.key)).toEqual(ALARM_KEYS);
   });
@@ -94,10 +94,10 @@ describe("an alarm goes on and off", () => {
     const t = Date.now();
     await recordAlarms(env, t);
     const prepared = vi.spyOn(env.DB, "prepare");
-    const lines = () => prepared.mock.calls.filter(([q]) => q.includes("FROM requests r WHERE r.status IN")).length;
+    const lines = () => prepared.mock.calls.filter(([q]) => q.includes("SELECT SUM(n) FROM changes")).length;
     const both = await Promise.all([alarmsForReport(env, t + 5 * MIN), alarmsForReport(env, t + 5 * MIN)]);
     expect(lines()).toBe(1);
-    expect(both.map(a => a.length)).toEqual([12, 12]);
+    expect(both.map(a => a.alarms.length)).toEqual([18, 18]);
     await alarmsForReport(env, t + 6 * MIN);
     expect(lines()).toBe(1);
   });
@@ -118,7 +118,7 @@ describe("an alarm goes on and off", () => {
   it("Review waits is on when it is on for any maintainer, with that one's drafts only", async () => {
     const [, a] = await maint(), [, b] = await maint("ana", "ana"), [, dev] = await signedIn("dev", { github: "dev" });
     const drafts = (p, n) => env.DB.batch(Array.from({ length: n }, () => env.DB.prepare("INSERT INTO mcp_drafts (person_id, client, tool, args, summary, created_at) VALUES (?, 'x', 'comment', '{}', 's', 1)").bind(p)));
-    const on = async () => (await recordAlarms(env)).find(x => x.key === "review").on;
+    const on = async () => (await recordAlarms(env)).alarms.find(x => x.key === "review").on;
     await drafts(a, 5); await drafts(b, 5); await drafts(dev, 9);
     expect(await on()).toBe(false);
     await drafts(b, 3);
@@ -208,7 +208,7 @@ describe("who handles an alarm", () => {
     await write(T + MIN + AGAIN_MS + 1, "held");
     expect((await openAlarms(env.DB)).get("held")).toMatchObject({ taken_client: null, note: null });
   });
-  it("a note is one line of 1 to 300 characters, and the key is one of the twelve", async () => {
+  it("a note is one line of 1 to 300 characters, and the key is one of the eighteen", async () => {
     expect((await takeAlarm(env, tarik, "Claude Code", "held", " \n ", T)).error).toMatch(/Write a note/);
     expect((await takeAlarm(env, tarik, "Claude Code", "held", "x".repeat(NOTE_MAX + 1), T)).error).toBe("A note is at most 300 characters.");
     expect((await takeAlarm(env, tarik, "Claude Code", "train", "x", T)).error).toMatch(/No such alarm\. The keys: queue, held/);

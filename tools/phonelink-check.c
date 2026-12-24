@@ -136,6 +136,14 @@ int main(void)
 		                        &metered) && metered, "a last line with no newline not read");
 	}
 
+	/* a name server the phone's lease left (Buildroot's DHCP script's marks) */
+	CHECK(phonelink_left("nameserver 10.105.72.88 # phone0\nnameserver 192.168.1.1 # wlan0\n"),
+	      "the phone's name server before Wi-Fi's not seen");
+	CHECK(phonelink_left("nameserver 192.168.1.1 # wlan0\nsearch casa # phone0"), "a last line with no newline not seen");
+	CHECK(!phonelink_left("nameserver 192.168.1.1 # wlan0\n"), "Wi-Fi's taken for the phone's");
+	CHECK(!phonelink_left("nameserver 10.0.0.1 # phone01\n"), "another interface's taken for the phone's");
+	CHECK(!phonelink_left("") && !phonelink_left(NULL), "a name server in no file");
+
 	if (failed) {
 		printf("phonelink-check: %d failed\n", failed);
 		return 1;

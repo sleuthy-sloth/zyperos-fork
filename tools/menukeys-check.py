@@ -537,7 +537,7 @@ def main():
         check(moved == 1, f'and the shelf takes presses again (cursor {moved})')
 
         # The shot is in Album: counted on the home, shown on its page under
-        # its own folder, opened whole, deleted with X
+        # its own folder, opened whole, deleted in its More
         text = logfile.read_text()
         check('scan: Album            1 picture' in text, 'Album\'s group is read again with the shot in it')
         ask(sock, 'tap b 40')
@@ -558,9 +558,15 @@ def main():
         time.sleep(1.0)
         if keep:
             shutil.copy(frames(sock, tmp, 'viewer'), Path(keep) / 'viewer.png')
-        ask(sock, 'tap x 40')                      # deleted at once
+        ask(sock, 'tap x 40')                      # More, and Delete in it
+        until(lambda: ask(sock, 'state').get('screen'), lambda x: x == 'Album Sheet', 5.0)
+        for _ in range(12):
+            if ask(sock, 'state').get('focus') == 'Delete':
+                break
+            went(sock, 'down', 'focus')
+        ask(sock, 'tap a 40')                      # deleted at once
         gone = until(lambda: sorted(shots.glob('ZyperOS *.png')), lambda l: not l, 5.0)
-        check(not gone, f'X deletes it from its folder ({[g.name for g in gone]})')
+        check(not gone, f'Delete in More takes it from its folder ({[g.name for g in gone]})')
         for _ in range(3):
             if ask(sock, 'state').get('screen') == 'systems':
                 break

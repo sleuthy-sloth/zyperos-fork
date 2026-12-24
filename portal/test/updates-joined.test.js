@@ -83,7 +83,7 @@ describe("several log files in one go", () => {
     for (let i = 0; i < 8; i++) await send(`/board/${id}/logs`, tc, [await log(`x${i}.tar.gz`)]);
     const r = await send(`/board/${id}/logs`, tc, [await log("y1.tar.gz"), await log("y2.tar.gz"), await log("y3.tar.gz")]);
     expect(r.status).toBe(400);
-    expect(await r.text()).toContain("A request can have 10 log files");
+    expect(await r.text()).toContain("There is room for 2 more log files here, and you picked 3.");
     expect(await one("SELECT COUNT(*) AS n FROM media WHERE request_id = ? AND kind = 'log'", id)).toEqual({ n: 8 });
     expect(await all("SELECT text, n FROM updates WHERE person_id = ?", dev)).toEqual([{ text: `Tom added 8 log files to #${id}.`, n: 8 }]);
     // Two more still fit

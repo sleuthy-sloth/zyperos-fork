@@ -116,6 +116,20 @@ enum { CARD2_USE_UNASKED = -1, CARD2_USE_OFF = 0, CARD2_USE_ON = 1 };
 int card2_use(struct db *d, const char *serial);
 bool card2_use_set(struct db *d, const char *serial, bool on);
 
+/* Whether PortMaster keeps its ports on this card, by its serial
+ * ("card2pm.<serial>"): off until someone turns it on, on Storage's Second
+ * Card tab or PortMaster's details page, which show the one answer. */
+bool card2_pm(struct db *d, const char *serial);
+bool card2_pm_set(struct db *d, const char *serial, bool on);
+/* The Ports folder PortMaster is started on for the card `st` says is in the
+ * slot, `mount` its mount: the "ports" folder of its games root in any case,
+ * "ports" itself first, the name every port's script says, and that name
+ * for a card that has none yet (launch.sh makes it). False, `out` empty,
+ * for the system card's: no card mounted, its games or its PortMaster
+ * switch off, or something there that is no folder (a link can point off
+ * the card). */
+bool card2_pm_dir(struct db *d, const card2_state *st, const char *mount, char *out, size_t n);
+
 /* The device database key for a serial, "card2.<serial>" */
 void card2_use_key(const char *serial, char *out, size_t n);
 /* How many times card2_use_set changed a card's answer since the start:

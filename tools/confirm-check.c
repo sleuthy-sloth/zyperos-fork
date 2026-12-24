@@ -49,10 +49,11 @@ static const char *const LOSES[] = {
 	"pico8-reset", "game-reset", "hotkeys-reset-game", "hotkeys-reset-system", "hotkeys-reset-every",
 	"storage-unused-art", "storage-old-states", "storage-system-snaps", "storage-media-folder",
 	"storage-media-file", "storage-orphan-port", "game-delete", "port-delete", "collection-delete",
-	"screenshot-delete", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
+	"album-forever", "media-video-delete", "sgdb-unlink", "ss-unlink", "snaps-delete-all",
 	"reset-buttons-game", "reset-buttons-all", "dl-sign-out", "dl-delete-videos", "dl-delete-cheats",
 	"dl-delete-sets", "dl-sys-videos", "dl-sys-sets", "dl-sys-cheats", "bt-forget", "storage-ds-copies",
 	"link-gambatte", "sticks-reset", "storage-both-cards", "storage-repair", "coreopts-reset",
+	"coreopts-reset-shelf", "coreopts-start",
 	/* Sync on, Delete Game still deletes the game (its saves stay) */
 	"game-delete-sync",
 };
@@ -126,7 +127,7 @@ int main(void)
 	int q, l, loses = 0, bnone = 0;
 	char text[2048], what[256];
 
-	check(CQ_COUNT == 56, "56 questions with two answers", NULL);
+	check(CQ_COUNT == 59, "59 questions with two answers", NULL);
 	/* A second card not seen yet: its cursor on Add Its Games, the only
 	 * one that starts on the right; B is Not Now; its heading names the
 	 * slot as the handheld prints it */
@@ -179,7 +180,7 @@ int main(void)
 		loses += !!(d->flags & CQ_LOSES);
 		bnone += !!(d->flags & CQ_B_NONE);
 	}
-	check(loses == 40, "40 questions lose something", NULL);
+	check(loses == 42, "42 questions lose something", NULL);
 	check(bnone == 4, "4 questions where B gives no answer", NULL);
 	keys();
 
@@ -211,6 +212,26 @@ int main(void)
 				check(strstr(text, T(S_GAMEMENU_RESET)) != NULL,
 				      "Reset Core Settings says Reset in the in-game menu's own word", what);
 			}
+			/* The same with no game running, from a system's menu: nothing
+			 * waits for a Reset there, so the question alone */
+			if (q == CQ_COREOPTS_RESET_SHELF) {
+				check(strstr(text, "PlayStation") != NULL, "Reset Core Settings from a menu names the system", what);
+				check(strstr(text, T(S_SYSMENU_CORE_SETTINGS_RESET_AFTER)) == NULL,
+				      "Reset Core Settings from a menu says no Reset of a game it has not got", what);
+				check(d->right == cq_of(CQ_COREOPTS_RESET)->right && d->heading == cq_of(CQ_COREOPTS_RESET)->heading,
+				      "Reset Core Settings from a menu is the in-game row's question", what);
+			}
+			/* After a start that ended before its first frame: what happened,
+			 * then the same question; never the cause */
+			if (q == CQ_COREOPTS_START) {
+				const char *one, *two;
+
+				check(strstr(text, "PlayStation") != NULL && strstr(text, T(S_SYSMENU_CORE_SETTINGS_START)) != NULL,
+				      "a failed start's question says what happened and names the system", what);
+				check(cq_parts(text, &one, &two) && !ends_in_question(one) && ends_in_question(two),
+				      "a fact first, then the question", what);
+				check(d->right == cq_of(CQ_COREOPTS_RESET)->right, "its yes is Reset Core Settings' own", what);
+			}
 			if (q == CQ_HOTKEYS_RESET_GAME || q == CQ_HOTKEYS_RESET_SYSTEM || q == CQ_HOTKEYS_RESET_EVERY) {
 				check(!strcmp(T(d->right), T(S_GAMEMENU_RESET_BUTTONS_YES)),
 				      "Reset Hotkeys' yes is Reset Buttons' reset word", what);
@@ -219,7 +240,7 @@ int main(void)
 		}
 	}
 	if (!fails)
-		printf("check-confirm: 56 questions, 40 marked as losing something, B the safe answer or "
+		printf("check-confirm: 59 questions, 42 marked as losing something, B the safe answer or "
 		       "none, the second card's, Report a Bug's and Test This Build's starting on their right answer, the keys, "
 		       "and the words in %d "
 		       "languages\n", LANG_COUNT);

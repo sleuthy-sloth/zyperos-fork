@@ -27,7 +27,8 @@ import { THEMES, STEP_ART, COMMUNITY_ART } from "./gen/readme-art.js";
 import { svgPng } from "./card.js";
 import { glyphPath } from "./pages/pixel.js";
 import { KIND } from "./pages/parts.js";
-import { VOTES, getSetting, putSetting } from "./db.js";
+import { getSetting, putSetting, dbRefused } from "./db.js";
+import { lastRemoved } from "./removed.js";
 import { memberCount } from "./discord.js";
 import { repoCounts, cardImageDownloads } from "./github.js";
 
@@ -127,12 +128,24 @@ async function hash(s) {
   return [...new Uint8Array(d).slice(0, 8)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+// The last one drawn, when the database refuses. titles: it has items' titles,
+// so not one from before something was removed (src/removed.js)
+async function pictureOf(env, ctx, name, svg, titles = false) {
+  let s;
+  try { s = await svg(); } catch (e) {
+    const kept = dbRefused(e) && await env.MEDIA.get(`readme/${name}.png`).catch(() => null);
+    if (!kept || (titles && kept.uploaded.getTime() <= await lastRemoved(env).catch(() => Infinity))) throw e;
+    return new Response(kept.body, { headers: PNG_HEAD });
+  }
+  return picture(env, ctx, name, s);
+}
+const PNG_HEAD = { "content-type": "image/png", "cache-control": "public, max-age=3600" };
+
 // Served from storage while it shows the same; drawn again when it does not.
 // An hour in GitHub's image proxy (and a browser) at most.
 async function picture(env, ctx, name, svg) {
   const key = `readme/${name}.png`, v = await hash(`${DESIGN}\u0001${svg}`);
-  const head = { "content-type": "image/png", "cache-control": "public, max-age=3600" };
-  const kept = await env.MEDIA.get(key);
+  const head = PNG_HEAD, kept = await env.MEDIA.get(key);
   if (kept && kept.customMetadata && kept.customMetadata.v === v) return new Response(kept.body, { headers: head });
   let png;
   try { png = await svgPng(svg); } catch (e) {
@@ -147,25 +160,24 @@ async function picture(env, ctx, name, svg) {
 
 // ---- "On the ZyperOS Board now" ----
 
-// When an item came to the step it is in: its first event in that step
-// since the last one in another (or its last change, for one with none)
-const STEP_AT = `COALESCE((SELECT MIN(e.created_at) FROM events e WHERE e.request_id = r.id AND e.step = r.status
-    AND e.created_at >= COALESCE((SELECT MAX(x.created_at) FROM events x WHERE x.request_id = r.id AND x.step IS NOT r.status), 0)), r.updated_at)`;
-
 // What the picture shows, from the public items only, as the Board's own
 // list shows them: the five accepted or in-progress ideas with the most
 // votes; up to four items in progress or ready to test, the newest step
 // first; then the latest released ones, while there is room
 export async function boardNow(db) {
-  const [wanted, going, out] = await Promise.all([
-    db.prepare(`SELECT r.id, r.title, r.handheld, ${VOTES} AS votes FROM requests r
-      WHERE r.kind = 'idea' AND r.status IN ('accepted', 'progress') ORDER BY votes DESC, r.id DESC LIMIT 5`).all(),
-    db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
-      WHERE r.status IN ('progress', 'ready') ORDER BY step_at DESC, r.id DESC LIMIT 4`).all(),
-    db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
-      WHERE r.status = 'released' ORDER BY step_at DESC, r.id DESC LIMIT 5`).all(),
+  const all = async sql => (await db.prepare(sql).all()).results, COLS = "r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, r.step_at";
+  // step_at: when the item came to its step (migrations/0043). The newest of
+  // one step is a few rows of the index, so each step is asked for by itself
+  const newest = (status, n) => all(`SELECT ${COLS} FROM requests r WHERE r.status = '${status}' ORDER BY r.step_at DESC, r.id DESC LIMIT ${n}`);
+  // The most voted ideas are the end of their own index. SQLite would take the
+  // status's, and read every open item
+  const [wanted, progress, ready, released] = await Promise.all([
+    all(`SELECT r.id, r.title, r.handheld, r.votes_n AS votes FROM requests r INDEXED BY requests_wanted WHERE r.kind = 'idea' AND r.status IN ('accepted', 'progress')
+      ORDER BY r.votes_n DESC, r.id DESC LIMIT 5`),
+    newest("progress", 4), newest("ready", 4), newest("released", 5),
   ]);
-  return { wanted: wanted.results, going: going.results, released: out.results };
+  const going = [...progress, ...ready].sort((a, b) => b.step_at - a.step_at || b.id - a.id).slice(0, 4);
+  return { wanted, going, released };
 }
 
 const W = 1280, H = 700;
@@ -257,14 +269,18 @@ ${right.length ? rt : empty(RIGHT, "Nothing on its way yet", c)}
 }
 
 export async function boardNowImage(env, ctx, theme) {
-  return picture(env, ctx, `board-${theme}`, boardNowSvg(await boardNow(env.DB), theme));
+  return pictureOf(env, ctx, `board-${theme}`, async () => boardNowSvg(await boardNow(env.DB), theme), true);
 }
 
 // ---- The community's numbers ----
 
 // What the timer kept: { cards, discord, stars, contributors, at }
 export async function communityNumbers(db) {
-  try { const v = JSON.parse(await getSetting(db, "community")); return v && typeof v === "object" ? v : {}; } catch { return {}; }
+  try { const v = JSON.parse(await getSetting(db, "community")); return v && typeof v === "object" ? v : {}; } catch (e) {
+    // No answer is not no numbers: they would be drawn, and kept, as dashes
+    if (dbRefused(e)) throw e;
+    return {};
+  }
 }
 
 // The card images written (src/github.js counts them from GitHub's releases
@@ -337,6 +353,6 @@ export async function communityJson(env) {
 }
 
 export async function communityImage(env, ctx, theme, only = null) {
-  return picture(env, ctx, only ? `community-${only}-${theme}` : `community-${theme}`,
-    communitySvg(await communityNumbers(env.DB), theme, only));
+  return pictureOf(env, ctx, only ? `community-${only}-${theme}` : `community-${theme}`,
+    async () => communitySvg(await communityNumbers(env.DB), theme, only));
 }

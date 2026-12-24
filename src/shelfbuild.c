@@ -1532,6 +1532,18 @@ bool pm_offer_refresh(const app *a)
 	return g_pm_offer;
 }
 
+bool pm_card2_offered(const app *a)
+{
+	const card2_state *st = card2_now();
+
+	if (!card2_offered() || st->state != CARD2_MOUNTED ||
+	    card2_use(db_dev(), st->serial) != CARD2_USE_ON)
+		return false;
+	for (int i = 0; i < sys_kept(a); i++)
+		if (is_ports(&a->sys.systems[i])) return pm_on_card(a->sys.systems[i].folder);
+	return false;
+}
+
 bool pm_is_offer(const app *a, int sys, const game_entry *g)
 {
 	return g_pm_offer && g && sys >= 0 && sys < sys_kept(a) &&

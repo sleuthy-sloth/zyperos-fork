@@ -34,8 +34,8 @@ export async function session(token, caps = {}) {
   const r = await rpc(token, "initialize", { protocolVersion: "2025-06-18", capabilities: caps, clientInfo: { name: "test", version: "1" } });
   return { id: r.headers.get("mcp-session-id"), body: await r.json() };
 }
-export async function tool(token, sid, name, args = {}) {
-  const r = await rpc(token, "tools/call", { name, arguments: args }, { session: sid });
+export async function tool(token, sid, name, args = {}, o = {}) {
+  const r = await rpc(token, "tools/call", { name, arguments: args }, { session: sid, ...o });
   const j = await r.json();
   return j.result ? { ...j.result, data: j.result.structuredContent } : j;
 }

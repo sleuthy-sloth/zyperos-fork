@@ -96,7 +96,8 @@ const char *gm_pak_other(const char *value);           /* the one it steps to */
 const char *gm_pak_name(const char *value);            /* "Rumble Pak" ... */
 void gm_pak_key(const char *tag, const char *file, char *out, size_t n);
 
-#define GI_MAX 14         /* eight facts at most, Favorite, Add to Collection, Buttons and three actions */
+#define GI_MAX 14         /* eight facts at most, Favorite, Add to Collection, Buttons and three actions;
+                           * PortMaster's page, with no scraped fact, has its own two in their room */
 
 /* The genre line, from the scrape. Sized from the card rather than guessed:
  * measured 2026-09-17 over 1,704 rows, the whole comma-separated value has a
@@ -133,6 +134,11 @@ typedef struct {
 	 * in the place the Cover and Video row has on another game's page, so
 	 * the page has no more rows than GI_MAX */
 	bool  can_reinstall;
+	/* ...and which card it installs ports on, on a handheld with a second
+	 * card it can use (pm_card2_offered, card2_pm): Install Ports On, the
+	 * same answer as Storage's Use for PortMaster */
+	bool  pm_cards;
+	bool  pm_second;
 	/* Whether this game has a row in the card's games table at all, and
 	 * whether that row carries a synopsis. Two flags rather than one, because
 	 * they answer different questions: a game nobody has scraped shows neither

@@ -299,10 +299,11 @@ static cs_machine g_m;
 
 static bool present(void)
 {
-	char path[128];
+	char sys[128], dev[64];
 
-	snprintf(path, sizeof path, "/sys/class/block/%s", g_cfg.disk);
-	return !access(path, F_OK);
+	snprintf(sys, sizeof sys, "/sys/class/block/%s", g_cfg.disk);
+	snprintf(dev, sizeof dev, "/dev/%s", g_cfg.disk);
+	return cs_disk_there(sys, dev);
 }
 
 static void uevents(int nl)

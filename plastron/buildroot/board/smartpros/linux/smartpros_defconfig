@@ -33,7 +33,12 @@
 # - as the Brick's: the Link Cable's INET_DIAG_DESTROY, TUN, loop, SysRq,
 #   tmpfs's xattrs (TMPFS_XATTR), which a port's root on overlayfs (TrimUI's
 #   own, built in) keeps its marks in, and a panic restarts the handheld
-#   10 s later.
+#   10 s later;
+# - for an app from the store: CGROUP_PIDS, the most processes and threads
+#   its group may have, so that an app cannot use up the handheld's;
+# - for a save state of a port, whose process CRIU writes to files and makes
+#   again from them: CHECKPOINT_RESTORE and FHANDLE. The namespaces, the
+#   time one among them, UNIX_DIAG and cgroups were TrimUI's already.
 CONFIG_AW_BSP=y
 CONFIG_AW_KERNEL_ORIGIN=y
 CONFIG_ARCH_SUN55I=y
@@ -119,15 +124,17 @@ CONFIG_PREEMPT=y
 CONFIG_CGROUPS=y
 CONFIG_MEMCG=y
 CONFIG_CGROUP_SCHED=y
+CONFIG_CGROUP_PIDS=y
 CONFIG_CGROUP_FREEZER=y
 CONFIG_CPUSETS=y
 CONFIG_CGROUP_DEVICE=y
 CONFIG_CGROUP_CPUACCT=y
 CONFIG_NAMESPACES=y
+CONFIG_CHECKPOINT_RESTORE=y
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_EXPERT=y
 # CONFIG_SYSFS_SYSCALL is not set
-# CONFIG_FHANDLE is not set
+CONFIG_FHANDLE=y
 # CONFIG_RSEQ is not set
 CONFIG_PERF_EVENTS=y
 # CONFIG_SLUB_DEBUG is not set

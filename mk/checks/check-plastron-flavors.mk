@@ -7,7 +7,8 @@ CHECKS += check-plastron-flavors
 #| every `config/device/<id>.mk`; every device in `config/devices` has one with `RELEASE=1`, whose
 #| board has its `release-sources.sh`; and a handheld's with `RELEASE=1` names in `IMAGE_NEEDS` the
 #| dropbear and dropbearkey that USB File Transfer and Developer Mode run (`src/sshlink.c`), so
-#| plastron's release fails on an image without them
+#| plastron's release fails on an image without them; and every system with Dropbear takes
+#| `board/zyperos/dropbear-localoptions.h`, so no RSA key under 2048 bits logs in
 
 check-plastron-flavors:
 	@python3 tools/plastron_flavors.py

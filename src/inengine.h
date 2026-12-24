@@ -153,7 +153,8 @@ int ie_home_hold(const inengine *e, uint32_t now_ms);
 /* At its end: the chord taken, to carry out, IN_NONE for none */
 in_button ie_due(inengine *e);
 /* Everything held forgotten, no edge said: a flush, whose let-gos are
- * never read. Where the axes are stays. */
+ * never read. Where the axes are stays. POWER's let-go, read after it, is
+ * said all the same. */
 void ie_forget(inengine *e);
 
 /* The sticks read as they are, by a screen that draws them (the sticks'

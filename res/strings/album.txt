@@ -450,19 +450,6 @@ it = Impossibile mostrare questa immagine
 vi = Không hiển thị được ảnh này
 ko = 이 사진은 표시할 수 없어요
 
-[album.more]
-note = The hint by X on a picture in Album, on its page and in its viewer: the picture's menu (where it is, Play Game, Use as Cover, favorites, Delete). tight
-en = More
-zh-Hans = 更多
-es = Más
-pt-BR = Mais
-fr = Plus
-de = Mehr
-ja = その他
-it = Altro
-vi = Thêm
-ko = 더 보기
-
 [album.hide_bars]
 note = The hint by A in Album's viewer: hide the name and the strip of pictures so the whole picture shows; A brings them back. tight
 en = Hide Bars
