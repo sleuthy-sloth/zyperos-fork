@@ -1,6 +1,6 @@
 # The checks
 
-Every check of ZyperOS, and what it holds. Run one with `make` and its name. This table is made from the checks' own files, so a check that exists is here.
+Every check of ZyperOS, and what it holds. Run one with `make` and its name. This table is made from the checks' own files each time the website is built, so the newest checks can be a few merges away.
 
 ## How to use it
 

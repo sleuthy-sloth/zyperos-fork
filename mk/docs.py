@@ -2,13 +2,15 @@
 """The developer docs, zyperos.com/docs/: the pages docs/nav.txt lists, made
 from the Markdown files it names, with python3's standard library alone.
 
-    python3 mk/docs.py --out OUT [--live]    the pages into OUT/docs/
+    python3 mk/docs.py --out OUT             the pages into OUT/docs/
     python3 mk/docs.py --check               what `make check-docs` holds
 
 mk/site.sh runs it before the shared header is put in (mk/site_header.py),
-so a page here has the site's own header. Until the docs are announced a
-page opens by its address alone: it is in no menu, sitemap or llms.txt, and a
-page built without --live asks search engines not to list it.
+so a page here has the site's own header, with its Developers entry as the
+current one, and after mk/blog.py, whose sitemap.xml it adds its pages to. A
+book that docs/nav.txt calls unannounced is built and opens by its address,
+but its pages ask search engines not to list them (noindex) and stay out of
+the sitemap: pages for something no release has yet.
 
 One text, one place. A page is a Markdown file of the repository, the same
 file GitHub shows: its first heading is its title and its first paragraph
@@ -31,12 +33,14 @@ The look is site/docs.css. Its colors are the site's, value for value:
 blog.css does not have, not design/tools/designdef.py's.
 """
 import argparse
+import datetime
 import hashlib
 import html
 import json
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -79,8 +83,8 @@ def read_nav():
         if word == 'home' and len(rest) == 1:
             home = {'slug': '', 'kind': 'home', 'file': rest[0], 'facts': [], 'book': None}
             page = home
-        elif word == 'book' and len(rest) == 3:
-            book = {'id': rest[0], 'tab': rest[1], 'title': rest[2], 'groups': []}
+        elif word == 'book' and (len(rest) == 3 or rest[3:] == ['unannounced']):
+            book = {'id': rest[0], 'tab': rest[1], 'title': rest[2], 'groups': [], 'announced': len(rest) == 3}
             books.append(book)
         elif word == 'group' and len(rest) == 1 and book:
             group = (rest[0], [])
@@ -459,6 +463,7 @@ def describe(lead):
 
 
 def head(page, title, lead, live, assets):
+    """live: the page may be listed by search engines"""
     url = SITE + address(page.entry)
     robots = '' if live else '<meta name="robots" content="noindex">\n'
     desc = describe(re.sub(r'<[^>]+>', '', lead)) or 'The developer documentation of ZyperOS: how the system works, contributing, porting, and the reference.'
@@ -499,7 +504,7 @@ def head(page, title, lead, live, assets):
 </head>
 <body>
 <a class="skip" href="#content">Skip to the page</a>
-<!-- site-header active="" current="page" -->
+<!-- site-header active="Developers" current="{'page' if page.entry['kind'] == 'home' else 'true'}" -->
 '''
 
 
@@ -628,7 +633,33 @@ def load():
     return home, books, built
 
 
-def build(out, live):
+def announced(entry, books):
+    """Whether a page may be listed: the first page, and a page of a book
+    that docs/nav.txt does not call unannounced"""
+    return entry['kind'] == 'home' or next(b for b in books if b['id'] == entry['book'])['announced']
+
+
+def day_of(file):
+    """The day a page's file last changed, as git has it, for the sitemap;
+    today for a file git does not know yet or a clone with no history"""
+    got = subprocess.run(['git', '-C', str(ROOT), 'log', '-1', '--format=%cs', '--', file], capture_output=True, text=True)
+    return got.stdout.strip() if got.returncode == 0 and got.stdout.strip() else datetime.date.today().isoformat()
+
+
+def into_sitemap(out, pages):
+    """The announced pages as lines of the site's sitemap, which mk/blog.py
+    wrote before; a build of the docs alone has none, and gets none"""
+    sitemap = out / 'sitemap.xml'
+    if not sitemap.is_file():
+        return
+    text = sitemap.read_text(encoding='utf-8')
+    lines = ''.join(f'  <url><loc>{SITE}{address(e)}</loc><lastmod>{day_of(e["file"])}</lastmod></url>\n' for e in pages)
+    if text.count('</urlset>') != 1:
+        raise Fault('sitemap.xml has no one </urlset> to put the docs\' pages before')
+    sitemap.write_text(text.replace('</urlset>', lines + '</urlset>'), encoding='utf-8')
+
+
+def build(out):
     home, books, built = load()
     order = pages_of(books)
     docs = out / 'docs'
@@ -646,14 +677,16 @@ def build(out, live):
         e = page.entry
         where = docs if e['kind'] == 'home' else docs / e['book'] / e['slug']
         where.mkdir(parents=True, exist_ok=True)
-        (where / 'index.html').write_text(render(page, books, built, order, live, assets), encoding='utf-8')
+        (where / 'index.html').write_text(render(page, books, built, order, announced(e, books), assets), encoding='utf-8')
         (out / text_copy(e).lstrip('/')).write_text(page.source, encoding='utf-8')
         for rel in getattr(page, 'pictures', []):
             shutil.copyfile(ROOT / rel, docs / 'img' / Path(rel).name)
         if e['kind'] != 'home':
             index += search_entries(page, titles[e['book']])
     (docs / 'search.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    return len(built), len(index)
+    listed = [page.entry for page in built.values() if announced(page.entry, books)]
+    into_sitemap(out, listed)
+    return len(built), len(index), len(built) - len(listed)
 
 
 # ---------------------------------------------------------------------- check
@@ -733,7 +766,7 @@ def check():
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         try:
-            build(out, False)
+            build(out)
         except Fault as e:
             problems.append(str(e))
         else:
@@ -763,7 +796,6 @@ def dead_links(out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', type=Path)
-    ap.add_argument('--live', action='store_true', help='the pages may be listed by search engines')
     ap.add_argument('--check', action='store_true')
     args = ap.parse_args()
     if args.check:
@@ -777,8 +809,8 @@ def main():
     if not args.out:
         ap.error('--out OUT, or --check')
     try:
-        n, rows = build(args.out, args.live)
-        print(f'docs: {n} pages, {rows} search entries' + ('' if args.live else ' (not announced: each page says noindex)'))
+        n, rows, quiet = build(args.out)
+        print(f'docs: {n} pages, {rows} search entries' + (f' ({quiet} pages not announced: noindex, not in the sitemap)' if quiet else ''))
     except Fault as e:
         print(f'docs: {e}', file=sys.stderr)
         return 1

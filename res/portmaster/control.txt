@@ -143,6 +143,12 @@ source $controlfolder/funcs.txt
 # can't know or gets wrong here: ZyperOS, and the handheld as its own file
 # says it (DEVICE_NAME and the rest, pm_device below)
 CFW_NAME="ZyperOS"
+# The same under the name 23 ports of PortMaster's repository ask for
+# (libgl_${CFWNAME}.txt, 2026-12): with it empty they take PortMaster's own
+# libgl_default.txt, not libgl_ZyperOS.txt. gl4es then opens the display
+# before SDL does and keeps it, and the game runs behind the loading screen
+# (Armagetron Advanced on a GKD Pixel 2)
+CFWNAME="$CFW_NAME"
 CFW_VERSION="$(cat /mnt/SDCARD/ZyperOS/VERSION 2> /dev/null || echo Unknown)"
 DEVICE_ARCH="aarch64"
 DEVICE_HAS_AARCH64="Y"

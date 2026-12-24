@@ -378,6 +378,7 @@ def footer(I, path):
       <a href="/blog/">%s</a>
       <a href="/blog/about-zyperos/">%s</a>
       <a href="/blog/zyperos-guide/">%s</a>
+      <a href="/docs/">%s</a>
       <a href="/blog/zyperos-guide/#license-and-name">%s</a>
       <a href="/blog/zyperos-guide/#license-and-name">%s</a>
     </span>
@@ -387,7 +388,7 @@ def footer(I, path):
 </body>
 </html>
 """ % (lockup("lockup"), I.tr("ZyperOS is free and open source, under GPL-3.0."), I.tr("Home"), I.tr("Handhelds"),
-       I.tr("Blog"), I.tr("About"), I.tr("Guide"), I.tr("License"), I.tr("Trademark"), esc(I.tr("Language")))).replace("%LANGS%", langs)
+       I.tr("Blog"), I.tr("About"), I.tr("Guide"), I.tr("Developers"), I.tr("License"), I.tr("Trademark"), esc(I.tr("Language")))).replace("%LANGS%", langs)
 
 
 def crumb_graph(trail):

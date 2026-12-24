@@ -16,10 +16,11 @@ PM_PARAM_DEVICE="r36s"
 # R36S and its clones, or one its card names. Each has the R36S's board,
 # keys, sticks and pad (its profile, src/device/<id>_profile.c); what is its
 # own is its name, and the R36S Plus's screen, a 720 x 720 panel that scans
-# as it is seen, and the R46H's, 1024 x 768 on its V20 board and 640 x 480 on
-# its V22, the one its panel came up at as the launcher wears it (its
-# profile's panel_twin, plat_profile_panel): the display's mode, which DRM
-# gives in the panel connector's modes. PM_BOARD is PortMaster's own name
+# as it is seen, the R46H's, 1024 x 768 on its V20 board and 640 x 480 on
+# its V22, and a clone R36S's at 720 x 720 (the R36 Ultra's): the one its
+# panel came up at as the launcher wears it (its profile's panel_twin,
+# plat_profile_panel), the display's mode, which DRM gives in the panel
+# connector's modes. PM_BOARD is PortMaster's own name
 # for the handheld, from its device list (harbourmaster/hardware.py): r36s
 # and rgb20s, 640 x 480 with two sticks. Its list has no R36S Plus, no R36H
 # and no R46H.
@@ -62,6 +63,22 @@ r46h)
 *)
   PM_NAME="R36S"
   PM_BOARD="r36s"
+  # A clone board with a 720 x 720 panel (the R36 Ultra's), which runs as
+  # the R36S: its square screen, as the launcher wears it (the R36S's
+  # profile's panel_twin), and no PortMaster name, whose r36s row is
+  # 640 x 480
+  pm_mode=""
+  for pm_modes in /sys/class/drm/card*-DSI-*/modes; do
+    [ -r "$pm_modes" ] && read -r pm_mode < "$pm_modes" && break
+  done
+  if [ "$pm_mode" = "720x720" ]; then
+    PM_WIDTH=720
+    PM_HEIGHT=720
+    PM_ASPECT_X=1
+    PM_ASPECT_Y=1
+    PM_BOARD=""
+  fi
+  unset pm_mode pm_modes
   ;;
 esac
 
