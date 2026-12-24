@@ -131,7 +131,7 @@
       "page": "r36s",
       "name": "R36S",
       "short": "R36S",
-      "home": {"title": "R36S and its family", "line": "R36S Plus, R36XX, R36H, R46H and the clone boards", "order": 1},
+      "home": {"title": "R36S and its family", "line": "R36XX and the clone boards", "order": 1},
       "size_mm": [80, 119],
       "color": { "hex": "#ecece8", "of": "white", "source": "the white R36S of the maker's product photos (tools/build-r36s-model.py)" },
       "model": {
@@ -155,6 +155,96 @@
       "lines": {
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter. A computer can use a USB cable and keyboard: open Player 2, then plug it in.",
         "wifi-faq": "For Wi-Fi, yes: most R36S boards have none built in, and take a USB Wi-Fi adapter in the OTG port, which gives Wi-Fi and its own hotspot. File Transfer also works over the USB cable, and USB tethering from an Android phone gives it the internet too, with a USB-C to USB-A adapter in that port and the phone's own USB-A cable."
+      }
+    },
+    {
+      "id": "r36splus",
+      "page": "r36s-plus",
+      "name": "R36S Plus",
+      "short": "R36S Plus",
+      "home": {"title": "R36S Plus", "line": "A square 4.0 in screen · Wi-Fi built in", "order": 13},
+      "size_mm": [84, 137],
+      "color": { "hex": "#f0a21e", "of": "yellow", "source": "a tester's yellow R36S Plus with red stick caps (tools/build-r36splus-model.py)" },
+      "model": {
+        "glb": "models/r36splus.glb",
+        "poster": "models/r36splus-poster.webp",
+        "thumb": "models/r36splus-thumb.png",
+        "music": "models/r36splus-music.png",
+        "poster_px": [960, 1370],
+        "screen_px": [[148, 140], [766, 118], [767, 775], [148, 771]],
+        "frame_mm": 155.55,
+        "label": "Yellow R36S Plus",
+        "studio": { "env": 0.96, "tone": 0.8, "softbox": 0.35, "coat": 0.2 }
+      },
+      "captures": "r36splus",
+      "alts": {
+        "controls-tab": "The in-game Controls tab with button remapping and an R36S Plus drawing that highlights the selected buttons."
+      },
+      "hidden_systems": [],
+      "missing": {},
+      "lines": {
+        "p2-adapter": "Phone play uses the R36S Plus's own Wi-Fi.",
+        "wifi-faq": "No: the R36S Plus has Wi-Fi built in. File Transfer works over the USB cable too."
+      }
+    },
+    {
+      "id": "r36h",
+      "page": "r36h",
+      "name": "R36H",
+      "short": "R36H",
+      "home": {"title": "R36H", "line": "The R36S's board, landscape · MENU on R3", "order": 11},
+      "size_mm": [145, 72],
+      "color": { "hex": "#3aa88c", "of": "green", "source": "a tester's clear green R36H, drawn solid (tools/build-r36h-model.py)" },
+      "model": {
+        "glb": "models/r36h.glb",
+        "poster": "models/r36h-poster.webp",
+        "thumb": "models/r36h-thumb.png",
+        "music": "models/r36h-music.png",
+        "poster_px": [1480, 800],
+        "screen_px": [[426, 177], [1025, 169], [1026, 645], [426, 637]],
+        "frame_mm": 90.83,
+        "label": "Green R36H",
+        "studio": { "env": 0.96, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
+      },
+      "captures": "r36h",
+      "alts": {
+        "controls-tab": "The in-game Controls tab with button remapping and an R36H drawing that highlights the selected buttons."
+      },
+      "hidden_systems": [],
+      "missing": {},
+      "lines": {
+        "p2-adapter": "Phone play needs a USB Wi-Fi adapter that can make a hotspot.",
+        "wifi-faq": "For Wi-Fi, yes: the R36H takes a USB Wi-Fi adapter in its OTG port, which gives it Wi-Fi and its own hotspot. File Transfer works over the USB cable too."
+      }
+    },
+    {
+      "id": "r46h",
+      "page": "r46h",
+      "name": "R46H",
+      "short": "R46H",
+      "home": {"title": "R46H", "line": "The R36S's board, landscape · a 4.0 in screen", "order": 12},
+      "size_mm": [162, 79],
+      "color": { "hex": "#ececee", "of": "white", "source": "the white R46H of the maker's picture (tools/build-r46h-model.py)" },
+      "model": {
+        "glb": "models/r46h.glb",
+        "poster": "models/r46h-poster.webp",
+        "thumb": "models/r46h-thumb.png",
+        "music": "models/r46h-music.png",
+        "poster_px": [1640, 880],
+        "screen_px": [[458, 172], [1153, 162], [1154, 715], [458, 706]],
+        "frame_mm": 99.92,
+        "label": "White R46H",
+        "studio": { "env": 0.97, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
+      },
+      "captures": "r46h",
+      "alts": {
+        "controls-tab": "The in-game Controls tab with button remapping and an R46H drawing that highlights the selected buttons."
+      },
+      "hidden_systems": [],
+      "missing": {},
+      "lines": {
+        "p2-adapter": "Phone play needs a USB Wi-Fi adapter that can make a hotspot.",
+        "wifi-faq": "For Wi-Fi, yes: the R46H takes a USB Wi-Fi adapter in its OTG port, which gives it Wi-Fi and its own hotspot. File Transfer works over the USB cable too."
       }
     },
     {

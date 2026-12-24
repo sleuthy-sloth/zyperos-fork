@@ -70,7 +70,7 @@ static const td_flat_key r46h_flat_keys[] = {
 };
 /* The words beside SELECT and START, outside them, as the case prints them */
 static const td_flat_label r46h_flat_labels[] = {
-	{ "SELECT", -66.5f, R46H_SELSTART_Z, false }, { "START", 65.5f, R46H_SELSTART_Z, false },
+	{ "SELECT", -62.8f, R46H_SELSTART_Z, false }, { "START", 62.8f, R46H_SELSTART_Z, false },
 };
 /* The sticks in their wells, their caps L3 and R3 (stick_keys) */
 static const td_flat_stick r46h_flat_sticks[] = {

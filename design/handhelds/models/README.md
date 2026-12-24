@@ -325,6 +325,86 @@ with `res/readme/rgb20s/systems.png` on its screen (or `RGB20S_SCREEN`), and
 the R36S's (the same 640x480 screen, keys and words) but `controls-tab.png`,
 which shows its own drawing.
 
+## R36S Plus
+
+`r36splus.glb`, `r36splus-poster.webp`, `r36splus-thumb.png` and
+`r36splus-music.png` are the R36S Plus, built by
+`tools/build-r36splus-model.py` from the measures of the launcher's own
+drawing of it, `src/device/r36splus_measures.h`, which the script reads: an
+inch tape on a tester's unit, and photos of it from every side beside an R36S.
+The photos are reference only: nothing is traced from them, and no maker's
+mark is on the model (the label on its back is blank). The same words on GUESS
+hold.
+
+It is that tester's yellow one with black keys and red stick caps, the colours
+of the maker's own pictures too. What the drawing leaves out is in the script:
+the back's swell behind each pair of shoulder keys (24.2 deep, where the thin
+part is 13.9 and the grip 20.2) with the trough between them, the battery's
+ribbed cover and its catch, the card slots, and the ports. All four corners
+are 5.8 round, by the maker's straight view; the drawing's 3.0 at the top is a
+guess.
+
+```sh
+blender -t 4 --background --python-exit-code 1 --python tools/build-r36splus-model.py -- --render
+```
+
+The poster is 960 x 1370 (`frame_mm = 155.55`), the same pose, studio and
+scale, with `res/readme/r36splus/systems.png` on its square screen (or
+`R36SPLUS_SCREEN`), and `res/readme/r36splus/nowplaying-cassette.png` for
+`r36splus-music.png`. The posters' AgX view washes the yellow out, so the
+shell is `c08000` in the model and comes out near the photos'
+(`R36SPLUS_SHELL` and `R36SPLUS_STICKS` set others: `ecece8` and `121315` are
+the white one).
+
+## R36H
+
+`r36h.glb`, `r36h-poster.webp`, `r36h-thumb.png` and `r36h-music.png` are the
+R36H, built by `tools/build-r36h-model.py` from the measures of the launcher's
+own drawing of it, `src/device/r36h_measures.h`, which the script reads from
+there: an inch tape and straight photos of a tester's unit (board
+HL-R36H-V21). The photos are reference only: nothing is traced from them, and
+no maker's mark is on the model. It is a visual reconstruction, not CAD: every
+number the script marks GUESS was not measured, and a caliper's number
+replaces it.
+
+It is that unit's green, drawn solid: the unit's shell is clear, and what
+shows through it is not modelled. Black keys and sticks, SELECT and START with
+leaning sides, L1 and R1 round the corners; on the back the two rubber pads,
+the battery cover's line and its slanting stripes.
+
+```sh
+blender -t 4 --background --python-exit-code 1 --python tools/build-r36h-model.py -- --render
+```
+
+The poster uses the Smart Pro's pose, studio and scale, 1480 x 800
+(`frame_mm = 90.83`), with `res/readme/r36h/systems.png` on its screen (or
+`R36H_SCREEN`), and `res/readme/r36h/nowplaying-cassette.png` for
+`r36h-music.png`. The posters' AgX view washes the green out, so the shell is
+`00694f` in the model and comes out near the photos' (`R36H_SHELL` and
+`R36H_KEYS` set others).
+
+## R46H
+
+`r46h.glb`, `r46h-poster.webp`, `r46h-thumb.png` and `r46h-music.png` are the
+R46H, built by `tools/build-r46h-model.py` from
+`src/device/r46h_measures.h`, which the script reads: the maker's straight
+view of its front, 5.778 px a millimetre at 162 mm, and published photos of
+one beside an R36H. Nobody has measured one with a tape or calipers yet. The
+pictures are reference only: nothing is traced from them, and no maker's mark
+is on the model. The same words on GUESS hold.
+
+It is the white one of the maker's picture with black keys: the grips' steps
+on its top and bottom edges and 1.7 of depth more behind them, the volume
+rocker, one speaker slot under each grip, and a plain back with four screws.
+
+```sh
+blender -t 4 --background --python-exit-code 1 --python tools/build-r46h-model.py -- --render
+```
+
+The poster is 1640 x 880 (`frame_mm = 99.92`), the same pose, studio and
+scale, with `res/readme/r46h/systems.png` on its screen (or `R46H_SCREEN`;
+`R46H_SHELL` and `R46H_KEYS` set other colours).
+
 ## R36H Pro Max
 
 `r36hpromax.glb`, `r36hpromax-poster.webp`, `r36hpromax-thumb.png` and
