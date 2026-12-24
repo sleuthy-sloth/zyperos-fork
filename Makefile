@@ -2008,6 +2008,12 @@ check-stickcal-skip: native
 check-accounts-redirect: native
 	@python3 tools/accounts-redirect-check.py
 
+# The AXP2202 gauge's counter word in the log on the TrimUI Brick, the Brick
+# Pro and the Smart Pro (plastron's kernel patch 0074), as plastron's own
+# `make gauge-word-check` holds it. Host compiler only, no device.
+check-gauge-word:
+	@$(MAKE) --no-print-directory -C plastron gauge-word-check
+
 # The GKD Pixel 2's battery level at a start (plastron's kernel patch
 # 9-px2-rk817-start-soc.patch): the voltage at rest, with the current's drop
 # taken out, and where a start's level comes from, as plastron's own `make
