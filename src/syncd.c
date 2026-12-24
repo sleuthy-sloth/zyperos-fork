@@ -1051,7 +1051,7 @@ static bool folders_apply(void)
 {
 	static sync_folder plan[SYNCFOLDERS_MAX], where[SYNCFOLDERS_MAX];
 	static char peers[SYNCD_DEVICES][SYNCD_ID], json[8192];
-	static bool changed[SYNCFOLDERS_MAX], present[SYNCFOLDERS_MAX];
+	static bool changed[SYNCFOLDERS_MAX], present[SYNCFOLDERS_MAX], ignores[SYNCFOLDERS_MAX];
 	const char *dirs[SYNCD_SYSTEMS], *cores[8], *pp[SYNCD_DEVICES];
 	syncfolders_card c = { P_CARD, P_SHARED };
 	char my_id[SYNCD_ID], dropped[SYNCFOLDERS_MAX][SYNCFOLDERS_ID];
@@ -1113,8 +1113,19 @@ static bool folders_apply(void)
 		first = false;
 	}
 	for (i = 0; i < n; i++) {
-		changed[i] = plan[i].id[0] != '\0';
-		if (!changed[i]) continue;
+		ignores[i] = changed[i] = plan[i].id[0] != '\0';
+		if (!changed[i]) {
+			/* Its config as it was, its ignore lines perhaps an earlier
+			 * version's */
+			char p[SYNCFOLDERS_PATH + 16], *t;
+			size_t tn;
+
+			snprintf(p, sizeof p, "%s/.stignore", where[i].path);
+			t = syncfile_read(p, 1 << 20, &tn);
+			ignores[i] = !syncfolders_ignored(where[i].group, t);
+			free(t);
+			continue;
+		}
 		change = true;
 		syncfile_mkdirs(plan[i].path);
 		/* Bios/ going to Syncthing for the first time: every file there held
@@ -1130,13 +1141,14 @@ static bool folders_apply(void)
 	LOCK();
 	if (change && !body.bad) ok = rdo("PUT", "/rest/config/folders", body.b);
 	else if (body.bad) ok = false;
-	/* Each changed folder's ignore lines: a file Syncthing writes in the
-	 * folder (.stignore), no change of its config */
+	/* The ignore lines of each changed folder, and of one that lacks some:
+	 * a file Syncthing writes in the folder (.stignore), no change of its
+	 * config */
 	for (i = 0; ok && i < n; i++) {
 		char path[256];
 
-		if (!changed[i] || !syncfolders_ignores_json(&plan[i], json, sizeof json)) continue;
-		if (rpath(path, sizeof path, "/rest/db/ignores?folder=", plan[i].id, NULL, NULL)) rdo("POST", path, json);
+		if (!ignores[i] || !syncfolders_ignores_json(&where[i], json, sizeof json)) continue;
+		if (rpath(path, sizeof path, "/rest/db/ignores?folder=", where[i].id, NULL, NULL)) rdo("POST", path, json);
 	}
 	if (ok) {
 		bool bios = false;

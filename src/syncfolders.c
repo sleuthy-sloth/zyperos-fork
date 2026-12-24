@@ -161,18 +161,47 @@ bool syncfolders_json(const sync_folder *f, const char *self, const char *const 
 	return w >= 0 && (size_t)w < n - k;
 }
 
+/* The group's ignore lines, NULL after the last; NULL for the BIOS folder */
+static const char *const *ignore_lines(sync_group group)
+{
+	/* The library is a live database of this card's (Favorites and
+	 * Play Time go apart, src/synclists.h); the undo slot is the state
+	 * before this handheld's last load, nobody else's */
+	static const char *const STATES[] = { "/library.db", "/library.db-*", "*.undo.state", "*.undo.bmp",
+	                                      SYNCFOLDERS_IGNORE_TMP, NULL };
+	/* What Diatom kept of a save this card could not read whole
+	 * (diatom/src/save.c, keep_unread) is this card's own */
+	static const char *const SAVES[] = { SYNCFOLDERS_IGNORE_TMP, "*.srm.unread*", NULL };
+	static const char *const REST[] = { SYNCFOLDERS_IGNORE_TMP, NULL };
+
+	return group == SG_BIOS ? NULL : group == SG_STATES ? STATES : group == SG_SAVES ? SAVES : REST;
+}
+
 bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n)
 {
-	int w;
+	const char *const *l = ignore_lines(f->group);
+	size_t k = 0;
+	int w = 0;
 
-	if (f->group == SG_BIOS) return false;
-	if (f->group == SG_STATES)
-		/* The library is a live database of this card's (Favorites and
-		 * Play Time go apart, src/synclists.h); the undo slot is the state
-		 * before this handheld's last load, nobody else's */
-		w = snprintf(out, n, "{\"ignore\":[\"/library.db\",\"/library.db-*\",\"*.undo.state\","
-		             "\"*.undo.bmp\",\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
-	else
-		w = snprintf(out, n, "{\"ignore\":[\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
-	return w >= 0 && (size_t)w < n;
+	if (!l) return false;
+	for (; *l && w >= 0 && k < n; l++, k += (size_t)w)
+		w = snprintf(out + k, n - k, "%s\"%s\"", k ? "," : "{\"ignore\":[", *l);
+	if (w < 0 || k >= n) return false;
+	w = snprintf(out + k, n - k, "]}");
+	return w >= 0 && (size_t)w < n - k;
+}
+
+bool syncfolders_ignored(sync_group group, const char *text)
+{
+	const char *const *l = ignore_lines(group);
+
+	for (; l && *l; l++) {
+		const char *p = text;
+		size_t len = strlen(*l);
+
+		while (p && !(strcspn(p, "\r\n") == len && !strncmp(p, *l, len)))
+			if ((p = strchr(p, '\n'))) p++;
+		if (!p) return false;
+	}
+	return true;
 }

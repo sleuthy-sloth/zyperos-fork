@@ -369,6 +369,16 @@ class Handler(BaseHTTPRequestHandler):
                         note("STIGNORE none")
             saved()
             return self.answer(200)
+        if p == "/rest/db/ignores" and method == "POST":
+            # As Syncthing does: the lines are the folder's .stignore
+            fid = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("folder", [""])[0]
+            if fid in folders:
+                try:
+                    with open(os.path.join(folders[fid]["path"], ".stignore"), "w") as ign:
+                        ign.write("".join(line + "\n" for line in json.loads(body)["ignore"]))
+                except OSError:
+                    pass
+            return self.answer(200)
         if p.startswith("/rest/config/folders/"):
             fid = urllib.parse.unquote(p.rsplit("/", 1)[1])
             if method == "PUT":

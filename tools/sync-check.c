@@ -628,6 +628,16 @@ static void check_folders(void)
 	{
 		sync_folder q = { "zyperos-saves-x", "Saves \"A\"\\B", "/x", SG_SAVES };
 
+		CHECK(syncfolders_ignores_json(&q, json, sizeof json) &&
+		      !strcmp(json, "{\"ignore\":[\"" SYNCFOLDERS_IGNORE_TMP "\",\"*.srm.unread*\"]}"),
+		      "a system's saves leave out what is kept of an unreadable one: %s", json);
+		CHECK(syncfolders_ignored(SG_SAVES, "*.srm.unread*\n// mine\n" SYNCFOLDERS_IGNORE_TMP "\n") &&
+		      syncfolders_ignored(SG_SAVES, SYNCFOLDERS_IGNORE_TMP "\r\n*.srm.unread*"),
+		      "all its lines there, in any order, others beside them");
+		CHECK(!syncfolders_ignored(SG_SAVES, SYNCFOLDERS_IGNORE_TMP "\n") &&
+		      !syncfolders_ignored(SG_SAVES, SYNCFOLDERS_IGNORE_TMP "\n// *.srm.unread*\n*.srm.unread*x\n") &&
+		      !syncfolders_ignored(SG_SAVES, "") && !syncfolders_ignored(SG_SAVES, NULL),
+		      "one missing, or only in a remark or a longer line");
 		CHECK(syncfolders_json(&q, "S", NULL, 0, json, sizeof json) && strstr(json, "Saves \\\"A\\\"\\\\B"),
 		      "a quote and a backslash escaped: %s", json);
 	}

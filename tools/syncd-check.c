@@ -657,6 +657,32 @@ int main(int argc, char **argv)
 	      log_count("PUT /rest/config/folders", NULL));
 	CHECK(!log_count("PUT /rest/config/folders", "P56IOI7-MZJNU2Y"), "no folder shared with the device nobody confirmed");
 #ifndef SYNCD_CHECK_OLD
+	/* A folder shared by a version before had fewer ignore lines, and its
+	 * config is not sent again: the lines are, for it alone */
+	{
+		static const char GBA[] = "POST /rest/db/ignores?folder=zyperos-saves-game-boy-advance";
+		char p[700];
+		FILE *o;
+		int puts = log_count("PUT /rest/config/folders", NULL), all = log_count("POST /rest/db/ignores", NULL),
+		    one = log_count(GBA, NULL);
+
+		snprintf(p, sizeof p, "%s/Saves/Game Boy Advance/.stignore", card);
+		CHECK(one == 1 && has_text(p, "*.srm.unread*\n"), "a system's saves sent with their ignore lines");
+		if ((o = fopen(p, "w"))) {
+			fputs("*.zyperos-new\n", o);
+			fclose(o);
+		}
+		syncd_set_group(SG_STATES, true);
+		for (i = 0; i < 100 && log_count(GBA, NULL) == one; i++) pass(&f, 50);
+		CHECK(has_text(p, "*.zyperos-new\n") && has_text(p, "*.srm.unread*\n"), "the line it had not is there");
+		syncd_set_group(SG_STATES, true);
+		pass(&f, 600);
+		CHECK(log_count(GBA, NULL) == one + 1 && log_count("POST /rest/db/ignores", NULL) == all + 1 &&
+		      log_count("PUT /rest/config/folders", NULL) == puts,
+		      "sent once, for that folder alone, no config changed: %d, %d and %d",
+		      log_count(GBA, NULL) - one, log_count("POST /rest/db/ignores", NULL) - all,
+		      log_count("PUT /rest/config/folders", NULL) - puts);
+	}
 	/* The BIOS group (src/syncbios.h): Bios/ shared with no delete taken,
 	 * scanned when Sync asks; every file of it held from Syncthing's first
 	 * scan, then decided once the other device's list is in */

@@ -104,6 +104,11 @@ bool syncfolders_json(const sync_folder *f, const char *self, const char *const 
  * writes itself (src/syncbios.h) */
 bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n);
 
+/* Whether a folder's .stignore, `text` (NULL: none), has every one of those
+ * lines: one shared by an earlier version may lack a newer one. True for the
+ * BIOS folder. */
+bool syncfolders_ignored(sync_group group, const char *text);
+
 /* A JSON string's inside for `s`, quotes not included */
 bool syncfolders_json_str(const char *s, char *out, size_t n);
 

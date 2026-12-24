@@ -17,7 +17,8 @@ CHECKS += check-sync
 #| nothing); the settings of the groups on (a shipped value never takes back a choice, a group
 #| off takes nothing, nothing of one handheld's hardware in any file, the accounts only with
 #| their group, the networks only the ones a handheld lacks); the folders other devices see (one
-#| a system, the PSP's one, the states' without the library, Staggered for 30 days); two saves
+#| a system, the PSP's one, the states' without the library, a system's saves without what is kept of an
+#| unreadable one, a line an earlier version's folder lacks sent for it alone, Staggered for 30 days); two saves
 #| of one game told apart by who played each (Play Time's sessions, never a copy's name, which
 #| carries whose change won), each auto state with the save it was made with, a save alone after
 #| a state, the pick under the game's names and the rest in the older copies at the folder's root,
