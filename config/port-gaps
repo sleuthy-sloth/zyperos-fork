@@ -11,9 +11,6 @@
 pixel2   notes  never got a page of its own in docs/devices/; still to write
 brick    notes  never got a page of its own in docs/devices/; still to write
 rg35xxsp llms   its line is still to write
-r36splus model  shown with the R36S's model; its own is still to build
-r36h     model  shown with the R36S's model; its own is still to build
-r46h     model  shown with the R36S's model; its own is still to build
 r36xx    model  shown with the R36S's model; its own is still to build
 k36      model  shown with the R36S's model; its own is still to build
 k36      place  one of "the clone boards" in the R36S's line, not named
@@ -21,4 +18,3 @@ k36      readme one of "the clone boards" in the R36S's cell, not named
 k36      guide  the R36S's section does not name it yet
 r36ultra model  shown with the R36S's model; its own is still to build
 r36ultra place  one of "the clone boards" in the R36S's line, not named
-r36ultra readme one of "the clone boards" in the R36S's cell, not named
