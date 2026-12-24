@@ -104,9 +104,9 @@ const device_profile device_profile_rg35xxsp = {
 	.usb_5v = "usb0-vbus",
 	/* The joypad's motor is on PWM channel 2 and the pad is its
 	 * FF_RUMBLE device (plastron's dts: pwms "enable"; the kernel builds
-	 * the single-ADC joypad driver): false until a unit has felt the
-	 * buzz. */
-	.rumble = false,
+	 * the single-ADC joypad driver). On for this test card, so MENU >
+	 * Sound > Rumble is there: nobody has said yet that an SP shakes. */
+	.rumble = true,
 	.player2 = false,       /* not built or tried on it */
 	/* Its USB-C is the port to a computer and its charger; the Wi-Fi radio
 	 * is built in, so no adapter shares the port and nothing is unplugged
