@@ -3768,6 +3768,15 @@ static void pc_release(void)
 	if (any) pkcopy_put(&PC, EV_SYN, SYN_REPORT, 0);
 }
 
+/* No copy after all: the joypad let go of, for the port to read */
+static void pc_drop(int pad)
+{
+	ioctl(pad, EVIOCGRAB, 0);
+	pc_held = false;
+	pc_pad = -1;
+	pkcopy_close(&PC);
+}
+
 /* Made, the joypad held and the line for launch.sh, before the port starts:
  * `pad` the joypad's file and `path` its node, `out` launch.sh's FIFO */
 static void pc_start(const char *out, int pad, const char *path)
@@ -3793,10 +3802,7 @@ static void pc_start(const char *out, int pad, const char *path)
 			pkcopy_js_of(path, js, sizeof js);
 			if (!pkcopy_line(line, sizeof line - 1, path, PC.node, js, PC.js) || !line[0]) {
 				fprintf(stderr, "portkeys: the copy's node not found; the port reads the joypad\n");
-				ioctl(pad, EVIOCGRAB, 0);
-				pc_held = false;
-				pc_pad = -1;
-				pkcopy_close(&PC);
+				pc_drop(pad);
 				line[0] = '\0';
 			}
 		}
@@ -3805,8 +3811,12 @@ static void pc_start(const char *out, int pad, const char *path)
 	nl = line + strlen(line);
 	nl[0] = '\n';
 	nl[1] = '\0';
-	if ((fd = open(out, O_WRONLY | O_NONBLOCK | O_CLOEXEC)) < 0 || write(fd, line, strlen(line)) < 0)
+	if ((fd = open(out, O_WRONLY | O_NONBLOCK | O_CLOEXEC)) < 0 || write(fd, line, strlen(line)) < 0) {
 		fprintf(stderr, "portkeys: launch.sh not told of the port's pad (%s: %s)\n", out, strerror(errno));
+		/* It waited its 3 s and started the port on the joypad itself: held
+		 * here, the port would have no buttons */
+		if (pc_held) pc_drop(pad);
+	}
 	if (fd >= 0) close(fd);
 }
 

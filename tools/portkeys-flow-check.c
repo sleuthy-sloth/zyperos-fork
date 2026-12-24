@@ -16,6 +16,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -25,6 +26,7 @@
 #include "eqdsp.h"
 #include "idle.h"
 #include "osdbar.h"
+#include "pkcopy.h"
 #include "pkhot.h"
 #include "pkkeys.h"
 #include "portmenu.h"
@@ -436,6 +438,72 @@ static void headset_checks(void)
 	ck(bt_sets == 0, "a volume never saved is left as it is");
 	headset = NULL;
 	levels = was;
+}
+/* The port's pad: made and told to launch.sh's FIFO, or the joypad let go of */
+#ifndef EVIOCGRAB               /* Linux's alone; the double only tells it from others */
+#define EVIOCGRAB 0x40044590ul
+#endif
+static pkcopy PC = { .fd = -1, .ff = -1 };
+static bool pc_held;
+static int pc_pad = -1, pad_grabs, pad_closed;
+static int pad_ioctl(int fd, unsigned long request, long on)
+{
+	(void)fd;
+	if (request == EVIOCGRAB) pad_grabs = on ? 1 : 0;
+	return 0;
+}
+static bool pad_open(pkcopy *c, int real, const char *path, const char *uinput)
+{
+	(void)c; (void)real; (void)path; (void)uinput;
+	return true;
+}
+static bool pad_line(char *out, size_t n, const char *re, const char *ce, const char *rj, const char *cj)
+{
+	(void)rj; (void)cj;
+	snprintf(out, n, "%s=%s", re, ce);
+	return true;
+}
+static bool pad_hotkeys(const char *tag) { (void)tag; return false; }
+#define ioctl(fd, request, on) pad_ioctl(fd, request, on)
+#define pkcopy_open pad_open
+#define pkcopy_close(c) ((void)(c), pad_closed++)
+#define pkcopy_js_of(event, js, n) ((void)(event), (js)[0] = '\0')
+#define pkcopy_line pad_line
+#define zychord_init(z) ((void)0)
+#define port_hotkeys pad_hotkeys
+#define menu_tag ((const char *)NULL)
+#include "portkeys-pad.inc"
+#undef menu_tag
+#undef port_hotkeys
+#undef zychord_init
+#undef pkcopy_line
+#undef pkcopy_js_of
+#undef pkcopy_close
+#undef pkcopy_open
+#undef ioctl
+static void pad_checks(void)
+{
+	char dir[] = "/tmp/portkeys-pad.XXXXXX", fifo[64], got[128] = "";
+	int fd = -1;
+
+	ck(mkdtemp(dir) != NULL, "a folder for launch.sh's FIFO");
+	snprintf(fifo, sizeof fifo, "%s/pad", dir);
+	snprintf(PC.node, sizeof PC.node, "/dev/input/event9");
+	ck(mkfifo(fifo, 0600) == 0 && (fd = open(fifo, O_RDWR | O_NONBLOCK)) >= 0, "launch.sh waits at it");
+	pc_start(fifo, 5, "/dev/input/event3");
+	ck(read(fd, got, sizeof got - 1) > 0 && !strcmp(got, "/dev/input/event3=/dev/input/event9\n"),
+	   "launch.sh is told of the copy");
+	ck(pc_held && pc_pad == 5 && pad_grabs == 1 && !pad_closed, "and the joypad is held");
+	/* It waits 3 s, closes it and starts the port on the joypad */
+	pc_held = false; pc_pad = -1; pad_grabs = 0;
+	close(fd);
+	pc_start(fifo, 5, "/dev/input/event3");
+	ck(!pc_held && pc_pad == -1 && pad_grabs == 0 && pad_closed == 1,
+	   "launch.sh waits no more: the joypad is let go of, for the port to read");
+	unlink(fifo);
+	pc_start(fifo, 5, "/dev/input/event3");
+	ck(!pc_held && pad_grabs == 0 && pad_closed == 2, "nor is it held with the FIFO gone");
+	rmdir(dir);
 }
 static void menu_fb_checks(void);
 static void menu_waiting_checks(void);
@@ -1246,6 +1314,7 @@ int main(void)
 	run_loop();
 	ck(pc_gone == 1, "the joypad gone, the port's pad is told");
 	headset_checks();
+	pad_checks();
 	menu_fb_checks();
 	menu_waiting_checks();
 	printf("portkeys-flow: %d checks, %d failed\n", checks, failures);

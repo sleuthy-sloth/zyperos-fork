@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile the actual portkeys reader and loop, its menu's and lock's stop and go on a
-framebuffer panel (menu_show_fb), the menu over a port still starting (menu_waiting), and the
-degrees "Getting hot" is said at (heat_trip_c), with deterministic syscall doubles."""
+framebuffer panel (menu_show_fb), the menu over a port still starting (menu_waiting), the
+port's pad told to launch.sh (pc_start), and the degrees "Getting hot" is said at (heat_trip_c), with deterministic syscall doubles."""
 from pathlib import Path
 import os
 import shlex
@@ -28,6 +28,10 @@ heat_end = source.index("/* A notice from the launcher's file", heat)
 # And the Bluetooth headset's volume, whole: headset_volume
 hs = source.index('static const char *headset;')
 hs_end = source.index('static void apply_volume(void)', hs)
+# And the port's pad made and told to launch.sh, or let go of again, whole:
+# pc_drop and pc_start
+pad = source.index('static void pc_drop(int pad)\n{')
+pad_end = source.index('/* An event of the joypad, read', pad)
 with tempfile.TemporaryDirectory(prefix='portkeys-flow-') as tmp:
     generated = Path(tmp) / 'portkeys-flow.inc'
     generated.write_text(
@@ -44,6 +48,8 @@ with tempfile.TemporaryDirectory(prefix='portkeys-flow-') as tmp:
         f'#line {source[:heat].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[heat:heat_end])
     (Path(tmp) / 'portkeys-headset.inc').write_text(
         f'#line {source[:hs].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[hs:hs_end])
+    (Path(tmp) / 'portkeys-pad.inc').write_text(
+        f'#line {source[:pad].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[pad:pad_end])
     binary = str(Path(tmp) / 'check')
     command = shlex.split(os.environ.get('CC', 'cc'))
     command += shlex.split(os.environ.get('PK_FLOW_CFLAGS', '-O2 -Wall -Wextra -Werror'))
