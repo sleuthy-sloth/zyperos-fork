@@ -294,7 +294,7 @@ class Message:
         print("say Looking for %s" % join(names), flush=True)
 
     def begin(self, info, n, of):
-        print("say Downloading %s, %s%s. This port needs it, and starts when it is done." %
+        print("say Downloading %s, %s%s. The port starts when it is done." %
               (info["name"], mb(info["size"]), " (%d of %d)" % (n, of) if of > 1 else ""), flush=True)
 
     def progress(self, info, got):

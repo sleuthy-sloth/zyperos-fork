@@ -337,6 +337,8 @@ def words(bash):
         ("no words, exit with a command's code", 'false; rc=$?\n[ $rc -eq 0 ] || exit $rc\n', "failed", ours),
         ("its own text for the window", 'echo "PATCH_FAIL_MSG:There is no disc image."\necho "Patching process failed!"\nexit 1\n',
          "failed", "There is no disc image."),
+        ("a log of its own by tee, which speaks last", 'exec > >(sleep 0.3; tee "$GAMEDIR/patchlog.txt") 2>&1\n'
+         'echo "PATCH_FAIL_MSG:No room."\necho "Patching process failed."\nexit 1\n', "failed", "No room."),
         ("killed (no memory left)", 'echo "at it"\nkill -9 $$\n', "failed", ours),
         ("no exit of its own, its last rm found nothing", 'echo "Done"\nrm "$GAMEDIR/nothere" 2> /dev/null\n', "complete", None),
         ("an exit 1 that is only a comment", '# exit 1\nrm "$GAMEDIR/nothere" 2> /dev/null\n', "complete", None),
@@ -453,7 +455,7 @@ def starts(bash):
     c = Card(bash)
     out, rc = run(c, mono)
     check("it is missing: said, downloaded, the message closed, mounted: " + (out[0] if out else ""),
-          out == ["MESSAGE Downloading Mono 6.12.0.122, 1 MB. This port needs it, and starts when it is done.",
+          out == ["MESSAGE Downloading Mono 6.12.0.122, 1 MB. The port starts when it is done.",
                   "CLOSED", mounted, "END"] and c.whole(M), (out, rc, c.err))
     c.end()
 

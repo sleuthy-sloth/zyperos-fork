@@ -5765,9 +5765,8 @@ Update's page (11.17) with its own words, and its own art.
   (`res/portmaster/port-runtimes.py` has the words). In the patch window,
   before the port's setup: "Downloading DotNet 8.0.12, 30 MB (1 of 2)",
   then "DotNet 8.0.12: 12 of 30 MB" at each tenth. As a start script mounts
-  one, PortMaster's message: the same first words, with "This port needs it,
-  and starts when it is done.", then how far at each quarter. What stops it
-  is one text that names every runtime still missing and what to do: no
+  one, PortMaster's message: the same first words, with "The port starts
+  when it is done.", then how far at each quarter. What stops it is one text that names every runtime still missing and what to do: no
   network ("This port needs DotNet 8.0.12 and GMToolkit (151 MB). Connect
   to Wi-Fi and start it again."), no room, or a download that did not
   finish. A setup that failed says "The setup did not finish. Check that
