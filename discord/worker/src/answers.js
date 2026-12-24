@@ -14,6 +14,7 @@ export const LINKS = {
     "**Bugs and ideas:** https://zyperos.com/board\n" +
     "**Code:** https://github.com/tarikbc/ZyperOS\n" +
     "**Guide:** https://github.com/tarikbc/ZyperOS/blob/main/docs/guide.md\n" +
+    "**Developers:** https://zyperos.com/docs/\n" +
     "**Discord:** https://discord.gg/Ust8sE22Tm",
 };
 
