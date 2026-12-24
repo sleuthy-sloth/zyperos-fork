@@ -18,7 +18,7 @@ HAS_PORTKEYS=0     # not in its payload (src/device/rg35xxsp_build.c)
 HAS_PORT_STILL=0   # a port's loading screen has nothing to hold here
 HAS_PORT_TURN=0    # its panel is not turned
 HAS_ZYHOME=1       # MENU+START held: zyhome knows its keys (tools/zyhome.c)
-HAS_USBDRIVE=0     # Flash Drive: its OTG port as a USB device is untried
+HAS_USBDRIVE=1     # plastron's usbdrive with board/rg35xxsp/usbdrive.h (usbrole owns the link)
 HAS_OFF_PENDING=1  # its power-off has the Pixel 2's last step (plastron's lastoff)
 # The equalizer over a port's sound sits on the same H616 dmix every program
 # mixes into (plastron's /etc/asound.conf), and a USB-C DAC on "usb".
