@@ -11,6 +11,10 @@
 #              PROPRIETARY.txt); NAME where not given
 #   SOC        its SoC family, where a script does one family's work (the
 #              A133's kernel, built outside Buildroot): a133, rk3326
+#   KERNEL     a kernel built outside Buildroot: the make target that builds
+#              it, and its folder in the volume; none where Buildroot does
+#   KERNEL_INPUTS  what that kernel is built from, each a path under plastron/
+#              (scripts/kernel-inputs.sh)
 #   DEFCONFIG  configs/<this>, the system's Buildroot config
 #   FRAGMENTS  the config fragments merged over it, in order, each a file
 #              under buildroot/board/
@@ -25,7 +29,7 @@
 #              docs/updates.md, "The kernel's form")
 #   IMAGE_NEEDS  programs a release's image must carry, under its root
 #
-# Sourced by build.sh, release.sh and build-brick-kernel.sh in the
+# Sourced by build.sh, release.sh and the kernels' build scripts in the
 # container, where the boards are /src/buildroot/board, and by ZyperOS's
 # tools/release.sh with PLASTRON_BOARDS set. ZyperOS's make
 # check-plastron-flavors holds every file to its defconfig and fragments.

@@ -6,6 +6,8 @@ NAME=TrimUI Brick
 # Allwinner's 4.9 kernel for the A133, built outside Buildroot (make
 # brick-kernel, scripts/build-brick-kernel.sh) before the image
 SOC=a133
+KERNEL=brick-kernel
+KERNEL_INPUTS=scripts/build-brick-kernel.sh docker/brick-kernel buildroot/board/brick/linux buildroot/board/brick/dts
 DEFCONFIG=brick_defconfig
 FRAGMENTS=zyperos/ports.config
 OUTPUT=/work/output-brick

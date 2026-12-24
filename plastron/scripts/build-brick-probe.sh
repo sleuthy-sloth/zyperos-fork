@@ -21,6 +21,9 @@ OUT=/work/brick-probe
 plastron_lock "$OUT"
 plastron_lock "${HOST%/host}" -s
 plastron_lock /work/brick-kernel -s
+. /src/scripts/flavor.sh
+. /src/scripts/kernel-inputs.sh
+kernel_inputs_check "$(flavor_of_device brick)" || exit 1
 export SOURCE_DATE_EPOCH=1791936000
 # genimage calls mkdosfs and mcopy, Buildroot's host builds of them
 export PATH=$HOST/bin:$HOST/sbin:$PATH

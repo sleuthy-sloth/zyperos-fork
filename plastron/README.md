@@ -118,6 +118,13 @@ make sdk            # the last Pixel 2 build's toolchain and libraries, as an SD
 make shell          # a shell in the build container
 ```
 
+The Brick's, the Smart Pro's and the Smart Pro S's kernels are built outside
+Buildroot and stay in the volume (`make brick-kernel`, `smartpro-kernel`,
+`smartpros-kernel`). An image takes one only when it was built from the source
+as it is now: after a change to its patches, config, device tree or build
+script, the image's build stops at once and names the command to run
+(`scripts/kernel-inputs.sh`).
+
 The first build takes a while: it builds the whole toolchain. After that,
 Buildroot only rebuilds what changed. Buildroot alone never notices a change
 to a local package (the launcher and Diatom from the ZyperOS checkout, and the

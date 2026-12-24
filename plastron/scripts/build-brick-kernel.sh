@@ -78,6 +78,12 @@ IMAGES=$KDIR/images
 . /src/scripts/lock.sh
 plastron_lock "$KDIR"
 mkdir -p /work/dl "$IMAGES"
+# The sum of what it is built from, taken before the first file is read and
+# written beside the finished kernel, for the image build to compare
+# (scripts/kernel-inputs.sh)
+. /src/scripts/kernel-inputs.sh
+INPUTS=$(kernel_inputs_sum "$(flavor_of_device "$DEV")")
+rm -f "$IMAGES/inputs.sum"
 
 f=/work/dl/$LINUX_BASE.tar.xz
 [ -f "$f" ] || wget -q -O "$f" "$LINUX_URL"
@@ -143,3 +149,4 @@ for dts in /src/buildroot/board/$DEV/dts/sun50iw10p1-trimui-*.dts; do
 done
 [ -f "$IMAGES/$DEV.dtb" ] || { echo "build-brick-kernel: no $DEV.dtb (board/$DEV/dts/sun50iw10p1-trimui-$DEV.dts)" >&2; exit 1; }
 strings "$IMAGES/Image" | grep -m1 "^Linux version"
+echo "$INPUTS" > "$IMAGES/inputs.sum"

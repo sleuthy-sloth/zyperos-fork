@@ -7,6 +7,8 @@ NAME=TrimUI Smart Pro S
 # Allwinner's Linux 5.15 for the A523, built outside Buildroot (make
 # smartpros-kernel, scripts/build-smartpros-kernel.sh) before the image
 SOC=a523
+KERNEL=smartpros-kernel
+KERNEL_INPUTS=scripts/build-smartpros-kernel.sh docker/brick-kernel buildroot/board/smartpros/linux buildroot/board/smartpros/dts
 DEFCONFIG=smartpros_defconfig
 FRAGMENTS=zyperos/ports.config
 OUTPUT=/work/output-smartpros

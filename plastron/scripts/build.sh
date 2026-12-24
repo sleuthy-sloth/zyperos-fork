@@ -32,6 +32,16 @@ OUTPUT=${PLASTRON_OUTPUT:-$OUTPUT}
 . /src/scripts/lock.sh
 plastron_lock "$OUTPUT"
 
+# A kernel built outside Buildroot goes into the image as it is in the
+# volume: only one built from this source (scripts/kernel-inputs.sh), and
+# held still until the image has it
+KERNEL=$(flavor_get "$flavor" KERNEL)
+if [ -n "$KERNEL" ]; then
+	. /src/scripts/kernel-inputs.sh
+	plastron_lock "/work/$KERNEL" -s
+	kernel_inputs_check "$flavor" || exit 1
+fi
+
 mkdir -p /work/dl
 if [ ! -d "$BUILDROOT" ]; then
 	tarball=/work/dl/buildroot-$BUILDROOT_VERSION.tar.xz
