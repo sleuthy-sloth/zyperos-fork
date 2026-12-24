@@ -75,6 +75,7 @@ static void merge(void)
 	sent(NULL, dev_coreopts_pixel2, "PSP", line, sizeof line);
 	ck(has(line, "ppsspp_frameskip=disabled") && has(line, "ppsspp_auto_frameskip=disabled") &&
 	   has(line, "ppsspp_frame_duplication=disabled"), "the PSP draws every frame (the Pixel 2's)");
+	ck(has(line, "ppsspp_gow_half_rate=enabled"), "God of War at 30 fps on the RK3326");
 	sent(mine, dev_coreopts_pixel2, "PSP", line, sizeof line);
 	ck(has(line, "ppsspp_frameskip=1") && !has(line, "ppsspp_frameskip=disabled"),
 	   "a player's PSP frameskip over the device's");

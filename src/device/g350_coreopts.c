@@ -48,6 +48,9 @@ const dev_default dev_coreopts_g350[] = {
 	{ "coreopt.PSP.ppsspp_skip_gpu_readbacks",            "enabled" },
 	{ "coreopt.PSP.ppsspp_texture_anisotropic_filtering", "disabled" },
 	{ "coreopt.PSP.ppsspp_texture_scaling_level",         "disabled" },
+	/* God of War's fights at 30 pictures a second and the game's full speed,
+	 * as on the R36S, the same chip */
+	{ "coreopt.PSP.ppsspp_gow_half_rate",                 "enabled" },
 	/* PrBoom's rumble: the G350 has a PWM0 rumble motor */
 	{ "coreopt.DOOM.prboom-rumble",                       "enabled" },
 	{ NULL, NULL },

@@ -48,5 +48,9 @@ const dev_default dev_coreopts_r36s[] = {
 	{ "coreopt.PSP.ppsspp_skip_gpu_readbacks",            "enabled" },
 	{ "coreopt.PSP.ppsspp_texture_anisotropic_filtering", "disabled" },
 	{ "coreopt.PSP.ppsspp_texture_scaling_level",         "disabled" },
+	/* God of War's fights at 30 pictures a second and the game's full speed:
+	 * at up to 60 the first one ran at 0.65x of it (mk/patches/
+	 * ppsspp-gow-half-rate.patch, 2026-12-24) */
+	{ "coreopt.PSP.ppsspp_gow_half_rate",                 "enabled" },
 	{ NULL, NULL },
 };
