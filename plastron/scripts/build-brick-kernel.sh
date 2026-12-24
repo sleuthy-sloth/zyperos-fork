@@ -62,7 +62,16 @@ KDIR=${KERNEL_DIR:-/work/$DEV-kernel}
 SRC=${KERNEL_SRC:-$KDIR/linux}
 OUT=${KERNEL_OUT:-$KDIR/out}
 GPU=${KERNEL_GPU:-$KDIR/gpu}
-export KBUILD_BUILD_VERSION=${KBUILD_BUILD_VERSION:-1}
+# What it states about apps (board/$DEV/linux/apps-level), as a word of its
+# version text: "#1 zyapps=1 SMP ...". Not in the release, which the modules
+# carry; no file, no word
+APPS_LEVEL=
+f=/src/buildroot/board/$DEV/linux/apps-level
+if [ -f "$f" ]; then
+	APPS_LEVEL=$(sed '/^#/d' "$f")
+	echo "$APPS_LEVEL" | grep -qxE '[1-9][0-9]{0,3}' || { echo "$(basename "$0"): $f has no number from 1 to 9999" >&2; exit 1; }
+fi
+export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}${APPS_LEVEL:+ zyapps=$APPS_LEVEL}"
 export KBUILD_BUILD_TIMESTAMP=${KBUILD_BUILD_TIMESTAMP:-Wed Oct 14 00:00:00 UTC 2026}
 export KBUILD_BUILD_USER=${KBUILD_BUILD_USER:-plastron}
 export KBUILD_BUILD_HOST=${KBUILD_BUILD_HOST:-plastron}
@@ -142,4 +151,6 @@ for dts in /src/buildroot/board/$DEV/dts/sun50iw10p1-trimui-*.dts; do
 	dtc -q -I dts -O dtb -o "$IMAGES/${id%.dts}.dtb" "$dts"
 done
 [ -f "$IMAGES/$DEV.dtb" ] || { echo "build-brick-kernel: no $DEV.dtb (board/$DEV/dts/sun50iw10p1-trimui-$DEV.dts)" >&2; exit 1; }
+[ -z "$APPS_LEVEL" ] || strings "$IMAGES/Image" | grep "^Linux version" | grep -q " zyapps=$APPS_LEVEL " ||
+	{ echo "$(basename "$0"): the kernel does not state zyapps=$APPS_LEVEL" >&2; exit 1; }
 strings "$IMAGES/Image" | grep -m1 "^Linux version"
