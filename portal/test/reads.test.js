@@ -52,6 +52,8 @@ describe("the database that counts", () => {
     expect(await said(DB)).toEqual(await said(env.DB));
     expect((await DB.prepare("SELECT title FROM requests WHERE id > ? AND title != ?").bind(0, "One").all()).results).toEqual([{ title: "Two" }]);
     const upd = "UPDATE requests SET body = 'x'";
+    // The triggers' own changes are in the number, and a second run changes no words
+    await run(upd);
     expect((await DB.prepare(upd).run()).meta.changes).toBe((await env.DB.prepare(upd).run()).meta.changes);
     expect((await DB.batch([DB.prepare("SELECT COUNT(*) AS n FROM requests"), DB.prepare("SELECT title FROM requests WHERE title = ?").bind("Two")])).map(r => r.results)).toEqual([[{ n: 2 }], [{ title: "Two" }]]);
     await expect(DB.prepare("SELECT * FROM no_table").all()).rejects.toThrow(/no such table/);

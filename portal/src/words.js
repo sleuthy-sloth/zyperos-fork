@@ -29,7 +29,8 @@ export const words = t => [...new Set(flat(t).split(/\s+/).filter(w => w.length 
 // items: by id, { v, id, kind, title, status, handheld, close_reason, votes, t, b }
 // (t and b: the title and text as they are searched), or { v } for one that no search may find
 let kept = null;
-export const forgetWords = async () => { kept = null; await caches.default.delete(COPY); };
+// For the tests, where one isolate runs them all: as before the first search
+export const forgetWords = async () => { kept = null; try { await caches.default.delete(COPY); } catch (e) { console.error("the words' copy", e.message); } };
 const put = (k, r) => {
   const had = k.items.get(r.id);
   // Two requests may ask at once, and the older answer come last
