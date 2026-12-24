@@ -842,6 +842,8 @@
  "Work on it": "Nhận làm",
  "Work:": "Làm việc:",
  "Working on ZyperOS? Your coding tool can use the Board while you work: read a bug with its comments, pictures and videos, claim it, and tell people how it goes. The Board is an MCP server, so any tool that speaks MCP can connect.": "Bạn đang làm ZyperOS? Công cụ lập trình của bạn có thể dùng Board trong lúc bạn làm: đọc một lỗi kèm bình luận, ảnh và video, nhận làm, và cho mọi người biết tiến độ. Board là một máy chủ MCP, nên công cụ nào hỗ trợ MCP cũng kết nối được.",
+ "{docs} say how to run ZyperOS on your computer, how the system works and how to find something to do.": "{docs} cho biết cách chạy ZyperOS trên máy tính của bạn, hệ thống hoạt động thế nào và cách tìm việc để làm.",
+ "The developer docs": "Tài liệu cho nhà phát triển",
  "Works for me": "Đã ổn với tôi",
  "Works for me on #{id}": "Đã ổn với tôi ở #{id}",
  "Write in any language: the Board shows it in English for everyone, with your words below.": "Viết bằng ngôn ngữ nào cũng được: Board hiển thị bằng tiếng Anh cho mọi người, kèm lời của bạn bên dưới.",

@@ -300,6 +300,17 @@ def users_icon():
     return g.outline()
 ICONS['users'] = (users_icon(), {'A': '#b3baff', 'B': '#7c86f7', 'C': '#4f5bd5', 'D': '#6d76d0', 'E': '#5059b8', 'F': '#3a4294', '#': '#1e2365'})
 
+# YouTube's play mark on cells, white on its red, on a wide tile lit as the
+# others are: for the support page's "Ask a YouTuber to try it". The mark's
+# lower edge is a shade darker, so it stands on the tile
+ICONS['youtube'] = ([
+    "....................", "....................", "....................", "..################..",
+    ".#AAAAAAAAAAAAAAAC#.", "#ABBBBBBBBBBBBBBBBC#", "#ABBBBBDBBBBBBBBBBC#", "#ABBBBBDDDBBBBBBBBC#",
+    "#ABBBBBDDDDDBBBBBBC#", "#ABBBBBDDDDDDDBBBBC#", "#ABBBBBDDDDDDEBBBBC#", "#ABBBBBDDDDEBBBBBBC#",
+    "#ABBBBBDDEBBBBBBBBC#", "#ABBBBBEBBBBBBBBBBC#", "#ABBBBBBBBBBBBBBBBC#", ".#CCCCCCCCCCCCCCCC#.",
+    "..################..", "....................", "....................", "...................."],
+    {'#': '#5a0c14', 'A': '#ff8f86', 'B': '#f52b33', 'C': '#b41622', 'D': '#ffffff', 'E': '#ffd3cf'})
+
 
 def rows_of(grid):
     return grid.rows() if isinstance(grid, G) else grid

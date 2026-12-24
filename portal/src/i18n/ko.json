@@ -842,6 +842,8 @@
  "Work on it": "맡기",
  "Work:": "작업:",
  "Working on ZyperOS? Your coding tool can use the Board while you work: read a bug with its comments, pictures and videos, claim it, and tell people how it goes. The Board is an MCP server, so any tool that speaks MCP can connect.": "ZyperOS를 개발하고 있나요? 작업하는 동안 코딩 도구가 Board를 쓸 수 있어요: 댓글, 사진, 영상과 함께 버그를 읽고, 맡고, 진행 상황을 알릴 수 있어요. Board는 MCP 서버라서 MCP를 지원하는 도구라면 무엇이든 연결할 수 있어요.",
+ "{docs} say how to run ZyperOS on your computer, how the system works and how to find something to do.": "{docs}에는 컴퓨터에서 ZyperOS를 실행하는 방법, 시스템이 작동하는 방식, 할 일을 찾는 방법이 있어요.",
+ "The developer docs": "개발자 문서",
  "Works for me": "잘 돼요",
  "Works for me on #{id}": "#{id}: 잘 돼요",
  "Write in any language: the Board shows it in English for everyone, with your words below.": "어떤 언어로 써도 돼요: Board가 모두에게 영어로 보여 주고, 그 아래에 원문을 남겨요.",

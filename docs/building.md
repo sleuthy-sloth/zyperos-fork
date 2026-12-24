@@ -147,7 +147,10 @@ runner each (`make check` with `CHECK_SHARD=I/10`), beside `check-macos`
 (`make check-simulator check-qemu-image check-libco`: the simulator's Swift
 tests draw with CoreGraphics, `tools/qemu-run.sh start` is a Mac's, and
 `check-libco` runs aarch64 code on its Apple silicon), and `check` is
-green when all eleven are. Until 2026-12-03 the parts ran on macOS, whose
+green when all ten Linux parts are. `check-macos` shows its own result and is
+not in `check`: GitHub can go hours with no Mac to give, which is no fault of
+the pull request's. The merge train runs those three on a Mac before it moves
+`main`. Until 2026-12-03 the parts ran on macOS, whose
 runners often waited longer in GitHub's queue than the suite takes.
 `tools/check-run.py --shard` deals the checks out by CI's own times
 (`tools/check-times.tsv`, longest first, each to the part with the least), and

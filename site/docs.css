@@ -392,6 +392,10 @@ dialog.search::backdrop { background: var(--scrim); }
   .table-wrap th, .table-wrap td { padding: 10px 12px; }
   .table-wrap tr > :first-child { padding-left: 20px; }
   .table-wrap th:first-child { min-width: 7em; }
+  /* a phone has no room for a long path or a command on one line: it may break, so no table runs out sideways */
+  .table-wrap th:first-child:has(code) { min-width: 9.5em; }
+  .table-wrap.checks td { overflow-wrap: anywhere; }
+  .table-wrap tbody th code, .table-wrap td code, .table-wrap td code.nb { white-space: normal; overflow-wrap: anywhere; }
   .step { padding: 26px 0 0 0; }
   .step-top, .step.no-screen .step-top { display: block; }
   .step .step-head { padding-left: 46px; font-size: 22px; min-height: 34px; }

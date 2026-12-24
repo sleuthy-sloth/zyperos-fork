@@ -844,6 +844,8 @@
  "Work on it": "S'en occuper",
  "Work:": "Travailler :",
  "Working on ZyperOS? Your coding tool can use the Board while you work: read a bug with its comments, pictures and videos, claim it, and tell people how it goes. The Board is an MCP server, so any tool that speaks MCP can connect.": "Vous travaillez sur ZyperOS ? Votre outil de programmation peut utiliser le Board pendant que vous travaillez : lire un bug avec ses commentaires, images et vidéos, le prendre en charge, et dire aux gens où vous en êtes. Le Board est un serveur MCP, donc tout outil qui parle MCP peut s'y connecter.",
+ "{docs} say how to run ZyperOS on your computer, how the system works and how to find something to do.": "{docs} explique comment lancer ZyperOS sur votre ordinateur, comment le système fonctionne et comment trouver quoi faire.",
+ "The developer docs": "La documentation pour développeurs",
  "Works for me": "Ça marche chez moi",
  "Works for me on #{id}": "Ça marche chez moi sur #{id}",
  "Write in any language: the Board shows it in English for everyone, with your words below.": "Écrivez dans n'importe quelle langue : le Board l'affiche en anglais pour tout le monde, avec vos mots en dessous.",

@@ -47,7 +47,7 @@ The widths are not to scale: on a 64 GB card the games partition is 98% of it.
 <div class="sf-reads"><span class="tag root">System</span></div>
 <div class="sf-stage"><span class="n">7</span><div><b>The card with your games</b><p><code>datapart</code> mounts the games partition. On the first start of a new card it makes that partition. Then <code>zyperos</code> applies an update that waits, and starts <code>launch.sh</code>.</p></div></div>
 <div class="sf-reads"><span class="tag root">System</span><span class="tag games">Games</span></div>
-<div class="sf-stage"><span class="n">8</span><div><b>launch.sh</b><p>It starts Diatom, which will run the games, so it is ready before the first game. Then it starts the launcher, <code>zyperos.elf</code>, and starts it again if it ever ends.</p><p class="where"><code>sd/zyperos/launch.sh</code></p></div></div>
+<div class="sf-stage"><span class="n">8</span><div><b>launch.sh</b><p>It starts Diatom, which will run the games, so it is ready before the first game. Then it starts the launcher, <code>zyperos.elf</code>, and starts it again when it ends by itself. A launcher that ends to power off, to restart or to run a port has asked for that first.</p><p class="where"><code>sd/zyperos/launch.sh</code></p></div></div>
 <div class="sf-reads"><span class="tag games">Games</span></div>
 <div class="sf-screen home" style="grid-row: 10 / span 2"><i></i>The home</div>
 <div class="sf-stage"><span class="n">9</span><div><b>The launcher draws the home</b><p>It takes the screen from <code>splash</code>, which holds its last picture until the launcher has shown two frames. The logo turns into the home with no dark frame between them.</p><p class="where"><code>src/main.c</code>, <code>src/device/pixel2.c</code></p></div></div>

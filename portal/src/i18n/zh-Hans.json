@@ -842,6 +842,8 @@
  "Work on it": "认领",
  "Work:": "工作：",
  "Working on ZyperOS? Your coding tool can use the Board while you work: read a bug with its comments, pictures and videos, claim it, and tell people how it goes. The Board is an MCP server, so any tool that speaks MCP can connect.": "在开发 ZyperOS？你的编程工具可以在你工作时使用 Board：阅读问题及其评论、图片和视频，认领它，并告诉大家进展。Board 是一个 MCP 服务器，任何支持 MCP 的工具都能连接。",
+ "{docs} say how to run ZyperOS on your computer, how the system works and how to find something to do.": "{docs}说明了如何在电脑上运行 ZyperOS、系统如何工作，以及如何找到可以做的事。",
+ "The developer docs": "开发者文档",
  "Works for me": "我这边正常",
  "Works for me on #{id}": "在 #{id} 上报告正常",
  "Write in any language: the Board shows it in English for everyone, with your words below.": "可以用任何语言写：Board 会以英文向所有人显示，并在下方附上你的原文。",

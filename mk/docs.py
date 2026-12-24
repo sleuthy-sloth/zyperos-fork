@@ -250,27 +250,28 @@ class Page:
             held.append(f'<a href="{esc(self.href(m.group(2)))}">{self.inline(m.group(1))}</a>')
             return f'\x00{len(held) - 1}\x00'
         text = re.sub(r'\[((?:[^\]`]|`[^`]*`)+)\]\(([^)\s]+)\)', link, text)
-        out = []
-        for part in re.split(r'(`[^`]+`)', text):
-            if len(part) > 2 and part.startswith('`') and part.endswith('`'):
-                self.named.append(part[1:-1])
-                keep = ' class="nb"' if len(part) <= 30 else ''
-                out.append(f'<code{keep}>{esc(part[1:-1])}</code>')
-                continue
-            s = esc(part, quote=False)
-            s = re.sub(r'&lt;(/?kbd)&gt;', r'<\1>', s)
 
-            def bold(m):
-                word = m.group(1)
-                if word in ROUND:
-                    return f'<kbd class="key round">{word}</kbd>'
-                if word in PILL:
-                    return f'<kbd class="key">{word}</kbd>'
-                return f'<strong>{word}</strong>'
-            s = re.sub(r'\*\*([^*]+)\*\*', bold, s)
-            s = re.sub(r'(?<![\w*])\*([^*\s][^*]*)\*(?!\w)', r'<em>\1</em>', s)
-            out.append(s)
-        return re.sub(r'\x00(\d+)\x00', lambda m: held[int(m.group(1))], ''.join(out))
+        # code is held as a link is, so that bold words around it are found
+        # in the whole line (a line cut at its code had no bold across it)
+        def code(m):
+            self.named.append(m.group(1))
+            keep = ' class="nb"' if len(m.group(0)) <= 30 else ''
+            held.append(f'<code{keep}>{esc(m.group(1))}</code>')
+            return f'\x00{len(held) - 1}\x00'
+        text = re.sub(r'`([^`]+)`', code, text)
+        s = esc(text, quote=False)
+        s = re.sub(r'&lt;(/?kbd)&gt;', r'<\1>', s)
+
+        def bold(m):
+            word = m.group(1)
+            if word in ROUND:
+                return f'<kbd class="key round">{word}</kbd>'
+            if word in PILL:
+                return f'<kbd class="key">{word}</kbd>'
+            return f'<strong>{word}</strong>'
+        s = re.sub(r'\*\*([^*]+)\*\*', bold, s)
+        s = re.sub(r'(?<![\w*])\*([^*\s][^*]*)\*(?!\w)', r'<em>\1</em>', s)
+        return re.sub(r'\x00(\d+)\x00', lambda m: held[int(m.group(1))], s)
 
     def blocks(self, src):
         lines = src.split('\n')
@@ -706,9 +707,10 @@ def check():
         home, books, built = load()
     except Fault as e:
         return [str(e)]
-    targets = set(re.findall(r'^([A-Za-z0-9_.-]+):', (ROOT / 'Makefile').read_text(encoding='utf-8'), re.M))
-    for mk in (ROOT / 'mk/checks').glob('*.mk'):
-        targets.add(mk.stem)
+    # the targets make knows: the Makefile's, and the ones its mk/ files define
+    targets = set()
+    for mk in [ROOT / 'Makefile', *sorted((ROOT / 'mk').glob('*.mk')), *sorted((ROOT / 'mk/checks').glob('*.mk'))]:
+        targets.update(re.findall(r'^([A-Za-z0-9_.-]+):', mk.read_text(encoding='utf-8'), re.M))
     for file, page in built.items():
         text = page.source
         if '\u2014' in text:
@@ -770,7 +772,20 @@ def check():
         except Fault as e:
             problems.append(str(e))
         else:
-            problems += dead_links(out)
+            problems += dead_links(out) + loose_marks(out)
+    return problems
+
+
+def loose_marks(out):
+    """A built page that still shows the marks of bold: a ** that made no
+    bold word, which a reader would see as two stars"""
+    problems = []
+    for page in sorted(out.rglob('*.html')):
+        text = page.read_text(encoding='utf-8')
+        m = re.search(r'<article.*?</article>', text, re.S)
+        body = re.sub(r'<(pre|code)\b.*?</\1>', '', m.group(0) if m else text, flags=re.S)
+        for hit in re.findall(r'[^<>\n]{0,40}\*\*[^<>\n]{0,20}', body):
+            problems.append(f'{page.relative_to(out).as_posix()}: two stars show in the page, a bold that did not form: "{html.unescape(hit).strip()}"')
     return problems
 
 
