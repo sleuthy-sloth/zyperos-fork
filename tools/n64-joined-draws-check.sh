@@ -48,7 +48,7 @@ mkdir -p "$D/pin" "$D/patched" || exit 1
 for t in pin patched; do
 	tar -xzf "$TAR" -C "$D/$t" --strip-components 1 \
 		"parallel-n64-$PIN/glide2gl" "parallel-n64-$PIN/mupen64plus-core/src" \
-		"parallel-n64-$PIN/include" "parallel-n64-$PIN/libretro-common/include" "parallel-n64-$PIN/libretro" ||
+		"parallel-n64-$PIN/include" "parallel-n64-$PIN/libretro-common/include" "parallel-n64-$PIN/libretro" "parallel-n64-$PIN/Graphics" ||
 		{ bad "the pin's archive did not unpack"; break; }
 done
 if [ "$fails" = 0 ] && (cd "$D/patched" && patch -s -p1 < "../../../$P"); then
