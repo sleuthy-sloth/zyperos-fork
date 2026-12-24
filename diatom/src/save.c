@@ -686,11 +686,21 @@ static bool version_twins(const char *have, const char *want)
  * core/state.c and its STATE_VERSION are the same, no *_context_save changed,
  * and the *_context_load changes only bound what a state may restore. A state
  * each older core wrote was loaded into its newer one on the Pixel 2 and ran
- * on (the core update's PR). Drop a row when that core moves again. */
+ * on (the core update's PR). Drop a row when that core moves again.
+ *
+ * YabaSanshiro v3.4.2 -> v3.4.2 39535a6: the same source under two names. Every
+ * release from 1.0.0 to 1.1.2 built libretro/yabause 39535a6 from an archive,
+ * where its Makefile finds no git and leaves the commit out of the version;
+ * mk/build-yabasanshiro.sh gives it now. None of ZyperOS's patches to it
+ * touches a *SaveState or *LoadState function, and the state holds a format
+ * number of its own and no version. Without the row every Saturn resume point
+ * is lost to the update. Drop it when the core moves: a "v3.4.2" state is
+ * 39535a6's and no other build's. */
 static const struct { const char *core, *from, *to; } STATE_READS[] = {
 	{ "DSperate", "v3.0.5", "v3.4.1" },
 	{ "Snes9x 2010", "1.52.4 7db129b", "1.52.4 fe690dd" },
 	{ "Genesis Plus GX", "v1.7.4 b7e79b3", "v1.7.4 b9c2316" },
+	{ "YabaSanshiro", "v3.4.2", "v3.4.2 39535a6" },
 };
 
 static bool state_reads(const char *core, const char *have, const char *want)

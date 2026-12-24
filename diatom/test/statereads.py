@@ -12,6 +12,9 @@ DSperate (STUBCORE_NAME, STUBCORE_VERSION):
   - that core only: another core with the same two versions refuses it
   - Snes9x 2010 fe690dd and Genesis Plus GX b9c2316 resume the states
     7db129b and b7e79b3 wrote, one way only, as named and versioned there
+  - YabaSanshiro v3.4.2 39535a6 resumes the states of the releases whose core
+    said v3.4.2 alone, one way only; a YabaSanshiro of another commit refuses
+    them, and so does YabaSanshiro Beehive, a core of its own
 
 The states are version 1 files written here (a 112-byte header, then the
 core's bytes as they are), as test/states.py writes one.
@@ -169,11 +172,12 @@ try:
     finally:
         d.close()
 
-    # The two rows after DSperate's, each core under its own name: the newer
+    # The rows after DSperate's, each core under its own name: the newer
     # build resumes the older one's state, the older refuses the newer's
     frame = 10000
     for core, older, newer in (("Snes9x 2010", "1.52.4 7db129b", "1.52.4 fe690dd"),
-                               ("Genesis Plus GX", "v1.7.4 b7e79b3", "v1.7.4 b9c2316")):
+                               ("Genesis Plus GX", "v1.7.4 b7e79b3", "v1.7.4 b9c2316"),
+                               ("YabaSanshiro", "v3.4.2", "v3.4.2 39535a6")):
         d = Diatom(core, newer)
         try:
             old = state(core, older, frame)
@@ -196,6 +200,19 @@ try:
             d.close()
         frame += 1000
 
+    # The next commit of the Saturn's core, and the fork that opens packs
+    for core, newer in (("YabaSanshiro", "v3.4.2 1234567"), ("YabaSanshiro Beehive", "v3.4.2 39535a6")):
+        d = Diatom(core, newer)
+        try:
+            old = state("YabaSanshiro", "v3.4.2", frame)
+            first = d.resume(old)
+            check(f"{core} {newer} refuses a state YabaSanshiro v3.4.2 wrote",
+                  first is not None and first <= 2
+                  and f"state: {old} was written by YabaSanshiro v3.4.2, this is {core} {newer}" in d.log(),
+                  (first, lines(d, old)))
+        finally:
+            d.close()
+
     d = Diatom("Another", "v3.4.1")
     try:
         another = state("Another", "v3.0.5", 9000)
@@ -212,5 +229,5 @@ finally:
 if fails:
     print(f"statereads: {len(fails)} failed")
     sys.exit(1)
-print("ok: DSperate v3.4.1 reads v3.0.5 states, and Snes9x 2010 and Genesis Plus GX their older"
+print("ok: DSperate v3.4.1 reads v3.0.5 states, and Snes9x 2010, Genesis Plus GX and YabaSanshiro their older"
       " builds' states, one way, that core only")

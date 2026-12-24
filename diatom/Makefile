@@ -613,8 +613,9 @@ check-states:
 # STATE_READS), end to end: the stub core as DSperate v3.4.1 resumes a
 # v3.0.5 state and refuses another version's, v3.0.5 refuses a v3.4.1 state,
 # and another core with the same versions refuses it; Snes9x 2010 and Genesis
-# Plus GX the same for their builds before 2026-11-16. On check-stateplane's
-# terms: a few seconds, skipped unbuilt.
+# Plus GX the same for their builds before 2026-11-16, and YabaSanshiro for
+# those that did not name their commit. On check-stateplane's terms: a few
+# seconds, skipped unbuilt.
 check-statereads:
 	$(FRESH_IF_BUILT)
 	@python3 test/statereads.py
