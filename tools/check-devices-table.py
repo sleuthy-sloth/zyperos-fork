@@ -13,6 +13,13 @@ table's end the handhelds' names are still on screen. One cell takes Tab, and
 the arrows from it give a focused cell the same marks. At a phone's width a
 tap marks a cell, a second tap takes the marks back, and so does a tap
 outside the table.
+
+The keyboard on the rest of the page: a picker that was changed keeps the
+focus, a removed one leaves it to the button that adds, no link in the table's
+head takes Tab unseen, and a name or a board's print picked with the keyboard
+puts the focus in the field (with a pointer it does not: a phone would open
+its keyboard). A link with 40 digits after a board's print gets its answer at
+once. Every page's script errors fail the check.
 """
 import argparse
 import importlib.util
@@ -75,10 +82,12 @@ def main():
                 raise RuntimeError(f"{expression[:80]}: {got['exceptionDetails'].get('exception', {}).get('description', got['exceptionDetails'])}")
             return got["result"].get("value")
 
-        def open_page(width, height, phone):
+        def open_page(width, height, phone, more=""):
+            # A page's errors go with the page: the one that is left says its own first
+            problems.extend(js("window.__errs || []"))
             dt.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=phone)
             dt.call("Emulation.setTouchEmulationEnabled", enabled=phone)
-            dt.call("Page.navigate", url=f"http://127.0.0.1:{server.server_port}/handhelds/?check={width}")
+            dt.call("Page.navigate", url=f"http://127.0.0.1:{server.server_port}/handhelds/?check={width}{more}")
             for _ in range(200):
                 if js("document.readyState") == "complete" and js("!!document.querySelector('.dv-table td[tabindex=\"0\"]')"):
                     break
@@ -141,8 +150,37 @@ def main():
             others = js("document.querySelectorAll('.dv-say').length")
             if others != 1:
                 problems.append(f"{others} elements wear the cell's label's class, not one")
-            # A page's errors go with the page: these are the computer's
-            problems += js("window.__errs")
+
+            # The keyboard on the rest of the page: after each press the focus is on something that shows
+            open_page(1280, 800, False)
+            lost = "(document.activeElement === document.body || !document.activeElement.getClientRects().length)"
+            if js("(() => { const all = [...document.querySelectorAll('select[data-pick]')], s = all[1]; s.focus();"
+                  " s.value = [...s.options].map(o => o.value).find(v => v && !all.some(x => x.value === v));"
+                  " s.dispatchEvent(new Event('change', { bubbles: true })); return document.activeElement !== s; })()"):
+                problems.append("a handheld picked in the second picker: the focus left the picker")
+            js("document.getElementById('dv-plus').click()")
+            if js("(() => { const s = document.querySelector('select[data-pick=\"2\"]'); s.focus(); s.value = '';"
+                  " s.dispatchEvent(new Event('change', { bubbles: true })); return " + lost + "; })()"):
+                problems.append("the third handheld removed: the focus is on nothing")
+            unseen = js("[...document.querySelectorAll('.dv-table thead th:not([hidden]) a')].filter(a => a.tabIndex >= 0 && a.getBoundingClientRect().width <= 1).length")
+            if unseen:
+                problems.append(f"{unseen} links in the table's head take Tab and show nothing")
+            # A press by the keyboard is a click with no pointer (its detail is 0), as click() makes it
+            js("(() => { const q = document.getElementById('dv-q'); q.value = 'R36'; q.dispatchEvent(new Event('input', { bubbles: true })); })()")
+            if not js("!!document.querySelector('#dv-answer [data-find]')"):
+                problems.append("typing R36 offers no names to pick")
+            elif js("(() => { const b = document.querySelector('#dv-answer [data-find]'); b.focus(); b.click(); return " + lost + "; })()"):
+                problems.append("a name picked under the field with the keyboard: the focus is on nothing")
+            if js("(() => { const w = document.getElementById('board'); w.open = true; const b = [...w.querySelectorAll('[data-find]')].pop(); b.focus(); b.click(); return " + lost + "; })()"):
+                problems.append("a board's print picked with the keyboard: the focus is on nothing")
+            # With a pointer the field does not take the focus: a phone would open its keyboard
+            js("(() => { const q = document.getElementById('dv-q'); q.value = 'R36'; q.dispatchEvent(new Event('input', { bubbles: true })); q.blur(); })()")
+            x, y = middle("document.querySelector('#dv-answer [data-find]')")
+            for kind in ("mousePressed", "mouseReleased"):
+                dt.call("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left", clickCount=1)
+            time.sleep(0.2)
+            if js("document.activeElement === document.getElementById('dv-q')"):
+                problems.append("a name picked with the pointer puts the focus in the field")
 
             # A phone, the two handhelds picked: a finger
             open_page(390, 800, True)
@@ -156,7 +194,19 @@ def main():
             x, y = js("(() => { const r = document.getElementById('dv-c').getBoundingClientRect(); document.getElementById('dv-c').scrollIntoView({ block: 'center', behavior: 'instant' }); const s = document.getElementById('dv-c').getBoundingClientRect(); return [s.left + 20, s.top + s.height / 2]; })()")
             tap(x, y)
             problems += js("dvLook(null, 'tap outside')")
-            problems += js("window.__errs")
+
+            # A link with a long number after a board's print: the answer comes at once. The last look,
+            # as a page that does not answer takes the browser with it
+            began = time.time()
+            try:
+                open_page(1280, 800, False, "&q=r36sv21" + "1" * 40 + "x")
+                if time.time() - began > 3:
+                    problems.append(f"a link with 40 digits after a board's print took {time.time() - began:.1f} s to answer")
+                if js("document.getElementById('dv-answer').hidden"):
+                    problems.append("a link with 40 digits after a board's print shows no answer")
+                problems += js("window.__errs")
+            except TimeoutError:
+                problems.append(f"a link with 40 digits after a board's print: no answer from the page after {time.time() - began:.0f} s")
         finally:
             browser.terminate()
             browser.wait(timeout=10)
@@ -165,7 +215,7 @@ def main():
         print("check-devices-table:", p)
     if problems:
         sys.exit(1)
-    print("check-devices-table: a cell under the pointer, the keyboard and a finger marks its own row and handheld, the label stays in the table, the names stay on screen")
+    print("check-devices-table: a cell under the pointer, the keyboard and a finger marks its own row and handheld, the label stays in the table, the names stay on screen, the keyboard keeps its focus, a long link answers at once")
 
 
 if __name__ == "__main__":

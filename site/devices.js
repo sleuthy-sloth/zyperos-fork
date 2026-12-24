@@ -151,6 +151,9 @@
     if (e.target.closest('[data-open-board]')) { which.open = true; which.scrollIntoView({ block: 'start' }); return; }
     const b = e.target.closest('[data-find]'); if (!b) return;
     ask(b.dataset.find); q.form.scrollIntoView({ block: 'start' });
+    // Pressed with the keyboard (a click that no pointer made): the button is gone with the old answer, or shut
+    // away with the board, so the field takes the focus, with the name in it. Not for a finger: a phone would open its keyboard
+    if (!e.detail) q.focus({ preventScroll: true });
   });
 
   // ---- the families' chips
@@ -177,6 +180,8 @@
     diff.parentNode.hidden = every; plus.hidden = every || chosen.length > 2;
     document.querySelector('.dv-legend-table').hidden = !every;
     picks.forEach((s, i) => { s.value = chosen[i] || ''; s.hidden = every || !chosen[i]; if (chosen[i] && !every) heads.get(chosen[i]).append(s); });
+    // Under a picker the handheld's link is there for a screen reader alone: Tab passes what shows nothing
+    for (const h of heads.values()) { const a = h.querySelector('a'); if (every) a.removeAttribute('tabindex'); else a.tabIndex = -1; }
     // The columns stand in the order picked
     for (const tr of table.rows) {
       if (tr.classList.contains('dv-group')) { tr.cells[0].colSpan = every ? known.length + 1 : chosen.length + 1; continue; }
@@ -197,6 +202,8 @@
     if (!s.value) chosen.splice(i, 1);
     else { if (twin >= 0 && twin !== i) chosen[twin] = was; chosen[i] = s.value; }
     keep('vs', chosen.join(',')); draw();
+    // draw() moved the picker with its column, which takes the focus from it; one that was removed leaves it to the button that adds
+    (s.hidden ? plus : s).focus();
   }));
   plus.addEventListener('click', () => { chosen.push(known.find(h => !chosen.includes(h))); keep('vs', chosen.join(',')); draw(); picks[2].focus(); });
   diff.addEventListener('change', draw);
