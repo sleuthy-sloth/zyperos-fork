@@ -590,6 +590,19 @@ it = La scheda è quasi piena
 vi = Thẻ nhớ sắp đầy
 ko = 카드가 거의 가득 찼습니다
 
+[hotkeys.rec_big]
+note = As hotkeys.rec_full, under hotkeys.rec_saved: the video ended by itself, as its file came to 4 GB, the largest one can be. Hours of it. Short.
+en = The video reached 4 GB
+zh-Hans = 视频已达到 4 GB
+es = El video llegó a 4 GB
+pt-BR = O vídeo chegou a 4 GB
+fr = La vidéo a atteint 4 Go
+de = Das Video hat 4 GB erreicht
+ja = ビデオが 4 GB になりました
+it = Il video ha raggiunto 4 GB
+vi = Video đã đạt 4 GB
+ko = 동영상이 4 GB가 됐습니다
+
 [hotkeys.rec_not_on]
 note = The pop-up over the game when the screenshot's buttons are held to record a game of a system this handheld does not record: the first line, beside the screenshot the hold took instead, small; under it where that went (Screenshots/PlayStation), as hotkeys.shot_saved. No longer than English.
 en = Recording is not on for this system

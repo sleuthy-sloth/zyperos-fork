@@ -99,6 +99,7 @@ static bool last(sysrec *r)
 	unlink(p);
 	r->saved = !strncmp(line, "SAVED", 5);
 	r->full = value(line, "full", v, sizeof v) && !strcmp(v, "1");
+	r->big = value(line, "big", v, sizeof v) && !strcmp(v, "1");
 	r->ms = value(line, "ms", v, sizeof v) ? strtol(v, NULL, 10) : 0;
 	value(line, "path", r->path, sizeof r->path);
 	value(line, "why", r->why, sizeof r->why);
@@ -107,10 +108,10 @@ static bool last(sysrec *r)
 
 bool sysrec_start(const char *programs, const char *file, int fps)
 {
-	char cap[1100], rec[1100], rate[12], most[16];
+	char cap[1100], rec[1100], rate[12];
 	char *cv[] = { cap, "--sock", (char *)(uintptr_t)g_capture, NULL };
 	char *rv[] = { rec, "--capture", (char *)(uintptr_t)g_capture, "--out", (char *)(uintptr_t)file, "--fps", rate,
-	               "--ctl", (char *)(uintptr_t)g_door, "--most", most, NULL };
+	               "--ctl", (char *)(uintptr_t)g_door, NULL };
 	sysrec r = { 0 };
 
 	if (g_asked || g_fd >= 0) return false;
@@ -119,7 +120,6 @@ bool sysrec_start(const char *programs, const char *file, int fps)
 	snprintf(cap, sizeof cap, "%s/zycap", programs);
 	snprintf(rec, sizeof rec, "%s/zyrec", programs);
 	snprintf(rate, sizeof rate, "%d", fps);
-	snprintf(most, sizeof most, "%d", SYSREC_MOST_MS);
 	/* One that runs for another reader is used, and this one then goes by
 	 * itself */
 	if (spawn_detached(cv, NULL, NULL) < 0 || spawn_detached(rv, NULL, NULL) < 0) {

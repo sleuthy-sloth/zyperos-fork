@@ -8,6 +8,7 @@
  *
  *     REC\tms=N\tpath=FILE     to one that comes: how long it has run
  *     FULL                     the card is nearly full, it ends
+ *     BIG                      the file is as large as one can be, it ends
  *     SAVED\t... FAILED\t...   as zyrec says them (zyrec.c), then it is gone
  *     STOP                     to it: end it, and save
  *

@@ -9905,13 +9905,19 @@ button held)*, in a game Diatom runs. MENU+L1, as the Screenshot is set:
 - **Held again**, it ends: "Recording saved", with a frame of it small beside
   the folder, as a screenshot's pop-up.
 
-It ends by itself after 5 minutes, when the card has under 200 MB free, when
+It has no longest time. It ends by itself when the card has under 200 MB
+free, when its file comes to 4 GB, when
 the game ends, and at any pause (the in-game menu, the lock): a pause would be
 a picture that stands still with no sound. The pop-up then comes once the
 game is back. One that could not be kept says "The recording was not saved".
 A card with under 200 MB free as it begins gets no file, and not one of a
 single frame. Either way the pop-up's second line says why: "The card is
-almost full".
+almost full". For the file's size it is "The video reached 4 GB", the most
+a card's file system holds in one file: at 3 MB a minute that is most of a
+day, at a full screen's rate a few hours. The recorder's memory is the same
+from the first minute to the last, since what the file's index needs is on the
+card beside it (src/zyrec/mp4.h). From the first hour on the pill's time has
+hours, "1:02:03".
 
 **What it records** is the core's own frame at its own size, and the core's
 own sound before the volume, the equalizer and Audio Channels: no shader, no

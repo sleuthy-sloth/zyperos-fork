@@ -176,7 +176,7 @@ $(BUILD)/zyrec: $(ZYREC_SRC) $(wildcard src/zyrec/*.h) src/recproto.h src/capsha
 	mkdir -p $(BUILD)
 	$(CC) -O3 $(MCPU) -Wall -Wextra -std=gnu11 \
 	      -D_GNU_SOURCE -I$(SYSROOT)/usr/include $(LDFLAGS) -o $@ $(ZYREC_SRC) \
-	      $(X264_A) -lavformat -lavcodec -lswresample -lavutil -lpthread -lm
+	      $(X264_A) -lavcodec -lswresample -lavutil -lpthread -lm
 
 # zycap, the whole system's picture and sound for a recording or a stream
 # (src/zycap/zycap.c, src/capshare.h): the panel by the GPU, the sound from

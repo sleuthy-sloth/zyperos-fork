@@ -63,8 +63,10 @@ static int cell_of(const hudglyph_size *s)
 
 static void time_of(uint32_t secs, char *out, size_t n)
 {
-	if (secs > 5999) secs = 5999;
-	snprintf(out, n, "%u:%02u", (unsigned)(secs / 60), (unsigned)(secs % 60));
+	const unsigned h = secs / 3600, m = secs / 60 % 60, s = secs % 60;
+
+	if (h) snprintf(out, n, "%u:%02u:%02u", h, m, s);
+	else snprintf(out, n, "%u:%02u", m, s);
 }
 
 static float time_width(const hudglyph_size *s, const char *t)

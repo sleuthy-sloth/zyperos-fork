@@ -27,6 +27,8 @@
  *                                 takes no more, and saves what it has. Said
  *                                 before the first frame, there is no file,
  *                                 and FAILED follows
+ *   BIG                           the file is as large as one can be, 4 GB:
+ *                                 the same
  *   SAVED ms= frames= bytes= cpu_ms=   the file is in its place
  *   FAILED why=                   there is none
  *

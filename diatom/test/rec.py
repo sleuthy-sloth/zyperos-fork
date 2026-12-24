@@ -14,7 +14,7 @@ stuck or as broken as an encoder can.
   - The game never waits: with an encoder that takes four frames a second, or
     none at all for seconds, the frame loop runs at its rate, frames are
     dropped and counted, and no sound is.
-  - It ends by itself: its time out, the card nearly full, the menu, the
+  - It ends by itself: its file at 4 GB, the card nearly full, the menu, the
     game's end; and an encoder that dies, or that is not there, ends the
     recording and not the game.
   - Fast forward is its silence in the file, as long as it took.
@@ -267,11 +267,10 @@ if r:
 r = run("no encoder", f"40:{M};43:{ML};{43+HELD}:;", 150, rec=f"{TMP}/nothing", until=said("ERROR"))
 if r: check("the same", len(lines(r, "ERROR\tcode=rec_failed")) == 1 and r.polls >= 150, r.got)
 
-r = run("its time out", f"40:{M};43:{ML};{43+HELD}:;", 200, env={"DIATOM_REC_MAX_MS": "1000"}, until=said("REC\t"))
+r = run("its file at 4 GB", f"40:{M};43:{ML};{43+HELD}:;", 200, fake="big", until=said("REC\t"))
 if r:
-    g = r.recs[0] if r.recs else {"end": 0}
-    check("it ends by itself, a second of it", len(r.recs) == 1 and abs(g["end"] / RATE - 1) < 0.05 and "its time out" in r.log,
-          (g["end"] / RATE, r.log[-300:]))
+    check("it ends when the encoder says so, and is saved", len(r.recs) == 1 and "ended by its file at 4 GB" in r.log, r.log[-300:])
+    check("and the launcher hears why", len(lines(r, "REC\tend=size\tpath=")) == 1, r.got)
 
 r = run("the card nearly full", f"40:{M};43:{ML};{43+HELD}:;", 200, fake="full", until=said("REC\t"))
 if r:

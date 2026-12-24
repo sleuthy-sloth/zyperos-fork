@@ -49,14 +49,13 @@ static struct {
 	int64_t  last;               /* the last frame's place, -1 for none */
 	int64_t  seen;               /* the clock at the last turn */
 	int      still;              /* turns since it moved */
-	int64_t  most;               /* where the recording's time is out */
 	double   rate;
 	uint64_t from;               /* when it began */
 
 	char     bin[1024];
 	char     arg[3][32];
 	char     min_free[32];
-	atomic_int over;             /* the encoder is through: 1 full, 2 an error */
+	atomic_int over;             /* the encoder is through: 1 full, 2 an error, 3 the file's size */
 	atomic_bool done;            /* the thread's last word is in `res` */
 	rec_result res;
 } R = { .mx = PTHREAD_MUTEX_INITIALIZER, .cv = PTHREAD_COND_INITIALIZER };
@@ -97,6 +96,9 @@ static void hear(int fd, char *line, size_t cap, size_t *have, bool wait)
 			if (!strcmp(line, "FULL")) {
 				R.res.full = true;
 				atomic_store(&R.over, 1);
+			} else if (!strcmp(line, "BIG")) {
+				R.res.big = true;
+				atomic_store(&R.over, 3);
 			} else if (!strncmp(line, "FAILED\twhy=", 11)) {
 				snprintf(R.res.why, sizeof R.res.why, "%s", line + 11);
 				atomic_store(&R.over, 2);
@@ -238,7 +240,6 @@ bool rec_start(const rec_spec *s)
 	char when[32];
 	time_t t = time(NULL);
 	struct tm tm;
-	long most = REC_MAX_MS;
 
 	if (R.made || !s->bin || !*s->bin || !s->base || !*s->base || s->w <= 0 || s->h <= 0 ||
 	    s->rate <= 0 || s->fps <= 0)
@@ -268,9 +269,7 @@ bool rec_start(const rec_spec *s)
 	snprintf(R.arg[0], sizeof R.arg[0], "%.4f", s->rate);
 	snprintf(R.arg[1], sizeof R.arg[1], "%.6f", s->fps);
 	snprintf(R.arg[2], sizeof R.arg[2], "%.6f", s->aspect);
-	/* The checks' own five minutes and card (test/rec.py) */
-	if ((e = getenv("DIATOM_REC_MAX_MS")) && *e) most = atol(e);
-	R.most = (int64_t)((double)most * s->rate / 1000);
+	/* The checks' own card (test/rec.py) */
 	e = getenv("DIATOM_REC_MIN_FREE");
 	if (e && *e) snprintf(R.min_free, sizeof R.min_free, "%s", e);
 	else snprintf(R.min_free, sizeof R.min_free, "%llu", RECP_MIN_FREE);
@@ -385,8 +384,7 @@ bool rec_poll(rec_result *out)
 	const int over = R.made ? atomic_load(&R.over) : 0;
 
 	if (!R.made) return false;
-	if (over) rec_stop(over == 1 ? REC_BY_ROOM : REC_BY_ERROR);
-	else if (rec_on() && R.sound >= R.most) rec_stop(REC_BY_LIMIT);
+	if (over) rec_stop(over == 1 ? REC_BY_ROOM : over == 3 ? REC_BY_SIZE : REC_BY_ERROR);
 	if (!atomic_load_explicit(&R.done, memory_order_acquire)) return false;
 	taken(out);
 	return true;

@@ -3523,9 +3523,9 @@ static int rec_tick(long now, int64_t keys_ms)
 			if (r.state == SYSREC_ENDED) {
 				fprintf(stderr, "portkeys: the recording: %s, %ld ms%s%s%s\n",
 				        r.saved ? "saved" : r.cut ? "cut short" : "not saved", r.ms,
-				        r.full ? ", the card is full" : "", r.why[0] ? ": " : "", r.why);
+				        r.big ? ", its file at 4 GB" : r.full ? ", the card is full" : "", r.why[0] ? ": " : "", r.why);
 				/* One cut short is made whole by the Album, and said there */
-				if (!r.cut) rec_popup(r.saved ? r.full ? "full" : "saved" : r.full ? "none" : "failed");
+				if (!r.cut) rec_popup(r.saved ? r.big ? "big" : r.full ? "full" : "saved" : r.full ? "none" : "failed");
 				RC.has_small = false;
 			}
 		}

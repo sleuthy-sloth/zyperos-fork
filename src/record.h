@@ -32,7 +32,7 @@ void record_pill_shot(SDL_Renderer *r, unsigned ms);
  * its words sent; "norec", a hold in a system that is not recorded, whose
  * screenshot comes next; "rec-saved" with the file, "rec-failed" with where
  * it would have been, and both with "-full" after them where the card had no
- * room. True when it was one of them. */
+ * room, the first with "-big" where its file came to the largest there is. True when it was one of them. */
 bool record_said(app *a, const char *key, const char *path);
 /* Whether the screenshot just said was such a hold's: asked once */
 bool record_refused(void);

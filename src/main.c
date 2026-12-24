@@ -7208,7 +7208,7 @@ static int port_played_main(void)
 	return 0;
 }
 
-/* --port-recording FOLDER (src/portmenu.h): a recording's four pop-ups, for
+/* --port-recording FOLDER (src/portmenu.h): a recording's five pop-ups, for
  * portkeys to show over the program, in the player's language and look. No
  * display and no input: the port has both. */
 static int port_rec_main(const char *folder)
@@ -7216,6 +7216,7 @@ static int port_rec_main(const char *folder)
 	static const struct { const char *name; str_id head; int body; bool slot; } P[] = {
 		{ "saved",  S_HOTKEYS_REC_SAVED,  -1,                 true },
 		{ "full",   S_HOTKEYS_REC_SAVED,  S_HOTKEYS_REC_FULL, true },
+		{ "big",    S_HOTKEYS_REC_SAVED,  S_HOTKEYS_REC_BIG,  true },
 		{ "none",   S_HOTKEYS_REC_FAILED, S_HOTKEYS_REC_FULL, false },
 		{ "failed", S_HOTKEYS_REC_FAILED, -1,                 false },
 	};

@@ -701,9 +701,10 @@ system's next shader or display mode and say which.
 to stop: the pop-up says **Recording saved**. The recording is the game's own
 picture and sound, with no shader, border or pop-up in it, an MP4 in
 `Screenshots/<system>/` beside the game's screenshots, and Album plays it. It
-stops by itself after 5 minutes, when the card has less than 200 MB free (the
-pop-up then says **The card is almost full**), when
-you open the in-game menu and when the game ends. A short press still takes a
+can be as long as you like. It stops by itself when the card has less than
+200 MB free (the pop-up then says **The card is almost full**), when the video
+reaches 4 GB, which takes hours (**The video reached 4 GB**), when you open the
+in-game menu and when the game ends. It is saved each time. A short press still takes a
 screenshot, also while it records. Only the systems that leave the handheld
 enough room to record are on, the 2D ones for now; in another, holding takes a
 screenshot and the pop-up says **Recording is not on for this system**.

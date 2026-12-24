@@ -1770,7 +1770,7 @@ static void rec_held(void)
  * is on"): a log somebody sends is a measurement */
 static void rec_said(const rec_result *r)
 {
-	static const char *const END[] = { "the chord", "its time out", "the card nearly full", "an error",
+	static const char *const END[] = { "the chord", "its file at 4 GB", "the card nearly full", "an error",
 	                                   "a pause", "the game's end" };
 
 	if (r->saved)
@@ -1782,7 +1782,7 @@ static void rec_said(const rec_result *r)
 		printf("diatom: recording failed %s: %s\n", r->path, r->why);
 	fflush(stdout);
 	if (!diatom_proto_connected()) return;
-	if (r->saved) diatom_proto_send("REC\t%spath=%s", r->full ? "end=room\t" : "", r->path);
+	if (r->saved) diatom_proto_send("REC\t%spath=%s", r->full ? "end=room\t" : r->big ? "end=size\t" : "", r->path);
 	else diatom_proto_send("ERROR\tcode=rec_failed%s\tmsg=%s", r->full ? "\troom=0" : "", r->path);
 }
 

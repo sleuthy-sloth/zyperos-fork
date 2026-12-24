@@ -258,9 +258,9 @@ static inline bool port_seen(const char *tag)
 #define PORT_SHOT_DARK  "/tmp/zyperos-port-shot-dark.dtov"
 /* How a recording of the screen ended, over a port (DESIGN.md 11.61): the
  * pop-ups portkeys shows, "saved", "full" (saved, as the card was almost
- * full), "none" (the card was too full for any) and "failed", each "light"
- * and "dark". The launcher makes them as one is asked for, PORT_REC_ARG and
- * the folder its video goes in, and ends: it opens no display. The first two
+ * full), "big" (saved, its file at 4 GB), "none" (the card was too full for
+ * any) and "failed", each "light" and "dark". The launcher makes them as one is asked for, PORT_REC_ARG and
+ * the folder its video goes in, and ends: it opens no display. The first three
  * have a NOTICE_SLOT, for a frame of the recording */
 #define PORT_REC_ARG   "--port-recording"
 #define PORT_REC_POPUP "/tmp/zyperos-port-rec-%s-%s.dtov"

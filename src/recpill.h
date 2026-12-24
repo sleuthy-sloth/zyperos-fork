@@ -31,7 +31,7 @@
 
 /* What it shows at a moment */
 typedef struct {
-	uint32_t secs;       /* the time: 0:00, 1:23 */
+	uint32_t secs;       /* the time: 0:00, 1:23, 1:02:03 */
 	bool     lit;        /* the dot */
 	float    open;       /* how much of the words' width is there, 0 to 1 */
 } recpill_look;

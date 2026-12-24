@@ -107,9 +107,9 @@ void sysrec_poll(void)
 	sysrec_look(&g_now);
 	if (g_now.state != SYSREC_ENDED) return;
 	fprintf(stderr, "sysrec: %s: %s, %ld ms%s%s%s\n", g_now.path, g_now.saved ? "saved" : g_now.cut ? "cut short" : "not saved", g_now.ms,
-	        g_now.full ? ", the card is full" : "", g_now.why[0] ? ": " : "", g_now.why);
+	        g_now.big ? ", its file at 4 GB" : g_now.full ? ", the card is full" : "", g_now.why[0] ? ": " : "", g_now.why);
 	if (g_now.saved) {
-		mk_note(T(S_HOTKEYS_REC_SAVED), g_now.full ? T(S_HOTKEYS_REC_FULL) : NULL, g_now.path);
+		mk_note(T(S_HOTKEYS_REC_SAVED), g_now.big ? T(S_HOTKEYS_REC_BIG) : g_now.full ? T(S_HOTKEYS_REC_FULL) : NULL, g_now.path);
 		shots_taken();
 	} else if (g_now.cut) {
 		/* Album finds what there is of it, makes it whole and lists it */

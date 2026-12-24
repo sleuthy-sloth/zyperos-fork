@@ -38,9 +38,6 @@
 
 #include "diatom_port.h"
 
-/* How long a recording is at most; what it leaves free is RECP_MIN_FREE */
-#define REC_MAX_MS   (5 * 60 * 1000)
-
 /* Turns with no sound at all before a core is one that makes none: more than
  * the longest a core keeps its sound to hand it over at once */
 #define REC_STILL 12
@@ -56,11 +53,12 @@ typedef struct {
 	diatom_pixfmt fmt;
 } rec_spec;
 
-typedef enum { REC_BY_HAND, REC_BY_LIMIT, REC_BY_ROOM, REC_BY_ERROR, REC_BY_PAUSE, REC_BY_GAME } rec_end;
+typedef enum { REC_BY_HAND, REC_BY_SIZE, REC_BY_ROOM, REC_BY_ERROR, REC_BY_PAUSE, REC_BY_GAME } rec_end;
 
 typedef struct {
 	bool    saved;
 	bool    full;            /* the card had no room: for the rest of it, or for any */
+	bool    big;             /* its file came to the largest there is */
 	char    path[1100];
 	char    why[160];        /* not saved: what the encoder said */
 	rec_end end;
@@ -93,8 +91,8 @@ void rec_turn(const void *px, int w, int h, size_t pitch, diatom_pixfmt fmt, dou
 void rec_stop(rec_end why);
 
 /* Once a turn: true the one time a recording ended is closed, with how it
- * went. It ends one that ran its time out, or whose program is through (the
- * card full, an error). */
+ * went. It ends one whose program is through (the card full, the file as
+ * large as one can be, an error). */
 bool rec_poll(rec_result *out);
 
 /* As rec_poll, waiting for the file: for the end of a game, before the

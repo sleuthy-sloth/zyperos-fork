@@ -27,6 +27,16 @@ int main(void)
 	const int ww = 330, wh = 40;
 
 	ck(at(0).secs == 0 && at(999).secs == 0 && at(1000).secs == 1 && at(299999).secs == 299, "the time", 1);
+	{
+		/* An hour takes its own digit and a colon more, and holds as still */
+		const recpill_look m = { .secs = 3599 }, h = { .secs = 3600 }, l = { .secs = 13 * 3600 + 1799 };
+		int wm, wh1, wl, hh;
+
+		recpill_size(1, &m, 0, &wm, &hh);
+		recpill_size(1, &h, 0, &wh1, &hh);
+		recpill_size(1, &l, 0, &wl, &hh);
+		ck(wm < wh1 && wh1 < wl, "an hour, and ten of them, have their room", 1);
+	}
 	ck(at(0).lit && at(499).lit && !at(500).lit && at(1000).lit, "the dot, lit for half of each second", 1);
 	ck(at(0).open == 1 && at(DS_MS_HOLD_REC_WORDS).open == 1 && at(DS_MS_HOLD_REC_WORDS + DS_MS_QUICK).open == 0, "the words, and then none", 1);
 	for (uint32_t ms = DS_MS_HOLD_REC_WORDS; ms < DS_MS_HOLD_REC_WORDS + DS_MS_QUICK; ms += 10)

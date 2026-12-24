@@ -2,7 +2,7 @@
  * what Diatom hands it (src/recproto.h), a line a message, as the file it was
  * asked for, and answers as ZyperOS's zyrec does. FAKE_REC makes it a bad
  * one: "slow" takes four frames a second, "stuck" nothing for four seconds,
- * "full" says the card is after 30 frames, "dies" goes at the first byte,
+ * "full" says the card is after 30 frames, "big" that the file is, "dies" goes at the first byte,
  * "crash" after 30 frames, with what zyrec leaves of a file then, which
  * --finish makes the recording of. */
 #include "recproto.h"
@@ -86,6 +86,7 @@ int main(int argc, char **argv)
 				_exit(139);
 			}
 			if (!strcmp(mode, "full") && frames == 30 && send(RECP_FD, "FULL\n", 5, 0) != 5) return 1;
+			if (!strcmp(mode, "big") && frames == 30 && send(RECP_FD, "BIG\n", 4, 0) != 4) return 1;
 		} else if (h.kind == RECP_SOUND) {
 			bool loud = false;
 

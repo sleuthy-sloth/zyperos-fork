@@ -634,6 +634,7 @@ check-zyrec:
 	@if pkg-config --exists $(ZYREC_PKGS) zlib 2> /dev/null; then \
 		$(MAKE) -s build-native/zyrec-check && rm -rf build-native/zyrec-files && mkdir -p build-native/zyrec-files && \
 		./build-native/zyrec-check ./build-native/zyrec build-native/zyrec-files 2> build-native/zyrec.log && \
+		$(MAKE) -s build-native/mp4index-check && ./build-native/mp4index-check build-native/zyrec-files && \
 		$(MAKE) -s build-native/zycap-fake && \
 		./build-native/zyrec-check --capture ./build-native/zyrec build-native/zyrec-files ./build-native/zycap-fake 2>> build-native/zyrec.log && \
 		$(MAKE) -s -C diatom PORT=desktop all stub build/desktop/fakerec && \
@@ -659,6 +660,11 @@ build-native/zyrec: $(wildcard src/zyrec/*.c) $(wildcard src/zyrec/*.h) src/recp
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O2 -g $$(pkg-config --cflags $(ZYREC_PKGS)) -o $@ \
 	      $(wildcard src/zyrec/*.c) $$(pkg-config --libs $(ZYREC_PKGS)) -lm
+
+build-native/mp4index-check: tools/mp4index-check.c src/zyrec/mp4.c src/zyrec/mp4.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O2 -g $$(pkg-config --cflags $(ZYREC_PKGS)) -o $@ \
+	      tools/mp4index-check.c src/zyrec/mp4.c $$(pkg-config --libs $(ZYREC_PKGS)) -lm
 
 build-native/zyrec-check: tools/zyrec-check.c src/recproto.h src/capshare.h build-native/zyrec FORCE
 	@mkdir -p build-native

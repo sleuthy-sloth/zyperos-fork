@@ -10,7 +10,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define SYSREC_MOST_MS (5 * 60 * 1000)     /* as a game's own (diatom/src/rec.h) */
 
 #define SYSREC_DOOR "/tmp/zyrec.sock"
 
@@ -24,6 +23,7 @@ typedef struct {
 	sysrec_state state;
 	long ms;                    /* how long it has run, or is */
 	bool saved, full;           /* full: the card's room ended it, or let none begin */
+	bool big;                   /* its file came to the largest there is */
 	bool cut;                   /* it ended with no word: Album makes it whole (album.h) */
 	char path[1100];
 	char why[120];              /* not saved: what zyrec said */
