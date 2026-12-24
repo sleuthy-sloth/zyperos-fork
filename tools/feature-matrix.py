@@ -1724,8 +1724,8 @@ def how_lines(r, hs, cells):
         ["", "</details>", ""]
 
 
-def row_id(r):
-    return re.sub(r"[^a-z0-9]+", "-", r["name"].split(" (")[0].lower().replace("'", "")).strip("-")
+def row_id(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.split(" (")[0].lower().replace("'", "")).strip("-")
 
 
 def states(hs):
@@ -1749,7 +1749,7 @@ def states(hs):
                 text = c.text[len(UNTRIED) + 2:-1]
             alike.setdefault((state, text, c.why or "", tuple(c.links)), []).append(h.id)
         out["rows"].append({
-            "id": row_id(r),
+            "id": row_id(r["name"]),
             "group": r["group"], "name": r["name"], "rule": r["rule"], **({"since": r["since"]} if r["since"] else {}),
             "cells": [{"on": on, "state": s, **({"text": t} if t else {}), **({"why": w} if w and s != "works" else {}),
                        **({"links": list(ls)} if ls else {})} for (s, t, w, ls), on in alike.items()],
@@ -1900,7 +1900,7 @@ def site_states(hs, version):
             else:
                 cells[h.id] = ["works"] + ([cell.text] if shown[1] and cell.text != YES else [])
         if any(c[0] == "works" for c in cells.values()):
-            rows.append({"id": row_id(r), "group": r["group"], "name": shown[0], "cells": cells})
+            rows.append({"id": row_id(r["name"]), "group": r["group"], "name": shown[0], "cells": cells})
     inst = json.loads(INSTALLER_DATA.read_text())
     out = {"about": "What each handheld does in the release that is out, for zyperos.com. make site-features writes it "
                     "from the release's own code (tools/feature-matrix.py --site): never edit it here.",
