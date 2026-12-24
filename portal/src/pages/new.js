@@ -104,7 +104,7 @@ ${kind === "bug" ? html`<div class="field cell-board"><label for="board"><span>$
 <select id="installed" name="installed"><option value=""${draft.installed ? "" : " selected"}>${tr("Not sure")}</option>${INSTALLS.map(o => html`<option${val(o, tr(INSTALL_WORDS[o] || o))}${o === draft.installed ? " selected" : ""}>${tr(INSTALL_WORDS[o] || o)}</option>`)}</select></div>` : ""}
 </div><!-- /pair -->
 ${error ? html`<p class="err" role="alert">${error}</p>` : ""}
-<div class="formfoot"><p class="small">${p ? tr("Posting as {name}", { name: html`<b>${p.name}</b>` }) : tr("You sign in when you send. No password.")}</p><button class="btn pri" type="submit">${tr("Send")}</button></div>
+<div class="formfoot"><div><p class="filesnote">${kind === "bug" ? tr("You add pictures, videos and logs on the next page, after you send.") : tr("You add pictures, videos and files on the next page, after you send.")}</p><p class="small">${p ? tr("Posting as {name}", { name: html`<b>${p.name}</b>` }) : tr("You sign in when you send. No password.")}</p></div><button class="btn pri" type="submit">${tr("Send")}</button></div>
 </form>
 <aside class="box helps">${zyper("", "small")}<h3>${tr("What helps")}</h3><ul class="checks">${(kind === "bug"
   ? [tk("One problem per post"), tk("The steps, one by one"), tk("What you expected instead"), tk("Your handheld and version"), tk("Your logs and pictures, after you send: the page says how")]

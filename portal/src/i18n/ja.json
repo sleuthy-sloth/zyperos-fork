@@ -851,6 +851,8 @@
  "Write which handheld you have.": "お使いの本体を書いてください。",
  "Wrong address? {link}": "アドレスが違いますか？{link}",
  "You": "あなた",
+ "You add pictures, videos and files on the next page, after you send.": "画像、動画、ファイルは、送信後に次のページで追加します。",
+ "You add pictures, videos and logs on the next page, after you send.": "画像、動画、ログは、送信後に次のページで追加します。",
  "You are a maintainer": "あなたはメンテナーです",
  "You asked for \"{item}\" ({release} release notes)": "「{item}」を依頼しました（{release} リリースノート）",
  "You built \"{item}\" ({release} release notes)": "「{item}」を作りました（{release} リリースノート）",

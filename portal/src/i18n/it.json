@@ -853,6 +853,8 @@
  "Write which handheld you have.": "Scrivi quale console hai.",
  "Wrong address? {link}": "Indirizzo sbagliato? {link}",
  "You": "Tu",
+ "You add pictures, videos and files on the next page, after you send.": "Aggiungi immagini, video e file nella pagina successiva, dopo l'invio.",
+ "You add pictures, videos and logs on the next page, after you send.": "Aggiungi immagini, video e log nella pagina successiva, dopo l'invio.",
  "You are a maintainer": "Sei un manutentore",
  "You asked for \"{item}\" ({release} release notes)": "Hai chiesto \"{item}\" (note di rilascio della {release})",
  "You built \"{item}\" ({release} release notes)": "Hai realizzato \"{item}\" (note di rilascio della {release})",

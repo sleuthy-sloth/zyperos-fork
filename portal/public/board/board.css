@@ -638,6 +638,8 @@ select option { color: var(--text); background: var(--surface); }
 @media (min-width: 560px) { .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .formfoot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 4px; }
 .formfoot .small { margin: 0; }
+.formfoot > div { flex: 1 1 260px; display: grid; gap: 4px; }
+.formfoot .filesnote { margin: 0; font-size: 15px; color: var(--text); }
 .formfoot .btn { min-width: 160px; }
 @media (max-width: 559px) { .formfoot .btn { width: 100%; } }
 .similar:not(:empty) { margin-top: 4px; padding: 10px 12px; border-radius: var(--radius-row); border: 1px dashed var(--edge); }

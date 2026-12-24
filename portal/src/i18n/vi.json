@@ -851,6 +851,8 @@
  "Write which handheld you have.": "Hãy ghi máy bạn đang dùng.",
  "Wrong address? {link}": "Sai địa chỉ? {link}",
  "You": "Bạn",
+ "You add pictures, videos and files on the next page, after you send.": "Bạn thêm ảnh, video và tệp ở trang tiếp theo, sau khi gửi.",
+ "You add pictures, videos and logs on the next page, after you send.": "Bạn thêm ảnh, video và nhật ký ở trang tiếp theo, sau khi gửi.",
  "You are a maintainer": "Bạn là người bảo trì",
  "You asked for \"{item}\" ({release} release notes)": "Bạn đã đề xuất “{item}” (ghi chú phát hành {release})",
  "You built \"{item}\" ({release} release notes)": "Bạn đã làm “{item}” (ghi chú phát hành {release})",

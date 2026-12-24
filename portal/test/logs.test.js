@@ -216,6 +216,17 @@ describe("how to get them, and asking for them", () => {
     expect(t).toContain("Last Restart");
     expect(await (await call("/board/new?kind=bug")).text()).toContain("Your logs and pictures, after you send");
   });
+
+  it("the form says beside Send that files are added on the next page, signed out and signed in", async () => {
+    const [c] = await signedIn("sami");
+    const foot = t => t.match(/<div class="formfoot">[\s\S]*?<\/button><\/div>/)[0];
+    for (const cookie of ["", c]) {
+      const bug = foot(await (await get("/board/new?kind=bug", cookie)).text());
+      expect(bug).toContain("You add pictures, videos and logs on the next page, after you send.");
+      expect(bug.indexOf("on the next page")).toBeLessThan(bug.indexOf(">Send</button>"));
+      expect(foot(await (await get("/board/new?kind=idea", cookie)).text())).toContain("You add pictures, videos and files on the next page, after you send.");
+    }
+  });
 });
 
 describe("signed out", () => {
