@@ -11708,9 +11708,10 @@ another kind adds its file and names it; nothing shared changes.
   ADC's count before, 1024/1800 of that, and no R36S reached full scale on
   every side. A reach kept from then is in other units: the reader's unit
   ("mV" for a joypad on an ADC, its node's `io-channels`) is kept beside the
-  reaches (`stick.unit`), and reaches kept in another are deleted at the
-  next start, the tree's gains in force until the sticks are calibrated
-  again. The Brick Pro's brick-pad, on I2C, keeps the first unit.
+  reaches (`stick.unit`), and the count's reaches are converted once at the
+  next start, the driver's dead zone taken into account, so a calibration
+  survives the update. One that cannot be converted is deleted, the tree's
+  gains in force until the sticks are calibrated again. The Brick Pro's brick-pad, on I2C, keeps the first unit.
 - **The Smart Pro** (`sppad_sticks.c`): no driver reads its controls; its
   pad program sppad does (`tools/sppad.c`), started before the launcher, and
   every program reads the gamepad sppad makes, -1800..1800 each way. sppad

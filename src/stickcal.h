@@ -69,6 +69,9 @@ typedef struct stickcal_gains {
 	 * other units now): its name, kept beside the reaches. NULL, or no
 	 * function, for what the first calibrations counted in. */
 	const char *(*unit)(void);
+	/* A reach the first calibrations kept, in `unit`'s unit now; 0 for one
+	 * that cannot be. NULL, or no function, where none can. */
+	int  (*from_first)(int reach);
 } stickcal_gains;
 
 /* This handheld's stick reader: its sticks file's (src/device/build.h,
@@ -89,8 +92,9 @@ bool stickcal_here(void);
  * theirs. A direction with none kept is left as it is; a measure the
  * reader was left in ends. Reaches kept in another unit than the reader's
  * reads count in now (its unit) would give every direction a wrong gain:
- * they are deleted first, and the reader's own stay in force until the
- * sticks are calibrated again. */
+ * the first unit's are converted once and kept so (from_first), and where
+ * they cannot be, all are deleted and the reader's own stay in force until
+ * the sticks are calibrated again. */
 int stickcal_apply(db *d);
 
 /* Every direction read for the measure; how many */

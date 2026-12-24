@@ -7,7 +7,8 @@
  * every program reading the pad gets what the driver gives. It reads the
  * sticks in millivolts (plastron's kernel patch
  * 9-px2-joypad-stick-millivolts), where it read the ADC's count before, so
- * a reach kept from then is in other units (unit, below); the Brick Pro's
+ * a reach kept from then is in other units and converted once (unit and
+ * mv_of_count, below); the Brick Pro's
  * brick-pad (plastron's Brick kernel patch 0057) has the same files, the
  * same device tree properties and the same rule. A device with this file in
  * its build (src/device/build.h, `sticks`) has these sticks; the folder is
@@ -191,6 +192,27 @@ static const char *unit_of_dir(const char *dir)
 	return access(path, F_OK) == 0 ? "mV" : NULL;
 }
 
+/* A reach measured at gain 100 when the joypad read the ADC's count, as the
+ * same push reads in millivolts. The driver takes its dead zone off before
+ * the gain and stretches the rest to full scale: a push of p reads
+ * FULL * (p - dead) / (FULL - dead). So the push is worked back from the
+ * reach, made millivolts (1800 to the count's 1024), and read again; no
+ * reach passes full scale. */
+static int mv_of_count(const char *dir, int reach)
+{
+	const double full = STICKCAL_FULL;
+	char node[320];
+	double dead, push, mv;
+
+	if (!*dir || reach <= 0) return 0;
+	snprintf(node, sizeof node, "%s/of_node", dir);
+	dead = tree_u32(node, "button-adc-deadzone", 0);
+	if (dead < 0 || dead >= full) return 0;
+	push = reach * (full - dead) / full + dead;
+	mv = full * (push * 1800 / 1024 - dead) / (full - dead);
+	return mv < full ? (int)(mv + 0.5) : STICKCAL_FULL;
+}
+
 /* ---- the reader -------------------------------------------------------- */
 
 static bool here(void)                            { return *rocknix_sticks_dir() != '\0'; }
@@ -199,9 +221,11 @@ static bool read_gains(int g[STICKCAL_DIRS])      { return rocknix_sticks_read(r
 static int  write_gains(const int g[STICKCAL_DIRS]) { return rocknix_sticks_write(rocknix_sticks_dir(), g); }
 static int  own(void)                             { return rocknix_sticks_own(rocknix_sticks_dir()); }
 static const char *unit(void)                     { return unit_of_dir(rocknix_sticks_dir()); }
+static int  from_first(int reach)                 { return mv_of_count(rocknix_sticks_dir(), reach); }
 
 static const stickcal_gains reader = {
 	.here = here, .measure = measure, .read = read_gains, .write = write_gains, .own = own, .unit = unit,
+	.from_first = from_first,
 };
 
 const stickcal_gains *plat_stick_gains(void)

@@ -54,6 +54,38 @@ static const char *unit_of(const stickcal_gains *r)
 	return u ? u : "";
 }
 
+/* The kept reaches brought to the unit r's reads count in now: the first
+ * unit's converted, once, and any that cannot be deleted, as their gains
+ * would be wrong. All in one commit, so a power cut leaves them as they
+ * were or done, never converted twice. */
+static void same_unit(db *d, const stickcal_gains *r)
+{
+	const char *now = unit_of(r);
+	char kept[32];
+	int to[STICKCAL_DIRS] = { 0 }, i;
+	bool can = true, one;
+
+	db_get_str(d, unit_key, kept, sizeof kept, "");
+	if (strcmp(kept, now) == 0) return;
+	for (i = 0; i < STICKCAL_DIRS; i++) {
+		if (!db_has(d, keys[i])) continue;
+		to[i] = !*kept && r->from_first ? r->from_first(db_get_int(d, keys[i], 0)) : 0;
+		if (to[i] <= 0) can = false;
+	}
+	fprintf(stderr, "stickcal: the kept reaches count in %s, the sticks' reads now in %s: %s\n",
+	        *kept ? kept : "the first unit", *now ? now : "the first unit",
+	        can ? "converted" : "deleted, the reader's own gains stay until the sticks are calibrated again");
+	one = db_begin(d);
+	for (i = 0; i < STICKCAL_DIRS; i++) {
+		if (!db_has(d, keys[i])) continue;
+		if (can) db_set_int(d, keys[i], to[i]);
+		else db_del(d, keys[i]);
+	}
+	if (can && *now) db_set_str(d, unit_key, now);
+	else db_del(d, unit_key);
+	if (one) db_commit(d);
+}
+
 int stickcal_apply(db *d)
 {
 	const stickcal_gains *r = reader();
@@ -61,19 +93,7 @@ int stickcal_apply(db *d)
 	int g[STICKCAL_DIRS], i, n = 0;
 
 	if (!d || !r) return 0;
-	if (stickcal_kept(d)) {
-		char kept[32];
-
-		db_get_str(d, unit_key, kept, sizeof kept, "");
-		if (strcmp(kept, unit_of(r)) != 0) {
-			fprintf(stderr, "stickcal: the kept reaches count in %s, the sticks' reads now in %s: "
-			        "their gains would be wrong, so they are deleted; the reader's own stay until "
-			        "the sticks are calibrated again\n",
-			        *kept ? kept : "the first unit", *unit_of(r) ? unit_of(r) : "the first unit");
-			for (i = 0; i < STICKCAL_DIRS; i++) db_del(d, keys[i]);
-			db_del(d, unit_key);
-		}
-	}
+	if (stickcal_kept(d)) same_unit(d, r);
 	for (i = 0; i < STICKCAL_DIRS; i++) {
 		int reach;
 
