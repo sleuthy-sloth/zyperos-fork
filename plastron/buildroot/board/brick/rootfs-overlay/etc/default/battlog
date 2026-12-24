@@ -24,5 +24,6 @@ CABLE=/sys/class/power_supply/axp2202-usb/online
 # Each read has no side effect (no register of the chip changes when read;
 # its regmap keeps no copy, so each read is the chip's), and the script
 # gives the file two hex digits only: from 0x100 on it would write.
+# REGS_OFF is the power-off's list and the games' lines' too.
 REGS_START="20 21 a4 a2 0b 19 e3 e7"
 REGS_OFF="a4 a2 0b 19 e3 e7"

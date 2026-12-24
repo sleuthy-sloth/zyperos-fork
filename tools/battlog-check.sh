@@ -4,8 +4,10 @@
 # board: the power-off's line with the level, the voltage, the status, the
 # cable, whether it came from a game (the launcher's .playing with its "off"
 # line) and the power chip's registers; the start's lines at their times and
-# a line at a jump of the level and at a change of the charger's status; the
-# log kept to its last lines; nothing at all on a board with no settings
+# a line at a jump of the level and at a change of the charger's status; a
+# line as a game starts and as it ends, with its system's tag and the time it
+# ran, never its name, and none for the record a power-off leaves; the log
+# kept to its last lines; nothing at all on a board with no settings
 # file. And the register file's one danger: only two hex digits from the
 # board's lists ever reach its reader (from 0x100 on, the AXP2202's file
 # writes the chip), every other word said "refused" and given to nothing,
@@ -65,13 +67,13 @@ EOF
 run() {
 	BATTLOG_CONF=$T/conf FLOCK=${FLOCK_T:-true} MOUNTPOINT=$T/mountpoint LOCK=$T/lock PMIC_READ=$T/pmic \
 		PMIC_ASKED=$T/asked UPTIME=$T/uptime PLAYING=$T/playing SYSTEM=$T/system STARTS=${STARTS_T:-1 2} \
-		EVERY=1 JUMP=3 KEEP_LINES=${KEEP_LINES:-600} sh "$BATTLOG" "$@"
+		EVERY=1 JUMP=3 KEEP_LINES=${KEEP_LINES:-600} GAME_EVERY=0.1 sh "$BATTLOG" "$@"
 }
 # The same, the script in place of this subshell, so its pid is $! here
 run_exec() {
 	exec env BATTLOG_CONF=$T/conf FLOCK=true MOUNTPOINT=$T/mountpoint LOCK=$T/lock PMIC_READ=$T/pmic \
 		PMIC_ASKED=$T/asked UPTIME=$T/uptime PLAYING=$T/playing SYSTEM=$T/system STARTS="${STARTS_T:-1 2}" \
-		EVERY=1 JUMP=3 KEEP_LINES=${KEEP_LINES:-600} sh "$BATTLOG" "$@"
+		EVERY=1 JUMP=3 KEEP_LINES=${KEEP_LINES:-600} GAME_EVERY=0.1 sh "$BATTLOG" "$@"
 }
 last() { tail -n 1 "$T/logs/battery.log" 2> /dev/null; }
 asked() { tr '\n' ' ' < "$T/asked" 2> /dev/null | sed 's/ $//'; }
@@ -162,6 +164,55 @@ grep -q " status capacity=71 voltage=3912000 status=Charging .* was=Discharging 
 kill $WATCH 2> /dev/null
 wait $WATCH 2> /dev/null
 WATCH=
+
+# A game's start and end, from the games' watch in the foreground here
+conf "20 21 a4" "a4 a2"
+rm -rf "$T/logs" "$T/asked" "$T/playing"
+echo 78 > "$T/sys/capacity"
+echo Discharging > "$T/sys/status"
+# the record the last power-off left, its "off" line there: no game yet
+printf 'NDS\n/mnt/SDCARD/Roms/NDS/Secret Name.nds\noff\n' > "$T/playing"
+echo "100.50 80.00" > "$T/uptime"
+( run_exec games ) > /dev/null 2>&1 &
+WATCH=$!
+sleep 0.5
+[ ! -s "$T/logs/battery.log" ] && ok "the record a power-off left is no game started" \
+	|| bad "the power-off's record: $(cat "$T/logs/battery.log")"
+# the launcher back into it, or a new game: its record without "off"
+printf 'NDS\n/mnt/SDCARD/Roms/NDS/Secret Name.nds\n' > "$T/playing"
+n=0
+while ! grep -q " game " "$T/logs/battery.log" 2> /dev/null && [ $n -lt 100 ]; do sleep 0.05; n=$((n + 1)); done
+grep -q " up 100 game capacity=78 voltage=3912000 status=Discharging cable=0 system=NDS version=1.1.3 a4=0xa4 a2=0xa2$" \
+	"$T/logs/battery.log" 2> /dev/null && ok "a game started: a line with its system, the level, the voltage and the gauge's registers" \
+	|| bad "a game started: $(cat "$T/logs/battery.log" 2> /dev/null)"
+echo 71 > "$T/sys/capacity"
+echo 3801000 > "$T/sys/voltage"
+echo "1480.75 900.00" > "$T/uptime"
+rm -f "$T/playing"
+n=0
+while ! grep -q " game-end " "$T/logs/battery.log" 2> /dev/null && [ $n -lt 100 ]; do sleep 0.05; n=$((n + 1)); done
+grep -q " up 1480 game-end capacity=71 voltage=3801000 status=Discharging cable=0 system=NDS for=1380s version=1.1.3 a4=0xa4 a2=0xa2$" \
+	"$T/logs/battery.log" 2> /dev/null && ok "  ...and ended: a line with the time it ran, 1380 s" \
+	|| bad "  ...ended: $(tail -n 1 "$T/logs/battery.log" 2> /dev/null)"
+# a power-off asked over a game: its record gets "off", and no end line
+printf 'G B$A\n/mnt/SDCARD/Roms/GBA/x.gba\n' > "$T/playing"
+n=0
+while [ "$(grep -c ' game ' "$T/logs/battery.log" 2> /dev/null)" != 2 ] && [ $n -lt 100 ]; do sleep 0.05; n=$((n + 1)); done
+grep -q " game .* system=G_B_A version=" "$T/logs/battery.log" && ok "  ...a tag's other characters made _ (system=G_B_A)" \
+	|| bad "  ...the odd tag: $(tail -n 1 "$T/logs/battery.log")"
+printf 'off\n' >> "$T/playing"
+sleep 0.5
+[ "$(grep -c ' game-end ' "$T/logs/battery.log")" = 1 ] && ok "  ...a power-off asked over a game is no game's end (its own line says game=yes)" \
+	|| bad "  ...the power-off over a game: $(tail -n 1 "$T/logs/battery.log")"
+! grep -q 'Secret\|Roms\|x\.gba' "$T/logs/battery.log" && ok "  ...never the game's name or file" \
+	|| bad "  ...a game's name in the log: $(grep 'Secret\|Roms\|x\.gba' "$T/logs/battery.log")"
+kill $WATCH 2> /dev/null
+wait $WATCH 2> /dev/null
+WATCH=
+rm -f "$T/playing"
+echo 78 > "$T/sys/capacity"
+echo 3912000 > "$T/sys/voltage"
+echo "100.50 80.00" > "$T/uptime"
 
 # The power-off never waits for the lock: held by another process, its line
 # goes at once, without registers, and the reader is not asked

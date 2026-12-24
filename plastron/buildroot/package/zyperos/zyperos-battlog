@@ -4,12 +4,19 @@
 # level, and at the power-off. A level that falls between a power-off and the
 # next start is then told apart: the gauge's number moving with the voltage at
 # rest the same (the number was wrong), or the voltage falling too (charge
-# really gone while off).
+# really gone while off). And a line as each game starts and as it ends, so
+# the level a game took off is beside the time it ran: a gauge that counts
+# too little under a game's load shows there, before the next start's step.
 #
 #   battlog start   from the inittab, after crashlog: a line at about 1, 10,
 #                   60 and 300 s of uptime, then one at each jump of the
 #                   level (JUMP points or more since the last line) and at
-#                   each change of the charger's status, in the background
+#                   each change of the charger's status, in the background;
+#                   and the games' watch, in the background too
+#   battlog games   that watch: the launcher's record of the game being
+#                   played, looked at every GAME_EVERY s, a line when one
+#                   starts (its system's tag) and when it ends (the time it
+#                   ran too), never the game's name
 #   battlog off     from zyperos.init's stop, the first thing a shutdown does,
 #                   while the card is still there: the power-off's line
 #
@@ -49,6 +56,7 @@ JUMP=${JUMP:-3}
 EVERY=${EVERY:-60}
 KEEP_LINES=${KEEP_LINES:-600}
 STARTS=${STARTS:-1 10 60 300}
+GAME_EVERY=${GAME_EVERY:-5}
 
 # A register the chip's file may be given: two hex digits, nothing else
 reg_ok() {
@@ -147,6 +155,51 @@ trim() {
 	fi
 }
 
+# The game being played, as the launcher records it (src/place.c's .playing:
+# its system's tag, then its file, written as the game starts and taken away
+# on the way back to the shelf), into NOW: "TAG<tab>FILE", "off" for a record
+# whose third line says a power-off was asked over it, empty for none. Read
+# with the shell's own read, no process for it
+playing_read() {
+	local tag= file= third=
+	NOW=
+	[ -r "$PLAYING" ] || return 0
+	{ read -r tag; read -r file; read -r third; } < "$PLAYING" 2> /dev/null
+	if [ "$third" = off ]; then
+		NOW=off
+	elif [ -n "$tag" ]; then
+		NOW="$tag	$file"
+	fi
+}
+
+# A record's system tag for the line: letters, digits and _.+- only
+tag_of() {
+	printf '%s' "${1%%	*}" | tr -c 'A-Za-z0-9_.+-' '_'
+}
+
+# The games' watch: a line as a game starts, and as it ends with the time it
+# ran. A record with its "off" line is no change: at a start it is the one
+# the power-off left (the launcher writes it again if it goes back into the
+# game), and over a running game it is the power-off itself, whose own line
+# says game=yes
+games() {
+	local was= at=0 now
+	while :; do
+		playing_read
+		case $NOW in
+		off | "$was") ;;
+		*)
+			now=$(uptime_s)
+			[ -n "$was" ] && line game-end "$REGS_OFF" "system=$(tag_of "$was") for=$((now - at))s"
+			[ -n "$NOW" ] && line game "$REGS_OFF" "system=$(tag_of "$NOW")"
+			at=$now
+			was=$NOW
+			;;
+		esac
+		sleep "$GAME_EVERY"
+	done
+}
+
 # The start's lines, then the watch: in the background, so the start goes on
 watch() {
 	local at now last status s c
@@ -177,9 +230,13 @@ watch() {
 case ${1:-} in
 start)
 	sh "$0" watch < /dev/null > /dev/null 2>&1 &
+	sh "$0" games < /dev/null > /dev/null 2>&1 &
 	;;
 watch)
 	watch
+	;;
+games)
+	games
 	;;
 off)
 	line off "$REGS_OFF" "game=$(from_game)" nowait

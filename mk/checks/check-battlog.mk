@@ -4,7 +4,9 @@ CHECKS += check-battlog
 #| power-off's line with the level, the voltage, the status, the cable, whether it came from a game
 #| (the launcher's `.playing` with its "off" line) and the AXP2202's registers; the start's lines at
 #| their times with the power-on and power-off status too, a line at a jump of the level and at a
-#| change of the charger's status, a step of one point no jump; nothing on a board with no settings
+#| change of the charger's status, a step of one point no jump; a line as a game starts and as it
+#| ends, with its system's tag and the time it ran, never its name, and none for the record a
+#| power-off leaves or for a power-off asked over a game; nothing on a board with no settings
 #| file and no line or folder while the card is not mounted; only two hex digits from the board's
 #| lists ever reach the register file's reader (from 0x100 on, the AXP2202's `axp_reg` writes the
 #| chip), every other word refused and given to nothing; the power-off never waits for the lock: held
