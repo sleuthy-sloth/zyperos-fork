@@ -10,6 +10,7 @@
 #include "platform.h"
 #include "portmenu.h"
 #include "recpill.h"
+#include "recsign.h"
 #include "recsys.h"
 #include "shotname.h"
 #include "shots_screen.h"
@@ -167,7 +168,7 @@ SDL_Surface *record_words(SDL_Renderer *r)
 	return s;
 }
 
-void record_pill_shot(SDL_Renderer *r, unsigned ms)
+void record_pill_shot(SDL_Renderer *r, unsigned ms, bool bar)
 {
 	SDL_Surface *words = record_words(r), *s;
 	SDL_Texture *t;
@@ -176,7 +177,8 @@ void record_pill_shot(SDL_Renderer *r, unsigned ms)
 
 	recpill_at(ms, &l);
 	recpill_size(1, &l, words ? words->w : 0, &w, &h);
-	recpill_place(1, w, ZYPEROS_SCREEN_W, 0, false, &x, &y);
+	if (bar) recsign_place(1, w, h, canvas_w, &x, &y);
+	else recpill_place(1, w, ZYPEROS_SCREEN_W, 0, false, &x, &y);
 	s = SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888);
 	if (s) {
 		recpill_render(s->pixels, w, h, s->pitch / 4, 1, &l, words ? words->pixels : NULL, words ? words->w : 0,

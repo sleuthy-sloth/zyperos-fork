@@ -35,8 +35,9 @@ SDL_Surface *record_words(SDL_Renderer *r);
 void record_words_port(SDL_Renderer *r);
 
 /* The pill as Diatom draws it, `ms` into a recording, at the top right of
- * the frame being drawn: for a shot */
-void record_pill_shot(SDL_Renderer *r, unsigned ms);
+ * the frame being drawn: for a shot. `bar`: as the launcher has it, in its
+ * top bar (src/recsign.h) */
+void record_pill_shot(SDL_Renderer *r, unsigned ms, bool bar);
 
 /* What Diatom said over the game (main.c's on_hotkey): "rec" as one starts,
  * its words sent; "recwhole", a hold that is the whole screen's; "norec", a hold in a system that is not recorded, whose

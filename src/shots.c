@@ -2873,7 +2873,11 @@ static void shot_compose_once(app *a)
 		} else if (!strcmp(shot_popup, "rec_pill") || !strcmp(shot_popup, "rec_pill_closed")) {
 			/* The pill over a game being recorded, as Diatom draws it */
 			shot_notice = NULL;
-			record_pill_shot(a->r, shot_popup[8] ? 83400 : 1200);
+			record_pill_shot(a->r, shot_popup[8] ? 83400 : 1200, false);
+		} else if (!strcmp(shot_popup, "rec_bar") || !strcmp(shot_popup, "rec_bar_closed")) {
+			/* The same in the launcher's own top bar, over --recording's */
+			shot_notice = NULL;
+			record_pill_shot(a->r, shot_popup[7] ? 83400 : 1200, true);
 		} else if (!strcmp(shot_popup, "shader") || !strcmp(shot_popup, "display")) {
 			/* Next Shader's and Next Display's hotkeys (on_hotkey) */
 			const bool sh = shot_popup[1] == 'h';

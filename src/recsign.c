@@ -7,8 +7,10 @@
 #include "recpill.h"
 #include "record.h"
 #include "theme.h"
+#include "topbar.h"
 
 #include <SDL.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -28,6 +30,22 @@ static struct {
 	uint32_t    *px;
 	size_t       room;
 } G;
+
+static bool     g_shot;          /* recsign_shot's */
+static unsigned g_shot_ms;
+
+void recsign_shot(unsigned ms)
+{
+	g_shot = true;
+	g_shot_ms = ms;
+	G.on = G.can = true;
+}
+
+void recsign_place(float scale, int w, int h, int sw, int *x, int *y)
+{
+	*x = (int)lroundf((float)sw - (float)(canvas_w - TOPBAR_RIGHT) * scale) - w;
+	*y = (int)lroundf((float)TOPBAR_MID * scale - (float)h / 2);
+}
 
 static void words_gone(void)
 {
@@ -50,7 +68,7 @@ static bool put(const recpill_look *l, int sw, float scale)
 		G.px = more;
 		G.room = n;
 	}
-	recpill_place(scale, w, sw, 0, false, &x, &y);
+	recsign_place(scale, w, h, sw, &x, &y);
 	recpill_render(G.px, w, h, w, scale, l, G.words ? G.words->pixels : NULL, G.words ? G.words->w : 0,
 	               G.words ? G.words->h : 0, theme());
 	return plat_sign_show(G.px, w, h, x, y);
@@ -64,10 +82,10 @@ int recsign_left(bool *words)
 	*words = false;
 	if (!G.on || !G.can) return 0;
 	memset(&l, 0, sizeof l);
-	recpill_at(plat_now_ms() - G.began, &l);
+	recpill_at(g_shot ? g_shot_ms : plat_now_ms() - G.began, &l);
 	*words = l.open > 0;
 	recpill_size(1, &l, 0, &w, &h);
-	recpill_place(1, w, canvas_w, 0, false, &x, &y);
+	recsign_place(1, w, h, canvas_w, &x, &y);
 	return x;
 }
 

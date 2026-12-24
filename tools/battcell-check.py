@@ -295,6 +295,35 @@ def handheld(env, device, theme):
           f'{tag}: on the cable with no time yet, Both is the mark and its bolt alone')
     if theme == 'light':
         glides(sh, tag)
+    pill(sh, tag)
+
+
+# A recording of the screen (DESIGN.md 11.61): its pill is in the bar's row at
+# the battery's right end. The frame itself, which is what the video has, has
+# no battery, no bolt, no time left and no mark under it, nor nearer than the
+# marks' gap; and with its words open nothing in the corner at all.
+def pill(sh, tag):
+    for status in (' batt=82 icon=percentage', ' batt=100 chg eta=135 icon=both', ' batt=4 icon=bars bt phones=on'):
+        # Not over a paused game, whose picture is under the row; it is one bar
+        for screen in ('home', 'menu'):
+            for ms, popup in ((1200, 'rec_bar'), (83400, 'rec_bar_closed')):
+                what = f'{tag} {screen}, recording for {ms} ms,{status}'
+                frame, _ = sh.take(screen, BASE + status, '--recording', str(ms))
+                signed, _ = sh.take(screen, BASE + status, '--recording', str(ms), '--popup', popup)
+                if frame is None or signed is None:
+                    continue
+                R, ground = frame.width - 64, frame.getpixel((frame.width // 2, 64))
+                b = box_of(frame, signed)
+                if not check(b is not None, f'{what}: no pill drawn'):
+                    continue
+                check(abs(b[2] - R) <= 1 and abs(b[1] + b[3] - 128) <= 2,
+                      f'{what}: the pill is at {b}, not ending at x {R} with its middle on y 64')
+                ink = ink_cols(frame, frame.width // 2, frame.width, ground)
+                if ms < 3000:
+                    check(not ink, f'{what}: the corner has ink from x {ink[:1]} with the words open')
+                else:
+                    check(ink and ink[-1] < b[0] - 10,
+                          f'{what}: the marks end at x {ink[-1:]}, the pill starts at {b[0]}')
 
 
 # The corner's glide (DESIGN.md 11.12): what stands left of the battery goes

@@ -10041,7 +10041,7 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   on a plane of its own is not in it: the volume bar over a port, a recording's
   pill. A handheld whose GPU cannot has its CPU read the panel, at three to
   four times the cost.
-- **Its pill is a game's** *(2026-12-24)*, in the same corner of every screen,
+- **Its pill is a game's** *(2026-12-24)*, in the top right of every screen,
   for as long as it runs. It is on the display's cursor window (src/recplane.h)
   and never in the frame, so it is not in the video. Whoever draws the screen
   puts it there: the launcher (src/recsign.h), Diatom, told how long it has run
@@ -10052,9 +10052,10 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   was, in **text** and still, and the time does not move. It follows what the
   file has (zyrec's HIDDEN), not what a screen meant.
 - **The top bar makes room for it** *(2026-12-24)*: on the launcher's own
-  screens, a paused game's too, the corner (11.12) ends a mark's gap left of
-  the pill, with no battery and no time left, and while the pill's words are
-  open it has nothing. The pill is not in the video and the bar is, so the
+  screens, a paused game's too, the pill is in the bar's row (11.12), its
+  middle on y 64 and its right end the battery's. The marks end a gap left of
+  the pill, with no battery and no time left, and there is none of them while
+  the pill's words are open. The pill is not in the video and the bar is, so the
   video has the bar without a battery. A port's own screen is as it is.
 - **One hold ends what runs.** A recording begun on the home goes on through
   the games opened after it, and there the hold ends it, in a system on the
