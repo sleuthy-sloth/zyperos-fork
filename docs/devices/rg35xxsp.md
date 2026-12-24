@@ -123,7 +123,7 @@ The card sets `bootdelay=0` and no USB or network initialisation, boots
 | EFI | not built | `CONFIG_EFI_LOADER=n` in the fragment |
 | The kernel | `Image.lz4`, unpacked straight to `kernel_addr_r` | `boot-slot.cmd`; U-Boot reads the card at about 17 MB/s (`post-image.sh`), so the smaller file is the shorter read |
 | USB | not enumerated: no `CONFIG_CMD_USB` and no `CONFIG_USB_STORAGE`, so the distro script's usb target is not built at all | U-Boot's `.config` |
-| Network | compiled in (`NET`, `CMD_NET`, `CMD_DHCP`, `CMD_PXE`) but only reached after *both* slots fail to boot: the distro script scans mmc0 first and `boot.scr` transfers control | `boot.scr`'s `zy_slot_boot` and the two fallbacks in `boot-slot.cmd` |
+| Network | compiled in (`NET`, `CMD_NET`, `CMD_DHCP`, `CMD_PXE`) but only reached when *both* slots fail to boot and the power-off after them does nothing: the distro script scans mmc0 first and `boot.scr` transfers control | `board/zyperos/start-tries.cmd` and `start-refused.cmd`, around `boot-slot.cmd` |
 | Environment | `ENV_IS_IN_FAT`, 64 KiB, and no `uboot.env` on the card: the read is a FAT lookup that misses | `genimage.cfg`'s boot partition |
 
 Nothing here is worth removing: the network code costs binary size and no boot

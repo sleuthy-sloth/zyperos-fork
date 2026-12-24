@@ -466,7 +466,8 @@ tries the slot once more, then boots the other slot and records
 it asks for a power-off (`zy_off`), which the RK3326's U-Boot does not have
 yet: there the start ends at U-Boot's prompt, on and dark, as the prompt
 feeds the watchdog. The TrimUI
-handhelds and the RG35XX SP have load scripts of their own (`boot-slot.cmd`).
+handhelds and the RG35XX SP have load scripts of their own (`boot-slot.cmd`)
+in the same loop, and U-Boots that turn off.
 The script boots `/<slot>/Image` with `root=<card>2` or `<card>4` and tells
 the kernel `zyperos.slot=` and `zyperos.trial=`. A card without
 `bootstate.txt` boots slot a.

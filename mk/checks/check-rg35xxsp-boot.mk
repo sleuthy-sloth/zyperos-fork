@@ -1,5 +1,4 @@
 CHECKS += check-rg35xxsp-boot
 #| the RG35XX SP's slot boot (`board/rg35xxsp/boot-slot.cmd`) run the way U-Boot runs it, the few
-#| commands it uses stubbed over a made-up card: a whole slot loads and boots, a slot whose
-#| `Image.lz4` is missing falls back to the other one with that slot's root and slot on the kernel's
-#| line, and a card with neither slot boots nothing and says so
+#| commands it uses stubbed over a made-up card: a whole slot loads and boots, with the device tree of
+#| the panel that `rg35xxsp-boot.txt` names (`check-refused-start` has the slot that does not start)

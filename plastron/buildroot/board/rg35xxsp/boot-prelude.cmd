@@ -21,6 +21,8 @@ setenv bootdelay 0
 setenv devtype mmc
 setenv devnum 0
 setenv distro_bootpart 1
+# When neither slot starts (board/zyperos/start-refused.cmd): off
+setenv zy_off poweroff
 
 # The kernel's load address, 2 MiB aligned; U-Boot's default, 0x40080000, is
 # not, and booti then first moves the whole Image up to the next 2 MiB, which

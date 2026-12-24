@@ -20,8 +20,15 @@ if test -n "${zy_handheld}" && size ${devtype} ${devnum}:${distro_bootpart} /${s
 	setenv zy_dtb ${zy_handheld}.dtb
 	setenv zy_handheld_arg " zyperos.handheld=${zy_handheld}"
 fi
+# The packed kernel, else the plain one: as board/brick/boot-slot.cmd says
+setenv zy_kernel
 if load ${devtype} ${devnum}:${distro_bootpart} ${kernel_comp_addr_r} /${slot}/Image.lz4 &&
-   unlz4 ${kernel_comp_addr_r} ${kernel_addr_r} 0x2000000 &&
+   unlz4 ${kernel_comp_addr_r} ${kernel_addr_r} 0x2000000; then
+	setenv zy_kernel 1
+else
+	if load ${devtype} ${devnum}:${distro_bootpart} ${kernel_addr_r} /${slot}/Image; then setenv zy_kernel 1; fi
+fi
+if test -n "${zy_kernel}" &&
    load ${devtype} ${devnum}:${distro_bootpart} ${ramdisk_addr_r} /${slot}/initramfs.cpio.gz && setenv rdsize ${filesize} &&
    load ${devtype} ${devnum}:${distro_bootpart} ${fdt_addr_r} /${slot}/${zy_dtb}; then
 	fdt addr ${fdt_addr_r}

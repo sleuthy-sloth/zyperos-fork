@@ -14,8 +14,15 @@
 # initcall_debug and no slub_debug, which TrimUI's line has and a start
 # pays for. U-Boot's own times (CONFIG_BOOTSTAGE_FDT) ride in the tree's
 # /bootstage, which the system's start copies into /tmp/boot-times.
+# The packed kernel, else the plain one: as board/brick/boot-slot.cmd says
+setenv zy_kernel
 if load ${devtype} ${devnum}:${distro_bootpart} ${kernel_comp_addr_r} /${slot}/Image.lz4 &&
-   unlz4 ${kernel_comp_addr_r} ${kernel_addr_r} 0x2000000 &&
+   unlz4 ${kernel_comp_addr_r} ${kernel_addr_r} 0x2000000; then
+	setenv zy_kernel 1
+else
+	if load ${devtype} ${devnum}:${distro_bootpart} ${kernel_addr_r} /${slot}/Image; then setenv zy_kernel 1; fi
+fi
+if test -n "${zy_kernel}" &&
    load ${devtype} ${devnum}:${distro_bootpart} ${ramdisk_addr_r} /${slot}/initramfs.cpio.gz && setenv rdsize ${filesize} &&
    load ${devtype} ${devnum}:${distro_bootpart} ${fdt_addr_r} /${slot}/smartpros.dtb; then
 	fdt addr ${fdt_addr_r}

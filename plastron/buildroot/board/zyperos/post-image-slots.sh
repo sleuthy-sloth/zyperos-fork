@@ -27,15 +27,15 @@ COMMON=$(dirname "$0")
 # a build without slots, or the other way round) boots nothing (2026-11-06:
 # a Pixel hung at boot on exactly that)
 rm -f "$BINARIES_DIR/boot.cmd" "$BINARIES_DIR/boot.scr"
-# A board whose prelude says how it turns off (zy_off) tries a slot that does
-# not start again, then the other slot, then turns off: its part goes into
-# the loop of start-tries.cmd and start-refused.cmd
-if grep -q '^setenv zy_off ' "$BOARD_DIR/boot-prelude.cmd"; then
-	cat "$BOARD_DIR/boot-prelude.cmd" "$COMMON/bootstate.cmd" "$COMMON/start-tries.cmd" "$TAIL" \
-		"$COMMON/start-refused.cmd" > "$BINARIES_DIR/boot.cmd"
-else
-	cat "$BOARD_DIR/boot-prelude.cmd" "$COMMON/bootstate.cmd" "$TAIL" > "$BINARIES_DIR/boot.cmd"
-fi
+# A slot that does not start is tried again, then the other slot, then the
+# handheld turns off (the prelude's zy_off): the board's part goes into the
+# loop of start-tries.cmd and start-refused.cmd
+grep -q '^setenv zy_off ' "$BOARD_DIR/boot-prelude.cmd" || {
+	echo "post-image-slots: $BOARD_DIR/boot-prelude.cmd does not say how the handheld turns off (zy_off)" >&2
+	exit 1
+}
+cat "$BOARD_DIR/boot-prelude.cmd" "$COMMON/bootstate.cmd" "$COMMON/start-tries.cmd" "$TAIL" \
+	"$COMMON/start-refused.cmd" > "$BINARIES_DIR/boot.cmd"
 "$HOST_DIR/bin/mkimage" -A arm64 -O linux -T script -C none -n "ZyperOS A/B" \
 	-d "$BINARIES_DIR/boot.cmd" "$BINARIES_DIR/boot.scr" > /dev/null
 

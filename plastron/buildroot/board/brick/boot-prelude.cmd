@@ -18,6 +18,8 @@ setexpr.l pllcpux *0x03001000
 setenv devtype mmc
 setenv devnum 0
 setenv distro_bootpart 1
+# When neither slot starts (board/zyperos/start-refused.cmd): off
+setenv zy_off poweroff
 # A handheld the card names: zy_handheld=ID in brick-boot.txt on the boot
 # partition, the line ZyperOS Installer writes for a handheld this image
 # carries beside the Brick (config/handhelds: "ID brick"), the Brick's chip on

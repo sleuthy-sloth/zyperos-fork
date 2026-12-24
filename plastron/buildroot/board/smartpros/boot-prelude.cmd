@@ -8,3 +8,5 @@
 setenv devtype mmc
 setenv devnum 0
 setenv distro_bootpart 1
+# When neither slot starts (board/zyperos/start-refused.cmd): off
+setenv zy_off poweroff

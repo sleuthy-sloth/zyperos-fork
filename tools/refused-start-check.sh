@@ -1,7 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# A start U-Boot refuses, on the boards whose boot.scr has the loop of
-# board/zyperos/start-tries.cmd: their whole script, put together as
+# A start U-Boot refuses, on every board: its whole script, put together as
 # post-image-slots.sh does it, run with stand-ins for U-Boot's commands on a
 # made-up boot partition. booti here refuses what U-Boot's refuses (a kernel
 # that is none, a device tree fdt apply gave up on) and comes back; on a good
@@ -20,12 +19,13 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 B=$(pwd)/plastron/buildroot/board
+ALL="px2 r36s g350 qemu brick smartpro smartpros rg35xxsp"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 if [ $# = 0 ]; then # every board, each on its own
-	for BOARD in px2 r36s g350 qemu; do sh tools/refused-start-check.sh $BOARD > "$T/$BOARD" 2>&1 || : > "$T/bad" & done
+	for BOARD in $ALL; do sh tools/refused-start-check.sh $BOARD > "$T/$BOARD" 2>&1 || : > "$T/bad" & done
 	wait
-	cat "$T/px2" "$T/r36s" "$T/g350" "$T/qemu"
+	for BOARD in $ALL; do cat "$T/$BOARD"; done
 	[ ! -e "$T/bad" ]
 	exit
 fi
@@ -38,7 +38,7 @@ start() {
 		rm -rf "$MEM"
 		mkdir -p "$MEM"
 		devtype=mmc devnum=0 distro_bootpart=1 scriptaddr=script fdtcontroladdr=control
-		kernel_addr_r=kernel fdt_addr_r=tree filesize=0
+		kernel_addr_r=kernel kernel_comp_addr_r=packed ramdisk_addr_r=ramdisk fdt_addr_r=tree filesize=0
 		zy_panel= zy_clone= zy_board= zy_board_id= zy_own_board= zy_light= zy_audio= zy_charge= zy_reset= zy_handheld=
 		zy_pmicrst= zy_panel_default= zy_off=
 		echo 'tree of the machine' > "$MEM/control"
@@ -49,8 +49,11 @@ start() {
 			filesize=$(wc -c < "$MEM/$3" | tr -d ' ')
 		}
 		size() { [ -f "$CARD$3" ]; }
+		mw_l() { :; }
+		setexpr_l() { eval "$1=0"; } # a register: no charger's start here
+		unlz4() { case $(cat "$MEM/$1") in packed*) sed 's/^packed //' "$MEM/$1" > "$MEM/$2" ;; *) return 1 ;; esac; }
 		setexpr() { case $2 in *[!0-9]*) eval "$1=\"$2$3$4\"" ;; *) eval "$1=\$(($2 $3 $4))" ;; esac; } # an address stays a name
-		itest() { case $2 in -ge) [ "$1" -ge "$3" ] ;; *) [ "$1" "$2" "$3" ] ;; esac; }
+		itest() { case $2 in ==) [ "$1" = "$3" ] ;; -ge) [ "$1" -ge "$3" ] ;; *) [ "$1" "$2" "$3" ] ;; esac; }
 		env() {
 			case $1 in
 			import)
@@ -78,6 +81,7 @@ start() {
 		}
 		booti() {
 			case $(cat "$MEM/$1") in kernel*) ;; *) echo "refused: no kernel"; return 1 ;; esac
+			[ "$2" = - ] || [ "$(cat "$MEM/${2%%:*}")" = "ramdisk $slot" ] || { echo "ANOTHER SLOT'S INITRAMFS"; exit 0; }
 			case $(cat "$MEM/$3") in tree*) ;; *) echo "refused: no tree"; return 1 ;; esac
 			echo "started $(cat "$MEM/$1"), $(cat "$MEM/$3"), $bootargs"
 			exit 0
@@ -96,6 +100,7 @@ card() {
 	for s in a b; do
 		echo "kernel $s" > "$1/$s/Image"
 		[ -z "$DTB" ] || echo "tree $s" > "$1/$s/$DTB"
+		[ -z "$LZ4" ] || { echo "packed kernel $s" > "$1/$s/Image.lz4"; echo "ramdisk $s" > "$1/$s/initramfs.cpio.gz"; }
 	done
 	echo overlay > "$1/overlays/panel-4.dtbo"
 	echo overlay > "$1/overlays/panel-0.dtbo"
@@ -121,11 +126,15 @@ is() { # WHAT OUTPUT PATTERN...: each is there; one with ! in front is not
 
 for BOARD; do
 	P=$B/$BOARD/boot-prelude.cmd TAIL=$B/$BOARD/boot-slots.cmd
+	[ -f "$TAIL" ] || TAIL=$B/$BOARD/boot-slot.cmd
 	[ -f "$TAIL" ] || TAIL=$B/zyperos/boot-slots.cmd
 	grep -q '^setenv zy_off ' "$P" || { echo "  FAIL $BOARD: its prelude does not say how it turns off"; fails=$((fails + 1)); continue; }
-	cat "$P" "$B/zyperos/bootstate.cmd" "$B/zyperos/start-tries.cmd" "$TAIL" "$B/zyperos/start-refused.cmd" > "$T/boot.cmd"
-	DTB=$(sed -n 's/^setenv zy_dtb \(..*\)$/\1/p' "$P" | head -1)
+	cat "$P" "$B/zyperos/bootstate.cmd" "$B/zyperos/start-tries.cmd" "$TAIL" "$B/zyperos/start-refused.cmd" |
+		sed -e 's/setexpr\.l/setexpr_l/g' -e 's/mw\.l/mw_l/g' > "$T/boot.cmd" # a dot is no letter of a name in sh
+	DTB=$(sed -n "s/^\t*setenv zy_dtb \([a-z0-9-]*\.dtb\)$/\1/p" "$P" "$TAIL" | tail -1)
+	case $BOARD in smartpros) DTB=smartpros.dtb ;; r36s) DTB=rk3326-gameconsole-r36s-zyperos.dtb ;; esac
 	ROOT=$(sed -n 's/^setenv zy_root //p' "$P")
+	LZ4=; ! grep -q 'Image\.lz4' "$TAIL" || { LZ4=1; ROOT=/dev/mmcblk0p; } # the packed kernel, with its initramfs
 	C=$T/card
 	KEPT='slot=b trial=0 try=0 fell=- a=1.1.2 b=1.1.3'
 	NEW='slot=b trial=1 try=0 fell=- a=1.1.2 b=1.1.3'
@@ -140,8 +149,8 @@ for BOARD; do
 		for state in "$KEPT" "$NEW"; do
 			card "$C" "$state"
 			case $how in
-			"no kernel") rm "$C/b/Image" ;;
-			"a damaged kernel") echo junk > "$C/b/Image" ;;
+			"no kernel") rm "$C/b/Image"* ;;
+			"a damaged kernel") echo junk > "$C/b/Image"; [ -z "$LZ4" ] || echo junk > "$C/b/Image.lz4" ;;
 			"no tree") rm "$C/b/$DTB" ;;
 			"a damaged tree") echo junk > "$C/b/$DTB" ;;
 			"a tree with no symbols")
@@ -158,22 +167,30 @@ for BOARD; do
 		done
 	done
 
+	if [ -n "$LZ4" ]; then
+		card "$C" "$KEPT"
+		rm "$C/b/initramfs.cpio.gz"
+		is "no initramfs: the other slot, with its own" "$(start "$C")" "slot b did not start (again)" "started kernel a" "!ANOTHER"
+		card "$C" "$KEPT"
+		echo junk > "$C/b/Image.lz4"
+		is "a damaged packed kernel: the plain one beside it" "$(start "$C")" "started kernel b" "!did not start"
+	fi
 	card "$C" "slot=a trial=0 try=0 fell=- a=1.1.3 b=1.1.2"
-	rm "$C/a/Image"
+	rm "$C/a/Image"*
 	is "slot a does not start: slot b does" "$(start "$C"; cat "$C/bootstate.txt")" "started kernel b" "root=${ROOT}4 " "fell=a" "slot=b"
 	card "$C" "slot=a trial=0 try=0 fell=- a=1.1.3 b=-"
-	rm "$C/a/Image"
+	rm "$C/a/Image"*
 	is "no system in the other slot: off, nothing written" "$(start "$C"; cat "$C/bootstate.txt")" "turned off" "!started" "!PROMPT" "!wrote" "slot=a"
 	card "$C" "$NEW"
-	rm "$C/a/Image" "$C/b/Image"
+	rm "$C/a/Image"* "$C/b/Image"*
 	is "neither starts: off" "$(start "$C")" "slot b did not start (again)" "slot a did not start (other)" "turned off" "!started" "!PROMPT"
 	is "and off again at the next start, no slot after slot" "$(start "$C")" "slot a did not start (again)" "turned off" "!slot b" "!PROMPT"
 	# the third start of a trial, which goes back, on a card whose old system is gone too
 	card "$C" "slot=b trial=1 try=2 fell=- a=1.1.2 b=1.1.3"
-	rm "$C/a/Image"
+	rm "$C/a/Image"*
 	is "a trial's third start, the old system gone: off" "$(start "$C"; cat "$C/bootstate.txt")" "slot a did not start (again)" "turned off" "!started" "fell=b"
 	card "$C" "$KEPT"
-	rm "$C/a/Image" "$C/b/Image"
+	rm "$C/a/Image"* "$C/b/Image"*
 	is "a U-Boot with no poweroff: no loop, it ends" "$(sed -i.bak 's/^setenv zy_off .*/setenv zy_off none-of-it/' "$T/boot.cmd"; start "$C")" "slot a did not start (other)" "PROMPT"
 done
 if [ $fails -gt 0 ]; then

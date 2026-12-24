@@ -2456,12 +2456,11 @@ check-rootswitch:
 	echo "check-rootswitch: the Brick's and the SP's rootswitch both build"
 
 # The RG35XX SP's slot boot, run the way U-Boot runs it (tools/rg35xxsp-boot-check.sh):
-# a slot with its files boots, one without its Image.lz4 falls back to the other
+# a slot with its files boots, with the tree of the panel its card names
 check-rg35xxsp-boot:
 	@sh tools/rg35xxsp-boot-check.sh
 
-# A start U-Boot refuses, on the boards with start-tries.cmd's loop
-# (tools/refused-start-check.sh): the slot again, the other slot, then off
+# A start U-Boot refuses, on every board (tools/refused-start-check.sh): the slot again, the other slot, then off
 check-refused-start:
 	@sh tools/refused-start-check.sh
 
