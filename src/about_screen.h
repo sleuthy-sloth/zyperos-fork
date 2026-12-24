@@ -26,6 +26,11 @@
  * (2026-12-14: no scroll by itself on the first pages either, the Up and
  * Down the others have); the last two have none */
 #define ABOUT_WALKED 4
+/* The system page: the rows it holds with Last Restart's hint under them and
+ * no walk (the four it always has and Last Restart), and all it can have: the
+ * Test channel's and Developer Mode's too, then the hint's rule and the hint */
+#define ABOUT_SYSTEM_FIT 5
+#define ABOUT_SYSTEM_ROWS (ABOUT_SYSTEM_FIT + 4)
 
 /* the credits, the handhelds' heading and names, and the footer */
 #define ABOUT_THANKS_ROWS 32
@@ -36,9 +41,12 @@ typedef struct {
 	char ver[48], addr[80], batt[32], up[48];
 	char restart[96];        /* the Last Restart row's value: "K1W · 0.6 s" */
 	char kernel[64];         /* "the Pixel 2 kernel": the handheld's own */
-	menu_row system[7], details[ABOUT_DETAIL_ROWS + 1];
+	menu_row system[ABOUT_SYSTEM_ROWS], details[ABOUT_DETAIL_ROWS + 1];
 	int nsystem;             /* 4; one more with Last Restart (lastboot.h), one more
-	                          * with the Developer Mode row (devmode.h), always last */
+	                          * with the Developer Mode row (devmode.h); then, with
+	                          * Last Restart, the hint as a note, A Report a Bug */
+	bool report;             /* Last Restart shows: A opens Report a Bug (11.70) */
+	int hold_row;            /* Developer Mode's row while its hold fills, or -1 */
 	int ndetails;            /* 6; one more, Panel, where the start named one */
 	bool has_panel;          /* the start named the panel (about_panel_mark) */
 	char panel[48];          /* its name, "" where the kernel could not tell */

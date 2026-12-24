@@ -2,7 +2,7 @@
 // AI, @cf/baai/bge-m3: multilingual) kept in a Vectorize index by the item's
 // id; a new text's nearest items come back with a match percentage. Without
 // the AI (tests, or an outage) the word match (requests.js similar) answers.
-import { now, VOTES } from "./db.js";
+import { now } from "./db.js";
 import { similar, words } from "./requests.js";
 
 const MODEL = "@cf/baai/bge-m3";
@@ -76,7 +76,7 @@ export async function findSimilar(env, text, handheld, { exclude = 0, includeNew
   const near = matches.map(m => ({ id: Number(m.id), match: Math.round(m.score * 100) })).filter(m => m.match >= MIN && m.id !== exclude);
   if (!near.length) return words;
   const shown = includeNew ? "('new', 'accepted', 'progress', 'ready', 'released')" : "('accepted', 'progress', 'ready', 'released')";
-  const rows = (await env.DB.prepare(`SELECT r.id, r.title, r.status, r.handheld, ${VOTES} AS votes FROM requests r
+  const rows = (await env.DB.prepare(`SELECT r.id, r.title, r.status, r.handheld, r.votes_n AS votes FROM requests r
     WHERE r.id IN (${near.map(() => "?").join(",")}) AND r.status IN ${shown}`).bind(...near.map(m => m.id)).all()).results;
   const byMeaning = near.map(m => { const r = rows.find(x => x.id === m.id); return r ? { ...r, match: m.match } : null; }).filter(Boolean);
   const out = [...byMeaning];

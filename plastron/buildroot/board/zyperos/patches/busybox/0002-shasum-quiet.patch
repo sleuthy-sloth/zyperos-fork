@@ -1,0 +1,90 @@
+From: ZyperOS
+Subject: [PATCH] sha256sum and the others: --quiet, as GNU's
+
+GNU coreutils' "sha256sum -c LIST --quiet" prints only the files that do not
+match. BusyBox's has -s (say nothing at all) and stops at --quiet with
+"unrecognized option", which a script reads as a file that does not match:
+a port store on the Ports shelf checks its own updates this way, and refused
+every one that carries a list of checksums as damaged.
+
+The other answers are as they were: a wrong file is named, and the exit
+status says so.
+---
+--- a/coreutils/md5_sha1_sum.c
++++ b/coreutils/md5_sha1_sum.c
+@@ -67,6 +67,7 @@
+ //usage:     "\n	-c	Check sums against list in FILEs"
+ //usage:     "\n	-s	Don't output anything, status code shows success"
+ //usage:     "\n	-w	Warn about improperly formatted checksum lines"
++//usage:     "\n	--quiet	Print only the files that do not match"
+ //usage:	)
+ //usage:
+ //usage:#define md5sum_example_usage
+@@ -87,6 +88,7 @@
+ //usage:     "\n	-c	Check sums against list in FILEs"
+ //usage:     "\n	-s	Don't output anything, status code shows success"
+ //usage:     "\n	-w	Warn about improperly formatted checksum lines"
++//usage:     "\n	--quiet	Print only the files that do not match"
+ //usage:	)
+ //usage:
+ //usage:#define sha256sum_trivial_usage
+@@ -97,6 +99,7 @@
+ //usage:     "\n	-c	Check sums against list in FILEs"
+ //usage:     "\n	-s	Don't output anything, status code shows success"
+ //usage:     "\n	-w	Warn about improperly formatted checksum lines"
++//usage:     "\n	--quiet	Print only the files that do not match"
+ //usage:	)
+ //usage:
+ //usage:#define sha512sum_trivial_usage
+@@ -107,6 +110,7 @@
+ //usage:     "\n	-c	Check sums against list in FILEs"
+ //usage:     "\n	-s	Don't output anything, status code shows success"
+ //usage:     "\n	-w	Warn about improperly formatted checksum lines"
++//usage:     "\n	--quiet	Print only the files that do not match"
+ //usage:	)
+ //usage:
+ //usage:#define sha3sum_trivial_usage
+@@ -117,6 +121,7 @@
+ //usage:     "\n	-c	Check sums against list in FILEs"
+ //usage:     "\n	-s	Don't output anything, status code shows success"
+ //usage:     "\n	-w	Warn about improperly formatted checksum lines"
++//usage:     "\n	--quiet	Print only the files that do not match"
+ //usage:	)
+ //usage:     "\n	-a BITS	224 (default), 256, 384, 512"
+ 
+@@ -140,6 +145,7 @@
+ #define FLAG_SILENT  1
+ #define FLAG_CHECK   2
+ #define FLAG_WARN    4
++#define FLAG_QUIET   (1 << 5)
+ 
+ /* This might be useful elsewhere */
+ static unsigned char *hash_bin_to_hex(unsigned char *hash_value,
+@@ -261,12 +267,16 @@
+ 	if (ENABLE_FEATURE_MD5_SHA1_SUM_CHECK) {
+ 		/* -b "binary", -t "text" are ignored (shaNNNsum compat) */
+ 		/* -s and -w require -c */
++		/* --quiet: GNU's, the names that match are not printed */
++		static const char md5_sha1_sum_longopts[] ALIGN1 =
++			"quiet\0" No_argument "\xff"
++		;
+ #if ENABLE_SHA3SUM
+ 		if (applet_name[3] == HASH_SHA3)
+-			flags = getopt32(argv, "^" "scwbta:+" "\0" "s?c:w?c", &sha3_width);
++			flags = getopt32long(argv, "^" "scwbt\xff" "a:+" "\0" "s?c:w?c", md5_sha1_sum_longopts, &sha3_width);
+ 		else
+ #endif
+-			flags = getopt32(argv, "^" "scwbt" "\0" "s?c:w?c");
++			flags = getopt32long(argv, "^" "scwbt\xff" "\0" "s?c:w?c", md5_sha1_sum_longopts);
+ 	} else {
+ #if ENABLE_SHA3SUM
+ 		if (applet_name[3] == HASH_SHA3)
+@@ -321,7 +331,7 @@
+ 				hash_value = hash_file(in_buf, filename_ptr, sha3_width);
+ 
+ 				if (hash_value && (strcasecmp((char*)hash_value, line) == 0)) {
+-					if (!(flags & FLAG_SILENT))
++					if (!(flags & (FLAG_SILENT | FLAG_QUIET)))
+ 						printf("%s: OK\n", filename_ptr);
+ 				} else {
+ 					if (!(flags & FLAG_SILENT))

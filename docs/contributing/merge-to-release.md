@@ -15,7 +15,7 @@ A change to the website or to the Discord bot has no build to wait for. It is li
 
 ## 1. Before the merge
 
-A pull request is ready to merge once `make preflight` passes on main with it merged. Preflight is every check that takes under a minute, and it runs in a few minutes. A pull request that adds a handheld, or a row for one in a shared file, also runs `make check-handhelds`.
+A pull request is ready to merge once `make preflight` passes on main with it merged. Preflight is the quick part of the checks: every check that takes under a minute, and every check that reads what you changed. A pull request that adds a handheld, or a row for one in a shared file, also runs `make check-handhelds`.
 
 Two things keep a ready pull request out of a merge:
 
@@ -24,7 +24,7 @@ Two things keep a ready pull request out of a merge:
 
 ## 2. The merge
 
-Pull requests are merged in small groups, four at most. `tools/merge-train.py` puts the group on main in a folder of its own and runs every check once for all of them: `make preflight` first, then `make check`, then the Linux checks in an Ubuntu 24.04 container.
+Pull requests are merged in groups. `tools/merge-train.py` puts the group on main in a folder of its own and runs every check once for all of them: `make preflight` first, then `make check`, then the Linux checks in an Ubuntu 24.04 container.
 
 - **When all pass,** each pull request is merged, in order.
 - **When a check fails,** it runs again on main alone and on main with each pull request alone. The pull request whose tree fails it is left out, with the reason in its report, and the others go again.

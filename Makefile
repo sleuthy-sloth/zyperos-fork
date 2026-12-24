@@ -339,6 +339,15 @@ check-simulator:
 check-qemu-image:
 	@sh tools/qemu-image-check.sh
 
+# A QEMU image's home on its screen (tools/qemu-screen-check.sh): IMAGE's
+# VM started with no window, the display on, no frame of the launcher's
+# refused, a picture of the home. Not one of make check's: it needs an image
+# (tools/qemu-run.sh fetch's, or one built) and boots it; tools/release.sh
+# runs it on the image it built.
+.PHONY: check-qemu-screen
+check-qemu-screen:
+	@sh tools/qemu-screen-check.sh $(or $(IMAGE),$(error IMAGE=<folder with Image, sdcard.img and u-boot.bin>))
+
 # px2sim's choice of the keyboard it takes (plastron/.../px2sim/src/kbdsel.h):
 # QEMU's, never a program's uinput one (gptokeyb's Fake Keyboard). Host
 # compiler only, no VM.
@@ -1014,7 +1023,7 @@ check-genbootslow:
 .PHONY: genbootslow genfirststart genloading genclosed genhudglyphs
 genbootslow genfirststart genloading genclosed genhudglyphs:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "$@: needs Pillow; set PYIMG" >&2; exit 1; }; \
-	"$$py" -B tools/$@.py
+	"$$py" -B design/tools/$@.py
 
 .PHONY: check-genbootslow-drift
 check-genbootslow-drift:
@@ -2085,6 +2094,15 @@ check-album-walk: native
 check-fnswitch-walk: native
 	@python3 tools/fnswitch-walk-check.py
 
+# The last start's restart, its keys (DESIGN.md 11.70; tools/restartkey-check.py):
+# desk mode's dummy window as the Pixel 2 with a summary of crashlog's. X on
+# Zyper's bubble opens Report a Bug and B comes back; the same report is not
+# said twice; a crash of ZyperOS is said in its own words, and another press
+# puts him away and still moves the home; A on About ZyperOS's first page
+# opens Report a Bug while Last Restart shows.
+check-restart-key: native
+	@python3 tools/restartkey-check.py
+
 # Left Stick as D-pad in the real launcher (tools/lstick-tab-check.py): desk
 # mode's dummy window as the R36S, the Smart Pro, the Pixel 2 and the Brick,
 # started back into a game against a Diatom of the check's own: the row in a
@@ -2249,13 +2267,18 @@ build-native/keyhints-check: tools/keyhints-check.c src/keyhints.c src/keyhints.
 	      -o $@ tools/keyhints-check.c src/keyhints.c $(I18N_SRC)
 
 # The hotspot's QR code (src/qr.c), read back by zbarimg where the host has it.
-check-qr: build-native/qr-check
+check-qr: build-native/qr-check build-native/qrtext
 	@./build-native/qr-check
 
 build-native/qr-check: tools/qr-check.c src/qr.c src/qr.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g \
 	      -o $@ tools/qr-check.c src/qr.c
+
+# The modules of a QR code as text, for pictures drawn on the host
+build-native/qrtext: tools/qrtext.c src/qr.c src/qr.h
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -O1 -o $@ tools/qrtext.c src/qr.c
 
 # A name too wide for its box, broken as the port loading screen breaks it:
 # one line when it fits, else the fewest lines that fit and of those the break
@@ -2519,7 +2542,7 @@ check-strings:
 # and lists what the pseudo-locale's longer words do not fit. A row the Brick
 # has not (Strength, with no GPU shaders) is said, not failed.
 # CHECK_SHARD=I/N (CI's parts, tools/check-run.py) shoots the I-th of N
-# parts of the languages and handhelds
+# parts of the screens
 check-i18n-shots:
 	@python3 tools/i18n-shots.py $(if $(CHECK_SHARD),--part $(CHECK_SHARD))
 
@@ -3766,7 +3789,9 @@ check-genfirststart:
 	"$$py" -B design/tools/genfirststart.py --check
 
 # The TrimUI Brick's screen for a card without its closed files, plastron's
-# splash's closed-missing*.bin, as design/tools/genclosed.py draws it
+# splash's closed-missing*.bin, as design/tools/genclosed.py draws it, with
+# each picture's QR code read back where the host has zbarimg
+genclosed check-genclosed: build-native/qrtext
 check-genclosed:
 	@py='$(PYIMG)'; [ -n "$$py" ] || { echo "check-genclosed: needs Pillow; set PYIMG" >&2; exit 1; }; \
 	"$$py" -B design/tools/genclosed.py --check

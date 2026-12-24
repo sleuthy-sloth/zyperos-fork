@@ -567,6 +567,13 @@ bool plat_save_screen(const char *path)
 	return ok;
 }
 
+bool plat_still_size(SDL_Point *size)
+{
+	if (panel_w <= 0 || panel_h <= 0) return false;
+	*size = panel_turn ? (SDL_Point){ panel_h, panel_w } : (SDL_Point){ panel_w, panel_h };
+	return true;
+}
+
 /* The still portkeys saves (src/portmenu.h): "ZPST", the width and the
  * height, then the panel's rows as it showed them. On the turned panel a
  * landscape pixel (x, y) is the panel's (y, W - 1 - x), W the landscape width,
@@ -869,7 +876,8 @@ static void drain(int fd)
 {
 	struct input_event ev;
 
-	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev) { }
+	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev)
+		if (ev.type == EV_KEY && ev.value == 0) plat_flushed_up(ie_code(plat_profile(), ev.code));
 }
 
 /* Throw away everything that queued up while a game owned the screen. */

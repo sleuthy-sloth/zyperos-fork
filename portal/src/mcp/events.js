@@ -41,7 +41,7 @@ async function after(env, personId, cur, until, max) {
         WHERE c.request_id IN (${MINE}) AND c.person_id != ?1 AND c.hidden = 0 AND pe.blocked = 0
       UNION ALL SELECT 'm' || m.key, m.request_id, m.created_at, CASE m.kind WHEN 'log' THEN 'logs' ELSE 'picture' END, pe.name,
           CASE m.kind WHEN 'log' THEN 'Added logs' ELSE 'Added a picture or video' END
-        FROM media m JOIN people pe ON pe.id = m.person_id WHERE m.request_id IN (${MINE}) AND m.person_id != ?1 AND m.comment_id IS NULL AND pe.blocked = 0
+        FROM media m JOIN people pe ON pe.id = m.person_id WHERE m.request_id IN (${MINE}) AND m.person_id != ?1 AND (m.comment_id IS NULL OR m.kind = 'log') AND pe.blocked = 0
       UNION ALL SELECT 'e' || e.id, e.request_id, e.created_at, 'step', NULL, e.text FROM events e
         WHERE e.request_id IN (${MINE}) AND (e.person_id IS NULL OR e.person_id != ?1)
       UNION ALL SELECT 'i' || i.request_id || '.' || i.person_id, i.request_id, i.created_at, 'interested', pe.name, 'Marked Interested'

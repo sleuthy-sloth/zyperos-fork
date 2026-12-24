@@ -88,6 +88,10 @@ for theme in ("light", "dark"):
 # values are the computer's own disk, which can change between two shots.
 
 
+# the rows of a 1024x768 shot that hold the first page's foot, the hint under its rule
+FOOT = (628, 680)
+
+
 def labels(img):
     bpp, rows = img
     return [bytes(r[:512 * bpp]) for r in rows]
@@ -122,6 +126,13 @@ for theme in ("light", "dark"):
             continue
         t.ck(labels(top[0]) == labels(top[1]) == labels(top[2]), "%s %s: it does not scroll by itself" % (theme, what))
         t.ck(labels(end) != labels(top[0]), "%s %s: walked to its end it moves" % (theme, what))
+        # The system page's hint, A Report a Bug, is its foot when the rows walk:
+        # the band under the rule is the same picture at the top and at the end,
+        # and it has ink in it
+        if page == 0:
+            foot = [bytes(r) for r in end[1][FOOT[0]:FOOT[1]]]
+            t.ck(foot == [bytes(r) for r in top[0][1][FOOT[0]:FOOT[1]]] and len(set(foot)) > 1,
+                 "%s %s: Last Restart's hint stays on the screen while the rows walk" % (theme, what))
 del os.environ["ZYPEROS_FLAG_DIR"]
 # The last two pages' codes as a phone's camera reads them, exactly one a
 # page so a scanner never takes the wrong one, on every handheld's screen

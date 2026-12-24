@@ -82,7 +82,7 @@ export async function stream(env, r, p, { show = "all" } = {}) {
     all(`SELECT ed.*, pe.name, c.person_id AS c_person, cp.blocked AS c_blocked FROM edits ed LEFT JOIN people pe ON pe.id = ed.person_id
       LEFT JOIN comments c ON c.id = ed.comment_id LEFT JOIN people cp ON cp.id = c.person_id
       WHERE ed.request_id = ? AND (ed.comment_id IS NULL OR (c.hidden = 0 AND cp.blocked = 0)) ORDER BY ed.created_at, ed.id`, id),
-    all(`SELECT m.kind, m.name, m.person_id, m.created_at, pe.name AS who FROM media m LEFT JOIN people pe ON pe.id = m.person_id
+    all(`SELECT m.kind, m.name, m.person_id, m.comment_id, m.created_at, pe.name AS who FROM media m LEFT JOIN people pe ON pe.id = m.person_id
       WHERE m.request_id = ? AND m.kind IN ('log', 'picture', 'video') ORDER BY m.created_at, m.slot`, id),
     all(`SELECT i.created_at, pe.name FROM interest i JOIN people pe ON pe.id = i.person_id
       WHERE i.request_id = ? AND pe.blocked = 0 AND pe.deleted_at IS NULL ORDER BY i.created_at`, id),
@@ -91,7 +91,7 @@ export async function stream(env, r, p, { show = "all" } = {}) {
         EXISTS (SELECT 1 FROM comment_votes WHERE comment_id = c.id AND person_id = ?) AS mine
       FROM comments c JOIN people pe ON pe.id = c.person_id
       WHERE c.request_id = ? AND pe.blocked = 0 AND c.hidden = 0 ORDER BY c.created_at, c.id`, p ? p.id : 0, id),
-    all("SELECT key, comment_id, type FROM media WHERE request_id = ? AND kind = 'comment' ORDER BY slot", id),
+    all("SELECT key, comment_id, type, kind FROM media WHERE request_id = ? AND comment_id IS NOT NULL ORDER BY slot", id),
     readsLogs(env, id, p),
     r.person_id ? db.prepare("SELECT id, blocked FROM people WHERE id = ?").bind(r.person_id).first() : null,
     maint ? urgentMarks(db, id) : [],
@@ -99,7 +99,7 @@ export async function stream(env, r, p, { show = "all" } = {}) {
   const out = [];
   const add = (e, seq) => { e._o = ORDER[e.kind]; e._s = seq; out.push(e); };
   const together = new Map();
-  for (const c of coms) add({ kind: "comment", at: c.created_at, who: c.name, text: "", via: null, comment: { ...c, pics: cpics.filter(m => m.comment_id === c.id) } }, c.id);
+  for (const c of coms) add({ kind: "comment", at: c.created_at, who: c.name, text: "", via: null, comment: { ...c, pics: cpics.filter(m => m.comment_id === c.id && m.kind === "comment"), logs: cpics.filter(m => m.comment_id === c.id && m.kind === "log").length } }, c.id);
   if (show !== "comments") {
     let step = null;
     for (const e of evs) {
@@ -134,9 +134,11 @@ export async function stream(env, r, p, { show = "all" } = {}) {
       add({ kind: "edit", at: e.created_at, who: e.name || null, field: e.field, edit: e.kind, via: e.via || null,
         text: e.kind === "translate" ? tr("Translated from {language}", { language: lang }) : edited(e.field), ...(shows ? { old: e.old, neu: e.new } : {}) }, e.id);
     });
-    // Files a person added in the same minute are one line
-    const groups = new Map();
+    // Files a person added in the same minute are one line. A comment's logs
+    // are in the comment's, unless that is hidden
+    const groups = new Map(), shown = new Set(coms.map(c => c.id));
     for (const f of files) {
+      if (shown.has(f.comment_id)) continue;
       const k = `${f.person_id}:${f.kind}:${Math.floor(f.created_at / 60000)}`;
       if (!groups.has(k)) groups.set(k, { ...f, n: 0, names: [] });
       const g = groups.get(k); g.n++; if (f.name) g.names.push(f.name);

@@ -251,7 +251,10 @@ static void source(inengine *e, const ie_sink *s, in_button b, int src, bool dow
 	if (down) e->src[b] |= (uint8_t)(1u << src);
 	else e->src[b] &= (uint8_t)~(1u << src);
 	now = e->src[b] != 0;
-	if (was == now) return;
+	/* POWER's let-go is said even when a flush forgot its press: what it is
+	 * doing is not in_state's, which the flush emptied too, but a state every
+	 * loop shares (platform.c, g_power), and that one still has it down */
+	if (was == now && (now || b != IN_POWER)) return;
 	s->hand(s->ctx, b, now);
 	edge(e, s, b, now);
 	if (b == IN_MENU || b == IN_START) home_edge(e);

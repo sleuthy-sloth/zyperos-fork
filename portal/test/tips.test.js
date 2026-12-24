@@ -465,14 +465,17 @@ describe("the owner's page", () => {
     expect(t).toContain("1 came without this site&#39;s cookie");
     expect(t).toContain("<b>Anonymous</b>");
   });
-  it("has a button in the Control Room, for the owner alone, with the names that wait", async () => {
+  it("has a place in the bar on every page, for the owner alone, with the names that wait", async () => {
     const [me] = await signedIn("tarik", { github: "tarikbc", maint: true }), [maint] = await signedIn("m", { github: "other", maint: true });
     const read = async (cookie, path = "/board/control-room") => { const r = await call(path, { cookie }); expect(r.status).toBe(200); return r.text(); };
-    expect(await read(me)).toContain('<a class="btn small" href="/board/inbox/tips">Tips</a>');
+    for (const at of ["/board/control-room", "/board", "/board/inbox", "/board/me"]) expect(await read(me, at), at).toContain('<a class="pill" href="/board/inbox/tips">Tips</a></div>');
     await show(1, { state: "asked", name: "Ana" });
-    expect(await read(me)).toContain('<a class="btn small" href="/board/inbox/tips">Tips <b class="cnt">1</b></a>');
-    expect(await read(maint)).not.toContain("/board/inbox/tips");
-    expect(await read(me, "/board/inbox")).not.toContain("/board/inbox/tips");
+    const room = await read(me);
+    expect(room).toContain('<a class="pill" href="/board/inbox/tips">Tips <b>1</b></a>');
+    // Not in the page as well, and not in To review's count as well
+    expect(room.split("/board/inbox/tips")).toHaveLength(2);
+    expect(room).toContain('<a class="pill" href="/board/inbox">To review</a>');
+    for (const at of ["/board/control-room", "/board"]) expect(await read(maint, at)).not.toContain("/board/inbox/tips");
   });
   it("is his alone: not another maintainer's, not a visitor's", async () => {
     await show(1, { state: "asked", name: "Ana" });

@@ -2,7 +2,7 @@
 
 import { markRemoved } from "./removed.js";
 import { context } from "./ctx.js";
-import { refreshSeasoned, COUNTS_NOW } from "./trust.js";
+import { refreshSeasoned } from "./trust.js";
 
 export const now = () => Date.now();
 // The tool that made a change, kept beside the history line (src/mcp/act.js)
@@ -71,41 +71,19 @@ export async function createRequest(db, fields) {
   return r.id;
 }
 
-// Votes that count: people not blocked and seasoned (src/trust.js); a vote
-// from the old Discord and GitHub threads counts at once, while it waits for
-// its person (pending_interest) and after they sign in (imported)
-export const VOTES = `((SELECT COUNT(*) FROM votes v JOIN people p ON p.id = v.person_id WHERE v.request_id = r.id
-    AND (${COUNTS_NOW} OR (v.imported = 1 AND p.blocked = 0 AND p.deleted_at IS NULL)))
-  + (SELECT COUNT(*) FROM pending_interest w WHERE w.request_id = r.id AND w.vote = 1))`;
-// The same count for every item at once, [{ request_id, n }], for what shows
-// them all: VOTES asks for a person at each vote, and this reads each table
-// once. Kept for 15 minutes, since votes come all day: an item's own page and
-// the list count them as they are
-const VOTES_KEY = "board_votes", VOTES_MS = 15 * 60000;
-export async function allVotes(db) {
-  const all = async sql => (await db.prepare(sql).all()).results;
-  const [votes, out, waits] = await Promise.all([all("SELECT request_id, person_id, imported FROM votes"),
-    all(`SELECT p.id, p.blocked = 1 OR p.deleted_at IS NOT NULL AS gone FROM people p WHERE NOT COALESCE(${COUNTS_NOW}, 0)`),
-    all("SELECT request_id FROM pending_interest WHERE vote = 1")]);
-  const not = new Map(out.map(p => [p.id, p.gone])), n = {};
-  for (const v of votes) if (!not.has(v.person_id) || (v.imported === 1 && !not.get(v.person_id))) n[v.request_id] = (n[v.request_id] || 0) + 1;
-  for (const w of waits) n[w.request_id] = (n[w.request_id] || 0) + 1;
-  return n;
-}
-export async function keptVotes(env, t = now()) {
-  let kept = null;
-  try { kept = JSON.parse(await getSetting(env.DB, VOTES_KEY)); } catch {}
-  if (kept && t >= kept.at && t - kept.at < VOTES_MS) return kept.n;
-  const n = await allVotes(env.DB);
-  await putSetting(env.DB, VOTES_KEY, JSON.stringify({ at: t, n }));
-  return n;
-}
-const COUNTS = `${VOTES} AS votes`;
+// An item's votes that count are kept on it (votes_n): people not blocked and
+// seasoned (src/trust.js); a vote from the old Discord and GitHub threads
+// counts at once, while it waits for its person (pending_interest) and after
+// they sign in (imported). Triggers keep the number at every write, from the
+// rule in the view vote_counts (migrations/0043), and the timer when time alone
+// changes it (countSeasoned in src/trust.js)
+const COUNTS = "r.votes_n AS votes";
 // An item's work is in main: a pull request that fixes it is merged, and none
 // that is linked to it, a part of it too, is still open or a draft. The one
-// rule for every page that says "merged" or counts what is built, in SQL (on
-// requests r) and over an item's own list of pull requests
-export const MERGED = `(EXISTS (SELECT 1 FROM prs WHERE request_id = r.id AND rel = 'fixes' AND state = 'merged') AND NOT EXISTS (SELECT 1 FROM prs WHERE request_id = r.id AND state IN ('open', 'draft'))) AS merged`;
+// rule for every page that says "merged" or counts what is built: kept on the
+// item (fixed; the view item_counts has the rule in SQL, migrations/0044), and
+// over an item's own list of pull requests
+export const MERGED = "r.fixed AS merged";
 export const inMain = prs => prs.some(p => p.rel === "fixes" && p.state === "merged") && !prs.some(p => p.state === "open" || p.state === "draft");
 export const requestById = (db, id, viewerId = 0) =>
   db.prepare(`SELECT r.*, ${COUNTS}, ${MERGED},
@@ -122,9 +100,19 @@ const TABS = {
 };
 // Top: what is in progress first, then what is merged and waits for a build
 // (its status is progress too), whatever their votes, then the most voted
-const SORTS = { top: "(r.status = 'progress' AND NOT merged) DESC, (r.status = 'progress') DESC, votes DESC, r.id DESC", newest: "r.id DESC" };
+// Sorted here: D1 counts each row that SQLite sorts once more
+const RANK = r => (r.status !== "progress" ? 0 : r.merged ? 1 : 2);
+const SORTS = { top: (a, b) => RANK(b) - RANK(a) || b.votes - a.votes || b.id - a.id, newest: (a, b) => b.id - a.id, last: (a, b) => b.updated_at - a.updated_at || b.id - a.id };
+export const mostVoted = (a, b) => b.votes - a.votes || b.id - a.id;
+// Whatever a search for a number may show: the item itself, in any of the lists
+// this viewer has a tab for, New for the signed-in only
+const LISTED = viewerId => `(${[TABS.open, TABS.released, ...(viewerId ? [TABS.new] : [])].join(" OR ")})`;
+const NUMBER = /^#?(\d{1,9})$/;
+// A search for a number (364 or #364) has that item first, from any list and
+// past the handheld and the kind picked, then what has the words.
 // author: the person's Board name, or for an item moved here, the name it had
 // on Discord or GitHub (the tracker is never shown as a source)
+export const AUTHOR = "COALESCE(pe.name, CASE WHEN r.origin_provider IN ('discord', 'github') THEN NULLIF(r.origin_name, '') END) AS author", BY = "LEFT JOIN people pe ON pe.id = r.person_id";
 export async function listRequests(db, { tab = "open", sort = "top", q = "", hh = "", kind = "", planned = "", viewerId = 0, limit = 200 } = {}) {
   const where = [TABS[tab] || TABS.open], binds = [];
   // A developer's picks: the open items they marked Interested
@@ -137,14 +125,18 @@ export async function listRequests(db, { tab = "open", sort = "top", q = "", hh 
   if (hh) { where.push("(r.handheld = ? OR r.handheld = 'Every handheld' OR r.handheld IS NULL)"); binds.push(hh); }
   if (kind === "bug" || kind === "idea") { where.push("r.kind = ?"); binds.push(kind); }
   if (planned) { where.push("r.planned_for = ?"); binds.push(planned); }
-  const order = tab === "released" && sort === "top" ? "r.updated_at DESC, r.id DESC" : SORTS[sort] || SORTS.top;
-  return (await db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.handheld, r.asked, r.ready_in, r.released_in, r.needs_design, r.planned_for, ${COUNTS}, ${MERGED},
-      COALESCE((SELECT name FROM people WHERE id = r.person_id), CASE WHEN r.origin_provider IN ('discord', 'github') THEN NULLIF(r.origin_name, '') END) AS author,
-      EXISTS (SELECT 1 FROM votes WHERE request_id = r.id AND person_id = ?) AS voted,
-      EXISTS (SELECT 1 FROM interest WHERE request_id = r.id AND person_id = ?) AS mine_look,
-      (SELECT COUNT(*) FROM comments c WHERE c.request_id = r.id AND c.hidden = 0) AS comments,
-      (SELECT COUNT(*) FROM interest i JOIN people pe ON pe.id = i.person_id WHERE i.request_id = r.id AND pe.blocked = 0 AND pe.deleted_at IS NULL) AS looking
-    FROM requests r WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ?`).bind(viewerId, viewerId, ...binds, limit).all()).results;
+  const order = tab === "released" && sort === "top" ? SORTS.last : sort === "newest" ? SORTS.newest : SORTS.top;
+  // A visitor has no vote and no interest of their own to look for
+  const mine = viewerId ? [viewerId, viewerId] : [];
+  const read = (where, binds) => db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.handheld, r.asked, r.ready_in, r.released_in, r.needs_design, r.planned_for, r.updated_at, ${COUNTS}, ${MERGED},
+      ${AUTHOR}, ${viewerId ? `EXISTS (SELECT 1 FROM votes WHERE request_id = r.id AND person_id = ?) AS voted,
+      EXISTS (SELECT 1 FROM interest WHERE request_id = r.id AND person_id = ?) AS mine_look` : "0 AS voted, 0 AS mine_look"},
+      r.comments_n AS comments, r.looking_n AS looking
+    FROM requests r ${BY} WHERE ${where.join(" AND ")}`).bind(...mine, ...binds);
+  const number = String(q).trim().match(NUMBER), list = read(where, binds);
+  const [rows, item = []] = (await db.batch(number ? [list, read(["r.id = ?", LISTED(viewerId)], [Number(number[1])])] : [list])).map(r => r.results);
+  const rest = rows.sort(order).filter(r => !item.some(x => x.id === r.id));
+  return [...item, ...rest].slice(0, limit).map(({ updated_at, ...r }) => r);
 }
 
 const STATUS_EXTRA = ["ready_in", "released_in", "merged_into", "close_reason", "needs_design", "area", "taken_down_from"];

@@ -15,6 +15,8 @@
 #include "levels.h"
 #include "menu_panel.h"
 #include "panel.h"
+#include "keyhints.h"
+#include "report_screen.h"
 #include "uisound.h"
 #include "usblink.h"
 #include "zyperdraw.h"
@@ -341,7 +343,9 @@ void about_refresh(about_view *v, unsigned now)
 	/* The last restart ZyperOS made, for LASTBOOT_KEEP_DAYS after it was
 	 * said, so its code is still here once Zyper's bubble has gone
 	 * (src/lastboot.h, DESIGN.md 11.70) */
-	if (lastboot_about(v->restart, sizeof v->restart))
+	v->report = lastboot_about(v->restart, sizeof v->restart);
+	v->hold_row = -1;
+	if (v->report)
 		v->system[v->nsystem++] = (menu_row){ T(S_LASTBOOT_ROW), v->restart, false };
 	/* On the Test channel, said where the version is (docs/updates.md,
 	 * "Channels"), as Developer Mode is below */
@@ -350,9 +354,22 @@ void about_refresh(about_view *v, unsigned now)
 	if (devmode_hold_permille(&v->hold, now) > 0) {
 		/* The row comes with the hold (or stays, to turn it off), its bar
 		 * drawn over its value (about_draw) */
+		v->hold_row = v->nsystem;
 		v->system[v->nsystem++] = (menu_row){ T(S_SYSMENU_DEVELOPER), NULL, false };
 	} else if (devmode_unlocked(db_dev())) {
 		v->system[v->nsystem++] = (menu_row){ T(S_SYSMENU_DEVELOPER), T(S_MENU_ON_TITLE), false };
+	}
+	/* While Last Restart shows, the page's one hint, a note after its rows:
+	 * A opens Report a Bug, whose link has the code (11.70). The page holds
+	 * five rows and the hint. With more (the Test channel's, Developer
+	 * Mode's) it walks, and the hint is then its foot, under a rule, so it
+	 * stays on the screen while the rows go by. No rule over it on a page
+	 * that fits: a foot takes the room of the fifth row. */
+	if (v->report) {
+		const key_hint hh[] = { { "A", T(S_REPORT_ROW) } };
+
+		if (v->nsystem > ABOUT_SYSTEM_FIT) v->system[v->nsystem++] = MENU_RULE;
+		v->system[v->nsystem++] = MENU_NOTE(keyhints_legend(hh, 1));
 	}
 }
 
@@ -407,12 +424,11 @@ void about_draw(app *a, const about_view *v, int page)
 	{
 		int pm = page == 0 ? devmode_hold_permille(&v->hold, plat_now_ms()) : 0;
 
-		if (pm > 0 && rest && g_menu_body.h > 0 && v->nsystem > 4 &&
-		    v->system[v->nsystem - 1].value == NULL) {
+		if (pm > 0 && rest && g_menu_body.h > 0 && v->hold_row >= 0) {
 			int pitch = menu_row_h();
 			int sc = v->scroll[0] < g_menu_scroll_span ? v->scroll[0] : g_menu_scroll_span;
 			int x0 = g_menu_body.x + g_menu_body.w * 62 / 100;   /* clear of the longest label */
-			SDL_Rect bar = { x0, g_menu_body.y + (v->nsystem - 1) * pitch + pitch / 2 - sc - UI_BAR_H / 2,
+			SDL_Rect bar = { x0, g_menu_body.y + v->hold_row * pitch + pitch / 2 - sc - UI_BAR_H / 2,
 			                 g_menu_body.x + g_menu_body.w - x0, UI_BAR_H };
 
 			/* in accent-ink, as every other hold fills (it filled in text
@@ -459,6 +475,16 @@ void about_screen(app *a)
 		if (a->in.pressed[IN_POWER] || idle_due(a)) { power_off(a); return; }
 		if (menu_leaving(a)) done = true;
 		if (a->in.pressed[IN_SELECT]) mp4_open(a, NULL, NULL);
+		/* The first page's hint, while Last Restart shows: A opens Report a
+		 * Bug, and B there comes back here */
+		if (page == 0 && v.report && a->in.pressed[IN_ACCEPT]) {
+			uisound_play(DS_SOUND_ACCEPT);
+			fprintf(stderr, "about: A opened Report a Bug\n");
+			report_screen(a);
+			if (!a->running) return;
+			fprintf(stderr, "about: back from Report a Bug\n");
+			continue;
+		}
 		if (in_repeat(&a->in, IN_LEFT)) {
 			moved_sound(a, IN_LEFT);
 			page = (page + ABOUT_PAGES - 1) % ABOUT_PAGES;

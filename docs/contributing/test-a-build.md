@@ -4,7 +4,7 @@ Before a release, test builds of it go out. You install one, play, and answer a 
 
 ## 1. Get the test build
 
-A test build is a release candidate. Its version ends in `-rc` and a number, as in 1.1.3-rc.2.
+The test builds of this page are release candidates. A release candidate's version ends in `-rc` and a number, as in 1.1.3-rc.2.
 
 On the handheld, open **MENU**, then System, then Update Channel, and choose Test. It asks first, with Switch to Test, because a test build may have bugs. System Update then offers the newest test build for your handheld.
 

@@ -155,7 +155,8 @@ in_button ie_due(inengine *e);
 /* MENU and `b`, which a chord took, both held yet */
 bool ie_chord_held(const inengine *e, in_button b);
 /* Everything held forgotten, no edge said: a flush, whose let-gos are
- * never read. Where the axes are stays. */
+ * never read. Where the axes are stays. POWER's let-go, read after it, is
+ * said all the same. */
 void ie_forget(inengine *e);
 
 /* The sticks read as they are, by a screen that draws them (the sticks'

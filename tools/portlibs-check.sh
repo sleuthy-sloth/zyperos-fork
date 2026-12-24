@@ -377,6 +377,18 @@ if printf '%s\n' "$out" | grep -q 'pgrep needs CONFIG_PGREP=y' &&
 else
 	fail "a fragment turning pgrep off after the ports' one: $out"
 fi
+# The applets are there and the options the ports' scripts give them are not,
+# Buildroot's own config: fails on each. Nothing in an image shows these: the
+# command is in it, and answers "unrecognized: -delete" or "short read"
+printf '# CONFIG_FEATURE_FIND_DELETE is not set\n# CONFIG_FEATURE_TAR_AUTODETECT is not set\n' > "$D.rc7/off.fragment"
+out=$(applets brick "$D.rc7/off_defconfig")
+if printf '%s\n' "$out" | grep -q 'find needs CONFIG_FEATURE_FIND_DELETE=y' &&
+	printf '%s\n' "$out" | grep -q 'tar needs CONFIG_FEATURE_TAR_AUTODETECT=y' &&
+	[ "$(printf '%s\n' "$out" | grep -c FAIL)" -eq 2 ]; then
+	ok "find without -delete and tar that opens no compressed file by itself, Buildroot's own: fails on both"
+else
+	fail "a fragment turning find's -delete and tar's autodetect off: $out"
+fi
 rm -rf "$D.rc7" "$D.sp"
 
 echo "plastron's scripts/ports-libs.sh over made-up roots"
@@ -716,6 +728,32 @@ if [ -L "$f" ] && [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'BusyBox
 	ok "an image whose grep is BusyBox's (1.1.2-rc.1's): fails on grep alone"
 else
 	fail "an image whose grep is BusyBox's: exit $s, $out"
+fi
+# And what 1.1.2 lacked on every handheld, for the port stores people put on
+# the Ports shelf, whose installers are shell scripts written for firmwares
+# that have all three: stat (a download's size read as 0, so every download
+# "failed"; the card's own device not found, so no game could be installed),
+# 7-Zip (their catalogs' packages are .7z) and Info-ZIP's unzip (BusyBox's
+# says "unrecognized option: Z" to "unzip -Z1", a package's list of files).
+# And tac, with which one of them puts the clocks it raised back
+cp -R "$D/full" "$D/v112cmds"
+for c in stat tac 7z 7za 7zr; do
+	grep -qx "$c" "$D/cmdnames" || fail "$c is not in $CMDS: the port stores' installers run it"
+	rm -f "$(cmdpath "$D/v112cmds" "$c")"
+done
+grep -qx 'unzip unzip' "$D/cmdpkgs" || fail "unzip is not in $CMDS as Info-ZIP's (package unzip): the port stores need unzip -Z1"
+f=$(cmdpath "$D/v112cmds" unzip)
+rm -f "$f"
+ln -s "$(dirname "$f" | sed -e "s#^$D/v112cmds/##" -e 's#[^/]*#..#g')/bin/busybox" "$f"
+out=$(sh "$LIBS" "$D/v112cmds" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'is not in the image')" -eq 5 ] &&
+	printf '%s\n' "$out" | grep -q 'the command stat is not in the image (busybox, CONFIG_STAT)' &&
+	printf '%s\n' "$out" | grep -q 'the command 7z is not in the image (7zip, BR2_PACKAGE_7ZIP)' &&
+	printf '%s\n' "$out" | grep -q "the command unzip in the image is BusyBox's, not unzip's (BR2_PACKAGE_UNZIP)"; then
+	ok "an image without stat, tac and 7-Zip and with BusyBox's unzip (1.1.2's): fails on those, stat, 7z and unzip among them"
+else
+	fail "an image without stat, tac and 7-Zip and with BusyBox's unzip: exit $s, $out"
 fi
 # A BusyBox applet of BusyBox's own (pgrep) stays a link and passes
 if [ -L "$(cmdpath "$D/full" "$clink")" ] && sh "$LIBS" "$D/full" > /dev/null 2>&1; then
