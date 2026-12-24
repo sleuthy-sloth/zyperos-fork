@@ -10,8 +10,8 @@ Every fix goes at the root cause, done the way the platform does it.
 1. **Prove the cause first.** A log line, a measurement, a trace or the code
    path that shows what goes wrong. Say whether it is proven or only likely.
 2. **Look at how others do it.** Upstream Linux and its drivers, the
-   handheld's stock firmware, and the other firmwares for it (NextUI, MinUI,
-   Knulli, ROCKNIX, muOS). Copy the proper mechanism, not a guess.
+   handheld's stock firmware, and another firmware for it. Copy the proper
+   mechanism, not a guess.
 3. **Fix that cause.** One owner for each job, the right order of events,
    the right version of a driver or firmware.
 
