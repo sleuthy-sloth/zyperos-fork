@@ -2,8 +2,8 @@ From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Tarik Caramanico <tarikcaramanico@gmail.com>
 Subject: [PATCH] The A133's system and GPU supply (the AXP2202's DCDC2) at the
  voltage TrimUI's own boot loader picks for the chip's grade, and always in
- PWM. Our boot loader leaves it at 0.90 V, the lowest the A133's datasheet
- allows, with the PMIC free to switch modes by the load; TrimUI's boot0 sets
+ PWM. Our boot loader leaves it at 0.90 V, under every value in TrimUI's
+ table, with the PMIC free to switch modes by the load; TrimUI's boot0 sets
  0.94 V for an A133P (every Brick and Smart Pro seen so far) and its U-Boot
  the PWM mode. The GPU runs at 702 MHz on it with no supply of its own named,
  so nothing else ever raised it. In the kernel, so System Update brings it to
@@ -13,8 +13,8 @@ Subject: [PATCH] The A133's system and GPU supply (the AXP2202's DCDC2) at the
  drivers/regulator/Kconfig                 |   9 +++
  drivers/regulator/Makefile                |   1 +
  drivers/regulator/axp2101-regulator.c     |   9 +++
- drivers/regulator/sun50iw10-sys-voltage.c | 122 ++++++++++++++++++++++++++++++
- 4 files changed, 141 insertions(+)
+ drivers/regulator/sun50iw10-sys-voltage.c | 121 ++++++++++++++++++++++++++++++
+ 4 files changed, 140 insertions(+)
 
 diff --git a/drivers/regulator/Kconfig b/drivers/regulator/Kconfig
 index 12225fa..67bd87d 100644
@@ -70,18 +70,17 @@ index 73b9033..db5fd2e 100644
  		WARN_ON(1);
 diff --git a/drivers/regulator/sun50iw10-sys-voltage.c b/drivers/regulator/sun50iw10-sys-voltage.c
 new file mode 100644
-index 0000000..a4fd0f5
+index 0000000..2ba44c8
 --- /dev/null
 +++ b/drivers/regulator/sun50iw10-sys-voltage.c
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,121 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * The A133's system and GPU supply (VDD-SYS, the PMIC's DCDC2 on TrimUI's
 + * handhelds) at the voltage the chip's grade asks for, as TrimUI's own boot
-+ * loader sets it. Ours leaves it at 0.90 V, the lowest the A133's datasheet
-+ * allows (0.90 to 1.00 V), and the PMIC's output may be 30 mV under what it
-+ * is set to: nothing left for the GPU, which has no supply of its own in the
-+ * device tree and runs at 702 MHz on this one whatever it carries.
++ * loader sets it. Ours leaves it at 0.90 V, under every value in TrimUI's
++ * table, and the GPU, which has no supply of its own in the device tree, runs
++ * at 702 MHz on this one whatever it carries.
 + *
 + * TrimUI's boot0 (the Brick's 1.0.5 and 1.1.1, the Brick Pro's and the Smart
 + * Pro's 1.1.1, the same code) reads the chip's version and its fuses and
