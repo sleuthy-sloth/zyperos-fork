@@ -665,18 +665,17 @@ static void run(void)
 			if (!Z.full && h.at > Z.end) Z.end = h.at;
 			break;
 		}
-		/* Full, or failed: read on, so Diatom's end of it never fills, and
-		 * keep nothing */
-		if (Z.full || Z.failed) continue;
+		/* Full: read on, so Diatom's end of it never fills, and keep nothing */
+		if (Z.full) continue;
 		if (h.kind == RECP_FRAME) {
 			recp_frame f;
 
-			if (h.bytes < sizeof f) { fail("a frame that is none", 0); continue; }
+			if (h.bytes < sizeof f) { fail("a frame that is none", 0); break; }
 			memcpy(&f, buf, sizeof f);
 			if (!f.w || !f.h || f.w > RECP_MAX_SIDE || f.h > RECP_MAX_SIDE || f.fmt > RECP_XRGB8888 ||
 			    (size_t)f.w * f.h * (f.fmt == RECP_RGB565 ? 2 : 4) != h.bytes - sizeof f) {
 				fail("a frame that is none", 0);
-				continue;
+				break;
 			}
 			if (h.at > Z.end) Z.end = h.at;
 			on_frame(&f, buf + sizeof f, h.at);
@@ -687,8 +686,9 @@ static void run(void)
 			if (h.at + n > Z.end) Z.end = h.at + n;
 			on_sound((const int16_t *)(const void *)buf, n, h.at);
 		}
-		/* Said as it happens, so Diatom ends the recording now */
-		if (Z.failed) say("FAILED\twhy=%s", Z.why);
+		/* Over: what there is of it is seen to at once (save_rest), and
+		 * this end closed, by which Diatom knows */
+		if (Z.failed) break;
 	}
 	free(buf);
 }
@@ -701,10 +701,34 @@ static long cpu_ms(void)
 	return (long)(u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000 + (long)(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000;
 }
 
+/* The recording that failed, made whole from what is on the card and named, as
+ * finish() would have. As cut_finish. */
+static int save_rest(void)
+{
+	long ms = 0, frames = 0;
+	struct stat st;
+	int r, dir;
+
+	cut_close(Z.cut, false);
+	Z.cut = NULL;
+	close(Z.lock);
+	if ((r = cut_finish(Z.part, &ms, &frames))) return r;
+	/* Never over a file that has the name */
+	if (access(Z.out, F_OK) == 0 || rename(Z.part, Z.out) != 0) return 2;
+	cut_none(Z.part);
+	if ((dir = folder()) >= 0) {
+		(void)fsync(dir);
+		close(dir);
+	}
+	fprintf(stderr, "zyrec: ended by a fault, and saved: %s\n", Z.why);
+	say("SAVED\tms=%ld\tframes=%ld\tbytes=%lld\tcpu_ms=%ld", ms, frames, stat(Z.out, &st) == 0 ? (long long)st.st_size : 0LL, cpu_ms());
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	struct stat st;
-	bool said;
+	int r = 1;
 
 	/* What Diatom had open and exec kept is let go of: its socket to the
 	 * launcher among it, whose end the launcher waits for */
@@ -717,7 +741,7 @@ int main(int argc, char **argv)
 	signal(SIGPIPE, SIG_IGN);
 	setpriority(PRIO_PROCESS, 0, 5);
 	av_log_set_level(AV_LOG_ERROR);
-	if (argc == 3 && !strcmp(argv[1], "--finish")) return cut_finish(argv[2]);
+	if (argc == 3 && !strcmp(argv[1], "--finish")) return cut_finish(argv[2], NULL, NULL);
 	for (int i = 1; i + 1 < argc; i += 2) {
 		if (!strcmp(argv[i], "--out")) Z.out = argv[i + 1];
 		else if (!strcmp(argv[i], "--rate")) Z.rate = atof(argv[i + 1]);
@@ -732,14 +756,18 @@ int main(int argc, char **argv)
 	if (!(Z.pkt = av_packet_alloc())) return 1;
 	look_first();
 	run();
-	said = Z.failed;
 	if (finish()) {
 		say("SAVED\tms=%lld\tframes=%ld\tbytes=%lld\tcpu_ms=%ld", (long long)(ticks(Z.end) * 1000 / TICKS),
 		    Z.frames, stat(Z.out, &st) == 0 ? (long long)st.st_size : 0LL, cpu_ms());
 		return 0;
 	}
-	cut_close(Z.cut, true);
-	if (Z.open) unlink(Z.part);
-	if (!said) say("FAILED\twhy=%s", Z.why);
-	return 1;
+	/* Minutes of it may be there, and one write that failed is no reason to
+	 * lose them. What cannot be made whole now waits for the next look at
+	 * the card (src/album.c); too little to be a recording goes. */
+	if (Z.open && (r = save_rest()) == 1) {
+		unlink(Z.part);
+		cut_none(Z.part);
+	}
+	if (r) say("FAILED\twhy=%s", Z.why);
+	return r != 0;
 }

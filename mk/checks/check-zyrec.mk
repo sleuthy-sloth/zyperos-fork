@@ -6,5 +6,6 @@ CHECKS += check-zyrec
 #| tone is, the colors, the cover; frames and sound that never came, a frame of twice the size, odd
 #| sides, a picture that stands still, 4-byte pixels; whole when Diatom goes with no word, when the
 #| card is full, and nothing left where it cannot write; one killed in the middle made whole by
-#| --finish, also with half of it on the card, its end zeros, or the finish cut short too. Then a game Diatom records through it
+#| --finish, also with half of it on the card, its end zeros, the finish cut short too, or no room for an index yet; a fault in the
+#| middle and a card that takes no more lose nothing that is there. Then a game Diatom records through it
 #| (`diatom/test/rec.py`, the stub core), read back the same way. Skipped without those libraries

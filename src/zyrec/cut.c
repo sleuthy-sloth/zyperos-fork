@@ -503,7 +503,14 @@ out:
 	return ok;
 }
 
-int cut_finish(const char *part)
+void cut_none(const char *part)
+{
+	char name[1300];
+
+	if (list_name(part, name, sizeof name)) unlink(name);
+}
+
+int cut_finish(const char *part, long *ms, long *frames)
 {
 	char name[1300];
 	uint8_t *b = NULL;
@@ -511,6 +518,7 @@ int cut_finish(const char *part)
 	cut_head h;
 	size_t from;
 	int64_t shown = 0;
+	long pictures = 0;
 	row *r = NULL;
 	int fd = open(part, O_RDWR | O_CLOEXEC | O_NOFOLLOW), l = -1, n = 0, rc = 1;
 
@@ -527,22 +535,28 @@ int cut_finish(const char *part)
 	from = sizeof h + (size_t)h.v_head + (size_t)h.a_head;
 	if ((size_t)st.st_size <= from || st.st_size > INT32_MAX) goto out;
 	n = (int)(((size_t)st.st_size - from) / sizeof *r);
-	if (!n || !(b = malloc((size_t)(h.v_head + h.a_head))) || !(r = malloc((size_t)n * sizeof *r)) ||
+	if (!n) goto out;
+	rc = 2;
+	if (!(b = malloc((size_t)(h.v_head + h.a_head))) || !(r = malloc((size_t)n * sizeof *r)) ||
 	    read(l, b, (size_t)(h.v_head + h.a_head)) != h.v_head + h.a_head || pread(l, r, (size_t)n * sizeof *r, (off_t)from) != (ssize_t)((size_t)n * sizeof *r))
 		goto out;
+	rc = 1;
 	n = rows_whole(fd, r, n);
 	if (!n || r[0].stream || !r[0].key) goto out;
 	/* Less than a second is no recording */
 	for (int i = 0; i < n; i++)
-		if (!r[i].stream) shown = r[i].pts + r[i].dur - r[0].pts;
+		if (!r[i].stream) shown = r[i].pts + r[i].dur - r[0].pts, pictures++;
 	if (shown < h.v_tick) goto out;
+	if (ms) *ms = (long)(shown * 1000 / h.v_tick);
+	if (frames) *frames = pictures;
+	rc = 2;
 	/* A second try, after this one is cut short too, takes the same rows: what
 	 * is past them is written over from here on */
 	h.cover_w = h.w;
 	h.cover_h = h.h;
 	if (ftruncate(l, (off_t)(from + (size_t)n * sizeof *r)) == 0 && fsync(l) == 0 && write_whole(fd, r, n, &h, b)) rc = 0;
 out:
-	fprintf(stderr, "zyrec: %s: %d packet(s), %s\n", part, n, rc ? "too little to finish" : "finished");
+	fprintf(stderr, "zyrec: %s: %d packet(s), %s\n", part, n, rc == 1 ? "too little to finish" : rc ? "not finished" : "finished");
 	if (l >= 0) close(l);
 	close(fd);
 	free(b);

@@ -52,7 +52,12 @@ void cut_close(cut *c, bool gone);
 bool cut_png(const uint32_t *px, int w, int h, AVPacket *to);
 
 /* The recording `part`, that nobody writes any more, made whole in its place.
- * 0 for whole, 1 where there is too little of it, 3 where somebody has it */
-int cut_finish(const char *part);
+ * 0 for whole, 1 where there is too little of it, 2 where it is there and it
+ * was not to be done now, a card that did not take its index, 3 where somebody
+ * has it. How long it is, in thousandths of a second, and its pictures, where
+ * asked. */
+int cut_finish(const char *part, long *ms, long *frames);
+/* The list of the file `part` off the card */
+void cut_none(const char *part);
 
 #endif

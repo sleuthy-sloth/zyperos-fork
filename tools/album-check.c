@@ -837,6 +837,7 @@ static void recordings(void)
 		static const struct { const char *does, *what; bool part, whole; } as[] = {
 			{ "cp \"$(dirname \"$2\")/../good\" \"$2\"; exit 0", "a cut recording is made whole and gets its name", false, true },
 			{ "exit 1", "one with too little in it is off the card, and its list", false, false },
+			{ "exit 2", "one the card takes no index of is left for the next look", true, false },
 			{ "exit 3", "one somebody has is left for the next look", true, false },
 			{ "kill -9 $$", "and one whose finish was cut short too", true, false },
 		};
@@ -863,6 +864,14 @@ static void recordings(void)
 		alb_count(g_card, SYS, 3, 2);
 		ck(!on_card(LIST3), "a list with no recording is off the card");
 		unlink(zy);
+		put_bytes(PART3, b, n / 2);
+		put_bytes(LIST3, b, 64);
+		alb_count(g_card, SYS, 3, 2);
+		ck(on_card(PART3) && on_card(LIST3) && !on_card(WHOLE), "with no zyrec to finish it, a cut recording stays");
+		for (int k = 0; k < 2; k++) {
+			snprintf(p, sizeof p, "%s/%s", g_card, k ? LIST3 : PART3);
+			unlink(p);
+		}
 		snprintf(p, sizeof p, "%s/Screenshots/good", g_card);
 		unlink(p);
 	}

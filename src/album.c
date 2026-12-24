@@ -137,7 +137,7 @@ static void video_facts(const char *path, alb_item *it)
 
 /* zyrec makes the cut recording `path` whole from the list beside it
  * (src/zyrec/cut.h): 0 for whole, 1 where it cannot be, anything else for not
- * now. It writes the index alone, so it is as quick for an hour as for a
+ * now, a card that takes no index or no zyrec here among them. It writes the index alone, so it is as quick for an hour as for a
  * minute. */
 static int part_finish(const char *card, const char *path)
 {
@@ -145,7 +145,7 @@ static int part_finish(const char *card, const char *path)
 	char *argv[] = { bin, "--finish", (char *)path, NULL };
 
 	snprintf(bin, sizeof bin, "%s/ZyperOS/zyrec", card);
-	if (access(bin, X_OK) != 0) return 1;
+	if (access(bin, X_OK) != 0) return 2;
 	return spawn_capture(argv, NULL, 0, 120);
 }
 

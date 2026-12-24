@@ -19,6 +19,7 @@
 #include <string.h>
 #include <sys/file.h>
 #include <sys/socket.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -447,6 +448,40 @@ static off_t size_of(const char *p)
 	return stat(p, &st) == 0 ? st.st_size : -1;
 }
 
+/* The largest file the programs started from here can write, 0 for any */
+static void most_a_file(off_t n)
+{
+	static struct rlimit was;
+	struct rlimit now;
+
+	if (n) {
+		getrlimit(RLIMIT_FSIZE, &was);
+		now = was;
+		now.rlim_cur = (rlim_t)n;
+		signal(SIGXFSZ, SIG_IGN);
+		setrlimit(RLIMIT_FSIZE, &now);
+	} else {
+		setrlimit(RLIMIT_FSIZE, &was);
+		signal(SIGXFSZ, SIG_DFL);
+	}
+}
+
+/* `secs` of noise at 60 a second and 32000 Hz */
+static void noise(job *j, int secs)
+{
+	static uint16_t px[256 * 224];
+	static int16_t snd[2 * 533];
+	const recp_frame f = { 256, 224, RECP_RGB565, 0 };
+	unsigned s = 1;
+
+	for (int i = 0; i < secs * 60; i++) {
+		for (int k = 0; k < 256 * 224; k++) px[k] = (uint16_t)((s = s * 1103515245u + 12345u) >> 16);
+		message(j, RECP_FRAME, (int64_t)(i * 32000.0 / 60), &f, sizeof f, px, sizeof px);
+		for (int k = 0; k < 2 * 533; k++) snd[k] = (int16_t)((s = s * 1103515245u + 12345u) >> 18);
+		message(j, RECP_SOUND, (int64_t)(i * 32000.0 / 60), snd, sizeof snd, NULL, 0);
+	}
+}
+
 /* The program ended in the middle, by a signal nothing catches, then what a
  * card can have after the power went: less of the file than of the list, a
  * tail of zeros, half a row, no list */
@@ -509,6 +544,17 @@ static void cut_short(void)
 	r = finish_it(part);
 	read_back(part, &g);
 	ck(r == 0 && g.ok && g.vlen > 5 && g.vlen < 9.5 && near(g.vlen, g.alen, 0.15), "its end never written, zeros: what is before them", "exit %d, %.3f %.3f", r, g.vlen, g.alen);
+
+	/* No file may be larger than its packets are: no room for the index */
+	copy_to(p2, part);
+	copy_to(l2, list);
+	most_a_file(n);
+	r = finish_it(part);
+	most_a_file(0);
+	ck(r == 2 && exists(part) && exists(list), "a card with no room for the index: not now, and nothing is lost", "exit %d", r);
+	r = finish_it(part);
+	read_back(part, &g);
+	ck(r == 0 && g.ok && g.vlen > 8.5, "and whole when it has", "exit %d, %.3f", r, g.vlen);
 
 	/* Ended in its turn, with half an index written */
 	copy_to(p2, part);
@@ -659,6 +705,30 @@ int main(int argc, char **argv)
 	ck(r == 1 && !strncmp(j.said, "FULL\nFAILED\twhy=", 16), "says so, and there is no recording of one frame", "exit %d, %s", r, j.said);
 	ck(access(j.out, F_OK) != 0, "nor a file", "%s", j.out);
 
+	printf("a fault in the middle\n");
+	start(&j, "fault.mp4", 32000, 60, 1, NULL);
+	play(&j, 5, 160, 144, RECP_RGB565, NULL, 0, 0, 0);
+	message(&j, RECP_FRAME, -1, NULL, 0, NULL, 0);
+	r = stop(&j, 5 * 32000);
+	read_back(j.out, &g);
+	ck(r == 0 && !strncmp(j.said, "SAVED\tms=", 9), "what there is of it is saved, and said to be", "exit %d, %s", r, j.said);
+	ck(g.ok && g.vlen > 3.5 && g.vlen < 5.1 && near(g.vlen, g.alen, 0.15), "to a second before it", "%.3f %.3f", g.vlen, g.alen);
+	r = in_folder();
+	start(&j, "early.mp4", 32000, 60, 1, NULL);
+	play(&j, 0.3, 160, 144, RECP_RGB565, NULL, 0, 0, 0);
+	message(&j, RECP_FRAME, -1, NULL, 0, NULL, 0);
+	ck(stop(&j, 32000) == 1 && !strncmp(j.said, "FAILED\twhy=", 11) && in_folder() == r, "a third of a second of it: none, and nothing left", "%s, %d files, not %d", j.said, in_folder(), r);
+
+	printf("a card that takes no more, all of a sudden\n");
+	most_a_file(12000000);
+	start(&j, "stuck.mp4", 32000, 60, 1, NULL);
+	most_a_file(0);
+	noise(&j, 20);
+	r = stop(&j, 20 * 32000);
+	read_back(j.out, &g);
+	ck(r == 0 && !strncmp(j.said, "SAVED\tms=", 9), "what it took is saved, and said to be", "exit %d, %s", r, j.said);
+	ck(g.ok && size_of(j.out) > 9000000 && size_of(j.out) <= 12000000 && near(g.vlen, g.alen, 0.15), "whole", "%.3f %.3f, %lld bytes", g.vlen, g.alen, (long long)size_of(j.out));
+
 	printf("no place to write, and nothing to\n");
 	r = in_folder();
 	{
@@ -678,16 +748,7 @@ int main(int argc, char **argv)
 
 	printf("a game that will not press small: noise, 20 s\n");
 	start(&j, "noise.mp4", 32000, 60, 1, NULL);
-	{
-		static uint16_t px[256 * 224];
-		const recp_frame f = { 256, 224, RECP_RGB565, 0 };
-		unsigned s = 1;
-
-		for (int i = 0; i < 20 * 60; i++) {
-			for (int k = 0; k < 256 * 224; k++) px[k] = (uint16_t)((s = s * 1103515245u + 12345u) >> 16);
-			message(&j, RECP_FRAME, (int64_t)(i * 32000.0 / 60), &f, sizeof f, px, sizeof px);
-		}
-	}
+	noise(&j, 20);
 	r = stop(&j, 20 * 32000);
 	stat(j.out, &st);
 	printf("       %.1f MB a minute, %s", (double)st.st_size * 3 / 1e6, strstr(j.said, "SAVED"));
