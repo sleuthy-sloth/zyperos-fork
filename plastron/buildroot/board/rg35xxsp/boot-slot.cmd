@@ -36,7 +36,7 @@ setenv zy_slot_boot 'if load ${devtype} ${devnum}:${distro_bootpart} ${kernel_co
    unlz4 ${kernel_comp_addr_r} ${kernel_addr_r} 0x2000000 &&
    load ${devtype} ${devnum}:${distro_bootpart} ${ramdisk_addr_r} /${slot}/initramfs.cpio.gz && setenv rdsize ${filesize} &&
    load ${devtype} ${devnum}:${distro_bootpart} ${fdt_addr_r} /${slot}/${zy_dtb}; then
-	setenv bootargs "console=ttyS0,115200 loglevel=1 rdinit=/rdinit cma=64M zyperos.root=/dev/mmcblk0p${zy_part} zyperos.slot=${slot} zyperos.trial=${trial} ${zy_theme}"
+	setenv bootargs "console=ttyS0,115200 loglevel=1 rdinit=/rdinit cma=64M zyperos.root=/dev/mmcblk0p${zy_part} zyperos.slot=${slot} zyperos.trial=${trial} ${zy_theme} ${zy_strap}"
 	booti ${kernel_addr_r} ${ramdisk_addr_r}:${rdsize} ${fdt_addr_r}
 fi'
 # bootstate.cmd's slot first, then the other: ${slot} and ${zy_part} move

@@ -102,7 +102,41 @@ dry() {
 			*) return 1 ;;
 			esac
 		}
+		# The pins' registers, port H, as made-up memory: the data register
+		# answers $STRAP only while its four pins are inputs, pulled up
+		reg() { cat "$MEM/reg-$(printf %x "$1")" 2>/dev/null || echo "$2"; }
+		peek() {
+			case $(($1)) in
+			$((0x0300b10c)))
+				if [ $(($(reg 0x0300b0fc 0) & 0xff000000 | $(reg 0x0300b100 0) & 0xf0f)) -eq 0 ] &&
+					[ $(($(reg 0x0300b118 0) & 0x33f000)) -eq $((0x115000)) ]; then
+					echo $((${STRAP:-0x5c0} | 0x3))
+				else
+					echo 3
+				fi ;;
+			$((0x0300b0fc))) reg 0x0300b0fc $((0x77777722)) ;;
+			$((0x0300b100))) reg 0x0300b100 $((0x77777777)) ;;
+			$((0x0300b118))) reg 0x0300b118 $((0x00222005)) ;;
+			*) echo "a register the check does not know: $1" >&2; exit 1 ;;
+			esac
+		}
+		# U-Boot's own: a number is hex, with 0x or without, and so is the result
+		num() { case $1 in \**) peek "${1#\*}" ;; 0x*) echo $(($1)) ;; *) echo $((0x$1)) ;; esac; }
+		setexpr_l() {
+			n=$1
+			v=$(num "$2") || exit 1
+			case ${3:-} in
+			'') ;;
+			'&') v=$((v & $(num "$4"))) ;;
+			'|') v=$((v | $(num "$4"))) ;;
+			*) echo "setexpr: $3" >&2; exit 1 ;;
+			esac
+			eval "$n=$(printf %x "$v")"
+		}
+		mw_l() { num "$2" > "$MEM/reg-$(printf %x "$1")"; }
+		sleep() { :; }
 		booti() {
+			echo "registers $(printf '%x %x %x' $(peek 0x0300b0fc) $(peek 0x0300b100) $(peek 0x0300b118))"
 			echo "booti $1 $2 $3"
 			echo "bootargs $bootargs"
 			exit 0
@@ -112,7 +146,8 @@ dry() {
 			eval "$v"
 		}
 		if ! grep -q 'rg35xxsp-boot.txt' "$SCRIPT"; then
-			. "$PRELUDE"
+			sed -e 's/setexpr\.l/setexpr_l/' -e 's/mw\.l/mw_l/' "$PRELUDE" > "$T/prelude"
+			. "$T/prelude"
 		fi
 		. "$SCRIPT"
 		echo "no boot"
@@ -144,6 +179,13 @@ case $out in
 *"did not boot"* | *"no boot"*) bad "a whole slot a does not fall back" ;;
 *) ok "a whole slot a does not fall back" ;;
 esac
+
+# The memory's pins on the kernel's line, and their registers as they were
+for s in 5c0 580; do
+	out=$(STRAP=0x$s; dry "$D" a)
+	expect "the memory's pins, $s, on the kernel's line, the registers put back" "$out" \
+		" zystrap=$s" "registers 77777722 77777777 222005"
+done
 
 # 2. Slot a without its kernel, slot b whole: the other slot boots, and the
 # kernel's line names the slot that ran, not the one bootstate chose

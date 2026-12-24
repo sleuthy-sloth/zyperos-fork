@@ -161,13 +161,12 @@ endef
 # zyperos.init); which system this is is ZYPEROS_INSTALL_SYSTEM's, above. An image built
 # from a ZyperOS with no keys has System Update switched off: the program
 # says to use the installer.
+# THIS TEST CARD has none, on purpose: a system from before 1.1.3 has a device
+# tree that gives the memory 1.1 V, too little for an SP with LPDDR3, and an
+# update writes the tree.
 define ZYPEROS_INSTALL_UPDATE
 	rm -rf $(TARGET_DIR)/etc/zyperos/update-keys
 	mkdir -p $(TARGET_DIR)/etc/zyperos/update-keys
-	for k in $(@D)/res/update/keys/*.pem; do \
-		[ -f "$$k" ] || continue; \
-		$(INSTALL) -m 0644 "$$k" $(TARGET_DIR)/etc/zyperos/update-keys/ || exit 1; \
-	done
 	$(INSTALL) -D -m 0755 $(@D)/update/apply.sh $(TARGET_DIR)/usr/lib/zyperos/update-apply.sh
 endef
 

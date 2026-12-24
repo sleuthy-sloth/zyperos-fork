@@ -57,3 +57,25 @@ if test "${zy_panel}" = "v2"; then
 else
 	setenv zy_dtb rg35xxsp.dtb
 fi
+
+# This test card only: the four pins the H700's own boot0 picks its memory
+# settings by, PH6, PH7, PH8 and PH10, read as it reads them (inputs, pulled
+# up) and given to the kernel's line, so the log says what this board has:
+# zystrap=5c0 is all four high, 580 is PH6 low. Every register goes back.
+setexpr.l zy_c0 *0x0300b0fc
+setexpr.l zy_c1 *0x0300b100
+setexpr.l zy_pu *0x0300b118
+setexpr.l zy_x ${zy_c0} "&" 0x00ffffff
+mw.l 0x0300b0fc ${zy_x}
+setexpr.l zy_x ${zy_c1} "&" 0xfffff0f0
+mw.l 0x0300b100 ${zy_x}
+setexpr.l zy_x ${zy_pu} "&" 0xffcc0fff
+setexpr.l zy_x ${zy_x} "|" 0x00115000
+mw.l 0x0300b118 ${zy_x}
+sleep 0.01
+setexpr.l zy_x *0x0300b10c
+setexpr.l zy_x ${zy_x} "&" 0x5c0
+setenv zy_strap "zystrap=${zy_x}"
+mw.l 0x0300b118 ${zy_pu}
+mw.l 0x0300b0fc ${zy_c0}
+mw.l 0x0300b100 ${zy_c1}
