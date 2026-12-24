@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: plastron
+Date: Thu, 24 Dec 2026 15:00:00 -0300
+Subject: [PATCH] mali: the page fault worker picks its pool under the lock.
+ When a page fault finds too few pages in the memory pool, the worker lets
+ go of the memory lock, makes the pool larger and tries again. The number
+ of the pool is now read before the lock goes, as Arm's later releases of
+ this driver do (GPUCORE-38292), brought to the BSP's r42p0
+
+---
+--- a/bsp/modules/gpu/mali-valhall/driver/drivers/gpu/arm/midgard/mmu/mali_kbase_mmu.c
++++ b/bsp/modules/gpu/mali-valhall/driver/drivers/gpu/arm/midgard/mmu/mali_kbase_mmu.c
+@@ -1450,6 +1450,7 @@
+ 		kbase_gpu_vm_unlock(kctx);
+ 	} else {
+ 		int ret = -ENOMEM;
++		const u8 group_id = region->gpu_alloc->group_id;
+ 
+ 		kbase_gpu_vm_unlock(kctx);
+ 
+@@ -1461,8 +1462,7 @@
+ 			if (grow_2mb_pool) {
+ 				/* Round page requirement up to nearest 2 MB */
+ 				struct kbase_mem_pool *const lp_mem_pool =
+-					&kctx->mem_pools.large[
+-					region->gpu_alloc->group_id];
++					&kctx->mem_pools.large[group_id];
+ 
+ 				pages_to_grow = (pages_to_grow +
+ 					((1 << lp_mem_pool->order) - 1))
+@@ -1473,8 +1473,7 @@
+ 			} else {
+ #endif
+ 				struct kbase_mem_pool *const mem_pool =
+-					&kctx->mem_pools.small[
+-					region->gpu_alloc->group_id];
++					&kctx->mem_pools.small[group_id];
+ 
+ 				ret = kbase_mem_pool_grow(mem_pool,
+ 					pages_to_grow);
