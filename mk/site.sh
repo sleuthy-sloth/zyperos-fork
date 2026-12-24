@@ -118,8 +118,12 @@ device_script.write_text(device_script.read_text().replace('"./models/pixel2.glb
 for filename in ('hero.js', 'player-two.js'):
     script = out / filename
     script.write_text(script.read_text().replace("import('./pixel2.js')", "import('./pixel2.js?v=" + version('pixel2.js') + "')"))
+# The tip page cuts handhelds out of the line-up by their place in it, so its
+# style and that picture go together: an older picture would be cut wrong
+tip_css = out / 'tip.css'
+tip_css.write_text(tip_css.read_text().replace('url(/pixel/lineup.webp)', 'url(/pixel/lineup.webp?v=' + version('pixel/lineup.webp') + ')'))
 page = out / 'index.html'
-page.write_text(re.sub(r'(?:landing\.(?:css|js)|features\.(?:css|js)|music\.js|hero\.js|player-two\.(?:css|js)|models/pixel2-poster\.webp|img/[\w/-]+\.png)(?=")',
+page.write_text(re.sub(r'(?:landing\.(?:css|js)|features\.(?:css|js)|music\.js|hero\.js|player-two\.(?:css|js)|models/pixel2-poster\.webp|pixel/lineup\.webp|img/[\w/-]+\.png)(?=")',
                        lambda match: match[0] + '?v=' + version(match[0]), page.read_text()))
 tip = out / 'tip/index.html'
 tip_text = tip.read_text().replace('href="/blog.css"',
