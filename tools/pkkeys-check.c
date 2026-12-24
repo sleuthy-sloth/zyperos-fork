@@ -2241,14 +2241,49 @@ static void the_menu_chords(void)
 	ck(!pkkeys_menu_acts(&r.k) && !pkkeys_menu_tapped(&r.k), "L1 alone: nothing of MENU's");
 	tap(&r, PK_BTN_MENU, 80);
 	ck(!pkkeys_menu_acts(&r.k) && pkkeys_menu_tapped(&r.k), "MENU alone: the menu, as before");
+	/* The screenshot's hold, from its button's press to the first let-go of
+	 * the two; the lock's is none, and neither is one found down */
+	{
+		static const int first[2] = { 0, 1 };
+		int i;
+
+		for (i = 0; i < 2; i++) {
+			const int64_t t0 = 1000 + i * 2000;
+			const uint16_t code = first[i] ? PK_BTN_MENU : (uint16_t)l1;
+
+			r.now = t0;
+			e = ev(t0 * 1000, PK_BTN_MENU, 1);
+			pass(&r, &e, 1, t0 * 1000 + 1);
+			ck(pkkeys_shot_hold(&r.k, t0 + 50) == -1, "MENU alone holds no screenshot");
+			e = ev((t0 + 100) * 1000, l1, 1);
+			pass(&r, &e, 1, (t0 + 100) * 1000 + 1);
+			ck(pkkeys_shot_hold(&r.k, t0 + 100) == 0 && pkkeys_shot_hold(&r.k, t0 + 700) == 600,
+			   "MENU+L1 held: from L1's press (%d)", pkkeys_shot_hold(&r.k, t0 + 700));
+			e = ev((t0 + 800) * 1000, code, 0);
+			pass(&r, &e, 1, (t0 + 800) * 1000 + 1);
+			ck(pkkeys_shot_hold(&r.k, t0 + 900) == -1, "%s let go: held no more", first[i] ? "MENU" : "L1");
+			e = ev((t0 + 850) * 1000, first[i] ? l1 : PK_BTN_MENU, 0);
+			pass(&r, &e, 1, (t0 + 850) * 1000 + 1);
+			pkkeys_menu_acts(&r.k);
+			ck(!pkkeys_menu_tapped(&r.k), "and MENU opens nothing");
+		}
+		r.now = 5500;
+		e = ev(5500000, PK_BTN_MENU, 1);
+		pass(&r, &e, 1, 5500001);
+		e = ev(5510000, l1, 1);
+		pass(&r, &e, 1, 5510001);
+		pkkeys_menu_state(&r.k, true);
+		ck(pkkeys_shot_hold(&r.k, 6200) == -1, "events lost under it: no hold");
+		pkkeys_menu_acts(&r.k);
+	}
 	/* Kept through a resync; moved to R2 with the lock */
 	pkkeys_reset(&r.k);
 	pkkeys_menu_keys(&r.k, IN_L1, IN_R2);
-	r.now = 600;
-	e = ev(600000, PK_BTN_MENU, 1);
-	pass(&r, &e, 1, 600001);
-	e = ev(605000, r2, 1);
-	pass(&r, &e, 1, 606000);
+	r.now = 7000;
+	e = ev(7000000, PK_BTN_MENU, 1);
+	pass(&r, &e, 1, 7000001);
+	e = ev(7005000, r2, 1);
+	pass(&r, &e, 1, 7006000);
 	ck(pkkeys_menu_acts(&r.k) == 1u << MK_LOCK && r.k.mk[MK_SHOT] == IN_L1,
 	   "the lock moved to R2 is MENU+R2, the screenshot kept on L1");
 }

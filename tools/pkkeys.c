@@ -87,7 +87,7 @@ static void menu_key(pkkeys *k, bool down)
 {
 	if (down && !k->menu_held) k->menu_armed = true;
 	if (!down && k->menu_held && k->menu_armed) k->menu_tapped = true;
-	if (!down) k->menu_armed = false;
+	if (!down) k->menu_armed = k->shot_held = false;
 	k->menu_held = down;
 }
 
@@ -158,12 +158,17 @@ static int handle(pkkeys *k, const pk_key *e, int64_t now_ms, pk_step *out, int 
 			}
 		}
 	}
+	if (b != IN_NONE && b == k->mk[MK_SHOT] && !e->value) k->shot_held = false;
 	/* MENU's chord: its button pressed under MENU, which then opens
 	 * nothing (pkkeys_menu_acts) */
 	for (i = 0; i < 2; i++)
 		if (b != IN_NONE && b == k->mk[i] && e->value && k->menu_held) {
 			k->mk_acts |= 1u << i;
 			k->menu_armed = false;
+			if (i == MK_SHOT) {
+				k->shot_held = true;
+				k->shot_ms = e->t_us / 1000;
+			}
 			return 0;
 		}
 	if (b == IN_MENU) {
@@ -324,6 +329,14 @@ unsigned pkkeys_menu_acts(pkkeys *k)
 	return a;
 }
 
+int pkkeys_shot_hold(const pkkeys *k, int64_t now_ms)
+{
+	const int64_t held = now_ms - k->shot_ms;
+
+	if (!k->shot_held) return -1;
+	return held < 0 ? 0 : held > 60000 ? 60000 : (int)held;
+}
+
 bool pkkeys_menu_tapped(pkkeys *k)
 {
 	bool t = k->menu_tapped;
@@ -335,7 +348,7 @@ bool pkkeys_menu_tapped(pkkeys *k)
 void pkkeys_menu_state(pkkeys *k, bool down)
 {
 	/* What was down before the events were lost was not pressed here */
-	k->menu_armed = false;
+	k->menu_armed = k->shot_held = false;
 	k->menu_held = down;
 }
 

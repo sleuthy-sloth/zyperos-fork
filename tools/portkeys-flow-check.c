@@ -203,7 +203,13 @@ static bool idle_input, idle_charging, idle_fired;
  * menu_show_fb's, below): how often, and what it answers, 1 when the
  * launcher locked over the port */
 static int shots_taken, lock_shows, lock_answer;
-static void shot_take(void) { shots_taken++; }
+static void shot_pressed(void) { shots_taken++; }
+/* The recording (rec_tick, outside the extracted code): asked at every pass,
+ * with the clock the buttons are on, and told as the handheld turns off */
+static int rec_wait = -1, rec_ticks, rec_offs;
+static int64_t rec_keys_ms;
+static int rec_tick(long now, int64_t keys_ms) { (void)now; rec_ticks++; rec_keys_ms = keys_ms; return -1; }
+static void rec_off(void) { rec_offs++; }
 static int lock_show(void) { lock_shows++; return lock_answer; }
 /* The pad PICO-8 reads while portkeys holds the joypad (vpad_*, outside the
  * extracted code): the joypad's events handed to it, in order, and the

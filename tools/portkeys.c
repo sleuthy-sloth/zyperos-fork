@@ -188,7 +188,9 @@ struct dma_buf_sync { __u64 flags; };
 #include "powerhold.h"
 #include "fnswitch.h"   /* the FN switch's job: Mute cuts a port's sound */
 #include "portmenu.h"
+#include "capsay.h"
 #include "ctl.h"
+#include "sysrec.h"
 #include "zychord.h"
 #include "sidelights.h"
 #include "status.h"
@@ -3244,54 +3246,73 @@ static bool shot_fb(bool p8, uint8_t **whole, int *w, int *h)
 	return ok;
 }
 
-static void shot_take(void)
+/* A shot read and not written yet: the whole frame in RGB, or NULL for your
+ * PICO-8's own picture, which is in g_shot as every shot's small one is */
+typedef struct {
+	bool     p8;
+	uint8_t *whole;
+	int      w, h;
+} shot;
+
+/* The frame on the panel, into `s`; false when it could not be read */
+static bool shot_frame(shot *s)
 {
-	char when[32], path[1200], tmp[1210];
 	struct drm_mode_crtc c;
-	time_t now = time(NULL);
-	struct tm tm;
 	frame_map m;
-	uint8_t *png, *whole = NULL;
-	size_t len = 0;
 	bool mine, ok;
-	int fd, w = 0, h = 0;
+
+	memset(s, 0, sizeof *s);
 	/* Your PICO-8's own 128 x 128 picture, as Diatom writes fake08's; over
 	 * any other port the whole frame, turned back to landscape, as a game's
 	 * shot is the game's own frame */
-	const bool p8 = menu_tag && port_hotkeys(menu_tag);
+	s->p8 = menu_tag && port_hotkeys(menu_tag);
+	/* A framebuffer panel: no master to borrow (pkfb.h) */
+	if (pkdev_menu_fb) return shot_fb(s->p8, &s->whole, &s->w, &s->h);
+	/* The display borrowed for the bar, or a master's copy for the read */
+	mine = !held();
+	if (mine && !master_copy_settled()) {
+		fprintf(stderr, "portkeys: screenshot: no program holds the display\n");
+		return false;
+	}
+	memset(&c, 0, sizeof c);
+	c.crtc_id = G.crtc;
+	ok = ioctl(G.fd, DRM_IOCTL_MODE_GETCRTC, &c) == 0 && c.fb_id && frame_open(c.fb_id, &m);
+	if (ok) {
+		ok = shot_read(&m, s->p8, &s->whole, &s->w, &s->h);
+		frame_close(&m);
+	}
+	if (mine) release(false);
+	return ok;
+}
 
-	if (!shots[0]) {
-		fprintf(stderr, "portkeys: screenshot: no folder handed over\n");
-		return;
-	}
-	if (pkdev_menu_fb) {
-		/* A framebuffer panel: no master to borrow (pkfb.h) */
-		ok = shot_fb(p8, &whole, &w, &h);
-	} else {
-		/* The display borrowed for the bar, or a master's copy for the read */
-		mine = !held();
-		if (mine && !master_copy_settled()) {
-			fprintf(stderr, "portkeys: screenshot: no program holds the display\n");
-			return;
-		}
-		memset(&c, 0, sizeof c);
-		c.crtc_id = G.crtc;
-		ok = ioctl(G.fd, DRM_IOCTL_MODE_GETCRTC, &c) == 0 && c.fb_id && frame_open(c.fb_id, &m);
-		if (ok) {
-			ok = shot_read(&m, p8, &whole, &w, &h);
-			frame_close(&m);
-		}
-		if (mine) release(false);
-	}
-	if (!ok) return;
-	shot_feel();
+/* The file a shot or a recording of now goes in, its folder made */
+static void shot_name(char *path, size_t n, const char *end)
+{
+	const time_t now = time(NULL);
+	char when[32];
+	struct tm tm;
+
 	localtime_r(&now, &tm);
 	strftime(when, sizeof when, "%Y-%m-%d %H.%M.%S", &tm);
-	snprintf(path, sizeof path, "%s %s.png", shots, when);
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
+	snprintf(path, n, "%s %s.%s", shots, when, end);
 	make_dirs(path);
-	png = p8 ? pkshot_png(g_shot, P8_SCREEN, P8_SCREEN, &len) : pkshot_png(whole, w, h, &len);
-	free(whole);
+}
+
+/* Felt, heard, written and said */
+static void shot_put(shot *s)
+{
+	char path[1200], tmp[1210];
+	uint8_t *png;
+	size_t len = 0;
+	bool ok;
+	int fd;
+
+	shot_feel();
+	shot_name(path, sizeof path, "png");
+	snprintf(tmp, sizeof tmp, "%s.tmp", path);
+	png = s->p8 ? pkshot_png(g_shot, P8_SCREEN, P8_SCREEN, &len) : pkshot_png(s->whole, s->w, s->h, &len);
+	free(s->whole);
+	s->whole = NULL;
 	fd = png ? open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644) : -1;
 	ok = fd >= 0 && write_all(fd, png, len);
 	if (fd >= 0 && close(fd)) ok = false;
@@ -3300,6 +3321,222 @@ static void shot_take(void)
 	free(png);
 	fprintf(stderr, "portkeys: screenshot %s %s\n", ok ? "written" : "failed", path);
 	if (ok) shot_popup();
+}
+
+static int rec_wait = -1;       /* rec_tick's last answer, for the loop's poll */
+
+static bool shot_folder(void)
+{
+	if (!shots[0]) fprintf(stderr, "portkeys: screenshot: no folder handed over\n");
+	return shots[0] != '\0';
+}
+
+static void shot_take(void)
+{
+	shot s;
+
+	if (shot_folder() && shot_frame(&s)) shot_put(&s);
+}
+
+/* ---- the screen recorded (src/sysrec.h, DESIGN.md 11.61) --------------------
+ *
+ * MENU's screenshot held DS_MS_HOLD_RECORD, as on every screen: the screen is
+ * recorded, and held again the recording ends. The press's frame waits for
+ * what the press was, and is the screenshot as it is let go. The two programs
+ * that record are nobody's children, so one begun on the home goes on here
+ * and one begun here goes on after: this side asks after it four times a
+ * second while there is one, and says how it ended. */
+#define REC_LOOK_MS 250
+
+static struct {
+	char programs[600];          /* the launcher's folder, "" where nothing records */
+	bool runs;
+	long due;
+	bool waits, read;            /* the chord is down, and its frame was read */
+	shot s;
+	uint8_t small[PKSHOT_BYTES]; /* a frame of the recording, for its pop-up */
+	bool has_small;
+	uint32_t *show;
+} RC;
+
+/* Its pop-ups made now, beside the program (src/portmenu.h's PORT_REC_ARG),
+ * for whenever it ends */
+static void rec_popups_make(void)
+{
+	static bool made;
+	char folder[1024], *cut, *head;
+	pid_t p;
+
+	if (made || !menu_elf || !shots[0]) return;
+	made = true;
+	/* "Screenshots/Ports" of the folder and the game's name */
+	snprintf(folder, sizeof folder, "%s", shots);
+	if ((cut = strrchr(folder, '/'))) *cut = '\0';
+	head = strstr(folder, "/Screenshots/");
+	if ((p = fork()) == 0) {
+		/* Twice, so init has it and nobody waits for it */
+		if (fork() == 0) {
+			(void)!nice(10);
+			execl(menu_elf, menu_elf, PORT_REC_ARG, head ? head + 1 : folder, (char *)NULL);
+		}
+		_exit(0);
+	}
+	while (p > 0 && waitpid(p, NULL, 0) < 0 && errno == EINTR) {}
+}
+
+static void rec_start_look(void)
+{
+	char *slash;
+	char p[620];
+
+	if (!menu_elf) return;
+	snprintf(RC.programs, sizeof RC.programs, "%.599s", menu_elf);
+	if ((slash = strrchr(RC.programs, '/'))) *slash = '\0';
+	snprintf(p, sizeof p, "%s/zycap", RC.programs);
+	if (!slash || access(p, X_OK)) {
+		RC.programs[0] = '\0';
+		return;
+	}
+	/* One older than this port */
+	RC.runs = true;
+}
+
+static void rec_popup(const char *what)
+{
+	const int t = pkset_bar_theme(appearance_read ? appearance_word : NULL, time(NULL), THEME_FILE);
+	int uw = 0, uh = 0, uslot[4], w = 0, h = 0, slot[4] = { 0 };
+	char path[128];
+	uint32_t *u;
+
+	snprintf(path, sizeof path, PORT_REC_POPUP, what, t == DS_LIGHT ? "light" : "dark");
+	u = dtov_read(path, &uw, &uh, uslot);
+	if (N.own && N.own == RC.show) notice_show(NULL, 0, 0, 0);
+	free(RC.show);
+	RC.show = dtov_scale(u, uw, uh, pk_s, &w, &h, uslot, slot);
+	free(u);
+	if (!RC.show) {
+		fprintf(stderr, "portkeys: no pop-up for the recording (%s)\n", path);
+		return;
+	}
+	if (slot[2] > 0 && slot[0] + slot[2] <= w && slot[1] + slot[2] <= h && RC.has_small)
+		pkshot_lay(RC.show, w, h, slot, RC.small);
+	/* Buffers made for smaller ones are made again */
+	if (!pkdev_layer && G.fd >= 0 && (size_t)((h + 15) / 16 * 16) * 4 * (size_t)w > G.size) release(false);
+	notice_show(RC.show, w, h, 1500);
+}
+
+/* The hold: it ends, or one begins */
+static void rec_held(void)
+{
+	char path[1200];
+
+	if (RC.read) {
+		memcpy(RC.small, g_shot, sizeof RC.small);
+		RC.has_small = true;
+	}
+	if (RC.runs) {
+		fprintf(stderr, "portkeys: the recording: held again, it ends\n");
+		sysrec_stop();
+		return;
+	}
+	if (!shot_folder()) return;
+	rec_popups_make();
+	shot_name(path, sizeof path, "mp4");
+	if (!sysrec_start(RC.programs, path, 30)) {
+		rec_popup("failed");
+		return;
+	}
+	fprintf(stderr, "portkeys: recording %s\n", path);
+	RC.runs = true;
+	RC.due = 0;
+}
+
+/* What the capture may see here (src/capshare.h): the launcher is gone, and
+ * with no program saying the screen may be seen it is hidden. This one is
+ * there as long as the port is, and draws no secret of its own. Over a program
+ * that is not to be seen it says nothing, which hides. The menu and the lock
+ * over the port are the launcher's, which joins by itself. */
+#define CAP_ASK_MS 2000             /* one begun from a phone; one from here is known (RC.runs) */
+
+static int cap_tick(long now)
+{
+	static long due;
+	const int every = RC.runs ? REC_LOOK_MS : CAP_ASK_MS;
+
+	if (!menu_tag || !port_seen(menu_tag)) return -1;
+	if (capsay_on()) capsay_look();
+	if (!capsay_on() && (now - due >= 0 || due - now > every)) {
+		due = now + every;
+		if (capsay_open("portkeys") && !capsay_clear()) capsay_close();
+	}
+	return capsay_on() ? -1 : due > now ? (int)(due - now) : 0;
+}
+
+/* The chord pressed */
+static void shot_pressed(void)
+{
+	if (!RC.programs[0]) {
+		shot_take();
+		return;
+	}
+	if (RC.waits || !shot_folder()) return;
+	RC.waits = true;
+	RC.read = shot_frame(&RC.s);
+}
+
+/* The handheld turns off, or runs flat: it ends now, to be on the card before
+ * the card goes, as from the launcher (sysrec_off) */
+static void rec_off(void)
+{
+	if (RC.runs) sysrec_stop();
+}
+
+/* Each pass: what the chord came to (`keys_ms` on the buttons' clock), and the
+ * recording there is. How long until there is more to do, -1 for nothing */
+static int rec_tick(long now, int64_t keys_ms)
+{
+	int wait = -1;
+
+	if (RC.waits) {
+		const int held = pkkeys_shot_hold(&K, keys_ms);
+
+		if (held < 0) {
+			RC.waits = false;
+			if (RC.read) shot_put(&RC.s);
+		} else if (held >= DS_MS_HOLD_RECORD) {
+			RC.waits = false;
+			free(RC.s.whole);
+			RC.s.whole = NULL;
+			rec_held();
+		} else {
+			wait = DS_MS_HOLD_RECORD - held;
+		}
+	}
+	if (RC.runs) {
+		if (now - RC.due >= 0) {
+			sysrec r;
+
+			RC.due = now + REC_LOOK_MS;
+			sysrec_look(&r);
+			if (r.state == SYSREC_ON) rec_popups_make();
+			else RC.runs = false;
+			if (r.state == SYSREC_ENDED) {
+				fprintf(stderr, "portkeys: the recording: %s, %ld ms%s%s%s\n",
+				        r.saved ? "saved" : r.cut ? "cut short" : "not saved", r.ms,
+				        r.full ? ", the card is full" : "", r.why[0] ? ": " : "", r.why);
+				/* One cut short is made whole by the Album, and said there */
+				if (!r.cut) rec_popup(r.saved ? r.full ? "full" : "saved" : r.full ? "none" : "failed");
+				RC.has_small = false;
+			}
+		}
+		if (RC.runs && (wait < 0 || wait > RC.due - now)) wait = RC.due > now ? (int)(RC.due - now) : 0;
+	}
+	{
+		const int cap = cap_tick(now);
+
+		if (cap >= 0 && (wait < 0 || cap < wait)) wait = cap;
+	}
+	return wait;
 }
 
 /* ---- MENU's chords over a port (src/menukeys.h, DESIGN.md 11.61) ----------
@@ -3762,6 +3999,7 @@ static void end_port(void)
 {
 	pid_t parent = getppid();
 
+	rec_off();
 	if (parent > 1) kill(parent, SIGUSR1);
 }
 
@@ -4335,6 +4573,7 @@ int main(int argc, char **argv)
 	 * screenshot's pop-up the launcher left (keys_load, shot_take) */
 	keys_load();
 	shot_notice_load();
+	rec_start_look();
 	/* The overlay's layer, where the display has one of its own: its panel
 	 * and the launcher's units on it, the notices at them (layer_start) */
 	layer_start();
@@ -4478,6 +4717,8 @@ int main(int argc, char **argv)
 		if (idle_c.seconds > 0 && (wait < 0 || wait > (int)IDLE_GAP_MS - 100)) wait = (int)IDLE_GAP_MS - 100;
 		/* The pad PICO-8 reads: chord.h's next turn, or the next look at it */
 		if (vpad_wait >= 0 && (wait < 0 || vpad_wait < wait)) wait = vpad_wait;
+		/* The screenshot's hold, a recording's end (rec_tick) */
+		if (rec_wait >= 0 && (wait < 0 || rec_wait < wait)) wait = rec_wait;
 		m = n;
 		/* The port's end, while its display is borrowed */
 		if (G.pidfd >= 0) {
@@ -4538,7 +4779,7 @@ int main(int argc, char **argv)
 
 			if (mk & (1u << MK_SHOT)) {
 				fprintf(stderr, "portkeys: MENU's chord, Screenshot\n");
-				shot_take();
+				shot_pressed();
 			}
 			/* The lock: the launcher's, over the program stopped; what
 			 * was pressed while it was locked was the launcher's, as
@@ -4568,6 +4809,8 @@ int main(int argc, char **argv)
 				resync_devices(&plugged);
 			}
 		}
+		/* The screenshot's hold, and a recording that runs */
+		rec_wait = rec_tick(now_ms(), cutoff / 1000);
 		idle_tick(now_ms());
 		/* The pad PICO-8 reads: chord.h between events, MENU+START's hold,
 		 * the joypad held or let go of (vpad_poll); its next look bounds

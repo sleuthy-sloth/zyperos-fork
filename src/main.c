@@ -7190,6 +7190,44 @@ static int port_played_main(void)
 	return 0;
 }
 
+/* --port-recording FOLDER (src/portmenu.h): a recording's four pop-ups, for
+ * portkeys to show over the program, in the player's language and look. No
+ * display and no input: the port has both. */
+static int port_rec_main(const char *folder)
+{
+	static const struct { const char *name; str_id head; int body; bool slot; } P[] = {
+		{ "saved",  S_HOTKEYS_REC_SAVED,  -1,                 true },
+		{ "full",   S_HOTKEYS_REC_SAVED,  S_HOTKEYS_REC_FULL, true },
+		{ "none",   S_HOTKEYS_REC_FAILED, S_HOTKEYS_REC_FULL, false },
+		{ "failed", S_HOTKEYS_REC_FAILED, -1,                 false },
+	};
+	char dev[CFG_STR * 2], lib[CFG_STR * 2], env[CFG_STR * 2], lc[16], path[128], tmp[140];
+	size_t i;
+	int t, bad = 0;
+
+	paths_init();
+	db_paths_ready(dev, sizeof dev, lib, sizeof lib, env, sizeof env);
+	if (!db_init(dev, lib, env)) fprintf(stderr, "port recording: no settings database; the shipped look\n");
+	db_get_str(db_dev(), "language", lc, sizeof lc, "en");
+	i18n_set(lang_parse(lc));
+	look_load();
+	if (!ui_init(NULL, P_FONT)) return 1;
+	ui_fonts_for(i18n_lang());
+	for (i = 0; i < sizeof P / sizeof P[0]; i++)
+		for (t = 0; t < DS_THEMES; t++) {
+			const char *body = P[i].body < 0 ? folder : T((str_id)P[i].body);
+
+			snprintf(path, sizeof path, PORT_REC_POPUP, P[i].name, t == DS_LIGHT ? "light" : "dark");
+			snprintf(tmp, sizeof tmp, "%s.tmp", path);
+			if (!(P[i].slot ? notice_render_ex(T(P[i].head), body, NULL, NOTICE_SLOT, 0, 0, tmp, t)
+			                : notice_render(T(P[i].head), body, tmp, t)) || rename(tmp, path))
+				bad++;
+		}
+	db_shutdown();
+	if (bad) fprintf(stderr, "port recording: %d pop-up(s) not made\n", bad);
+	return bad != 0;
+}
+
 /* --port-menu TAG GAME (src/portmenu.h): the in-game menu over a program of
  * its own (OpenBOR, the standalone Flycast, a port from the Ports
  * shelf and PortMaster itself, whose GAME is the port's script), and only
@@ -7425,6 +7463,7 @@ int main(int argc, char *argv[])
 	 * makes it another's on the host */
 	canvas_init(plat_profile());
 	if (argc > 1 && !strcmp(argv[1], PORT_MENU_ARG)) return port_menu_main(argc, argv);
+	if (argc > 2 && !strcmp(argv[1], PORT_REC_ARG)) return port_rec_main(argv[2]);
 	if (argc > 1 && !strcmp(argv[1], MP4_FOLLOW_ARG)) return mp4_follow_main();
 	/* The kernel's log into the start's log, from launch.sh (src/kfollow.h) */
 	if (argc > 1 && !strcmp(argv[1], KFOLLOW_ARG)) return kfollow_main(NULL);

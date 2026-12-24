@@ -86,6 +86,8 @@ typedef struct {
 	 * and the lock's, IN_NONE for none (pkkeys_menu_keys) */
 	in_button mk[2];
 	unsigned  mk_acts;           /* 1 << MK_SHOT, 1 << MK_LOCK, not yet taken */
+	bool      shot_held;         /* the screenshot's button and MENU, both down yet, since */
+	int64_t   shot_ms;           /* this (ms on the events' clock) */
 	bool menu_held;              /* MENU is down */
 	/* MENU on its own, as Diatom reads it (diatom/src/main.c): armed by its
 	 * press, a modifier once a step goes under it (MENU+VOL, the backlight),
@@ -185,6 +187,12 @@ bool pkkeys_menu_tapped(pkkeys *k);
  * port the port still sees the button: portkeys holds no pad (but over
  * your PICO-8, tools/pkvpad.h). Taken once. */
 unsigned pkkeys_menu_acts(pkkeys *k);
+
+/* How long the screenshot's chord has been held, for the hold that records
+ * the screen (DS_MS_HOLD_RECORD), as over every screen (src/platform.h's
+ * plat_menu_holds): ms since its button went down under MENU, -1 once either
+ * is let go, or when what is down was read again after events were lost. */
+int pkkeys_shot_hold(const pkkeys *k, int64_t now_ms);
 
 /* What a device says is down when its events cannot be trusted (after a
  * SYN_DROPPED, from EVIOCGKEY) or when it has gone, which is all up: MENU, and

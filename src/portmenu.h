@@ -200,6 +200,14 @@ static inline bool port_resets(const char *tag)
 {
 	return port_hotkeys(tag);
 }
+/* Whether a recording or a stream of the screen (src/capshare.h) may see the
+ * program: a port and your PICO-8, but no app from the store, whose keyboard
+ * can be up at any time with something typed in it and cannot say so yet. One
+ * with no tag is not known, and is hidden. */
+static inline bool port_seen(const char *tag)
+{
+	return tag && *tag && strcmp(tag, "APPS") != 0;
+}
 /* After the tag and the game, in place of PORT_MENU_WAITING: Reset Game's
  * hotkey. The launcher asks the Reset question alone over the still (Diatom
  * pauses for it the same way, PAUSED for=reset) and says PORT_MENU_RESET or
@@ -248,6 +256,14 @@ static inline bool port_resets(const char *tag)
  * there. DTOV as the heat notice's, with that trailer. */
 #define PORT_SHOT_LIGHT "/tmp/zyperos-port-shot-light.dtov"
 #define PORT_SHOT_DARK  "/tmp/zyperos-port-shot-dark.dtov"
+/* How a recording of the screen ended, over a port (DESIGN.md 11.61): the
+ * pop-ups portkeys shows, "saved", "full" (saved, as the card was almost
+ * full), "none" (the card was too full for any) and "failed", each "light"
+ * and "dark". The launcher makes them as one is asked for, PORT_REC_ARG and
+ * the folder its video goes in, and ends: it opens no display. The first two
+ * have a NOTICE_SLOT, for a frame of the recording */
+#define PORT_REC_ARG   "--port-recording"
+#define PORT_REC_POPUP "/tmp/zyperos-port-rec-%s-%s.dtov"
 /* And "Shader / CRT", Next Shader's pop-up (DESIGN.md 11.61), one for each
  * shader your PICO-8 is offered (src/p8fx.h's p8fx_shaders) in each theme,
  * rendered when the hotkey has a key: the SHADERS name, then "light" or
