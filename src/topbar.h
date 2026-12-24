@@ -56,6 +56,9 @@ typedef struct {
 	 * it rests at once, as a shot of one state wants */
 	uint32_t     start, now;
 	bool         still;
+	/* The corner's right end where something stands at its place, a
+	 * recording's pill (src/recsign.h); 0 for TOPBAR_RIGHT */
+	int          right;
 } topbar;
 
 /* Where it drew, for the screens that place a line in its row

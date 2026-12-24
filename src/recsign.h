@@ -9,6 +9,8 @@
  * portkeys does. */
 #include "sysrec.h"
 
+#include <stdbool.h>
+
 /* At every poll of the buttons: `r` as it was last looked at. The time goes
  * on by itself between two looks. Where the display is a game's, or has no
  * room beside the frame, nothing. */
@@ -16,5 +18,9 @@ void recsign_tick(const sysrec *r);
 /* The same where nothing else asks after the recording: the menu over a
  * port. How it ended is left for portkeys to say. */
 void recsign_poll(void);
+/* The pill's left edge on a frame being drawn, in the canvas's units, with
+ * its words closed; 0 where none is up. The top bar's corner ends there
+ * (src/topbar.h). `words`: they are open over it now. */
+int recsign_left(bool *words);
 
 #endif

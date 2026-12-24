@@ -4482,10 +4482,27 @@ unsigned draw_topbar(SDL_Renderer *r, int theme, SDL_Color soft, bool moving)
 	struct timespec ts;
 	char clk[16], left[24] = "";
 	unsigned wait;
+	bool pill_moved;
 
 	/* One reading of the clock for what it says and when it next changes */
 	clock_gettime(CLOCK_REALTIME, &ts);
 	status_gather(&t.marks, moving);
+	/* A recording's pill stands over the corner (src/recsign.h): the marks
+	 * end beside it, the battery and its time left are not drawn, and with
+	 * the pill's words open nothing is */
+	{
+		static int was;
+		bool words;
+		const int left = recsign_left(&words);
+
+		if (left) {
+			t.right = left - STATUS_GAP;
+			if (words) t.marks = (status_marks){ 0 };
+			t.marks.batt = -1;
+		}
+		pill_moved = left != was;
+		was = left;
+	}
 	wait = status_blink(&t.marks);
 	/* MENU > Battery Icon > Percentage or Both: the charge in the cell
 	 * (src/topbar.c draws it); it changes as the marks do, once a percent */
@@ -4538,6 +4555,7 @@ unsigned draw_topbar(SDL_Renderer *r, int theme, SDL_Color soft, bool moving)
 		t.now = shot_glide_at < 0 || shot_glide_prime ? 0 : (uint32_t)shot_glide_at;
 	} else {
 		t.start = t.now = plat_now_ms();
+		t.still = pill_moved;
 	}
 	topbar_draw(r, &t, &g_topbar);
 	/* Every frame while it glides, as any motion asks */

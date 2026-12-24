@@ -2,6 +2,7 @@
 /* See recsign.h. */
 #include "recsign.h"
 
+#include "app.h"
 #include "platform.h"
 #include "recpill.h"
 #include "record.h"
@@ -15,6 +16,9 @@
 
 static struct {
 	bool         on, up;             /* one runs; its pill is on the panel */
+	bool         can;                /* and has been, so it can be here */
+	int          left;               /* recsign_left's as last told, and its words */
+	bool         open;
 	Uint32       began;
 	long         ms;                 /* what its clock was taken from */
 	SDL_Surface *words;              /* how to stop it, while that is said */
@@ -52,7 +56,34 @@ static bool put(const recpill_look *l, int sw, float scale)
 	return plat_sign_show(G.px, w, h, x, y);
 }
 
-void recsign_tick(const sysrec *r)
+int recsign_left(bool *words)
+{
+	recpill_look l;
+	int w, h, x, y;
+
+	*words = false;
+	if (!G.on || !G.can) return 0;
+	memset(&l, 0, sizeof l);
+	recpill_at(plat_now_ms() - G.began, &l);
+	*words = l.open > 0;
+	recpill_size(1, &l, 0, &w, &h);
+	recpill_place(1, w, canvas_w, 0, false, &x, &y);
+	return x;
+}
+
+/* The bar is drawn again as the pill comes, goes or takes a digit more */
+static void bar_moved(void)
+{
+	bool words;
+	const int left = recsign_left(&words);
+
+	if (left == G.left && words == G.open) return;
+	G.left = left;
+	G.open = words;
+	redraw_now();
+}
+
+static void tick(const sysrec *r)
 {
 	const Uint32 now = plat_now_ms();
 	recpill_look l;
@@ -89,6 +120,13 @@ void recsign_tick(const sysrec *r)
 	G.look = l;
 	G.colors = *theme();
 	G.up = put(&l, sw, scale);
+	if (G.up) G.can = true;
+}
+
+void recsign_tick(const sysrec *r)
+{
+	tick(r);
+	bar_moved();
 }
 
 void recsign_poll(void)

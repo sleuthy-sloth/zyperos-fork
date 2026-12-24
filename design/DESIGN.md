@@ -10051,6 +10051,11 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   card in place of a private screen, the lock screen's padlock is where the dot
   was, in **text** and still, and the time does not move. It follows what the
   file has (zyrec's HIDDEN), not what a screen meant.
+- **The top bar makes room for it** *(2026-12-24)*: on the launcher's own
+  screens, a paused game's too, the corner (11.12) ends a mark's gap left of
+  the pill, with no battery and no time left, and while the pill's words are
+  open it has nothing. The pill is not in the video and the bar is, so the
+  video has the bar without a battery. A port's own screen is as it is.
 - **One hold ends what runs.** A recording begun on the home goes on through
   the games opened after it, and there the hold ends it, in a system on the
   list too: there is never one of the game beside one of the screen. It has the

@@ -38,7 +38,7 @@ static bool marks_same(const status_marks *a, const status_marks *b)
  * before the battery are blitted `dx_marks` units right of there and the
  * battery and its room `dx_cell`, cut in the middle of the gap between them,
  * so a glide paints nothing. */
-static void marks_blit(SDL_Renderer *r, const status_marks *m, int theme, int dx_marks, int dx_cell)
+static void marks_blit(SDL_Renderer *r, const status_marks *m, int theme, int right, int dx_marks, int dx_cell)
 {
 	/* 378 for every mark at once (a plug waiting, System Update, File
 	 * Transfer, the rune, headphones, the fan, the mute switch down and the
@@ -78,7 +78,7 @@ static void marks_blit(SDL_Renderer *r, const status_marks *m, int theme, int dx
 		painted_theme = theme;
 		painted_gen = look_gen();
 	}
-	x = TOPBAR_RIGHT - mw - STATUS_PAD;
+	x = right - mw - STATUS_PAD;
 	/* The marks before the battery: the row without it */
 	others.batt = -1;
 	ow = status_marks_width(&others);
@@ -225,6 +225,7 @@ void topbar_draw(SDL_Renderer *r, topbar *t, topbar_drawn *out)
 	const ds_theme *th = theme_at(t->theme);
 	TTF_Font *fb = page_font(PAGE_TOPBAR);
 	int bw_to = 0, cw_to = 0, room_to = 0, dx_cell, dx_marks, mw;
+	const int end = t->right ? t->right : TOPBAR_RIGHT;
 	float bw, cw, room;
 	bool moving;
 
@@ -270,15 +271,15 @@ void topbar_draw(SDL_Renderer *r, topbar *t, topbar_drawn *out)
 	 * they rest, in whole units */
 	dx_cell = (int)lroundf((float)(bw_to + cw_to) - (bw + cw));
 	dx_marks = (int)lroundf((float)(bw_to + cw_to + room_to) - (bw + cw + room));
-	marks_blit(r, &t->marks, t->theme, dx_marks, dx_cell);
+	marks_blit(r, &t->marks, t->theme, end, dx_marks, dx_cell);
 	/* The bolt fades in and out with its room */
-	if (bw > 0.5f) beside_blit(r, TOPBAR_RIGHT - (int)lroundf(bw), glide.held, t->theme,
+	if (bw > 0.5f) beside_blit(r, end - (int)lroundf(bw), glide.held, t->theme,
 	                           (Uint8)lroundf(255.0f * (bw < STATUS_BESIDE ? bw / STATUS_BESIDE : 1.0f)));
 	if (t->marks.pct_w > 0) {
 		/* The caller's colour, or warning when the battery is low */
 		SDL_Color c = status_batt_level(t->marks.batt, t->marks.charging)
 		            ? ui_col(th->warning, 255) : t->soft;
-		int right = TOPBAR_RIGHT - out->batt_w - STATUS_PCT_GAP + dx_cell;
+		int right = end - out->batt_w - STATUS_PCT_GAP + dx_cell;
 		int open = (int)lroundf(room) - STATUS_PCT_GAP;
 
 		if (moving && open < t->marks.pct_w) {
@@ -302,7 +303,8 @@ void topbar_draw(SDL_Renderer *r, topbar *t, topbar_drawn *out)
 	/* Where it stands now: the marks' left edge glides with them */
 	mw = status_marks_width(&t->marks) - dx_marks;
 	out->marks_w = mw;
-	out->marks = (SDL_Rect){ TOPBAR_RIGHT - mw, TOPBAR_TOP, mw, STATUS_ROW };
+	/* and what stands at its end with them, for topbar_half */
+	out->marks = (SDL_Rect){ end - mw, TOPBAR_TOP, mw + TOPBAR_RIGHT - end, STATUS_ROW };
 	if (t->clock && t->clock[0]) {
 		int w = topbar_clock(r, t->clock, t->theme, 1.0f);
 
