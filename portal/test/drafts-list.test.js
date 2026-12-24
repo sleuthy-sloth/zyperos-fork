@@ -104,6 +104,23 @@ describe("the drafts list", () => {
     expect((await one("SELECT status FROM mcp_drafts WHERE id = ?", d)).status).toBe("waiting");
     expect((await one("SELECT COUNT(*) AS n FROM comments")).n).toBe(0);
   });
+  it("is sent to the form's own address, which its buttons named action hide from the page's script", async () => {
+    const { m, tok, sid } = await maintTool();
+    const id = await request({ status: "accepted" });
+    await tool(tok, sid, "comment", { id, body: "Which game?" });
+    expect(await list(m)).toMatch(/<form method="post" action="\/board\/inbox\/sessions"[^>]*>[\s\S]*<button [^>]*name="action" value="approve:/);
+    const js = await (await call("/board/board.js")).text();
+    expect(js).toContain('fetch(f.getAttribute("action"), { method: "POST", body, headers: { "x-zb-async": "1" } })');
+  });
+  it("names each change in the reader's language", async () => {
+    const { m, tok, sid } = await maintTool();
+    const id = await request({ status: "accepted" });
+    await tool(tok, sid, "comment", { id, body: "Which game?" });
+    await tool(tok, sid, "close", { id, reason: "already_done" });
+    const t = await list(`${m}; zy_lang=fr`);
+    expect(t).toContain("<p><b>Commenter</b></p>");
+    expect(t).toContain("<p><b>Fermer</b></p>");
+  });
   it("refuses an answer it cannot read", async () => {
     const { m } = await maintTool();
     for (const action of ["", "approve", "approve:1,2", "run:1", "all:x"]) {

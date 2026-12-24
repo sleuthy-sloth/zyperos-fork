@@ -85,6 +85,20 @@ int main(void)
 	ck(powerhold_due(&p, t0 + 28000 + POWERHOLD_MS), "Hold: a consume with the key up takes nothing");
 	powerhold_key(&p, false, t0 + 29500);
 
+	/* Its let-go thrown away by a flush (platform.c, plat_flushed_up): the
+	 * hold is over, and the next press is a press */
+	powerhold_key(&p, true, t0 + 29600);
+	powerhold_let_go(&p);
+	ck(!powerhold_due(&p, t0 + 29600 + POWERHOLD_MS), "Hold: let go in a flush, it turns nothing off");
+	ck(powerhold_permille(&p, t0 + 29700) == -1, "Hold: and shows nothing");
+	powerhold_set_mode(false);
+	powerhold_key(&p, true, t0 + 29800);
+	powerhold_consume(&p);
+	powerhold_let_go(&p);
+	ck(powerhold_key(&p, true, t0 + 29900), "Press: let go in a flush, the next press turns it off");
+	powerhold_key(&p, false, t0 + 29950);
+	powerhold_set_mode(true);
+
 	/* The charging screen's start and the turn-off are the same second: the
 	 * launcher's input can see the turn-off due a pass before the screen
 	 * starts and takes the hold. Taken after it fired, the key held on is
@@ -123,6 +137,9 @@ int main(void)
 	powerhold_consume(&p);
 	powerhold_key_music(&p, false, t0 + 44200, false);
 	ck(!powerhold_clicked(&p), "Music: a press taken for something else is no click");
+	powerhold_key_music(&p, true, t0 + 44500, true);
+	powerhold_let_go(&p);
+	ck(!powerhold_clicked(&p), "Music: let go in a flush, no click");
 	powerhold_key_music(&p, true, t0 + 45000, true);
 	powerhold_key_music(&p, false, t0 + 45100, false);
 	powerhold_key_music(&p, true, t0 + 46000, false);

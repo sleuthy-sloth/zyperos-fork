@@ -201,6 +201,21 @@ bool playing_restore(app *a)
 	return restore_record(a, plat_card_slots() > 1);
 }
 
+bool playing_waits(char *tag, size_t tn, char *file, size_t fn)
+{
+	char p[CFG_STR * 2];
+	FILE *f;
+
+	tag[0] = file[0] = 0;
+	if (!g_wait.on) return false;
+	playing_path(p, sizeof p);
+	if (!(f = fopen(p, "r"))) return false;
+	if (fgets(tag, (int)tn, f)) tag[strcspn(tag, "\r\n")] = 0;
+	if (fgets(file, (int)fn, f)) file[strcspn(file, "\r\n")] = 0;
+	fclose(f);
+	return tag[0] && file[0];
+}
+
 bool playing_restore_joined(app *a)
 {
 	char p[CFG_STR * 2];

@@ -674,6 +674,13 @@ bool plat_save_screen(const char *path)
 	return ok;
 }
 
+bool plat_still_size(SDL_Point *size)
+{
+	if (panel_w <= 0 || panel_h <= 0) return false;
+	*size = panel_turn ? (SDL_Point){ panel_h, panel_w } : (SDL_Point){ panel_w, panel_h };
+	return true;
+}
+
 /* The still portkeys saves (src/portmenu.h): "ZPST", the width and the
  * height, then the panel's rows as it showed them. On the turned panel a
  * landscape pixel (x, y) is the panel's (y, W - 1 - x), W the landscape width,
@@ -768,8 +775,10 @@ bool plat_video_init(void)
 	panel_w = mode.w;
 	panel_h = mode.h;
 	/* A handheld with boards of two panels (the profile's panel_twin) wears
-	 * the one this panel is */
-	plat_profile_panel(panel_w, panel_h);
+	 * the one this panel is, and lays out on its canvas: the R36S's 4:3
+	 * canvas went on an R36 Ultra's 720x720 at 720x540, a band above and
+	 * below, the charging screen and every other */
+	if (plat_profile_panel(panel_w, panel_h)) canvas_init(plat_profile());
 	panel_turn = panel_h > panel_w ? -90 : 0;
 	{
 		/* The panel as it is seen, landscape, and the canvas on it */
@@ -1020,7 +1029,8 @@ static void drain(int fd)
 {
 	struct input_event ev;
 
-	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev) { }
+	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev)
+		if (ev.type == EV_KEY && ev.value == 0) plat_flushed_up(ie_code(plat_profile(), ev.code));
 }
 
 /* Throw away everything that queued up while a game owned the screen. */
@@ -2949,6 +2959,19 @@ bool plat_chip_temp(int *mc)
 	if ((v = thermal_max_c(plat_profile()->thermal_zones, NULL)) < 0) return false;
 	*mc = v * 1000;
 	return true;
+}
+
+/* The same two zones' slow-down trip, px30.dtsi's 85 C (the profile's
+ * throttle), moved by MENU > System > Slow Down At (src/throttle.h): the
+ * kernel takes it in trip_point_1_temp and forgets it at a power-off */
+bool plat_throttle_set(int c)
+{
+	const device_profile *p = plat_profile();
+	int w, n = thermal_trip_set(p->thermal_zones, p->throttle.trip, c * 1000, NULL, &w);
+
+	if (n < 0) fprintf(stderr, "heat: trip %d of the chip's zones not set to %d C\n", p->throttle.trip, c);
+	else if (w) fprintf(stderr, "heat: trip %d of %d of the chip's zones written: %d C\n", p->throttle.trip, w, c);
+	return n > 0;
 }
 
 /* ---- charging ---- */

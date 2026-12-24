@@ -1,4 +1,5 @@
 {
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. Firmware alternatif pour consoles portables rétro. Gratuit et open source.",
   "Support ZyperOS | Leave a tip": "Soutenir ZyperOS | Donnez ce que vous voulez",
   "ZyperOS is free. If it made your handheld more fun, you can leave a tip, once or each month. See what it takes, and meet Zyper, the dog behind the name.": "ZyperOS est gratuit. S'il a rendu votre console plus amusante, soutenez-le, une fois ou chaque mois. Découvrez aussi Zyper, le chien derrière le nom.",
   "ZyperOS is free. Enjoy it.": "ZyperOS est gratuit. Profitez-en.",
@@ -13,6 +14,7 @@
   "Guide": "Guide",
   "Handhelds": "Consoles",
   "Blog": "Blog",
+  "Developers": "Développeurs",
   "Board": "Board",
   "Support": "Soutenir",
   "Download <span aria-hidden=\"true\">↓</span>": "Télécharger <span aria-hidden=\"true\">↓</span>",
@@ -100,5 +102,8 @@
   "yesterday": "hier",
   "each month": "chaque mois",
   "Close": "Fermer",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Your tip arrived. Show your name?": "Votre soutien est arrivé. Afficher votre nom ?",
+  "Anonymous": "Anonyme",
+  "{count} tips so far.": "{count} soutiens à ce jour."
 }

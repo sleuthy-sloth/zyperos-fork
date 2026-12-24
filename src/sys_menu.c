@@ -65,6 +65,8 @@ int sys_menu_zyperos_rows(const sys_ui *u, pm_row *out)
 		if (!u->update && (r == PM_UPDATE || r == PM_CHANNEL)) continue;
 		if (u->no_lights && r == PM_LIGHTS) continue;
 		if (u->no_charge_limit && r == PM_CHARGE) continue;
+		/* Slow Down At where the kernel has a slow-down trip it moves */
+		if (u->no_throttle && r == PM_THROTTLE) continue;
 		if (u->no_usb_power && r == PM_USB) continue;
 		if ((u->no_usb_power || u->no_usb_wait) && r == PM_USB_WAIT) continue;
 		/* The screens' Shader where the device draws an old screen, and
@@ -102,7 +104,7 @@ pm_tab sys_menu_tab_of(pm_row r)
 		return PT_CONNECTIONS;
 	case PM_CLOCK: case PM_HOURS: case PM_LANGUAGE: case PM_HOTKEYS: case PM_STICKS:
 	case PM_FNSWITCH: case PM_POWER: case PM_SLEEP:
-	case PM_CHARGE: case PM_LIGHTS: case PM_STORAGE: case PM_UPDATE: case PM_CHANNEL:
+	case PM_CHARGE: case PM_LIGHTS: case PM_THROTTLE: case PM_STORAGE: case PM_UPDATE: case PM_CHANNEL:
 	case PM_DEVELOPER:
 		return PT_SYSTEM;
 	case PM_TEST: case PM_ABOUT: case PM_REPORT: case PM_IDEA: case PM_CONTROLS: case PM_TOUR: case PM_DEVTOOLS:
@@ -388,10 +390,11 @@ static const unsigned char PM_SOUND[PM_ROWS] = {
 	 * whether it moved, as Auto Off; A opens its list */
 	[PM_RUMBLE]     = MENU_SND_NO_A,
 	[PM_SLEEP]      = MENU_SND_NO_A,
-	[PM_POWER]      = MENU_SND_RING,
 	/* Its jobs round; A opens the list */
 	[PM_FNSWITCH]   = MENU_SND_RING,
 	[PM_CHARGE]     = MENU_SND_RING,
+	/* Its three degrees round, as Charge Limit's; A opens their list */
+	[PM_THROTTLE]   = MENU_SND_RING,
 	[PM_SAVER]      = MENU_SND_NO_A,
 	/* Clock, Game Videos, Album, round; A opens the list */
 	[PM_SAVER_SHOWS] = MENU_SND_RING,
@@ -614,6 +617,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 		full[SM_SGB]     = (menu_row){ T(S_SYSMENU_SGB), u->sgb, u->sgb != NULL };
 		/* Smooth or Exact, how its games meet the screen (src/pacing.h) */
 		full[SM_PACE]    = (menu_row){ T(S_SYSMENU_PACE), u->pace, u->pace != NULL };
+		/* The core's settings put back with no game running, as the in-game
+		 * Core Settings' last row does (DESIGN.md 11.65): A asks first */
+		full[SM_COREOPTS_RESET] = (menu_row){ T(S_SYSMENU_CORE_SETTINGS_RESET), NULL, u->coreopts_own };
 		full[SM_SORT]    = (menu_row){ T(S_SYSMENU_SORT_BY),
 		                              u->sort ? u->sort : T(S_SORT_NAME), true  };
 		/* Its favorites ahead of its other games, each part in Sort By's
@@ -781,10 +787,9 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	/* What the FN switch does while it is on (src/fnswitch.h): A opens the
 	 * list of its jobs */
 	full[PM_FNSWITCH]     = (menu_row){ T(S_FNSWITCH_ROW), u->fnswitch ? u->fnswitch : T(S_CONTROLS_NOTHING), true };
-	/* Press or Hold: what turns the handheld off (src/powerhold.h) */
-	full[PM_POWER]        = (menu_row){ T(S_SYSMENU_POWER_BUTTON),
-	                                   u->power_hold ? T(S_SYSMENU_POWER_HOLD)
-	                                                 : T(S_SYSMENU_POWER_PRESS), true };
+	/* Its page on A: what POWER takes to turn the handheld on, and off
+	 * (src/pwron.h, src/powerhold.h) */
+	full[PM_POWER]        = (menu_row){ T(S_SYSMENU_POWER_BUTTON), NULL, true };
 	full[PM_SLEEP]        = (menu_row){ T(S_SYSMENU_AUTO_OFF), b->c, true  };
 	/* Off, 80%, 85%, 90%, stepped round like Side Lights */
 	if (u->charge_limit > 0) snprintf(b->e, sizeof b->e, "%d%%", u->charge_limit);
@@ -795,6 +800,10 @@ int sys_menu_build(const sys_ui *u, menu_row *out, menu_bufs *b,
 	 * setting. */
 	full[PM_LIGHTS]       = (menu_row){ T(S_SYSMENU_SIDE_LIGHTS),
 	                                   u->lights ? u->lights : T(S_LIGHTS_ALL_ON), true };
+	/* Where the chip starts to slow down, in degrees C as On-Screen Stats
+	 * writes its temperature ("85°C"), stepped round like Charge Limit */
+	if (u->throttle > 0) snprintf(b->th, sizeof b->th, "%d\xc2\xb0" "C", u->throttle);
+	full[PM_THROTTLE]     = (menu_row){ T(S_SYSMENU_SLOW_DOWN_AT), u->throttle > 0 ? b->th : NULL, true };
 	/* The screensaver's delay, or off (src/saver.h) */
 	sys_menu_saver_label(u->saver, b->sv, sizeof b->sv);
 	full[PM_SAVER]        = (menu_row){ T(S_SYSMENU_SCREENSAVER), b->sv, true };

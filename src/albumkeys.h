@@ -5,7 +5,7 @@
 /* Album's shortcuts (DESIGN.md 11.68): what each button does on its page
  * and in its viewer, which MENU > Shortcuts there changes. Four actions, a
  * button each, one of L1, R1, L2, R2 and START. The rest are the same
- * everywhere and are never one of these: A opens, B goes back, X is More,
+ * everywhere and are never one of these: A opens, B goes back, X is Details,
  * MENU, SELECT is MP4's, and the d-pad; Y does nothing here.
  *
  * Kept in the handheld's database as the four names in the actions' order,

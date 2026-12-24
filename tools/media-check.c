@@ -359,6 +359,14 @@ static void unreachable(void)
 	st.q[AS_SG] = MFQ_NO_ANSWER;
 	CHECK(mf_unreachable(&st), "all three gave no answer");
 
+	/* A port, which libretro and ScreenScraper have nothing for whatever
+	 * the network: SteamGridDB alone was asked, and with no key nobody was */
+	st.q[AS_LR] = st.q[AS_SS] = MFQ_NOT_HERE;
+	CHECK(mf_unreachable(&st), "a port: the one source that has its system gave no answer");
+	st.q[AS_SG] = MFQ_OFF;
+	CHECK(!mf_unreachable(&st), "a port with no SteamGridDB key: nobody was asked, so not offline");
+	st.q[AS_LR] = st.q[AS_SG] = MFQ_NO_ANSWER;
+
 	/* An answer of any kind is a network */
 	st.q[AS_SS] = MFQ_UNKNOWN;
 	CHECK(!mf_unreachable(&st), "ScreenScraper answered: a network, and nothing found");

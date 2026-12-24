@@ -19,13 +19,13 @@ last one to be reached; one no run has timed starts before them (a new one
 may be slow).
 
 --shard I/N (make check CHECK_SHARD=I/N) runs the I-th of N parts of the list,
-as CI's Linux job does on four runners at once: the checks dealt out by their
+as CI's Linux job does on ten runners at once: the checks dealt out by their
 times in tools/check-times.tsv, the longest first, each to the part with the
 least so far, so every part's own copy of this script deals the same hand
 whatever its runner's last run took. A check in SPLIT runs in every part and
 does its own I-th of N (CHECK_SHARD is in its environment): check-i18n-shots,
-one launcher a language and a handheld, was 1546 of a 1941 s run on CI's
-three cores (2026-11-21), longer than every other check together.
+one launcher a screen, a language and a handheld, was 1546 of a 1941 s run on
+CI's three cores (2026-11-21), longer than every other check together.
 --times-from reads the "ok  check-x  12.3 s" lines of CI's job logs (gh run
 view RUN --log, one log a part or all in one) into tools/check-times.tsv.
 
@@ -601,14 +601,16 @@ def stop_tree(p):
 
 
 def watch(p, log, t0, limit):
-    """p's exit status, and None; or, for a hang, p stopped (stop_tree) and
-    what made it one: past its limit with nothing written to its log for
-    QUIET s, or past HARD_TIMES its limit"""
+    """p's exit status, None and None; or, for a hang, p stopped (stop_tree),
+    what made it one (past its limit with nothing written to its log for
+    QUIET s, or past HARD_TIMES its limit) and how long it had run by then:
+    its snapshot and its stop come after, and call ps, which took 4.5 s a
+    call on a Mac at a load of 97 (0.1 s at 20)"""
     hard = max(HARD_FLOOR, HARD_TIMES * limit)
     size, wrote = -1, time.monotonic()
     while True:
         try:
-            return p.wait(timeout=1.0), None
+            return p.wait(timeout=1.0), None, None
         except subprocess.TimeoutExpired:
             pass
         now = time.monotonic()
@@ -623,7 +625,7 @@ def watch(p, log, t0, limit):
             continue
         snapshot(p, log)
         stop_tree(p)
-        return p.returncode, why
+        return p.returncode, why, now - t0
 
 
 def skipped(checks, failed):
@@ -811,13 +813,13 @@ def main(argv=None):
                                      start_new_session=True)
                 with lock:
                     running[check] = p
-                rc, late = watch(p, log, t0, limits[check])
+                rc, late, ran = watch(p, log, t0, limits[check])
                 with lock:
                     running.pop(check, None)
             dt = time.monotonic() - t0
             if late:
                 usual = known.usual(check)
-                timed_out[check] = (f'timed out after {dt:.0f} s, {late} (usual '
+                timed_out[check] = (f'timed out after {ran:.0f} s, {late} (usual '
                                     + (f'{usual:.0f} s)' if usual is not None else 'none yet: no run has timed it)'))
                 with open(LOGS / f'{check}.log', 'a') as log:
                     log.write(f'\ncheck-run: {check} {timed_out[check]}: its limit is {limits[check]:.0f} s; '

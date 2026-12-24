@@ -11,6 +11,7 @@
  * the Pixel 2. Its drawing (src/device/rg35xxsp_model.c) is the open
  * clamshell, measured from published photos until a unit is measured. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "rg35xxsp_input.h"
 #include "rg35xxsp_gpio.h"
 
@@ -117,6 +118,7 @@ const device_profile device_profile_rg35xxsp = {
 	 * nothing. */
 	.screen_colors = false,
 	.wifi = DEV_WIFI_BUILTIN,
+	.pwron = &PWRON_AXP717,
 	.thermal_zones = rg35xxsp_zones,
 	/* None until a real SP's cutoff is measured: the level's rule alone */
 	.batt_empty_mv = 0,

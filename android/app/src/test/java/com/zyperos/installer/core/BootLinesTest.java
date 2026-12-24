@@ -87,6 +87,42 @@ public class BootLinesTest {
     }
 
     @Test
+    public void writesTheR45hV22BoardAndRequiresBothOverlays() throws Exception {
+        InstallerData.R36s r = Repo.data().r36s;
+        File img = r36s("panel-r45hv22.dtbo", "board-r45hv22.dtbo");
+        try (RandomAccessFile f = new RandomAccessFile(img, "rw")) {
+            BootFat fat = BootFat.open(f, BootFatTest.PART_AT);
+            BootLines.board(fat, r, r.board("hl-r45h-v22"));
+            fat.flush();
+            BootLines.checkBoard(fat, r, r.board("hl-r45h-v22"));
+            String text = read(fat, "r36s-boot.txt");
+            assertEquals("r45hv22", R36sBoot.panelIn(text));
+            assertEquals("r46h", R36sBoot.handheldIn(text));
+            assertEquals("r45hv22", R36sBoot.partsIn(text));
+            for (String id : new String[]{null, "hl-r45h-v22"}) {
+                R36sBoot.CardLines card = new R36sBoot.CardLines("r45hv22", null, "r46h", "r45hv22", null, id);
+                BootLines.keepBoard(fat, r, card);
+                fat.flush();
+                BootLines.checkKeptBoard(fat, r, card);
+                assertEquals(card, R36sBoot.cardLines(read(fat, "r36s-boot.txt")));
+            }
+        }
+        for (String only : new String[]{"panel-r45hv22.dtbo", "board-r45hv22.dtbo"}) {
+            try (RandomAccessFile f = new RandomAccessFile(r36s(only), "rw")) {
+                BootFat fat = BootFat.open(f, BootFatTest.PART_AT);
+                byte[] before = fat.read("r36s-boot.txt");
+                CoreException e = assertThrows(CoreException.class, () -> BootLines.board(fat, r, r.board("hl-r45h-v22")));
+                assertEquals(CoreException.Kind.NO_OVERLAY, e.kind);
+                assertArrayEquals(before, fat.read("r36s-boot.txt"));
+                R36sBoot.CardLines card = new R36sBoot.CardLines("r45hv22", null, "r46h", "r45hv22", null, "hl-r45h-v22");
+                CoreException update = assertThrows(CoreException.class, () -> BootLines.keepBoard(fat, r, card));
+                assertEquals(CoreException.Kind.KEPT_OLDER, update.kind);
+                assertArrayEquals(before, fat.read("r36s-boot.txt"));
+            }
+        }
+    }
+
+    @Test
     public void writesTheR46hsBoardWithItsPartsAndReadsItBack() throws Exception {
         InstallerData.R36s r = Repo.data().r36s;
         File img = r36s("panel-r46h.dtbo", "board-r46h.dtbo", "panel-4v22.dtbo");
@@ -337,6 +373,36 @@ public class BootLinesTest {
         assertNull(CardProbe.boardLinesOf(bareDisk, CardProbe.read(bareDisk, java.util.Collections.singletonList(label)), r));
         assertNull(CardProbe.boardLinesOf(disk, CardProbe.read(disk, java.util.Collections.emptyList()), r));
         assertNull(CardProbe.boardLinesOf(disk, card, null));
+    }
+
+    /**
+     * A Brick card whose brick-boot.txt names the Brick Pro is the Brick Pro's card, as carried.rs's
+     * named_on reads it: the last line wins, and no other name makes it another handheld's
+     */
+    @Test
+    public void aCardThatNamesTheBrickProIsTheBrickPros() throws Exception {
+        InstallerData d = Repo.data();
+        assertEquals("brickpro", d.carried.named("zy_handheld=brickpro\n"));
+        assertEquals("brickpro", d.carried.named("zy_handheld=brick\nzy_handheld=brickpro\n"));
+        assertNull(d.carried.named("# zy_handheld=brickpro\n"));
+        String label = d.handheld("brick").bootLabel;
+        for (String line : new String[]{"zy_handheld=brickpro\n", null, "", "zy_handheld=brick\n", "zy_handheld=pixel2\n", "zy_handheld=rgb20s\n"}) {
+            File img = BootFatTest.imageHead(BootFatTest.fat16(32768, label));
+            try (RandomAccessFile f = new RandomAccessFile(img, "rw")) {
+                BootFat fat = BootFat.open(f, BootFatTest.PART_AT);
+                fat.put("a", "brick.dtb", new byte[]{1});
+                if (line != null) fat.put("", "brick-boot.txt", line.getBytes(StandardCharsets.UTF_8));
+                fat.flush();
+            }
+            CardProbe.Disk disk = disk(java.nio.file.Files.readAllBytes(img.toPath()));
+            CardProbe.Card card = CardProbe.read(disk, java.util.Collections.singletonList(label));
+            assertEquals(label, card.system);
+            String want = "zy_handheld=brickpro\n".equals(line) ? "brickpro" : null;
+            assertEquals(String.valueOf(line), want, CardProbe.carriedOf(disk, card, d, "brick"));
+            // Read for another system, or with no system: none
+            assertNull(CardProbe.carriedOf(disk, card, d, "pixel2"));
+            assertNull(CardProbe.carriedOf(disk, card, d, null));
+        }
     }
 
     /** A card's bytes as a Disk */

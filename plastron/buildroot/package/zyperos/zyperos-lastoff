@@ -13,6 +13,9 @@
 # charging screen. With it out, off at once, as init's waits would only
 # make room for a cable to be lost again.
 #
+# Not when ZyperOS turned the handheld off on the charger itself, the charge
+# over (/tmp/zyperos_stay_off, its src/powerscreens.c): off, the cable in.
+#
 # Anything else (a restart, a power-off from plastron's powerkey with no
 # ZyperOS, a device with no charger file) goes on to init's own end as
 # before. Run by inittab after datapart stop, in place of its umount -a -r.
@@ -34,6 +37,7 @@ off=
 # a few ms after
 on=0
 [ -n "$off" ] && read -r on < "$ONLINE"
+[ -e /tmp/zyperos_stay_off ] && on=0
 umount -a -r
 [ -n "$off" ] || exit 0
 [ "$on" = 1 ] && reboot -f

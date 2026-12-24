@@ -4,7 +4,7 @@
 
     python3 tools/confirm-fit-check.py          (make check-confirm)
 
-The host launcher, as the Pixel 2 and as the Brick, lays out each of the 46
+The host launcher, as the Pixel 2 and as the Brick, lays out each of the 56
 questions in each of the eight languages with the inventory's own words
 (--confirm-fit; src/shots.c's shot_ask_text: Delete Game and Delete
 Screenshot with "Castlevania - Symphony of the Night") and says, a line a
@@ -39,7 +39,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from handhelds import ids  # noqa: E402
 DEVICES = tuple(ids())
 LANGS = ("en", "zh-Hans", "es", "pt-BR", "fr", "de", "ja", "it", "vi", "ko")
-QUESTIONS = 56
+QUESTIONS = 59
 LINE = re.compile(r"confirm-fit: (\S+) (\S+) side=(\d) small=(\d) meta=(\d) lines=(\d+) scroll=(\d) "
                   r"whole=(\d) heading=(\d) rule=(\d) w=(\d+) h=(\d+)")
 

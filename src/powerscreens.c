@@ -259,6 +259,10 @@ bool lowbatt_gate(app *a)
 #define CHG_RESTART    "/tmp/zyperos_restart"
 #define CHG_TAKEN      "/tmp/zyperos_charge_taken"
 #define CHG_OFF_PENDING "off-pending"   /* in P_USERDATA: launch.sh's, at a power-off */
+/* Off with the cable in, for plastron's last step of a power-off, which
+ * restarts the handheld for a cable otherwise (LASTOFF, its own words) */
+#define CHG_STAY_OFF   "/tmp/zyperos_stay_off"
+#define LASTOFF        "/usr/lib/zyperos/lastoff"
 /* After the send-off, dark, the cable still watched for this long before
  * the power-off goes on: back in by then, the screen again at once. 1.5 s
  * was shorter than a hand puts a cable back (seen on my Pixel 2) */
@@ -525,6 +529,7 @@ static void chg_read(unsigned now, bool force)
 	g_chg.r.limit = charge_limit_now();
 	ch_kind_settle(&g_chg.kind, now, &g_chg.r);
 	ch_eta_note(&g_chg.eta, now, &g_chg.r);
+	ch_over_note(&g_chg.over, now, plat_charge_over(&g_chg.r));
 	eta = ch_eta_minutes(&g_chg.eta, now, &g_chg.r);
 	ch_words(&g_chg.r, eta, g_chg.eta.primed && eta < 0, g_chg.speed, sizeof g_chg.speed,
 	         g_chg.when, sizeof g_chg.when);
@@ -591,9 +596,33 @@ static cs_step chg_send_off(app *a)
 	return CS_OFF;
 }
 
+/* Whether this system's last step of a power-off knows CHG_STAY_OFF. One from
+ * before it would restart the handheld onto this screen every time the charge
+ * is over, so there it stays on, as it did */
+static bool system_stays_off(void)
+{
+	char line[256];
+	bool knows = false;
+	FILE *f = fopen(LASTOFF, "r");
+
+	if (!f) return false;
+	while (!knows && fgets(line, sizeof line, f)) knows = strstr(line, CHG_STAY_OFF) != NULL;
+	fclose(f);
+	return knows;
+}
+
+/* The charge is over: the handheld goes off, and stays off on the cable */
+static void stay_off_mark(void)
+{
+	FILE *f = fopen(CHG_STAY_OFF, "w");
+
+	if (f) fclose(f);
+}
+
 /* The charging screen until it ends in a start (CS_START, the screen's own
- * or POWER during the send-off), off with its send-off done (CS_OFF), or -1
- * for TERM; the cable back during the send-off is the screen again */
+ * or POWER during the send-off), off with its send-off done (CS_OFF), off
+ * from the dark with the charge over (CS_OVER), or -1 for TERM; the cable
+ * back during the send-off is the screen again */
 static int charging_run(app *a);
 
 static int charging_until(app *a)
@@ -613,8 +642,8 @@ static void chg_dark(app *a)
 	(void)a;
 }
 
-/* The screen until it ends: CS_START, CS_OFF, or -1 for the launcher told to
- * go (TERM). Lit and drawn while lit; dark, the backlight off and the loop
+/* The screen until it ends: CS_START, CS_OFF, CS_OVER, or -1 for the launcher
+ * told to go (TERM). Lit and drawn while lit; dark, the backlight off and the loop
  * waiting on input, as the charger's dark shelf does. */
 static int charging_run(app *a)
 {
@@ -671,6 +700,11 @@ static int charging_run(app *a)
 		}
 		if (step == CS_DARK) {
 			if (!dark) { plat_backlight(false, "charging screen dark"); dark = true; }
+			if (g_chg.valid && ch_over_due(&g_chg.over, now, step) && system_stays_off()) {
+				fprintf(stderr, "charging: the charge is over (%d%%, %d mV, %d mA), turning off\n",
+				        g_chg.r.pct, g_chg.r.mv, g_chg.r.ma);
+				return CS_OVER;
+			}
 			plat_input_wait(100);
 			continue;
 		}
@@ -696,11 +730,11 @@ static bool charge_boot(void)
 	bool pending;
 	FILE *f;
 
-	if (access(CHG_TEST_BOOT, F_OK) == 0) {
-		remove(CHG_TEST_BOOT);
+	if (access(plat_flag(CHG_TEST_BOOT), F_OK) == 0) {
+		remove(plat_flag(CHG_TEST_BOOT));
 		return true;
 	}
-	if (access(CHG_TAKEN, F_OK) == 0) return false;
+	if (access(plat_flag(CHG_TAKEN), F_OK) == 0) return false;
 	{
 		/* A power-off a charger came into while it ran: plastron's last
 		 * step restarts the handheld for it, and launch.sh left this at
@@ -723,7 +757,7 @@ static bool charge_boot(void)
 		    !(pending && chg_cable_in()))
 			return false;
 	}
-	if ((f = fopen(CHG_TAKEN, "w"))) fclose(f);
+	if ((f = fopen(plat_flag(CHG_TAKEN), "w"))) fclose(f);
 	return true;
 }
 
@@ -741,7 +775,8 @@ bool charge_boot_gate(app *a)
 		memset(&a->in, 0, sizeof a->in);
 		return true;
 	}
-	if (st == CS_OFF) power_off_with(a, chg_dark);
+	if (st == CS_OVER) stay_off_mark();
+	if (st == CS_OFF || st == CS_OVER) power_off_with(a, chg_dark);
 	a->running = false;
 	return false;
 }
@@ -767,11 +802,13 @@ bool charge_instead(app *a)
 	anim_poweroff(a);
 	st = charging_until(a);
 	if (st == CS_START) {
-		FILE *f = fopen(CHG_RESTART, "w");
+		FILE *f = fopen(plat_flag(CHG_RESTART), "w");
 
 		if (f) fclose(f);
-	} else if (st == CS_OFF)
+	} else if (st == CS_OFF || st == CS_OVER) {
+		if (st == CS_OVER) stay_off_mark();
 		plat_request_poweroff();
+	}
 	a->running = false;
 	return true;
 }

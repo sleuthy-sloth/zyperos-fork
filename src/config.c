@@ -49,8 +49,7 @@ static unsigned parse_color(const char *f)
 /* A firmware|name|bytes[,bytes] line: what a good copy of a disc bios name
  * weighs */
 typedef struct {
-	char name[96];
-	unsigned bytes[CFG_BIOS_SIZES];
+	cfg_firmware file;
 	char md5[CFG_BIOS_MD5][CFG_MD5_HEX];   /* firmware-md5 lines */
 } fw_line;
 
@@ -66,9 +65,9 @@ static void names_sized(const char *p, unsigned (*bytes)[CFG_BIOS_SIZES],
 		size_t n = strcspn(p, ",");
 
 		for (j = 0; j < nfw; j++)
-			if (strlen(fw[j].name) == n && !strncmp(fw[j].name, p, n))
+			if (strlen(fw[j].file.name) == n && !strncmp(fw[j].file.name, p, n))
 			{
-				memcpy(bytes[k], fw[j].bytes, sizeof bytes[k]);
+				memcpy(bytes[k], fw[j].file.bytes, sizeof bytes[k]);
 				memcpy(md5[k], fw[j].md5, sizeof md5[k]);
 			}
 		p += n;
@@ -163,18 +162,18 @@ bool cfg_load_systems(const char *path, systems_cfg *out)
 
 			/* One entry per name, whichever of its two lines comes first */
 			for (j = 0; j < nfw; j++)
-				if (!strcmp(fw[j].name, fld[1])) w = &fw[j];
+				if (!strcmp(fw[j].file.name, fld[1])) w = &fw[j];
 			if (!w && nfw < (int)(sizeof fw / sizeof fw[0])) {
 				w = &fw[nfw++];
 				memset(w, 0, sizeof *w);
-				snprintf(w->name, sizeof w->name, "%s", fld[1]);
+				snprintf(w->file.name, sizeof w->file.name, "%s", fld[1]);
 			}
 			if (w && !strcmp(fld[0], "firmware")) {
 				char *p = fld[2], *e;
 				int k;
 
 				for (k = 0; k < CFG_BIOS_SIZES && *p; k++) {
-					w->bytes[k] = (unsigned)strtoul(p, &e, 10);
+					w->file.bytes[k] = (unsigned)strtoul(p, &e, 10);
 					if (e == p) break;
 					p = e + (*e == ',');
 				}
@@ -205,7 +204,7 @@ bool cfg_load_systems(const char *path, systems_cfg *out)
 		}
 		if (n == 3 && (!strcmp(fld[0], "power") || !strcmp(fld[0], "map") || !strcmp(fld[0], "pace") ||
 		               !strcmp(fld[0], "controller") || !strcmp(fld[0], "stick") ||
-		               !strcmp(fld[0], "lstick") ||
+		               !strcmp(fld[0], "lstick") || !strcmp(fld[0], "dpadgames") ||
 		               !strcmp(fld[0], "rumble") || !strcmp(fld[0], "needs") ||
 		               !strcmp(fld[0], "frameskip") ||
 	               !strcmp(fld[0], "bios") || !strcmp(fld[0], "es"))) {
@@ -250,6 +249,8 @@ bool cfg_load_systems(const char *path, systems_cfg *out)
 				snprintf(s->stick, sizeof s->stick, "%s", extra[i].value);
 			else if (!strcmp(extra[i].kind, "stickoff"))
 				s->stick_off = true;
+			else if (!strcmp(extra[i].kind, "dpadgames"))
+				snprintf(s->dpad_games, sizeof s->dpad_games, "%s", extra[i].value);
 			else if (!strcmp(extra[i].kind, "lstick"))
 				s->lstick_dpad = !strcmp(extra[i].value, "dpad");
 			else if (!strcmp(extra[i].kind, "bios")) {
@@ -315,10 +316,8 @@ bool cfg_load_systems(const char *path, systems_cfg *out)
 		bios_sizes_apply(&out->systems[k], fw, nfw);
 	/* and every line by its name, sizes only */
 	for (int k = 0; k < nfw && out->nfirmware < CFG_FIRMWARE; k++) {
-		if (!fw[k].bytes[0]) continue;
-		snprintf(out->firmware[out->nfirmware].name, sizeof out->firmware[0].name, "%s", fw[k].name);
-		memcpy(out->firmware[out->nfirmware].bytes, fw[k].bytes, sizeof fw[k].bytes);
-		out->nfirmware++;
+		if (!fw[k].file.bytes[0]) continue;
+		out->firmware[out->nfirmware++] = fw[k].file;
 	}
 	return out->count > 0;
 }

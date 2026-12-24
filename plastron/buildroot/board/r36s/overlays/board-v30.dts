@@ -1,0 +1,30 @@
+/dts-v1/;
+/plugin/;
+
+/*
+ * Board R36S-V30 (2025-11-18 2603): the R36S's board with a place for a
+ * Wi-Fi chip, powered by the RK817's LDO9. The card's zy_board_id=v30, which
+ * ZyperOS Installer writes for the board, lays this on the tree after the
+ * panel's overlay (boot-prelude.cmd, boot-slots.cmd).
+ *
+ * The board's own tree has LDO9 as vcc_wifi at 3.3 V, regulator-always-on,
+ * off in suspend (djparentx/dArkOSen-R36S at
+ * 28f5427f7ae953ee6e813618705baf569fef0f27, boot/dtb/r36s/, read as data).
+ * ZyperOS's R36S tree leaves LDO9 an empty node (rk3326-gameconsole-r3xs.dtsi)
+ * and nothing before Linux turns it on: an RTL8723BU soldered on a V30 never
+ * showed on 1.1.2, and joined the bus with this rail on (board-r36xx.dtbo's,
+ * the same lines; 2026-12-21).
+ *
+ * The model stays the R36S's.
+ */
+&{/i2c@ff180000/pmic@20/regulators/LDO_REG9} {
+	regulator-name = "vcc_wifi";
+	regulator-min-microvolt = <3300000>;
+	regulator-max-microvolt = <3300000>;
+	regulator-always-on;
+
+	regulator-state-mem {
+		regulator-off-in-suspend;
+		regulator-suspend-microvolt = <3300000>;
+	};
+};

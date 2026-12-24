@@ -67,6 +67,25 @@
  *              cut; S, a shutdown. Written at those three moments only,
  *              and never the card: sysfs, the RTC's own registers.
  *
+ * And POWER held (-p MS, a board whose power chip cuts the power itself
+ * when POWER is held, the TrimUI handhelds' AXP at 10 s): a handheld whose
+ * game stopped while the system ran (a Brick on 1.1.2, 2026-12-20: twice,
+ * the watchdog petted to the end) was turned off by holding POWER, the power
+ * chip's cut took what the card had not yet been given, and the card's
+ * check at the next start repaired it (fsck.exfat status 1), or lost a
+ * player's settings, saves and videos with it (Board #250). So this watches
+ * the power key too, the kernel's KEY_POWER, in the wait between two pets:
+ * held for MS, everything is written to the card (sync), every mount made
+ * read-only (sysrq u, which a file still open for writing does not stop),
+ * and the handheld turned off (reboot, RB_POWER_OFF), the SysRq keys' own
+ * S, U and O, ahead of the chip's cut. A press of any shorter length is the
+ * launcher's, as ever. The note says so at the next start ("hwdP").
+ * The key's events start the count, and its state in the kernel
+ * (EVIOCGKEY), looked at four times a second while it counts, ends it: the
+ * launcher takes the key for itself over a stopped port (EVIOCGRAB,
+ * src/device/brick.c's plat_input_alone), and a release then never comes
+ * here as an event. The state is the device's own, whoever holds it.
+ *
  * A shutdown's TERM stops the watchdog (the magic close: no NOWAYOUT), as a
  * shutdown waits on the card for as long as it takes. No /dev/watchdog (an
  * older kernel, QEMU): it says so once and does nothing more, and its
@@ -84,7 +103,10 @@
 #include <stdbool.h>
 #include <fcntl.h>
 #include <getopt.h>
+#include <dirent.h>
+#include <linux/input.h>
 #include <linux/watchdog.h>
+#include <poll.h>
 #include <sched.h>
 #include <signal.h>
 #include <stdio.h>
@@ -92,6 +114,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/reboot.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -112,6 +135,15 @@ static volatile sig_atomic_t g_stop;
  * build for it only */
 static const char *g_device = DEVICE, *g_kmsg = KMSG, *g_beat = BEAT, *g_sysrq = SYSRQ;
 static unsigned g_pet_s, g_beat_s = BEAT_S;   /* g_pet_s 0: from the timeout */
+/* -p MS: POWER held that long, the card made safe and the handheld off (above),
+ * 0 none. The power key's device: the first of /dev/input's with KEY_POWER,
+ * or the check's file; the mounts from /proc/mounts, or the check's file */
+static unsigned g_hold_ms;
+static const char *g_input, *g_mounts = "/proc/mounts";
+#define HOLD_LOOK_MS 250     /* between two looks at the key's state while it is held */
+#ifdef HWDOG_CHECK
+static const char *g_keystate;   /* the check's file for the key's state: "1" down */
+#endif
 
 /* The note across a reset (-n): its file, open from the start on, and where
  * in it */
@@ -121,6 +153,7 @@ static const char *g_note_file;
 #define NOTE_ARMED    "hwdA"
 #define NOTE_LAUNCHER "hwdL"
 #define NOTE_SHUTDOWN "hwdS"
+#define NOTE_POWER    "hwdP"
 
 static void on_term(int sig)
 {
@@ -257,19 +290,155 @@ static void note_said(void)
 		    "(the note in %s)", g_note_file);
 	else if (!memcmp(v, NOTE_SHUTDOWN, 4))
 		say("the session before ended with a shutdown (the note in %s)", g_note_file);
+	else if (!memcmp(v, NOTE_POWER, 4))
+		say("the session before ended with POWER held: the card written and made read-only, then the "
+		    "handheld turned off, ahead of the power chip's cut (the note in %s)", g_note_file);
 	else
 		say("no note from the session before in %s:%lld (%02x%02x%02x%02x): the first start with one, "
 		    "or the RTC lost its power", g_note_file, (long long)g_note_at,
 		    (unsigned char)v[0], (unsigned char)v[1], (unsigned char)v[2], (unsigned char)v[3]);
 }
 
+/* One SysRq key; appended, so the check's stand-in keeps each in order */
 static void sysrq(char what)
 {
-	int fd = open(g_sysrq, O_WRONLY | O_CLOEXEC);
+	int fd = open(g_sysrq, O_WRONLY | O_APPEND | O_CLOEXEC);
 
 	if (fd < 0) return;
 	if (write(fd, &what, 1) < 0) { /* the panic still comes */ }
 	close(fd);
+}
+
+static unsigned mono_ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (unsigned)t.tv_sec * 1000u + (unsigned)(t.tv_nsec / 1000000);
+}
+
+/* The power key: the first input device that has KEY_POWER, read without
+ * waiting; -1 for none */
+static int power_key_open(void)
+{
+	unsigned long bits[KEY_MAX / (8 * sizeof(unsigned long)) + 1];
+	char path[64];
+	int i, fd;
+
+	if (g_input) return open(g_input, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+	for (i = 0; i < 64; i++) {
+		snprintf(path, sizeof path, "/dev/input/event%d", i);
+		if ((fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)) < 0) continue;
+		memset(bits, 0, sizeof bits);
+		if (ioctl(fd, EVIOCGBIT(EV_KEY, sizeof bits), bits) >= 0 &&
+		    (bits[KEY_POWER / (8 * sizeof(unsigned long))] >> (KEY_POWER % (8 * sizeof(unsigned long)))) & 1)
+			return fd;
+		close(fd);
+	}
+	return -1;
+}
+
+/* Whether POWER is down now, as the kernel has it: the device's state, which
+ * another program's grab does not hide. Unreadable, it is not down: the
+ * handheld is never turned off on a guess */
+static bool power_key_down(int fd)
+{
+	unsigned long bits[KEY_MAX / (8 * sizeof(unsigned long)) + 1];
+
+#ifdef HWDOG_CHECK
+	if (g_keystate) {
+		FILE *f = fopen(g_keystate, "re");
+		int c = f ? fgetc(f) : EOF;
+
+		if (f) fclose(f);
+		return c == '1';
+	}
+#endif
+	memset(bits, 0, sizeof bits);
+	return ioctl(fd, EVIOCGKEY(sizeof bits), bits) >= 0 &&
+	       ((bits[KEY_POWER / (8 * sizeof(unsigned long))] >> (KEY_POWER % (8 * sizeof(unsigned long)))) & 1);
+}
+
+/* Every mount of a block device read-only in the mounts' list */
+static bool all_read_only(void)
+{
+	char line[512], dev[160], dir[160], type[32], opts[200];
+	bool all = true;
+	FILE *f = fopen(g_mounts, "re");
+
+	if (!f) return true;
+	while (fgets(line, sizeof line, f))
+		if (sscanf(line, "%159s %159s %31s %199s", dev, dir, type, opts) == 4 && !strncmp(dev, "/dev/", 5) &&
+		    strncmp(opts, "ro", 2) != 0)
+			all = false;
+	fclose(f);
+	return all;
+}
+
+/* POWER held for g_hold_ms: the card written, read-only, and off */
+static void power_held(void)
+{
+	unsigned t0;
+
+	say("POWER held %u s: everything written to the card, every mount made read-only, and the handheld "
+	    "turned off, ahead of the power chip's own cut", g_hold_ms / 1000u);
+	note_put(NOTE_POWER);
+	sync();
+	sysrq('u');
+	/* The kernel makes them read-only in a work of its own: turned off once
+	 * it is done, and no later than the power chip would */
+	for (t0 = mono_ms(); !all_read_only() && mono_ms() - t0 < 2000u;) {
+		struct timespec t = { 0, 50000000 };
+
+		nanosleep(&t, NULL);
+	}
+	sync();
+#ifdef HWDOG_CHECK
+	sysrq('o');
+#else
+	reboot(RB_POWER_OFF);
+#endif
+	forever();
+}
+
+/* The wait between two pets, with the power key's events read as they
+ * come: POWER held for g_hold_ms ends in power_held. *held: since when it
+ * is held, 0 not. The key's descriptor back, -1 once its device is gone. */
+static int pet_wait(int key, unsigned *held)
+{
+	unsigned end = mono_ms() + g_pet_s * 1000u;
+
+	while (!g_stop) {
+		unsigned now = mono_ms(), left;
+		struct pollfd p = { key, POLLIN, 0 };
+		struct input_event ev[16];
+		ssize_t n;
+		int i;
+
+		if ((int)(end - now) <= 0) break;
+		left = end - now;
+		if (*held && !power_key_down(key)) *held = 0;
+		if (*held) {
+			if ((int)(*held + g_hold_ms - now) <= 0) power_held();
+			if (*held + g_hold_ms - now < left) left = *held + g_hold_ms - now;
+			if (left > HOLD_LOOK_MS) left = HOLD_LOOK_MS;
+		}
+		if (poll(&p, 1, (int)left) <= 0) continue;
+		if (p.revents & (POLLERR | POLLHUP | POLLNVAL)) {
+			unsigned at = mono_ms();
+
+			close(key);
+			*held = 0;
+			say("the power key's device went: looked for again at each pet");
+			nap((int)(end - at) > 0 ? (end - at) / 1000u : 0);
+			return -1;
+		}
+		while ((n = read(key, ev, sizeof ev)) > 0)
+			for (i = 0; i < (int)(n / (ssize_t)sizeof ev[0]); i++)
+				if (ev[i].type == EV_KEY && ev[i].code == KEY_POWER && ev[i].value != 2)
+					*held = ev[i].value ? (mono_ms() | 1u) : 0;
+	}
+	return key;
 }
 
 int main(int argc, char **argv)
@@ -278,12 +447,14 @@ int main(int argc, char **argv)
 	bool background = false;
 	struct sigaction sa;
 	struct sched_param sp = { .sched_priority = RT_PRIO };
-	int fd, opt, timeout = WATCHDOG_S;
-	bool waited = false;
+	int fd, opt, timeout = WATCHDOG_S, key = -1;
+	unsigned held = 0;
+	bool waited = false, key_missed = false;
 
-	while ((opt = getopt(argc, argv, "bn:")) != -1) {
+	while ((opt = getopt(argc, argv, "bn:p:")) != -1) {
 		if (opt == 'b') background = true;
 		else if (opt == 'n') note_open(optarg);
+		else if (opt == 'p') g_hold_ms = (unsigned)atoi(optarg);
 	}
 
 #ifdef HWDOG_CHECK
@@ -293,6 +464,9 @@ int main(int argc, char **argv)
 	if (getenv("HWDOG_SYSRQ")) g_sysrq = getenv("HWDOG_SYSRQ");
 	if (getenv("HWDOG_PET_S")) g_pet_s = (unsigned)atoi(getenv("HWDOG_PET_S"));
 	if (getenv("HWDOG_BEAT_S")) g_beat_s = (unsigned)atoi(getenv("HWDOG_BEAT_S"));
+	if (getenv("HWDOG_INPUT")) g_input = getenv("HWDOG_INPUT");
+	if (getenv("HWDOG_MOUNTS")) g_mounts = getenv("HWDOG_MOUNTS");
+	g_keystate = getenv("HWDOG_KEYSTATE");
 #endif
 
 	/* The session before's note, read in init's own line, before anything
@@ -359,7 +533,21 @@ int main(int argc, char **argv)
 			forever();
 		}
 		ioctl(fd, WDIOC_KEEPALIVE, 0);
-		nap(g_pet_s);
+		/* The power key, and again at each pet while there is none: its
+		 * driver may come after this, which starts right after the mounts */
+		if (g_hold_ms && key < 0) {
+			key = power_key_open();
+			if (key >= 0)
+				say("POWER held %u s: the card made safe and the handheld off, ahead of the power chip's cut",
+				    g_hold_ms / 1000u);
+			else if (!key_missed)
+				say("no power key yet: looked for again at each pet");
+			key_missed = key < 0;
+		}
+		if (key >= 0)
+			key = pet_wait(key, &held);
+		else
+			nap(g_pet_s);
 	}
 	/* A shutdown: stopped, so its wait on the card is never cut short */
 	if (write(fd, "V", 1) != 1) say("the magic close failed (%s)", strerror(errno));

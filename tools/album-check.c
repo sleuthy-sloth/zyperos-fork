@@ -378,6 +378,12 @@ static void favorites_and_deleted(void)
 		alb_fav_load(lib, g_card, few, m);
 		free(few);
 		ck(db_has(lib, "album.fav:" SM1), "a favorite whose system is not read now keeps its mark");
+		/* A folder the card would not give is not one with no files */
+		snprintf(p, sizeof p, "%s/Screenshots", g_card);
+		chmod(p, 0);
+		alb_fav_load(lib, g_card, NULL, 0);
+		chmod(p, 0755);
+		ck(db_has(lib, "album.fav:" SM1), "nor is one dropped for a folder that cannot be read");
 	}
 	ck(alb_fav_set(lib, &it[item(it, n, SM1) - it], false) && !db_has(lib, "album.fav:" SM1), "taken off, its key is gone");
 	alb_fav_set(lib, &it[item(it, n, SM1) - it], true);

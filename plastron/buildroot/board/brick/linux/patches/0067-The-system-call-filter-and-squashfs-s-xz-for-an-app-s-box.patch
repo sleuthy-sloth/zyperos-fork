@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] The system call filter and squashfs's xz, for an app's box. An app
+ from the store runs in a box (ZyperOS's zyrun): a root of its own, no
+ capability, and a seccomp filter on the system calls that would still reach
+ outside it. Without SECCOMP the kernel refuses the filter and no app starts.
+ TrimUI's own kernel has it off (0008). SECCOMP_FILTER has no question of
+ its own: it follows SECCOMP and NET, and is said here so that the config
+ shows it. A process with no filter runs as before: the entry code tests one
+ more bit of a word it reads anyway. An app's pack is one squashfs file
+ compressed with xz, mounted through a loop device: the loop driver is back
+ since 0051, and squashfs's xz, which TrimUI's kernel has, went in the trim
+ for size (0026) while nothing used it. Its decoder (XZ_DEC) stayed in
+
+---
+diff --git a/arch/arm64/configs/brick_defconfig b/arch/arm64/configs/brick_defconfig
+index d3d1bec..eb15ca4 100644
+--- a/arch/arm64/configs/brick_defconfig
++++ b/arch/arm64/configs/brick_defconfig
+@@ -38,6 +38,8 @@ CONFIG_NR_CPUS=4
+ CONFIG_PREEMPT=y
+ CONFIG_CMA=y
+ CONFIG_ZSMALLOC=y
++CONFIG_SECCOMP=y
++CONFIG_SECCOMP_FILTER=y
+ CONFIG_CMDLINE="earlyprintk=sunxi-uart,0x05000000 loglevel=8 initcall_debug=1 console=ttyS0 init=/init"
+ # CONFIG_EFI is not set
+ # CONFIG_CORE_DUMP_DEFAULT_ELF_HEADERS is not set
+@@ -284,6 +286,7 @@ CONFIG_SQUASHFS=y
+ CONFIG_SQUASHFS_DECOMP_MULTI_PERCPU=y
+ CONFIG_SQUASHFS_ZLIB=y
+ CONFIG_SQUASHFS_LZ4=y
++CONFIG_SQUASHFS_XZ=y
+ CONFIG_PSTORE=y
+ # CONFIG_PSTORE_DEFLATE_COMPRESS is not set
+ CONFIG_PSTORE_BLK=y

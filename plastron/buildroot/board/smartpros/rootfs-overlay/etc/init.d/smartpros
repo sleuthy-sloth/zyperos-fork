@@ -48,9 +48,11 @@ start() {
 
 	# The boot partition, read-only at /boot, before anything draws: ARM's
 	# Mali library, the player's own copy, is in its closed/, where the
-	# system's links go. A card without it can't start ZyperOS: nothing
-	# draws. Why goes to the card's zyperos-no-start.txt (closed_report),
-	# and the kernel's log
+	# system's links go. A card without it can't start ZyperOS: the splash,
+	# which watches for /tmp/zyperos-no-start, shows the missing-files
+	# picture instead of the animation, until POWER. Why goes to the card's
+	# zyperos-no-start.txt (closed_report, in this board's words from
+	# /etc/default/closed), and the kernel's log
 	boot_said=$(mount -t vfat -o ro,noatime,nosuid,nodev /dev/mmcblk0p1 /boot 2>&1)
 	boot_status=$?
 	if ! missing=$(closed_check); then

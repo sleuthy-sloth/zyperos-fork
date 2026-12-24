@@ -20,7 +20,8 @@
  * the disk only once its partitions are in sysfs, then one for each
  * partition (block/genhd.c's device_add_disk), and "remove" when it goes.
  * cardslot listens on NETLINK_KOBJECT_UEVENT and looks at sysfs once at its
- * start, for a card that was in before it ran.
+ * start, for a card that was in before it ran; that look opens the disk, so
+ * a partition table still being read is waited for (card.h's cs_disk_there).
  *
  * The card: the largest partition (or the whole disk, with no partition
  * table) whose filesystem is exFAT, FAT (12, 16 or 32) or ext2/3/4, read

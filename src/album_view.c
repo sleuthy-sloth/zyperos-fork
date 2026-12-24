@@ -6,6 +6,7 @@
 #include "album_show.h"
 #include "aout_route.h"
 #include "device/desk.h"
+#include "ds/bottom_menu.h"
 #include "ds/focus.h"
 #include "ds/layout.h"
 #include "ds/pop.h"
@@ -31,9 +32,8 @@
 #define ZOOM_SIDE 2048
 /* How fast a held direction moves a zoomed picture, units a second */
 #define PAN_SPEED 1100
-/* How far a step's picture slides in, and a sheet rises */
+/* How far a step's picture slides in */
 #define SLIDE 110
-#define RISE 90
 
 enum { ROW_PLAY, ROW_COVER, ROW_FAV, ROW_SHOW, ROW_DELETE, ROW_RESTORE, ROW_FOREVER };
 
@@ -42,7 +42,7 @@ typedef struct {
 	int i;                        /* the place on the screen */
 	bool bars_off;
 	bool sheet;
-	bool more;                    /* X on the page: More alone, and the page again after it */
+	bool more;                    /* X on the page: Details alone, and the page again after */
 	int sel;
 	unsigned sheet_at;
 	SDL_Rect from;                /* the tile it grew out of, and goes back into */
@@ -294,7 +294,7 @@ static void draw_bars(viewer *v)
 	hints[nf++] = (key_hint){ "B", T(S_GAMES_BACK) };
 	snprintf(zoom, sizeof zoom, "%s/%s", abk_name(st->keys.key[ABK_OUT]), abk_name(st->keys.key[ABK_IN]));
 	hints[nf++] = (key_hint){ zoom, T(S_ALBUM_ZOOM) };
-	hints[nf++] = (key_hint){ "X", T(S_ALBUM_MORE) };
+	hints[nf++] = (key_hint){ "X", T(S_GAMES_DETAILS) };
 	hints[nf++] = (key_hint){ "A", T(S_ALBUM_HIDE_BARS) };
 	keyhints_draw(r, hints, nf, DS_ALBUM_SIDE, W - DS_ALBUM_SIDE, H - (768 - DS_FOOT_Y), KEYHINTS_SPREAD, true, 255);
 }
@@ -302,34 +302,21 @@ static void draw_bars(viewer *v)
 static void draw_sheet(viewer *v, unsigned now)
 {
 	album_state *st = v->st;
-	SDL_Renderer *r = st->a->r;
-	TTF_Font *title = ui_face_at(37, true), *meta = page_font(PAGE_META), *rowf = ui_face_at(37, false);
 	const alb_item *it = album_at(st, v->i);
-	int W = ZYPEROS_SCREEN_W, H = ZYPEROS_SCREEN_H, x = DS_ALBUM_SIDE, w = W - 2 * DS_ALBUM_SIDE;
-	int h = 26 + 46 + 38 + 38 + 26 + v->nrows * DS_ALBUM_SHEET_ROW + 18, y = H - h + (int)lroundf((float)RISE * (1 - part(v->sheet_at, now, DS_MS_MOVE)));
-	char name[192], line[320];
+	ds_bottom_row row[sizeof v->rows / sizeof *v->rows];
+	ds_bottom_menu m = { .title = v->name, .nlines = 2, .row = row, .nrows = v->nrows, .sel = v->sel, .at = v->sheet_at };
+	char size[320], where[320];
 
-	ui_scrim(r, 0);
-	ui_panel(r, &(SDL_Rect){ x, y, w, h + DS_RADIUS_PANEL + RISE }, DS_RADIUS_PANEL);
-	ui_fit_text(title, v->name, name, sizeof name, w - 80);
-	ui_text(r, title, name, x + 40, ui_cap_y(title, y + 26 + 23), -1, UI_TEXT);
 	if (it->kind == ALB_SHOT && st->view.t && st->view_for == v->i)
-		snprintf(line, sizeof line, "%s \xc2\xb7 %d \xc3\x97 %d", v->facts, st->view.w, st->view.h);
+		snprintf(size, sizeof size, "%s \xc2\xb7 %d \xc3\x97 %d", v->facts, st->view.w, st->view.h);
 	else
-		snprintf(line, sizeof line, "%s", v->facts);
-	ui_text(r, meta, line, x + 40, ui_cap_y(meta, y + 26 + 46 + 19), -1, UI_TEXT_DIM);
-	if (st->list_del) snprintf(line, sizeof line, TN(S_ALBUM_IN_DELETED, it->days), it->days);
-	else snprintf(line, sizeof line, "%s", T(S_ALBUM_ON_CARD));
-	ui_text(r, meta, line, x + 40, ui_cap_y(meta, y + 26 + 46 + 38 + 19), -1, UI_TEXT_DIM);
-	ui_round_rect(r, &(SDL_Rect){ x + 40, y + 26 + 46 + 38 + 38 + 12, w - 80, 2 }, 0, ui_col(theme()->edge, 255));
-	for (int k = 0; k < v->nrows; k++) {
-		int ry = y + 26 + 46 + 38 + 38 + 26 + k * DS_ALBUM_SHEET_ROW;
-		bool on = k == v->sel;
-
-		if (on) ui_round_rect(r, &(SDL_Rect){ x + 26, ry, w - 52, DS_ALBUM_SHEET_ROW }, DS_RADIUS_ROW, ui_col(theme()->accent, 255));
-		ui_text(r, rowf, row_word(v, v->rows[k]), x + 40, ui_cap_y(rowf, ry + DS_ALBUM_SHEET_ROW / 2), -1,
-		        on ? ui_col(theme()->on_accent, v->dead[k] ? 140 : 255) : v->dead[k] ? UI_TEXT_DIM : UI_TEXT_SOFT);
-	}
+		snprintf(size, sizeof size, "%s", v->facts);
+	if (st->list_del) snprintf(where, sizeof where, TN(S_ALBUM_IN_DELETED, it->days), it->days);
+	else snprintf(where, sizeof where, "%s", T(S_ALBUM_ON_CARD));
+	m.line[0] = size;
+	m.line[1] = where;
+	for (int k = 0; k < v->nrows; k++) row[k] = (ds_bottom_row){ row_word(v, v->rows[k]), v->dead[k], NULL };
+	ds_bottom_menu_draw(st->a->r, &m, now);
 }
 
 static void view_draw(viewer *v)
@@ -504,7 +491,7 @@ static void sheet_open(viewer *v)
 }
 
 /* This pass's keys: 1 to go on, 0 when the list emptied, ALBUM_VIEW_PLAY,
- * 2 for B, or 3 for the page at once: More was opened from it, and is done */
+ * 2 for B, or 3 for the page at once: Details were opened from it, and are done */
 static int view_keys(viewer *v)
 {
 	album_state *st = v->st;

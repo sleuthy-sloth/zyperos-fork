@@ -178,7 +178,7 @@ const char *shot_lastboot;
 int shot_ranews;
 /* --cheevos-waiting N: the list's heading with N of its unlocks waiting */
 int shot_cheevos_waiting;
-/* --upnews available|ready|drive: his bubble with System Update's news
+/* --upnews available|ready|drive|room: his bubble with System Update's news
  * instead (drive: a release ZyperOS Installer put on the card over Flash
  * Drive) */
 const char *shot_upnews;
@@ -625,6 +625,17 @@ int shot_flip;
  * Playing's cover, and a picture that is wrong in a way a byte comparison of
  * two wrong pictures cannot see is one it must not pass. */
 int shot_failed;
+bool shot_unread;
+
+/* The frame into --shot's file; an empty one with --shot-unread */
+static void shot_save(SDL_Surface *out)
+{
+	FILE *f;
+
+	if (!shot_unread) IMG_SavePNG(out, shot_path);
+	else if ((f = fopen(shot_path, "wb"))) fclose(f);
+}
+
 /* --portload NAME: the still a port's loading screen leaves for splash, for
  * the game called NAME, drawn to the shot's file in place of a shelf. */
 const char *shot_portload;
@@ -1262,6 +1273,7 @@ static void shot_ask_text(cq_id q, const char *item, char *out, size_t n)
 		cq_text(q, out, n, "Nintendo 64", item ? item : "Tobu Tobu Girl");
 		break;
 	case CQ_HOTKEYS_RESET_SYSTEM: case CQ_BUTTONS_RESET_ALL: case CQ_COREOPTS_RESET:
+	case CQ_COREOPTS_RESET_SHELF: case CQ_COREOPTS_START:
 		cq_text(q, out, n, "Nintendo 64");
 		break;
 	case CQ_STORE_UNUSED_ART: case CQ_STORE_DS_COPIES: case CQ_SNAPS_DELETE_ALL: cq_text(q, out, n, gb); break;
@@ -1637,7 +1649,7 @@ static void np_shot(app *a)
 				                  ? COV_FOLDER : COV_NONE;
 		}
 	}
-	np_cover(a, shot_np);
+	np_cover(a, shot_np, NULL);
 	if (shot_video >= 0) {
 		if (shot_video_trouble == MPF_TOO_BIG)    mp4v_test_trouble(MPF_TOO_BIG, "av1", 60000);
 		if (shot_video_trouble == MPF_NO_PICTURE) mp4v_test_trouble(MPF_NO_PICTURE, "prores", 23976);
@@ -1743,6 +1755,16 @@ static void shot_draw_look(app *a)
 		eq_preset_choice(&ch);
 		shot_list_draw(a, eq_out_name(g_shot_eq_phones ? EQ_OUT_PHONES : eq_out_of(aout_resolve(&s))), &ch,
 		               menu_most_w(), MENU_ZYPEROS);
+		return;
+	}
+	/* --look-page power ROW: MENU > System > Power Button's page */
+	if (!strcmp(shot_look_page, "power")) {
+		menu_row pr[4];
+		const char *ph;
+		const int pn = power_page_rows(pr, 4, &ph);
+
+		menu_draw(a, ph, pr, pn, shot_look_row >= 0 && shot_look_row < pn ? shot_look_row : 0,
+		          menu_std_width(a), MENU_ZYPEROS);
 		return;
 	}
 	if (!strcmp(shot_look_page, "eq")) {
@@ -1978,7 +2000,7 @@ static void shot_compose_once(app *a)
 			su_view v = *up_view(true);
 
 			/* The card too full: a stand-in free room, not this computer's */
-			if (v.st.state == SU_SPACE) v.card_free = 230000000ull;
+			if (v.st.state == SU_SPACE || su_no_room(&v)) v.card_free = 230000000ull;
 			su_page_build(&v, &p);
 		}
 		update_page_draw(a, T(S_UPDATEPAGE_TITLE), &p, np, nn, NULL);
@@ -2209,7 +2231,8 @@ static void shot_compose_once(app *a)
 	else if (shot_info) info_preview(a, true, shot_info == 2 ? T(S_GAMEMENU_DELETE)
 	                                     : shot_info == 3 ? T(S_GAMEMENU_RENAME)
 	                                     : shot_info == 5 ? T(S_COLLECT_ADD)
-	                                     : shot_info == 6 ? T(S_GAMEMENU_BUTTONS) : NULL);
+	                                     : shot_info == 6 ? T(S_GAMEMENU_BUTTONS)
+	                                     : shot_info == 7 ? T(S_PORTMASTER_PORTS_ON) : NULL);
 	if (shot_delete_ask) delete_ask_preview(a);
 	if (shot_collect_page >= 0) collect_page_preview(a, shot_collect_page);
 	if (shot_collect_delete) collect_delete_preview(a);
@@ -2949,7 +2972,8 @@ static void shot_compose_once(app *a)
 			/* As tick_update_daily picks it: a release found (over
 			 * Flash Drive, the one on the card), or one ready */
 			str_id news = !strcmp(shot_upnews, "ready") ? S_UPDATE_NEWS_READY :
-			              !strcmp(shot_upnews, "drive") ? S_UPDATE_NEWS_DRIVE : S_UPDATE_NEWS_AVAILABLE;
+			              !strcmp(shot_upnews, "drive") ? S_UPDATE_NEWS_DRIVE :
+			              !strcmp(shot_upnews, "room") ? S_UPDATE_NEWS_ROOM : S_UPDATE_NEWS_AVAILABLE;
 
 			snprintf(g_heatpop.line1, sizeof g_heatpop.line1, T(news), "1.0.4");
 			snprintf(g_heatpop.line2, sizeof g_heatpop.line2, "%s", T(S_UPDATE_NEWS_WHERE));
@@ -3336,11 +3360,17 @@ void shot_portload_take(app *a)
 	if (!port_loading_draw(a, &a->sys.systems[shelf_owner(a, a->sys_cursor, gi)], gi))
 		shot_failed = 1;
 	/* ZYPEROS_PORTLOAD_OUT: the letters splash would draw the port's
-	 * output with, written there too (tools/portout-check.sh) */
+	 * output with, written there too (tools/portout-check.sh), for the
+	 * handheld's own panel or ZYPEROS_PORTLOAD_PANEL's, landscape ("720x720") */
 	{
-		const char *outp = getenv("ZYPEROS_PORTLOAD_OUT");
+		const char *outp = getenv("ZYPEROS_PORTLOAD_OUT"), *on = getenv("ZYPEROS_PORTLOAD_PANEL");
+		const device_profile *p = plat_profile();
+		const bool turned = p->screen.panel_h > p->screen.panel_w;
+		SDL_Point still = { turned ? p->screen.panel_h : p->screen.panel_w,
+		                    turned ? p->screen.panel_w : p->screen.panel_h };
 
-		if (outp && *outp && !port_out_write(outp)) {
+		if (outp && *outp && ((on && sscanf(on, "%dx%d", &still.x, &still.y) != 2) ||
+		                      !port_out_write(outp, still))) {
 			fprintf(stderr, "--portload: could not write %s\n", outp);
 			shot_failed = 1;
 		}
@@ -3351,7 +3381,7 @@ void shot_portload_take(app *a)
 	plat_screen_finish();   /* the screens' shader, which the present would add */
 	SDL_RenderReadPixels(a->r, NULL, SDL_PIXELFORMAT_RGBA32, out->pixels, out->pitch);
 	plat_present();
-	IMG_SavePNG(out, shot_path);
+	shot_save(out);
 	SDL_FreeSurface(out);
 	fprintf(stderr, "wrote %s  [portload] %s\n", shot_path,
 	        a->view[a->sys_cursor].list.items[gi].title);
@@ -3397,7 +3427,7 @@ void shot_loadstate_take(app *a)
 	if (!out) return;
 	SDL_RenderReadPixels(a->r, NULL, SDL_PIXELFORMAT_RGBA32, out->pixels, out->pitch);
 	plat_present();
-	IMG_SavePNG(out, shot_path);
+	shot_save(out);
 	SDL_FreeSurface(out);
 	fprintf(stderr, "wrote %s  [loadstate] %s\n", shot_path, shot_loadstate);
 }
@@ -3458,6 +3488,7 @@ static void shot_tour_draw(app *a)
 		          &c, dev_tutorial_model(plat_profile(), &c));
 		tour_lang_from(&t, (int)i18n_lang());
 		tour_set_music(&t, shot_tour_music);
+		tour_set_empty(&t, no_games(a));
 		/* The sticks step where the handheld has it, and in its own shot */
 		tour_set_sticks(&t, plat_stick_tuning_here() || t.step == TOUR_STICKS);
 		if (t.step == TOUR_STICKS) {
@@ -3629,7 +3660,7 @@ void take_shot(app *a)
 		SDL_RenderReadPixels(a->r, NULL, SDL_PIXELFORMAT_RGBA32,
 		                     out->pixels, out->pitch);
 		plat_present();
-		IMG_SavePNG(out, shot_path);
+		shot_save(out);
 		SDL_FreeSurface(out);
 		/* Say what was drawn, not just that something was: a tool whose whole
 		 * job is rendering one state is far more useful when the state it

@@ -1,0 +1,39 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# device-use: one line for each ssh or scp to a handheld on a USB cable, so
+# that the Control Room can say who uses it (tools/board-report.py reads the
+# lines; portal/README.md, "Handhelds in use", says how to turn this on).
+#
+#   Match host 10.42.* exec "~/.config/zyperos/device-use %h"
+#
+# ssh runs it and waits for it, so it starts no other program but date, says
+# nothing, and ends well whatever happens. A line is the time (seconds), the
+# host, the coding session's id, its app's id, and the last part of the
+# folder, a tab between. ZYPEROS_ROLE set: a call of the reporter's own, or of
+# another tool that is no use of the handheld, and no line.
+exec > /dev/null 2>&1
+[ -n "${ZYPEROS_ROLE:-}" ] && exit 0
+[ -n "${ZYPEROS_DEVICES_DIR:-}${HOME:-}" ] || exit 0
+tab=$(printf '\t') || exit 0
+nl='
+'
+# A value on one line: its tabs and line ends taken out, with no program
+plain() {
+	v=$1
+	while :; do
+		case $v in
+		*"$tab"*) v=${v%%"$tab"*}${v#*"$tab"} ;;
+		*"$nl"*) v=${v%%"$nl"*}${v#*"$nl"} ;;
+		*) break ;;
+		esac
+	done
+}
+dir=${ZYPEROS_DEVICES_DIR:-${HOME:-}/Library/Caches/ZyperOS/devices}
+[ -d "$dir" ] || (umask 077; mkdir -p "$dir")
+plain "${1:-}"; host=$v
+plain "${CLAUDE_CODE_SESSION_ID:-}"; session=$v
+plain "${CLAUDE_CODE_HOST_SESSION_ID:-}"; app=$v
+plain "${PWD##*/}"; folder=$v
+at=$(date +%s) || exit 0
+(printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$host" "$session" "$app" "$folder" >> "$dir/use.tsv")
+exit 0

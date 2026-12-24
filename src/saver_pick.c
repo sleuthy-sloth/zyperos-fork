@@ -29,6 +29,8 @@ void saver_pick_draw(SDL_Renderer *r, int k, const SDL_Rect *screen)
 	const SDL_Rect in = ds_preview_screen_begin(r, screen);
 
 	if (k == SAVER_SHOWS_CLOCK) {
+		/* A shot is one moment: the host's time would change it each time */
+		if (shot_st.shot && !g_shot_clock) g_shot_clock = "10:08";
 		clock_saver_small(r, &in, plat_now_ms());
 	} else if (k >= 0 && k < SAVER_SHOWS) {
 		char path[LIB_PATH * 2];

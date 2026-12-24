@@ -33,6 +33,15 @@ if test -n "${zy_ovl_ok}"; then
 	fdt resize 8192
 	fdt apply ${zy_ovl_addr}
 fi
+# The parts the board the card names always has (zy_own_board, from its
+# zy_board_id: boot-prelude.cmd), over the tree and its panel's overlay
+if test -n "${zy_own_board}"; then
+	if load ${devtype} ${devnum}:${distro_bootpart} ${zy_ovl_addr} /overlays/board-${zy_own_board}.dtbo; then
+		fdt addr ${zy_fdt}
+		fdt resize 8192
+		fdt apply ${zy_ovl_addr}
+	fi
+fi
 # r36s-boot.txt's zy_board=ID: a genuine board's own parts,
 # overlays/board-ID.dtbo, over the tree and its panel's overlay
 # (boot-prelude.cmd says which boards; never on a clone's tree)
