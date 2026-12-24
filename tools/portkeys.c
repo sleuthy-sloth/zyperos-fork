@@ -130,6 +130,7 @@
 #include <linux/types.h>
 struct dma_buf_sync { __u64 flags; };
 #define DMA_BUF_SYNC_READ      (1 << 0)
+#define DMA_BUF_SYNC_RW        (3 << 0)
 #define DMA_BUF_SYNC_START     (0 << 2)
 #define DMA_BUF_SYNC_END       (1 << 2)
 #define DMA_BUF_IOCTL_SYNC     _IOW('b', 0, struct dma_buf_sync)
@@ -438,6 +439,7 @@ static struct {
 	bool disc;
 	unsigned hud;                /* O.gen drawn, 0 for none */
 	unsigned rec;                /* P.gen, the recording's pill, the same */
+	bool own;                    /* the pill alone, in its own buffer (pill_up) */
 } S;
 
 /* The overlay on a layer of its own, where the display has one (pkdev_layer,
@@ -1567,12 +1569,17 @@ static int over_tick(long now, int lw, int lh)
  *
  * A recording can be hours long, and the program's display is not held for
  * hours: one that closes it, or whose script starts another, needs the master
- * (the top of this file). So with nothing else up each change of the pill
- * borrows the display for that one frame and lets go of it with the window
- * left on: its frame is the kernel's own and stays without the file
- * (release). The program's process and the number of its file are kept, so the
- * next change asks for that file alone, which its process was trusted for; no
- * longer the master, or gone, and it is looked for afresh, once a second. */
+ * (the top of this file). So with nothing else up it is borrowed to put the
+ * pill on the window and let go of at once, the window left on: its frame is
+ * the kernel's own and stays without the file (release). Every change after
+ * that is painted into the buffer that shows, through a dma-buf of it, which
+ * is no file of the display's and holds no master: nothing of the program's is
+ * touched again until the pill goes, or something else came up and went.
+ *
+ * The window is as wide as the pill gets, clear where that is not, and its
+ * right edge stays. A program that starts takes the window's frame off (SDL
+ * hides its pointer): the plane is looked at with each change, on a file of
+ * this process's own, and the pill put up again, later each time. */
 static struct {
 	bool on;                     /* one runs (rec_tick) */
 	long began, ms;              /* since when, and the length that was taken from */
@@ -1587,13 +1594,23 @@ static struct {
 	size_t room;
 	int x, y, w, h;
 	unsigned gen;                /* a new one at each new drawing of it */
+	/* Its buffer on the window: a dma-buf, mapped; what is in it; where */
+	int buf;
+	uint32_t *map, *in, *next;
+	size_t size;
+	pk_rect win;
+	pk_window at;
+	bool turned;
+	/* That it is still there: a display file of our own, the window's plane
+	 * and the frame it had */
+	int fd;
+	uint32_t plane, fb;
+	int lost;                    /* how often it was not */
 	long retry;
-	int pid, pidfd, their_fd;    /* whose display it was last put on */
-	uint32_t crtc;
-	int crtc_index, pw, ph;
-} P = { .pidfd = -1 };
+} P = { .buf = -1, .fd = -1 };
+#define PILL_LOST_MOST 8         /* a program with a pointer of its own: the window is its */
 
-static bool pill_wanted(void) { return P.on && !cursor_refused; }
+static bool pill_wanted(void) { return P.on && !cursor_refused && P.lost < PILL_LOST_MOST; }
 
 static void pill_words_gone(void)
 {
@@ -1601,17 +1618,12 @@ static void pill_words_gone(void)
 	P.words = NULL;
 }
 
-static void pill_forget_program(void)
-{
-	if (P.pidfd >= 0) close(P.pidfd);
-	P.pidfd = -1;
-}
-
 /* As the recording stands: rec_tick's, at each look */
 static void pill_set(bool on, long ms, long now)
 {
 	if (!on) {
 		P.on = P.asked = false;
+		P.lost = 0;
 		pill_words_gone();
 		return;
 	}
@@ -1671,122 +1683,223 @@ static int pill_paint(long now, int lw)
 	return wait;
 }
 
-/* The program's display for one frame: the file it had before, or looked for */
-static bool pill_borrow(void)
+/* G's buffer `handle` on the cursor window as `w` has it: below zero, and
+ * errno, for refused */
+static int cursor_put(const pk_window *w, uint32_t handle)
 {
-	if (P.pidfd >= 0 && P.pid != gone_pid) {
-		const int fd = (int)syscall(SYS_pidfd_getfd, P.pidfd, P.their_fd, 0);
+	struct drm_mode_cursor c = { .flags = DRM_MODE_CURSOR_BO | DRM_MODE_CURSOR_MOVE, .crtc_id = G.crtc,
+	                             .x = w->x, .y = w->y, .width = (uint32_t)w->bw, .height = (uint32_t)w->bh,
+	                             .handle = handle };
 
-		if (fd >= 0 && is_master(fd)) {
-			G.fd = fd;
-			G.pid = P.pid;
-			G.their_fd = P.their_fd;
-			G.crtc = P.crtc;
-			G.crtc_index = P.crtc_index;
-			G.pw = P.pw;
-			G.ph = P.ph;
-			return true;
-		}
-		if (fd >= 0) close(fd);
-	}
-	pill_forget_program();
-	return master_copy();
+	return ioctl(G.fd, DRM_IOCTL_MODE_CURSOR, &c);
 }
 
-/* Let go of after that frame, which stays on the window */
+/* The buffer on the window let go of here; the window keeps it while it shows */
+static void pill_unmap(void)
+{
+	if (P.map) munmap(P.map, P.size);
+	if (P.buf >= 0) close(P.buf);
+	free(P.in);
+	free(P.next);
+	P.map = P.in = P.next = NULL;
+	P.buf = -1;
+}
+
+/* The pill as it is now into the buffer that shows: only what is another in
+ * it, a digit or the dot. False for one that has no room there. */
+static bool pill_touch(void)
+{
+	static uint32_t scratch[(DS_REC_WORDS + 256) * 2 * DS_REC_PILL * 2];
+	struct dma_buf_sync sy = { DMA_BUF_SYNC_START | DMA_BUF_SYNC_RW };
+	pk_scene sc;
+	size_t n, i;
+
+	if (!P.map || P.x < P.win.x || P.x + P.w != P.win.x + P.win.w || P.y != P.win.y || P.h != P.win.h) return false;
+	memset(&sc, 0, sizeof sc);
+	sc.layer[PK_LAYER_REC] = (pk_layer){ P.px, P.x, P.y, P.w, P.h };
+	if ((size_t)P.win.w * (size_t)P.win.h > sizeof scratch / sizeof scratch[0]) return false;
+	pkover_render(&sc, P.win, P.at, P.turned, P.next, scratch);
+	n = (size_t)P.at.bw * (size_t)P.at.bh;
+	ioctl(P.buf, DMA_BUF_IOCTL_SYNC, &sy);
+	for (i = 0; i < n; i++)
+		if (P.next[i] != P.in[i]) P.map[i] = P.in[i] = P.next[i];
+	sy.flags = DMA_BUF_SYNC_END | DMA_BUF_SYNC_RW;
+	ioctl(P.buf, DMA_BUF_IOCTL_SYNC, &sy);
+	return true;
+}
+
+/* The window's plane on the CRTC, as the kernel names it: the one whose type
+ * is a cursor's. 0 for not found. */
+static uint32_t pill_plane(uint32_t crtc_bit)
+{
+	struct drm_mode_get_plane_res res = { 0 };
+	uint32_t ids[32];
+
+	res.plane_id_ptr = (uintptr_t)ids;
+	res.count_planes = 32;
+	if (ioctl(P.fd, DRM_IOCTL_MODE_GETPLANERESOURCES, &res) < 0) return 0;
+	for (uint32_t i = 0; i < res.count_planes && i < 32; i++) {
+		uint32_t prop[32];
+		uint64_t val[32];
+		struct drm_mode_get_plane p = { .plane_id = ids[i] };
+		struct drm_mode_obj_get_properties o = { .props_ptr = (uintptr_t)prop, .prop_values_ptr = (uintptr_t)val,
+		                                         .count_props = 32, .obj_id = ids[i], .obj_type = DRM_MODE_OBJECT_PLANE };
+
+		if (ioctl(P.fd, DRM_IOCTL_MODE_GETPLANE, &p) < 0 || !(p.possible_crtcs & crtc_bit) ||
+		    ioctl(P.fd, DRM_IOCTL_MODE_OBJ_GETPROPERTIES, &o) < 0)
+			continue;
+		for (uint32_t k = 0; k < o.count_props && k < 32; k++) {
+			struct drm_mode_get_property q = { .prop_id = prop[k] };
+
+			/* DRM_PLANE_TYPE_CURSOR */
+			if (val[k] == 2 && ioctl(P.fd, DRM_IOCTL_MODE_GETPROPERTY, &q) == 0 && !strcmp(q.name, "type"))
+				return ids[i];
+		}
+	}
+	return 0;
+}
+
+static uint32_t pill_frame(void)
+{
+	struct drm_mode_get_plane p = { .plane_id = P.plane };
+
+	return P.plane && ioctl(P.fd, DRM_IOCTL_MODE_GETPLANE, &p) == 0 ? p.fb_id : 0;
+}
+
+/* Which frame it is on the window's plane, just put up. The program is the
+ * master now, so this file is not and never keeps it from being. */
+static void pill_remember(uint32_t crtc_bit)
+{
+	if (P.fd < 0 && (P.fd = open(CARD, O_RDWR | O_CLOEXEC)) >= 0) {
+		struct drm_set_client_cap all = { DRM_CLIENT_CAP_UNIVERSAL_PLANES, 1 };
+
+		ioctl(P.fd, DRM_IOCTL_DROP_MASTER, 0);
+		ioctl(P.fd, DRM_IOCTL_SET_CLIENT_CAP, &all);
+	}
+	if (P.fd >= 0 && !P.plane) P.plane = pill_plane(crtc_bit);
+	P.fb = pill_frame();
+}
+
+/* Let go of the program's display, whatever is on the window left there */
 static void pill_let_go(void)
 {
-	if (G.pidfd >= 0) {
-		pill_forget_program();
-		P.pidfd = G.pidfd;
-		P.pid = G.pid;
-		P.their_fd = G.their_fd;
-		P.crtc = G.crtc;
-		P.crtc_index = G.crtc_index;
-		P.pw = G.pw;
-		P.ph = G.ph;
-	}
 	buffers_gone();
 	close(G.fd);
+	if (G.pidfd >= 0) close(G.pidfd);
 	memset(&G, 0, sizeof G);
 	G.fd = G.pidfd = -1;
 }
 
+/* Onto the window, in a buffer of its own: the program's display borrowed for
+ * that and let go of. False for not now. */
+static bool pill_up(long now)
+{
+	struct drm_prime_handle ph = { .flags = DRM_CLOEXEC | DRM_RDWR };
+	recpill_look longest = { .secs = 9 * 3600 + 59 * 60 + 59 };
+	int w, h;
+	size_t n;
+
+	pill_unmap();
+	if (G.fd >= 0 ? !held() : !master_copy()) return false;
+	buffers_gone();
+	pill_paint(now, pk_lw);
+	recpill_size(pk_s, &longest, 0, &w, &h);
+	if (w < P.w) w = P.w;
+	P.win = (pk_rect){ P.x + P.w - w, P.y, w, P.h };
+	P.turned = G.ph > G.pw;
+	P.at = pkover_window(P.win, P.turned, G.ph);
+	n = (size_t)P.at.bw * (size_t)P.at.bh;
+	if (!buffers_make(n * 4, 1)) goto no;
+	P.size = G.size;
+	ph.handle = G.handle[0];
+	if (ioctl(G.fd, DRM_IOCTL_PRIME_HANDLE_TO_FD, &ph) < 0) goto no;
+	P.buf = ph.fd;
+	P.map = mmap(NULL, P.size, PROT_READ | PROT_WRITE, MAP_SHARED, P.buf, 0);
+	if (P.map == MAP_FAILED) P.map = NULL;
+	P.in = calloc(n, 4);
+	P.next = calloc(n, 4);
+	if (!P.map || !P.in || !P.next || !pill_touch()) goto no;
+	if (cursor_put(&P.at, G.handle[0]) < 0) goto no;
+	memset(&S, 0, sizeof S);
+	S.on = S.own = true;
+	S.rec = P.gen;
+	pill_remember(1u << G.crtc_index);
+	fprintf(stderr, "portkeys: the recording's pill over pid %d\n", G.pid);
+	pill_let_go();
+	return true;
+no:
+	fprintf(stderr, "portkeys: the recording's pill did not go up (%s)\n", strerror(errno));
+	/* No cursor window, or a buffer it cannot take or share: not asked again
+	 * for this recording. Any other time is tried again */
+	if (errno == ENXIO || errno == EINVAL || errno == ENOSYS) P.lost = PILL_LOST_MOST;
+	pill_unmap();
+	release(false);
+	return false;
+}
+
 /* A copy taken for one thing alone (a frame read, the gamma table) let go of,
- * and the pill left where it is */
+ * and what is on the window left where it is */
 static void let_go_after(void)
 {
 	if (!pkdev_layer && S.on && pill_wanted()) pill_let_go();
 	else release(false);
 }
 
-static bool scene_put(const osdbar_look *look, float a, float rise, bool disc);
+static bool layer_put(const osdbar_look *look, float a, float rise, bool disc);
 
 /* The pill with nothing else up, or its window taken down as the recording
  * has ended: how long until there is more to do, -1 for nothing */
 static int pill_alone(long now)
 {
-	int wait;
+	int wait = -1;
 
+	if (S.own && P.plane && pill_frame() != P.fb) {
+		/* Not there any more: a program that started, or one's pointer */
+		memset(&S, 0, sizeof S);
+		P.retry = now + (P.lost < 5 ? 1000L << P.lost : 30000);
+		if (++P.lost == PILL_LOST_MOST)
+			fprintf(stderr, "portkeys: the program shows a pointer of its own; no pill over it\n");
+	}
 	if (!pill_wanted()) {
 		/* What is left of it: on the window until a master takes it down,
 		 * and asked again until there is one to do it with */
 		if (S.on && !pkdev_layer && G.fd < 0) {
 			if (now < P.retry) return (int)(P.retry - now);
-			if (!pill_borrow()) {
+			if (!master_copy()) {
 				P.retry = now + 1000;
 				return 1000;
 			}
 		}
 		if (S.on || G.fd >= 0) release(false);
-		pill_forget_program();
+		pill_unmap();
+		if (P.fd >= 0) close(P.fd);
+		P.fd = -1;
+		P.plane = 0;
 		return -1;
 	}
+	if (pk_s > 0) wait = pill_paint(now, pk_lw);
 	if (pkdev_layer) {
 		if (!lay_ok) return -1;
-	} else if (G.fd >= 0 && !held()) {
-		return 0;
-	} else if (G.fd < 0 && now < P.retry) {
+		if (S.on && S.rec == P.gen && !S.bar && !S.note && !S.disc && !S.hud) return wait;
+		if (!layer_put(NULL, 0, 0, false)) return 1000;
+		memset(&S, 0, sizeof S);
+		S.on = true;
+		S.rec = P.gen;
+		return wait;
+	}
+	if (S.own && (S.rec == P.gen || pill_touch())) {
+		S.rec = P.gen;
+		if (G.fd >= 0) pill_let_go();
+		return wait;
+	}
+	if (G.fd < 0 && now < P.retry) return (int)(P.retry - now);
+	if (!pill_up(now)) {
+		const long w = last_find < 0 ? pk_looks_wait(&LOOKS, now) : -1;
+
+		P.retry = now + (w >= 0 ? (w < 10 ? 10 : w) : 1000);
 		return (int)(P.retry - now);
 	}
-	if (pk_s > 0) {
-		wait = pill_paint(now, pk_lw);
-		if (S.on && S.rec == P.gen && !S.bar && !S.note && !S.disc && !S.hud) {
-			if (G.fd >= 0) pill_let_go();
-			return wait;
-		}
-	}
-	if (!pkdev_layer) {
-		if (G.fd < 0 && !pill_borrow()) {
-			const long w = last_find < 0 ? pk_looks_wait(&LOOKS, now) : -1;
-
-			P.retry = now + (w >= 0 ? (w < 10 ? 10 : w) : 1000);
-			return (int)(P.retry - now);
-		}
-		wait = pill_paint(now, pk_lw);
-		if (!G.map[0]) {
-			/* One buffer of its own size; scene_put draws in the first */
-			const size_t row = (size_t)((G.ph > G.pw ? P.h : P.w) + 15) / 16 * 16;
-
-			if (!buffers_make(row * 4 * (size_t)(G.ph > G.pw ? P.w : P.h), 1)) {
-				release(false);
-				P.retry = now + 1000;
-				return 1000;
-			}
-			G.cur = 1;
-			G.cursor = true;
-		}
-	}
-	if (!scene_put(NULL, 0, 0, false)) {
-		if (G.fd >= 0) release(false);
-		P.retry = now + 1000;
-		return 1000;
-	}
-	memset(&S, 0, sizeof S);
-	S.on = true;
-	S.rec = P.gen;
-	if (G.fd >= 0) pill_let_go();
-	return wait;
+	return pill_paint(now, pk_lw);
 }
 
 /* Everything up, as one scene on the landscape surface lw x lh
@@ -1862,7 +1975,6 @@ static bool scene_put(const osdbar_look *look, float a, float rise, bool disc)
 	pk_scene sc;
 	pk_rect u;
 	pk_window w;
-	struct drm_mode_cursor c;
 
 	if (pkdev_layer) return layer_put(look, a, rise, disc);
 	if (!scratch && !(scratch = malloc((size_t)(lw + 64) * (lh + 64) * 4))) return false;
@@ -1884,15 +1996,7 @@ static bool scene_put(const osdbar_look *look, float a, float rise, bool disc)
 		return false;
 	}
 	pkover_render(&sc, u, w, turned, G.map[next], scratch);
-	memset(&c, 0, sizeof c);
-	c.flags = DRM_MODE_CURSOR_BO | DRM_MODE_CURSOR_MOVE;
-	c.crtc_id = G.crtc;
-	c.x = w.x;
-	c.y = w.y;
-	c.width = (uint32_t)w.bw;
-	c.height = (uint32_t)w.bh;
-	c.handle = G.handle[next];
-	if (ioctl(G.fd, DRM_IOCTL_MODE_CURSOR, &c) < 0) {
+	if (cursor_put(&w, G.handle[next]) < 0) {
 		/* Not master now (EACCES): the copy goes. No cursor window
 		 * (ENXIO), or one that will not take this buffer (EINVAL): the
 		 * bar alone on an overlay plane for the rest of this show (put).
@@ -1926,7 +2030,7 @@ static bool scene_put(const osdbar_look *look, float a, float rise, bool disc)
  * show, where a window kept on with nothing in it would have cost none after
  * the first; but a copy kept between shows keeps the port's master with it
  * (see the top of this file), which only the disc and the line over your
- * PICO-8 do (a recording's pill borrows it for each frame: pill_alone). On a layer of its own (pkdev_layer) the same frames go on the
+ * PICO-8 do (a recording's pill borrows it to go up and lets go of it: pill_up). On a layer of its own (pkdev_layer) the same frames go on the
  * layer, which is turned off as the last thing up goes, and nothing is
  * borrowed or let go of. */
 static int bar_tick_now(void);
@@ -2047,6 +2151,7 @@ static int bar_tick_now(void)
 				S.on = false;
 			} else if (scene_put(B.live ? &look : NULL, a, rise, disc)) {
 				S.on = true;
+				S.own = false;
 			} else if (!pkdev_layer && G.fd < 0) {
 				return -1;
 			} else if (alive) {

@@ -10046,8 +10046,8 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   and never in the frame, so it is not in the video. Whoever draws the screen
   puts it there: the launcher (src/recsign.h), Diatom, told how long it has run
   by `recms=` beside `recwhole=2`, and portkeys over a port, which borrows the
-  port's display for each change of it alone. A display with no such window
-  shows none.
+  port's display once to put it up and paints its changes into the picture that
+  shows. A display with no such window shows none.
 - **One hold ends what runs.** A recording begun on the home goes on through
   the games opened after it, and there the hold ends it, in a system on the
   list too: there is never one of the game beside one of the screen. It has the
