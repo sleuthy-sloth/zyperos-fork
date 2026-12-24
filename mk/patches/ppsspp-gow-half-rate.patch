@@ -20,6 +20,11 @@ in waits for two vblanks while it is on, for the discs of the 60 list only.
 It is read at every wait, so a change counts at once. A frontend that does
 not know the option has the game as upstream has it.
 
+The frontend is told to show the option only in those games (the display call
+PPSSPP uses for its own options), once the game has booted and its disc is
+known. A frontend that does not follow that call lists it in every game,
+where it does nothing.
+
 diff --git a/Core/HLE/ReplaceTables.cpp b/Core/HLE/ReplaceTables.cpp
 --- a/Core/HLE/ReplaceTables.cpp
 +++ b/Core/HLE/ReplaceTables.cpp
@@ -70,7 +75,35 @@ diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
  #include "Core/HLE/sceCtrl.h"
  #include "Core/HLE/sceUtility.h"
  #include "Core/HLE/__sceAudio.h"
-@@ -822,6 +823,10 @@ static void check_variables(CoreParameter &coreParam)
+@@ -108,6 +109,7 @@ static bool libretro_supports_bitmasks = false;
+ static bool show_ip_address_options = true;
+ static bool show_upnp_port_option = true;
+ static bool show_detect_frame_rate_option = true;
++static bool show_gow_option = true;
+ static std::string changeProAdhocServer;
+ 
+ void* unserialize_data = NULL;
+@@ -433,6 +435,19 @@ static bool set_variable_visibility(void)
+       updated = true;
+    }
+ 
++   // Show 'God of War at 30 fps' only in the games it acts on, which are
++   // known once the game has booted
++   bool show_gow_option_prev = show_gow_option;
++   show_gow_option = !g_pendingBoot && PSP_IsInited() &&
++      PSP_CoreParameter().compat.flags().GoWFramerateHack60;
++   if (show_gow_option != show_gow_option_prev)
++   {
++      option_display.visible = show_gow_option;
++      option_display.key = "ppsspp_gow_half_rate";
++      environ_cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &option_display);
++      updated = true;
++   }
++
+    return updated;
+ }
+ 
+@@ -822,6 +837,10 @@ static void check_variables(CoreParameter &coreParam)
        frontendSkipBehind.store(false, std::memory_order_relaxed);
     }
  
@@ -81,6 +114,14 @@ diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
     var.key = "ppsspp_frame_duplication";
     if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
     {
+@@ -1884,6 +1903,7 @@ void retro_run(void)
+       coreState = CORE_RUNNING_CPU;
+       g_bootErrorString.clear();
+       g_pendingBoot = false;
++      set_variable_visibility();
+ 
+       if (unserialize_data) {
+          retro_unserialize(unserialize_data, unserialize_size);
 diff --git a/libretro/libretro_core_options.h b/libretro/libretro_core_options.h
 --- a/libretro/libretro_core_options.h
 +++ b/libretro/libretro_core_options.h
