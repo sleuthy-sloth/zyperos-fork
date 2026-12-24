@@ -377,6 +377,18 @@ if printf '%s\n' "$out" | grep -q 'pgrep needs CONFIG_PGREP=y' &&
 else
 	fail "a fragment turning pgrep off after the ports' one: $out"
 fi
+# The applets are there and the options the ports' scripts give them are not,
+# Buildroot's own config: fails on each. Nothing in an image shows these: the
+# command is in it, and answers "unrecognized: -delete" or "short read"
+printf '# CONFIG_FEATURE_FIND_DELETE is not set\n# CONFIG_FEATURE_TAR_AUTODETECT is not set\n' > "$D.rc7/off.fragment"
+out=$(applets brick "$D.rc7/off_defconfig")
+if printf '%s\n' "$out" | grep -q 'find needs CONFIG_FEATURE_FIND_DELETE=y' &&
+	printf '%s\n' "$out" | grep -q 'tar needs CONFIG_FEATURE_TAR_AUTODETECT=y' &&
+	[ "$(printf '%s\n' "$out" | grep -c FAIL)" -eq 2 ]; then
+	ok "find without -delete and tar that opens no compressed file by itself, Buildroot's own: fails on both"
+else
+	fail "a fragment turning find's -delete and tar's autodetect off: $out"
+fi
 rm -rf "$D.rc7" "$D.sp"
 
 echo "plastron's scripts/ports-libs.sh over made-up roots"
@@ -665,6 +677,26 @@ else
 	fail "the Brick's 1.1.1 without zstd, libpulse and libsndfile: exit $s, $out"
 fi
 
+# And what 1.1.2's lacked on every handheld: what PortMaster's own programs
+# load and no image had (tools/portlibs-census.py): Armagetron Advanced,
+# FreeCiv and Pokemon Reborn each stopped at one of them on the Pixel 2
+cp -R "$D/full" "$D/v112"
+census="libSDL2_net-2.0.so.0 libSDL2_gfx-1.0.so.0 libpixman-1.so.0 libcairo.so.2 libxml2.so.2 libfontconfig.so.1"
+for so in $census; do
+	grep -q "^$so " "$D/names" || fail "$so is not in $LIST: PortMaster's ports load it (tools/portlibs-census.py)"
+	rm -f "$D/v112/usr/lib/$so" "$D/v112/usr/lib/$so.real"
+done
+out=$(sh "$LIBS" "$D/v112" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'is not in the image')" -eq 6 ] &&
+	printf '%s\n' "$out" | grep -q 'libxml2.so.2 is not in the image (libxml2-compat, BR2_PACKAGE_LIBXML2_COMPAT): Armagetron Advanced' &&
+	printf '%s\n' "$out" | grep -q 'libSDL2_gfx-1.0.so.0 is not in the image (sdl2_gfx, BR2_PACKAGE_SDL2_GFX): 13 ports, FreeCiv' &&
+	printf '%s\n' "$out" | grep -q 'libpixman-1.so.0 is not in the image (pixman, BR2_PACKAGE_PIXMAN): RPG Maker'; then
+	ok "an image without what PortMaster's own programs load (1.1.2's): fails on those six, libxml2.so.2 (Armagetron Advanced), libSDL2_gfx-1.0.so.0 (FreeCiv) and libpixman-1.so.0 (Pokemon Reborn) among them"
+else
+	fail "an image without what PortMaster's own programs load: exit $s, $out"
+fi
+
 # And what 1.1.2-rc.1 lacked on every handheld: ICU, which PortMaster's .NET
 # runtime loads (Stardew Valley Mainline: "Couldn't find a valid ICU package
 # installed on the system"), all three libraries of it
@@ -696,6 +728,32 @@ if [ -L "$f" ] && [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'BusyBox
 	ok "an image whose grep is BusyBox's (1.1.2-rc.1's): fails on grep alone"
 else
 	fail "an image whose grep is BusyBox's: exit $s, $out"
+fi
+# And what 1.1.2 lacked on every handheld, for the port stores people put on
+# the Ports shelf, whose installers are shell scripts written for firmwares
+# that have all three: stat (a download's size read as 0, so every download
+# "failed"; the card's own device not found, so no game could be installed),
+# 7-Zip (their catalogs' packages are .7z) and Info-ZIP's unzip (BusyBox's
+# says "unrecognized option: Z" to "unzip -Z1", a package's list of files).
+# And tac, with which one of them puts the clocks it raised back
+cp -R "$D/full" "$D/v112cmds"
+for c in stat tac 7z 7za 7zr; do
+	grep -qx "$c" "$D/cmdnames" || fail "$c is not in $CMDS: the port stores' installers run it"
+	rm -f "$(cmdpath "$D/v112cmds" "$c")"
+done
+grep -qx 'unzip unzip' "$D/cmdpkgs" || fail "unzip is not in $CMDS as Info-ZIP's (package unzip): the port stores need unzip -Z1"
+f=$(cmdpath "$D/v112cmds" unzip)
+rm -f "$f"
+ln -s "$(dirname "$f" | sed -e "s#^$D/v112cmds/##" -e 's#[^/]*#..#g')/bin/busybox" "$f"
+out=$(sh "$LIBS" "$D/v112cmds" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c 'is not in the image')" -eq 5 ] &&
+	printf '%s\n' "$out" | grep -q 'the command stat is not in the image (busybox, CONFIG_STAT)' &&
+	printf '%s\n' "$out" | grep -q 'the command 7z is not in the image (7zip, BR2_PACKAGE_7ZIP)' &&
+	printf '%s\n' "$out" | grep -q "the command unzip in the image is BusyBox's, not unzip's (BR2_PACKAGE_UNZIP)"; then
+	ok "an image without stat, tac and 7-Zip and with BusyBox's unzip (1.1.2's): fails on those, stat, 7z and unzip among them"
+else
+	fail "an image without stat, tac and 7-Zip and with BusyBox's unzip: exit $s, $out"
 fi
 # A BusyBox applet of BusyBox's own (pgrep) stays a link and passes
 if [ -L "$(cmdpath "$D/full" "$clink")" ] && sh "$LIBS" "$D/full" > /dev/null 2>&1; then

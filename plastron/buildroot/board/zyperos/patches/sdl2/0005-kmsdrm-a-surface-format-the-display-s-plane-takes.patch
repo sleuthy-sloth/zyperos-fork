@@ -1,0 +1,132 @@
+From: ZyperOS
+Subject: [PATCH] kmsdrm: a surface format the display's plane takes
+
+SDL2 makes its GBM surface ARGB8888 on every display and scans its buffers
+out in the format they have (KMSDRM_FBFromBO, drmModeAddFB2WithModifiers).
+A display whose primary plane has no ARGB8888 then refuses every frame:
+QEMU's virtio-gpu lists XRGB8888 alone, so the mode set fails ("Invalid
+pixel format AR24" in the kernel's log, "Could not set videomode on CRTC"
+in SDL's) and every flip after it (EBUSY, the CRTC never lit), and a
+program drawn with SDL shows nothing. The framebuffer itself is made, as
+virtio-gpu takes ARGB8888 for its cursor, so the legacy drmModeAddFB that
+would have named it XRGB8888 is never tried. ZyperOS's launcher was dark
+in QEMU from 1.1.0 on, while a game showed, since Diatom has its own
+second try (diatom/port/pixel2.c).
+
+SDL3 asks the plane first (KMSDRM_PlaneSupportsFormat, in
+KMSDRM_CreateSurfaces) and takes the first format of its list that the
+plane and GBM both have. The same here, for the two formats this driver
+knows: with alpha first, so a display that took ARGB8888 keeps it and
+nothing changes on the handhelds, then XRGB8888. SDL2 opens the display
+without universal planes, where the kernel lists no primary plane: they
+are asked for while the plane is read, and given back.
+---
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.c
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.c
+@@ -1191,7 +1191,74 @@
+                         KMSDRM_MODE_W((SDL_VideoData *)SDL_GetVideoDevice()->driverdata, mode),
+                         KMSDRM_MODE_H((SDL_VideoData *)SDL_GetVideoDevice()->driverdata, mode));
+ }
++
++/* Whether the plane the CRTC scans out of takes `format`, as SDL3 asks before
++   it makes its surface (KMSDRM_PlaneSupportsFormat). A display that does not
++   say, or a kernel that lists no primary plane, is taken to. */
++static SDL_bool KMSDRM_PrimaryPlaneTakes(int drm_fd, uint32_t crtc_id, uint32_t format)
++{
++    drmModeRes *res = NULL;
++    drmModePlaneRes *planes = NULL;
++    SDL_bool known = SDL_FALSE, takes = SDL_FALSE;
++    int crtc_index = -1;
++    uint32_t i, j;
+ 
++    /* The kernel lists primary planes only to a client that asked for
++       every plane; nothing else here reads the list, so it is as it was
++       again after */
++    if (KMSDRM_drmSetClientCap(drm_fd, DRM_CLIENT_CAP_UNIVERSAL_PLANES, 1) != 0) {
++        return SDL_TRUE;
++    }
++    res = KMSDRM_drmModeGetResources(drm_fd);
++    for (i = 0; res && (int)i < res->count_crtcs; i++) {
++        if (res->crtcs[i] == crtc_id) {
++            crtc_index = (int)i;
++        }
++    }
++    if (crtc_index >= 0) {
++        planes = KMSDRM_drmModeGetPlaneResources(drm_fd);
++    }
++    for (i = 0; planes && !known && i < planes->count_planes; i++) {
++        drmModePlane *plane = KMSDRM_drmModeGetPlane(drm_fd, planes->planes[i]);
++        drmModeObjectProperties *props;
++
++        if (!plane) {
++            continue;
++        }
++        props = (plane->possible_crtcs & (1u << crtc_index))
++                    ? KMSDRM_drmModeObjectGetProperties(drm_fd, plane->plane_id, DRM_MODE_OBJECT_PLANE)
++                    : NULL;
++        for (j = 0; props && !known && j < props->count_props; j++) {
++            drmModePropertyPtr prop = KMSDRM_drmModeGetProperty(drm_fd, props->props[j]);
++
++            if (prop && SDL_strcmp(prop->name, "type") == 0 &&
++                props->prop_values[j] == DRM_PLANE_TYPE_PRIMARY) {
++                known = SDL_TRUE;
++            }
++            if (prop) {
++                KMSDRM_drmModeFreeProperty(prop);
++            }
++        }
++        for (j = 0; known && j < plane->count_formats; j++) {
++            if (plane->formats[j] == format) {
++                takes = SDL_TRUE;
++            }
++        }
++        if (props) {
++            KMSDRM_drmModeFreeObjectProperties(props);
++        }
++        KMSDRM_drmModeFreePlane(plane);
++    }
++    if (planes) {
++        KMSDRM_drmModeFreePlaneResources(planes);
++    }
++    if (res) {
++        KMSDRM_drmModeFreeResources(res);
++    }
++    KMSDRM_drmSetClientCap(drm_fd, DRM_CLIENT_CAP_UNIVERSAL_PLANES, 0);
++    return known ? takes : SDL_TRUE;
++}
++
+ /* This determines the size of the fb, which comes from the GBM surface
+    that we create here. */
+ int KMSDRM_CreateSurfaces(_THIS, SDL_Window *window)
+@@ -1201,8 +1268,13 @@
+     SDL_VideoDisplay *display = SDL_GetDisplayForWindow(window);
+     SDL_DisplayData *dispdata = (SDL_DisplayData *)display->driverdata;
+ 
++    /* In SDL3's order: with alpha first, as every display took until now,
++       then without, for a display whose plane has no alpha (QEMU's
++       virtio-gpu takes XRGB8888 alone) */
++    static const uint32_t surface_fmts[] = { GBM_FORMAT_ARGB8888, GBM_FORMAT_XRGB8888 };
+     uint32_t surface_fmt = GBM_FORMAT_ARGB8888;
+     uint32_t surface_flags = GBM_BO_USE_SCANOUT | GBM_BO_USE_RENDERING;
++    unsigned int fmt_i;
+ 
+     EGLContext egl_context;
+ 
+@@ -1211,6 +1283,17 @@
+     /* If the current window already has surfaces, destroy them before creating other. */
+     if (windata->gs) {
+         KMSDRM_DestroySurfaces(_this, window);
++    }
++
++    /* The first format the buffers can have and the display's plane scans
++       out. A frame in any other is one the kernel refuses at the mode set,
++       and at every flip after it: nothing is ever on the screen. */
++    for (fmt_i = 0; fmt_i < SDL_arraysize(surface_fmts); fmt_i++) {
++        if (KMSDRM_gbm_device_is_format_supported(viddata->gbm_dev, surface_fmts[fmt_i], surface_flags) &&
++            KMSDRM_PrimaryPlaneTakes(viddata->drm_fd, dispdata->crtc->crtc_id, surface_fmts[fmt_i])) {
++            surface_fmt = surface_fmts[fmt_i];
++            break;
++        }
+     }
+ 
+     if (!KMSDRM_gbm_device_is_format_supported(viddata->gbm_dev,

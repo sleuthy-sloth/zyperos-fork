@@ -59,7 +59,7 @@ SND_RING, SND_NO_A = 1, 2
 # Steppers of two choices that are not On and Off: they turn over on A as
 # their screens have them, and need no list
 PAIRS = {"Home Screen", "System Order", "Clock", "Audio Output", "USB Accessories", "View",
-         "Corners", "Swap Screens", "Stylus", "Pak", "Power Button"}
+         "Corners", "Swap Screens", "Stylus", "Pak", "power: Turn Off"}
 # Rows that open a list or a page of their own on A: Language's list, and
 # the pages whose row says one of their choices, which Left and Right step
 # in place (Night Mode's mode, Theme's accent, Screen Colors' look); and
@@ -164,7 +164,15 @@ def main():
                   if r[0] == "lights"]
         if not any(r[1] == "Color" for r in lights):
             fails.append("lights: the Smart Pro's LED Lights page has no Color row")
-        reports = report(binary, demo, "PS1", R.FOCUS + ".chd", tmp) + report(binary, media, "MP4", "", tmp) + lights
+        # And MENU > System > Slow Down At as the Pixel 2 has it (the host's
+        # chip has no slow-down trip): its three degrees, the one on what the
+        # row says
+        throttle = [r for r in report(binary, demo, "PS1", R.FOCUS + ".chd", tmp, device="pixel2")
+                    if r[1] == "Slow Down At"]
+        if not throttle:
+            fails.append("menu: the Pixel 2's MENU has no Slow Down At row")
+        reports = (report(binary, demo, "PS1", R.FOCUS + ".chd", tmp) + report(binary, media, "MP4", "", tmp)
+                   + lights + throttle)
         capitals("en", reports, fails)
         for lang in LANGS:
             capitals(lang, report(binary, demo, "PS1", R.FOCUS + ".chd", tmp, lang)

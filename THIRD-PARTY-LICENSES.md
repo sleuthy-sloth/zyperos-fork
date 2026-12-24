@@ -86,7 +86,7 @@ that rebuilds it to the same bytes.
 | `picodrive_libretro.so` | Sega CD, 32X | **Non-commercial** | https://github.com/libretro/picodrive at 1890c29 |
 | `neocd_libretro.so` | Neo Geo CD | LGPL-3.0 | https://github.com/libretro/neocd_libretro at b1e04c7 |
 | `fake08_libretro.so` | PICO-8 | MIT | https://github.com/jtothebell/fake-08 at 814991a, with plorpOS's three patches (MIT, Copyright (c) 2026 Thwonp, `mk/patches/fake08-load.patch`, `-states.patch` and `-bound-lua.patch`) and ZyperOS's `mk/patches/fake08-input-taps.patch`, built by `mk/build-fake08.sh` |
-| `dsperate_libretro.so` | Nintendo DS | GPL-3.0-or-later | https://github.com/thwonp/dsperate-lr at 27b9d76, the libretro wrapper, with https://github.com/beebono/DSperate v3.4.1 (ecb27c9) in place of its submodule's v3.3.0 and the wrapper's patch to it, plus ZyperOS's `mk/patches/dsperate-lr-pgo-v341.patch` (the wrapper's patch, made for v3.4.1), `mk/patches/dsperate-lr-threads.patch`, `mk/patches/dsperate-lr-language.patch`, `mk/patches/dsperate-lr-rtc.patch`, `mk/patches/dsperate-lr-ext-bg.patch` (which adds a second patch to DSperate, extended backgrounds read from one host range) `mk/patches/dsperate-lr-frame-direct.patch`, `mk/patches/dsperate-lr-bands.patch` (which adds a third patch to DSperate, two 3D raster bands under the thread layout) and `mk/patches/dsperate-lr-zip-cache.patch`; built by `mk/build-dsperate.sh`, not the buildbot |
+| `dsperate_libretro.so` | Nintendo DS | GPL-3.0-or-later | https://github.com/thwonp/dsperate-lr at 27b9d76, the libretro wrapper, with https://github.com/beebono/DSperate v3.4.1 (ecb27c9) in place of its submodule's v3.3.0 and the wrapper's patch to it, plus ZyperOS's `mk/patches/dsperate-lr-pgo-v341.patch` (the wrapper's patch, made for v3.4.1), `mk/patches/dsperate-lr-threads.patch`, `mk/patches/dsperate-lr-language.patch`, `mk/patches/dsperate-lr-rtc.patch`, `mk/patches/dsperate-lr-ext-bg.patch` (which adds a second patch to DSperate, extended backgrounds read from one host range) `mk/patches/dsperate-lr-frame-direct.patch`, `mk/patches/dsperate-lr-bands.patch` (which adds a third patch to DSperate, two 3D raster bands under the thread layout), `mk/patches/dsperate-lr-zip-cache.patch` and `mk/patches/dsperate-lr-unload-jit.patch`; built by `mk/build-dsperate.sh`, not the buildbot |
 | `flycast2021_libretro.so` | Dreamcast | GPL-2.0-or-later | https://github.com/metallic77/flycast at 603814c (ROCKNIX's flycast2021-lr pin, a fork of libretro's Flycast), plus ZyperOS's `mk/patches/flycast2021-postprocess-render.patch`, `mk/patches/flycast2021-disk-paths.patch` and `mk/patches/flycast2021-vmem-fd.patch`; built by `mk/build-flycast2021.sh`, not the buildbot |
 | `a5200_libretro.so` | Atari 5200 | GPL-2.0 | https://github.com/libretro/a5200 at 40c6f2f |
 | `handy_libretro.so` | Atari Lynx | zlib | https://github.com/libretro/libretro-handy at bc55d46 |
@@ -95,9 +95,9 @@ that rebuilds it to the same bytes.
 | `bluemsx_libretro.so` | MSX2 | GPL-2.0 | https://github.com/libretro/blueMSX-libretro at e3086eb |
 | `opera_libretro.so` | 3DO | **LGPL-2.1 and non-commercial** | https://github.com/libretro/opera-libretro at 370d9a2 |
 | `mame2003_plus_libretro.so` | MAME | **Non-commercial** (the MAME license) | https://github.com/libretro/mame2003-plus-libretro at 91f2f15 |
-| `mednafen_vb_libretro.so` | Virtual Boy | GPL-2.0 (Mednafen-derived) | https://github.com/libretro/beetle-vb-libretro at d5ae54c, built without OpenGL by `mk/build-small-cores.sh`, not the buildbot |
+| `mednafen_vb_libretro.so` | Virtual Boy | GPL-2.0 (Mednafen-derived) | https://github.com/libretro/beetle-vb-libretro at d5ae54c, built without OpenGL and with ZyperOS's `mk/patches/mednafen_vb-frame-pitch.patch` (its speed on a small CPU) by `mk/build-small-cores.sh`, not the buildbot |
 | `vecx_libretro.so` | Vectrex | GPL-3.0 | https://github.com/libretro/libretro-vecx at dccff54, built with its software renderer by `mk/build-small-cores.sh`, not the buildbot |
-| `parallel_n64_libretro.so` | Nintendo 64 (the default) | GPL-2.0 (Mupen64Plus; Glide64, Rice and gles2n64, GPL-2.0-or-later; angrylion-rdp-plus, MIT) | https://github.com/libretro/parallel-n64 at 334998e (the commit ROGUE OS's core names), for OpenGL ES 2, plus ZyperOS's `mk/patches/parallel-n64-andimm64-genimm.patch` (GPL-2.0, as the code it changes), its `libretro-common/libco/aarch64.c` replaced by libretro-common 52781c4's (`mk/patches/libco-aarch64-fpregs.patch`, public domain, as libco); built by `mk/build-parallel-n64.sh`, not the buildbot |
+| `parallel_n64_libretro.so` | Nintendo 64 (the default) | GPL-2.0 (Mupen64Plus; Glide64, Rice and gles2n64, GPL-2.0-or-later; angrylion-rdp-plus, MIT) | https://github.com/libretro/parallel-n64 at 334998e (the commit ROGUE OS's core names), for OpenGL ES 2, plus ZyperOS's `mk/patches/parallel-n64-andimm64-genimm.patch` and `mk/patches/parallel-n64-free-rom-on-unload.patch` (GPL-2.0, as the code they change), its `libretro-common/libco/aarch64.c` replaced by libretro-common 52781c4's (`mk/patches/libco-aarch64-fpregs.patch`, public domain, as libco); built by `mk/build-parallel-n64.sh`, not the buildbot |
 | `mupen64plus_next_libretro.so` | Nintendo 64 | GPL-2.0 (Mupen64Plus, GLideN64) | https://github.com/libretro/mupen64plus-libretro-nx at f275caf (ROCKNIX's mupen64plus-nx-lr pin), for OpenGL ES 3; built by `mk/build-mupen64plus-next.sh`, not the buildbot, with ZyperOS's `mk/patches/mupen64plus-next-new-frame-swap.patch` (GPL-2.0, as the code it changes), its `libretro-common/libco/aarch64.c` replaced by libretro-common 52781c4's (`mk/patches/libco-aarch64-fpregs.patch`, public domain, as libco) |
 | `ppsspp_libretro.so` | PSP | GPL-2.0-or-later | https://github.com/hrydgard/ppsspp at fa50bb1 (v1.20.4, ROCKNIX's ppsspp-lr pin), its libretro core for OpenGL ES and Vulkan, with the submodules it builds from at the commits the tree records, plus ZyperOS's `mk/patches/ppsspp-serialize-size.patch`, `mk/patches/ppsspp-audio-thread.patch`, `mk/patches/ppsspp-context-null.patch`, `mk/patches/ppsspp-gl-draw-range.patch`, `mk/patches/ppsspp-panfrost-blit.patch`, `mk/patches/ppsspp-tc-float-bounds.patch`, `mk/patches/ppsspp-frontend-frameskip.patch`, `mk/patches/ppsspp-boot-unload.patch`, `mk/patches/ppsspp-gl3-frontend-procs.patch`, `mk/patches/ppsspp-gl3-fallback.patch`, `mk/patches/ppsspp-copy-caps.patch` and `mk/patches/ppsspp-shared-swapchain.patch`, and four patches of ARM64 speedups from Deadstation Portable (https://github.com/tyrannotorus/emulator-deadstation-portable, GPL-2.0-or-later, a PPSSPP v1.20.4 fork): `mk/patches/ppsspp-vertex-pairs.patch`, `mk/patches/ppsspp-vfpu-jit.patch`, `mk/patches/ppsspp-vfpu-dot.patch` and `mk/patches/ppsspp-jit-blocks.patch`; built by `mk/build-ppsspp.sh`, not the buildbot. Its assets (`ZyperOS/ppsspp`, copied to `Bios/PPSSPP`: the PSP's fonts, the VFPU tables, the game fixes, the system dialogs' languages) are PPSSPP's, from the same tree |
 | `gambatte_libretro.so` | Game Boy and Game Boy Color | GPL-2.0 | https://github.com/libretro/gambatte-libretro at 77f2567, its libretro core, with its network Game Link and ZyperOS's `mk/patches/gambatte-link.patch` (GPL-2.0, as the code it changes); built by `mk/build-small-cores.sh`, not the buildbot |
@@ -199,9 +199,14 @@ The Pixel 2's PortMaster installer (`res/portmaster/pm-install.py`, ZyperOS's
 own) runs on the system's Python 3. It downloads **PortMaster**
 (https://portmaster.games, MIT, by the PortMaster team) from PortMaster's own
 GitHub releases onto the card when the player asks, and PortMaster updates
-itself from then on. ZyperOS carries no part of PortMaster: the other files
-in `res/portmaster/` are ZyperOS's own settings for it, which launch.sh puts
-in PortMaster's folder before each port. The Ports shelf's art for its entry
+itself from then on. ZyperOS carries one file of PortMaster's,
+`res/portmaster/harbourmaster-info.py`: `harbourmaster/info.py` of its release
+2026.12.16-1557, unchanged, MIT, Copyright (c) 2023-2025 Jacob (full text in
+`LICENSES/MIT-PortMaster.txt`, on the card's `Licenses/` too), which
+`pm-fix.py` puts into PortMaster 2026.06.23-0015 so an incomplete port.json
+does not keep it from starting. The other files in `res/portmaster/` are
+ZyperOS's own settings for it, which launch.sh puts in PortMaster's folder
+before each port. The Ports shelf's art for its entry
 (`cover-light.png`, `cover-dark.png` and `icon.png` in the card's
 `portmaster` folder) is ZyperOS's own system art
 (`design/systems/original/utility`), with no part of PortMaster's logo or
@@ -228,6 +233,8 @@ any brand's art, under ZyperOS's own license.
   `title.ttf` (SemiBold) is the title role's (DESIGN.md 4), the file transfer page's
   bold and the face of system and game titles. The ZyperOS name is not set in a font:
   design/tools/zyperdef.py draws its letters as strokes.
+  `design/fonts/web/*.woff2` are the site's and the Board's, the same Lexend as
+  Google Fonts serves it.
 - `design/fonts/zh-menu.otf` and `design/fonts/zh-title.otf` - **Noto Sans SC**
   2.002 Regular and Bold, and `design/fonts/ja-menu.otf` and
   `design/fonts/ja-title.otf` - **Noto Sans JP** 2.001 Regular and Bold, by

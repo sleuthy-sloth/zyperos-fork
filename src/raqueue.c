@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "raqueue.h"
+#include "wipe.h"
 
 #include "cheevos.h"
 #include "library.h"
@@ -101,7 +102,7 @@ static void ra_flush_unlocks(const char *rom, const char *tag, int cur)
 		settled++;
 		if (rc > 0) sent++;
 	}
-	memset(token, 0, sizeof token);
+	wipe(token, sizeof token);
 	chv_hold_pending();
 	/* On `settled`, not on `sent`. A row the account already had is settled
 	 * without being sent, and writing only when something was sent left that
@@ -256,7 +257,7 @@ static int flush_worker(void *unused)
 			}
 		}
 
-		memset(token, 0, sizeof token);
+		wipe(token, sizeof token);
 		SDL_LockMutex(g_fl_lock);
 		g_fl_busy = false;
 		g_fl_finished = true;

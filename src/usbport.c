@@ -5,6 +5,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -19,6 +20,8 @@ static const char *g_role = "/sys/class/usb_role";
 static const char *g_udc = "/sys/class/udc";
 static bool g_held;
 static bool g_hand;     /* the next let-go hands the hold on (usbport_hand_over) */
+static bool g_xfer;     /* held for a screen (usbport_hold) */
+static bool g_kept;     /* held for SSH over USB (usbport_keep), by launch.sh's id */
 
 void usbport_set_dirs(const char *run_dir, const char *bus_dir, const char *role_dir,
                       const char *udc_dir)
@@ -154,7 +157,17 @@ void usbport_hold(bool on)
 		}
 		return;
 	}
-	if (!p->host_default || on == g_held) return;
+	if (!p->host_default || on == g_xfer) return;
+	g_xfer = on;
+	/* Kept for SSH over USB, the port is held already, and stays held when
+	 * the screen lets go; a hand-over (Flash Drive) hands it on as ever */
+	if (g_kept && !(g_hand && !on)) {
+		g_hand = false;
+		fprintf(stderr, "usb: the port %s for a computer: kept for SSH over USB\n",
+		        on ? "held" : "left held");
+		return;
+	}
+	if (on == g_held) return;
 	g_held = on;
 	snprintf(path, sizeof path, "%s/device", g_run);
 	if (on) {
@@ -173,6 +186,7 @@ void usbport_hold(bool on)
 		pid_t to = getppid();
 
 		g_hand = false;
+		g_kept = false;
 		if (request_write(to)) {
 			fprintf(stderr, "usb: the port handed on to %ld (Flash Drive): a device still, until it lets go\n",
 			        (long)to);
@@ -185,6 +199,72 @@ void usbport_hold(bool on)
 		unlink(path);
 		fprintf(stderr, "usb: the port let go: a host again, its 5 V on, once no computer's session is on it\n");
 	}
+}
+
+void usbport_keep(bool on)
+{
+	char path[300];
+	unsigned took = 0;
+
+	if (!plat_usb_port()->host_default || on == g_kept) return;
+	g_kept = on;
+	snprintf(path, sizeof path, "%s/device", g_run);
+	if (on) {
+		/* usbrole makes its folder as it starts (root's alone, 0700, checked
+		 * there), and init starts usbrole after rcS but the launcher ahead of
+		 * it (board/zyperos's inittab): at a power-on this request can come
+		 * first, and with no folder to go in the port stayed a host. Made
+		 * here the same way, the request waits in it for usbrole, which
+		 * reads it at its start as any other */
+		if (mkdir(g_run, 0700) == 0)
+			fprintf(stderr, "usb: SSH over USB: usbrole's folder made, usbrole not started yet\n");
+		/* launch.sh's id: it lives from the start to the power-off, through
+		 * a port (which the launcher leaves for) and a launcher's restart */
+		if (!request_write(getppid())) {
+			g_kept = false;
+			fprintf(stderr, "usb: SSH over USB: the request for usbrole could not be written\n");
+			return;
+		}
+		g_held = true;
+		if (wait_device(USBPORT_ROLE_WAIT_MS, &took))
+			fprintf(stderr, "usb: the port kept for a computer (SSH over USB): a device in %u ms, its 5 V off first\n", took);
+		else
+			fprintf(stderr, "usb: the port kept for a computer (SSH over USB), but no device role in %u ms\n", took);
+		return;
+	}
+	/* Off: a screen that holds it now keeps it, by this launcher's id */
+	if (g_xfer) {
+		if (!request_write(getpid())) unlink(path);
+		fprintf(stderr, "usb: SSH over USB off: the port stays held for the screen\n");
+		return;
+	}
+	g_held = false;
+	unlink(path);
+	fprintf(stderr, "usb: SSH over USB off: the port let go, a host again once no computer's session is on it\n");
+}
+
+bool usbport_kept(void)
+{
+	return g_kept;
+}
+
+bool usbport_keep_found(void)
+{
+	char path[300], text[32];
+	ssize_t k;
+	int fd;
+
+	if (!plat_usb_port()->host_default) return false;
+	snprintf(path, sizeof path, "%s/device", g_run);
+	if ((fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)) < 0) return false;
+	k = read(fd, text, sizeof text - 1);
+	close(fd);
+	text[k > 0 ? k : 0] = '\0';
+	if (strtol(text, NULL, 10) != (long)getppid()) return false;
+	g_kept = g_held = true;
+	g_xfer = g_hand = false;
+	fprintf(stderr, "usb: the port still kept for a computer (SSH over USB), by %ld\n", (long)getppid());
+	return true;
 }
 
 void usbport_hand_over(void)
@@ -228,7 +308,7 @@ bool usbport_reset(void)
 	char path[300], tmp[310];
 	bool was;
 
-	g_held = g_hand = false;
+	g_held = g_hand = g_xfer = g_kept = false;
 	if (!plat_usb_port()->host_default) return false;
 	snprintf(path, sizeof path, "%s/device", g_run);
 	snprintf(tmp, sizeof tmp, "%s.new", path);

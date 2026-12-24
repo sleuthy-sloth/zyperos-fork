@@ -2648,6 +2648,7 @@ static void settle_pass(void)
 static void pass(void)
 {
 	unsigned now = plat_now_ms();
+	bool read = false;
 
 	g.next_poll = now + POLL_MS;
 	if (!g.configured) configure();
@@ -2671,11 +2672,19 @@ static void pass(void)
 	if (g.devices_dirty || g.watching || g.looking || g.hub_id[0]) {
 		g.devices_dirty = false;
 		devices_read();
+		read = true;
 	}
 	if (g.looking) found_read();
 	if (g.watching || g.status_dirty) {
 		g.status_dirty = false;
-		if (!g.watching && !g.devices_dirty) devices_read();
+		/* The check on the devices as they are now: read again when an
+		 * event came while they were read (each request lets go of `mu`),
+		 * else it stands on the list from before that event, and nothing
+		 * checks again until the next event */
+		if (!read || g.devices_dirty) {
+			g.devices_dirty = false;
+			devices_read();
+		}
 		devices_status();
 	}
 	/* Done when Syncthing says so: the other one connected under its own
@@ -4005,6 +4014,15 @@ static void shot_found(int i, const char *id, const char *name, const char *addr
 	f->asks = asks;
 }
 
+/* The other handheld the shots name: "Brick 0C11", or ZYPEROS_SHOT_SYNC_PEER's
+ * name, for a shot of the same pairing on the other one */
+static const char *shot_peer(void)
+{
+	const char *p = getenv("ZYPEROS_SHOT_SYNC_PEER");
+
+	return p && *p ? p : "Brick 0C11";
+}
+
 void syncd_shot(const char *kind)
 {
 	long long now = now_s();
@@ -4040,7 +4058,7 @@ void syncd_shot(const char *kind)
 	g.ndev = 3;
 	memset(g.dev, 0, sizeof g.dev);
 	snprintf(g.dev[0].id, sizeof g.dev[0].id, "%s", SHOT_BRICK);
-	snprintf(g.dev[0].name, sizeof g.dev[0].name, "Brick 0C11");
+	snprintf(g.dev[0].name, sizeof g.dev[0].name, "%s", shot_peer());
 	g.dev[0].connected = true;
 	/* Connected with three saves still to go to it; Up to Date once none;
 	 * one to send, and one and four to get on two more connected ones */
@@ -4069,7 +4087,7 @@ void syncd_shot(const char *kind)
 	}
 	g.nnear = 2;
 	snprintf(g.near[0].id, sizeof g.near[0].id, "%s", SHOT_BRICK);
-	snprintf(g.near[0].name, sizeof g.near[0].name, "Brick 0C11");
+	snprintf(g.near[0].name, sizeof g.near[0].name, "%s", shot_peer());
 	snprintf(g.near[1].id, sizeof g.near[1].id, "%s", SHOT_OTHER);
 	snprintf(g.near[1].name, sizeof g.near[1].name, "Pixel 2 3B90");
 	if (!strcmp(kind, "handheld-looking") || !strcmp(kind, "computer-looking")) {
@@ -4092,7 +4110,7 @@ void syncd_shot(const char *kind)
 	memset(&g.in, 0, sizeof g.in);
 	if (!strncmp(kind, "handheld-", 9) && strcmp(kind, "handheld-looking") && strcmp(kind, "handheld-list")) {
 		snprintf(g.pair.id, sizeof g.pair.id, "%s", SHOT_BRICK);
-		snprintf(g.pair.name, sizeof g.pair.name, "Brick 0C11");
+		snprintf(g.pair.name, sizeof g.pair.name, "%s", shot_peer());
 		g.pair.state = !strcmp(kind, "handheld-code") ? SYNCD_PAIR_ASKED
 		             : !strcmp(kind, "handheld-waiting") ? SYNCD_PAIR_WAITING
 		             : !strcmp(kind, "handheld-paired") ? SYNCD_PAIR_DONE : SYNCD_PAIR_REFUSED;
@@ -4100,10 +4118,10 @@ void syncd_shot(const char *kind)
 	if (!strcmp(kind, "incoming") || !strcmp(kind, "incoming-waiting")) {
 		g.in.on = g.in.seen = true;
 		snprintf(g.in.id, sizeof g.in.id, "%s", SHOT_BRICK);
-		snprintf(g.in.name, sizeof g.in.name, "Brick 0C11");
+		snprintf(g.in.name, sizeof g.in.name, "%s", shot_peer());
 		if (!strcmp(kind, "incoming-waiting")) {
 			snprintf(g.pair.id, sizeof g.pair.id, "%s", SHOT_BRICK);
-			snprintf(g.pair.name, sizeof g.pair.name, "Brick 0C11");
+			snprintf(g.pair.name, sizeof g.pair.name, "%s", shot_peer());
 			g.pair.state = SYNCD_PAIR_WAITING;
 		}
 	}

@@ -5,6 +5,7 @@
 #include "radl.h"
 #include "hwreport.h"
 #include "ds/mark.h"   /* ds_bar_in */
+#include "wipe.h"
 
 #include "aout_route.h"
 #include "app.h"
@@ -1168,7 +1169,7 @@ static char *xfer_sgdb(int op, const char *body, size_t n, size_t *len,
 		memcpy(key, body, m);
 		key[m] = '\0';
 		t = sgdb_try_begin(key);
-		memset(key, 0, sizeof key);
+		wipe(key, sizeof key);
 	} else if (op == HARE_SGDB_REMOVE) {
 		sgdb_key_forget();
 	}

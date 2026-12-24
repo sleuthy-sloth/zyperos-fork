@@ -23,7 +23,8 @@
  * the core's bytes, an LZ4 block since 2026-11-12; DSperate's own come
  * after the wrapper's four-byte length: "DSST", its format version, then
  * the HEAD chunk ("HEAD", its length, the game code, the ROM's identity, the
- * BIOS's, the firmware's). Only the first 48 bytes are unpacked.
+ * BIOS's, the firmware's). Only the first 48 bytes are unpacked
+ * (src/statepeek.h).
  *
  * A firmware.bin that differs is not refused (DSperate only logs it), so
  * it is not looked at here.

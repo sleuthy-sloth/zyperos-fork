@@ -287,6 +287,19 @@ public final class InstallerData {
         public String text(String id) {
             return key + "=" + id + "\n";
         }
+
+        /**
+         * The handheld a file names: its last {@code key=} line, as U-Boot's env import takes it
+         * (carried.rs's named_in); null for none
+         */
+        public String named(String text) {
+            String id = null;
+            for (String line : text.split("\n", -1)) {
+                String l = line.trim();
+                if (l.startsWith(key + "=")) id = l.substring(key.length() + 1).trim();
+            }
+            return id;
+        }
     }
 
     /** One of the home's systems, on the Systems step */

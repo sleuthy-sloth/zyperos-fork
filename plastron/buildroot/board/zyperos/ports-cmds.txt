@@ -2,7 +2,8 @@
 # name, the package that puts it in the image (by its name in the image's
 # package list, board/px2/third-party-packages.md), the option that asks for
 # it (a busybox applet's is BusyBox's own, CONFIG_<APPLET>, set in
-# ports-busybox.fragment beside this; "-" for one another package brings in),
+# ports-busybox.fragment beside this, or the option of the applet's that they
+# need, as find's -delete; "-" for one another package brings in),
 # and what runs it. board/zyperos/ports-libs.txt is the same for libraries,
 # and scripts/ports-libs.sh checks both over a built root.
 #
@@ -26,13 +27,32 @@
 #   dotnet, mono (4 patchscripts): PortMaster's own runtimes, which the
 #     port mounts and puts on PATH first
 #   pm_platform_helper, pm_finish: shell functions of PortMaster's funcs.txt
-# And one run without looking that the image still lacks: stat (busybox's
-# applet is off), which 8 ports run as "stat -c": Quakespasm's mods test
-# pak0.pak's size with it (without it the test is false and they go on),
-# six (Pigments, Spectrum Forces and four more) pick their binary's patch
-# by its size (and pick none), Hollow Knight keeps a device's owner and mode
-# to put back.
+# And one run without looking, which the image lacked until 1.1.3: stat, as
+# "stat -c" in 8 ports: Quakespasm's mods test pak0.pak's size with it
+# (without it the test is false and they go on), six (Pigments, Spectrum
+# Forces and four more) pick their binary's patch by its size (and picked
+# none), Hollow Knight keeps a device's owner and mode to put back.
 #
+# The port stores other people make, which sit on the Ports shelf as ports
+# do, install with shell scripts of their own and take more from the system.
+# On 1.1.2 two of them installed no game on any handheld: one reads what it
+# has downloaded with "stat -c %s" (0 bytes each time, so four tries and
+# "the download failed", with the whole file on the card), the other finds
+# the card with "stat -L -c %t:%T" (no card, so no INSTALL). Behind that,
+# nearly every package in their catalogs is a .7z, and the first of the two
+# looks for 7z, 7za or 7zr in the system. And it reads a .zip's names with
+# "unzip -Z1", which BusyBox's unzip does not have ("unrecognized option:
+# Z"): an empty package, for its .zip games and its own updates.
+#
+# Then every option too, in PortMaster-New at 685ccc0 (2026-12-20, 1,553
+# ports, 1,796 scripts) and those two stores, each form run with this
+# system's BusyBox. It had the command and not what it was asked in three:
+# "find -delete" (7 ports and a store), tar opening a compressed file by
+# itself or with -j (Enigma, Morrowind, a store) and "sha256sum --quiet" (a
+# store's updates). A line below may name such an option, not the applet's.
+# Left out: "tee -p" (4 ports try it first), file (2 ports), iconv (a store
+# names a folder with it, and takes a random name without), and zramctl (9
+# ports, for ArkOS alone).
 #
 # And the ones PortMaster itself runs (PortMaster-GUI at 9efc198,
 # 2026-11-12): pgrep and pkill from its window (pugwash: "pgrep -f
@@ -49,10 +69,18 @@ pgrep        busybox   CONFIG_PGREP         PortMaster's window at its start (pu
 pkill        busybox   CONFIG_PKILL         PortMaster's pm_finish closing gptokeyb, gptokeyb's SELECT + START, ports' scripts
 pidof        busybox   CONFIG_PIDOF         hundreds of ports' scripts, "kill -9 $(pidof gptokeyb)"
 killall      busybox   CONFIG_KILLALL       ports' scripts (VCMI, OpenMW)
-unzip        busybox   CONFIG_UNZIP         the GameMaker ports' patchscripts (57 ports; Minit says "Missing unzip!")
+unzip        unzip     BR2_PACKAGE_UNZIP    the GameMaker ports' patchscripts (57 ports; Minit says "Missing unzip!"), and the port stores, with Info-ZIP's -Z1, which BusyBox's unzip lacks
+stat         busybox   CONFIG_STAT          the port stores, for a download's size and the card's device; 8 ports ("stat -c")
+tac          busybox   CONFIG_TAC           a port store, putting back the clocks it raised
+tar          busybox   CONFIG_FEATURE_TAR_AUTODETECT  "tar -xf" of a .tar.gz, .tar.bz2 or .tar.xz (Enigma, a port store)
+sha256sum    busybox   CONFIG_SHA256SUM     a port store checking its updates, with --quiet (patches/busybox)
+7z           7zip      BR2_PACKAGE_7ZIP     the port stores, whose packages are .7z
+7za          7zip      BR2_PACKAGE_7ZIP     7z by p7zip's name, which their scripts look for next
+7zr          7zip      BR2_PACKAGE_7ZIP     7z by p7zip's other name
 xargs        busybox   CONFIG_XARGS         a port's patchscript that looks for it first
 nproc        busybox   CONFIG_NPROC         a port's script that looks for it first
 mountpoint   busybox   CONFIG_MOUNTPOINT    a port's script that looks for it first
+find         busybox   CONFIG_FEATURE_FIND_DELETE  find with -delete, which 6 ports' scripts clear files with (Pixel Wheels, Super Hexagon) and a Portal port ("find: unrecognized: -delete")
 mkswap       util-linux -                   Deponia, for its swap, which it goes on without
 swapon       util-linux -                   Deponia, for its swap
 swapoff      util-linux -                   Deponia, for its swap

@@ -140,6 +140,9 @@ public class InstallerDataTest {
         assertEquals("r46h", r.board("hl-r46h-v20").parts);
         assertEquals("r46hv22", r.board("hl-r46h-v22").value());
         assertEquals("r46hv22", r.board("hl-r46h-v22").parts);
+        assertEquals("r45hv22", r.board("hl-r45h-v22").value());
+        assertEquals("r46h", r.board("hl-r45h-v22").handheld);
+        assertEquals("r45hv22", r.board("hl-r45h-v22").parts);
         for (InstallerData.Board b : r.boards) assertTrue(b.id, b.parts == null || r.boardParts.contains(b.parts));
         for (InstallerData.Board b : r.boards) assertTrue(b.id, b.parts == null || r.boardParts.contains(b.parts));
         assertTrue(r.panels.contains(r.defaultPanel));

@@ -9,7 +9,7 @@ import { canSee, readyBlock } from "../requests.js";
 import { commentCard, commentForm, topComment } from "../comments.js";
 import { doneBlock, manageItems } from "../maint.js";
 import { workParts } from "../claims.js";
-import { mediaBlock, logsBlock } from "../media.js";
+import { mediaBlock, logsBlock, joinedTo } from "../media.js";
 import { askBlock, askForm } from "../asks.js";
 import { takeBlock } from "../takedown.js";
 import { originLine } from "../imports.js";
@@ -42,8 +42,11 @@ function closedLine(r) {
 }
 
 // What was merged here, except posts later hidden or by someone blocked
-const mergedHere = async (db, id) => (await db.prepare(`SELECT r.id, r.title, r.body, r.handheld, r.found_on FROM requests r LEFT JOIN people pe ON pe.id = r.person_id
-    WHERE r.merged_into = ? AND r.status = 'merged' AND COALESCE(pe.blocked, 0) = 0 ORDER BY r.id`).bind(id).all()).results;
+async function mergedHere(env, r) {
+  const ids = (await joinedTo(env, r)).filter(x => x.status === "merged").map(x => x.id);
+  return !ids.length ? [] : (await env.DB.prepare(`SELECT r.id, r.title, r.body, r.handheld, r.found_on FROM requests r LEFT JOIN people pe ON pe.id = r.person_id
+    WHERE r.id IN (${ids.join(",")}) AND COALESCE(pe.blocked, 0) = 0 ORDER BY r.id`).all()).results;
+}
 export async function requestPage(req, env, id, extra = {}, url = null) {
   const p = await currentPerson(req, env);
   const r = await requestById(env.DB, id, p ? p.id : 0);
@@ -53,7 +56,7 @@ export async function requestPage(req, env, id, extra = {}, url = null) {
   // The page's parts read the database at once, not one after another
   const [entries, work, ready, pics, logs, asked, ask, take, takeEnd, also, choices] = await Promise.all([
     stream(env, r, p, { show }), doneBlock(env, r, p).then(done => workParts(env, r, p, done)), readyBlock(env, r, p), mediaBlock(env, r, p),
-    logsBlock(env, r, p), askBlock(env, r, p), askForm(env, r, p), takeBlock(env, r, p, "top"), takeBlock(env, r, p, "end"), mergedHere(env.DB, id),
+    logsBlock(env, r, p), askBlock(env, r, p), askForm(env, r, p), takeBlock(env, r, p, "top"), takeBlock(env, r, p, "end"), mergedHere(env, r),
     p && p.roles.has("maint") ? planChoices(env) : []]);
   const follows = r.followed || (p && r.person_id === p.id);
   let sent = "";
@@ -106,7 +109,7 @@ function entry(e, r, p, o) {
   const v = viaLabel(e.via);
   const via = v === "MCP" ? html` <span class="via"${team ? html` title="${e.via}"` : ""}>${tr("via MCP")}</span>` : "";
   const when = timeTag(e.at);
-  const said = e.kind === "edit" || e.kind === "files" || e.kind === "interest" ? html`${e.who ? html`<b>${e.who}</b> ` : ""}${e.text}` : html`${trStored(e.text)}`;
+  const said = e.kind === "edit" || e.kind === "files" || e.kind === "interest" || e.kind === "urgent" ? html`${e.who ? html`<b>${e.who}</b> ` : ""}${e.text}${e.kind === "urgent" ? html` (${tr("only maintainers see this")})` : ""}` : html`${trStored(e.text)}`;
   const change = e.kind === "edit" && e.old !== undefined
     ? e.edit === "translate" ? html`<details><summary>${tr("Show the original")}</summary><p class="old">${e.old}</p></details>`
     : html`<details><summary>${tr("Show the change")}</summary><p class="old">${wordDiff(e.old, e.neu).map(d => { const sp = d.text.endsWith("\n") ? "" : " "; return d.op === "-" ? html`<del>${d.text}</del>${sp}` : d.op === "+" ? html`<ins>${d.text}</ins>${sp}` : html`${d.text}${sp}`; })}</p></details>` : "";

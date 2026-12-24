@@ -1,0 +1,35 @@
+parallel_n64 (libretro/parallel-n64 334998e, ROGUE OS's "2.0-rc2 334998e"):
+retro_unload_game asks M64CMD_ROM_CLOSE to free the ROM image, but the
+command refuses while g_EmulatorRunning is set (frontend.c: "if
+(g_EmulatorRunning || !l_ROMOpen) return M64ERR_INVALID_STATE"), and only
+mupen_main_exit() in retro_deinit clears it. So close_rom() never runs and
+g_rom, the copy of the whole ROM that open_rom() mallocs, stays allocated.
+Diatom then closes the core (one_game_per_load), and the pointer is gone
+with its statics: every Nintendo 64 game played leaks its ROM's size.
+
+On an R36S, four starts of a 16 MiB Star Fox 64 in one Diatom left four
+16 MiB chunks in it, each holding the ROM in the core's word order, and
+Diatom grew by 16-17 MiB at every N64 game. A 64 MiB ROM leaks 64 MiB.
+
+parallel-n64's master fixed it in 352e808c ("libretro: free the ROM image
+on unload"): the emulation is stopped there, so mark it stopped before the
+ROM is closed. This is that line for our pin, whose unload switches to the
+emulation's cothread (libco) instead of stepping it.
+
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -1776,6 +1776,14 @@
+ #else
+     co_switch(game_thread);
+ #endif
++
++    /* M64CMD_ROM_CLOSE refuses while g_EmulatorRunning is set, and only
++     * mupen_main_exit() in retro_deinit() clears it: the ROM image
++     * open_rom() allocated was never freed. stop is set and nothing runs
++     * the emulation after this, so mark it stopped here, as parallel-n64's
++     * master does (352e808c). The plugins' romClosed still run from
++     * mupen_main_exit(). */
++    g_EmulatorRunning = 0;
+ 
+     CoreDoCommand(M64CMD_ROM_CLOSE, 0, NULL);
+     emu_initialized = false;
