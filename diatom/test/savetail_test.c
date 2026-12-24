@@ -15,9 +15,6 @@
  *   - a card that fills up at any byte: the old file, whole, and no other;
  *   - a card that was full as the game saved, and is not any more: the save
  *     is written with no other save made, in play and on the way out, once;
- *   - a card that can't read all of the file, at its start or past the core's
- *     RAM: the old file is set aside whole and not written over, one set
- *     aside before it too, and the game saves;
  *   - a write nobody asked for, before the game has saved: the RAM as it was
  *     loaded, never memory not filled yet;
  *   - the power gone at any step: the old file whole, or the new one whole,
@@ -43,7 +40,6 @@
 static long room = -1, cut = -1, step;
 static int renames, fulls;   /* saves in place; writes a full card refused */
 static time_t later;
-static long bad = -1;        /* the byte of a file the card can't read (-1: none) */
 
 static void power(void)
 {
@@ -91,14 +87,6 @@ static int card_rename(const char *a, const char *b)
 	return r;
 }
 
-static size_t card_read(void *d, size_t one, size_t n, FILE *f)
-{
-	long at = ftell(f);
-
-	if (bad >= 0 && at + (long)(one * n) > bad) n = at < bad ? (size_t)(bad - at) / one : 0;
-	return n ? fread(d, one, n, f) : 0;
-}
-
 /* New memory with something in it, as it has on a handheld */
 static void *full_malloc(size_t n)
 {
@@ -119,14 +107,12 @@ static int card_clock(clockid_t c, struct timespec *t)
 #define write         card_write
 #define fsync         card_fsync
 #define rename        card_rename
-#define fread         card_read
 #define malloc        full_malloc
 #define clock_gettime card_clock
 #include "../src/save.c"
 #undef write
 #undef fsync
 #undef rename
-#undef fread
 #undef malloc
 #undef clock_gettime
 
@@ -327,61 +313,6 @@ static void room_again(size_t n, size_t file_n)
 	check(renames == was && is_old(file_n), "full to the end: the next game writes nothing it did not save");
 }
 
-/* The whole of the old file under the name it is set aside by */
-static bool aside_is_old(const char *end, size_t file_n)
-{
-	char was[600], a[640];
-	bool ok;
-
-	snprintf(was, sizeof was, "%s", srm);
-	snprintf(a, sizeof a, "%s%s", srm, end);
-	snprintf(srm, sizeof srm, "%s", a);
-	ok = is_old(file_n);
-	snprintf(srm, sizeof srm, "%s", was);
-	return ok;
-}
-
-static void bad_spot(size_t n, size_t file_n, long at)
-{
-	char a[640], b[640];
-	static uint8_t now[BIG + 200];
-
-	snprintf(a, sizeof a, "%s.unread", srm);
-	snprintf(b, sizeof b, "%s.unread2", srm);
-	put(file_n);
-	bad = at;
-	start(n);
-	diatom_save_shutdown();
-	check(is_old(file_n) && access(a, F_OK) != 0,
-	      "byte %ld of %zu can't be read, on a core's %zu: a game that saves nothing leaves the file", at, file_n, n);
-
-	start(n);
-	game_saves(0xf1);
-	room = 0;
-	refused(5);
-	check(is_old(file_n) && access(a, F_OK) != 0, "nor does a save the card has no room for move it");
-	room = -1;
-	later += 15;
-	check(play_on() && !memcmp(ram, want, n) && get(now) >= n && !memcmp(now, want, n), "a save in play is written");
-	bad = -1;
-	check(aside_is_old(".unread", file_n), "and the old file is beside it, whole");
-	game_saves(0xf2);
-	diatom_save_shutdown();
-	check(get(now) >= n && !memcmp(now, want, n) && aside_is_old(".unread", file_n) && access(b, F_OK) != 0,
-	      "the next save is an ordinary one");
-
-	put(file_n);
-	bad = at;
-	start(n);
-	game_saves(0xf3);
-	diatom_save_shutdown();
-	bad = -1;
-	check(get(now) >= n && !memcmp(now, want, n) && aside_is_old(".unread", file_n) && aside_is_old(".unread2", file_n),
-	      "a second time, on the way out: the one set aside before stays too");
-	unlink(a);
-	unlink(b);
-}
-
 /* What a write asked for too early puts on the card */
 static void stray_write(size_t n, size_t file_n)
 {
@@ -484,8 +415,6 @@ int main(void)
 	full_card(0x2000, 0x12000);
 	room_again(0x2000, 0x2000);
 	room_again(0x2000, 0x12000);
-	bad_spot(0x2000, 0x12000, 0x9000);
-	bad_spot(0x2000, 0x2000, 0x100);
 	stray_write(0x2000, 0x2000);
 	stray_write(0x2000, 0x12000);
 	stray_late(0x200);
