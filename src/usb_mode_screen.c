@@ -121,8 +121,9 @@ void usb_mode_ask(app *a)
 	memset(&a->in, 0, sizeof a->in);
 	usb_mode_said(choice);
 	if (!a->running) return;
-	/* The File Transfer page, over the cable, as the row opened it before */
-	if (choice == UM_PORTAL) xfer_screen(a);
+	/* The File Transfer page over the cable: the question was about the
+	 * computer on it, so never Wi-Fi's page, whatever the link says now */
+	if (choice == UM_PORTAL) xfer_screen_way(a, 1);
 	/* The card as the computer's drive: ZyperOS leaves, as from Computer
 	 * Connected's tile (usb_drive; File Transfer is not on, or the row would
 	 * have opened it) */

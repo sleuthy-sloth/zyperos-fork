@@ -9,11 +9,11 @@
  * plug is told apart through the real rg35xxsp_owner_peer(), which reads the
  * link owner's state line (usbrole's /run/usbrole/link, src/linkowner.c,
  * linked too) as usbrole writes it at each step of its probe. The real
- * plat_cable_link() then feeds the empty home's A (eh_words,
+ * plat_cable_way() then feeds the empty home's A (eh_words,
  * src/emptyhome.c) and the MENU row (sys_menu_build, src/sys_menu.c), and
- * is the gate Developer Mode's cable SSH asks (src/devmode_screen.c; the
- * screen itself is the desktop stack and is not linked here). No SDL
- * device, no renderer. */
+ * plat_cable_link() is the gate Developer Mode's cable SSH asks
+ * (src/devmode_screen.c; the screen itself is the desktop stack and is not
+ * linked here). No SDL device, no renderer. */
 #include "../src/device/rg35xxsp_usb.h"
 #include "../src/emptyhome.h"
 #include "../src/sys_menu.h"
@@ -90,8 +90,8 @@ static void stub_charger(void)
 
 /* A computer's plug, as usbrole probes it: the power first and the gadget
  * bound for the probe, no host yet, then the host configures it and its link
- * comes up. Returns what the real plat_cable_link() says once the host is
- * there. */
+ * comes up. The way is the computer, before its link and with the link let
+ * go (Charge Only). Returns what the real plat_cable_way() says then. */
 static bool computer(void)
 {
 	char addr[32] = "";
@@ -106,10 +106,17 @@ static bool computer(void)
 	ck(!plat_cable_link(NULL, 0), "and the link is not up before the host enumerates");
 	owner(1, "computer", 1);
 	ck(peer_now() == USB_PEER_COMPUTER, "the owner's probe found a computer: a computer");
+	ck(plat_cable_way(addr, sizeof addr) && !strcmp(addr, "10.42.0.1") && !plat_cable_link(NULL, 0),
+	   "a computer, its link not up yet: the cable is the way, at 10.42.0.1");
+	addr[0] = '\0';
 	put(SYS_CARRIER, "1\n");
 	ck(plat_cable_link(addr, sizeof addr) && !strcmp(addr, "10.42.0.1"),
 	   "the real plat_cable_link: carrier and VBUS -> 10.42.0.1");
-	return plat_cable_link(NULL, 0);
+	put(SYS_CARRIER, "0\n");
+	owner(1, "computer", 0);
+	ck(!plat_cable_link(NULL, 0) && plat_cable_way(NULL, 0),
+	   "Charge Only, the computer's link let go: the cable is still the way");
+	return plat_cable_way(NULL, 0);
 }
 
 /* A charger: the power, and no host ever configures the bound gadget. */
@@ -122,10 +129,11 @@ static bool charger(void)
 	owner(2, "charger", 0);
 	ck(peer_now() == USB_PEER_CHARGER, "no host in the probe's time: a charger, the gadget let go");
 	ck(!plat_cable_link(NULL, 0), "the real plat_cable_link: VBUS without carrier -> no link");
+	ck(!plat_cable_way(NULL, 0), "a charger is no way");
 	owner(2, "none", 0);
 	put(SYS_ONLINE, "0\n");
 	ck(peer_now() == USB_PEER_NONE, "the cable out: nothing on the port");
-	return plat_cable_link(NULL, 0);
+	return plat_cable_way(NULL, 0);
 }
 
 int main(void)
@@ -150,9 +158,10 @@ int main(void)
 	put(SYS_CARRIER, "0\n");
 	owner(3, "none", 0);
 	ck(!plat_cable_link(NULL, 0), "no cable: the real link is off");
-	ck(comp && !chg, "a computer is a link and a charger is not");
+	ck(!plat_cable_way(NULL, 0), "no cable: the cable is no way");
+	ck(comp && !chg, "a computer is a way and a charger is not");
 
-	/* The empty home's A press: g_eh.ok[EH_USB] is plat_cable_link
+	/* The empty home's A press: g_eh.ok[EH_USB] is plat_cable_way
 	 * (src/shelf_draw.c, eh_poll); A refuses when it is false. The SP's port
 	 * is its own (usb_shared_port false: no adapter to unplug). */
 	memset(&s, 0, sizeof s);
@@ -168,7 +177,8 @@ int main(void)
 	   "empty home, a charger: A is refused, the computer is not there");
 
 	/* MENU's File Transfer row: u.cable_xfer is xfer_link_up(), which is
-	 * plat_cable_link (src/main.c), so the same bool from the real read. */
+	 * plat_cable_way on this port (src/main.c's xfer_cable_first: a device
+	 * first), so the same bool from the real read. */
 	memset(&u, 0, sizeof u);
 	u.tab = PT_TABS;
 	u.cable_xfer = comp;
