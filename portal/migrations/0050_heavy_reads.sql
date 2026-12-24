@@ -1,4 +1,4 @@
--- The last two calls that read hundreds of rows at a time.
+-- The last three calls that read hundreds of rows at a time.
 --
 -- 1. A search for similar items (src/words.js) read every item's words each
 -- time. Now they are kept outside the database, and a search asks only for the
@@ -27,3 +27,24 @@ CREATE INDEX media_request ON media(request_id, created_at);
 CREATE INDEX interest_at ON interest(created_at);
 -- Whose claims: the table's own key begins with the item
 CREATE INDEX claim_people_person ON claim_people(person_id);
+
+-- 3. The pack's ranking (src/ranking.js) was summed from every bone for each
+-- list and each pack page. It is kept as one value, and made again when this
+-- count is another: a bone, a name, a block or a deletion, what a test report
+-- proves, and the credits from before the Board.
+CREATE TABLE pack_changes (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL);
+INSERT INTO pack_changes (id, n) VALUES (1, 1);
+CREATE TRIGGER pack_bones_insert AFTER INSERT ON bones BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_bones_update AFTER UPDATE ON bones BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_bones_delete AFTER DELETE ON bones BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_people AFTER UPDATE OF name, blocked, deleted_at ON people
+  WHEN OLD.name IS NOT NEW.name OR OLD.blocked IS NOT NEW.blocked OR OLD.deleted_at IS NOT NEW.deleted_at BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_reports_insert AFTER INSERT ON reports WHEN NEW.sent_at IS NOT NULL BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_reports_update AFTER UPDATE OF person_id, sent_at, logs_ok, checked ON reports BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_reports_delete AFTER DELETE ON reports WHEN OLD.sent_at IS NOT NULL BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_past_insert AFTER INSERT ON past_credits BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_past_update AFTER UPDATE ON past_credits BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_past_delete AFTER DELETE ON past_credits BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_founding_insert AFTER INSERT ON founding BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_founding_update AFTER UPDATE ON founding BEGIN UPDATE pack_changes SET n = n + 1; END;
+CREATE TRIGGER pack_founding_delete AFTER DELETE ON founding BEGIN UPDATE pack_changes SET n = n + 1; END;

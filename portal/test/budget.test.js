@@ -43,6 +43,7 @@ describe("rows read, on a Board of the real one's size", () => {
     expect(m.top(99)).not.toContain("FROM claim_people");
     await costs("the timer's alarms", 200, () => recordAlarms({ ...env, DB: m.DB }));
     await costs("the stamp", 25, page("/board/control-room/stamp", c));
+    await page("/board/pack")();
     await costs("the list, for a visitor", 550, page("/board"));
     await costs("a search of the list for words", 550, page("/board?q=words"));
     const words = m.rows();
@@ -61,6 +62,11 @@ describe("rows read, on a Board of the real one's size", () => {
     expect(fresh).toBe(14);
     await costs("To review, with 14 new posts", 850, page("/board/inbox", c));
     expect(m.top(99)).not.toContain("SELECT r.id, r.title, r.body");
+    // The pack's ranking is kept until a bone, a name or a credit changes (src/ranking.js)
+    await run("UPDATE bones SET amount = amount + 1 WHERE id = 1");
+    await costs("the pack, after a change of its ranking", 330, page("/board/pack"));
+    await costs("the pack", 15, page("/board/pack"));
+    await costs("the pack of all time", 15, page("/board/pack?tab=all"));
     await costs("the page to merge one of them", 480, page("/board/inbox/230/merge", c));
     // A search for similar items, as a title is typed: every item's words once, then those of the changed ones
     await forgetWords();
@@ -91,9 +97,9 @@ describe("a day of the Board", () => {
   // the page asks for the stamp each 15 seconds, and reads itself again each
   // minute, which is the most it does.
   //
-  // 1.59 million. 1.51 is what was measured; the rest are the count of the day's
+  // 1.63 million. 1.51 is what was measured; the rest are the count of the day's
   // reads and the guesses at the end
-  const VISIBLE = 10, LIMIT = 1610000;
+  const VISIBLE = 10, LIMIT = 1650000;
   it("24 busy hours are well under the free plan's rows", async () => {
     await bigBoard();
     const c = "zb_s=" + (await startSession(env, 1)).match(/zb_s=([^;]+)/)[1], { token } = await newMachine(env, 1, "Mac"), m = meter(), envOver = { DB: m.DB };
@@ -128,6 +134,7 @@ describe("a day of the Board", () => {
     }
     clock.mockRestore();
     await hour("the stamp", 240, page("/board/control-room/stamp", c), VISIBLE);
+    await page("/board/pack")();
     await hour("an item", 233, page("/board/50"));
     await hour("the list", 10, page("/board"));
     await hour("the README's picture", 19, page("/board/readme.png"));
@@ -157,6 +164,9 @@ describe("a day of the Board", () => {
     // The first call of a tool looks back a week, the next ones to the one before
     await hour("the tool's first activity", 1, mcp("activity"), 4);
     await hour("the tool's activity", 4, mcp("activity"));
+    await hour("the pack", 10, page("/board/pack"));
+    await run("UPDATE bones SET amount = amount + 1 WHERE id = 1");
+    await hour("the list, after a change of the pack's ranking", 2, page("/board"));
     await hour("the page to merge a post", 12, page("/board/inbox/230/merge", c), 1);
     const logged = () => { const fd = new FormData(); fd.append("body", "It stops here"); fd.append("pics", new File(["boot\n"], "boot.txt")); return call("/board/50/comment", { method: "POST", cookie: c2, body: fd, envOver }).then(r => expect(r.status).toBe(303)); };
     await hour("a comment with a log", 1, logged);
@@ -165,7 +175,7 @@ describe("a day of the Board", () => {
     said.push(["the kept numbers", 1, once]);
     const day = Math.round(said.reduce((a, [, n, one]) => a + n * one, 0)), table = said.map(([what, n, one]) => `${what}: ${Math.round(one)} rows, ${n} a day, ${Math.round(n * one)}`).join("\n");
     expect(day, `${day} rows a day\n${table}`).toBeLessThanOrEqual(LIMIT);
-  });
+  }, 30000);
 });
 
 describe("the part of the line that is kept", () => {

@@ -43,9 +43,11 @@ export const TOYS = {
 
 // The most of each kind one person earns in a day
 const CAP = { answer: 120, verify: 25, bug_ok: 50, idea_ok: 50, merged_second: 25, logs_helped: 50 };
-const KIND_OF = { bug_ok: "bug", bug_fixed: "bug", idea_ok: "idea", idea_shipped: "idea", answer: "test", verify: "test", pr_merged: "code", pr_released: "code" };
+export const KIND_OF = { bug_ok: "bug", bug_fixed: "bug", idea_ok: "idea", idea_shipped: "idea", answer: "test", verify: "test", pr_merged: "code", pr_released: "code" };
 
 const OK = "status = 'ok'";
+// A test report that proves its logs, by the archive or by a maintainer's look
+export const LOGS_PROVED = "sent_at IS NOT NULL AND ((logs_ok = 1 AND checked != 2) OR checked = 1)";
 export async function totals(db, personId) {
   const r = await db.prepare(`SELECT COALESCE(SUM(CASE WHEN status = 'ok' THEN amount END), 0) AS all_,
       COALESCE(SUM(CASE WHEN status = 'ok' AND season IS NULL THEN amount END), 0) AS season,
@@ -54,7 +56,7 @@ export async function totals(db, personId) {
 }
 export async function facts(db, personId) {
   const rows = (await db.prepare(`SELECT kind, COALESCE(season, 'now') AS s FROM bones WHERE person_id = ? AND ${OK}`).bind(personId).all()).results;
-  const logs = await db.prepare("SELECT 1 FROM reports WHERE person_id = ? AND sent_at IS NOT NULL AND ((logs_ok = 1 AND checked != 2) OR checked = 1)").bind(personId).first();
+  const logs = await db.prepare(`SELECT 1 FROM reports WHERE person_id = ? AND ${LOGS_PROVED}`).bind(personId).first();
   return {
     deeds: rows.length,
     kinds: new Set(rows.map(r => KIND_OF[r.kind]).filter(Boolean)).size,

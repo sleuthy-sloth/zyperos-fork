@@ -57,6 +57,9 @@ export async function bigBoard(t = Date.now()) {
   range(80, i => add("INSERT INTO pending_interest (request_id, provider, provider_id, vote) VALUES (?, 'discord', ?, 1)", i, "waits" + i));
   range(14, i => add("INSERT INTO tickets (id, ip_hash, size, key, created_at, request_id) VALUES (?, 'h', 1, 'k', ?, ?)", "ticket" + i, t - i * HOUR, i % 2 ? 200 + i : null));
   range(30, i => add("INSERT INTO alarms (id, key, on_since, off_at) VALUES (?, 'queue', ?, ?)", i, t - i * 5 * HOUR, t - i * 5 * HOUR + HOUR));
+  // The pack: 160 bones of 40 people, half of them this season's, and who waits for a first sign-in
+  range(160, i => add("INSERT INTO bones (person_id, amount, kind, ref, status, season, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", 1 + (i % 40), 10 + (i % 5) * 5, ["bug_ok", "idea_ok", "answer", "bug_fixed", "verify", "pr_merged", "idea_shipped"][i % 7], "req:" + i, i % 16 ? "ok" : "held", i % 2 ? null : i % 4 ? "1.1.1" : "1.1.2", t - i * HOUR));
+  range(60, i => add("INSERT INTO past_credits (name, provider, provider_id, release, kind, item) VALUES (?, 'github', ?, ?, ?, ?)", "helper " + (i % 25), "past" + (i % 25), "1.0." + (i % 5), ["bug", "idea", "code"][i % 3], "Item " + i));
   range(12, i => add("INSERT INTO pull_holds (person_id, pr, seen, at) VALUES (1, ?, ?, ?)", 900 + i, t - i * HOUR, t - i * HOUR));
   range(92, i => add("INSERT INTO alarm_notes (alarm_id, step, via, note, created_at) VALUES (?, 'note', 'a tool', 'words', ?)", 1 + (i % 30), t - i * HOUR));
   for (let i = 0; i < list.length; i += 500) await db.batch(list.slice(i, i + 500));
