@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* See recsign.h. */
+#include "recsign.h"
+
+#include "platform.h"
+#include "recpill.h"
+#include "record.h"
+#include "theme.h"
+
+#include <SDL.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define LOOK_MS 250
+
+static struct {
+	bool         on, up;             /* one runs; its pill is on the panel */
+	Uint32       began;
+	long         ms;                 /* what its clock was taken from */
+	SDL_Surface *words;              /* how to stop it, while that is said */
+	bool         asked;
+	recpill_look look;
+	ds_theme     colors;
+	uint32_t    *px;
+	size_t       room;
+} G;
+
+static void words_gone(void)
+{
+	if (G.words) SDL_FreeSurface(G.words);
+	G.words = NULL;
+}
+
+/* Painted and put up; false where it did not go up, and is tried again */
+static bool put(const recpill_look *l, int sw, float scale)
+{
+	int w, h, x, y;
+	size_t n;
+
+	recpill_size(scale, l, G.words ? G.words->w : 0, &w, &h);
+	n = (size_t)w * (size_t)h;
+	if (n > G.room) {
+		uint32_t *more = realloc(G.px, n * sizeof *more);
+
+		if (!more) return false;
+		G.px = more;
+		G.room = n;
+	}
+	recpill_place(scale, w, sw, 0, false, &x, &y);
+	recpill_render(G.px, w, h, w, scale, l, G.words ? G.words->pixels : NULL, G.words ? G.words->w : 0,
+	               G.words ? G.words->h : 0, theme());
+	return plat_sign_show(G.px, w, h, x, y);
+}
+
+void recsign_tick(const sysrec *r)
+{
+	const Uint32 now = plat_now_ms();
+	recpill_look l;
+	float scale;
+	int sw;
+
+	if (r->state != SYSREC_ON) {
+		if (G.up) plat_sign_show(NULL, 0, 0, 0, 0);
+		words_gone();
+		G.on = G.up = G.asked = false;
+		return;
+	}
+	/* Its clock is the recording's, taken again at each new look */
+	if (!G.on || r->ms != G.ms) {
+		G.ms = r->ms;
+		G.began = now - (Uint32)r->ms;
+	}
+	G.on = true;
+	if (!plat_sign_room(&sw, &scale)) {
+		G.up = false;
+		return;
+	}
+	memset(&l, 0, sizeof l);
+	recpill_at(now - G.began, &l);
+	/* Made once for a recording, and only while they are said */
+	if (l.open > 0 && !G.asked) {
+		G.asked = true;
+		G.words = record_words(plat_renderer());
+	} else if (l.open <= 0) {
+		words_gone();
+	}
+	if (G.up && !memcmp(&l, &G.look, sizeof l) && !memcmp(theme(), &G.colors, sizeof G.colors)) return;
+	G.look = l;
+	G.colors = *theme();
+	G.up = put(&l, sw, scale);
+}
+
+void recsign_poll(void)
+{
+	static sysrec now;
+	static Uint32 due;
+	const Uint32 t = plat_now_ms();
+
+	if (!due || (Sint32)(t - due) >= 0) {
+		due = t + LOOK_MS ? t + LOOK_MS : 1;
+		sysrec_watch();
+		sysrec_look(&now);
+	}
+	recsign_tick(&now);
+}

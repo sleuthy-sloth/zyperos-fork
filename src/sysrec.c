@@ -27,12 +27,15 @@ static bool    g_stop;              /* asked for before it was there to hear it 
 static int64_t g_began;             /* on this clock, ms */
 static int64_t g_asked;             /* when it was started from here, 0 for not */
 static char    g_path[1100];
+static bool    g_watch;             /* the last word is another's to take */
 
 void sysrec_at(const char *capture, const char *door)
 {
 	g_capture = capture;
 	g_door = door;
 }
+
+void sysrec_watch(void) { g_watch = true; }
 
 static int64_t now_ms(void)
 {
@@ -97,7 +100,7 @@ static bool last(sysrec *r)
 	if (!(f = fopen(p, "r"))) return false;
 	(void)!fgets(line, sizeof line, f);
 	fclose(f);
-	unlink(p);
+	if (!g_watch) unlink(p);
 	r->saved = !strncmp(line, "SAVED", 5);
 	r->full = value(line, "full", v, sizeof v) && !strcmp(v, "1");
 	r->big = value(line, "big", v, sizeof v) && !strcmp(v, "1");

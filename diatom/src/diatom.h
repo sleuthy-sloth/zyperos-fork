@@ -544,6 +544,8 @@ typedef struct {
 	 * every hold is that, to end it. 0, absent in RUN: it does not. -1, a
 	 * SETREC without it */
 	int  recwhole;
+	/* ...and recms=, how long the one that runs has, for its pill */
+	unsigned recms;
 	char layout[16];       /* SETSCREENS: a name from scr_layout_names */
 	char swap[4];          /* SETSCREENS: "1" | "0"; empty leaves it */
 	int  console;          /* RUN / SETCHEEVOS */

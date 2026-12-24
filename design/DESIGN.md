@@ -10041,6 +10041,13 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   on a plane of its own is not in it: the volume bar over a port, a recording's
   pill. A handheld whose GPU cannot has its CPU read the panel, at three to
   four times the cost.
+- **Its pill is a game's** *(2026-12-24)*, in the same corner of every screen,
+  for as long as it runs. It is on the display's cursor window (src/recplane.h)
+  and never in the frame, so it is not in the video. Whoever draws the screen
+  puts it there: the launcher (src/recsign.h), Diatom, told how long it has run
+  by `recms=` beside `recwhole=2`, and portkeys over a port, which borrows the
+  port's display for each change of it alone. A display with no such window
+  shows none.
 - **One hold ends what runs.** A recording begun on the home goes on through
   the games opened after it, and there the hold ends it, in a system on the
   list too: there is never one of the game beside one of the screen. It has the
@@ -10073,7 +10080,8 @@ Host shots: `rec-pill`, `rec-pill-closed`, `popup-rec-saved`,
 to the card in the real launcher; `check-diatom` (test/rec.py) every frame and
 all the sound handed over, the game's rate with an encoder that is slow or
 stuck, and each way it ends; `check-zyrec` the file, read back; `check-recpill`
-the pill; `check-recsys` the lists.
+the pill, and `check-recplane` its place on the display's own window;
+`check-recsys` the lists.
 
 **MENU and a button, on every screen** *(2026-11-22: a screenshot
 on every screen with MENU+L1 and a lock with MENU+L2, both in the

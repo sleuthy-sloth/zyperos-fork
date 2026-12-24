@@ -195,6 +195,16 @@ bool plat_still_size(SDL_Point *size);   /* optional: false */
  * the frame. For a picture that starts from what the panel shows
  * (src/loadstate.h): read, never drawn into. */
 SDL_Texture *plat_shown(void);   /* optional: NULL */
+/* A sign on the panel beside the frame, in no picture of the frame: the pill
+ * of a recording of the whole screen (src/recsign.h), which would else be in
+ * the video. plat_sign_room says whether one can go up now, how wide the
+ * panel is as it is seen, and its pixels to a unit; false while a game has
+ * the display and on a display with no layer over the frame.
+ * plat_sign_show puts `px` (w x h of 0xAARRGGBB, straight alpha) there with its top
+ * left at (x, y), in the panel's pixels as it is seen, in place of the one
+ * before; NULL takes it off. */
+bool plat_sign_room(int *panel_w, float *scale);   /* optional: false */
+bool plat_sign_show(const uint32_t *px, int w, int h, int x, int y);   /* optional: false */
 /* The same file, with nothing shown: the panel keeps what it had */
 bool plat_save_screen_hidden(const char *path);   /* optional: false */
 /* plat_save_screen's opposite: a picture of the panel as the panel shows it,

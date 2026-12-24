@@ -16,6 +16,8 @@ bool sysrec_can(void);
 void sysrec_held(void);
 /* One runs, or is about to */
 bool sysrec_runs(void);
+/* How long it has run at the last look, ms: 0 before its first picture */
+long sysrec_ms(void);
 /* The handheld turns off: it ends now, and is on the card before the card
  * goes (plastron's shutdown waits for what runs from it) */
 void sysrec_off(void);

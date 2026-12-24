@@ -210,6 +210,7 @@
 #include "stats_screen.h"
 #include "ingame_screen.h"
 #include "stickcal_screen.h"
+#include "recsign.h"
 #include "sysrec_screen.h"
 #include "capjoin.h"
 #include "sysmenu_screen.h"
@@ -7279,6 +7280,14 @@ static int port_rec_main(const char *folder)
 	return bad != 0;
 }
 
+/* A capture that began, and the pill of a recording, which was portkeys's to
+ * draw until it lent this menu the display */
+static void port_menu_poll(void)
+{
+	capjoin_poll();
+	if (sysrec_can()) recsign_poll();
+}
+
 /* --port-menu TAG GAME (src/portmenu.h): the in-game menu over a program of
  * its own (OpenBOR, the standalone Flycast, a port from the Ports
  * shelf and PortMaster itself, whose GAME is the port's script), and only
@@ -7387,7 +7396,7 @@ static int port_menu_main(int argc, char **argv)
 	/* Its own word to a capture: portkeys says the port may be seen, not a
 	 * menu with a network's name. Before its first frame, too. */
 	capjoin_poll();
-	plat_each_poll(capjoin_poll);
+	plat_each_poll(port_menu_poll);
 	/* The buttons this menu's alone where portkeys cannot empty the
 	 * stopped program's queues of its presses afterwards (platform.h) */
 	plat_input_alone();
@@ -7461,6 +7470,7 @@ static int port_menu_main(int argc, char **argv)
 	 * hotkeys in force, which its Controls may have changed; the shot's
 	 * folder stays the one the hand-over named (src/portmenu.h) */
 	if (port_hotkeys(s->tag)) p8_keys_save(s, g_port_file, NULL);
+	record_words_port(a.r);
 	/* MP4 opened from it: its queue back to the follower, as it is now */
 	if (g_port_mp4_up) {
 		book_keep(true);

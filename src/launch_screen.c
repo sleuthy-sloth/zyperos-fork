@@ -492,6 +492,7 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 		                 DS_LIGHT);
 		notice_render_ex(T(S_HOTKEYS_SHOT_SAVED), folder, NULL, NOTICE_SLOT, 0, 0, plat_flag(PORT_SHOT_DARK),
 		                 DS_DARK);
+		record_words_port(a->r);
 		/* MENU's lock over it needs nothing rendered now: portkeys starts
 		 * the launcher for it, and the lock is this one's (port_lock) */
 	}

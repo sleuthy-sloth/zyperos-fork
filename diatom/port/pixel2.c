@@ -782,6 +782,7 @@ static void backlight_write(int raw)
 /* ==================== GL ==================================================== */
 
 #include "rec_host.h"   /* the recording pill, drawn there */
+#include "recplane.h"
 #include "gles_draw.h"
 
 /* ==================== KMS =================================================== */
@@ -911,9 +912,12 @@ static bool take_display(void)
 	return true;
 }
 
+static void rec_beside_off(void);
+
 static void give_display(void)
 {
 	if (!g_have_master) return;
+	rec_beside_off();
 	if (drmDropMaster(g_drm_fd) != 0)
 		port_logf(DIATOM_LOG_WARN, RK_PORT ": drop master: %s", strerror(errno));
 	g_have_master = false;
@@ -1104,6 +1108,41 @@ unsigned diatom_port_refreshes_missed(void)
 	return __atomic_load_n(&g_refreshes_missed, __ATOMIC_RELAXED);
 }
 
+/* The pill of a recording of the whole screen (rec_host.h), on the display's
+ * cursor window (recplane.h). The presenting thread's, once a frame is on the
+ * panel: no flip is under way then, and the window's change waits for none */
+static bool g_beside_up;
+
+static recplane_panel beside_panel(void)
+{
+	return (recplane_panel){ g_drm_fd, g_crtc_id, g_mode.hdisplay, g_mode.vdisplay };
+}
+
+static void rec_beside_off(void)
+{
+	const recplane_panel p = beside_panel();
+
+	if (g_beside_up) recplane_hide(&p);
+	g_beside_up = false;
+}
+
+static void rec_beside(void)
+{
+	static rec_drawn d;
+	const recplane_panel p = beside_panel();
+	bool moved;
+	int x, y;
+
+	if (g_surface_w <= 0 || !rec_paint(&d, true, unit_scale(), &moved)) {
+		rec_beside_off();
+		return;
+	}
+	if (!moved && g_beside_up) return;
+	recpill_place(unit_scale(), d.w, g_surface_w, g_hud_on ? g_rec_under : 0,
+	              __atomic_load_n(&g_lowbat, __ATOMIC_RELAXED), &x, &y);
+	g_beside_up = recplane_show(&p, d.px, d.w, d.h, x, y);
+}
+
 /* Put what was just swapped on glass, and wait until it is. */
 static void show_frame(void)
 {
@@ -1165,6 +1204,7 @@ static void show_frame(void)
 
 	if (g_shown_bo) gbm_surface_release_buffer(g_gbm_surface, g_shown_bo);
 	g_shown_bo = bo;
+	rec_beside();
 }
 
 /* ==================== the presenting thread ================================= */

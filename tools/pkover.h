@@ -4,7 +4,7 @@
  * ("Getting hot"), and over your PICO-8 the low-battery disc and On-Screen
  * Stats, each where and as Diatom draws it over a game
  * (diatom/port/gles_draw.h, draw_scene): the stats line under the rest, the
- * notice, the bar, the disc on top. The window is one plane, so whatever is
+ * pill of a recording of the screen, the notice, the bar, the disc on top. The window is one plane, so whatever is
  * up goes into one buffer the size of all of it together, turned onto a
  * portrait panel as the bar always was.
  *
@@ -29,7 +29,7 @@ typedef struct {
 	int x, y, w, h;
 } pk_layer;
 
-enum { PK_LAYER_HUD, PK_LAYER_NOTICE, PK_LAYER_BAR, PK_LAYERS };
+enum { PK_LAYER_HUD, PK_LAYER_REC, PK_LAYER_NOTICE, PK_LAYER_BAR, PK_LAYERS };
 
 typedef struct {
 	pk_layer layer[PK_LAYERS];   /* drawn in this order */

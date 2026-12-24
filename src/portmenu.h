@@ -264,6 +264,10 @@ static inline bool port_seen(const char *tag)
  * have a NOTICE_SLOT, for a frame of the recording */
 #define PORT_REC_ARG   "--port-recording"
 #define PORT_REC_POPUP "/tmp/zyperos-port-rec-%s-%s.dtov"
+/* The words of the pill portkeys shows while one runs, "Hold MENU + L1 to
+ * stop" (src/record.h's record_words): written as the port is handed over, and
+ * again as a menu over it ends, which may have given the hold another button */
+#define PORT_REC_WORDS "/tmp/zyperos-port-rec-words.dtov"
 /* And "Shader / CRT", Next Shader's pop-up (DESIGN.md 11.61), one for each
  * shader your PICO-8 is offered (src/p8fx.h's p8fx_shaders) in each theme,
  * rendered when the hotkey has a key: the SHADERS name, then "light" or

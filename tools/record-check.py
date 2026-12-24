@@ -247,6 +247,8 @@ def whole(desk, tmp):
         check(until(lambda: len(shots(h.card, '.png')) == 1), 'a press: a screenshot')
         h.chord(HOLD + 0.6)
         check(begun(0), 'held: the whole screen is recorded')
+        check(wait_count(h.dlog, 'rec pill beside the frame', 0), "its pill is over the game, beside the frame")
+        check(until(lambda: re.search(r'rec pill on words=([1-9]\d*)x([1-9]\d*)', h.dlog.read_text(errors='replace'))), 'with its words')
         time.sleep(2)
         h.chord(HOLD + 0.6)
         check(said(h, 'said over the game: Recording saved / Screenshots/Virtual Boy'), 'held again: "Recording saved" over the game')

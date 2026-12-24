@@ -37,6 +37,9 @@ bool sysrec_start(const char *programs, const char *file, int fps);
 /* What there is of one now, whoever started it. Never waits; a few times a
  * second is enough. */
 void sysrec_look(sysrec *r);
+/* Only ever looked at from here: how it ended stays to be said by another
+ * program, which is told of it as if this one had not looked */
+void sysrec_watch(void);
 /* It ends, and is saved: heard by sysrec_look as every other end */
 void sysrec_stop(void);
 

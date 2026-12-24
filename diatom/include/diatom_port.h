@@ -611,6 +611,13 @@ void diatom_port_hud(bool on, double fps, double speed);
  * is correct. */
 void diatom_port_rec(bool on, const uint8_t *bgra, int w, int h);
 
+/* The same pill for a recording of the whole screen, which is the
+ * launcher's and `ms` old: beside the frame, on a layer of the display's
+ * own, as in the frame it would be in the video. Again while it is up: the
+ * time is taken anew. Its words and its end are diatom_port_rec's. A port
+ * whose display has no such layer shows none, never one in the frame. */
+void diatom_port_rec_beside(uint32_t ms);
+
 /* The screen's colors file (PANELGAMMA_COLOR_FILE, Screen Colors and Night
  * Mode as the launcher keeps them) changed while the game runs (SETSCREEN:
  * the launcher's FN switch turned Night Mode): read it again and load the

@@ -231,6 +231,13 @@ if r:
     check("recwhole=2: the hold ends that one, and begins none", lines(r, "HOTKEY") == ["HOTKEY\tkey=recwhole"] and
           not r.shots and not r.recs, r.got)
 
+r = run("the whole screen's, and its pill", f"40:{M};43:;", 120, keys="\trecwhole=2\trecms=65000")
+if r:
+    at = [int(x) for x in re.findall(r"rec pill beside the frame at=(\d+)", r.log)]
+    check("beside the frame, from the time it has", at and 65000 <= at[0] < 95000 and not re.findall(r"rec pill on", r.log),
+          r.log[-400:])
+    check("and again after the game's menu, later", len(at) == 2 and at[1] > at[0], at)
+
 r = run("no recording here", f"40:{M};43:{ML};140:;", 80, rec="", until=said("SHOT\t"))
 if r:
     check("no rec=: the screenshot at the press, still held", lines(r, "HOTKEY") == ["HOTKEY\tkey=shot"] and r.polls < 140 and

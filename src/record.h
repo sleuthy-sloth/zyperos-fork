@@ -30,6 +30,10 @@ void record_tick(void);
  * panel, so while a game has it too. */
 SDL_Surface *record_words(SDL_Renderer *r);
 
+/* The same into portkeys's file (PORT_REC_WORDS), for a recording that runs
+ * over a port or begins there; nothing where the screen is not recorded */
+void record_words_port(SDL_Renderer *r);
+
 /* The pill as Diatom draws it, `ms` into a recording, at the top right of
  * the frame being drawn: for a shot */
 void record_pill_shot(SDL_Renderer *r, unsigned ms);

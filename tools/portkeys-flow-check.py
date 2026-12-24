@@ -24,7 +24,7 @@ wait = source.index('static int menu_waiting(bool lock)\n{')
 wait_end = source.index("/* A process's state letter", wait)
 # And the degrees "Getting hot" is said at over a port, whole: heat_trip_c
 heat = source.index('static int heat_trip_c(int saved, const char *sysroot)\n{')
-heat_end = source.index("/* A notice from the launcher's file", heat)
+heat_end = source.index('/* 0xAARRGGBB with straight alpha', heat)
 # And the Bluetooth headset's volume, whole: headset_volume
 hs = source.index('static const char *headset;')
 hs_end = source.index('static void apply_volume(void)', hs)

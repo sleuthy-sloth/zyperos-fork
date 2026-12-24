@@ -296,7 +296,7 @@ static void draw_rec(bool hud, bool disc, bool turned)
 	bool moved;
 	int x, y;
 
-	if (g_surface_w <= 0 || !rec_paint(&d, unit_scale(), &moved)) return;
+	if (g_surface_w <= 0 || !rec_paint(&d, false, unit_scale(), &moved)) return;
 	glBindTexture(GL_TEXTURE_2D, g_rec_tex);
 	if (moved) {
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);

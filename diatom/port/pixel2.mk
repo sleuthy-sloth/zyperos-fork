@@ -11,7 +11,8 @@ PIXEL2_PKGS := sdl2 egl glesv2 gbm libdrm
 # motor, through the joypad's force feedback (port/rumble_evdev.c); the
 # display's gamma table, emptied (port/panelgamma.c); the FPS readout,
 # ZyperOS's own drawing of it too (port/hud.c), and a recording's pill
-# (port/recpill.c)
-SRC += port/osdbar.c port/themefile.c port/rumble_evdev.c port/panelgamma.c port/hud.c port/recpill.c
+# (port/recpill.c), beside the frame where it is the whole screen's
+# (port/recplane.c)
+SRC += port/osdbar.c port/themefile.c port/rumble_evdev.c port/panelgamma.c port/hud.c port/recpill.c port/recplane.c
 CFLAGS  += $(shell $(PKG_CONFIG) --cflags $(PIXEL2_PKGS))
 LDFLAGS += $(shell $(PKG_CONFIG) --libs $(PIXEL2_PKGS)) -lm -ldl -lpthread

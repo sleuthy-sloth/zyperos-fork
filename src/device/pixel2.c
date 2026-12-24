@@ -26,6 +26,7 @@
 #include "db.h"
 #include "device.h"
 #include "displayback.h"
+#include "recplane.h"
 #include "fileio.h"
 #include "fnswitch.h"   /* the FN switch's job: plat_mute_poll mutes while it holds Mute */
 #include "hwput.h"
@@ -437,6 +438,8 @@ static bool take_back(unsigned max_ms, int *err)
 	/* Diatom set the table for its own steps; this is the backlight's value
 	 * now, which a game that crashed mid-step may have left untabled */
 	display_held = true;
+	/* One a program that crashed left over the frame */
+	plat_sign_show(NULL, 0, 0, 0, 0);
 	display_gamma("taking the display back");
 	/* With no panel found (said once, at the start), nothing to light */
 	lit = px_panel.crtc ? displayback_relight(drm_fd, &px_panel) : 0;
@@ -622,6 +625,30 @@ void plat_draw_to_screen(void) { SDL_SetRenderTarget(ren, screen_tex); }
 
 /* Every frame is drawn in screen_tex and then shown from it */
 SDL_Texture *plat_shown(void) { return screen_tex; }
+
+/* A sign beside the frame, on the display's cursor window (src/recplane.h):
+ * a master's to put there, so taken down before the display is let go of */
+static recplane_panel sign_panel(void)
+{
+	return (recplane_panel){ display_held ? drm_fd : -1, px_panel.crtc, panel_w, panel_h };
+}
+
+bool plat_sign_room(int *w, float *scale)
+{
+	if (!display_held || display_lost || !video_shown || drm_fd < 0 || !px_panel.crtc) return false;
+	*w = panel_turn ? panel_h : panel_w;
+	*scale = (float)(panel_turn ? pic.h : pic.w) / ZYPEROS_SCREEN_W;
+	return true;
+}
+
+bool plat_sign_show(const uint32_t *px, int w, int h, int x, int y)
+{
+	const recplane_panel p = sign_panel();
+
+	if (px) return recplane_show(&p, px, w, h, x, y);
+	recplane_hide(&p);
+	return true;
+}
 
 /* The picture as plat_save_screen writes it, drawn in a texture of the
  * panel's size and read back from there: the panel itself is not touched,
@@ -855,6 +882,9 @@ void plat_video_quit(void)
 	plat_osd_forget();
 	sfx_forget();
 	if (ren) { SDL_DestroyRenderer(ren); ren = NULL; }
+	/* While the display and its file are still this process's */
+	plat_sign_show(NULL, 0, 0, 0, 0);
+	recplane_forget();
 	if (win) { SDL_DestroyWindow(win); win = NULL; }
 	drm_fd = -1;
 	display_held = false;
@@ -880,9 +910,10 @@ unsigned device_game_wait(unsigned ms) { return ms; }
  * same). */
 void device_display_release(void)
 {
-	int err = 0;
-	int took = displayback_give(&px_splash, drm_fd, g_port_menu ? NULL : tell_splash,
-	                            SPLASH_TAKE_MS, &err);
+	int err = 0, took;
+
+	plat_sign_show(NULL, 0, 0, 0, 0);
+	took = displayback_give(&px_splash, drm_fd, g_port_menu ? NULL : tell_splash, SPLASH_TAKE_MS, &err);
 
 	if (took >= 0)
 		fprintf(stderr, "video: took the display from the splash in %d ms, for a game "

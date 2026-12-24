@@ -1102,6 +1102,13 @@ void diatom_port_rec(bool on, const uint8_t *bgra, int w, int h)
 	fflush(stdout);
 }
 
+void diatom_port_rec_beside(uint32_t ms)
+{
+	if (!getenv("DIATOM_HOLD_LOG")) return;
+	printf("diatom: rec pill beside the frame at=%u\n", (unsigned)ms);
+	fflush(stdout);
+}
+
 /* Nothing to drain: this port presents synchronously inside
  * diatom_port_present - SDL_RenderPresent has returned by the time it does,
  * so there is never a flip in flight to wait for. The definition exists

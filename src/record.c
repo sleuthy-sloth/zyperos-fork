@@ -8,6 +8,7 @@
 #include "menukeys.h"
 #include "menukeys_screen.h"
 #include "platform.h"
+#include "portmenu.h"
 #include "recpill.h"
 #include "recsys.h"
 #include "shotname.h"
@@ -34,6 +35,7 @@
 static bool g_refused;
 static char g_shots[CFG_STR * 4];     /* the game's, for the whole screen's recording */
 static int  g_told;                   /* recwhole= as Diatom has it */
+static bool g_timed;                  /* ...and recms= from its first picture on */
 
 static int whole_now(void) { return !sysrec_can() ? 0 : sysrec_runs() ? 2 : 1; }
 
@@ -52,8 +54,9 @@ void record_run_keys(const system_cfg *s, const char *shots, char *keys, size_t 
 
 	snprintf(g_shots, sizeof g_shots, "%s", shots);
 	g_told = whole_now();
+	g_timed = sysrec_ms() > 0;
 	if (g_told) {
-		snprintf(add, sizeof add, "recwhole=%d", g_told);
+		snprintf(add, sizeof add, "recwhole=%d\trecms=%ld", g_told, sysrec_ms());
 		key_on(keys, n, add);
 	}
 	if (on == RECSYS_NONE) return;
@@ -69,9 +72,10 @@ void record_run_keys(const system_cfg *s, const char *shots, char *keys, size_t 
 void record_tick(void)
 {
 	sysrec_poll_over();
-	if (whole_now() == g_told) return;
+	if (whole_now() == g_told && (g_told != 2 || g_timed == (sysrec_ms() > 0))) return;
 	g_told = whole_now();
-	plat_resident_line("SETREC\trecwhole=%d", g_told);
+	g_timed = sysrec_ms() > 0;
+	plat_resident_line("SETREC\trecwhole=%d\trecms=%ld", g_told, sysrec_ms());
 }
 
 /* ---- the pill's words ---------------------------------------------------- */
@@ -189,19 +193,38 @@ void record_pill_shot(SDL_Renderer *r, unsigned ms)
 
 /* ---- over the game ------------------------------------------------------- */
 
+void record_words_port(SDL_Renderer *r)
+{
+	SDL_Surface *s;
+
+	if (!sysrec_can()) return;
+	s = record_words(r);
+	if (!s || !border_write_dtov(s, plat_flag(PORT_REC_WORDS))) fprintf(stderr, "record: no words for the pill over a port\n");
+	if (s) SDL_FreeSurface(s);
+}
+
+/* The pill's words, for the one that Diatom has up */
+static void words_send(app *a)
+{
+	SDL_Surface *s = a ? record_words(a->r) : NULL;
+
+	if (s && border_write_dtov(s, plat_flag(WORDS_FILE))) plat_resident_line("SETREC\tpath=%s", plat_flag(WORDS_FILE));
+	else fprintf(stderr, "record: no words for the pill\n");
+	if (s) SDL_FreeSurface(s);
+}
+
 bool record_said(app *a, const char *key, const char *path)
 {
 	if (!strcmp(key, "rec")) {
-		SDL_Surface *s = a ? record_words(a->r) : NULL;
-
-		if (s && border_write_dtov(s, plat_flag(WORDS_FILE))) plat_resident_line("SETREC\tpath=%s", plat_flag(WORDS_FILE));
-		else fprintf(stderr, "record: no words for the pill\n");
-		if (s) SDL_FreeSurface(s);
+		words_send(a);
 		return true;
 	}
 	if (!strcmp(key, "recwhole")) {
+		const bool ran = sysrec_runs();
+
 		sysrec_held_over(g_shots[0] ? g_shots : NULL);
 		record_tick();
+		if (!ran && sysrec_runs()) words_send(a);
 		return true;
 	}
 	if (!strcmp(key, "norec")) {

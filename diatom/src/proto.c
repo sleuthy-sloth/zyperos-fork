@@ -365,6 +365,7 @@ static void parse_line(char *line, diatom_msg *out)
 		else if (!strcmp(field, "rec"))
 			snprintf(out->rec, sizeof out->rec, "%s", v);
 		else if (!strcmp(field, "recgpu")) out->recgpu = (strcmp(v, "1") == 0);
+		else if (!strcmp(field, "recms")) out->recms = (unsigned)strtoul(v, NULL, 10);
 		else if (!strcmp(field, "recwhole")) out->recwhole = v[0] == '1' ? 1 : v[0] == '2' ? 2 : 0;
 		else if (!strcmp(field, "menukeys"))
 			snprintf(out->menukeys, sizeof out->menukeys, "%s", v);
@@ -595,8 +596,10 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * is the launcher's): a hold in a game that rec= does not make says
 		 * HOTKEY key=recwhole and takes no screenshot, and so does every
 		 * hold while the launcher has said, there or by SETREC recwhole=2,
-		 * that one runs. Additive: an old Diatom ignores it and says norec;
-		 * an old launcher sends none, and nothing changes. */
+		 * that one runs. recms=, beside a 2 and again once it is known, is
+		 * how long it has run, for its pill. Additive: an old Diatom ignores
+		 * them and says norec; an old launcher sends none, and nothing
+		 * changes. */
 		/* RUN menu= (later, with the launcher's MENU Button): r3 or l3, that
 		 * stick's press is MENU and never the game's; select, SELECT alone
 		 * held a second is MENU (chord.h). Additive: an old Diatom ignores

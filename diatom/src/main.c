@@ -114,6 +114,8 @@ typedef struct diatom_session {
 	bool          rec_gpu;
 	/* RUN recwhole=: the launcher records the whole screen, and does (2) */
 	int           rec_whole;
+	/* ...recms=, how long it has run */
+	unsigned      rec_whole_ms;
 	/* RUN menukeys=: MENU's chords (chord.h, mchord), "" for none */
 	const char   *menukeys;
 	/* RUN menumark=: MENU's key on the settings pill over SELECT's hold */
@@ -1693,6 +1695,8 @@ static char g_pause_for[16];
 static char   g_rec_bin[1024];   /* RUN rec=, "" for none or off */
 static bool   g_rec_gpu;
 static int    g_rec_whole;         /* RUN and SETREC recwhole= */
+static uint64_t g_rec_whole_t0;    /* ...since when, where it is 2 */
+static bool   g_rec_beside;        /* the pill that is up is that one's */
 static double g_rec_rate, g_rec_fps;
 static int    g_rec_max_w, g_rec_max_h;
 static bool   g_rec_pill;
@@ -1703,9 +1707,28 @@ static void rec_pill_off(void)
 {
 	if (!g_rec_pill) return;
 	diatom_port_rec(false, NULL, 0, 0);
-	g_rec_pill = false;
+	g_rec_pill = g_rec_beside = false;
 	free(g_rec_words);
 	g_rec_words = NULL;
+}
+
+/* How the launcher's own recording stands: RUN's word, and SETREC's */
+static void rec_whole_set(int whole, unsigned ms)
+{
+	g_rec_whole = whole;
+	g_rec_whole_t0 = diatom_port_now_us() - (uint64_t)ms * 1000;
+	if (g_rec_beside && whole == 2) diatom_port_rec_beside(ms);
+}
+
+/* Its pill, up for as long as it runs: again after the game's menu too */
+static void rec_whole_pill(void)
+{
+	if (g_rec_whole == 2 && !g_rec_pill && !rec_on()) {
+		diatom_port_rec_beside((uint32_t)((diatom_port_now_us() - g_rec_whole_t0) / 1000));
+		g_rec_pill = g_rec_beside = true;
+	} else if (g_rec_whole != 2 && g_rec_beside) {
+		rec_pill_off();
+	}
 }
 
 /* The words came, for the pill that is up */
@@ -1802,7 +1825,8 @@ static void rec_tick(void)
 	rec_result r;
 
 	if (rec_poll(&r)) rec_said(&r);
-	if (!rec_on()) rec_pill_off();
+	if (!rec_on() && !g_rec_beside) rec_pill_off();
+	rec_whole_pill();
 }
 
 /* The game stops here, for its menu or for good: a pause would be a picture
@@ -2830,7 +2854,10 @@ static bool state_plane_msg(const diatom_msg *m)
 			diatom_proto_send("ERROR\tcode=bad_pop\tmsg=%s", m->path);
 		return true;
 	case DIATOM_MSG_SETREC:
-		if (m->recwhole >= 0) g_rec_whole = m->recwhole;
+		if (m->recwhole >= 0) {
+			rec_whole_set(m->recwhole, m->recms);
+			rec_whole_pill();
+		}
 		if (m->path[0]) rec_words(m->path);
 		return true;
 	case DIATOM_MSG_OVERLAY:
@@ -3511,7 +3538,7 @@ static int run_session_inner(const diatom_session *sn)
 	mchord_hold(&g_mc, (sn->rec && sn->rec[0]) || sn->rec_whole ? DS_MS_HOLD_RECORD : 0);
 	snprintf(g_rec_bin, sizeof g_rec_bin, "%s", sn->rec && strcmp(sn->rec, "off") ? sn->rec : "");
 	g_rec_gpu = sn->rec_gpu;
-	g_rec_whole = sn->rec_whole;
+	rec_whole_set(sn->rec_whole, sn->rec_whole_ms);
 	menu_button_set(sn->menu, sn->menumark);
 	ffspeed_set(sn->ffspeed);
 	snprintf(g_shots, sizeof g_shots, "%s", sn->shots ? sn->shots : "");
@@ -5287,6 +5314,7 @@ int main(int argc, char **argv)
 			sn.rec     = m.rec;
 			sn.rec_gpu = m.recgpu != 0;
 			sn.rec_whole = m.recwhole;
+			sn.rec_whole_ms = m.recms;
 			sn.menukeys = m.menukeys;
 			sn.menu = m.menu;
 			sn.menumark = m.menumark;

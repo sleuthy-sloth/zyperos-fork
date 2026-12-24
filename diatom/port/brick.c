@@ -2505,7 +2505,7 @@ static void rec_page(uint8_t *base, int page, diatom_rect dst)
 	diatom_rect r = { 0, 0, 0, 0 };
 	bool moved;
 
-	if (rec_paint(&g_recc, k, &moved)) {
+	if (rec_paint(&g_recc, false, k, &moved)) {
 		const bool stats = g_hudc_rect.w > 0 && g_hudc_style.corner == HUD_TOP_RIGHT;
 
 		r.w = g_recc.w;

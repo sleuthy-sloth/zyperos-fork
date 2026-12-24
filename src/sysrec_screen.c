@@ -7,6 +7,7 @@
 #include "i18n.h"
 #include "menukeys_screen.h"
 #include "platform.h"
+#include "recsign.h"
 #include "shotname.h"
 #include "shots_screen.h"
 #include "sysrec.h"
@@ -42,6 +43,7 @@ bool sysrec_can(void)
 }
 
 bool sysrec_runs(void) { return g_now.state == SYSREC_ON; }
+long sysrec_ms(void) { return sysrec_runs() ? g_now.ms : 0; }
 
 /* "Screenshots/ZyperOS/ZyperOS 2026-12-26 20.04.31.mp4", its folder made; a
  * game's, by its `base` */
@@ -144,5 +146,10 @@ static void poll(bool over)
 	if (!over) redraw_now();
 }
 
-void sysrec_poll(void) { poll(false); }
+void sysrec_poll(void)
+{
+	poll(false);
+	/* The pill at every poll: its dot and its words move between two looks */
+	if (sysrec_can()) recsign_tick(&g_now);
+}
 void sysrec_poll_over(void) { poll(true); }
