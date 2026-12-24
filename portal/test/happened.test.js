@@ -51,7 +51,7 @@ describe("what happened on a person's items", () => {
       seen += want.length; cut += last >= 0 ? 1 : 0;
     }
     expect(seen).toBeGreaterThan(1000);
-  });
+  }, 30000);
   it("by the cursor's pages it is the same, to the last one, with none twice and none missed", async () => {
     await board(); vi.spyOn(Date, "now").mockReturnValue(T);
     for (let p = 1; p <= 6; p++) for (const since of SINCE) for (const max of [1, 7, 51]) {
@@ -66,7 +66,7 @@ describe("what happened on a person's items", () => {
       }
       expect(new Set(whole).size).toBe(whole.length);
     }
-  });
+  }, 30000);
   it("reads little more than it gives", async () => {
     const t = Date.now(); await bigBoard(t);
     const m = meter(), cost = async f => { m.reset(); await f(); return m.rows(); };

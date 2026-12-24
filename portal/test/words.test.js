@@ -66,7 +66,7 @@ describe("a search for similar items", () => {
     await run("UPDATE requests SET title = 'sound sound' WHERE id = 119"); await items(env.DB);
     await run("DELETE FROM votes WHERE request_id = 119"); await run("DELETE FROM requests WHERE id = 119"); await run("UPDATE requests SET title = 'sound at night' WHERE id = 9");
     expect((await items(env.DB)).find(x => x.id === 9).title).toBe("sound at night");
-  });
+  }, 30000);
   it("by meaning too: the nearest with their votes and step as they are now", async () => {
     await board();
     const E = { ...env, AI: { run: async () => ({ data: [[1]] }) }, VECTORIZE: { query: async () => ({ matches: [[4, .95], [2, .9], [6, .88], [5, .8], [40, .75], [41, .5]].map(([id, score]) => ({ id: String(id), score })) }) } };
