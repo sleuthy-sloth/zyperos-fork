@@ -195,7 +195,7 @@ describe("when the design is agreed", () => {
     const t = await inbox(m), list = t.split("Asks to work on an item")[1].split("</section>")[0];
     expect(list).toContain(`<a class="mini" href="/board/${id}"><span class="ti">The &lt;lamp&gt;</span><span class="minimeta">#${id} · kai asked to work on it · `);
     expect(t).not.toContain("Nothing to review");
-    expect(await (await call(`/board/${id}`)).text()).toContain("Asked to work on it. It waits for a maintainer's OK.".replace("'", "&#39;"));
+    expect(await (await call(`/board/${id}`)).text()).toContain("Asked to work on it. It waits for a maintainer's OK.".replaceAll("'", "&#39;"));
     await act(id, "claim/approve", m);
     expect(await inbox(m)).not.toContain("Asks to work on an item");
   });
@@ -212,7 +212,7 @@ describe("when the design is agreed", () => {
     await env.DB.prepare("UPDATE claims SET created_at = ?").bind(Date.UTC(2026, 11, 22, 9)).run();
     const says = "Your request from 22 Dec waits for a maintainer's approval.";
     const r = await act(id, "claim", d);
-    expect([r.status, (await r.text()).includes(says.replace("'", "&#39;"))]).toEqual([409, true]);
+    expect([r.status, (await r.text()).includes(says.replaceAll("'", "&#39;"))]).toEqual([409, true]);
     const tok = await toolToken(d), s = await session(tok), a = await tool(tok, s.id, "claim", { id });
     expect(JSON.stringify(a)).toContain("Your request from 22 Dec waits for a maintainer");
     expect(JSON.stringify(a)).not.toContain("did not change anything");
