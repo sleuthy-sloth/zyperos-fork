@@ -1,0 +1,198 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] The A133's system and GPU supply (the AXP2202's DCDC2) at the
+ voltage TrimUI's own boot loader picks for the chip's grade, and always in
+ PWM. Our boot loader leaves it at 0.90 V, the lowest the A133's datasheet
+ allows, with the PMIC free to switch modes by the load; TrimUI's boot0 sets
+ 0.94 V for an A133P (every Brick and Smart Pro seen so far) and its U-Boot
+ the PWM mode. The GPU runs at 702 MHz on it with no supply of its own named,
+ so nothing else ever raised it. In the kernel, so System Update brings it to
+ a card already written: its boot loader is never written again
+
+---
+ drivers/regulator/Kconfig                 |   9 +++
+ drivers/regulator/Makefile                |   1 +
+ drivers/regulator/axp2101-regulator.c     |   9 +++
+ drivers/regulator/sun50iw10-sys-voltage.c | 122 ++++++++++++++++++++++++++++++
+ 4 files changed, 141 insertions(+)
+
+diff --git a/drivers/regulator/Kconfig b/drivers/regulator/Kconfig
+index 12225fa..67bd87d 100644
+--- a/drivers/regulator/Kconfig
++++ b/drivers/regulator/Kconfig
+@@ -259,6 +259,15 @@ config REGULATOR_TCS4838
+ 	  The TCS4838 step-down regulator, the TrimUI Brick's CPU supply,
+ 	  with its two voltage settings as two outputs.
+ 
++config REGULATOR_SUN50IW10_SYS
++	bool "The A133's system and GPU supply by the chip's grade"
++	depends on ARCH_SUN50IW10 && REGULATOR_AXP2101=y
++	default y
++	help
++	  VDD-SYS at the voltage TrimUI's own boot loader picks from the
++	  chip's version and fuses. On where the device tree has its node
++	  (trimui,a133-sys-voltage).
++
+ config REGULATOR_FAN53555
+ 	tristate "Fairchild FAN53555 Regulator"
+ 	depends on I2C
+diff --git a/drivers/regulator/Makefile b/drivers/regulator/Makefile
+index fe9273d..750bc29 100644
+--- a/drivers/regulator/Makefile
++++ b/drivers/regulator/Makefile
+@@ -35,6 +35,7 @@ obj-$(CONFIG_REGULATOR_DBX500_PRCMU) += dbx500-prcmu.o
+ obj-$(CONFIG_REGULATOR_DB8500_PRCMU) += db8500-prcmu.o
+ obj-$(CONFIG_REGULATOR_FAN53555) += fan53555.o
+ obj-$(CONFIG_REGULATOR_TCS4838) += tcs4838.o
++obj-$(CONFIG_REGULATOR_SUN50IW10_SYS) += sun50iw10-sys-voltage.o
+ obj-$(CONFIG_REGULATOR_GPIO) += gpio-regulator.o
+ obj-$(CONFIG_REGULATOR_HI6421) += hi6421-regulator.o
+ obj-$(CONFIG_REGULATOR_HI655X) += hi655x-regulator.o
+diff --git a/drivers/regulator/axp2101-regulator.c b/drivers/regulator/axp2101-regulator.c
+index 73b9033..db5fd2e 100644
+--- a/drivers/regulator/axp2101-regulator.c
++++ b/drivers/regulator/axp2101-regulator.c
+@@ -1076,6 +1076,15 @@ static int axp20x_set_dcdc_workmode(struct regulator_dev *rdev, int id, u32 work
+ 		mask = GENMASK(5, 2);
+ 		workmode <<= id + 2;
+ 		break;
++	case AXP2202_ID:
++		/* Bits 2 to 4, DCDC1 to DCDC3: 0 switches between PFM and PWM
++		 * by the load, 1 is always PWM */
++		if (id > AXP2202_DCDC3)
++			return -EINVAL;
++		reg = AXP2202_DCDC_CFG1;
++		mask = BIT(id + 2);
++		workmode = workmode ? mask : 0;
++		break;
+ 	default:
+ 		/* should not happen */
+ 		WARN_ON(1);
+diff --git a/drivers/regulator/sun50iw10-sys-voltage.c b/drivers/regulator/sun50iw10-sys-voltage.c
+new file mode 100644
+index 0000000..a4fd0f5
+--- /dev/null
++++ b/drivers/regulator/sun50iw10-sys-voltage.c
+@@ -0,0 +1,122 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * The A133's system and GPU supply (VDD-SYS, the PMIC's DCDC2 on TrimUI's
++ * handhelds) at the voltage the chip's grade asks for, as TrimUI's own boot
++ * loader sets it. Ours leaves it at 0.90 V, the lowest the A133's datasheet
++ * allows (0.90 to 1.00 V), and the PMIC's output may be 30 mV under what it
++ * is set to: nothing left for the GPU, which has no supply of its own in the
++ * device tree and runs at 702 MHz on this one whatever it carries.
++ *
++ * TrimUI's boot0 (the Brick's 1.0.5 and 1.1.1, the Brick Pro's and the Smart
++ * Pro's 1.1.1, the same code) reads the chip's version and its fuses and
++ * picks one of three. This is its table, no more and no less. A chip whose
++ * grade can't be read keeps the voltage it has.
++ *
++ * Asked for once, at the start: the regulator core keeps this consumer's
++ * request for as long as the kernel runs, so no other consumer takes the
++ * supply under it, and the PMIC keeps the register while it has power.
++ */
++#include <linux/err.h>
++#include <linux/init.h>
++#include <linux/io.h>
++#include <linux/kernel.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++#include <linux/regulator/consumer.h>
++
++/* The chip's version, and the words of its fuses boot0 looks at */
++#define SYS_CFG_VERSION		0x03000024
++#define SID_GRADE		0x03006200	/* bits 15:0 */
++#define SID_BIN			0x0300621c	/* bits 15:12 */
++#define SID_BIN_EXT		0x03006228	/* bit 31 */
++
++static int word(phys_addr_t at, u32 *v)
++{
++	void __iomem *p = ioremap(at, 4);
++
++	if (!p)
++		return -ENOMEM;
++	*v = readl(p);
++	iounmap(p);
++	return 0;
++}
++
++/* boot0's choice, in uV */
++static int sys_voltage(u32 version, u32 grade, u32 bin, bool bin_ext)
++{
++	switch (version) {
++	case 0:
++	case 3:
++	case 4:
++		return 950000;
++	}
++
++	switch (grade) {
++	case 0x8000:		/* the A133P */
++		return 940000;
++	case 0x0200:
++	case 0x0600:
++	case 0x0620:
++	case 0x0640:
++	case 0x0800:
++	case 0x1000:
++	case 0x1400:
++	case 0x2000:
++	case 0x4000:
++		break;
++	default:
++		if (bin_ext)
++			return 920000;
++	}
++	return bin == 4 ? 920000 : 940000;
++}
++
++static int sys_voltage_probe(struct platform_device *pdev)
++{
++	struct device *dev = &pdev->dev;
++	struct regulator *sys;
++	u32 version, grade, bin, ext;
++	int was, uv, ret;
++
++	sys = devm_regulator_get_optional(dev, "sys");
++	if (IS_ERR(sys))
++		return PTR_ERR(sys);
++	was = regulator_get_voltage(sys);
++
++	if (word(SYS_CFG_VERSION, &version) || word(SID_GRADE, &grade) ||
++	    word(SID_BIN, &bin) || word(SID_BIN_EXT, &ext))
++		return -ENOMEM;
++	version &= 0x7;
++	grade &= 0xffff;
++	bin = (bin >> 12) & 0xf;
++	if (!grade || grade == 0xffff) {
++		dev_warn(dev, "the chip's grade not read (0x%04x): %d uV kept\n", grade, was);
++		return 0;
++	}
++
++	uv = sys_voltage(version, grade, bin, ext >> 31);
++	ret = regulator_set_voltage(sys, uv, uv);
++	if (ret) {
++		dev_err(dev, "%d uV not taken (%d): %d uV kept\n", uv, ret, was);
++		return ret;
++	}
++	dev_info(dev, "chip version %u, grade 0x%04x, bin %u: %d uV, was %d\n",
++		 version, grade, bin, regulator_get_voltage(sys), was);
++	platform_set_drvdata(pdev, sys);
++	return 0;
++}
++
++static const struct of_device_id sys_voltage_of_match[] = {
++	{ .compatible = "trimui,a133-sys-voltage" },
++	{ }
++};
++
++static struct platform_driver sys_voltage_driver = {
++	.probe = sys_voltage_probe,
++	.driver = {
++		.name = "a133-sys-voltage",
++		.of_match_table = sys_voltage_of_match,
++		.suppress_bind_attrs = true,
++	},
++};
++builtin_platform_driver(sys_voltage_driver);

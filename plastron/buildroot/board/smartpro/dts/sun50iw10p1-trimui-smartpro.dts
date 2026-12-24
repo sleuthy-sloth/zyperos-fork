@@ -2711,6 +2711,9 @@
 
 					reg_dcdc2: dcdc2 {
 						regulator-name = "axp2202-dcdc2";
+						/* Always PWM, as TrimUI's boot loader sets it (its
+						 * power_sply's dcdc2_mode = 1) */
+						x-powers,dcdc-workmode = <0x01>;
 						regulator-min-microvolt = <0x7a120>;
 						regulator-max-microvolt = <0x33e140>;
 						regulator-ramp-delay = <0xfa>;
@@ -4108,6 +4111,14 @@
 		#iommu-cells = <0x02>;
 		status = "okay";
 		phandle = <0x26>;
+	};
+
+	/* The GPU's and the system's supply, which nothing in the GPU's own
+	 * node names: at the voltage TrimUI's boot0 picks for the chip's
+	 * grade (drivers/regulator/sun50iw10-sys-voltage.c) */
+	sys-voltage {
+		compatible = "trimui,a133-sys-voltage";
+		sys-supply = <&reg_dcdc2>;
 	};
 
 	gpu: gpu@0x01800000 {
