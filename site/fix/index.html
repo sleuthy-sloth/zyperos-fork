@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your handheld didn’t start? | ZyperOS</title>
+<meta name="description" content="What to do when a ZyperOS card does not start, by what the handheld shows.">
+<link rel="canonical" href="https://zyperos.com/fix/">
+<meta property="og:title" content="Your handheld didn’t start?">
+<meta property="og:description" content="A card written without ZyperOS Installer stops at the start. The card and your games are fine.">
+<meta property="og:url" content="https://zyperos.com/fix/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZyperOS">
+<meta property="og:image" content="https://zyperos.com/og/en/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ZyperOS. Custom firmware for retro handhelds. Free and open source.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your handheld didn’t start?">
+<meta name="twitter:description" content="A card written without ZyperOS Installer stops at the start. The card and your games are fine.">
+<meta name="twitter:image" content="https://zyperos.com/og/en/home.jpg">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e6e4da" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/download.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- site-header active="" current="page" -->
+<main id="main" class="in fix-page" tabindex="-1">
+  <section class="fix-intro" aria-labelledby="fix-title">
+    <h1 id="fix-title">Your handheld didn’t start?</h1>
+    <p class="intro-lead">A TrimUI card written without ZyperOS Installer stops at the start. The card and your games are fine.</p>
+  </section>
+  <section class="fix-case" aria-labelledby="fix-missing">
+    <h2 id="fix-missing">“This card needs ZyperOS Installer”, “missing files”, or a boot animation that never ends</h2>
+    <p>TrimUI Brick, Smart Pro and Smart Pro S. ZyperOS Installer adds the handheld’s graphics files as it writes the card, and another disk image writer can’t. On a Smart Pro S with ZyperOS 1.1.2, such a card plays the boot animation without end, then says “Taking longer than usual”. On a TrimUI Brick Pro, it shows a white screen. The same steps for each, with your handheld picked.</p>
+    <ol>
+      <li>Put the card in your computer and open ZyperOS Installer.</li>
+      <li>Pick your handheld, then the card, then <strong>Update card</strong>. Your games, music and saves stay.</li>
+      <li>Put the card back and turn the handheld on.</li>
+    </ol>
+    <p>If the Installer says it can’t update this card, pick <strong>Erase and install</strong>. It erases the whole card, your games and saves too, so copy your saves off first if the computer still shows them.</p>
+    <a class="guide-button" href="/download/">Download ZyperOS Installer</a>
+  </section>
+  <section class="fix-case" aria-labelledby="fix-sps">
+    <h2 id="fix-sps">TrimUI Smart Pro S: a card from ZyperOS Installer shows nothing at all</h2>
+    <p>A few Smart Pro S units don’t start from the Installer’s card yet. Add yours to its item on the Board, with your card’s size and brand: it helps find the cause.</p>
+    <p><a href="/board/211">The Smart Pro S’s item on the Board</a></p>
+  </section>
+  <section class="fix-case" aria-labelledby="fix-r36s">
+    <h2 id="fix-r36s">R36S family: the screen stays black</h2>
+    <p>Write the card again and pick the next board or panel on ZyperOS Installer’s Board step.</p>
+    <p><a href="/handhelds/r36s/">Every R36S board, on the R36S’s page</a></p>
+  </section>
+  <section class="fix-case" aria-labelledby="fix-other">
+    <h2 id="fix-other">Still stuck?</h2>
+    <p>Post it on the Board. If the handheld never starts, add the file zyperos-no-start.txt from the card’s ZYPEROS drive: it says what the start saw.</p>
+    <p><a href="/board">The ZyperOS Board</a></p>
+  </section>
+</main>
+<footer class="page-footer in">
+  <nav aria-label="Footer"><a href="/">ZyperOS</a><a href="/handhelds/">Handhelds</a><a href="/blog/zyperos-guide/">Guide</a><a href="/blog/about-zyperos/">About</a><a href="/blog/zyperos-guide/#license-and-name">License</a></nav>
+</footer>
+</body>
+</html>

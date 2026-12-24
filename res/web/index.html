@@ -10,7 +10,7 @@
 <meta name="color-scheme" content="light dark">
 <title></title>
 <!-- Zyper's head alone, in a square: the lockup is nearly four times as wide
-     as it is tall and would be a smudge at 16px. tools/genzyper.py writes it. -->
+     as it is tall and would be a smudge at 16px. design/tools/genzyper.py writes it. -->
 <link rel="icon" type="image/svg+xml" href="/web/icon.svg">
 <link rel="stylesheet" href="/web/app.css">
 </head>
@@ -110,6 +110,19 @@
     </header>
     <nav id="chips" class="chips" data-t-aria="side.folders"></nav>
 
+    <!-- Report a Bug's logs, saved on the card while the handheld had no way
+         out: sent to the Board through this computer, which then opens the
+         form the handheld's code opens, with them (app.js, "Report a Bug"). -->
+    <section id="report" class="set report" hidden aria-live="polite">
+      <h2 data-t="report.head"></h2>
+      <p id="reportmsg"></p>
+      <div id="reportbar" class="bar" hidden><span id="reportfill"></span></div>
+      <div id="reportacts" class="acts">
+        <button id="reportgo" type="button" class="btn pri" data-t="report.send"></button>
+        <a id="reportdl" class="btn quiet" href="/api/report/pack" download data-t="report.download"></a>
+      </div>
+      <p id="reportopen" hidden><a id="reportlink" class="link" target="_blank" rel="noopener" data-t="report.open"></a></p>
+    </section>
     <section id="tidypanel" class="tidy" hidden>
       <h2 id="tidyhead"></h2>
       <ul id="tidylist"></ul>

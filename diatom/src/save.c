@@ -491,6 +491,7 @@ static void save_mark(uint8_t *t)
 			mtime = (int64_t)st.st_mtime;
 		}
 	}
+	if (diatom_core_kind_from_shelf()) flags |= SF_SAVEMARK_SHELF;
 	memcpy(t, SF_SAVEMARK_MAGIC, 4);
 	for (i = 0; i < 4; i++) t[4 + i] = (uint8_t)(flags >> (8 * i));
 	for (i = 0; i < 8; i++) {
@@ -703,6 +704,17 @@ static bool state_reads(const char *core, const char *have, const char *want)
 	return false;
 }
 
+/* A core of several consoles whose states do not say which one wrote them.
+ * Genesis Plus GX lays a state out by the console it runs as and checks its
+ * version alone (core/state.c, state_load), so a Master System game's state
+ * from when its .bin ran as a Mega Drive game reads back as garbage in every
+ * field after the first: on an R36S such a resume never drew its first frame
+ * (1.1.2, 2026-12-22). Diatom's mark says how the game was started. */
+static bool state_by_console(const char *core)
+{
+	return strcmp(core, "Genesis Plus GX") == 0;
+}
+
 /* A state read back (sf_unpack), handed to the core: on the frame thread, as a
  * load always was. False, said, when the file was no state for it. */
 static bool state_apply(diatom_core *c, const char *path, sf_error e, const sf_state *st,
@@ -732,6 +744,11 @@ static bool state_apply(diatom_core *c, const char *path, sf_error e, const sf_s
 		     !state_reads(name, st->core_version, ver))) {
 			logf_(DIATOM_LOG_WARN, "state: %s was written by %s %s, this is %s %s",
 			      path, st->core_name, st->core_version, name, ver);
+			return false;
+		}
+		if (state_by_console(name) && st->shelf != diatom_core_kind_from_shelf()) {
+			logf_(DIATOM_LOG_WARN, "state: %s was written with the game run as another console",
+			      path);
 			return false;
 		}
 		if (strcmp(st->core_version, ver) != 0)

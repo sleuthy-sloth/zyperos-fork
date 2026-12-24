@@ -74,7 +74,7 @@ int main(void)
 	if (SDL_Init(0) != 0) return 1;
 	surface = SDL_CreateRGBSurfaceWithFormat(0, 64, 64, 32, SDL_PIXELFORMAT_ARGB8888);
 	r = surface ? SDL_CreateSoftwareRenderer(surface) : NULL;
-	if (!r || !ui_init(r, "res/fonts/menu.ttf")) {
+	if (!r || !ui_init(r, "design/fonts/menu.ttf")) {
 		fprintf(stderr, "FAIL the launcher's faces would not open\n");
 		return 1;
 	}
@@ -82,7 +82,7 @@ int main(void)
 		char path[256];
 		TTF_Font *g;
 
-		snprintf(path, sizeof path, "res/fonts/%s", FACES[i]);
+		snprintf(path, sizeof path, "design/fonts/%s", FACES[i]);
 		if (!(g = TTF_OpenFont(path, 20))) {
 			snprintf(what, sizeof what, "%s would not open", path);
 			ck(0, what);

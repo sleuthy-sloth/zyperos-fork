@@ -14,7 +14,7 @@
  * From an accent and a tone this works out the whole theme - its surfaces,
  * its text, the accent's ink and the text on the accent - and holds every
  * text to 4.5:1 and every mark to 3:1 on what it is drawn on, as
- * tools/designdef.py holds the tokens (tools/look-check.c tries every
+ * design/tools/designdef.py holds the tokens (tools/look-check.c tries every
  * combination). The defaults give back the tokens exactly.
  *
  * The look that is on is the tables theme_at() returns (src/theme.h), so

@@ -23,7 +23,7 @@
 
 #include <stdbool.h>
 
-/* The shutter of every voice, from `dir` (res/sounds); false when none of
+/* The shutter of every voice, from `dir` (design/sounds); false when none of
  * them could be read */
 bool pkshutter_load(const char *dir);
 

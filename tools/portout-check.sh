@@ -17,16 +17,19 @@
 #
 # Then the letters the launcher writes, in English and German, Beard and Salt
 # & Pepper, shot with the host build (--portload with ZYPEROS_PORTLOAD_OUT):
-# each reads, sits on the foot of the panel's 640x480 under Zyper's frame, and
-# has every printable ASCII letter. Skipped cleanly without SDL2, as
-# check-portload is.
+# each reads, sits on the picture's foot under Zyper's frame, and has every
+# printable ASCII letter. And the same on every panel splash holds the screen
+# on (panels, below): the file says that panel's size, or splash draws none of
+# it, as it did on every panel but a 640x480 one until 1.1.3. Skipped cleanly
+# without SDL2, as check-portload is.
 #
 # --shots DIR: each of those screens as splash shows it while a stand-in port
 # (tools/portout-standin.sh) prints a line a second, the screen saved as the
-# device saves it (480x640, turned) and followed every 250 ms by splash's own
-# code (portout-check --follow): no line until the screen has been up 5 s,
-# each change of the line after that a PNG, the screen at 4 s and at 6 s, and
-# one sheet of them, DIR/sheet.png. It needs Pillow.
+# device saves it (the panel's size, turned where it is) and followed every
+# 250 ms by splash's own code (portout-check --follow): no line until the
+# screen has been up 5 s, each change of the line after that a PNG, the screen
+# at 4 s and at 6 s, one sheet of them, DIR/sheet.png, and one of every panel
+# at 6 s, DIR/panels.png. It needs Pillow.
 set -u
 
 D=build-native/portout-check.d
@@ -51,26 +54,42 @@ mkdir -p "$D/root" "$D/Roms/Ports" "$D/userdata" "$D/shared" || exit 1
 cp config/systems.cfg "$D/root/systems.cfg" || exit 1
 printf '#!/bin/sh\n' >"$D/Roms/Ports/Star Farm.sh" || exit 1
 
+# What the launcher runs on, and the panel it is on, landscape: a handheld of
+# each panel splash holds the screen on (sd/*/device.sh, HAS_PORT_STILL=1),
+# and the R36S's profile on a clone's 720x720, its 4:3 canvas in the panel's
+# middle with a band above and below
+panels='pixel2:640x480 r36s:640x480 r36splus:720x720 r46h:1024x768 smartpros:1280x720 r36s:720x720'
+
+# shot NAME DEVICE PANEL [--shot's own...]: the screen and its letters
+shot() {
+	name=$1 dev=$2 panel=$3
+	shift 3
+	ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
+	ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
+	ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
+	ZYPEROS_FONT=design/fonts/menu.ttf ZYPEROS_PORTLOAD_OUT="$D/$name.out" \
+	ZYPEROS_PORTLOAD_PANEL=$panel \
+		"$BIN" --shot "$D/$name.png" --device "$dev" "$@" \
+		--portload "Star Farm" >"$D/$name.log" 2>&1
+	st=$?
+	if [ "$st" -ne 0 ] || [ ! -s "$D/$name.png" ]; then
+		echo "  FAIL $name: the shot failed, exit $st (see $D/$name.log)"
+		grep "short\|could not\|Zyper" "$D/$name.log" | sed 's/^/    /'
+		return 1
+	fi
+	# The canvas is the picture's own size: a PNG's width and height
+	set -- $(od -An -tu1 -j16 -N8 "$D/$name.png")
+	"$CHECK" --atlas "$D/$name.out" "${panel%x*}" "${panel#*x}" \
+		$(($3 * 256 + $4)) $(($7 * 256 + $8))
+}
+
 fails=0
 echo "the launcher's letters for splash, in English and German, light and dark:"
 for lang in en de; do
 	for theme in light dark; do
 		for later in "" --portload-later; do
-			name=$lang-$theme${later:+-later}
-			ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
-			ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
-			ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
-			ZYPEROS_FONT=res/fonts/menu.ttf ZYPEROS_PORTLOAD_OUT="$D/$name.out" \
-				"$BIN" --shot "$D/$name.png" --theme "$theme" --lang "$lang" $later \
-				--portload "Star Farm" >"$D/$name.log" 2>&1
-			st=$?
-			if [ "$st" -ne 0 ] || [ ! -s "$D/$name.png" ]; then
-				echo "  FAIL $name: the shot failed, exit $st (see $D/$name.log)"
-				grep "short\|could not\|Zyper" "$D/$name.log" | sed 's/^/    /'
+			shot "$lang-$theme${later:+-later}" pixel2 640x480 --theme "$theme" --lang "$lang" $later ||
 				fails=$((fails + 1))
-				continue
-			fi
-			"$CHECK" --atlas "$D/$name.out" || fails=$((fails + 1))
 		done
 	done
 done
@@ -85,40 +104,61 @@ elif ! { tail -c +25 "$D/en-light.out" >"$D/drawn.letters" &&
 	echo "  FAIL the letters read back are not the ones drawn"
 	fails=$((fails + 1))
 fi
+echo "and on every panel splash holds the screen on:"
+for p in $panels; do
+	shot "panel-${p%:*}-${p#*:}" "${p%:*}" "${p#*:}" --theme dark || fails=$((fails + 1))
+done
 if [ "$fails" -ne 0 ]; then
 	printf '\n%d FAILED\n' "$fails"
 	exit 1
 fi
 echo "ok: the launcher's letters read, on the foot under Zyper's frame, every ASCII letter in them,"
-echo "drawn once and read back the same"
+echo "drawn once and read back the same, and at the panel's own size on every panel"
 [ -n "$SHOTS" ] || exit 0
 
 # The screens as splash shows them while the stand-in prints
 PY=${PYIMG:-python3}
 mkdir -p "$SHOTS" || exit 1
-for name in en-light de-light en-dark de-dark en-light-later de-dark-later; do
-	"$PY" - "$D/$name.png" "$D/$name.raw" <<'EOF' || exit 1
-import sys
+# follow NAME SECONDS turned|flat: the stand-in's lines on NAME's screen
+follow() {
+	"$PY" - "$D/$1.png" "$D/$1.out" "$D/$1.raw" "$3" <<'EOF' || return 1
+import struct, sys
 from PIL import Image
-# As the Pixel 2 saves it (src/device/pixel2.c, plat_save_screen): the
-# 1024x768 screen at the panel's 640x480, turned onto its 480x640: a
-# landscape pixel (x, y) is the panel's row 639 - x, column y
-im = Image.open(sys.argv[1]).convert("RGB").resize((640, 480), Image.BOX)
-turned = im.transpose(Image.Transpose.ROTATE_90)
-assert turned.size == (480, 640)
-with open(sys.argv[2], "wb") as f:
-    for r, g, b in turned.getdata():
-        f.write(bytes((b, g, r, 255)))
+# As the device saves it (src/device/pixel2.c, plat_save_screen): the canvas
+# on the panel, as large as it goes at its own shape, in the middle, black
+# around it (src/canvasfit.h). Turned, a landscape pixel (x, y) is the
+# panel's row W - 1 - x, column y
+png, letters, raw, turned = sys.argv[1:]
+w, h = struct.unpack("<HH", open(letters, "rb").read(10)[6:10])
+im = Image.open(png).convert("RGB")
+k = min(w / im.width, h / im.height)
+size = (w, h) if abs(w / im.width - h / im.height) < 0.01 else (round(im.width * k), round(im.height * k))
+panel = Image.new("RGB", (w, h))
+panel.paste(im.resize(size, Image.BOX), ((w - size[0]) // 2, (h - size[1]) // 2))
+if turned == "turned":
+    panel = panel.transpose(Image.Transpose.ROTATE_90)
+with open(raw, "wb") as f:
+    f.write(panel.tobytes("raw", "BGRX"))
 EOF
-	: >"$D/$name.port.log"
-	"$CHECK" --follow "$D/$name.out" "$D/$name.raw" "$D/$name.port.log" "$SHOTS/$name" 15 \
-		>"$SHOTS/$name.txt" &
+	: >"$D/$1.port.log"
+	"$CHECK" --follow "$D/$1.out" "$D/$1.raw" "$D/$1.port.log" "$SHOTS/$1" "$3" "$2" \
+		>"$SHOTS/$1.txt" &
 	follow=$!
 	sleep 0.4
-	PORTOUT_STEP=1 sh tools/portout-standin.sh >>"$D/$name.port.log" 2>&1
+	PORTOUT_STEP=1 sh tools/portout-standin.sh >>"$D/$1.port.log" 2>&1
 	wait "$follow"
-	echo "  $name: $(grep -c ppm "$SHOTS/$name.txt") frames"
+	echo "  $1: $(grep -c ppm "$SHOTS/$1.txt") frames"
+}
+# All at once: each is 15 s of waiting
+for name in en-light de-light en-dark de-dark en-light-later de-dark-later; do
+	follow "$name" 15 turned &
 done
+for p in $panels; do
+	turn=flat
+	case $p in pixel2:* | smartpros:*) turn=turned ;; esac
+	follow "panel-${p%:*}-${p#*:}" 15 "$turn" &
+done
+wait
 "$PY" - "$SHOTS" <<'EOF'
 import glob, os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -139,7 +179,7 @@ n = max(len(p) for _, p in cols)
 sheet = Image.new("RGB", (n * (w + gap) - gap, len(cols) * (h + strip + gap) - gap), (128, 128, 128))
 d = ImageDraw.Draw(sheet)
 try:
-    f = ImageFont.truetype("res/fonts/menu.ttf", 16)
+    f = ImageFont.truetype("design/fonts/menu.ttf", 16)
 except OSError:
     f = None
 for j, (r, pick) in enumerate(cols):
@@ -149,5 +189,16 @@ for j, (r, pick) in enumerate(cols):
         d.text((i * (w + gap) + 4, y + 4), "%s  %s" % (r, os.path.basename(p)[len(r) + 1:-4].replace("at", "")),
                font=f, fill=(255, 255, 255))
 sheet.save(os.path.join(out, "sheet.png"))
+# Every panel at 6 s, at its own size
+panels = sorted(glob.glob(os.path.join(out, "panel-*-at6s.png")))
+ims = [Image.open(p) for p in panels]
+sheet = Image.new("RGB", (sum(i.width + gap for i in ims) - gap, max(i.height for i in ims) + strip), (128, 128, 128))
+d = ImageDraw.Draw(sheet)
+x = 0
+for p, i in zip(panels, ims):
+    sheet.paste(i, (x, strip))
+    d.text((x + 4, 4), os.path.basename(p)[len("panel-"):-len("-at6s.png")], font=f, fill=(255, 255, 255))
+    x += i.width + gap
+sheet.save(os.path.join(out, "panels.png"))
 print("  sheet: %s" % os.path.join(out, "sheet.png"))
 EOF

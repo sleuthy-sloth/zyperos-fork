@@ -34,7 +34,7 @@ A=$D/art
 mkdir -p "$A/system-icons" || exit 1
 cp config/systems.cfg "$A/systems.cfg" || exit 1
 for c in NES SNES; do
-    cp "res/system-icons/$c.png" "res/system-icons/$c-still.png" "$A/system-icons/" || exit 1
+    cp "design/systems/system-icons/$c.png" "design/systems/system-icons/$c-still.png" "$A/system-icons/" || exit 1
 done
 
 # One shot of the card from $root, its output added to $D/log; when it fails,
@@ -54,7 +54,7 @@ shot() {
 	ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 	ZYPEROS_ROOT="$root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
 	ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
-	ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" --shot "$@" \
+	ZYPEROS_FONT=design/fonts/menu.ttf "$BIN" --shot "$@" \
 		--status "10:08 wifi=2 batt=82" --phase 1000 >"$D/one.log" 2>&1
 	st=$?
 	cat "$D/one.log" >>"$D/log"

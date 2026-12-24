@@ -1,7 +1,6 @@
 title: GKD Pixel 2 Custom Firmware: ZyperOS, Install, What Works
 description: Free, open-source custom firmware for the GKD Pixel 2 handheld: about two seconds from power to play, what works, and how to install it.
 summary: The system that began on the Pixel 2: how to install it, what works, and every Pixel 2 guide.
-card: About two seconds from power to play. Free and open source.
 device: pixel2
 crumb: GKD Pixel 2
 weight: 10
@@ -12,9 +11,9 @@ image: GKD Pixel 2
 published: 2026-12-15
 updated: 2026-12-15
 install: install-custom-firmware-gkd-pixel-2
-guides: install-custom-firmware-gkd-pixel-2, add-games-gkd-pixel-2, gkd-pixel-2-wifi-adapter, portmaster-gkd-pixel-2, nintendo-ds-gkd-pixel-2, retroachievements-gkd-pixel-2, box-art-gkd-pixel-2, gkd-pixel-2-bios-files, gkd-pixel-2-battery-charge-limit, gkd-pixel-2-music-video, player-2-gkd-pixel-2, manage-storage-gkd-pixel-2, gkd-pixel-2-stock-firmware, best-custom-firmware-gkd-pixel-2
+guides: install-custom-firmware-gkd-pixel-2, zyperos-add-games, zyperos-wifi-adapter, zyperos-portmaster, zyperos-nintendo-ds, zyperos-retroachievements, zyperos-box-art, zyperos-bios-files, zyperos-battery-care, zyperos-music-video, zyperos-player-2, zyperos-manage-storage, gkd-pixel-2-stock-firmware, best-custom-firmware-gkd-pixel-2
 ---
-<p>ZyperOS began on the GKD Pixel 2, GKD's handheld with Rockchip's RK3326 chip (some units have a PX30S). It is free, open-source custom firmware: on my own Pixel 2 it goes from power to play in about two seconds, and the emulator stays running, so a game starts the moment you press A. It runs from a microSD card and leaves the handheld's own system as it is. ZyperOS 1.1.2 adds Sync, which keeps your saves the same on your handhelds, phone and computer, and drivers for more USB Wi-Fi adapters.</p>
+<p>ZyperOS began on the GKD Pixel 2, GKD's handheld with Rockchip's RK3326 chip (some units have a PX30S). It is free, open-source custom firmware: on the Pixel 2 it goes from power to play in about two seconds, and the emulator stays running, so a game starts the moment you press A. It runs from a microSD card and leaves the handheld's own system as it is. ZyperOS 1.1.2 adds Sync, which keeps your saves the same on your handhelds, phone and computer, and drivers for more USB Wi-Fi adapters.</p>
 
 <div class="table-wrap">
 <table>
@@ -39,7 +38,7 @@ guides: install-custom-firmware-gkd-pixel-2, add-games-gkd-pixel-2, gkd-pixel-2-
     <tr><th scope="row">Rumble</th><td>[yes] In the games that have it</td></tr>
     <tr><th scope="row">Battery</th><td>[yes] A charge limit of 80, 85 or 90%, a charging screen while it is off, and warnings for a low battery or heat</td></tr>
     <tr><th scope="row">Wi-Fi</th><td>[yes: With a USB Wi-Fi adapter] None built in. A USB Wi-Fi adapter with a supported Realtek chip, such as the TP-Link TL-WN725N on a USB-C adapter, gives it Wi-Fi while it is plugged in. 1.1.2 adds drivers for more adapters, the AIC8800D80, RTL8188GU, RTL8188CUS and RTL8821CU among them</td></tr>
-    <tr><th scope="row">Sync</th><td>[yes: With a Wi-Fi adapter] Saves, save states and the settings you choose, the same on your other handhelds, phone and computer, on Syncthing, with no server and no account. I played a Mario Kart DS race on my Pixel 2 and went on with it on my R36S</td></tr>
+    <tr><th scope="row">Sync</th><td>[yes: With a Wi-Fi adapter] Saves, save states and the settings you choose, the same on your other handhelds, phone and computer, on Syncthing, with no server and no account. You can start a Mario Kart DS race on the Pixel 2 and finish it on an R36S</td></tr>
     <tr><th scope="row">The Internet from a phone</th><td>[yes] An Android phone or handheld with USB tethering, on a USB-C cable, gives it box art, achievements and System Update with no adapter</td></tr>
     <tr><th scope="row">File Transfer</th><td>[yes] A web page on any computer or phone, behind a PIN, over Wi-Fi or the USB cable</td></tr>
     <tr><th scope="row">Link Cable</th><td>[yes] A Game Boy game linked with another Pixel 2 or an R36S over one USB-C cable, or over Wi-Fi with a Pixel 2, a TrimUI Brick or a TrimUI Smart Pro</td></tr>
@@ -60,7 +59,7 @@ guides: install-custom-firmware-gkd-pixel-2, add-games-gkd-pixel-2, gkd-pixel-2-
   <li>Wait about a minute while the first start sets the card up, then pick your language and follow the tutorial.</li>
 </ol>
 <p class="note"><strong>Erase and install erases the card you pick.</strong> Keep the card your Pixel 2 came with: putting it back brings its own system back.</p>
-<p>On the Pixel 2 the installer is optional: the <a href="/download/#card-image">card image</a> writes with Raspberry Pi Imager, balenaEtcher or any disk image writer, checked against <code>SHA256SUMS</code> first. The <a href="/blog/install-custom-firmware-gkd-pixel-2/">install guide</a> has both ways in full.</p>
+<p>On the Pixel 2 the installer is optional: the <a href="/download/#card-image">card image</a> writes with any disk image writer, checked against <code>SHA256SUMS</code> first. The <a href="/blog/install-custom-firmware-gkd-pixel-2/">install guide</a> has both ways in full.</p>
 
 <h2>How it compares</h2>
 <p>ZyperOS started as Eric Reinsmidt's TortOS, and the Pixel 2 has many other systems: ROCKNIX, ROGUE OS, plumOS, Knulli, muOS and twigUI among them. I compare them side by side, each from its own code, docs and releases, in <a href="/blog/best-custom-firmware-gkd-pixel-2/">the best custom firmware for the GKD Pixel 2</a>, and one by one with <a href="/blog/zyperos-vs-rocknix/">ROCKNIX</a>, <a href="/blog/zyperos-vs-rogue-os/">ROGUE OS</a>, <a href="/blog/zyperos-vs-tortos/">TortOS</a>, <a href="/blog/zyperos-vs-plumos/">plumOS</a>, <a href="/blog/zyperos-vs-knulli/">Knulli</a> and <a href="/blog/zyperos-vs-muos/">muOS</a>.</p>
@@ -70,8 +69,8 @@ guides: install-custom-firmware-gkd-pixel-2, add-games-gkd-pixel-2, gkd-pixel-2-
 <p>No. The GKD Pixel 2 is a retro gaming handheld made by GKD. ZyperOS runs on that handheld, not on Google's phone.</p>
 <h3>Does the GKD Pixel 2 need a Wi-Fi adapter for ZyperOS?</h3>
 <p>Only for Wi-Fi: the Pixel 2 has no Wi-Fi or Bluetooth of its own. Without an adapter, games go on over the card reader or the USB cable, and an Android phone with USB tethering gives it the Internet for box art, achievements and System Update.</p>
-<h3>Can I write ZyperOS to the card with balenaEtcher?</h3>
-<p>Yes, on the GKD Pixel 2. Download the Pixel 2's card image and SHA256SUMS from the download page, check the image, and write it with balenaEtcher, Raspberry Pi Imager or any disk image writer.</p>
+<h3>Can I write ZyperOS to the card with another disk image writer?</h3>
+<p>Yes, on the GKD Pixel 2. Download the Pixel 2's card image and SHA256SUMS from the download page, check the image, and write it with any disk image writer.</p>
 <h3>How do I go back to the Pixel 2's own system?</h3>
 <p>Turn the Pixel 2 off and put the card it came with back in. ZyperOS changes only the card it is on.</p>
 <h3>How do I update ZyperOS on the GKD Pixel 2?</h3>

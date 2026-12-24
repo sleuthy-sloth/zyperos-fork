@@ -6,16 +6,18 @@ python3 mk/site_devices.py --out OUT [--devices FILE]
 mk/site.sh runs it on OUT/index.html after copying the site, before it
 versions the page's addresses. Every handheld in the list gets:
 
-- its model, poster, thumbnail and music picture copied to OUT/models, and
+- its model, poster, thumbnail and music picture copied to OUT/models (from
+  design/handhelds/models, where the list's models/<name> are kept), and
   its captures (res/readme/<captures>/, by the first handheld's names, all
   of one size: its screen's) to OUT/img/<captures>/
-- a place in the hero: its own large stage, a pick in the row of handhelds
-  (the radio buttons the whole page follows, kept in the address as
-  ?device=<id>), drawn to scale, and "In testing" under a test handheld's
-  name ("test": true, a handheld with no release yet)
+- a poster in the hero's fan (site/hero.js turns the middle one in 3D, and
+  L1, R1 or a click on a poster chooses it: the page follows the chosen one,
+  kept in the address as ?device=<id>), its title and line under it when it
+  is in the middle, and "In testing" for a test handheld ("test": true, a
+  handheld with no release yet); "home" gives its title, line and place
+- its card in Made for yours, to its own page ("page": its slug in
+  site/handhelds/)
 - its own handheld in Player 2's demo and in the music section
-- its facts and their note, its install note, its FAQ entries, each with
-  a link to its own page ("page": its slug in site/handhelds/)
 - a mark wherever the page offers something it doesn't have yet (an
   element's data-needs="<key>", the key in its "missing"; only the chosen
   handheld's shows), on the systems it
@@ -26,6 +28,8 @@ versions the page's addresses. Every handheld in the list gets:
   release carries, not the test ones
 - its name on the download page's card image button (download/index.html's
   #device-names, which downloads.js reads), for any release that carries it,
+  and how its image is written (#image-writers, image_writers: from ZyperOS
+  Installer's own table, android/app/src/main/assets/installer-data.json),
   and the same {{device_names}} and {{device_names_or}} in that page
 
 A title or description too long for every name names none of them: the
@@ -76,7 +80,7 @@ def load(path):
         fail("no handhelds in " + str(path))
     seen = set()
     for d in devices:
-        for key in ("id", "name", "short", "size_mm", "model", "facts", "fact_note"):
+        for key in ("id", "name", "short", "size_mm", "model"):
             if key not in d:
                 fail(f"{d.get('id', '?')}: no {key}")
         if not re.fullmatch(r"[a-z][a-z0-9]*", d["id"]) or d["id"] in seen:
@@ -85,11 +89,13 @@ def load(path):
         for key in ("glb", "poster", "thumb", "music", "poster_px", "frame_mm", "label"):
             if key not in d["model"]:
                 fail(f"{d['id']}: its model has no {key}")
-        if len(d["facts"]) != 3:
-            fail(f"{d['id']}: three facts, beside the page's own fourth")
-        for f in d["facts"]:
-            if not (ROOT / "site/pixel/icons" / (f.get("icon", "") + ".png")).is_file():
-                fail(f"{d['id']}: the fact {f['value']!r} has no icon in site/pixel/icons (tools/site-pixel-icons.py)")
+        # Its card on the home page and its name under the hero's handheld:
+        # a title (its name, unless the card names more), one line, and an
+        # order (the list's own, unless it says)
+        home = d.setdefault("home", {})
+        home.setdefault("title", d["name"])
+        home.setdefault("line", "")
+        home.setdefault("order", 1000 + len(seen))
         d.setdefault("captures", "")
         d.setdefault("test", False)
         for key, empty in (("swap", {}), ("alts", {}), ("missing", {}), ("lines", {}),
@@ -110,11 +116,11 @@ def png_size(path):
 
 def copy_assets(out, devices):
     for d in devices:
-        for key in ("glb", "poster", "thumb", "music"):
+        for key in ("glb", "poster", "music"):
             rel = d["model"][key]
-            src = ROOT / "site" / rel
+            src = ROOT / "design/handhelds" / rel
             if not src.is_file():
-                fail(f"{d['id']}: no site/{rel}")
+                fail(f"{d['id']}: no design/handhelds/{rel}")
             (out / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, out / rel)
         d["shots"], d["dark"] = [], []
@@ -136,45 +142,61 @@ def copy_assets(out, devices):
         d["screen"] = list(sizes.pop()) if sizes else [1024, 768]
 
 
-def frame(d):
-    """The poster's frame and the body in it, in millimetres"""
-    pw, ph = d["model"]["poster_px"]
-    fh = d["model"]["frame_mm"]
-    return fh * pw / ph, fh, d["size_mm"][0], d["size_mm"][1]
+def home_order(devices):
+    """The handhelds in the order the home page shows them"""
+    return sorted(devices, key=lambda d: d["home"]["order"])
 
 
 def hero(out, devices):
-    stage, picks = [], []
-    for n, d in enumerate(devices):
-        fw, fh, bw, bh = frame(d)
+    """The hero's handhelds: their posters in a fan, the middle one turned in
+    3D by site/hero.js, its name under it, and the launcher's own legend (L1
+    and R1 to switch, Pause). The page shows the first one in its order."""
+    ordered = home_order(devices)
+    fan = []
+    for n, d in enumerate(ordered):
         m = d["model"]
         pw, ph = m["poster_px"]
-        floor = (fh - bh) / 2 / fh * 100
-        style = f"--ratio:{pw}/{ph};--floor:{floor:.2f}%;--body:{bw / fw * 100:.1f}%"
-        first = n == 0
-        stage.append(
-            f'<span class="device" data-model="{d["id"]}" data-for="{d["id"]}" style="{style}">'
-            f'<img class="device-poster" src="{version(out, m["poster"])}" width="{pw}" height="{ph}"'
-            + (' fetchpriority="high"' if first else ' loading="lazy" decoding="async"')
-            + f' alt="{esc(m["label"])} running ZyperOS.">'
-            f'<canvas tabindex="0" role="img" aria-label="{esc(m["label"])}. Drag or use the left and right arrow keys to rotate it." hidden></canvas></span>')
-        tw, th = round(pw / 4), round(ph / 4)
-        pick = (f"--frame-w:{fw:.2f};--frame-h:{fh:.2f};--body-w:{bw};--body-h:{bh}")
-        picks.append(
-            f'<label class="pick" style="{pick}">'
-            f'<input class="visually-hidden" type="radio" name="device" id="{d["id"]}" value="{d["id"]}"' + (" checked" if first else "") + ">"
-            f'<img src="{version(out, m["thumb"])}" width="{tw}" height="{th}" alt="" draggable="false">'
-            f'<span class="pick-name">{esc(d["name"])}'
-            + ('<span class="pick-test">In testing</span>' if d["test"] else "")
-            + "</span></label>")
-    # ?device=<id> opens the page on it (the page's script keeps it there),
-    # then #<id>, then the choice kept from the last visit
-    restore = ("<script>try { var a = function (i) { var e = i && document.getElementById(i); return e && e.name === 'device' ? e : null; }; "
-               "var e = a(new URLSearchParams(location.search).get('device')) || a(location.hash.slice(1)) || a(localStorage.getItem('zyperos-device')); "
-               "if (e) e.checked = true; } catch (x) {}</script>")
-    return ('<div class="stage">' + "".join(stage) + "</div>\n"
-            '      <fieldset class="handhelds"><legend class="visually-hidden">Your handheld. The page shows its screens.</legend>'
-            '<div class="picks">' + "".join(picks) + "</div></fieldset>\n      " + restore)
+        fan.append(
+            f'<img class="fan-item" data-model="{d["id"]}" src="{version(out, m["poster"])}" width="{pw}" height="{ph}" style="--ratio:{pw}/{ph}"'
+            + (' fetchpriority="high"' if n == 0 else ' loading="lazy" decoding="async"')
+            + f' alt="{esc(m["label"])} running ZyperOS." draggable="false">')
+    first = ordered[0]
+    fw, fh = first["model"]["poster_px"]
+    test = '<span class="hero-test">In testing</span>' if first["test"] else ""
+    # ?device=<id> opens the page on it (site/landing.js keeps it there),
+    # then #<id>, then the choice kept from the last visit; else the list's first
+    ids = json.dumps([d["id"] for d in devices])
+    restore = ("<script>try { var d = " + ids + ", h = document.documentElement, p = new URLSearchParams(location.search).get('device'), k = location.hash.slice(1); "
+               "var s = localStorage.getItem('zyperos-device'), c = d.indexOf(p) >= 0 ? p : d.indexOf(k) >= 0 ? k : d.indexOf(s) >= 0 ? s : ''; "
+               "h.dataset.device = c || d[0]; if (c) h.dataset.deviceChosen = ''; "
+               "} catch (x) { document.documentElement.dataset.device = " + json.dumps(devices[0]["id"]) + "; }</script>")
+    return (restore + '<div class="hero-flow" data-hero>'
+            '<div class="hero-fan">' + "".join(fan)
+            + f'<div class="fan-box" style="--ratio:{fw}/{fh}"><canvas tabindex="0" role="img" aria-label="The handheld in the middle, in 3D. Drag it, or use the left and right arrow keys, to turn it." hidden></canvas></div></div>'
+            '<div class="hero-under">'
+            f'<p class="hero-name"><b>{esc(first["home"]["title"])}</b><span>{esc(first["home"]["line"])}</span>{test}</p>'
+            f'<p class="hero-count">1 / {len(ordered)}</p>'
+            '<div class="legend" role="group" aria-label="The handhelds" hidden>'
+            '<span class="legend-item"><button class="hero-prev" type="button" aria-label="The handheld before"><i class="kg" aria-hidden="true">L1</i></button>'
+            '<button class="hero-next" type="button" aria-label="The next handheld"><i class="kg" aria-hidden="true">R1</i></button>'
+            '<span class="legend-word" aria-hidden="true">Switch</span></span>'
+            '<button class="legend-item hero-pause" type="button" aria-pressed="false"><i class="kg round" aria-hidden="true"></i><span class="legend-word">Pause</span></button>'
+            '</div></div></div>')
+
+
+def cards(out, devices):
+    """Made for yours: a card for each handheld, its render (the hero's own
+    poster, so nothing more to load), its title and one line, to its page"""
+    parts = []
+    for d in home_order(devices):
+        m = d["model"]
+        tw, th = round(m["poster_px"][0] / 4), round(m["poster_px"][1] / 4)
+        href = f'/handhelds/{d["page"]}/' if d.get("page") else "/handhelds/"
+        test = ' <span class="hh-test">In testing</span>' if d["test"] else ""
+        parts.append(
+            f'<li><a class="hh-card" href="{href}"><figure><img src="{version(out, m["poster"])}" width="{tw}" height="{th}" alt="" loading="lazy" decoding="async"></figure>'
+            f'<div><strong>{esc(d["home"]["title"])}{test}</strong><span>{esc(d["home"]["line"])}</span></div><i aria-hidden="true">→</i></a></li>')
+    return "".join(parts)
 
 
 def player_two(out, devices):
@@ -197,46 +219,6 @@ def music(out, devices):
         f'<img class="music-device" data-for="{d["id"]}" src="{version(out, d["model"]["music"])}" width="{d["model"]["poster_px"][0]}" '
         f'height="{d["model"]["poster_px"][1]}" alt="The {esc(d["name"])} as a pocket music player, beside wired earbuds and a handwritten mix CD." loading="lazy">'
         for d in devices)
-
-
-def facts(devices):
-    parts = []
-    for i in range(3):
-        for d in devices:
-            f = d["facts"][i]
-            unit = f'<span>{esc(f["unit"])}</span>' if f.get("unit") else ""
-            note = "<sup>*</sup>" if f.get("note") else ""
-            icon = f'<img class="fact-icon" src="pixel/icons/{f["icon"]}.png" width="80" height="80" alt="">'
-            parts.append(f'<div data-for="{d["id"]}">{icon}<strong>{esc(f["value"])}{unit}</strong><p>{esc(f["label"])}{note}</p></div>')
-    return "\n    ".join(parts)
-
-
-def fact_notes(devices):
-    return "\n    ".join(f'<p class="fact-note" data-for="{d["id"]}">{esc(d["fact_note"])}</p>' for d in devices)
-
-
-def install(devices):
-    buttons = "".join(f'<button type="button" data-pick="{d["id"]}" aria-pressed="{str(n == 0).lower()}">{esc(d["name"])}</button>'
-                      for n, d in enumerate(devices))
-    notes = "".join(f'<p class="install-note" data-for="{d["id"]}">{esc(d["install"])}</p>' for d in devices if d.get("install"))
-    return f'<div class="device-pick" role="group" aria-label="Your handheld" hidden>{buttons}</div>{notes}'
-
-
-def after_install(devices):
-    return "".join(f'<span data-for="{d["id"]}"> {esc(d["after_install"])}</span>' for d in devices if d.get("after_install"))
-
-
-def faq(devices):
-    out = []
-    for d in devices:
-        for q in d["faq"]:
-            body = "".join(f"<p>{esc(p)}</p>" for p in q["a"])
-            link = f'<a href="#{d["id"]}">{esc(q["link"])}</a>' if q.get("link") else ""
-            if d.get("page"):
-                link = f'<p><a href="/handhelds/{d["page"]}/">ZyperOS on the {esc(d["short"])}: how to install it and what works</a></p>' + link
-            ident = f' id="{q["id"]}"' if q.get("id") else ""
-            out.append(f'<details{ident}><summary>{esc(q["q"])} <span aria-hidden="true">+</span></summary>{body}{link}</details>')
-    return "\n      ".join(out)
 
 
 def element_end(page, start, tag):
@@ -328,7 +310,7 @@ def rules(devices):
     css = []
     for d in devices:
         i = d["id"]
-        chosen = (f':root:has(#{i}:checked)', f'html[data-device="{i}"]')
+        chosen = (f'html[data-device="{i}"]',)
         css.append(", ".join(f'{c} [data-for]:not([data-for~="{i}"])' for c in chosen) + " { display: none !important; }")
         css.append(", ".join(f'{c} .not-yet[data-devices~="{i}"], {c} .later[data-devices~="{i}"]' for c in chosen)
                    + " { opacity: 1; border-color: color-mix(in srgb, currentColor 60%, transparent); }")
@@ -342,7 +324,10 @@ def data(out, devices):
     rows = [{"id": d["id"], "name": d["name"], "short": d["short"], "test": d["test"], "captures": d["captures"],
              "shots": d["shots"], "dark": d["dark"], "screen": d["screen"], "swap": d["swap"], "alts": d["alts"],
              "glb": version(out, d["model"]["glb"]), "frame_mm": d["model"]["frame_mm"],
-             "studio": d["model"].get("studio", {})} for d in devices]
+             "studio": d["model"].get("studio", {}),
+             "poster": version(out, d["model"]["poster"]), "poster_px": d["model"]["poster_px"],
+             "title": d["home"]["title"], "line": d["home"]["line"], "order": d["home"]["order"],
+             "page": f'/handhelds/{d["page"]}/' if d.get("page") else ""} for d in devices]
     text = json.dumps({"tour": TOUR, "devices": rows}, separators=(",", ":")).replace("</", "<\\/")
     return f'<script type="application/json" id="device-data">{text}</script>'
 
@@ -389,6 +374,41 @@ def download_names(out, devices, names):
     path.write_text(page, encoding="utf-8")
 
 
+INSTALLER_DATA = Path(__file__).resolve().parent.parent / "android/app/src/main/assets/installer-data.json"
+
+
+def image_writers(data):
+    """How each card image is written, from ZyperOS Installer's own table
+    (installer-data.json, which tools/installer-data.py writes from the
+    desktop installer's): {image id: {"installer", "closed", "names"}}. An
+    image needs the Installer when a handheld written with it (its own, or
+    one it carries, such as the Brick Pro on the Brick's) has closed files, a
+    board to pick or a panel to pick; "closed" when one has closed files;
+    "names" those handhelds in the table's order"""
+    panels = set(data.get("panels") or {})
+    out = {}
+    for h in data["handhelds"]:
+        image = h.get("carried_by") or h["id"]
+        w = out.setdefault(image, {"installer": False, "closed": False, "names": []})
+        w["installer"] = w["installer"] or bool(h.get("closed")) or bool(h.get("boards")) or h["id"] in panels
+        w["closed"] = w["closed"] or bool(h.get("closed"))
+        w["names"].append(h["name"])
+    return out
+
+
+def download_writers(out, data):
+    """The download page's facts for downloads.js: which images need the
+    Installer and which to ask about before they download"""
+    path = out / "download/index.html"
+    page = path.read_text(encoding="utf-8")
+    token = "<!--devices:writers-->"
+    if page.count(token) != 1:
+        fail(f"site/download/index.html needs one {token}")
+    text = json.dumps(image_writers(data), separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    path.write_text(page.replace(token, f'<script type="application/json" id="image-writers">{text}</script>'),
+                    encoding="utf-8")
+
+
 def build(out, devices_file):
     devices = load(devices_file)
     copy_assets(out, devices)
@@ -401,10 +421,9 @@ def build(out, devices_file):
     # The handhelds a release carries; every one, if none is released yet
     names = [d["name"] for d in devices if not d["test"]] or [d["name"] for d in devices]
     page = fill_names(page, names, "site/index.html")
-    for place, part in (("hero", hero(out, devices)), ("facts", facts(devices)), ("fact-notes", fact_notes(devices)),
-                        ("install", install(devices)), ("after-install", after_install(devices)),
+    for place, part in (("hero", hero(out, devices)), ("cards", cards(out, devices)),
                         ("player-two", player_two(out, devices)), ("music", music(out, devices)),
-                        ("faq", faq(devices)), ("data", rules(devices) + "\n" + data(out, devices))):
+                        ("data", rules(devices) + "\n" + data(out, devices))):
         token = f"<!--devices:{place}-->"
         if page.count(token) != 1:
             fail(f"site/index.html needs one {token}")
@@ -416,6 +435,7 @@ def build(out, devices_file):
         fail("a device placeholder left in the page")
     page_path.write_text(page, encoding="utf-8")
     download_names(out, devices, names)
+    download_writers(out, json.loads(INSTALLER_DATA.read_text(encoding="utf-8")))
     print(f"devices: {', '.join(d['id'] for d in devices)}")
 
 

@@ -1,0 +1,103 @@
+/* The popup a video plays in, on the screen of one of the night room's handhelds
+   (site/pixel/player*.png, made from room.png by design/tools/site-player.py).
+   A cell is --k: whole pixels, from the window's size. A window wider than tall
+   has the white widescreen one, 188 x 83 cells, its screen 112 x 63 of them, 16:9 */
+html:has(.yt-pop[open]) { overflow: hidden; scrollbar-gutter: stable; }
+.yt-pop { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(12 14 13 / .8); color: var(--text); overflow: auto; overscroll-behavior: contain;
+  --shell: #f1f0ea; --lit: #fff; --shade: #d6d4c9; --ink: #111310; --bezel: #1d1f21; }
+.yt-pop { place-items: center; }
+.yt-grille { display: none; }
+.yt-pop[open] { display: grid; }
+.yt-pop::backdrop { background: none; }
+.yt-device { --k: 5px; position: relative; width: calc(188 * var(--k)); padding-top: calc(83 * var(--k)); background: url(/pixel/player.png) 0 0 / calc(188 * var(--k)) calc(83 * var(--k)) no-repeat; image-rendering: pixelated; }
+.yt-screen { position: absolute; left: calc(38 * var(--k)); top: calc(9 * var(--k)); width: calc(112 * var(--k)); height: calc(63 * var(--k)); display: grid; place-items: center; background: #0c0e0d; }
+.yt-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.yt-wait { width: 78px; height: 56px; background: url(/pixel/zyper-side/stand.png) 0 0 / 624px 100% no-repeat; image-rendering: pixelated; animation: yt-wait 720ms steps(8) infinite; }
+@keyframes yt-wait { to { background-position-x: -624px; } }
+.yt-no { max-width: 26ch; padding: 16px; text-align: center; font-size: 16px; line-height: 1.5; color: #e4e2d8; }
+.yt-screen:has(.yt-no:not([hidden])) .yt-wait { display: none; }
+/* A pixel box: one cell (4 px) of ink round a fill, its corners two steps. The
+   shape is on ::before and ::after, so a focus ring round the box is not cut */
+.yt-px { --c: 4px; position: relative; isolation: isolate; }
+.yt-px::before, .yt-px::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--ink);
+  clip-path: polygon(0 calc(2 * var(--c)), var(--c) calc(2 * var(--c)), var(--c) var(--c), calc(2 * var(--c)) var(--c), calc(2 * var(--c)) 0,
+    calc(100% - 2 * var(--c)) 0, calc(100% - 2 * var(--c)) var(--c), calc(100% - var(--c)) var(--c), calc(100% - var(--c)) calc(2 * var(--c)), 100% calc(2 * var(--c)),
+    100% calc(100% - 2 * var(--c)), calc(100% - var(--c)) calc(100% - 2 * var(--c)), calc(100% - var(--c)) calc(100% - var(--c)), calc(100% - 2 * var(--c)) calc(100% - var(--c)), calc(100% - 2 * var(--c)) 100%,
+    calc(2 * var(--c)) 100%, calc(2 * var(--c)) calc(100% - var(--c)), var(--c) calc(100% - var(--c)), var(--c) calc(100% - 2 * var(--c)), 0 calc(100% - 2 * var(--c))); }
+.yt-px::after { inset: var(--c); background: var(--fill, var(--shell)); }
+.yt-x { position: absolute; z-index: 1; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+.yt-glyph { width: 21px; height: 21px; background: currentColor; -webkit-mask: url(/pixel/glyphs/x@3x.png) center / 100% no-repeat; mask: url(/pixel/glyphs/x@3x.png) center / 100% no-repeat; }
+.yt-x:hover { --fill: var(--accent); color: var(--on-accent); }
+.yt-pop :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.yt-plate { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: calc(122 * var(--k)); margin: calc(2 * var(--k)) 0 0 calc(33 * var(--k)); padding: 14px 16px; }
+.yt-plate .yt-by img { border-radius: 0; }
+.yt-out { --fill: var(--accent); display: flex; align-items: center; gap: 12px; flex: none; min-height: 52px; padding: 6px 20px 6px 16px; color: var(--on-accent); font-size: 15px; font-weight: 600; line-height: 1.25; text-decoration: none; }
+.yt-out:hover { --fill: #d3ff63; }
+.yt-out .yt-icon { margin: 0; }
+/* In the middle, but never on half a pixel */
+@media (min-width: 1000px) and (min-height: 542px) and (orientation: landscape) {
+  .yt-pop { place-items: start; }
+  .yt-device { margin: round(down, (100dvh - 85 * var(--k) - 80px) / 2, 1px) 0 0 round(down, (100vw - 188 * var(--k)) / 2, 1px); }
+  .yt-plate { height: 80px; }
+}
+@media (min-width: 1176px) and (min-height: 624px) and (orientation: landscape) { .yt-device { --k: 6px; } }
+@media (min-width: 1364px) and (min-height: 706px) and (orientation: landscape) { .yt-device { --k: 7px; } }
+@media (min-width: 1552px) and (min-height: 790px) and (orientation: landscape) { .yt-device { --k: 8px; } }
+@media (min-width: 1740px) and (min-height: 874px) and (orientation: landscape) { .yt-device { --k: 9px; } }
+@media (min-width: 1928px) and (min-height: 958px) and (orientation: landscape) { .yt-device { --k: 10px; } }
+
+/* A small window that is still wider than tall */
+@media (max-width: 999px) and (min-height: 542px) and (orientation: landscape) {
+  .yt-device { --k: round(down, 100vw / 190, .5px); }
+  .yt-plate { width: auto; margin-inline: 0; }
+}
+/* Taller than wide: the TrimUI Brick, 73 x 110 cells, its screen 65 x 49 of them
+   and all of it YouTube's, which centers a 16:9 video in it. The creator and the
+   X stand over it, the way to YouTube on the bare part of its body */
+@media (orientation: portrait) {
+  .yt-pop { --step: 1px; place-items: start; }
+  .yt-device { --k: round(down, min(100vw / 73, (100dvh - 51px) / 110, 12px), var(--step));
+    width: calc(73 * var(--k)); height: calc(51px + 110 * var(--k)); margin: round(down, (100dvh - 51px - 110 * var(--k)) / 2, 1px) 0 0 round(down, (100vw - 73 * var(--k)) / 2, 1px);
+    padding: 0; background: url(/pixel/player-brick.png) 0 51px / calc(73 * var(--k)) calc(110 * var(--k)) no-repeat; }
+  .yt-screen { left: calc(4 * var(--k)); top: calc(51px + 4 * var(--k)); width: calc(65 * var(--k)); height: calc(49 * var(--k)); background: #000; }
+  .yt-x { width: 48px; height: 48px; }
+  .yt-plate { position: absolute; top: 0; left: 0; width: calc(73 * var(--k) - 51px); height: 48px; margin: 0; padding: 0 12px; }
+  .yt-plate .yt-by { gap: 10px; }
+  .yt-plate .yt-by img { width: 32px; height: 32px; }
+  .yt-plate .yt-by b, .yt-plate .yt-by span { overflow: hidden; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+  .yt-plate .yt-by span { font-size: 12px; }
+  .yt-out { position: absolute; top: calc(51px + 86 * var(--k)); left: calc(8 * var(--k)); justify-content: center; width: calc(57 * var(--k)); height: max(44px, 11 * var(--k)); min-height: 0; padding-block: 0; }
+}
+@media (orientation: portrait) and (min-resolution: 2dppx) { .yt-pop { --step: .5px; } }
+@media (orientation: portrait) and (min-resolution: 3dppx) { .yt-pop { --step: calc(1px / 3); } }
+/* A phone on its side is too low for the handheld: its shell goes round the video,
+   which has the height that is left, the words beside it */
+@media (max-height: 541px) and (orientation: landscape) {
+  .yt-device { --h: calc(100dvh - 30px); --v: min(round(down, var(--h) * 16 / 9, 2px), 100vw - 178px); display: grid; grid-template: auto minmax(0, 1fr) / var(--v) 150px; width: max-content; margin: 0; padding: 9px; background: none; isolation: isolate; }
+  .yt-device::before, .yt-device::after { content: ""; position: absolute; z-index: -2; inset: 0; background: var(--ink); clip-path: polygon(0 12px, 3px 12px, 3px 6px, 6px 6px, 6px 3px, 12px 3px, 12px 0, calc(100% - 12px) 0, calc(100% - 12px) 3px, calc(100% - 6px) 3px, calc(100% - 6px) 6px, calc(100% - 3px) 6px, calc(100% - 3px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 3px) calc(100% - 12px), calc(100% - 3px) calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) calc(100% - 3px), calc(100% - 12px) calc(100% - 3px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 3px), 6px calc(100% - 3px), 6px calc(100% - 6px), 3px calc(100% - 6px), 3px calc(100% - 12px), 0 calc(100% - 12px)); }
+  .yt-device::after { z-index: -1; inset: 3px; background: linear-gradient(var(--lit) 3px, var(--shell) 3px, var(--shell) calc(100% - 6px), var(--shade) calc(100% - 6px)); }
+  .yt-screen { position: relative; left: 0; top: 0; grid-area: 1 / 1 / 3 / 2; align-self: center; width: var(--v); height: round(down, var(--v) * 9 / 16, 1px); box-shadow: 0 0 0 3px var(--bezel); }
+  .yt-x { position: relative; grid-area: 1 / 2; justify-self: end; margin: 3px; }
+  .yt-grille { display: block; grid-area: 1 / 2; align-self: center; width: 39px; height: 9px; margin-left: 15px; background: conic-gradient(#0000 75%, var(--ink) 0) 0 0 / 6px 6px; opacity: .55; }
+  .yt-plate { display: grid; grid-area: 2 / 2; align-content: space-between; justify-content: stretch; gap: 16px; width: auto; height: auto; margin: 0; padding: 8px 0 3px 14px; }
+  .yt-plate::before, .yt-plate::after { content: none; }
+  .yt-plate .yt-by { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .yt-out { justify-content: center; gap: 8px; padding: 8px 10px; font-size: 14px; }
+  .yt-out .yt-icon { width: 20px; height: 20px; }
+}
+@media (prefers-color-scheme: dark) {
+  .yt-pop { --shell: #3a3e40; --lit: #5a5e62; --shade: #26282b; }
+  .yt-device { background-image: url(/pixel/player-dark.png); }
+  .yt-pop .yt-by span { color: #c9c7bc; }
+}
+@media (prefers-color-scheme: dark) and (orientation: portrait) {
+  .yt-device { background-image: url(/pixel/player-brick-dark.png); }
+}
+@media (prefers-color-scheme: dark) and (max-height: 541px) and (orientation: landscape) { .yt-device { background-image: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .yt-pop[open] { animation: yt-dim 160ms linear; }
+  .yt-pop[open] .yt-device { animation: yt-up 200ms steps(5); }
+  @keyframes yt-dim { from { background-color: rgb(12 14 13 / 0); } }
+  @keyframes yt-up { from { transform: translateY(40px); } }
+}
+@media (prefers-reduced-motion: reduce) { .yt-wait { animation: none !important; } }

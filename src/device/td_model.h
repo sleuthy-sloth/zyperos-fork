@@ -13,7 +13,7 @@
  *
  * The art itself stays code (src/tourdevice.c): a handheld's caps, tabs and
  * edges are drawn by hand, and each device's are its own. It reads the key
- * places from here. Millimetres, as tools/build-pixel2-model.py measures the
+ * places from here. Millimetres, as design/tools/build-pixel2-model.py measures the
  * Pixel 2: x right, z up, from the body's middle; on a side face, x is the
  * face's own across (the depth, front negative); on the top edge and on a
  * back ledge, a shoulder's x, its top's z and its half width. No SDL, so the

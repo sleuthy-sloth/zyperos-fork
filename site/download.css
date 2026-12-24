@@ -3,7 +3,7 @@
   --ground: #e6e4da; --surface: #f5f4ee; --raised: #d9d7cc; --edge: #c9c7bc;
   --text: #1a1c1a; --text-soft: #3d403e; --text-dim: #5a5d5a;
   --accent: #bef23c; --on-accent: #111310; --accent-ink: #476b00;
-  --font: Lexend, "Avenir Next", system-ui, -apple-system, sans-serif;
+  --font: Lexend, "Lexend Fallback", "Avenir Next", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -33,27 +33,44 @@ img { max-width: 100%; }
 .site-nav li a { display: inline-block; padding-block: 8px; color: var(--text-soft); }
 .site-nav a:hover { color: var(--accent-ink); }
 .site-nav a[aria-current] { color: var(--text); box-shadow: inset 0 -2px var(--accent-ink); }
-.download-intro { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 54px; align-items: center; padding-block: 42px 44px; }
+.download-intro { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 54px; align-items: center; padding-block: 42px 44px; }
 .download-intro h1 { font-size: clamp(40px, 5vw, 62px); line-height: 1.12; letter-spacing: -.055em; font-weight: 600; }
 .download-intro p { max-width: 48ch; margin-top: 12px; color: var(--text-soft); }
 .download-intro .intro-lead { font-size: 23px; margin-top: 22px; color: var(--text); letter-spacing: -.025em; }
 .download-intro .free-note { font-size: 13px; margin-top: 22px; color: var(--text-dim); }
-.download-device { display: block; width: 220px; height: 264px; object-fit: contain; transform: rotate(6deg); }
+/* A few of the handhelds ZyperOS runs on, their posters in a little pile */
+.handheld-group { position: relative; aspect-ratio: 10 / 9; }
+.handheld-group img { position: absolute; height: auto; filter: drop-shadow(4px 10px 8px rgb(0 0 0 / .16)); }
+.hg-smartpro { width: 62%; left: 19%; top: 0; transform: rotate(-4deg); }
+.hg-brick { width: 36%; left: 0; top: 24%; transform: rotate(-9deg); }
+.hg-r36s { width: 37%; left: 63%; top: 20%; transform: rotate(8deg); }
+.hg-pixel2 { width: 40%; left: 30%; top: 40%; transform: rotate(3deg); }
 .picker-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 20px; }
 .picker-heading h2 { font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: -.035em; }
 .release-label { padding: 6px 12px; border: 1px solid var(--edge); border-radius: 8px; font-size: 12px; color: var(--text-soft); white-space: nowrap; }
 .release-label strong { color: var(--text); font-weight: 600; margin-left: 4px; }
-.platform-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.platform-download { display: grid; position: relative; gap: 3px; padding: 24px 80px 24px 26px; min-height: 165px; border: 1px solid var(--edge); border-radius: 22px; background: var(--surface); text-decoration: none; }
+.platform-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.platform-grid > * { grid-column: span 2; }
+.platform-grid > :nth-child(n+4) { grid-column: span 3; }
+.platform-download { display: grid; align-content: start; position: relative; gap: 3px; padding: 24px 80px 24px 26px; min-height: 165px; border: 1px solid var(--edge); border-radius: 22px; background: var(--surface); text-decoration: none; }
 .platform-download:hover { border-color: var(--accent-ink); }
+/* The visitor's own system: its card has the accent's edge, and the only bright arrow */
+.platform-own { border-color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-ink); }
+.platform-own ~ .platform-download:not(:hover, :focus-visible) .download-arrow { background: var(--raised); color: var(--text); }
+/* Each system's logo (design/platforms/), in the text's color */
+.platform-download::before { content: ""; width: 28px; height: 28px; margin-bottom: 8px; background: var(--text); -webkit-mask: var(--logo); mask: var(--logo); }
+[data-download="macos"] { --logo: url(/img/platforms/apple.svg) center / contain no-repeat; }
+[data-download="windows"] { --logo: url(/img/platforms/windows.svg) center / contain no-repeat; }
+[data-download="android"] { --logo: url(/img/platforms/android.svg) center / contain no-repeat; }
+[data-download="deb"] { --logo: url(/img/platforms/debian.svg) left / 28px no-repeat, url(/img/platforms/ubuntu.svg) right / 28px no-repeat; }
+[data-download="deb"]::before { width: 68px; }
+[data-download="rpm"] { --logo: url(/img/platforms/fedora.svg) center / contain no-repeat; }
 .platform-name { font-size: 12px; color: var(--text-dim); }
 .platform-name strong { display: block; margin-top: 2px; font-size: 23px; line-height: 1.35; letter-spacing: -.03em; font-weight: 600; color: var(--text); }
 .platform-detail { color: var(--text-soft); font-size: 13px; }
 .platform-file { font-size: 11px; color: var(--text-dim); margin-top: 8px; }
 .download-arrow { position: absolute; top: 25px; right: 24px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 25px; line-height: 1; }
-.android-download { margin-top: 16px; max-width: 70ch; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
-.android-download a { color: var(--text); text-decoration-color: var(--accent-ink); }
-.android-download a > span { color: var(--text-dim); font-size: 12px; }
+.android-again { margin: 18px 0 0; color: var(--text-soft); font-size: 13px; }
 .release-status { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; margin-top: 16px; min-height: 30px; color: var(--text-dim); font-size: 12px; }
 /* The release in testing, while there is one (site/release.json) */
 .release-candidate { margin-top: 10px; max-width: 70ch; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
@@ -72,6 +89,32 @@ img { max-width: 100%; }
 .advanced-files strong { font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent-ink); }
 .advanced-files > a:hover strong { text-decoration-thickness: 2px; }
 .advanced-files span { font-size: 12px; color: var(--text-dim); }
+/* The card images in two groups: those ZyperOS Installer writes, the ones
+   with closed files marked, and the GKD Pixel 2's for any writer */
+.image-group { margin: 22px 0 -8px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+.advanced-files .image-chip { font-style: normal; font-size: 11px; font-weight: 600; color: var(--accent-ink); border: 1px solid var(--accent-ink); border-radius: 999px; padding: 0 8px; }
+.image-drop { max-width: 62ch; margin-top: 22px; font-size: 13px; line-height: 1.55; color: var(--text-soft); }
+/* Asked before a card image with closed files downloads (downloads.js) */
+.image-ask { width: min(560px, calc(100vw - 40px)); border: 0; border-radius: 22px; padding: 30px 32px 26px; background: var(--surface); color: var(--text); box-shadow: 0 30px 60px rgb(0 0 0 / .25); }
+.image-ask::backdrop { background: rgb(17 19 16 / .42); }
+.image-ask h2 { font-size: 25px; line-height: 1.3; letter-spacing: -.03em; font-weight: 600; }
+.image-ask p { margin-top: 12px; font-size: 15px; color: var(--text-soft); }
+.image-ask-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 22px; }
+.image-ask-ways a { display: inline-flex; align-items: center; min-height: 50px; padding: 12px 20px; border-radius: 14px; font-size: 15px; text-decoration: none; }
+.image-ask-get { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.image-ask-image { border: 1px solid var(--edge); color: var(--text); }
+.image-ask-ways a:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent-ink); }
+/* zyperos.com/fix/: a card that did not start, by what the handheld shows */
+.fix-intro { padding-block: 42px 18px; max-width: 46ch; }
+.fix-intro h1 { font-size: clamp(36px, 5vw, 54px); line-height: 1.12; letter-spacing: -.05em; font-weight: 600; }
+.fix-intro .intro-lead { font-size: 21px; margin-top: 18px; letter-spacing: -.02em; }
+.fix-case { margin-top: 20px; padding: 24px 26px; border: 1px solid var(--edge); border-radius: 22px; background: var(--surface); max-width: 760px; }
+.fix-case h2 { font-size: 21px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; }
+.fix-case p, .fix-case li { margin-top: 8px; font-size: 15px; color: var(--text-soft); }
+.fix-case ol { margin: 8px 0 0; padding-left: 22px; }
+.fix-case .guide-button { margin-top: 18px; }
+.fix-case a:not(.guide-button) { text-decoration-color: var(--accent-ink); }
+.fix-page { padding-bottom: 56px; }
 .install-next { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding-block: 42px 56px; }
 .install-guidance { max-width: 53ch; }
 .install-guidance h2 { margin-bottom: 14px; font-size: 23px; line-height: 1.3; font-weight: 600; letter-spacing: -.035em; }
@@ -84,8 +127,9 @@ img { max-width: 100%; }
 .page-footer a { text-decoration: none; }
 .page-footer a:hover { color: var(--accent-ink); text-decoration: underline; }
 @media (max-width: 800px) {
-  .download-intro { gap: 16px; grid-template-columns: minmax(0, 1fr) 170px; }
-  .download-device { width: 170px; height: 204px; }
+  .platform-grid > *, .platform-grid > :nth-child(n+4) { grid-column: span 3; }
+  .platform-grid > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .download-intro { gap: 16px; grid-template-columns: minmax(0, 1fr) 220px; }
   .download-intro h1 { font-size: 46px; }
   .download-intro .intro-lead { font-size: 20px; }
   .platform-download { padding-right: 58px; padding-left: 20px; }
@@ -103,16 +147,19 @@ img { max-width: 100%; }
   .download-intro .intro-lead { font-size: 19px; margin-top: 18px; }
   .download-intro p { font-size: 14px; }
   .download-intro .free-note { margin-top: 16px; }
-  .download-device { display: none; }
-  .picker-heading { margin-bottom: 16px; gap: 12px; }
+  .download-devices { display: none; }
+  .picker-heading { margin-bottom: 16px; gap: 12px 6px; }
   .picker-heading h2 { font-size: 21px; }
   .release-label { font-size: 11px; }
   .platform-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .platform-grid > *, .platform-grid > :nth-child(n+4), .platform-grid > :first-child:nth-last-child(odd) { grid-column: auto; }
   .platform-download { min-height: 142px; padding: 18px 68px 18px 20px; border-radius: 18px; }
   .platform-name strong { font-size: 23px; }
   .download-arrow { width: 36px; height: 36px; top: 21px; right: 20px; }
   .advanced-downloads summary > span { display: block; margin: 6px 0 0 18px; }
   .advanced-files { grid-template-columns: minmax(0, 1fr); }
+  .image-ask { padding: 24px 22px 20px; }
+  .image-ask h2 { font-size: 21px; }
   .install-next { padding-block: 32px 40px; }
   .guide-button { width: 100%; }
 }

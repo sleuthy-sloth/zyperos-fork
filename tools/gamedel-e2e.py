@@ -42,7 +42,7 @@ def env():
     return dict(os.environ, ZYPEROS_HEADLESS='1', SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software',
                 ZYPEROS_ROOT=str(D / 'root'), ZYPEROS_CARD=str(D), ZYPEROS_ROMS=str(D / 'Roms'),
                 ZYPEROS_USERDATA=str(D / 'userdata'), ZYPEROS_SHARED=str(D / 'shared'), ZYPEROS_WEB=str(D),
-                ZYPEROS_FONT=str(ROOT / 'res/fonts/menu.ttf'))
+                ZYPEROS_FONT=str(ROOT / 'design/fonts/menu.ttf'))
 
 
 def run(*args):

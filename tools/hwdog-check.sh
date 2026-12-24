@@ -11,7 +11,9 @@
 # said, and no more petting, which a TERM no longer undoes. And its note
 # across a reset (-n, the A133's RTC registers, here a plain file): the
 # session before's said first at a -b start, then this one's kept at each of
-# its three moments. The ioctls fail on a plain file, so the petting itself
+# its three moments. And POWER held (-p): the card written, read-only and
+# off past the time, nothing for a shorter press, one whose release another
+# program took among it. The ioctls fail on a plain file, so the petting itself
 # is the device's to show (docs/building.md). Linux only: linux/watchdog.h.
 set -u
 if [ "$(uname -s)" != Linux ]; then
@@ -218,5 +220,59 @@ wait_for "hwdog: $T/dev12 armed" && ! said "$BEFORE" && [ "$(note_get)" = hwdA ]
 	bad "the respawn line's copy: $(cat "$T/kmsg"), the note \"$(note_get)\""
 kill -9 $h 2> /dev/null
 
-[ "$fails" = 0 ] && echo "ok: hwdog arms the watchdog at once, stops it at a shutdown, its two tests, the launcher's heartbeat, and its note across a reset" && exit 0
+# POWER held (-p): the power key's events from a FIFO (a struct input_event
+# each, EV_KEY KEY_POWER), the mounts from a file that says read-only, and
+# sysrq's file: held past the time, "u" (read-only) then "o" (off, the
+# check's stand-in for the reboot), said, the note hwdP and the start after
+# says so; let go before it, nothing; no key, said
+key() {
+	python3 -c 'import struct,sys; sys.stdout.buffer.write(struct.pack("<qqHHi", 0, 0, 1, 116, int(sys.argv[1])))' "$1" \
+		> "$T/key"
+}
+echo "POWER held past -p: the card written, read-only, then off"
+# The key's events, and its state as the kernel tells it (EVIOCGKEY) whoever
+# holds the device
+mkfifo "$T/key"; echo 0 > "$T/state"
+sleep 600 > "$T/key" &
+holder=$!
+pids="$pids $holder"
+printf '/dev/root / squashfs ro,relatime 0 0\n/dev/mmcblk0p3 /mnt/SDCARD exfat ro,relatime 0 0\nproc /proc proc rw 0 0\n' > "$T/mounts"
+: > "$T/dev13"; : > "$T/kmsg"; : > "$T/sysrq"; note_set hwdA
+HWDOG_DEVICE=$T/dev13 HWDOG_KMSG=$T/kmsg HWDOG_INPUT=$T/key HWDOG_KEYSTATE=$T/state HWDOG_MOUNTS=$T/mounts HWDOG_PET_S=1 \
+	"$T/hwdog" -b -n "$NOTE:28" -p 400
+wait_for "hwdog: POWER held 0 s: the card made safe" || bad "the hold not watched: $(cat "$T/kmsg")"
+p=$(daemon dev13)
+pids="$pids $p"
+echo 1 > "$T/state"; key 1; sleep 0.1; echo 0 > "$T/state"; key 0; sleep 0.8
+[ ! -s "$T/sysrq" ] && ok "a press let go before the time: nothing" || bad "a short press wrote \"$(cat "$T/sysrq")\""
+# The launcher takes the key's events for itself over a stopped port
+# (src/device/brick.c, plat_input_alone) between the press and the release
+echo 1 > "$T/state"; key 1; sleep 0.1; echo 0 > "$T/state"; sleep 1
+[ ! -s "$T/sysrq" ] && ok "a press whose release went to another program: nothing" ||
+	bad "a release not seen wrote \"$(cat "$T/sysrq")\""
+echo 1 > "$T/state"; key 1
+wait_for "hwdog: POWER held 0 s: everything written to the card" && ok "held past it: said in the kernel's log" ||
+	bad "held past it, nothing said: $(cat "$T/kmsg")"
+# sync() first, which on a busy computer takes its time
+i=0; while [ $i -lt 200 ] && [ "$(cat "$T/sysrq")" != uo ]; do sleep 0.05; i=$((i + 1)); done
+[ "$(cat "$T/sysrq")" = uo ] && ok "sysrq u, then o: read-only, then off" || bad "sysrq got \"$(cat "$T/sysrq")\", not uo"
+[ "$(note_get)" = hwdP ] && ok "the note is hwdP" || bad "the note is \"$(note_get)\", not hwdP"
+[ -n "$p" ] && kill -9 $p 2> /dev/null
+: > "$T/dev14"; : > "$T/kmsg"
+HWDOG_DEVICE=$T/dev14 HWDOG_KMSG=$T/kmsg "$T/hwdog" -b -n "$NOTE:28"
+wait_for "hwdog: $T/dev14 armed" || bad "not armed: $(cat "$T/kmsg")"
+pids="$pids $(daemon dev14)"
+said "$BEFORE with POWER held: the card written and made read-only" &&
+	ok "the start after: said as POWER held, the card made safe" || bad "hwdP not said: $(cat "$T/kmsg")"
+: > "$T/dev15"; : > "$T/kmsg"
+HWDOG_DEVICE=$T/dev15 HWDOG_KMSG=$T/kmsg HWDOG_INPUT=$T/late HWDOG_PET_S=1 "$T/hwdog" -b -p 400
+wait_for "hwdog: no power key yet" && ok "no power key: said, and armed all the same" ||
+	bad "no power key: $(cat "$T/kmsg")"
+pids="$pids $(daemon dev15)"
+mkfifo "$T/late"
+wait_for "hwdog: POWER held 0 s: the card made safe" && ok "a power key that comes later: found at a pet" ||
+	bad "a later power key not found: $(cat "$T/kmsg")"
+kill $holder 2> /dev/null
+
+[ "$fails" = 0 ] && echo "ok: hwdog arms the watchdog at once, stops it at a shutdown, its two tests, the launcher's heartbeat, its note across a reset, and POWER held" && exit 0
 exit 1

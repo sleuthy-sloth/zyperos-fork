@@ -62,6 +62,7 @@ without a window on the desktop of whoever is using the computer.
     tools/desk stats                     frames a second, the last presses' ms, the
                                          pages the library database has read (lib_reads)
     tools/desk zoom N | frame 0|1 | hints 0|1 | help [0|1] | quit
+    tools/desk power-clock 0|1           POWER's hold stands still at 0, goes on at 1
     tools/desk stick l|r X Y             a stick of the handheld's where it has one
                                          (the R36S's, the Smart Pro's), at X, Y of
                                          -1800..1800: as the kernel reports it
@@ -105,7 +106,7 @@ for _d, _p in PANEL.items():
     if not _p:
         sys.exit(f'desk: src/device/{_d}_profile.c says no .panel_w, .panel_h and .turn to read its panel from')
 CLIENT = ('state', 'press', 'release', 'tap', 'latency', 'shot', 'wait-frames', 'stats',
-          'zoom', 'frame', 'bar', 'hints', 'help', 'stick', 'quit')
+          'zoom', 'frame', 'bar', 'hints', 'help', 'stick', 'power-clock', 'quit')
 CORES = DESK / 'cores'
 # Cores for desk mode, built here for this computer from the source the
 # handheld's own build is from (mk/fetch-vendor.sh names each one's commit):
@@ -286,7 +287,7 @@ def make_card(card, device, tour):
 
 def card_sounds(card):
     """The interface sounds (src/uisound.h), which mk/payload.sh puts on a
-    card: the launcher reads res/sounds/<voice>/ and plays nothing without
+    card: the launcher reads design/sounds/<voice>/ and plays nothing without
     them. A link to this repository's, so a changed sound is heard on the next
     run, and a card made before it had them gets it too."""
     link = card / 'ZyperOS/res/sounds'
@@ -295,7 +296,7 @@ def card_sounds(card):
     if link.is_symlink():
         link.unlink()
     link.parent.mkdir(parents=True, exist_ok=True)
-    link.symlink_to(ROOT / 'res/sounds')
+    link.symlink_to(ROOT / 'design/sounds')
 
 
 def card_env(card, roms):
@@ -303,7 +304,7 @@ def card_env(card, roms):
                 ZYPEROS_ROOT=str(card / 'ZyperOS'), ZYPEROS_CARD=str(card),
                 ZYPEROS_ROMS=str(Path(roms).resolve() if roms else card / 'Roms'),
                 ZYPEROS_USERDATA=str(card / 'userdata'), ZYPEROS_SHARED=str(card / 'shared'),
-                ZYPEROS_WEB=str(card / 'web'), ZYPEROS_FONT=str(ROOT / 'res/fonts/menu.ttf'))
+                ZYPEROS_WEB=str(card / 'web'), ZYPEROS_FONT=str(ROOT / 'design/fonts/menu.ttf'))
 
 
 def run(args):

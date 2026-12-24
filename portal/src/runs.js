@@ -5,19 +5,21 @@
 // the logs (or a maintainer) confirm the build ran on that handheld.
 import { findSimilar } from "./meaning.js";
 import { html, redirect, done } from "./http.js";
-import { now, createRequest, addEvent, countSince } from "./db.js";
+import { now, createRequest, firstStatus, addEvent, countSince } from "./db.js";
 import { currentPerson, randomToken } from "./auth/session.js";
 import { page, notFound } from "./pages/layout.js";
 import { HANDHELD_IDS } from "./gen/devices.js";
 import { BOARD_IDS } from "./gen/boards.js";
-import { TICKET } from "./tickets.js";
+import { TICKET, takeHeld, askTicket } from "./tickets.js";
 import { handhelds, cutTitle, similar, TEST_VERSION, BOARD_HANDHELDS } from "./requests.js";
 import { award, release, giveToy, takeBack } from "./bones.js";
 import { zyper } from "./pages/zyper.js";
+import { tr, tk, en } from "./i18n.js";
+import { unlimited } from "./limits.js";
 
 const HOUR = 3600000;
 const NOTE_MAX = 1000;
-const ANSWERS = { ok: "OK", bad: "Problem", skip: "Did not test" };
+const ANSWERS = { ok: tk("OK"), bad: tk("Problem"), skip: tk("Did not test") };
 // Handhelds a test's title can name, longest first ("Brick Pro" before "Brick")
 const NAMED = [["Smart Pro S", "TrimUI Smart Pro S"], ["Brick Pro", "TrimUI Brick Pro"], ["Smart Pro", "TrimUI Smart Pro"], ["Brick", "TrimUI Brick"],
   ["Pixel 2", "GKD Pixel 2"], ["R36S Plus", "R36S Plus"], ["R36H", "R36H"], ["R36XX", "R36XX"], ["G350", "BatleXP G350"], ["RGB20S", "Powkiddy RGB20S"]];
@@ -108,9 +110,10 @@ const hhLink = (v, hh, board, path = "") => `/board/t/${v}${path}?` + new URLSea
 // The logs a handheld sent: claimed once, within the hour, into the report
 async function claimForReport(env, ctx, ticket, rep) {
   // At most LOGS_A_DAY reports a day get logs from one person, in the same statement
-  const row = await env.DB.prepare(`UPDATE tickets SET report_id = ? WHERE id = ? AND request_id IS NULL AND report_id IS NULL AND created_at > ?
+  const take = () => env.DB.prepare(`UPDATE tickets SET report_id = ? WHERE id = ? AND request_id IS NULL AND report_id IS NULL AND created_at > ?
       AND (SELECT COUNT(*) FROM reports WHERE person_id = ? AND logs_at > ?) < ? RETURNING key, size`)
     .bind(rep.id, ticket, now() - HOUR, rep.person_id, now() - 24 * HOUR, LOGS_A_DAY).first();
+  const row = await take() || (await takeHeld(env, ticket) ? await take() : null);
   if (!row) return false;
   const o = await env.MEDIA.get(row.key);
   if (!o) { await env.DB.prepare("UPDATE tickets SET report_id = NULL WHERE id = ?").bind(ticket).run(); return false; }
@@ -136,6 +139,7 @@ export async function link(req, env, ctx, url) {
   const t = String(q.get("t") || "");
   if (!hh || !TEST_VERSION.test(v)) return redirect("/board");
   if (t && TICKET.test(t)) {
+    await askTicket(env, t);
     const p = await currentPerson(req, env);
     if (!p) return redirect("/board/signin?return=" + encodeURIComponent(url.pathname + url.search));
     if (!p.blocked && await runOf(env.DB, v)) {
@@ -147,23 +151,23 @@ export async function link(req, env, ctx, url) {
   return redirect(hhLink(v, hh, board));
 }
 
-const HOW = html`<section class="box howto"><h2>How it works</h2><ol>
-<li><b>Scan.</b> Test This Build on the handheld shows a code: it opens these tests for that handheld.</li>
-<li><b>Test,</b> and answer each test here as you go. Your answers save by themselves: close the page and come back any time.</li>
-<li><b>Done?</b> On the handheld, choose I'm Done. It sends your logs and shows a new code: scan it, then send.</li></ol></section>`;
+const HOW = () => html`<section class="box howto"><h2>${tr("How it works")}</h2><ol>
+<li><b>${tr("Scan.")}</b> ${tr("Test This Build on the handheld shows a code: it opens these tests for that handheld.")}</li>
+<li><b>${tr("Test,")}</b> ${tr("and answer each test here as you go. Your answers save by themselves: close the page and come back any time.")}</li>
+<li><b>${tr("Done?")}</b> ${tr("On the handheld, choose I'm Done. It sends your logs and shows a new code: scan it, then send.")}</li></ol></section>`;
 
 function testItem(v, t, a, rep, hh, board, canAnswer, twins) {
   const id = `t${t.id}`;
   const form = (val, label, cls) => html`<button class="${cls}" name="answer" value="${val}" aria-pressed="${a && a.answer === val ? "true" : "false"}">${label}</button>`;
   const hidden = html`<input type="hidden" name="hh" value="${hh}"><input type="hidden" name="board" value="${board || ""}"><input type="hidden" name="test" value="${t.id}">`;
   return html`<li class="${"test" + (a ? " done " + a.answer : "")}" id="${id}"><span class="tn">${t.n}</span><div><h3>${t.title}</h3>${t.body ? html`<p>${t.body}</p>` : ""}
-${canAnswer ? html`<form method="post" action="${`/board/t/${v}/answer#${id}`}" class="ans">${hidden}${form("ok", "OK", "okb")}${form("bad", "Problem", "badb")}${form("skip", "Did not test", "")}</form>
+${canAnswer ? html`<form method="post" action="${`/board/t/${v}/answer#${id}`}" class="ans">${hidden}${form("ok", tr("OK"), "okb")}${form("bad", tr("Problem"), "badb")}${form("skip", tr("Did not test"), "")}</form>
 ${a && a.answer === "bad" ? html`<form method="post" action="${`/board/t/${v}/answer#${id}`}" class="prob">${hidden}<input type="hidden" name="answer" value="bad">
-<label for="${"n" + t.id}">What went wrong?</label><textarea id="${"n" + t.id}" name="note" maxlength="1000">${a.note}</textarea>
-${twins.length ? html`<fieldset><legend>Is it one of these?</legend>${twins.map(s => html`<label class="twin"><input type="radio" name="same" value="${s.id}"${a.request_id === s.id ? " checked" : ""}> #${s.id} ${s.title}</label>`)}
-<label class="twin"><input type="radio" name="same" value=""${a.request_id ? "" : " checked"}> None: a new bug</label></fieldset>` : ""}
-<button class="btn small">Save</button></form>` : ""}`
-    : a ? html`<p class="small">${ANSWERS[a.answer]}</p>` : ""}</div></li>`;
+<label for="${"n" + t.id}">${tr("What went wrong?")}</label><textarea id="${"n" + t.id}" name="note" maxlength="1000">${a.note}</textarea>
+${twins.length ? html`<fieldset><legend>${tr("Is it one of these?")}</legend>${twins.map(s => html`<label class="twin"><input type="radio" name="same" value="${s.id}"${a.request_id === s.id ? " checked" : ""}> #${s.id} ${s.title}</label>`)}
+<label class="twin"><input type="radio" name="same" value=""${a.request_id ? "" : " checked"}> ${tr("None: a new bug")}</label></fieldset>` : ""}
+<button class="btn small">${tr("Save")}</button></form>` : ""}`
+    : a ? html`<p class="small">${tr(ANSWERS[a.answer])}</p>` : ""}</div></li>`;
 }
 
 export async function runPage(req, env, v, url) {
@@ -176,11 +180,11 @@ export async function runPage(req, env, v, url) {
   if (!HHS().includes(hh)) hh = "";
   const rep = p && hh ? await reportOf(env.DB, v, p.id, hh) : null;
   const board = validBoard(hh, String(url.searchParams.get("b") || (rep && rep.board) || ""));
-  const head = html`<a class="back" href="/board">‹ Bugs and ideas</a><h1>Test ${v}</h1>`;
-  if (!hh) return page({ title: `Test ${v}`, person: p || null, crumb: `Test ${v}`, body: html`${head}
-<p class="sub">Pick the handheld you test on. Each handheld gets its own report.</p>
-<form method="get" action="${`/board/t/${v}`}" class="row2"><label class="sr" for="hh">Handheld</label><select id="hh" name="hh">${HHS().map(h => html`<option>${h}</option>`)}</select><button class="btn pri">Show its tests</button></form>
-${HOW}` });
+  const head = html`<a class="back" href="/board">‹ ${tr("Bugs and ideas")}</a><h1>${tr("Test {v}", { v })}</h1>`;
+  if (!hh) return page({ title: tr("Test {v}", { v }), person: p || null, crumb: tr("Test {v}", { v }), body: html`${head}
+<p class="sub">${tr("Pick the handheld you test on. Each handheld gets its own report.")}</p>
+<form method="get" action="${`/board/t/${v}`}" class="row2"><label class="sr" for="hh">${tr("Handheld")}</label><select id="hh" name="hh">${HHS().map(h => html`<option>${h}</option>`)}</select><button class="btn pri">${tr("Show its tests")}</button></form>
+${HOW()}` });
   const list = tests.filter(t => fits(t, hh, board));
   const answers = rep ? Object.fromEntries((await env.DB.prepare("SELECT test_id, answer, note, request_id FROM answers WHERE report_id = ?").bind(rep.id).all()).results.map(a => [a.test_id, a])) : {};
   const n = list.filter(t => answers[t.id]).length;
@@ -189,17 +193,17 @@ ${HOW}` });
   const items = [];
   for (const t of list) items.push(testItem(v, t, answers[t.id], rep, hh, board, can, await twinsFor(t)));
   const others = mine.filter(x => x.handheld !== hh);
-  return page({ title: `Test ${v}`, person: p || null, crumb: `Test ${v}`, body: html`${head}
-${rep && rep.sent_at ? html`<div class="sentok" role="status"><b>Sent.</b> Thank you! Each problem is a bug now, and you follow it.</div>` : ""}
-<div class="fromhh">${zyper("", "small")}<p><b>Your ${hh}</b>${board ? html` <span>(${board})</span>` : ""} · <a href="${`/board/t/${v}`}">another handheld</a></p></div>
-${others.length ? html`<nav class="chips hhs" aria-label="Your handhelds">${[hh, ...others.map(o => o.handheld)].map(h => html`<a href="${hhLink(v, h, "")}"${h === hh ? html` aria-current="page"` : ""}>${h}</a>`)}</nav>` : ""}
-${rep && rep.sent_at ? "" : HOW}
-<p class="vdone"><span class="bar" role="img" aria-label="${`${n} of ${list.length} answered`}"><i style="${`width:${list.length ? Math.round(n * 100 / list.length) : 0}%`}"></i></span><b>${n} of ${list.length} answered</b></p>
-${p ? "" : html`<a class="btn pri" href="${"/board/signin?return=" + encodeURIComponent(url.pathname + url.search)}">Sign in to answer</a>`}
+  return page({ title: tr("Test {v}", { v }), person: p || null, crumb: tr("Test {v}", { v }), body: html`${head}
+${rep && rep.sent_at ? html`<div class="sentok" role="status"><b>${tr("Sent.")}</b> ${tr("Thank you! Each problem is a bug now, and you follow it.")}</div>` : ""}
+<div class="fromhh">${zyper("", "small")}<p><b>${tr("Your {hh}", { hh })}</b>${board ? html` <span>(${board})</span>` : ""} · <a href="${`/board/t/${v}`}">${tr("another handheld")}</a></p></div>
+${others.length ? html`<nav class="chips hhs" aria-label="${tr("Your handhelds")}">${[hh, ...others.map(o => o.handheld)].map(h => html`<a href="${hhLink(v, h, "")}"${h === hh ? html` aria-current="page"` : ""}>${h}</a>`)}</nav>` : ""}
+${rep && rep.sent_at ? "" : HOW()}
+<p class="vdone"><span class="bar" role="img" aria-label="${tr("{n} of {total} answered", { n, total: list.length })}"><i style="${`width:${list.length ? Math.round(n * 100 / list.length) : 0}%`}"></i></span><b>${tr("{n} of {total} answered", { n, total: list.length })}</b></p>
+${p ? "" : html`<a class="btn pri" href="${"/board/signin?return=" + encodeURIComponent(url.pathname + url.search)}">${tr("Sign in to answer")}</a>`}
 <ol class="tests">${items}</ol>
-${p && !(rep && rep.sent_at) ? html`<section class="box logsstep${rep && rep.logs_key ? " got" : ""}"><h2>${rep && rep.logs_key ? "Logs added" : "Last: your logs"}</h2>
-<p class="small">${rep && rep.logs_key ? "Logs from this handheld came after you started. They show the build ran on it." : "When you finish: on the handheld, open Test This Build and choose I'm Done, then scan the new code."}</p></section>
-${n ? html`<a class="btn pri full" href="${hhLink(v, hh, "", "/review")}">Review and send</a>` : ""}` : ""}` });
+${p && !(rep && rep.sent_at) ? html`<section class="box logsstep${rep && rep.logs_key ? " got" : ""}"><h2>${rep && rep.logs_key ? tr("Logs added") : tr("Last: your logs")}</h2>
+<p class="small">${rep && rep.logs_key ? tr("Logs from this handheld came after you started. They show the build ran on it.") : tr("When you finish: on the handheld, open Test This Build and choose I'm Done, then scan the new code.")}</p></section>
+${n ? html`<a class="btn pri full" href="${hhLink(v, hh, "", "/review")}">${tr("Review and send")}</a>` : ""}` : ""}` });
 }
 
 export async function answer(req, env, v) {
@@ -209,7 +213,7 @@ export async function answer(req, env, v) {
   const hh = String(f.get("hh") || ""), a = String(f.get("answer") || "");
   const board = validBoard(hh, String(f.get("board") || ""));
   const t = await env.DB.prepare("SELECT id, title, handhelds FROM tests WHERE id = ? AND version = ?").bind(Number(f.get("test")), v).first();
-  if (!HHS().includes(hh) || !t || !ANSWERS[a] || !fits(t, hh, board)) return page({ title: "Not for this handheld", status: 400, body: html`<h1>That test is not for this handheld</h1><p><a href="${hhLink(v, hh, board)}">Back to the tests</a></p>` });
+  if (!HHS().includes(hh) || !t || !ANSWERS[a] || !fits(t, hh, board)) return page({ title: tr("Not for this handheld"), status: 400, body: html`<h1>${tr("That test is not for this handheld")}</h1><p><a href="${hhLink(v, hh, board)}">${tr("Back to the tests")}</a></p>` });
   const rep = await ensureReport(env.DB, v, p.id, hh, board);
   if (rep.sent_at) return redirect(hhLink(v, hh, ""));
   const note = a === "bad" ? String(f.get("note") || "").trim().slice(0, NOTE_MAX) : "";
@@ -233,15 +237,15 @@ export async function reviewPage(req, env, v, url) {
   const ans = (await env.DB.prepare("SELECT test_id, answer FROM answers WHERE report_id = ?").bind(rep.id).all()).results;
   const got = new Set(ans.map(a => a.test_id)), bad = ans.filter(a => a.answer === "bad").length;
   const left = list.filter(t => !got.has(t.id));
-  return page({ title: "Ready to send", person: p, crumb: `Test ${v}`, body: html`<a class="back" href="${hhLink(v, hh, "")}">‹ Your tests</a><h1>Ready to send</h1>
-<p class="sub">Your ${v} report for the ${rep.board || hh}.</p>
-<section class="box logsstep${rep.logs_ok ? " got" : ""}"><h2>${rep.logs_key ? "Logs added" : "No logs"}</h2><p class="small">${rep.logs_ok
-  ? "Logs from this handheld on this build, sent after you started testing."
-  : rep.logs_key ? `These logs do not name ${v}, so a maintainer checks the report before its bones count.`
-  : "Without logs your report goes too, and a maintainer checks it before its bones count. To add them: Test This Build, I'm Done, then scan the new code."}</p></section>
-<div class="counts"><div><b>${ans.filter(a => a.answer !== "skip").length}</b><span>of ${list.length} tested</span></div><div><b>${bad}</b><span>${bad === 1 ? "problem: it becomes a bug" : "problems: each becomes a bug"}</span></div></div>
-${left.length ? html`<p class="small">Not answered: ${left.map(t => t.n).join(", ")}. They go as Did not test. <a href="${hhLink(v, hh, "")}">Answer them</a></p>` : ""}
-${rep.sent_at ? html`<p class="sentok"><b>Sent.</b></p>` : html`<form method="post" action="${`/board/t/${v}/send`}"><input type="hidden" name="hh" value="${hh}"><button class="btn pri full">Send the report</button></form>`}` });
+  return page({ title: tr("Ready to send"), person: p, crumb: tr("Test {v}", { v }), body: html`<a class="back" href="${hhLink(v, hh, "")}">‹ ${tr("Your tests")}</a><h1>${tr("Ready to send")}</h1>
+<p class="sub">${tr("Your {v} report for the {where}.", { v, where: rep.board || hh })}</p>
+<section class="box logsstep${rep.logs_ok ? " got" : ""}"><h2>${rep.logs_key ? tr("Logs added") : tr("No logs")}</h2><p class="small">${rep.logs_ok
+  ? tr("Logs from this handheld on this build, sent after you started testing.")
+  : rep.logs_key ? tr("These logs do not name {v}, so a maintainer checks the report before its bones count.", { v })
+  : tr("Without logs your report goes too, and a maintainer checks it before its bones count. To add them: Test This Build, I'm Done, then scan the new code.")}</p></section>
+<div class="counts"><div><b>${ans.filter(a => a.answer !== "skip").length}</b><span>${tr("of {total} tested", { total: list.length })}</span></div><div><b>${bad}</b><span>${tr("problems: each becomes a bug", { n: bad })}</span></div></div>
+${left.length ? html`<p class="small">${tr("Not answered: {list}. They go as Did not test.", { list: left.map(t => t.n).join(", ") })} <a href="${hhLink(v, hh, "")}">${tr("Answer them")}</a></p>` : ""}
+${rep.sent_at ? html`<p class="sentok"><b>${tr("Sent.")}</b></p>` : html`<form method="post" action="${`/board/t/${v}/send`}"><input type="hidden" name="hh" value="${hh}"><button class="btn pri full">${tr("Send the report")}</button></form>`}` });
 }
 
 export async function send(req, env, ctx, v) {
@@ -263,21 +267,21 @@ export async function send(req, env, ctx, v) {
         AND NOT EXISTS (SELECT 1 FROM answers a2 JOIN reports r2 ON r2.id = a2.report_id WHERE a2.test_id = a.test_id AND r2.handheld = ?2 AND r2.id != ?3
           AND r2.sent_at IS NOT NULL AND r2.sent_at < ?4 AND a2.answer IN ('ok', 'bad'))) AS gap
     FROM answers a JOIN tests t ON t.id = a.test_id WHERE a.report_id = ?3 ORDER BY t.n`).bind(v, hh, rep.id, sentAt).all()).results;
-  // New bugs from one person's reports: 10 a day (2 for a young account); the rest join one
+  // New bugs from one person's reports: 20 a day (5 for a young account, no count for a maintainer); the rest join one
   const seasoned = p.seasoned_at !== null && p.seasoned_at <= sentAt;
-  let room = Math.max(0, (seasoned ? 10 : 2) - await countSince(db, "requests", p.id, sentAt - 86400000));
+  let room = unlimited(p) ? Infinity : Math.max(0, (seasoned ? 20 : 5) - await countSince(db, "requests", p.id, sentAt - 86400000));
   const extra = [];
   for (const a of rows) {
     if (a.answer === "skip") continue;
     if (a.answer === "bad") {
       let bug = a.request_id;
-      if (bug) await addEvent(db, bug, `Also found in the ${v} tests, on the ${where}`);
+      if (bug) await addEvent(db, bug, en("Also found in the {v} tests, on the {where}", { v, where }));
       else if (room <= 0) { extra.push(a); continue; }
       else {
         room--;
-        bug = await createRequest(db, { kind: "bug", status: "new", title: cutTitle(`Test ${a.n} on the ${where}: ${a.title}`),
+        bug = await createRequest(db, { kind: "bug", status: firstStatus(p), title: cutTitle(`Test ${a.n} on the ${where}: ${a.title}`),
           body: `${a.note || "It did not work."}\n\nFound in the ${v} tests, test ${a.n}: ${a.title}.`, handheld: hh, board: rep.board || undefined, found_on: v, person_id: p.id });
-        await addEvent(db, bug, `From ${p.name}'s ${v} test report`, p.id);
+        await addEvent(db, bug, en("From {name}'s {v} test report", { name: p.name, v }), p.id);
       }
       await db.batch([
         db.prepare("UPDATE answers SET request_id = ?, gap = ? WHERE report_id = ? AND test_id = ?").bind(bug, a.gap, rep.id, a.test_id),
@@ -287,7 +291,7 @@ export async function send(req, env, ctx, v) {
     await award(env, p.id, "answer", `report:${rep.id}:${a.test_id}`, a.gap ? 4 : 2, { held: !rep.logs_ok, ctx });
   }
   if (extra.length) {
-    const bug = await createRequest(db, { kind: "bug", status: "new", title: cutTitle(`More problems from the ${v} tests on the ${where}`),
+    const bug = await createRequest(db, { kind: "bug", status: firstStatus(p), title: cutTitle(`More problems from the ${v} tests on the ${where}`),
       body: extra.map(a => `Test ${a.n}, ${a.title}: ${a.note || "it did not work."}`).join("\n\n"), handheld: hh, board: rep.board || undefined, found_on: v, person_id: p.id });
     await db.batch([
       ...extra.map(a => db.prepare("UPDATE answers SET request_id = ?, gap = ? WHERE report_id = ? AND test_id = ?").bind(bug, a.gap, rep.id, a.test_id)),
@@ -323,19 +327,19 @@ export async function gridPage(req, env, v) {
   const at = (t, h) => counts.find(c => c.test_id === t && c.handheld === h);
   const hhs = HHS();
   const cell = (t, h) => {
-    if (!fits(t, h, "")) return html`<td class="na" title="Not for this handheld"></td>`;
+    if (!fits(t, h, "")) return html`<td class="na" title="${tr("Not for this handheld")}"></td>`;
     const c = at(t.id, h);
-    if (c && c.bad) return html`<td class="bad" title="${`${c.bad} problem, ${c.ok} OK`}">${c.bad}</td>`;
-    if (c && c.ok) return html`<td class="ok" title="${`${c.ok} OK`}">${c.ok}</td>`;
-    return html`<td class="gap" title="Nobody yet">?</td>`;
+    if (c && c.bad) return html`<td class="bad" title="${tr("{bad} problem, {ok} OK", { bad: c.bad, ok: c.ok })}">${c.bad}</td>`;
+    if (c && c.ok) return html`<td class="ok" title="${tr("{ok} OK", { ok: c.ok })}">${c.ok}</td>`;
+    return html`<td class="gap" title="${tr("Nobody yet")}">?</td>`;
   };
   const sent = (await env.DB.prepare("SELECT COUNT(DISTINCT person_id) AS n FROM reports WHERE version = ? AND sent_at IS NOT NULL").bind(v).first()).n;
-  return page({ title: `${v}: what was tested`, person: p || null, crumb: `Test ${v}`, body: html`<a class="back" href="${`/board/t/${v}`}">‹ The tests</a><h1>${v}: what was tested</h1>
-<p class="sub">${sent === 1 ? "1 tester" : `${sent} testers`} so far. Each square counts the answers; a question mark is a test nobody ran on that handheld yet.</p>
+  return page({ title: tr("{v}: what was tested", { v }), person: p || null, crumb: tr("Test {v}", { v }), body: html`<a class="back" href="${`/board/t/${v}`}">‹ ${tr("The tests")}</a><h1>${tr("{v}: what was tested", { v })}</h1>
+<p class="sub">${tr("{n} testers so far.", { n: sent })} ${tr("Each square counts the answers; a question mark is a test nobody ran on that handheld yet.")}</p>
 <div class="gridwrap"><table class="grid"><tr><th></th>${hhs.map(h => html`<th class="hh" scope="col">${h}</th>`)}</tr>
 ${tests.map(t => html`<tr><th scope="row">${t.n} ${t.title}</th>${hhs.map(h => cell(t, h))}</tr>`)}</table></div>
-<p class="key small"><span><i class="k ok"></i>OK</span> <span><i class="k bad"></i>A problem</span> <span><i class="k gap"></i>Nobody yet</span> <span><i class="k na"></i>Not for it</span></p>
-${p && p.roles.has("maint") ? html`<p><a class="btn" href="${`/board/t/${v}/edit`}">Edit the tests</a></p>` : ""}` });
+<p class="key small"><span><i class="k ok"></i>${tr("OK")}</span> <span><i class="k bad"></i>${tr("A problem")}</span> <span><i class="k gap"></i>${tr("Nobody yet")}</span> <span><i class="k na"></i>${tr("Not for it")}</span></p>
+${p && p.roles.has("maint") ? html`<p><a class="btn" href="${`/board/t/${v}/edit`}">${tr("Edit the tests")}</a></p>` : ""}` });
 }
 
 // Fetch quests: tests nobody ran yet on a handheld someone tested in this run
@@ -356,12 +360,12 @@ export async function editPage(req, env, v) {
   if (!p || !p.roles.has("maint") || !(await runOf(env.DB, v))) return notFound();
   const tests = await testsOf(env.DB, v);
   const one = t => html`<form method="post" action="${`/board/t/${v}/edit`}" class="box stack"><input type="hidden" name="id" value="${t ? t.id : ""}">
-<label for="${"ti" + (t ? t.id : "new")}">${t ? `Test ${t.n}` : "A new test"}</label><input id="${"ti" + (t ? t.id : "new")}" name="title" value="${t ? t.title : ""}" maxlength="120" required>
-<label for="${"bo" + (t ? t.id : "new")}">What to do</label><textarea id="${"bo" + (t ? t.id : "new")}" name="body" class="short" maxlength="1500">${t ? t.body : ""}</textarea>
-<label for="${"hh" + (t ? t.id : "new")}">For which handhelds ("all", or names with commas)</label><input id="${"hh" + (t ? t.id : "new")}" name="handhelds" value="${t ? t.handhelds : "all"}" maxlength="200">
-<div class="btns"><button class="btn pri">${t ? "Save" : "Add it"}</button>${t ? html`<button class="btn quiet" name="action" value="delete">Delete</button>` : ""}</div></form>`;
-  return page({ title: `Edit ${v}'s tests`, person: p, crumb: `Test ${v}`, body: html`<a class="back" href="${`/board/t/${v}/grid`}">‹ The grid</a><h1>${v}'s tests</h1>
-<p class="sub">Names in "For which handhelds" match a handheld or the start of a board's name (R36S Plus matches R36S Plus-V20).</p><div class="stack">${tests.map(one)}${one(null)}</div>` });
+<label for="${"ti" + (t ? t.id : "new")}">${t ? tr("Test {n}", { n: t.n }) : tr("A new test")}</label><input id="${"ti" + (t ? t.id : "new")}" name="title" value="${t ? t.title : ""}" maxlength="120" required>
+<label for="${"bo" + (t ? t.id : "new")}">${tr("What to do")}</label><textarea id="${"bo" + (t ? t.id : "new")}" name="body" class="short" maxlength="1500">${t ? t.body : ""}</textarea>
+<label for="${"hh" + (t ? t.id : "new")}">${tr("For which handhelds (\"all\", or names with commas)")}</label><input id="${"hh" + (t ? t.id : "new")}" name="handhelds" value="${t ? t.handhelds : "all"}" maxlength="200">
+<div class="btns"><button class="btn pri">${t ? tr("Save") : tr("Add it")}</button>${t ? html`<button class="btn quiet" name="action" value="delete">${tr("Delete")}</button>` : ""}</div></form>`;
+  return page({ title: tr("Edit {v}'s tests", { v }), person: p, crumb: tr("Test {v}", { v }), body: html`<a class="back" href="${`/board/t/${v}/grid`}">‹ ${tr("The grid")}</a><h1>${tr("{v}'s tests", { v })}</h1>
+<p class="sub">${tr("Names in \"For which handhelds\" match a handheld or the start of a board's name (R36S Plus matches R36S Plus-V20).")}</p><div class="stack">${tests.map(one)}${one(null)}</div>` });
 }
 export async function saveEdit(req, env, v) {
   const p = await currentPerson(req, env);
@@ -384,13 +388,13 @@ export async function reportPage(req, env, v, id) {
   if (!p || !rep || !(p.id === rep.person_id || p.roles.has("mod"))) return notFound();
   const ans = (await env.DB.prepare("SELECT a.answer, a.note, a.request_id, t.n, t.title FROM answers a JOIN tests t ON t.id = a.test_id WHERE a.report_id = ? ORDER BY t.n").bind(id).all()).results;
   const maint = p.roles.has("mod");
-  return page({ title: `${rep.name}'s ${v} report`, person: p, crumb: `Test ${v}`, body: html`<a class="back" href="${`/board/t/${v}/grid`}">‹ The grid</a>
-<h1>${rep.name}'s ${v} report</h1><p class="sub">${rep.board || rep.handheld}${rep.sent_at ? "" : " · not sent yet"}</p>
-${rep.logs_key && (p.id === rep.person_id || p.roles.has("maint")) ? html`<p><a class="btn" href="${`/board/t/logs/${rep.id}`}" download>Download the logs</a></p>` : rep.logs_key ? html`<p class="small">It has logs; maintainers read them.</p>` : html`<p class="small">No logs.</p>`}
-<ul class="tl">${ans.map(a => html`<li><b>${a.n} ${a.title}:</b> ${ANSWERS[a.answer]}${a.note ? html`. ${a.note}` : ""}${a.request_id ? html` · <a href="${`/board/${a.request_id}`}">#${a.request_id}</a>` : ""}</li>`)}</ul>
-${rep.logs_key && !rep.logs_ok ? html`<p class="small">These logs do not name ${v}: check them before counting.</p>` : ""}
-${maint && rep.person_id !== p.id && rep.sent_at && !rep.logs_ok && !rep.checked ? html`<div class="btns"><form method="post" action="${`/board/t/${v}/report/${id}/count`}"><button class="btn pri">Count its bones</button></form>
-<form method="post" action="${`/board/t/${v}/report/${id}/reject`}"><button class="btn quiet">Not a real test</button></form></div>` : ""}` });
+  return page({ title: tr("{name}'s {v} report", { name: rep.name, v }), person: p, crumb: tr("Test {v}", { v }), body: html`<a class="back" href="${`/board/t/${v}/grid`}">‹ ${tr("The grid")}</a>
+<h1>${tr("{name}'s {v} report", { name: rep.name, v })}</h1><p class="sub">${rep.board || rep.handheld}${rep.sent_at ? "" : " · " + tr("not sent yet")}</p>
+${rep.logs_key && (p.id === rep.person_id || p.roles.has("maint")) ? html`<p><a class="btn" href="${`/board/t/logs/${rep.id}`}" download>${tr("Download the logs")}</a></p>` : rep.logs_key ? html`<p class="small">${tr("It has logs; maintainers read them.")}</p>` : html`<p class="small">${tr("No logs.")}</p>`}
+<ul class="tl">${ans.map(a => html`<li><b>${a.n} ${a.title}:</b> ${tr(ANSWERS[a.answer])}${a.note ? html`. ${a.note}` : ""}${a.request_id ? html` · <a href="${`/board/${a.request_id}`}">#${a.request_id}</a>` : ""}</li>`)}</ul>
+${rep.logs_key && !rep.logs_ok ? html`<p class="small">${tr("These logs do not name {v}: check them before counting.", { v })}</p>` : ""}
+${maint && rep.person_id !== p.id && rep.sent_at && !rep.logs_ok && !rep.checked ? html`<div class="btns"><form method="post" action="${`/board/t/${v}/report/${id}/count`}"><button class="btn pri">${tr("Count its bones")}</button></form>
+<form method="post" action="${`/board/t/${v}/report/${id}/reject`}"><button class="btn quiet">${tr("Not a real test")}</button></form></div>` : ""}` });
 }
 export async function checkReport(req, env, ctx, v, id, ok) {
   const p = await currentPerson(req, env);
@@ -399,7 +403,7 @@ export async function checkReport(req, env, ctx, v, id, ok) {
   const r = await env.DB.prepare("UPDATE reports SET checked = ? WHERE id = ? AND version = ? AND sent_at IS NOT NULL AND person_id != ? AND checked = 0 AND logs_ok = 0 RETURNING id").bind(ok ? 1 : 2, id, v, p.id).first();
   if (!r) return notFound();
   if (ok) await release(env, ctx, "answer", `report:${id}:%`);
-  else for (const b of (await env.DB.prepare("SELECT id FROM bones WHERE kind = 'answer' AND ref LIKE ?").bind(`report:${id}:%`).all()).results) await takeBack(env, b.id, "Not a real test", ctx);
+  else for (const b of (await env.DB.prepare("SELECT id FROM bones WHERE kind = 'answer' AND ref LIKE ?").bind(`report:${id}:%`).all()).results) await takeBack(env, b.id, en("Not a real test"), ctx);
   return done("/board/inbox", "saved");
 }
 export async function reportLogs(req, env, id) {

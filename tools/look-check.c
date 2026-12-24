@@ -1,6 +1,6 @@
 /* The player's look (src/look.h, DESIGN.md 3.5): every accent with every
  * background tone, in both themes, held to the contrast DESIGN.md 3.2 owes
- * each color, as tools/designdef.py holds the tokens.
+ * each color, as design/tools/designdef.py holds the tokens.
  *
  * Ten accents, three tones a theme: sixty themes, each worked out by
  * look_theme from an accent and a ground. In each, the text roles are owed

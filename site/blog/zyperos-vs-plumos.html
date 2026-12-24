@@ -7,8 +7,9 @@ published: 2026-11-07
 updated: 2026-12-16
 image: menu
 image_alt: The ZyperOS menu, with its settings for the device
-related: best-custom-firmware-gkd-pixel-2, zyperos-vs-tortos, gkd-pixel-2-wifi-adapter
+related: best-custom-firmware-gkd-pixel-2, zyperos-vs-tortos, zyperos-wifi-adapter
 weight: 50
+device: pixel2
 ---
 <p>plumOS Pixel2, by game-de-it, and ZyperOS are two young systems for the GKD Pixel 2. plumOS Pixel2 is made for the Pixel 2 alone, and game-de-it makes other editions of plumOS for other handhelds; ZyperOS runs on the Pixel 2 and many more handhelds. plumOS says its Pixel 2 edition is still in testing, and this comparison covers ZyperOS 1.1.2. They took different roads: plumOS keeps the stock firmware's boot path and kernel and replaces everything above them, while ZyperOS brings its own Linux. This is the two side by side on the Pixel 2, from each project's own code, docs and releases as of 1 December 2026.</p>
 <p class="note">The ZyperOS features on this page cover version 1.1.2, the latest published release. The <a href="/download/">current download page</a> always has the newest one.</p>
@@ -63,16 +64,16 @@ weight: 50
 
 <h2>Adding games</h2>
 <p>Both make a games space a Mac or PC reads: FAT32 on plumOS, exFAT on ZyperOS. Over a network, plumOS offers SSH and SFTP, on by default with a public first password its docs tell you to change, and FTP and Samba, which you turn on. Its docs say release images ship no USB mode, so there is no transfer over the cable.</p>
-<p>ZyperOS opens one web page in any browser, behind a PIN, over Wi-Fi or over the USB cable, and with no network around the handheld makes its own for your phone. <a href="/blog/add-games-gkd-pixel-2/">The adding games guide</a> shows it.</p>
+<p>ZyperOS opens one web page in any browser, behind a PIN, over Wi-Fi or over the USB cable, and with no network around the handheld makes its own for your phone. <a href="/blog/zyperos-add-games/">The adding games guide</a> shows it.</p>
 
 <h2>Wi-Fi</h2>
-<p>Neither can charge and use a Wi-Fi adapter at once without extra hardware, since the Pixel 2 has one USB-C port; plumOS's README says so too. plumOS lists the adapters it has validated: the UGREEN AC650 and other RTL8811CU and RTL8821CU adapters, with a driver it builds for them, and older RTL8188EU adapters on the stock driver, which its own test, with one adapter and one access point, found too slow for big transfers. ZyperOS is tested with the TP-Link TL-WN725N, an RTL8188EUS, which can also be the handheld's own network. RTL8821CU adapters, on rtw88's driver, join networks and make that network too, and RTL8822BU and RTL8723BU adapters join networks. <a href="/blog/gkd-pixel-2-wifi-adapter/">The Wi-Fi guide</a> has the details.</p>
+<p>Neither can charge and use a Wi-Fi adapter at once without extra hardware, since the Pixel 2 has one USB-C port; plumOS's README says so too. plumOS lists the adapters it has validated: the UGREEN AC650 and other RTL8811CU and RTL8821CU adapters, with a driver it builds for them, and older RTL8188EU adapters on the stock driver, which its own test, with one adapter and one access point, found too slow for big transfers. ZyperOS is tested with the TP-Link TL-WN725N, an RTL8188EUS, which can also be the handheld's own network. RTL8821CU adapters, on rtw88's driver, join networks and make that network too, and RTL8822BU and RTL8723BU adapters join networks. <a href="/blog/zyperos-wifi-adapter/">The Wi-Fi guide</a> has the details.</p>
 
 <h2>Box art, achievements and video</h2>
 <p>plumOS's Scraping app downloads box art, title screens or screenshots from libretro's thumbnails, with no account. Its system list turns scraping on for cartridge systems such as the NES and the Game Boy Advance, and off for the disc systems, the arcade sets, the Nintendo 64 and the DS. ZyperOS asks libretro, ScreenScraper with an account, and SteamGridDB with your key, all from one Downloads page in 1.1.0, and can play a few seconds of a game in place of its cover. ZyperOS signs in to RetroAchievements on the handheld; I found no source on RetroAchievements in plumOS. ZyperOS's MP4 plays videos and audiobooks as well as music.</p>
 
 <h2>DS and PortMaster</h2>
-<p>plumOS runs the DS on standalone DraStic, which it includes, with its menus on FN and SELECT or START. It includes PortMaster with a compatibility layer that checks a port the first time it starts after a change. ZyperOS ships DSperate. It installs PortMaster from its Ports shelf with one press, over Wi-Fi, and runs its ports there. See <a href="/blog/nintendo-ds-gkd-pixel-2/">the DS guide</a> and <a href="/blog/portmaster-gkd-pixel-2/">the PortMaster guide</a>.</p>
+<p>plumOS runs the DS on standalone DraStic, which it includes, with its menus on FN and SELECT or START. It includes PortMaster with a compatibility layer that checks a port the first time it starts after a change. ZyperOS ships DSperate. It installs PortMaster from its Ports shelf with one press, over Wi-Fi, and runs its ports there. See <a href="/blog/zyperos-nintendo-ds/">the DS guide</a> and <a href="/blog/zyperos-portmaster/">the PortMaster guide</a>.</p>
 
 <h2>Updates</h2>
 <p>Both write a new system into a second slot and keep the one before, so a failed update can go back. On plumOS you copy a signed update file to the card's <code>updates</code> folder, by card reader or over the network, and start it from System Settings. Its update from v0.1.4 to v0.1.5 was a file of about 5 MB that changed 11 files and kept settings, games, saves, Wi-Fi and PortMaster ports; older versions need a fresh card. ZyperOS's System Update downloads it over Wi-Fi, only what changed, and checks its signature, or the File Transfer page brings it over the USB cable.</p>

@@ -43,7 +43,7 @@ drawn() {
 	ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 	ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
 	ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
-	ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" --device pixel2 --shot "$D/shot.png" --hare-steps "$@" 2>&1 |
+	ZYPEROS_FONT=design/fonts/menu.ttf "$BIN" --device pixel2 --shot "$D/shot.png" --hare-steps "$@" 2>&1 |
 		sed -n 's/^fit: drawn: //p'
 }
 

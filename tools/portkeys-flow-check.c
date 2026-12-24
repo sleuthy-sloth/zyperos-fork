@@ -16,19 +16,24 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include "battempty.h"
 #include "device/pixel2_levels.h"
+#include "device/profile.h"
 #include "eqdsp.h"
 #include "idle.h"
 #include "osdbar.h"
+#include "pkcopy.h"
 #include "pkhot.h"
 #include "pkkeys.h"
 #include "portmenu.h"
 #include "powerhold.h"
 #include "status.h"
+#include "thermal.h"
+#include "throttle.h"
 #ifdef __linux__
 #include <linux/input.h>
 #include <sys/ioctl.h>
@@ -395,6 +400,112 @@ static void over_load(void) {}
 static void keys_load(void) {}
 static int mock_unlink(const char *p) { (void)p; return 0; }
 static int kbd = -1;
+/* The headset a port plays on, its volume set as portkeys sets it */
+static bool muted;
+static char bt_to[32];
+static int bt_level = -1, bt_sets;
+static bool pkdev_muted(void) { return muted; }
+static bool btvol_set(const char *sink, int level)
+{
+	snprintf(bt_to, sizeof bt_to, "%s", sink);
+	bt_level = level;
+	bt_sets++;
+	return true;
+}
+#define L levels
+#include "portkeys-headset.inc"
+#undef L
+static void headset_checks(void)
+{
+	pk_levels was = levels;
+
+	levels.vol = PK_VOL_MAX;
+	headset_volume();
+	ck(bt_sets == 0, "no headset: only the codec's volume is set");
+	headset = "bt_C0_86_B3_A7_48_7F";
+	headset_volume();
+	ck(bt_level == 127 && !strcmp(bt_to, headset), "a port on a headset: the top level is its loudest");
+	levels.vol = 10;
+	headset_volume();
+	ck(bt_level == 64, "the middle level is its middle, as the launcher sends it");
+	muted = true;
+	headset_volume();
+	ck(bt_level == 0, "the FN switch on Mute silences it");
+	muted = false;
+	levels.vol = -1;
+	bt_sets = 0;
+	headset_volume();
+	ck(bt_sets == 0, "a volume never saved is left as it is");
+	headset = NULL;
+	levels = was;
+}
+/* The port's pad: made and told to launch.sh's FIFO, or the joypad let go of */
+#ifndef EVIOCGRAB               /* Linux's alone; the double only tells it from others */
+#define EVIOCGRAB 0x40044590ul
+#endif
+static pkcopy PC = { .fd = -1, .ff = -1 };
+static bool pc_held;
+static int pc_pad = -1, pad_grabs, pad_closed;
+static int pad_ioctl(int fd, unsigned long request, long on)
+{
+	(void)fd;
+	if (request == EVIOCGRAB) pad_grabs = on ? 1 : 0;
+	return 0;
+}
+static bool pad_open(pkcopy *c, int real, const char *path, const char *uinput)
+{
+	(void)c; (void)real; (void)path; (void)uinput;
+	return true;
+}
+static bool pad_line(char *out, size_t n, const char *re, const char *ce, const char *rj, const char *cj)
+{
+	(void)rj; (void)cj;
+	snprintf(out, n, "%s=%s", re, ce);
+	return true;
+}
+static bool pad_hotkeys(const char *tag) { (void)tag; return false; }
+#define ioctl(fd, request, on) pad_ioctl(fd, request, on)
+/* The joypad's motor and its share are check-pkmotor's */
+#define pkcopy_open(c, real, path, uinput, ...) pad_open(c, real, path, uinput)
+#define pkcopy_close(c) ((void)(c), pad_closed++)
+#define pkcopy_js_of(event, js, n) ((void)(event), (js)[0] = '\0')
+#define pkcopy_line pad_line
+#define zychord_init(z) ((void)0)
+#define port_hotkeys pad_hotkeys
+#define menu_tag ((const char *)NULL)
+#include "portkeys-pad.inc"
+#undef menu_tag
+#undef port_hotkeys
+#undef zychord_init
+#undef pkcopy_line
+#undef pkcopy_js_of
+#undef pkcopy_close
+#undef pkcopy_open
+#undef ioctl
+static void pad_checks(void)
+{
+	char dir[] = "/tmp/portkeys-pad.XXXXXX", fifo[64], got[128] = "";
+	int fd = -1;
+
+	ck(mkdtemp(dir) != NULL, "a folder for launch.sh's FIFO");
+	snprintf(fifo, sizeof fifo, "%s/pad", dir);
+	snprintf(PC.node, sizeof PC.node, "/dev/input/event9");
+	ck(mkfifo(fifo, 0600) == 0 && (fd = open(fifo, O_RDWR | O_NONBLOCK)) >= 0, "launch.sh waits at it");
+	pc_start(fifo, 5, "/dev/input/event3");
+	ck(read(fd, got, sizeof got - 1) > 0 && !strcmp(got, "/dev/input/event3=/dev/input/event9\n"),
+	   "launch.sh is told of the copy");
+	ck(pc_held && pc_pad == 5 && pad_grabs == 1 && !pad_closed, "and the joypad is held");
+	/* It waits 3 s, closes it and starts the port on the joypad */
+	pc_held = false; pc_pad = -1; pad_grabs = 0;
+	close(fd);
+	pc_start(fifo, 5, "/dev/input/event3");
+	ck(!pc_held && pc_pad == -1 && pad_grabs == 0 && pad_closed == 1,
+	   "launch.sh waits no more: the joypad is let go of, for the port to read");
+	unlink(fifo);
+	pc_start(fifo, 5, "/dev/input/event3");
+	ck(!pc_held && pad_grabs == 0 && pad_closed == 2, "nor is it held with the FIFO gone");
+	rmdir(dir);
+}
 static void menu_fb_checks(void);
 static void menu_waiting_checks(void);
 
@@ -638,8 +749,61 @@ static void hold(void)
 	int m = pkkeys_pass(&K, &e, 1, 0, 0, s, 2);
 	for (int i = 0; i < m; i++) press(&s[i]);
 }
+/* "Getting hot"'s degrees over a port (heat_trip_c), on chip zones made in a
+ * scratch folder. The profile is the one worn as portkeys starts, before its
+ * display names the panel_twin: an R36 Ultra's port then has the R36S's
+ * default, 90 C, where the launcher gave the kernel the Ultra's 85 */
+static const char *const heat_zones[] = { "soc-thermal", "gpu-thermal", NULL };
+static device_profile heat_worn;
+const device_profile *plat_profile(void) { return &heat_worn; }
+#include "portkeys-heat.inc"
+
+static void heat_file(const char *root, int z, const char *name, const char *text)
+{
+	char path[160];
+	FILE *f;
+
+	snprintf(path, sizeof path, "mkdir -p %s/sys/class/thermal/thermal_zone%d", root, z);
+	assert(system(path) == 0);
+	snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone%d/%s", root, z, name);
+	assert((f = fopen(path, "w")));
+	fputs(text, f);
+	fclose(f);
+}
+
+static void heat_trips(void)
+{
+	char root[] = "/tmp/zyperos-pkheat-XXXXXX", rm[64];
+
+	heat_worn.thermal_zones = heat_zones;
+	heat_worn.throttle.trip = 1;
+	heat_worn.throttle.tree_c = 85;
+	heat_worn.throttle.def_c = 90;
+	assert(mkdtemp(root));
+	ck(heat_trip_c(0, root) == 90 && heat_trip_c(95, root) == 95,
+	   "getting hot: no trip to read, the saved degrees or the default");
+	heat_file(root, 0, "type", "soc-thermal\n");
+	heat_file(root, 1, "type", "gpu-thermal\n");
+	heat_file(root, 0, "trip_point_1_temp", "85000\n");
+	heat_file(root, 1, "trip_point_1_temp", "85000\n");
+	ck(heat_trip_c(0, root) == 85,
+	   "getting hot: said where the kernel slows the chip, 85 C on an R36 Ultra, not at the R36S's default");
+	heat_file(root, 0, "trip_point_1_temp", "95000\n");
+	heat_file(root, 1, "trip_point_1_temp", "95000\n");
+	ck(heat_trip_c(0, root) == 95 && heat_trip_c(95, root) == 95, "getting hot: the trip the launcher gave the kernel");
+	heat_file(root, 1, "trip_point_1_temp", "85000\n");
+	ck(heat_trip_c(95, root) == 85, "getting hot: a zone that kept its own trip slows first");
+	heat_file(root, 0, "trip_point_1_temp", "72000\n");
+	ck(heat_trip_c(0, root) == 90, "getting hot: a trip Slow Down At has no choice for, the default");
+	heat_worn.throttle.tree_c = 0;
+	ck(heat_trip_c(0, root) == 0, "getting hot: no Slow Down At on this handheld, its own degrees left as they are");
+	snprintf(rm, sizeof rm, "rm -r %s", root);
+	assert(system(rm) == 0);
+}
+
 int main(void)
 {
+	heat_trips();
 	for (int pad = 0; pad < 2; pad++) {
 		int vol = 1 - pad;
 		reset(); ready = 1 << vol; has_menu[pad] = has_vol[vol] = true;
@@ -1150,6 +1314,8 @@ int main(void)
 	reset(); has_menu[0] = has_vol[1] = true; eof_device = 0;
 	run_loop();
 	ck(pc_gone == 1, "the joypad gone, the port's pad is told");
+	headset_checks();
+	pad_checks();
 	menu_fb_checks();
 	menu_waiting_checks();
 	printf("portkeys-flow: %d checks, %d failed\n", checks, failures);

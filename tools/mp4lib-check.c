@@ -432,6 +432,9 @@ static void videos(void)
 	ml_cover_base(c, &l, film, img, sizeof img);
 	snprintf(want, sizeof want, "%s/Videos/.media/John Mayer - Where the Light Is", c);
 	CHECK(!strcmp(img, want), "a film's cover is kept by its file: %s", img);
+	ml_file_cover_base(c, "Music/Singles/Vol. 2 Intro.flac", img, sizeof img);
+	snprintf(want, sizeof want, "%s/Music/Singles/.media/Vol. 2 Intro", c);
+	CHECK(!strcmp(img, want), "a song of Singles' own cover is kept by its file: %s", img);
 	ml_cover_base(c, &l, eps, img, sizeof img);
 	snprintf(want, sizeof want, "%s/Videos/.media/Planet Earth", c);
 	CHECK(!strcmp(img, want), "a series' like an album's: %s", img);

@@ -231,7 +231,9 @@ bool up_manifest_parse(const char *text, size_t len, up_manifest *m, char *err, 
 		if (!kw) { free(copy); return fail(err, errn, "empty line", NULL, lineno); }
 		if (ended) {
 			char *id, *sig;
-			if (strcmp(kw, "sign")) { free(copy); return fail(err, errn, "%s after end", kw, lineno); }
+			/* The word is in `copy`: said before that is freed, here and
+			 * for the lines below that name theirs */
+			if (strcmp(kw, "sign")) { fail(err, errn, "%s after end", kw, lineno); free(copy); return false; }
 			id = word(&p);
 			sig = word(&p);
 			if (!id || !sig || *p || strlen(id) != 16 || !b64_64(sig, m->sig)) {
@@ -252,7 +254,7 @@ bool up_manifest_parse(const char *text, size_t len, up_manifest *m, char *err, 
 			strcpy(m->kind, p);
 		} else if (!strcmp(kw, "device") || !strcmp(kw, "version") || !strcmp(kw, "min-system")) {
 			char *dst = kw[0] == 'd' ? m->device : kw[0] == 'v' ? m->version : m->min_system;
-			if (!*p || strlen(p) >= 32 || strchr(p, ' ') || dst[0]) { free(copy); return fail(err, errn, "bad %s line", kw, lineno); }
+			if (!*p || strlen(p) >= 32 || strchr(p, ' ') || dst[0]) { fail(err, errn, "bad %s line", kw, lineno); free(copy); return false; }
 			strcpy(dst, p);
 		} else if (!strcmp(kw, "pack")) {
 			char *name = word(&p), *sz = word(&p), *sha = word(&p);

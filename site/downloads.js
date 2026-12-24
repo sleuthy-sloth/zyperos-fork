@@ -18,6 +18,37 @@
   } catch (error) {
     deviceNames = {};
   }
+  // The page's words in its language (mk/site_i18n.py writes #page-words on
+  // /<dir>/download/; English has none, so each word stays as it is)
+  const words = (() => {
+    try { return JSON.parse(document.getElementById('page-words')?.textContent || '{}'); } catch { return {}; }
+  })();
+  const t = (text, values = {}) => (words[text] || text).replace(/\{(\w+)\}/g, (all, name) => name in values ? values[name] : all);
+  // How each card image is written, from ZyperOS Installer's own table
+  // (mk/site_devices.py writes #image-writers): which need the Installer, and
+  // which have closed files, so the page asks before they download
+  let writers = {};
+  try {
+    writers = JSON.parse(document.getElementById('image-writers')?.textContent || '{}');
+  } catch (error) {
+    writers = {};
+  }
+  const writer = id => writers[id] || { installer: true, closed: false, names: [] };
+  // The visitor's own system comes first and stands out. A browser on Linux
+  // names the distribution only at times: with no name, both Linux cards come
+  // first and neither stands out. An iPhone, an iPad (which says it is a Mac,
+  // with a touch screen) or anything else has no card, so nothing moves
+  const grid = panel.querySelector('.platform-grid');
+  const agent = navigator.userAgent;
+  const own = /Android/.test(agent) ? ['android']
+    : /Windows NT/.test(agent) ? ['windows']
+    : /Macintosh/.test(agent) && !(navigator.maxTouchPoints > 1) ? ['macos']
+    : /Fedora/.test(agent) ? ['rpm']
+    : /Ubuntu|Debian|Linux Mint/.test(agent) ? ['deb']
+    : /X11; .*Linux/.test(agent) ? ['deb', 'rpm'] : [];
+  const cards = own.map(key => grid?.querySelector(`[data-download="${key}"]`)).filter(Boolean);
+  if (cards.length) grid.prepend(...cards);
+  if (cards.length === 1) cards[0].classList.add('platform-own');
   let pending = false;
 
   function releaseFiles(release) {
@@ -54,20 +85,50 @@
     return files;
   }
   // A button for each device's card image the release has and the page
-  // doesn't, after the last one
+  // doesn't, at the end of its group's images: the Installer's (marked when
+  // it has closed files) or the one for any writer, before SHA256SUMS
   function addImageLinks(files) {
-    const images = () => [...panel.querySelectorAll('[data-download^="image-"]')];
-    const template = images()[0];
+    const template = panel.querySelector('[data-download^="image-"]');
+    const chip = panel.querySelector('.image-chip');
     if (!template) return;
     for (const key of [...files.keys()].sort()) {
       if (!key.startsWith('image-') || panel.querySelector(`[data-download="${key}"]`)) continue;
       const id = key.slice('image-'.length);
+      const how = writer(id);
+      const group = panel.querySelector(`[data-image-group="${how.installer ? 'installer' : 'any'}"]`);
+      if (!group) continue;
       const link = template.cloneNode(true);
       link.dataset.download = key;
-      link.querySelector('strong').textContent = `${deviceNames[id] || id} card image`;
-      const all = images();
-      all[all.length - 1].after(link);
+      link.querySelector('strong').textContent = t('{name} card image', { name: deviceNames[id] || id });
+      link.querySelector('.image-chip')?.remove();
+      if (how.closed && chip) link.querySelector('strong').after(chip.cloneNode(true));
+      const images = group.querySelectorAll('[data-download^="image-"]');
+      if (images.length) images[images.length - 1].after(link);
+      else group.prepend(link);
     }
+  }
+  // Before a card image with closed files downloads: it needs ZyperOS
+  // Installer, which also writes a downloaded image. Download the image goes
+  // on to the file; a modified click (a new tab, save as) is not asked
+  const ask = document.getElementById('image-ask');
+  if (ask && typeof ask.showModal === 'function') {
+    const title = ask.querySelector('[data-ask-title]');
+    const image = ask.querySelector('[data-ask-image]');
+    panel.addEventListener('click', event => {
+      const link = event.target.closest('[data-download^="image-"]');
+      if (!link || !link.href || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const id = link.dataset.download.slice('image-'.length);
+      if (!writer(id).closed) return;
+      event.preventDefault();
+      title.textContent = t('{name} needs ZyperOS Installer', { name: deviceNames[id] || writer(id).names[0] || id });
+      image.href = link.href;
+      if (link.hasAttribute('download')) image.setAttribute('download', link.getAttribute('download'));
+      else image.removeAttribute('download');
+      ask.showModal();
+    });
+    ask.addEventListener('click', event => {
+      if (event.target === ask || event.target.closest('[data-ask-get], [data-ask-image]')) ask.close();
+    });
   }
   function applyRelease(release, files) {
     addImageLinks(files);
@@ -87,13 +148,13 @@
         link.removeAttribute('href');
         link.removeAttribute('download');
         link.setAttribute('aria-disabled', 'true');
-        if (size) size.textContent = 'Not available in this release yet';
+        if (size) size.textContent = t('Not available in this release yet');
       }
     }
     versionLabel.textContent = release.tag_name;
     status.textContent = missing
-      ? 'Some files are not available in this release yet. Check again shortly.'
-      : 'Latest release checked. Choose your computer above.';
+      ? t('Some files are not available in this release yet. Check again shortly.')
+      : t('Latest release checked. Choose your computer or phone above.');
     retry.hidden = !missing;
   }
   async function checkRelease() {
@@ -101,7 +162,7 @@
     pending = true;
     retry.disabled = true;
     panel.setAttribute('aria-busy', 'true');
-    status.textContent = 'Checking the latest release…';
+    status.textContent = t('Checking the latest release…');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
@@ -113,7 +174,7 @@
       const release = await response.json();
       applyRelease(release, releaseFiles(release));
     } catch {
-      status.textContent = `Could not check for a newer release. These buttons still download ${versionLabel.textContent}.`;
+      status.textContent = t('Could not check for a newer release. These buttons still download {version}.', { version: versionLabel.textContent });
       retry.hidden = false;
     } finally {
       clearTimeout(timeout);

@@ -96,14 +96,21 @@ static bool fn_switch_on(void)
 }
 #endif
 
-/* The level, cut where the FN switch is on with its job Mute
- * (pkdev_switch_mutes, from MENU > System > FN Switch as portkeys starts),
- * as the launcher cuts it */
-void pkdev_volume(int mixer, int vol, bool jack)
+/* The FN switch on with its job Mute (pkdev_switch_mutes, from MENU >
+ * System > FN Switch as portkeys starts) */
+bool pkdev_muted(void)
 {
 #if PKDEV_FN_SW >= 0
-	if (ZYPEROS_PROFILE.fn_switch && pkdev_switch_mutes && fn_switch_on()) vol = 0;
+	return ZYPEROS_PROFILE.fn_switch && pkdev_switch_mutes && fn_switch_on();
+#else
+	return false;
 #endif
+}
+
+/* The level, cut under the switch, as the launcher cuts it */
+void pkdev_volume(int mixer, int vol, bool jack)
+{
+	if (pkdev_muted()) vol = 0;
 	pkdev_ctl_write(mixer, GAIN_CTL, px2_gain_raw(vol, PKDEV_JACK && jack));
 	pkdev_ctl_write(mixer, USB_CTL, px2_usb_raw(vol));
 }

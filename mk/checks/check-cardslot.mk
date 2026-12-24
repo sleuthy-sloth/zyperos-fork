@@ -4,7 +4,8 @@ CHECKS += check-cardslot
 #| label past ASCII), each dirty mark (exFAT's VolumeDirty, FAT's state byte and FAT[1]'s clean bit,
 #| ext's state and a journal to replay), an empty card, NTFS and an external journal read as none;
 #| the disk's add and remove and nothing else (a partition, mmcblk10, the MMC bus, udev's own); the
-#| board's facts; the largest partition chosen; and the machine with stand-in system calls: mounted,
+#| board's facts; the start's look, which takes a disk only once it opens (its partitions read);
+#| the largest partition chosen; and the machine with stand-in system calls: mounted,
 #| or checked first; a pull while mounted detaches it, during a check stops it; Eject done, refused
 #| while busy, or kept for a check's end; Flash Drive's hold and release (a dirty card checked at the
 #| release); an unreadable card still lent; a failed mount said; every write counted; each check read only

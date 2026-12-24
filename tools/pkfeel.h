@@ -11,7 +11,7 @@
  *                pk_rumble_pct: Off none, Low 35%, Medium 65%, Full),
  *                PK_BUZZ_MS long, the boost's buzz
  *   the shutter  while MENU > UI Sounds is a voice (src/uisound.h's
- *                uisound_shot), that voice's res/sounds/<voice>/shutter.wav,
+ *                uisound_shot), that voice's design/sounds/<voice>/shutter.wav,
  *                none at Off; played on the mix PICO-8 plays into, beside
  *                it (tools/pkshutter.h): the system's "default", or "usb"
  *                with a USB-C DAC in, as the launcher's own sounds go

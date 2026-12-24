@@ -92,7 +92,7 @@ def shot(binary, tmp, theme):
                SDL_AUDIODRIVER='dummy', ZYPEROS_ROOT=str(card / 'ZyperOS'), ZYPEROS_CARD=str(card),
                ZYPEROS_ROMS=str(card / 'Roms'), ZYPEROS_USERDATA=str(card / 'userdata'),
                ZYPEROS_SHARED=str(card / 'shared'), ZYPEROS_WEB=str(card / 'web'),
-               ZYPEROS_FONT=str(ROOT / 'res/fonts/menu.ttf'))
+               ZYPEROS_FONT=str(ROOT / 'design/fonts/menu.ttf'))
     r = subprocess.run([str(binary), '--shot', str(out), '--theme', theme, '--device', 'brick',
                         '--charging', str(AT)], env=env, capture_output=True, text=True, timeout=60)
     return out if out.exists() else None, r.stdout + r.stderr

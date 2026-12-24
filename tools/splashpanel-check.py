@@ -135,14 +135,14 @@ def main():
             for name in firsts:
                 first_start(os.path.join(folder, name), size)
             # its slow start's lines at its scale, in every language the
-            # image's own has (tools/genbootslow.py), which splash.mk puts in
+            # image's own has (design/tools/genbootslow.py), which splash.mk puts in
             # the folder's slow/
             slow = os.path.join(PACKAGE, "slow", size)
             own_slow = os.path.join(PACKAGE, "slow", cfg.get("SLOW", slow_default()))
             got = sorted(os.listdir(slow)) if os.path.isdir(slow) else []
             want = sorted(os.listdir(own_slow)) if os.path.isdir(own_slow) else []
             if not got or got != want:
-                bad.append("%s: %s; the image's own lines (%s) have %s: tools/genbootslow.py makes them"
+                bad.append("%s: %s; the image's own lines (%s) have %s: design/tools/genbootslow.py makes them"
                            % (os.path.relpath(slow, ROOT), " ".join(got) or "missing",
                               os.path.relpath(own_slow, ROOT), " ".join(want)))
             said.append("%s runs %s too: %s (%d first start pictures) and %s (%d files)"

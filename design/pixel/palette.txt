@@ -1,0 +1,22 @@
+# One letter a color, for every sprite in design/pixel/. A color named in
+# capitals is Zyper's own, from design/tools/zyperdef.py, so his head and the things
+# beside him never drift apart; the rest are written here.
+#
+# letter  color   what it is for
+.         none    empty: the ground shows through
+k         OUT     the outline: one cell round a thing, as round Zyper
+s         BG      ink: eyes, a screen, the launcher's ground
+d         CAP     dark grey: Zyper's cap, a laptop's lid, a bug
+g         COAT    grey: Zyper's coat, lines of text, metal
+w         BEARD   off-white: Zyper's beard, paper
+W         SHINE   white: a light, a page, a bone
+p         PINK    the inside of an ear
+t         TONGUE  a tongue
+l         LIME    the accent
+L         #7FA827 the accent's shade
+b         #C9B48A kraft: card, a clipboard's board, wood
+B         #9C8455 wood's shade: bark
+y         #D4A017 gold: first place, the Pack Leader's crown
+Y         #A87C0E gold's shade
+X         text    one-color art: drawn in the text's own color
+x         text55  one-color art's shaded edge: the text's color at 55%

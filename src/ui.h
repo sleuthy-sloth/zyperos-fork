@@ -93,7 +93,7 @@ typedef enum {
 	UI_F_COUNT
 } ui_font_role;
 
-/* MP4's tape labels' handwriting (Caveat SemiBold, res/fonts/hand.ttf) at
+/* MP4's tape labels' handwriting (Caveat SemiBold, design/fonts/hand.ttf) at
  * `pt`, NULL without its file. A line in it draws the characters Caveat
  * lacks run by run in Lexend (Regular, or SemiBold with `bold`), at the size
  * whose x-height meets Caveat's, or in Noto where Chinese or Japanese, on

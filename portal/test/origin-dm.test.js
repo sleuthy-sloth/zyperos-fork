@@ -50,6 +50,23 @@ describe("a reporter with no Board account hears on Discord", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].content).toContain("Released in 1.1.3.");
   });
+  it("is DMed when a maintainer asks for something, but not when a developer does", async () => {
+    const ask = (id, c) => call(`/board/${id}/ask`, { method: "POST", cookie: c, form: { need: "logs" }, envOver: { DISCORD_TOKEN: "b" } });
+    const [m] = await signedIn("tarik", { github: "tarikbc", maint: true });
+    const id = await request({ status: "accepted", kind: "bug", origin_provider: "discord", origin_id: DID });
+    expect((await ask(id, m)).status).toBe(303);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].to).toBe(DID);
+    expect(sent[0].content).toContain(`asks you about \\#${id}: your logs. Open the page to answer.`);
+    expect(sent[0].content).toContain(`https://zyperos.com/board/${id}`);
+    const id2 = await request({ status: "accepted", kind: "bug", origin_provider: "discord", origin_id: DID });
+    const [d, did] = await signedIn("dev", { github: "dev" });
+    await env.DB.batch([env.DB.prepare("INSERT INTO claims (request_id, approved, last_activity, created_at) VALUES (?, 1, 1, 1)").bind(id2),
+      env.DB.prepare("INSERT INTO claim_people (request_id, person_id) VALUES (?, ?)").bind(id2, did)]);
+    await ask(id2, d);
+    expect((await env.DB.prepare("SELECT asked FROM requests WHERE id = ?").bind(id2).first()).asked).toBe("logs");
+    expect(sent).toHaveLength(1);
+  });
   it("never for a notice that names someone else, such as a claim", async () => {
     const id = await request({ status: "accepted", origin_provider: "discord", origin_id: DID });
     const [d] = await signedIn("dev", { github: "dev" });

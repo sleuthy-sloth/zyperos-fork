@@ -508,6 +508,19 @@ static void disc_folders(void)
 	CHECK(lib_find_entry(&list, NULL, 0, "Game.sh") >= 0);
 	CHECK(list.skipped == 2);
 	lib_free(&list);
+	/* ...and a disc image in a port's folder is the port's data, not a game
+	 * of its own (Sonic CD's SDATA.bin, GTA San Andreas's CINFO.bin) */
+	directory("PORTS/soniccd"); directory("PORTS/gtasa");
+	touch("PORTS/Sonic CD.sh"); touch("PORTS/soniccd/SDATA.bin");
+	touch("PORTS/GTA San Andreas.sh"); touch("PORTS/gtasa/CINFO.bin");
+	touch("PORTS/gtasa/gta3.img");
+	CHECK(lib_scan(root, "PORTS", "sh", &list) && list.count == 3);
+	CHECK(lib_find_entry(&list, NULL, 0, "Sonic CD.sh") >= 0);
+	CHECK(lib_find_entry(&list, NULL, 0, "GTA San Andreas.sh") >= 0);
+	CHECK(lib_find_entry(&list, NULL, 0, "soniccd/SDATA.bin") < 0);
+	CHECK(lib_find_entry(&list, NULL, 0, "gtasa/gta3.img") < 0);
+	CHECK(list.skipped == 4);
+	lib_free(&list);
 
 	/* The added time is the game's own: a loose game's file, a set's folder,
 	 * never the folder of games it is kept in */

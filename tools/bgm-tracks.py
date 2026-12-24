@@ -16,7 +16,7 @@
                                           (OUT/menu-music.js)
 
 LIST is a manifest: res/bgm/tracks.json, the tracks ZyperOS ships, or
-docs/design/mock/menu-music-lab.json, the ones the lab offered. Each track
+design/mock/menu-music-lab.json, the ones the lab offered. Each track
 names the exact file it was chosen from (source.url, source.sha256), its
 author, its license and the page that grants it, so the shipped MP3 can
 always be made again from the file that was reviewed, and its license read
@@ -72,7 +72,9 @@ VBR = 2                # lame -V: what the lab played me
 # 26 MB as Vorbis, 38 MB as MP3 at VBR (2026-11-07: the cap raised with it,
 # not the quality lowered). The cap is there so the card and the repository
 # do not grow without anyone deciding it, not to squeeze the music.
-CAP_BYTES = 40_000_000
+# 2026-12-21: raised to 50 MB for the first tracks from the ZyperOS
+# community (Glyphans, 6.9 MB, took it past 40).
+CAP_BYTES = 50_000_000
 FILE_CAP_BYTES = 7_000_000   # any one of them (Ice Cave, 292 s, is 6.6 MB)
 MIN_SECONDS = 45             # menu music, not a jingle played over and over
 PEAKS = 160                  # bars in the lab's picture of a track

@@ -9,6 +9,8 @@ import { currentPerson } from "./auth/session.js";
 import { cutTitle, BODY_MAX, handhelds, versions } from "./requests.js";
 import { planVersion } from "./plans.js";
 import { page, notFound } from "./pages/layout.js";
+import { KIND } from "./pages/parts.js";
+import { tr, en } from "./i18n.js";
 
 const FROM = { discord: "Discord", github: "GitHub" };
 // Where an item started, as a link while that page is there: the repository's
@@ -56,8 +58,8 @@ export async function importDrafts(req, env) {
       x.origin_provider, String(x.origin_id), String(x.origin_name || "").slice(0, 60), x.origin_provider === TRACKER ? null : x.origin_url, t, t).first();
     if (r) {
       created++;
-      if (rel) { await addEvent(env.DB, r.id, `From the ${rel} release notes`); await addEvent(env.DB, r.id, `Released in ${rel}`); }
-      else if (FROM[x.origin_provider]) await addEvent(env.DB, r.id, `Moved here from ${FROM[x.origin_provider]}`);
+      if (rel) { await addEvent(env.DB, r.id, en("From the {v} release notes", { v: rel })); await addEvent(env.DB, r.id, en("Released in {v}", { v: rel })); }
+      else if (FROM[x.origin_provider]) await addEvent(env.DB, r.id, en("Moved here from {where}", { where: FROM[x.origin_provider] }));
     } else skipped++;
     // The thread's votes and follows, for the item made now or before (a second run adds new people)
     const rid = r ? r.id : FROM[x.origin_provider] ? (await env.DB.prepare("SELECT id FROM requests WHERE origin_provider = ? AND origin_url = ?").bind(x.origin_provider, x.origin_url).first() || {}).id : null;
@@ -104,16 +106,16 @@ export async function draftsPage(req, env) {
   const rows = (await env.DB.prepare("SELECT id, kind, title, body, origin_provider, origin_name, origin_url FROM requests WHERE status = 'draft' ORDER BY id").all()).results;
   // Most of what is waiting shipped in the newest release
   const fin = (await versions(env)).filter(v => !v.includes("-"))[0] || "";
-  return page({ title: "Drafts", person: p, body: html`<a class="back" href="/board/inbox">‹ To review</a><h1>Drafts</h1>
-<p class="sub">${rows.length} moved here from Discord and GitHub. Edit each one, then publish it or discard it. Nobody else sees them.</p>
+  return page({ title: tr("Drafts"), person: p, body: html`<a class="back" href="/board/inbox">${tr("‹ To review")}</a><h1>${tr("Drafts")}</h1>
+<p class="sub">${tr("{n} moved here from Discord and GitHub. Edit each one, then publish it or discard it. Nobody else sees them.", { n: rows.length })}</p>
 ${rows.map(r => html`<form method="post" action="${`/board/inbox/${r.id}/draft`}" class="ibx stack">
-<p class="meta">${r.kind === "bug" ? "Bug" : "Idea"} · ${FROM[r.origin_provider] ? html`from ${r.origin_name || "someone"} on ${FROM[r.origin_provider]}${sourceUrl(r) ? html` · <a href="${sourceUrl(r)}">source</a>` : ""}` : "from the tracker"}</p>
-<label for="${"t" + r.id}">Title</label><input id="${"t" + r.id}" name="title" value="${r.title}" maxlength="120">
-<label for="${"b" + r.id}">Text</label><textarea id="${"b" + r.id}" name="body" class="short">${r.body}</textarea>
-<div class="ibtn"><button class="btn pri" name="action" value="publish">Publish</button>
-<span class="relas"><button class="btn" name="action" value="released">Publish as released in</button><label class="sr" for="${"v" + r.id}">Version</label><input id="${"v" + r.id}" name="version" value="${fin}" size="7" maxlength="12"></span>
-<button class="btn" name="action" value="save">Save</button>
-<button class="btn quiet" name="action" value="discard">Discard</button></div></form>`)}` });
+<p class="meta">${tr(KIND[r.kind === "bug" ? "bug" : "idea"])} · ${FROM[r.origin_provider] ? html`${tr("from {name} on {site}", { name: r.origin_name || tr("someone"), site: FROM[r.origin_provider] })}${sourceUrl(r) ? html` · <a href="${sourceUrl(r)}">${tr("source")}</a>` : ""}` : tr("from the tracker")} · #${r.id}</p>
+<label for="${"t" + r.id}">${tr("Title")}</label><input id="${"t" + r.id}" name="title" value="${r.title}" maxlength="120">
+<label for="${"b" + r.id}">${tr("Text")}</label><textarea id="${"b" + r.id}" name="body" class="short">${r.body}</textarea>
+<div class="ibtn"><button class="btn pri" name="action" value="publish">${tr("Publish")}</button>
+<span class="relas"><button class="btn" name="action" value="released">${tr("Publish as released in")}</button><label class="sr" for="${"v" + r.id}">${tr("Version")}</label><input id="${"v" + r.id}" name="version" value="${fin}" size="7" maxlength="12"></span>
+<button class="btn" name="action" value="save">${tr("Save")}</button>
+<button class="btn quiet" name="action" value="discard">${tr("Discard")}</button></div></form>`)}` });
 }
 
 export async function saveDraft(req, env, id) {
@@ -132,17 +134,17 @@ export async function saveDraft(req, env, id) {
     env.DB.prepare("UPDATE requests SET body = ?, lang = NULL, orig_title = NULL, orig_body = NULL WHERE id = ?").bind(text, id),
     editRow(env.DB, { ...who, field: "body", old: r.body || "", neu: text })]);
   const action = f.get("action");
-  if (action === "publish") await setStatus(env.DB, id, "accepted", "Accepted");
+  if (action === "publish") await setStatus(env.DB, id, "accepted", en("Accepted"));
   if (action === "released") {
     const v = planVersion(f.get("version"));
     if (!v) return done(`/board/inbox?drafts=1`, "not-version");
-    await setStatus(env.DB, id, "released", `Released in ${v}`, { released_in: v });
+    await setStatus(env.DB, id, "released", en("Released in {v}", { v }), { released_in: v });
   }
-  if (action === "discard") await setStatus(env.DB, id, "hidden", "Discarded");
+  if (action === "discard") await setStatus(env.DB, id, "hidden", en("Discarded"));
   return done("/board/inbox?drafts=1", "saved");
 }
 
 export function originLine(r) {
   if (!r.origin_provider || !FROM[r.origin_provider]) return "";
-  return html`<p class="small">from ${r.origin_name || "someone"} on ${FROM[r.origin_provider]}${sourceUrl(r) ? html` · <a href="${sourceUrl(r)}">where it started</a>` : ""}</p>`;
+  return html`<p class="small">${tr("from {name} on {site}", { name: r.origin_name || tr("someone"), site: FROM[r.origin_provider] })}${sourceUrl(r) ? html` · <a href="${sourceUrl(r)}">${tr("where it started")}</a>` : ""}</p>`;
 }

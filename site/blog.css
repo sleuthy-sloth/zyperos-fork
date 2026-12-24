@@ -16,7 +16,7 @@
   --zshadow: drop-shadow(0 5px 12px rgb(17 19 16 / .18));
   --lift: 0 18px 48px rgb(17 19 16 / .22);
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --font: Lexend, "Avenir Next", system-ui, -apple-system, sans-serif;
+  --font: Lexend, "Lexend Fallback", "Avenir Next", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 /* Salt & Pepper */
@@ -246,8 +246,22 @@ footer .links { display: flex; flex-wrap: wrap; gap: 20px; margin-left: auto; fo
   *, *::before { transition: none !important; }
 }
 
-/* The steps' pixel icons (tools/board-art.py), on whole pixels, never smoothed */
+/* The steps' pixel icons (design/tools/board-art.py), on whole pixels, never smoothed */
 .pixel-steps { list-style: none; padding: 0; display: grid; gap: 14px; }
 .pixel-steps li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; align-items: center; }
 .pixel-steps img { justify-self: center; image-rendering: pixelated; }
 
+
+/* The languages (mk/blog_i18n.py): the footer's list of this page in each,
+ * and words as each language sets them. Chinese, Japanese and Korean keep
+ * their glyphs' own spacing and the topic tag's case; Korean breaks lines at
+ * spaces; Japanese headings and table headers break between phrases, not
+ * inside a word (a browser without auto-phrase breaks as before); a long
+ * word (German's above all) breaks with a hyphen. */
+footer .langs { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 16px; border-top: 1px solid var(--edge); font-size: 14px; }
+footer .langs a { color: var(--text-soft); }
+footer .langs a[aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }
+:lang(zh) :is(h1, h2, h3, .topic), :lang(ja) :is(h1, h2, h3, .topic), :lang(ko) :is(h1, h2, h3, .topic) { letter-spacing: 0; }
+:lang(ko) { word-break: keep-all; }
+:lang(ja) :is(h1, h2, h3, th) { word-break: auto-phrase; }
+html:not([lang="en"]) :is(h1, h2, h3, .card b) { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }

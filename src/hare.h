@@ -65,6 +65,21 @@ void hare_stop(void);
  * download should be called. Unset, the route answers that there are none. */
 void hare_set_logs(bool (*pack)(char *path, size_t pn, char *name, size_t nn));
 
+/* Report a Bug's logs on the card (src/reportsend.h's reportsend_save): the
+ * page sends them to the Board through the computer's internet and opens the
+ * form the handheld's code opens, with them. `info` fills in the pack's
+ * path, size and time, the code's link and the Board's address, false with
+ * none on the card; `sent` removes them once the Board has them. Unset, the
+ * page shows nothing of it. */
+typedef struct {
+	char      path[512];     /* the pack, on the card */
+	char      link[400];     /* the link the code had, with no ticket */
+	char      board[160];    /* the Board's address: its tickets are under it */
+	long      bytes;
+	long long when;          /* when it was saved */
+} hare_report;
+void hare_set_report(bool (*info)(hare_report *out), void (*sent)(void));
+
 /* Called with a folder's absolute path just before it is deleted with
  * everything in it, so the launcher can stop MP4 if it is playing a file in
  * there. Unset, nothing is told. */
@@ -167,7 +182,7 @@ void hare_set_folder_color(unsigned (*color)(const char *folder));
 void hare_set_folder_icon(const char *(*icon)(const char *folder));
 
 /* Where those pictures are: <dir>/<KEY>-still.png, the shelf's own
- * (res/system-icons), served to a signed-in browser as /icons/<KEY>.png.
+ * (design/systems/system-icons), served to a signed-in browser as /icons/<KEY>.png.
  * NULL or unset serves none. */
 void hare_set_icons(const char *dir);
 

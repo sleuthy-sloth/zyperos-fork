@@ -1,0 +1,40 @@
+# What the workflows and the build images pin: the GitHub Actions (to a
+# commit), the Docker images (to a digest) and the Python packages of the
+# checks (to their hashes). Dependabot moves the pins to each new release,
+# one grouped PR a month for each.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "Actions"
+  - package-ecosystem: docker
+    directories:
+      - /installer/tools
+      - /tools
+    schedule:
+      interval: monthly
+    groups:
+      images:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "Images"
+    # Ubuntu's version is chosen, not the newest: the Linux installer runs on
+    # what it is built on and newer (22.04), and the GPU checks use the one of
+    # check.yml (24.04). Its digest still moves.
+    ignore:
+      - dependency-name: ubuntu
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Checks"

@@ -267,7 +267,7 @@ def build(card, cache=ART_CACHE, more=False):
     track = re.search(r'file: "([^"]+)"', (ROOT / 'video/src/music.ts').read_text()).group(1)
     (card / 'ZyperOS/res/bgm').mkdir(parents=True)
     shutil.copyfile(ROOT / 'res/bgm' / track, card / 'ZyperOS/res/bgm' / track)
-    shutil.copytree(ROOT / 'res/tour', card / 'ZyperOS/res/tour')
+    shutil.copytree(ROOT / 'design/illustrations/tour', card / 'ZyperOS/res/tour')
     # The Shader and Strength lists' pictures, each look as the handheld draws it
     shutil.copytree(ROOT / 'res/shaderdemo', card / 'ZyperOS/res/shaderdemo')
     up = card / 'userdata/update'
@@ -335,7 +335,7 @@ def v110(card, cache=ART_CACHE):
     p8.mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / 'sd/zyperos/PICO-8.sh', p8 / 'PICO-8.sh')
     for art in ('cover-light.png', 'cover-dark.png', 'icon.png'):
-        shutil.copy(ROOT / 'res/pico8' / art, p8 / art)
+        shutil.copy(ROOT / 'design/illustrations/pico8' / art, p8 / art)
     bios = card / 'Bios/PICO-8'
     bios.mkdir(parents=True, exist_ok=True)
     for f in ('pico8_64', 'pico8.dat'):

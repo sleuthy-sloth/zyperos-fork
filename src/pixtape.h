@@ -5,7 +5,7 @@
 /* MP4's Cassette in pixel art (DESIGN.md 11.64, my picks in the Pixel
  * Tapes lab, 2026-11-23): all seven styles, drawn by code
  * on a grid of cells from src/cassette.h's drawing in millimetres, as the
- * home's own placeholders are (res/system-art/original/placeholders): one
+ * home's own placeholders are (design/systems/original/placeholders): one
  * dark outline cell round each part, a light row along the top and left
  * edges and a dark one along the bottom and right, flat tones, an ordered
  * dither where a smooth drawing has a gradient, no soft edge.

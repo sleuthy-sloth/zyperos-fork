@@ -25,7 +25,7 @@
  * not know says nothing.
  *
  * THE WORDS. Pictures, since the splash has no fonts: ZyperOS's
- * tools/genbootslow.py draws every line in every language, as coverage, one
+ * design/tools/genbootslow.py draws every line in every language, as coverage, one
  * file a language and a handheld's scale ("TSPN", described there), and this
  * lays each on the animation's ground in the theme's ink: each pixel a
  * letter covers is the ground mixed with the ink by its coverage, written
@@ -575,7 +575,7 @@ static inline void slow_stage_word(const char *text, char out[4])
  * THE TESTER'S VIEW. SELECT held SLOW_TESTER_S on the boot screen shows the
  * kernel's latest lines at the foot, as they come, and under them the step,
  * the time and the frames, in the splash's ASCII letters (glyphs.bin, ZyperOS's
- * tools/genclosed.py) on a dark band; let go, and the boot screen is as it
+ * design/tools/genclosed.py) on a dark band; let go, and the boot screen is as it
  * was. A tester with a handheld that is slow to start reads where it is with
  * no computer. Kernel lines are English and ASCII: no pictures a language.
  * The band is from SLOW_TESTER_TOP_Y to the foot on every handheld: all of

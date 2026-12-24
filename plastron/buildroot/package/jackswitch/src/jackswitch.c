@@ -152,19 +152,47 @@ static int set_output(snd_ctl_t *ctl, const char *output)
 	return -1;
 }
 
-/* The mux's output for a state of the jack, logged so a card's log says
- * which output played */
+/* The speaker's own switch, where it has one: the pin switch of a speaker on
+ * an amplifier fed from the headphone output. That speaker hears whatever
+ * the headphone output plays, so with headphones in it is turned off, and
+ * on again when they come out, as alsa-ucm-conf's rk817-sound HiFi.conf
+ * turns "Internal Speakers Switch" off for its Headphones device. Without
+ * it the speaker played on with headphones in (board Y3506_V04_20250529
+ * 2548, 2026-12-18). */
+static int set_speaker(snd_ctl_t *ctl, int on)
+{
+	snd_ctl_elem_id_t *id;
+	snd_ctl_elem_value_t *value;
+
+	snd_ctl_elem_id_alloca(&id);
+	snd_ctl_elem_value_alloca(&value);
+
+	snd_ctl_elem_id_set_interface(id, SND_CTL_ELEM_IFACE_MIXER);
+	snd_ctl_elem_id_set_name(id, "Internal Speakers Switch");
+	snd_ctl_elem_value_set_id(value, id);
+	snd_ctl_elem_value_set_boolean(value, 0, on);
+	return snd_ctl_elem_write(ctl, value) < 0 ? -1 : 0;
+}
+
+/* The mux's output for a state of the jack, and the speaker's own switch
+ * where it hangs on the headphone output, logged so a card's log says which
+ * output played */
 static int follow(snd_ctl_t *ctl, const char *speaker, int headphones)
 {
 	const char *output = headphones ? "HP" : speaker;
 	int ret = set_output(ctl, output);
-	char line[96];
+	int on_hp = !strcmp(speaker, "HP");
+	char line[128];
 
+	if (ret >= 0 && on_hp)
+		ret = set_speaker(ctl, !headphones);
 	if (ret < 0)
-		snprintf(line, sizeof(line), "jackswitch: can't set Playback Mux %s\n", output);
+		snprintf(line, sizeof(line), "jackswitch: can't set Playback Mux %s%s\n", output,
+			 on_hp ? " or the speaker's switch" : "");
 	else
-		snprintf(line, sizeof(line), "jackswitch: headphones %s, Playback Mux %s (the speaker on %s)\n",
-			 headphones ? "in" : "out", output, speaker);
+		snprintf(line, sizeof(line), "jackswitch: headphones %s, Playback Mux %s (the speaker on %s%s)\n",
+			 headphones ? "in" : "out", output, speaker,
+			 on_hp ? (headphones ? ", its switch off" : ", its switch on") : "");
 	log_to_kernel(line);
 	return ret;
 }

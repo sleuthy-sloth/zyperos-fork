@@ -10,11 +10,13 @@
 #include "cardslot.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static unsigned le16(const unsigned char *p) { return p[0] | (unsigned)p[1] << 8; }
 static uint32_t le32(const unsigned char *p)
@@ -320,6 +322,17 @@ bool cs_config_parse(const char *text, cs_config *c)
 	for (const char *p = c->disk; *p; p++)
 		if (!((*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9'))) return false;
 	return *c->disk && *c->slot;
+}
+
+bool cs_disk_there(const char *sys, const char *dev)
+{
+	int fd;
+
+	if (access(sys, F_OK)) return false;
+	fd = open(dev, O_RDONLY | O_CLOEXEC);
+	if (fd < 0) return errno != ENXIO && errno != ENOENT;
+	close(fd);
+	return true;
 }
 
 int cs_pick(const cs_part *c, const bool *ok, int n)

@@ -7,12 +7,15 @@
 #include "aout_route.h"
 #include "app.h"
 #include "devmode.h"
+#include "usbport.h"
 #include "hotpanel.h"   /* hotpanel_code: the QR codes on the last page */
 #include "lastboot.h"
 #include "ingame_screen.h"
 #include "levels.h"
 #include "menu_panel.h"
 #include "panel.h"
+#include "keyhints.h"
+#include "report_screen.h"
 #include "uisound.h"
 #include "usblink.h"
 #include "zyperdraw.h"
@@ -39,7 +42,7 @@
 
 /* Zyper's photo on The name's page, at the body's right, the story wrapped
  * in the column left of it (2026-11-06: a photo of him in
- * that section). res/zyper.png, beside the launcher on the card: 300 x 400
+ * that section). zyper.png, beside the launcher on the card (design/brand/zyper-photo.png): 300 x 400
  * with radius.card's corners already cut, and no camera data. */
 #define ABOUT_PHOTO_W 300
 #define ABOUT_PHOTO_H 400
@@ -339,17 +342,33 @@ void about_refresh(about_view *v, unsigned now)
 	/* The last restart ZyperOS made, for LASTBOOT_KEEP_DAYS after it was
 	 * said, so its code is still here once Zyper's bubble has gone
 	 * (src/lastboot.h, DESIGN.md 11.70) */
-	if (lastboot_about(v->restart, sizeof v->restart))
+	v->report = lastboot_about(v->restart, sizeof v->restart);
+	v->hold_row = -1;
+	if (v->report)
 		v->system[v->nsystem++] = (menu_row){ T(S_LASTBOOT_ROW), v->restart, false };
 	/* On the Test channel, said where the version is (docs/updates.md,
 	 * "Channels"), as Developer Mode is below */
 	if (g_up_test && up_have())
 		v->system[v->nsystem++] = (menu_row){ T(S_UPDATE_CHANNEL), T(S_UPDATE_CHANNEL_TEST), false };
-	if (devmode_unlocked(db_dev())) {
-		v->system[v->nsystem++] = (menu_row){ T(S_SYSMENU_DEVELOPER), T(S_MENU_ON_TITLE), false };
-	} else if (devmode_hold_permille(&v->hold, now) > 0) {
-		/* The row comes with the hold, its bar drawn over its value (about_draw) */
+	if (devmode_hold_permille(&v->hold, now) > 0) {
+		/* The row comes with the hold (or stays, to turn it off), its bar
+		 * drawn over its value (about_draw) */
+		v->hold_row = v->nsystem;
 		v->system[v->nsystem++] = (menu_row){ T(S_SYSMENU_DEVELOPER), NULL, false };
+	} else if (devmode_unlocked(db_dev())) {
+		v->system[v->nsystem++] = (menu_row){ T(S_SYSMENU_DEVELOPER), T(S_MENU_ON_TITLE), false };
+	}
+	/* While Last Restart shows, the page's one hint, a note after its rows:
+	 * A opens Report a Bug, whose link has the code (11.70). The page holds
+	 * five rows and the hint. With more (the Test channel's, Developer
+	 * Mode's) it walks, and the hint is then its foot, under a rule, so it
+	 * stays on the screen while the rows go by. No rule over it on a page
+	 * that fits: a foot takes the room of the fifth row. */
+	if (v->report) {
+		const key_hint hh[] = { { "A", T(S_REPORT_ROW) } };
+
+		if (v->nsystem > ABOUT_SYSTEM_FIT) v->system[v->nsystem++] = MENU_RULE;
+		v->system[v->nsystem++] = MENU_NOTE(keyhints_legend(hh, 1));
 	}
 }
 
@@ -404,12 +423,11 @@ void about_draw(app *a, const about_view *v, int page)
 	{
 		int pm = page == 0 ? devmode_hold_permille(&v->hold, plat_now_ms()) : 0;
 
-		if (pm > 0 && rest && g_menu_body.h > 0 && v->nsystem > 4 &&
-		    v->system[v->nsystem - 1].value == NULL) {
+		if (pm > 0 && rest && g_menu_body.h > 0 && v->hold_row >= 0) {
 			int pitch = menu_row_h();
 			int sc = v->scroll[0] < g_menu_scroll_span ? v->scroll[0] : g_menu_scroll_span;
 			int x0 = g_menu_body.x + g_menu_body.w * 62 / 100;   /* clear of the longest label */
-			SDL_Rect bar = { x0, g_menu_body.y + (v->nsystem - 1) * pitch + pitch / 2 - sc - UI_BAR_H / 2,
+			SDL_Rect bar = { x0, g_menu_body.y + v->hold_row * pitch + pitch / 2 - sc - UI_BAR_H / 2,
 			                 g_menu_body.x + g_menu_body.w - x0, UI_BAR_H };
 
 			/* in accent-ink, as every other hold fills (it filled in text
@@ -456,6 +474,16 @@ void about_screen(app *a)
 		if (a->in.pressed[IN_POWER] || idle_due(a)) { power_off(a); return; }
 		if (menu_leaving(a)) done = true;
 		if (a->in.pressed[IN_SELECT]) mp4_open(a, NULL, NULL);
+		/* The first page's hint, while Last Restart shows: A opens Report a
+		 * Bug, and B there comes back here */
+		if (page == 0 && v.report && a->in.pressed[IN_ACCEPT]) {
+			uisound_play(DS_SOUND_ACCEPT);
+			fprintf(stderr, "about: A opened Report a Bug\n");
+			report_screen(a);
+			if (!a->running) return;
+			fprintf(stderr, "about: back from Report a Bug\n");
+			continue;
+		}
 		if (in_repeat(&a->in, IN_LEFT)) {
 			moved_sound(a, IN_LEFT);
 			page = (page + ABOUT_PAGES - 1) % ABOUT_PAGES;
@@ -464,24 +492,30 @@ void about_screen(app *a)
 			moved_sound(a, IN_RIGHT);
 			page = (page + 1) % ABOUT_PAGES;
 		}
-		/* Developer Mode's unlock (devmode.h): L2 and R2 held together for
-		 * five seconds, on the first page. Another page, or letting go of
-		 * either, starts again; once it is on there is nothing left to hold.
+		/* Developer Mode's switch (devmode.h): L2 and R2 held together for
+		 * five seconds, on the first page, turns it on, and the same hold
+		 * turns it off again (Tarik, 2026-12-19: its page has no switch of
+		 * its own). Another page, or letting go of either, starts again.
 		 * What the hand holds (in_state's `held`), on every handheld alike:
-		 * the Pixel 2's L2 and R2 are taps let go, and held all the same. */
-		if (page != 0 || devmode_unlocked(db_dev())) {
+		 * the Pixel 2's L2 and R2 are taps let go, and held all the same.
+		 * A development image's Developer Mode is MENU's switch: no hold. */
+		if (page != 0 || usblink_dev_image()) {
 			devmode_hold_reset(&v.hold);
 		} else if (devmode_hold_step(&v.hold,
 		                             a->in.held[IN_L2] && a->in.held[IN_R2],
 		                             plat_now_ms())) {
-			menu_row said[2] = { { T(S_DEVMODE_IS_ON), NULL, false },
+			bool on = !devmode_unlocked(db_dev());
+			menu_row said[2] = { { T(on ? S_DEVMODE_IS_ON : S_DEVMODE_IS_OFF), NULL, false },
 			                     { T(S_DEVMODE_WHERE), NULL, false } };
 
-			devmode_set(db_dev(), true);
-			usblink_release_dev(true);
-			fprintf(stderr, "devmode: on\n");
+			devmode_set(db_dev(), on);
+			/* off: the port kept for SSH over USB let go, its SSH ends at
+			 * the next look (dev_ssh_tick) */
+			if (!on) usbport_keep(false);
+			usblink_release_dev(on);
+			fprintf(stderr, "devmode: %s\n", on ? "on" : "off");
 			uisound_play(DS_SOUND_ACCEPT);
-			timed_message(a, T(S_SYSMENU_DEVELOPER), said, 2, 0, MENU_ZYPEROS);
+			timed_message(a, T(S_SYSMENU_DEVELOPER), said, on ? 2 : 1, 0, MENU_ZYPEROS);
 			v.refreshed = 0;                  /* the row, at once */
 		}
 		/* Every page with rows, taller than the panel: Up and Down walk

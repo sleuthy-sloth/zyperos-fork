@@ -15,9 +15,14 @@ the page's address, https://zyperos.com/blog/<slug>/. The keys:
     image_alt    what that screenshot shows
     crumb        optional: a shorter name for the breadcrumb
     related      optional: up to three slugs for Read next, comma-separated
+    share        optional: a share picture of its own (tools/site-og.py), and the
+                 three i18n-shots its Brick, its Pixel 2 and its R36S show;
+                 share_headline is what it says
     weight       optional: lower comes first among posts of the same day (50)
     device       optional: the handheld a guide is for, an id in site/devices.json
-                 (pixel2); its side box points to that handheld's install guide
+                 (pixel2); its side box points to that handheld's install guide.
+                 A post with none is for every handheld: its side box points
+                 to the download page and the handhelds' hub
 
 In the article, the first paragraph is the lead, and the ZyperOS box goes
 after it. Every <h2> is a line in On this page. An <img src="/img/NAME.png">
@@ -33,6 +38,10 @@ its days set.
 It also writes a page for each handheld a release carries, from
 site/handhelds/ (the keys are at "The handheld pages" below), and their hub,
 /handhelds/, each page with its share card from site/og/.
+
+Every page here is written in each of ZyperOS's languages too, under the
+language's folder (/pt-br/blog/<slug>/), from the translations in site/i18n/
+(mk/blog_i18n.py says how they are kept).
 
 mk/site.sh runs this with --out after it lays out the landing page, so
 Cloudflare Pages builds the blog with it: python3's standard library only, as
@@ -50,6 +59,7 @@ can miss a page.
 
 import argparse
 import hashlib
+import importlib.util
 import html
 from html.parser import HTMLParser
 import json
@@ -64,16 +74,33 @@ from email.utils import format_datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "mk"))
+import blog_i18n  # noqa: E402 (beside this file; python3's standard library only)
+
 SRC = ROOT / "site" / "blog"
 SHOTS = ROOT / "res" / "readme"
+# The lockups every page's header shows: ZyperOS's own, beside the screenshots
+# in /img/ but kept in design/brand
+BRAND = {"lockup": ROOT / "design" / "brand" / "lockup.png",
+         "lockup-light": ROOT / "design" / "brand" / "lockup-light.png",
+         # the Board's card (design/tools/site-art.sh), its post's picture
+         "board-card": ROOT / "design" / "brand" / "board-card.png"}
+# the Board's five steps of an item, drawn on cells (design/tools/export.py)
+BRAND.update({"board-step-" + s: ROOT / "design" / "export" / "web" / "things" / ("step-%s.png" % s)
+              for s in ("new", "board", "progress", "test", "released")})
+
+
+def shot(name):
+    """A picture by name: ZyperOS's own from design/brand, else a screenshot"""
+    return BRAND.get(name) or SHOTS / (name + ".png")
 SITE = "https://zyperos.com"
 AUTHOR = {"@type": "Person", "@id": SITE + "/#tarik", "name": "Tarik Caramanico", "url": "https://github.com/tarikbc"}
 TOPICS = {"compare": ("Comparison", "Comparisons"), "guide": ("Guide", "Guides"), "story": ("Story", "Stories")}
 REQUIRED = ("title", "description", "summary", "topic", "published", "updated", "image", "image_alt")
 TITLE_MAX, DESC_MAX = 60, 155
-INDEX_TITLE = "GKD Pixel 2 and R36S Guides and Comparisons | ZyperOS Blog"
-INDEX_DESC = ("Guides and firmware comparisons for the GKD Pixel 2, and installing on the R36S: Wi-Fi, "
-              "adding games, PortMaster, box art, and how ZyperOS compares.")
+INDEX_TITLE = "Guides for the R36S, TrimUI and GKD Pixel 2 | ZyperOS Blog"
+INDEX_DESC = ("Guides for ZyperOS on the R36S family, TrimUI and the GKD Pixel 2: installing, Wi-Fi, "
+              "adding games, Sync, PortMaster, box art, and how it compares.")
 
 TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'
@@ -133,6 +160,7 @@ def keys_and_body(path, required):
         raise Fail("%s: the title has %d characters, %d at most" % (path.name, len(meta["title"]), TITLE_MAX))
     if len(meta["description"]) > DESC_MAX:
         raise Fail("%s: the description has %d characters, %d at most" % (path.name, len(meta["description"]), DESC_MAX))
+    meta["own"] = set(meta)
     meta["slug"] = path.stem
     meta["body"] = body.strip()
     return meta
@@ -145,7 +173,7 @@ def parse(path):
             raise Fail("%s: no %s" % (path.name, key))
     if meta["topic"] not in TOPICS:
         raise Fail("%s: unknown topic %s" % (path.name, meta["topic"]))
-    if not (SHOTS / (meta["image"] + ".png")).is_file():
+    if not shot(meta["image"]).is_file():
         raise Fail("%s: no res/readme/%s.png" % (path.name, meta["image"]))
     if meta.get("device") and meta["device"] not in INSTALL:
         raise Fail("%s: device %s has no install guide in INSTALL" % (path.name, meta["device"]))
@@ -169,18 +197,19 @@ def load_posts():
 
 # --- The article's own HTML -------------------------------------------------
 
-def mark(kind, words):
+def mark(kind, words, I):
     if kind == "unk":
-        words = words or UNKNOWN
-        return ('<span class="ic unk" tabindex="0" role="img" aria-label="Unknown. %s" data-tip="%s">–</span>'
-                % (words, words))
-    words = words or ("Yes" if kind == "yes" else "No")
+        words = words or I.tr(UNKNOWN)
+        return ('<span class="ic unk" tabindex="0" role="img" aria-label="%s. %s" data-tip="%s">–</span>'
+                % (I.tr("Unknown"), words, words))
+    said = I.tr("Yes") if kind == "yes" else I.tr("No")
+    words = words or said
     return ('<span class="ic %s" tabindex="0" role="img" aria-label="%s. %s" data-tip="%s">%s</span>'
-            % (kind, "Yes" if kind == "yes" else "No", words, words, TICK if kind == "yes" else CROSS))
+            % (kind, said, words, words, TICK if kind == "yes" else CROSS))
 
 
-def expand_marks(body):
-    return re.sub(r"\[(yes|no|unk)(?::\s*([^\]]*))?\]", lambda m: mark(m.group(1), (m.group(2) or "").strip()), body)
+def expand_marks(body, I):
+    return re.sub(r"\[(yes|no|unk)(?::\s*([^\]]*))?\]", lambda m: mark(m.group(1), (m.group(2) or "").strip(), I), body)
 
 
 def text_of(fragment):
@@ -230,7 +259,7 @@ def images(body, used):
         name = src.group(1)
         if "/" in name and name.split("/")[0] not in captures() or name.count("/") > 1:
             raise Fail("/img/%s.png: screenshots are light theme, from res/readme/ itself or a handheld's captures" % name)
-        path = SHOTS / (name + ".png")
+        path = shot(name)
         if not path.is_file():
             raise Fail("no res/readme/%s.png" % name)
         if not re.search(r'\balt="', tag):
@@ -255,35 +284,50 @@ def words(fragment):
 
 # --- Pieces every page shares -----------------------------------------------
 
-def lockup(cls, href=None, eager=False):
-    pic = ('<picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.png">'
-           '<img src="/img/lockup-light.png" width="1405" height="400" alt="ZyperOS"%s></picture>'
+def lockup(cls, href=None, eager=False, I=None):
+    pic = ('<picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.webp">'
+           '<img src="/img/lockup-light.webp" width="1405" height="400" alt="ZyperOS"%s></picture>'
            % ("" if eager else ' loading="lazy"'))
     if href:
-        return '<a class="%s" href="%s" aria-label="ZyperOS home">%s</a>' % (cls, href, pic.replace('alt="ZyperOS"', 'alt=""'))
+        return '<a class="%s" href="%s" aria-label="%s">%s</a>' % (cls, href, esc(I.tr("ZyperOS home")), pic.replace('alt="ZyperOS"', 'alt=""'))
     return '<span class="%s">%s</span>' % (cls, pic)
 
 
-# The share card every page has unless it has its own: site/og.png, the Pixel 2
-OG = ("/og.png", "ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on")
+# The share picture every page has unless it has its own, in each language
+# (tools/site-og.py draws them), and its words: the picture's line, after the name
+LINE = "ZyperOS. Custom firmware for retro handhelds. Free and open source."
 
 
-def head(title, desc, url, og_type, graph, assets, extra="", og=OG):
+def og_file(name, folder):
+    """A share picture's address in the language of a folder of the site"""
+    return "/og/%s/%s.jpg" % (folder or "en", name)
+
+
+def home_card(I):
+    return (og_file("home", I.dir), I.tr(LINE))
+
+
+def head(title, desc, url, og_type, graph, assets, I, path, extra="", og=None):
+    """path: the page's address in English (/blog/<slug>/); it has one in
+    every language, so each gets an hreflang link"""
+    og = og or home_card(I)
+    alts = blog_i18n.I18N.alternates({L.code: L.path(path) for L in blog_i18n.languages()})
     return """<!doctype html>
 <!-- Written by mk/blog.py: change the post in site/blog/, or the script. -->
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{t}</title>
 <meta name="description" content="{d}">
 <link rel="canonical" href="{u}">
+{alts}
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:url" content="{u}">
 <meta property="og:type" content="{ot}">
 <meta property="og:site_name" content="ZyperOS">
-<meta property="og:locale" content="en_US">
+<meta property="og:locale" content="{locale}">
 <meta property="og:image" content="{s}{og}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -301,20 +345,19 @@ def head(title, desc, url, og_type, graph, assets, extra="", og=OG):
 <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="alternate" type="application/rss+xml" title="ZyperOS Blog" href="/blog/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="{feed_title}" href="{feed}">
 <script type="application/ld+json">
 {ld}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/blog.css?v={cv}">
 <script src="/blog.js?v={jv}" defer></script>
 </head>
 <body>
 """.format(t=esc(title), d=esc(desc), u=url, ot=og_type, s=SITE, extra=extra, og=og[0], oa=esc(og[1]),
            ld=json.dumps({"@context": "https://schema.org", "@graph": graph}, indent=1, ensure_ascii=False),
-           cv=assets["css"], jv=assets["js"])
+           cv=assets["css"], jv=assets["js"], lang=I.hreflang, alts=alts, locale=I.og,
+           feed_title=esc(I.tr("ZyperOS Blog")), feed=I.path("/blog/feed.xml"))
 
 
 def nav(active="Blog", current="page"):
@@ -322,25 +365,30 @@ def nav(active="Blog", current="page"):
     return '<!-- site-header active="%s" current="%s" -->\n' % (active, current)
 
 
-def footer():
-    return """<footer>
+def footer(I, path):
+    """path: the page's address in English, for its language list"""
+    langs = blog_i18n.I18N.languages_list(I.code, {L.code: L.path(path) for L in blog_i18n.languages()})
+    return I.links("""<footer>
   <div class="in">
     %s
-    <span class="meta">ZyperOS is free and open source, under GPL-3.0.</span>
+    <span class="meta">%s</span>
     <span class="links">
-      <a href="/">Home</a>
-      <a href="/handhelds/">Handhelds</a>
-      <a href="/blog/">Blog</a>
-      <a href="/blog/about-zyperos/">About</a>
-      <a href="/blog/zyperos-guide/">Guide</a>
-      <a href="/blog/zyperos-guide/#license-and-name">License</a>
-      <a href="/blog/zyperos-guide/#license-and-name">Trademark</a>
+      <a href="/">%s</a>
+      <a href="/handhelds/">%s</a>
+      <a href="/blog/">%s</a>
+      <a href="/blog/about-zyperos/">%s</a>
+      <a href="/blog/zyperos-guide/">%s</a>
+      <a href="/docs/">%s</a>
+      <a href="/blog/zyperos-guide/#license-and-name">%s</a>
+      <a href="/blog/zyperos-guide/#license-and-name">%s</a>
     </span>
+    <nav class="langs" aria-label="%s">%%LANGS%%</nav>
   </div>
 </footer>
 </body>
 </html>
-""" % lockup("lockup")
+""" % (lockup("lockup"), I.tr("ZyperOS is free and open source, under GPL-3.0."), I.tr("Home"), I.tr("Handhelds"),
+       I.tr("Blog"), I.tr("About"), I.tr("Guide"), I.tr("Developers"), I.tr("License"), I.tr("Trademark"), esc(I.tr("Language")))).replace("%LANGS%", langs)
 
 
 def crumb_graph(trail):
@@ -350,19 +398,22 @@ def crumb_graph(trail):
 
 # --- The pages --------------------------------------------------------------
 
-ZBOX = """<aside class="zbox" aria-label="ZyperOS guides">
+def zbox(I):
+    return """<aside class="zbox" aria-label="%s">
   <img src="/img/zyper.svg" width="90" height="87" alt="">
   <div>
-    <p><b>Your handheld, made yours.</b> Find the next step in the ZyperOS guide.</p>
-    <span class="row"><a class="btn go" href="/blog/zyperos-guide/">Open the guide</a><a class="btn alt" href="/">Explore ZyperOS</a></span>
+    <p>%s</p>
+    <span class="row"><a class="btn go" href="/blog/zyperos-guide/">%s</a><a class="btn alt" href="/">%s</a></span>
   </div>
-</aside>"""
+</aside>""" % (esc(I.tr("ZyperOS guides")), I.tr("<b>Your handheld, made yours.</b> Find the next step in the ZyperOS guide."),
+                I.tr("Open the guide"), I.tr("Explore ZyperOS"))
+
 
 ZMINI = """<div class="zmini">
   <img src="/img/zyper.svg" width="60" height="58" alt="">
   <b>ZyperOS</b>
-  <p>Ready to start? Install ZyperOS on your {short}.</p>
-  <a class="btn go" href="/blog/{install}">Installation guide</a>{page}
+  <p>{ready}</p>
+  <a class="btn go" href="{install}">{guide}</a>{page}
 </div>"""
 
 # Each handheld's install guide, for the side box of a post with that device
@@ -376,13 +427,20 @@ def handhelds():
     return {d["id"]: (d["name"], d["short"]) for d in data["devices"] if not d.get("test")}
 
 
-def zmini(post):
-    device = post.get("device") or "pixel2"
-    card = og_card(device)
+def zmini(post, I):
+    device = post.get("device")
+    if not device:
+        return ZMINI.format(ready=I.tr("Ready to start? Install ZyperOS on your handheld."), install="/download/",
+                            guide=I.tr("Download"),
+                            page='\n  <a href="/handhelds/">%s</a>' % I.tr("The handhelds ZyperOS runs on"))
+    card = og_card(device, I)
+    short = esc(handhelds()[device][1])
     link = ""
-    if card != OG:
-        link = '\n  <a href="/handhelds/%s/">What works on the %s</a>' % (card[0][4:-4], esc(handhelds()[device][1]))
-    return ZMINI.format(short=esc(handhelds()[device][1]), install=INSTALL[device], page=link)
+    page = Path(card[0]).stem
+    if page != "home":
+        link = '\n  <a href="/handhelds/%s/">%s</a>' % (page, I.tr("What works on the {short}", short=short))
+    return ZMINI.format(ready=I.tr("Ready to start? Install ZyperOS on your {short}.", short=short), install="/blog/" + INSTALL[device],
+                        guide=I.tr("Installation guide"), page=link)
 
 
 def related_for(post, posts):
@@ -396,112 +454,133 @@ def related_for(post, posts):
     return picks
 
 
-def render_post(post, posts, assets, used):
-    body = expand_marks(post["body"])
+def article(item, I, used):
+    """An article in I's language: the English headings' ids first, so a
+    #part is the same in every language, then its texts, marks and pictures"""
+    body, _ = headings(item["body"])
+    body = item["T"].article(body)
+    body = expand_marks(body, I)
     body = images(body, used)
-    body, toc = headings(body)
+    return headings(body)
+
+
+def topic(name, I, many=False):
+    return I.tr(TOPICS[name][1 if many else 0])
+
+
+def render_post(post, posts, assets, used, I):
+    body, toc = article(post, I, used)
     if post["topic"] == "compare" and "sources" not in [hid for hid, _ in toc]:
         raise Fail("%s: no <h2>Sources</h2>" % post["slug"])
     lead = re.match(r"\s*<p>(.*?)</p>", body, re.S)
     if not lead:
         raise Fail("%s: the article does not start with its lead paragraph" % post["slug"])
     rest = body[lead.end():].strip()
-    minutes = max(1, round(words(body) / 220))
-    label = TOPICS[post["topic"]][0]
+    # Reading time and length from the English article: the same text in every language
+    english = words(expand_marks(post["body"], blog_i18n.languages()[0]))
+    minutes = max(1, round(english / 220))
+    label = topic(post["topic"], I)
     crumb = post.get("crumb") or post["title"]
     toc_items = "".join('<li><a href="#%s">%s</a></li>' % (hid, esc(t)) for hid, t in toc)
-    when = '<time datetime="%s">%s</time>' % (post["published"], long_day(post["published"]))
+    when = '<time datetime="%s">%s</time>' % (post["published"], I.day(post["published"]))
     if post["updated"] != post["published"]:
-        when += ' · Updated <time datetime="%s">%s</time>' % (post["updated"], long_day(post["updated"]))
+        when += ' · ' + I.tr("Updated {date}", date='<time datetime="%s">%s</time>' % (post["updated"], I.day(post["updated"])))
     rel = "".join('<li><a href="/blog/%s/"><span class="topic">%s</span><b>%s</b></a></li>'
-                  % (p["slug"], TOPICS[p["topic"]][0], esc(p["title"])) for p in related_for(post, posts))
+                  % (p["slug"], topic(p["topic"], I), esc(p["title"])) for p in related_for(post, posts))
+    blog_url = I.url("/blog/")
     graph = [
         {"@type": "BlogPosting", "@id": post["url"] + "#article", "headline": post["title"],
          "description": post["description"], "datePublished": post["published"],
          "dateModified": post["updated"], "author": AUTHOR, "publisher": AUTHOR,
          "image": "%s/img/%s.png" % (SITE, post["image"]), "mainEntityOfPage": post["url"],
-         "inLanguage": "en", "articleSection": label, "wordCount": words(body),
-         "isPartOf": {"@type": "Blog", "@id": SITE + "/blog/#blog", "name": "ZyperOS Blog", "url": SITE + "/blog/"},
+         "inLanguage": I.hreflang, "articleSection": label, "wordCount": english,
+         "isPartOf": {"@type": "Blog", "@id": blog_url + "#blog", "name": I.tr("ZyperOS Blog"), "url": blog_url},
          "about": {"@type": "SoftwareApplication", "@id": SITE + "/#software", "name": "ZyperOS",
                    "operatingSystem": ", ".join(n for n, _ in handhelds().values()),
                    "applicationCategory": "GameApplication"}},
-        crumb_graph([("ZyperOS", SITE + "/"), ("Blog", SITE + "/blog/"), (crumb, post["url"])]),
+        crumb_graph([("ZyperOS", I.url("/")), (I.tr("Blog"), blog_url), (crumb, post["url"])]),
     ]
     extra = ('<meta property="article:published_time" content="%s">\n'
              '<meta property="article:modified_time" content="%s">\n'
              '<meta property="article:section" content="%s">\n' % (post["published"], post["updated"], label))
     if 'data-downloads' in body:
         extra += '<script src="/downloads.js?v=%s" defer></script>\n' % version(ROOT / 'site/downloads.js')
-    page = head(post["title"], post["description"], post["url"], "article", graph, assets, extra, og_card(post.get("device")))
+    path = "/blog/%s/" % post["slug"]
+    page = head(post["title"], post["description"], post["url"], "article", graph, assets, I, path, extra, post_card(post, I))
     active = "Guide" if post["topic"] == "guide" else "Blog"
     exact_page = post["slug"] == "zyperos-guide"
     page += nav(active, "page" if exact_page else "true")
     page += """<main class="in post">
 <article>
-  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">ZyperOS</a></li><li><a href="/blog/">Blog</a></li><li aria-current="page">{crumb}</li></ol></nav>
+  <nav class="crumbs" aria-label="{crumbs}"><ol><li><a href="/">ZyperOS</a></li><li><a href="/blog/">{blog}</a></li><li aria-current="page">{crumb}</li></ol></nav>
   <header class="post-head">
     <span class="topic">{label}</span>
     <h1>{title}</h1>
-    <p class="meta">By Tarik Caramanico · {when} · {mins} min read</p>
+    <p class="meta">{by} · {when} · {mins}</p>
   </header>
   <p class="lead">{lead}</p>
 {zbox}
-  <details class="toc-inline"><summary>On this page</summary><ol>{toc}</ol></details>
+  <details class="toc-inline"><summary>{on_page}</summary><ol>{toc}</ol></details>
   <div class="prose">
 {rest}
   </div>
-  <section class="related" aria-labelledby="read-next"><h2 id="read-next">Read next</h2><ul>{rel}</ul></section>
+  <section class="related" aria-labelledby="read-next"><h2 id="read-next">{next}</h2><ul>{rel}</ul></section>
 </article>
-<aside class="side" aria-label="On this page">
-  <nav class="toc"><b>On this page</b><ol>{toc}</ol></nav>
+<aside class="side" aria-label="{on_page}">
+  <nav class="toc"><b>{on_page}</b><ol>{toc}</ol></nav>
 {zmini}
 </aside>
 </main>
-""".format(crumb=esc(crumb), label=label, title=esc(post["title"]), when=when, mins=minutes,
-           lead=lead.group(1).strip(), zbox=ZBOX if post["topic"] == "compare" else "",
-           toc=toc_items, rest=rest, rel=rel, zmini="" if post["topic"] == "story" else zmini(post))
-    return page + footer()
+""".format(crumb=esc(crumb), label=label, title=esc(post["title"]), when=when, mins=I.tr("{minutes} min read", minutes=minutes),
+           lead=lead.group(1).strip(), zbox=zbox(I) if post["topic"] == "compare" else "",
+           toc=toc_items, rest=rest, rel=rel, zmini="" if post["topic"] == "story" else zmini(post, I),
+           crumbs=esc(I.tr("Breadcrumb")), blog=I.tr("Blog"), by=I.tr("By Tarik Caramanico"), on_page=I.tr("On this page"),
+           next=I.tr("Read next"))
+    return I.links(page) + footer(I, path)
 
 
-def render_index(posts, assets):
-    url = SITE + "/blog/"
+def render_index(posts, assets, I):
+    url = I.url("/blog/")
     cards = []
     for i, p in enumerate(posts):
-        w, h = png_size(SHOTS / (p["image"] + ".png"))
+        w, h = png_size(shot(p["image"]))
         lazy = "" if i < 3 else ' loading="lazy"'
         fit = ' class="image-contain"' if p.get("image_fit") == "contain" else ""
         cards.append('<li data-topic="%s"><a class="card" href="/blog/%s/"><img src="/img/%s.png?v=%s" width="%d" height="%d" alt=""%s%s decoding="async">'
                      '<span class="topic">%s</span><b>%s</b><span class="soft">%s</span>'
                      '<span class="meta"><time datetime="%s">%s</time></span></a></li>'
-                     % (p["topic"], p["slug"], p["image"], version(SHOTS / (p["image"] + ".png")), w, h, fit, lazy, TOPICS[p["topic"]][0], esc(p["title"]),
-                        esc(p["summary"]), p["published"], long_day(p["published"])))
-    chips = '<button type="button" data-topic="all" aria-pressed="true">All</button>' + "".join(
-        '<button type="button" data-topic="%s" aria-pressed="false">%s</button>' % (t, TOPICS[t][1]) for t in TOPICS)
+                     % (p["topic"], p["slug"], p["image"], version(shot(p["image"])), w, h, fit, lazy, topic(p["topic"], I), esc(p["title"]),
+                        esc(p["summary"]), p["published"], I.day(p["published"])))
+    chips = '<button type="button" data-topic="all" aria-pressed="true">%s</button>' % I.tr("All") + "".join(
+        '<button type="button" data-topic="%s" aria-pressed="false">%s</button>' % (t, topic(t, I, many=True)) for t in TOPICS)
+    title, desc = I.tr(INDEX_TITLE), I.tr(INDEX_DESC)
     graph = [
-        {"@type": "Blog", "@id": SITE + "/blog/#blog", "name": "ZyperOS Blog", "url": url,
-         "description": INDEX_DESC, "inLanguage": "en", "publisher": AUTHOR,
+        {"@type": "Blog", "@id": url + "#blog", "name": I.tr("ZyperOS Blog"), "url": url,
+         "description": desc, "inLanguage": I.hreflang, "publisher": AUTHOR,
          "blogPost": [{"@type": "BlogPosting", "headline": p["title"], "url": p["url"],
                        "datePublished": p["published"], "dateModified": p["updated"]} for p in posts]},
-        crumb_graph([("ZyperOS", SITE + "/"), ("Blog", url)]),
+        crumb_graph([("ZyperOS", I.url("/")), (I.tr("Blog"), url)]),
     ]
-    page = head(INDEX_TITLE, INDEX_DESC, url, "website", graph, assets)
+    page = head(title, desc, url, "website", graph, assets, I, "/blog/")
     page += nav()
     page += """<main class="in">
   <header class="blog-head">
-    <h1>Guides and comparisons for the GKD Pixel 2 and the R36S</h1>
-    <p class="soft">How to set up the GKD Pixel 2 and the R36S, and how ZyperOS compares with the other systems for the Pixel 2, with a source for every claim about them.</p>
-    <div class="chips" role="group" aria-label="Show" hidden>{chips}</div>
+    <h1>{h1}</h1>
+    <p class="soft">{soft}</p>
+    <div class="chips" role="group" aria-label="{show}" hidden>{chips}</div>
   </header>
   <ul class="cards">
 {cards}
   </ul>
 </main>
 <script>document.querySelector(".chips").hidden = false;</script>
-""".format(chips=chips, cards="\n".join(cards))
-    return page + footer()
+""".format(chips=chips, cards="\n".join(cards), show=esc(I.tr("Show")),
+           h1=I.tr("Guides and comparisons for every handheld ZyperOS runs on"),
+           soft=I.tr("How to set up ZyperOS on your handheld, and how it compares with the other systems for it, with a source for every claim about them."))
+    return I.links(page) + footer(I, "/blog/")
 
 
-def render_feed(posts):
+def render_feed(posts, I):
     items = []
     for p in posts:
         when = datetime.fromisoformat(p["published"] + "T12:00:00").replace(tzinfo=timezone.utc)
@@ -512,23 +591,24 @@ def render_feed(posts):
     <pubDate>{d}</pubDate>
     <category>{c}</category>
     <description>{s}</description>
-  </item>""".format(t=esc(p["title"]), u=p["url"], d=format_datetime(when), c=TOPICS[p["topic"]][0],
+  </item>""".format(t=esc(p["title"]), u=p["url"], d=format_datetime(when), c=esc(topic(p["topic"], I)),
                     s=esc(p["description"])))
     newest = max(p["updated"] for p in posts)
     build = datetime.fromisoformat(newest + "T12:00:00").replace(tzinfo=timezone.utc)
     return """<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>ZyperOS Blog</title>
-  <link>{s}/blog/</link>
-  <atom:link href="{s}/blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <title>{t}</title>
+  <link>{u}</link>
+  <atom:link href="{f}" rel="self" type="application/rss+xml"/>
   <description>{d}</description>
-  <language>en</language>
+  <language>{l}</language>
   <lastBuildDate>{b}</lastBuildDate>
 {items}
 </channel>
 </rss>
-""".format(s=SITE, d=esc(INDEX_DESC), b=format_datetime(build), items="\n".join(items))
+""".format(t=esc(I.tr("ZyperOS Blog")), u=I.url("/blog/"), f=I.url("/blog/feed.xml"), d=esc(I.tr(INDEX_DESC)),
+           l=I.hreflang, b=format_datetime(build), items="\n".join(items))
 
 
 # --- The handheld pages -------------------------------------------------------
@@ -545,8 +625,6 @@ def render_feed(posts):
 #     name, short   its name and short name, when it has no device
 #     crumb      its short name, for the breadcrumb
 #     family     its group on the hub: TrimUI, R36S, GKD or More
-#     card       the line under its name on its share card (site/og/<slug>.png,
-#                tools/site-og-handhelds.sh)
 #     since      the first release that runs it, X.Y.Z
 #     version    the release the page describes, X.Y.Z
 #     image      the card image that carries it (R36S, TrimUI Brick, or its own)
@@ -563,7 +641,7 @@ def render_feed(posts):
 # holds the questions, each an <h3> with its answer after it, the FAQPage.
 
 HSRC = ROOT / "site" / "handhelds"
-HREQUIRED = ("title", "description", "summary", "published", "updated", "crumb", "family", "card",
+HREQUIRED = ("title", "description", "summary", "published", "updated", "crumb", "family",
              "since", "version", "image")
 # The hub's groups, in the site's order of handhelds: TrimUI, the R36S, GKD, the rest
 FAMILIES = (("TrimUI", "TrimUI"), ("R36S", "The R36S family"), ("GKD", "GKD"), ("More", "More handhelds"))
@@ -638,21 +716,28 @@ def load_handhelds(posts):
     return pages
 
 
-def og_card(device):
-    """A handheld's own share card (tools/site-og-handhelds.sh draws it), if a
+def og_card(device, I):
+    """A handheld's own share card (tools/site-og.py draws it), if a
     page for it has one, else the site's."""
     for path in sorted(HSRC.glob("*.html")) if device else ():
         head = path.read_text(encoding="utf-8").partition("\n---\n")[0]
-        if re.search(r"^device:\s*%s\s*$" % re.escape(device), head, re.M) and (ROOT / "site" / "og" / (path.stem + ".png")).is_file():
+        if re.search(r"^device:\s*%s\s*$" % re.escape(device), head, re.M):
             name = re.search(r"^crumb:\s*(.+)$", head, re.M).group(1).strip()
-            return ("/og/%s.png" % path.stem, "ZyperOS, custom firmware for the %s" % name)
-    return OG
+            return (og_file(path.stem, I.dir), I.tr("ZyperOS, custom firmware for the {name}", name=name))
+    return home_card(I)
 
 
-def page_card(page):
-    if (ROOT / "site" / "og" / (page["slug"] + ".png")).is_file():
-        return ("/og/%s.png" % page["slug"], "ZyperOS, custom firmware for the %s" % page["name"])
-    return OG
+def post_card(post, I):
+    """A release's post has a share picture of its own: share: names what its three
+    handhelds show and share_headline: what it says (tools/site-og.py)"""
+    if post.get("share"):
+        I.tr(post["share_headline"])
+        return (og_file(post["slug"], I.dir), post["title"])
+    return og_card(post.get("device"), I)
+
+
+def page_card(page, I):
+    return (og_file(page["slug"], I.dir), I.tr("ZyperOS, custom firmware for the {name}", name=page["name"]))
 
 
 def howto(body, page):
@@ -660,13 +745,13 @@ def howto(body, page):
     lists = list(re.finditer(r'<ol class="steps">(.*?)</ol>', body, re.S))
     if len(lists) != 1:
         raise Fail("%s: one <ol class=\"steps\"> for its install steps, not %d" % (page["slug"], len(lists)))
-    over = re.findall(r"<h2[^>]*>(.*?)</h2>", body[:lists[0].start()], re.S)
+    over = re.findall(r'<h2[^>]*\bid="([^"]+)"[^>]*>(.*?)</h2>', body[:lists[0].start()], re.S)
     if not over:
         raise Fail("%s: its steps have no heading over them" % page["slug"])
     steps = [text_of(s) for s in re.findall(r"<li>(.*?)</li>", lists[0].group(1), re.S)]
     if len(steps) < 2:
         raise Fail("%s: its steps have fewer than two items" % page["slug"])
-    return text_of(over[-1]), steps
+    return over[-1][0], text_of(over[-1][1]), steps
 
 
 def questions(body, page):
@@ -681,42 +766,41 @@ def questions(body, page):
     return pairs
 
 
-def testing_note(page):
-    """The page's top note while the release it describes is in testing."""
+def testing_note(page, I):
+    """The page's top note while the release it describes is in testing. Its
+    words are asked of every language even while no release is in testing,
+    so they are there when one is."""
     rel = release()
-    if page["out"]:
-        return ""
-    if page["new"]:
-        runs = "ZyperOS %s, the latest release, does not run on the %s yet." % (rel["latest"], page["short"])
-    else:
-        runs = "ZyperOS %s, the latest release, runs on it already, as the page's install steps say." % rel["latest"]
-    return ('<p class="note"><strong>ZyperOS %s is in testing.</strong> %s Until %s is out, its release candidate '
-            'is on <a href="%s">the releases page</a>: there, download ZyperOS Installer and the %s card image, and '
-            'choose that image at the installer\'s <strong>Which ZyperOS?</strong> step. A handheld on ZyperOS '
-            'already gets it from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; '
-            'Update Channel</strong> on Test.</p>' % (page["version"], runs, page["version"], RELEASES, esc(page["image"])))
+    runs = {"new": I.tr("ZyperOS {latest}, the latest release, does not run on the {short} yet.", latest=rel["latest"], short=page["short"]),
+            "old": I.tr("ZyperOS {latest}, the latest release, runs on it already, as the page's install steps say.", latest=rel["latest"])}
+    note = '<p class="note">%s</p>' % I.tr(
+        '<strong>ZyperOS {version} is in testing.</strong> {runs} Until {version} is out, its release candidate '
+        'is on <a href="{releases}">the releases page</a>: there, download ZyperOS Installer and the {image} card image, and '
+        'choose that image at the installer\'s <strong>Which ZyperOS?</strong> step. A handheld on ZyperOS '
+        'already gets it from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; '
+        'Update Channel</strong> on Test.', version=page["version"], runs=runs["new" if page["new"] else "old"],
+        releases=RELEASES, image=esc(page["image"]))
+    return "" if page["out"] else note
 
 
-def render_handheld(page, pages, posts, assets, used):
+def render_handheld(page, pages, posts, assets, used, I):
     rel = release()
-    body = expand_marks(page["body"])
-    body = images(body, used)
-    body, toc = headings(body)
+    body, toc = article(page, I, used)
     lead = re.match(r"\s*<p>(.*?)</p>", body, re.S)
     if not lead:
         raise Fail("%s: the article does not start with its lead paragraph" % page["slug"])
     rest = body[lead.end():].strip()
-    steps_name, steps = howto(body, page)
+    steps_id, steps_name, steps = howto(body, page)
     faq = questions(body, page)
     by_slug = {p["slug"]: p for p in posts}
     shots = ["%s/img/%s.png" % (SITE, s) for s in re.findall(r'src="/img/([^"?]+)\.png', body)]
-    card = page_card(page)
+    card = page_card(page, I)
     software = {
         "@type": "SoftwareApplication", "@id": page["url"] + "#software", "name": "ZyperOS",
         "description": page["description"], "applicationCategory": "GameApplication",
-        "applicationSubCategory": "Custom firmware for retro handhelds", "operatingSystem": page["name"],
+        "applicationSubCategory": I.tr("Custom firmware for retro handhelds"), "operatingSystem": page["name"],
         "softwareVersion": page["version"], "downloadUrl": SITE + "/download/",
-        "installUrl": page["url"] + "#" + slugify(steps_name),
+        "installUrl": page["url"] + "#" + steps_id,
         "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         "author": AUTHOR, "url": page["url"], "image": SITE + card[0],
@@ -729,7 +813,7 @@ def render_handheld(page, pages, posts, assets, used):
         software["screenshot"] = shots
     graph = [
         {"@type": "WebPage", "@id": page["url"] + "#page", "url": page["url"], "name": page["title"],
-         "description": page["description"], "inLanguage": "en", "datePublished": page["published"],
+         "description": page["description"], "inLanguage": I.hreflang, "datePublished": page["published"],
          "dateModified": page["updated"], "author": AUTHOR, "mainEntity": {"@id": software["@id"]},
          "breadcrumb": {"@id": page["url"] + "#crumbs"},
          "isPartOf": {"@type": "WebSite", "@id": SITE + "/#website", "name": "ZyperOS", "url": SITE + "/"}},
@@ -738,125 +822,135 @@ def render_handheld(page, pages, posts, assets, used):
          "step": [{"@type": "HowToStep", "position": i + 1, "text": s} for i, s in enumerate(steps)]},
         {"@type": "FAQPage", "@id": page["url"] + "#questions", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
-        dict(crumb_graph([("ZyperOS", SITE + "/"), ("Handhelds", SITE + "/handhelds/"), (page["crumb"], page["url"])]),
+        dict(crumb_graph([("ZyperOS", I.url("/")), (I.tr("Handhelds"), I.url("/handhelds/")), (page["crumb"], page["url"])]),
              **{"@id": page["url"] + "#crumbs"}),
     ]
     if page["out"] and page["version"] == rel["latest"] and rel.get("day"):
-        when = 'For ZyperOS %s, released <time datetime="%s">%s</time>' % (page["version"], rel["day"], long_day(rel["day"]))
+        when = I.tr("For ZyperOS {version}, released {date}", version=page["version"],
+                    date='<time datetime="%s">%s</time>' % (rel["day"], I.day(rel["day"])))
     else:
-        when = "For ZyperOS %s" % page["version"]
-    when += ' · Updated <time datetime="%s">%s</time>' % (page["updated"], long_day(page["updated"]))
+        when = I.tr("For ZyperOS {version}", version=page["version"])
+    when += ' · ' + I.tr("Updated {date}", date='<time datetime="%s">%s</time>' % (page["updated"], I.day(page["updated"])))
     toc_items = "".join('<li><a href="#%s">%s</a></li>' % (hid, esc(t)) for hid, t in toc)
     guides = ""
     if page["guides"]:
-        guides = ('<section class="related" aria-labelledby="guides"><h2 id="guides">Guides for the %s</h2><ul>%s</ul></section>'
-                  % (esc(page["short"]), "".join('<li><a href="/blog/%s/"><span class="topic">%s</span><b>%s</b></a></li>'
-                                                  % (s, TOPICS[by_slug[s]["topic"]][0], esc(by_slug[s]["title"])) for s in page["guides"])))
-    family = [p for p in pages if p is not page and p["family"] == page["family"]]
-    others = [p for p in pages if p is not page and p["family"] != page["family"]]
+        guides = ('<section class="related" aria-labelledby="guides"><h2 id="guides">%s</h2><ul>%s</ul></section>'
+                  % (I.tr("Guides for the {short}", short=esc(page["short"])),
+                     "".join('<li><a href="/blog/%s/"><span class="topic">%s</span><b>%s</b></a></li>'
+                             % (s, topic(by_slug[s]["topic"], I), esc(by_slug[s]["title"])) for s in page["guides"])))
+    family = [p for p in pages if p["slug"] != page["slug"] and p["family"] == page["family"]]
+    others = [p for p in pages if p["slug"] != page["slug"] and p["family"] != page["family"]]
     elsewhere = ""
+    # Each sentence's own "the {name}": a language may say it another way in each
     if family:
-        elsewhere += '<p class="meta">On the same card or family: %s.</p>' % joined(
-            ['<a href="/handhelds/%s/">the %s</a>' % (p["slug"], esc(p["name"])) for p in family])
+        elsewhere += '<p class="meta">%s</p>' % I.tr("On the same card or family: {list}.", list=joined(
+            ['<a href="/handhelds/%s/">%s</a>' % (p["slug"], I.tr("the {name}", "On the same card or family", name=esc(p["name"]))) for p in family], I))
     if others:
-        elsewhere += '<p class="meta">ZyperOS also runs on %s.</p>' % joined(
-            ['<a href="/handhelds/%s/">the %s</a>' % (p["slug"], esc(p["name"])) for p in others])
-    side_install = ('<a class="btn go" href="/blog/%s/">Installation guide</a>' % page["install"]) if page.get("install") \
-        else '<a class="btn go" href="#%s">Install it</a>' % slugify(steps_name)
+        elsewhere += '<p class="meta">%s</p>' % I.tr("ZyperOS also runs on {list}.", list=joined(
+            ['<a href="/handhelds/%s/">%s</a>' % (p["slug"], I.tr("the {name}", "ZyperOS also runs on", name=esc(p["name"]))) for p in others], I))
+    side_install = ('<a class="btn go" href="/blog/%s/">%s</a>' % (page["install"], I.tr("Installation guide"))) if page.get("install") \
+        else '<a class="btn go" href="#%s">%s</a>' % (steps_id, I.tr("Install it"))
     pw, ph = page["model"]["poster_px"]
-    poster = ('<img class="handheld-poster" src="/%s" width="%d" height="%d" alt="%s running ZyperOS" fetchpriority="high">'
-              % (page["model"]["poster"], pw, ph, esc(page["model"]["label"])))
+    poster = ('<img class="handheld-poster" src="/%s" width="%d" height="%d" alt="%s" fetchpriority="high">'
+              % (page["model"]["poster"], pw, ph, esc(I.tr("{name} running ZyperOS", name=page["model"]["label"]))))
     head_class = "post-head handheld-head"
-    label = "Handheld"
-    out = head(page["title"], page["description"], page["url"], "website", graph, assets, og=card)
+    path = "/handhelds/%s/" % page["slug"]
+    out = head(page["title"], page["description"], page["url"], "website", graph, assets, I, path, og=card)
     out += nav("Handhelds")
     out += """<main class="in post">
 <article>
-  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">ZyperOS</a></li><li><a href="/handhelds/">Handhelds</a></li><li aria-current="page">{crumb}</li></ol></nav>
+  <nav class="crumbs" aria-label="{crumbs}"><ol><li><a href="/">ZyperOS</a></li><li><a href="/handhelds/">{handhelds}</a></li><li aria-current="page">{crumb}</li></ol></nav>
   <header class="{head_class}">
     <div>
       <span class="topic">{label}</span>
-      <h1>ZyperOS, custom firmware for the {name}</h1>
-      <p class="meta">By Tarik Caramanico · {when}</p>
+      <h1>{h1}</h1>
+      <p class="meta">{by} · {when}</p>
     </div>
     {poster}
   </header>
   <p class="lead">{lead}</p>
   {note}
-  <details class="toc-inline"><summary>On this page</summary><ol>{toc}</ol></details>
+  <details class="toc-inline"><summary>{on_page}</summary><ol>{toc}</ol></details>
   <div class="prose">
 {rest}
   </div>
   {guides}
   {elsewhere}
 </article>
-<aside class="side" aria-label="On this page">
-  <nav class="toc"><b>On this page</b><ol>{toc}</ol></nav>
+<aside class="side" aria-label="{on_page}">
+  <nav class="toc"><b>{on_page}</b><ol>{toc}</ol></nav>
 <div class="zmini">
   <img src="/img/zyper.svg" width="60" height="58" alt="">
   <b>ZyperOS {version}</b>
-  <p>Free and open source, for your {short}.</p>
+  <p>{free}</p>
   {side_install}
-  <a class="btn alt" href="/download/">Download</a>
+  <a class="btn alt" href="/download/">{download}</a>
 </div>
 </aside>
 </main>
-""".format(crumb=esc(page["crumb"]), name=esc(page["name"]), short=esc(page["short"]), when=when, head_class=head_class,
-           label=label, poster=poster, note=testing_note(page), lead=lead.group(1).strip(), toc=toc_items,
-           rest=rest, guides=guides, elsewhere=elsewhere, version=page["version"], side_install=side_install)
-    return out + footer()
+""".format(crumb=esc(page["crumb"]), when=when, head_class=head_class,
+           label=I.tr("Handheld"), poster=poster, note=testing_note(page, I), lead=lead.group(1).strip(), toc=toc_items,
+           rest=rest, guides=guides, elsewhere=elsewhere, version=page["version"], side_install=side_install,
+           h1=I.tr("ZyperOS, custom firmware for the {name}", name=esc(page["name"])), by=I.tr("By Tarik Caramanico"),
+           crumbs=esc(I.tr("Breadcrumb")), handhelds=I.tr("Handhelds"), on_page=I.tr("On this page"),
+           free=I.tr("Free and open source, for your {short}.", short=esc(page["short"])), download=I.tr("Download"))
+    return I.links(out) + footer(I, path)
 
 
-def joined(items):
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+def joined(items, I):
+    """A list in words: "a, b and c" in English"""
+    if len(items) == 1:
+        return items[0]
+    return I.tr("{list} and {last}", list=I.tr(", ").join(items[:-1]), last=items[-1])
 
 
-def render_hub(pages, assets):
+def render_hub(pages, assets, I):
     rel = release()
-    url = SITE + "/handhelds/"
+    url = I.url("/handhelds/")
     sections = []
     for family in HUB_ORDER:
-        title = dict(FAMILIES)[family]
+        title = I.tr(dict(FAMILIES)[family])
         cards = []
         for p in (p for p in pages if p["family"] == family):
             pw, ph = p["model"]["poster_px"]
             pic = '<img src="/%s" width="%d" height="%d" alt="" decoding="async" loading="lazy">' % (p["model"]["poster"], pw, ph)
             tag = "ZyperOS %s" % p["version"]
             if p["since"] == p["version"]:
-                tag = "New in ZyperOS %s" % p["since"]
+                tag = I.tr("New in ZyperOS {version}", version=p["since"])
             cards.append('<li><a class="card handheld-card" href="/handhelds/%s/">%s'
                          '<span class="topic">%s</span><b>%s</b><span class="soft">%s</span></a></li>'
                          % (p["slug"], pic, esc(tag), esc(p["name"]), esc(p["summary"])))
         if cards:
             sections.append('<h2 class="hub-family">%s</h2>\n  <ul class="cards handheld-cards">\n%s\n  </ul>' % (esc(title), "\n".join(cards)))
     graph = [
-        {"@type": "CollectionPage", "@id": url + "#page", "url": url, "name": HUB_TITLE, "description": HUB_DESC,
-         "inLanguage": "en", "author": AUTHOR,
+        {"@type": "CollectionPage", "@id": url + "#page", "url": url, "name": I.tr(HUB_TITLE), "description": I.tr(HUB_DESC),
+         "inLanguage": I.hreflang, "author": AUTHOR,
          "mainEntity": {"@type": "ItemList", "itemListElement": [
              {"@type": "ListItem", "position": i + 1, "name": p["name"], "url": p["url"]}
              for i, p in enumerate(sorted(pages, key=lambda p: HUB_ORDER.index(p["family"])))]}},
-        crumb_graph([("ZyperOS", SITE + "/"), ("Handhelds", url)]),
+        crumb_graph([("ZyperOS", I.url("/")), (I.tr("Handhelds"), url)]),
     ]
-    if rel.get("candidate"):
-        intro = ("Each page is about ZyperOS %s, in testing now: until it is out, its release candidate is on "
-                 '<a href="%s">the releases page</a>. ZyperOS %s, the latest release, runs on the GKD Pixel 2, the TrimUI '
-                 "Brick, the TrimUI Smart Pro and the R36S. Pick yours for how to install it, what works on it and its "
-                 "guides." % (rel["candidate"], RELEASES, rel["latest"]))
-    else:
-        intro = ("ZyperOS %s, the latest release, runs on every handheld below. Pick yours for how to install it, "
-                 "what works on it and its guides." % rel["latest"])
-    out = head(HUB_TITLE, HUB_DESC, url, "website", graph, assets)
+    # Both intros asked of every language, so the one for a release in testing is there when one is
+    testing = I.tr("Each page is about ZyperOS {candidate}, in testing now: until it is out, its release candidate is on "
+                   '<a href="{releases}">the releases page</a>. ZyperOS {latest}, the latest release, runs on the GKD Pixel 2, the TrimUI '
+                   "Brick, the TrimUI Smart Pro and the R36S. Pick yours for how to install it, what works on it and its "
+                   "guides.", candidate=rel.get("candidate") or "", releases=RELEASES, latest=rel["latest"])
+    intro = testing if rel.get("candidate") else I.tr(
+        "ZyperOS {latest}, the latest release, runs on every handheld below. Pick yours for how to install it, "
+        "what works on it and its guides.", latest=rel["latest"])
+    out = head(I.tr(HUB_TITLE), I.tr(HUB_DESC), url, "website", graph, assets, I, "/handhelds/")
     out += nav("Handhelds")
     out += """<main class="in">
   <header class="blog-head">
-    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">ZyperOS</a></li><li aria-current="page">Handhelds</li></ol></nav>
-    <h1>The handhelds ZyperOS runs on</h1>
+    <nav class="crumbs" aria-label="{crumbs}"><ol><li><a href="/">ZyperOS</a></li><li aria-current="page">{handhelds}</li></ol></nav>
+    <h1>{h1}</h1>
     <p class="soft">{intro}</p>
   </header>
   {sections}
 </main>
-""".format(intro=intro, sections="\n  ".join(sections))
-    return out + footer()
+""".format(intro=intro, sections="\n  ".join(sections), crumbs=esc(I.tr("Breadcrumb")), handhelds=I.tr("Handhelds"),
+           h1=I.tr("The handhelds ZyperOS runs on"))
+    return I.links(out) + footer(I, "/handhelds/")
 
 
 def handheld_text(page, posts):
@@ -876,11 +970,17 @@ def handheld_text(page, posts):
 
 
 def render_sitemap(posts, home_day, pages=()):
-    urls = [(SITE + "/", home_day), (SITE + "/tip/", home_day), (SITE + "/download/", home_day),
-            (SITE + "/blog/", max(p["updated"] for p in posts))]
-    urls += [(p["url"], p["updated"]) for p in posts]
-    if pages:
-        urls += [(SITE + "/handhelds/", max(p["updated"] for p in pages))] + [(p["url"], p["updated"]) for p in pages]
+    """Every page, each language's address of it too (the home page's
+    languages: mk/site_i18n.py writes them; the blog's and the handhelds': here)"""
+    langs = blog_i18n.languages()
+    urls = [(L.url("/"), home_day) for L in langs]
+    urls += [(L.url("/%s/" % name), home_day) for name in ("tip", "download", "fix") for L in langs]
+    for L in langs:
+        urls += [(L.url("/blog/"), max(p["updated"] for p in posts))]
+        urls += [(L.url("/blog/%s/" % p["slug"]), p["updated"]) for p in posts]
+        if pages:
+            urls += [(L.url("/handhelds/"), max(p["updated"] for p in pages))]
+            urls += [(L.url("/handhelds/%s/" % p["slug"]), p["updated"]) for p in pages]
     lines = "\n".join("  <url><loc>%s</loc><lastmod>%s</lastmod></url>" % u for u in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s\n</urlset>\n' % lines)
@@ -914,6 +1014,17 @@ def llms_section(posts):
     out = ["", "## Blog", "- [Blog index](%s/blog/): guides and comparisons for the GKD Pixel 2, and installing on the R36S." % SITE]
     for p in llms_order(posts):
         out.append("- [%s](%s): %s" % (p["title"], p["url"], p["summary"]))
+    return "\n".join(out) + "\n"
+
+
+def languages_section():
+    """llms.txt's Languages: where each language's pages are (the text in
+    llms-full.txt is English)"""
+    out = ["", "## Languages", "Every page above is also in each of ZyperOS's other languages, under the language's folder "
+           "(%s/pt-br/blog/<slug>/, %s/pt-br/handhelds/<slug>/):" % (SITE, SITE)]
+    for L in blog_i18n.languages()[1:]:
+        out.append("- [%s](%s): the home page; the blog at %s and the handhelds at %s"
+                   % (L.L["name"], L.url("/"), L.url("/blog/"), L.url("/handhelds/")))
     return "\n".join(out) + "\n"
 
 
@@ -1043,33 +1154,56 @@ def llms_full(posts):
     return "\n".join(out) + "\n"
 
 
-def build(out, home_day):
+def localize(item, kind, I):
+    """A post or handheld page in I's language: its own words from its table
+    (site/i18n/<kind>/<slug>/<code>.json), its address in that language"""
+    loc = dict(item, T=blog_i18n.Texts(kind, item["slug"], I))
+    for k in ("title", "description", "summary", "crumb", "name", "short"):
+        if k in item["own"]:
+            loc[k] = loc["T"].say(item[k])
+    loc["url"] = I.url("/%s/%s/" % (kind, item["slug"]))
+    return loc
+
+
+def render_all(home_day=None):
+    """Every page this writes, in every language: {path in the build: text},
+    the posts, the handheld pages and the screenshots they use"""
     posts = load_posts()
     if not posts:
         raise Fail("no posts in site/blog/")
-    assets = {"css": version(ROOT / "site" / "blog.css"), "js": version(ROOT / "site" / "blog.js")}
-    used = {p["image"] for p in posts} | {"lockup", "lockup-light"}
-    (out / "blog").mkdir(parents=True, exist_ok=True)
-    for p in posts:
-        d = out / "blog" / p["slug"]
-        d.mkdir(exist_ok=True)
-        (d / "index.html").write_text(render_post(p, posts, assets, used), encoding="utf-8")
-    (out / "blog" / "index.html").write_text(render_index(posts, assets), encoding="utf-8")
-    (out / "blog" / "feed.xml").write_text(render_feed(posts), encoding="utf-8")
     pages = load_handhelds(posts)
-    if pages:
-        (out / "handhelds").mkdir(exist_ok=True)
-        (out / "handhelds" / "index.html").write_text(render_hub(pages, assets), encoding="utf-8")
-        for page in pages:
-            d = out / "handhelds" / page["slug"]
-            d.mkdir(exist_ok=True)
-            (d / "index.html").write_text(render_handheld(page, pages, posts, assets, used), encoding="utf-8")
-            (d / "llms.txt").write_text(handheld_text(page, posts), encoding="utf-8")
+    assets = {"css": version(ROOT / "site" / "blog.css"), "js": version(ROOT / "site" / "blog.js")}
+    used = {p["image"] for p in posts} | set(BRAND)
+    files = {}
+    for I in blog_i18n.languages():
+        at = I.dir + "/" if I.dir else ""
+        lposts = [localize(p, "blog", I) for p in posts]
+        for p in lposts:
+            files["%sblog/%s/index.html" % (at, p["slug"])] = render_post(p, lposts, assets, used, I)
+        files[at + "blog/index.html"] = render_index(lposts, assets, I)
+        files[at + "blog/feed.xml"] = render_feed(lposts, I)
+        if pages:
+            lpages = [localize(p, "handhelds", I) for p in pages]
+            files[at + "handhelds/index.html"] = render_hub(lpages, assets, I)
+            for page in lpages:
+                files["%shandhelds/%s/index.html" % (at, page["slug"])] = render_handheld(page, lpages, lposts, assets, used, I)
+    for page in pages:
+        files["handhelds/%s/llms.txt" % page["slug"]] = handheld_text(page, posts)
+    return files, posts, pages, used
+
+
+def build(out, home_day):
+    files, posts, pages, used = render_all(home_day)
+    for rel, text in files.items():
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / rel).write_text(text, encoding="utf-8")
     download = out / "download" / "index.html"
     if download.is_file():
         rel, note = release(), ""
         if rel.get("candidate"):
-            note = ('<p class="release-candidate">ZyperOS %s is in testing. Its release candidate, with its own ZyperOS '
+            # English on every language's download page (translate="no", left out
+            # of mk/site_i18n.py's texts): it is there only while a release is in testing
+            note = ('<p class="release-candidate" translate="no">ZyperOS %s is in testing. Its release candidate, with its own ZyperOS '
                     'Installer and card images, is on <a href="%s">the releases page</a>, and a handheld on ZyperOS gets it '
                     'from <strong>MENU &gt; System Update</strong> with <strong>MENU &gt; System &gt; Update Channel</strong> '
                     'on Test.</p>' % (rel["candidate"], RELEASES))
@@ -1082,12 +1216,15 @@ def build(out, home_day):
         dest = out / "img" / (name + ".png")
         if not dest.exists():
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(SHOTS / (name + ".png"), dest)
+            shutil.copyfile(shot(name), dest)
     llms = out / "llms.txt"
     if llms.exists():
         top = llms.read_text(encoding="utf-8").rstrip("\n") + "\n"
-        llms.write_text(top + handhelds_section(pages) + llms_section(posts), encoding="utf-8")
+        llms.write_text(top + handhelds_section(pages) + llms_section(posts) + languages_section(), encoding="utf-8")
         (out / "llms-full.txt").write_text(top + handhelds_full(pages, posts) + llms_full(posts), encoding="utf-8")
+    gaps = {c: n for c, n in blog_i18n.gaps().items() if n}
+    if gaps:
+        print("blog: shown in English for now: " + ", ".join("%s %d" % g for g in sorted(gaps.items())), file=sys.stderr)
     return posts
 
 
@@ -1136,10 +1273,13 @@ def tokens(css):
     return read(light.group(1)), read(dark.group(1))
 
 
-def target(out, page, href):
-    """The file an absolute or relative link on `page` reaches, and its #part."""
+def target(out, page, href, base=None):
+    """The file an absolute or relative link on `page` reaches, and its #part;
+    a relative one from the page's <base href> when it has one."""
     path, _, frag = href.partition("#")
     path = path.partition("?")[0]
+    if base and not path.startswith("/"):
+        path = base.rstrip("/") + "/" + path
     if not path:
         return page, frag
     if path.startswith("/"):
@@ -1164,6 +1304,12 @@ def redirects(out):
 def check(out, posts):
     problems = []
     redirected = redirects(out)
+    # Cloudflare counts every rule after the first with a :name or a * as one of
+    # those, and drops all past 100
+    rules = [line.split()[0] for line in (out / "_redirects").read_text(encoding="utf-8").splitlines() if line.startswith("/")]
+    wild = [bool(re.search(r"\*|:[A-Za-z]", rule)) for rule in rules]
+    if wild != sorted(wild):
+        problems.append("_redirects: %s comes before plain rules; rules with a :name or a * go last" % rules[wild.index(True)])
     for src in sorted(SRC.glob("*.html")) + sorted(HSRC.glob("*.html")):
         text = src.read_text(encoding="utf-8")
         if "—" in text:
@@ -1214,10 +1360,21 @@ def check(out, posts):
                 problems.append("handhelds/%s: no %s in its structured data" % (p["slug"], kind))
         if not (out / "handhelds" / p["slug"] / "llms.txt").is_file():
             problems.append("handhelds/%s: no llms.txt" % p["slug"])
-        if not (ROOT / "site" / "og" / (p["slug"] + ".png")).is_file():
-            problems.append("handhelds/%s: no site/og/%s.png (sh tools/site-og-handhelds.sh)" % (p["slug"], p["slug"]))
         if 'href="/handhelds/%s/"' % p["slug"] not in (out / "handhelds" / "index.html").read_text(encoding="utf-8"):
             problems.append("handhelds/: no link to the %s's page" % p["name"])
+    # Every page is shared with a picture in its own language (tools/site-og.py)
+    folders = {L.dir for L in blog_i18n.languages()}
+    drawn = set()
+    for f in sorted(out.rglob("*.html")):
+        rel = f.relative_to(out)
+        folder = rel.parts[0] if rel.parts[0] in folders else ""
+        for url in re.findall(r'<meta (?:property="og|name="twitter):image" content="([^"]*)"', f.read_text(encoding="utf-8")):
+            path = url.partition("?")[0][len(SITE):]
+            if not path.startswith(og_file("", folder)[:-4]):
+                problems.append("%s: shared with %s, not a picture in its language" % (rel, path))
+            elif path not in drawn and not (out / path[1:]).is_file():
+                problems.append("%s: no site%s (python3 tools/site-og.py)" % (rel, path))
+            drawn.add(path)
     full = (out / "llms-full.txt").read_text(encoding="utf-8")
     if not full.startswith(llms.partition("\n## Handhelds\n")[0].partition("\n## Blog\n")[0]):
         problems.append("llms-full.txt does not start with llms.txt's own top")
@@ -1236,14 +1393,22 @@ def check(out, posts):
     for page in pages:
         text = page.read_text(encoding="utf-8")
         rel = page.relative_to(out)
-        if re.search(r'href="https://github\.com/tarikbc/ZyperOS/(?:blob|raw)/[^\"]+\.md(?:[#?][^\"]*)?"', text):
+        # A page of the developer docs (/docs/, and /<language>/docs/) is made
+        # from a file of the repository and links to it, and to the files it
+        # names: `make check-docs` holds those
+        if "docs" not in rel.parts[:2] and re.search(r'href="https://github\.com/tarikbc/ZyperOS/(?:blob|raw)/[^\"]+\.md(?:[#?][^\"]*)?"', text):
             problems.append("%s: a GitHub Markdown help link; use an on-site guide" % rel)
         for ld in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S):
             try:
                 json.loads(ld)
             except ValueError as e:
                 problems.append("%s: its structured data is not JSON (%s)" % (rel, e))
+        base = re.search(r'<base href="(/[^"]*)">', text)
+        base = base.group(1) if base else None
         for href in re.findall(r'\b(?:href|src|srcset)="([^"]+)"', text):
+            # A link to this site by its whole address is followed as any other
+            if href.startswith(SITE + "/"):
+                href = href[len(SITE):]
             if re.match(r"(https?:|mailto:|data:)", href):
                 continue
             if href.partition("#")[0].partition("?")[0] in redirected:
@@ -1251,7 +1416,7 @@ def check(out, posts):
             # The ZyperOS Board is a Worker on zyperos.com/board (portal/), not a page here
             if re.match(r"/board(?:[/?#]|$)", href):
                 continue
-            f, frag = target(out, page, href)
+            f, frag = target(out, page, href, base)
             if not f.is_file():
                 problems.append("%s: %s goes nowhere" % (rel, href))
             elif frag and f in ids and frag not in ids[f]:
@@ -1265,106 +1430,48 @@ def check(out, posts):
                 problems.append("%s: the description is missing or over %d characters" % (rel, DESC_MAX))
     if 'href="/blog/"' not in landing:
         problems.append("site/index.html does not link to /blog/")
+    # Every post and handheld page in every language, in the sitemap, with an
+    # hreflang link to each language's copy
+    langs = blog_i18n.languages()
+    for kind, items in (("blog", posts), ("handhelds", load_handhelds(posts))):
+        for p in items:
+            for L in langs:
+                f = out / (L.dir or ".") / kind / p["slug"] / "index.html"
+                if not f.is_file():
+                    problems.append("no %s/%s/%s/ in %s" % (L.dir or "", kind, p["slug"], L.code))
+                    continue
+                if L.url("/%s/%s/" % (kind, p["slug"])) not in locs:
+                    problems.append("sitemap.xml has no %s" % L.url("/%s/%s/" % (kind, p["slug"])))
+                text = f.read_text(encoding="utf-8")
+                links = set(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', text))
+                want = {(M.hreflang, M.url("/%s/%s/" % (kind, p["slug"]))) for M in langs}
+                if not want <= links:
+                    problems.append("%s: hreflang links missing for %s" % (f.relative_to(out), ", ".join(sorted(h for h, _ in want - links))))
+                if '<html lang="%s"' % L.hreflang not in text:
+                    problems.append("%s: not <html lang=\"%s\">" % (f.relative_to(out), L.hreflang))
+    # The translations: no em dash, as the English
+    for f in sorted((ROOT / "site" / "i18n").glob("*/**/*.json")):
+        if "—" in f.read_text(encoding="utf-8"):
+            problems.append("%s: an em dash; use a comma, a colon or two sentences" % f.relative_to(ROOT))
     return problems
-
-
-def crc16(text):
-    """CRC-16/CCITT-FALSE (polynomial 0x1021, from 0xFFFF), the BR Code's own."""
-    crc = 0xFFFF
-    for byte in text.encode("ascii"):
-        crc ^= byte << 8
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
-    return crc
-
-
-def emv(text):
-    """A BR Code's fields (EMV MPM: two digits of id, two of length, the
-    value), in order; Fail on one that runs past the end."""
-    fields, i = [], 0
-    while i < len(text):
-        if not re.fullmatch(r"\d{4}", text[i:i + 4]) or i + 4 + int(text[i + 2:i + 4]) > len(text):
-            raise Fail("a field at %d runs past the end" % i)
-        n = int(text[i + 2:i + 4])
-        fields.append((text[i:i + 2], text[i + 4:i + 4 + n]))
-        i += 4 + n
-    return fields
-
-
-def pix_problems(code, key):
-    """A static Pix code (Pix copia e cola) as the BR Code manual has it: its
-    fields in their lengths, Pix's id and this key, no amount (the payer picks
-    it), real in Brazil, and the CRC over everything before it."""
-    if not code.isascii():
-        return ["the Pix code has a character that is not ASCII"]
-    try:
-        fields = emv(code)
-    except Fail as e:
-        return ["the Pix code: %s" % e]
-    got = dict(fields)
-    problems = []
-    if fields[0] != ("00", "01"):
-        problems.append("the Pix code does not start with 000201")
-    if fields[-1][0] != "63" or len(fields[-1][1]) != 4 or fields[-1][1] != "%04X" % crc16(code[:-4]):
-        problems.append("the Pix code's CRC (field 63) is not %04X" % crc16(code[:-4]))
-    try:
-        account = dict(emv(got.get("26", "")))
-    except Fail:
-        account = {}
-    if account.get("00", "").lower() != "br.gov.bcb.pix" or account.get("01") != key:
-        problems.append("the Pix code's field 26 is not br.gov.bcb.pix with the key the page shows")
-    for tag, want in (("52", "0000"), ("53", "986"), ("58", "BR")):
-        if got.get(tag) != want:
-            problems.append("the Pix code's field %s is not %s" % (tag, want))
-    if "54" in got:
-        problems.append("the Pix code has an amount (field 54); the payer chooses it")
-    if not 1 <= len(got.get("59", "")) <= 25 or not 1 <= len(got.get("60", "")) <= 15:
-        problems.append("the Pix code's name (59) must be 1-25 characters and its city (60) 1-15")
-    return problems
-
-
-def qr_text(svg):
-    """What zbarimg reads from a QR code drawn as qr-svg draws it (a white
-    square, one path of row runs "M{x} {y}h{w}v1h-{w}z"), 8 pixels a module;
-    None without zbarimg."""
-    if not shutil.which("zbarimg"):
-        return None
-    side = re.search(r'viewBox="0 0 (\d+) \1"', svg)
-    path = re.search(r'<path[^>]* d="([^"]*)"', svg)
-    if not side or not path:
-        raise Fail("not a QR code drawn in row runs")
-    side = int(side.group(1))
-    runs = re.findall(r"M(\d+) (\d+)h(\d+)v1h-\3z", path.group(1))
-    if "".join("M%s %sh%sv1h-%sz" % r for r in ((x, y, w, w) for x, y, w in runs)) != path.group(1):
-        raise Fail("not a QR code drawn in row runs")
-    dark = [bytearray(b"\xff" * side) for _ in range(side)]
-    for x, y, w in runs:
-        dark[int(y)][int(x):int(x) + int(w)] = b"\0" * int(w)
-    with tempfile.TemporaryDirectory() as tmp:
-        pgm = Path(tmp) / "qr.pgm"
-        pgm.write_bytes(b"P5\n%d %d\n255\n" % (side * 8, side * 8)
-                        + b"".join(bytes(b for b in row for _ in range(8)) * 8 for row in dark))
-        read = subprocess.run(["zbarimg", "-q", "--raw", str(pgm)], capture_output=True, text=True)
-    return read.stdout.rstrip("\n")
 
 
 def tip_problems(out):
     """The tip page's currencies: a choice of USD, EUR and BRL, each with its
-    part of the card; a Stripe Payment Link each for USD and EUR, and not the
-    same one; Pix by its key and, once the page has one, a static Pix code and
-    its QR code, read back by zbarimg where installed; and the note that a
-    tip is not a donation."""
+    part of the card; a live Stripe Payment Link for each and for every monthly
+    amount, no two the same (Stripe takes Pix on the one in reais); where to
+    stop a monthly tip; and the note that a tip is not a donation."""
     rel = "tip/index.html"
     text = (out / rel).read_text(encoding="utf-8")
     problems = []
     for cur in ("usd", "eur", "brl"):
         if len(re.findall(r'<input type="radio" name="currency" value="%s"' % cur, text)) != 1:
             problems.append("%s: no one choice for %s" % (rel, cur.upper()))
-        if not re.search(r'<div class="tip-pay[^"]*" data-currency="%s">' % cur, text):
+        if not re.search(r'<div class="tip-pay[^"]*" data-currency="%s"' % cur, text):
             problems.append("%s: no part of the card for %s" % (rel, cur.upper()))
     links = {}
-    for cur in ("usd", "eur"):
-        part = re.search(r'<div class="tip-pay" data-currency="%s">(.*?)</div>' % cur, text, re.S)
+    for cur in ("usd", "eur", "brl"):
+        part = re.search(r'<div class="tip-pay" data-currency="%s"[^>]*>(.*?)</div>' % cur, text, re.S)
         href = part and re.search(r'class="tip-checkout" href="([^"]+)"', part.group(1))
         links[cur] = href.group(1) if href else ""
         if "TODO" in links[cur]:
@@ -1372,32 +1479,20 @@ def tip_problems(out):
         elif not re.fullmatch(r"https://buy\.stripe\.com/[A-Za-z0-9]+", links[cur]):
             problems.append("%s: the %s checkout is not a Stripe Payment Link (%s)"
                             % (rel, cur.upper(), links[cur] or "none"))
-    if links["usd"] and links["usd"] == links["eur"]:
-        problems.append("%s: USD and EUR use the same Payment Link" % rel)
-    key = re.search(r'<div class="tip-pix-key">.*?<code>([^<]*)</code>', text, re.S)
-    key = key.group(1) if key else ""
-    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", key):
-        problems.append("%s: the Pix key shown is not a random key (%s)" % (rel, key or "none"))
-    copies = re.findall(r'class="[^"]*\btip-pix-copy\b[^"]*"[^>]*data-copy="([^"]*)"', text)
-    if key not in copies:
-        problems.append("%s: no button copies the Pix key shown" % rel)
-    codes = [html.unescape(c) for c in copies if c != key]
-    qr = re.findall(r'<img class="tip-pix-qr" src="(/tip/[\w.-]+\.svg)"', text)
-    if any("TODO" in c for c in codes):
-        problems.append("%s: the Pix code (and its QR code) is still a placeholder" % rel)
-    elif len(codes) > 1 or len(qr) > 1 or bool(codes) != bool(qr):
-        problems.append("%s: one Pix code needs one QR code, and the other way round" % rel)
-    elif codes:
-        problems += ["%s: %s" % (rel, p) for p in pix_problems(codes[0], key)]
-        try:
-            read = qr_text((out / qr[0].lstrip("/")).read_text(encoding="utf-8"))
-        except (OSError, Fail) as e:
-            problems.append("%s: %s: %s" % (rel, qr[0], e))
-        else:
-            if read is None:
-                print("check-blog: note: no zbarimg here, the Pix QR code is not read back", file=sys.stderr)
-            elif read != codes[0]:
-                problems.append("%s: %s reads as %r, not the Pix code" % (rel, qr[0], read))
+    # A link for each monthly amount, and the page where a person stops one
+    for cur, amounts in (("usd", "3 5 10 20"), ("eur", "3 5 10 20"), ("brl", "10 20 30 50")):
+        part = re.search(r'<div class="tip-pay[^"]*" data-currency="%s".*?<p class="tip-monthly">(.*?)</p>' % cur, text, re.S)
+        months = re.findall(r'<a data-month="(\d+)" href="([^"]+)"', part.group(1)) if part else []
+        if " ".join(n for n, _ in months) != amounts:
+            problems.append("%s: the %s monthly amounts are not %s" % (rel, cur.upper(), amounts))
+        for n, link in months:
+            links[cur + n] = link
+            if not re.fullmatch(r"https://buy\.stripe\.com/[A-Za-z0-9]+", link):
+                problems.append("%s: the %s %s a month checkout is not a live Stripe Payment Link (%s)" % (rel, cur.upper(), n, link))
+    if len(set(links.values())) != len(links):
+        problems.append("%s: two of the checkouts use the same Payment Link" % rel)
+    if not re.search(r'href="https://billing\.stripe\.com/p/login/(?!TODO)[A-Za-z0-9]+"', text):
+        problems.append("%s: no page to change or stop a monthly tip" % rel)
     if "This is a tip, not a charitable donation." not in text:
         problems.append("%s: the note that a tip is not a charitable donation is gone" % rel)
     return problems
@@ -1408,13 +1503,20 @@ def run_check():
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "site"
         subprocess.run(["sh", str(ROOT / "mk" / "site.sh"), str(out)], check=True, stdout=subprocess.DEVNULL)
-        problems = check(out, posts) + tip_problems(out)
+        # The home page's languages: every text of the page in each (mk/site_i18n.py)
+        spec = importlib.util.spec_from_file_location("site_i18n", ROOT / "mk" / "site_i18n.py")
+        site_i18n = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(site_i18n)
+        # The posts' and handheld pages' languages: every text of each in each
+        render_all()
+        problems = check(out, posts) + tip_problems(out) + site_i18n.check(out) + blog_i18n.problems()
     for p in problems:
         print("check-blog: " + p, file=sys.stderr)
     if problems:
         return 1
     print("check-blog: %d posts, their index, feed, sitemap, llms.txt lines and llms-full.txt text, "
-          "every link reaching a page, the tip page's currencies" % len(posts))
+          "every link reaching a page, the tip page's currencies, the home page, the posts and the handheld "
+          "pages in each language" % len(posts))
     return 0
 
 

@@ -16,7 +16,7 @@
  *   where the Smart Pro's art draws its sticks.
  *
  * The fan's vents are on its back, which no view of a handheld with no back
- * ledge turns to: the site's model has them (tools/build-smartpros-model.py),
+ * ledge turns to: the site's model has them (design/tools/build-smartpros-model.py),
  * this drawing has nothing to show them on. Drawn by src/tourdevice.c's Smart
  * Pro art. No SDL. */
 #include "td_model.h"

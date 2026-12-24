@@ -1,5 +1,5 @@
 /**
- * The launcher's own interface sounds (res/sounds/wood, the default UI Sounds)
+ * The launcher's own interface sounds (design/sounds/wood, the default UI Sounds)
  * where a press is seen: a live take's presses from its index entry, and for a
  * take of shots the moments one picture gives way to the next, both at the
  * speed the clip plays its take.

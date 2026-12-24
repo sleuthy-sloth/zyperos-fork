@@ -62,7 +62,7 @@ def fixture():
     rows = [l for l in (ROOT / 'config/systems.cfg').read_text().splitlines()
             if l.startswith('sys|') and l.split('|')[4] in ('MD', 'NES', 'PS1')]
     (base / 'root/systems.cfg').write_text('\n'.join(rows) + '\n')
-    (base / 'root/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+    (base / 'root/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     # one game with box art, a plain red box, for what art never gets
     (base / 'Roms/Genesis/.media').mkdir()
     Image.new('RGB', (300, 420), (200, 40, 40)).save(base / 'Roms/Genesis/.media/Comix Zone (USA).png')
@@ -85,7 +85,7 @@ def fixture():
                         'ZYPEROS_ROOT': str(base / 'root'), 'ZYPEROS_CARD': str(base),
                         'ZYPEROS_ROMS': str(base / 'Roms'), 'ZYPEROS_USERDATA': str(base / 'userdata'),
                         'ZYPEROS_SHARED': str(base / 'shared'), 'ZYPEROS_WEB': str(base),
-                        'ZYPEROS_FONT': str(ROOT / 'res/fonts/menu.ttf')}
+                        'ZYPEROS_FONT': str(ROOT / 'design/fonts/menu.ttf')}
     return base, env
 
 

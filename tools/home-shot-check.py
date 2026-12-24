@@ -30,12 +30,12 @@ def fixture(name, tags):
             folder.mkdir(parents=True, exist_ok=True)
             (folder/('Example.'+f[7].split(',')[0])).touch()
     (base/'root/systems.cfg').write_text('\n'.join(rows)+'\n' if rows else (ROOT/'config/systems.cfg').read_text())
-    (base/'root/system-icons').symlink_to(ROOT/'res/system-icons', target_is_directory=True)
+    (base/'root/system-icons').symlink_to(ROOT/'design/systems/system-icons', target_is_directory=True)
     env = os.environ | {'ZYPEROS_HEADLESS':'1', 'SDL_VIDEODRIVER':'dummy',
         'SDL_RENDER_DRIVER':'software','ZYPEROS_ROOT':str(base/'root'),
         'ZYPEROS_CARD':str(base), 'ZYPEROS_ROMS':str(base/'Roms'),
         'ZYPEROS_USERDATA':str(base/'userdata'), 'ZYPEROS_SHARED':str(base/'shared'),
-        'ZYPEROS_WEB':str(base), 'ZYPEROS_FONT':str(ROOT/'res/fonts/menu.ttf')}
+        'ZYPEROS_WEB':str(base), 'ZYPEROS_FONT':str(ROOT/'design/fonts/menu.ttf')}
     return base, env
 
 def run(env, *args):

@@ -3,7 +3,7 @@
 layout numbers may only go down.
 
 A screen moved onto the layout engine (src/ds/flex.h) or the tokens
-(tools/designdef.py) takes its places by rule; one still typing them keeps its
+(design/tools/designdef.py) takes its places by rule; one still typing them keeps its
 numbers. This counts, in each of the launcher's own sources, the three kinds
 of a typed place:
 

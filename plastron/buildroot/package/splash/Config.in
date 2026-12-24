@@ -48,7 +48,7 @@ config BR2_PACKAGE_SPLASH_PICTURES
 	  for the package's own (the Pixel 2's and the Brick's): through
 	  DRM the first start's line and bar (first-start*.bin), on a
 	  framebuffer the picture for a card without the closed files
-	  (closed-missing*.bin, ZyperOS's tools/genclosed.py).
+	  (closed-missing*.bin, ZyperOS's design/tools/genclosed.py).
 
 config BR2_PACKAGE_SPLASH_PANELS
 	string "other panels' frames and pictures"
@@ -60,6 +60,19 @@ config BR2_PACKAGE_SPLASH_PANELS
 	  R36S, whose card runs the R36S Plus, and "1024x768" for the R46H.
 	  splash.c takes the folder of the mode the panel came up in
 	  (src/paneldir.h).
+
+config BR2_PACKAGE_SPLASH_FIRST_BRIGHT
+	int "a new card's backlight, where the kernel leaves it at 0"
+	default 0
+	depends on !BR2_PACKAGE_SPLASH_FB
+	help
+	  Through DRM, the backlight value splash.c lights the panel at on
+	  a card that keeps no brightness yet (zybright=-, a card just
+	  written), and only while the kernel left the backlight at 0: the
+	  RG35XX SP's device tree does (default-brightness-level). It is
+	  the launcher's own for a new card, the seed rung of
+	  src/brightseed.h on the handheld's ladder (check-splashbright).
+	  0 sets nothing.
 
 config BR2_PACKAGE_SPLASH_SLOW
 	string "a slow start's lines"

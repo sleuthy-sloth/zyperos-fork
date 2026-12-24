@@ -218,3 +218,29 @@ describe("stream: review fixes", () => {
   });
 });
 
+describe("history polish", () => {
+  it("Show the change keeps line breaks", () => {
+    expect(wordDiff("one\ntwo", "one\nthree")).toEqual([{ op: "=", text: "one\n" }, { op: "-", text: "two" }, { op: "+", text: "three" }]);
+  });
+  it("a long text with one change is diffed around the change", () => {
+    const words = n => Array.from({ length: n }, (_, i) => "w" + i).join(" ");
+    const a = words(3000) + " old " + words(3000), b = words(3000) + " new " + words(3000);
+    const d = wordDiff(a, b);
+    expect(d.map(x => x.op)).toEqual(["=", "-", "+", "="]);
+    expect(d[1].text).toBe("old");
+  });
+  it("history dates carry the year when it is not this one", async () => {
+    const id = await request({ status: "accepted" });
+    await env.DB.prepare("INSERT INTO events (request_id, text, created_at, step) VALUES (?, 'Old step', ?, 'accepted')").bind(id, Date.UTC(2025, 2, 3, 10, 0)).run();
+    expect(await (await call(`/board/${id}`)).text()).toMatch(/Old step · <time[^>]*>3 Mar 2025, 10:00 UTC<\/time>/);
+  });
+  it("an account merge moves its edits", async () => {
+    const { mergePeople } = await import("../src/auth/oauth.js");
+    const keep = await person("keep"), drop = await person("drop");
+    const id = await request({});
+    await ed(id, { at: T, person: drop });
+    await mergePeople(env.DB, keep, drop);
+    expect(await env.DB.prepare("SELECT person_id FROM edits").first()).toEqual({ person_id: keep });
+  });
+});
+

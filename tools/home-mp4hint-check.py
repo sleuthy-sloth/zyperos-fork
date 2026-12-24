@@ -39,7 +39,7 @@ def fixture(name, music):
     rows = [l for l in (ROOT / 'config/systems.cfg').read_text().splitlines()
             if l.startswith('sys|') and l.split('|')[4] in ('NES', 'GB', 'SFC')]
     (base / 'root/systems.cfg').write_text('\n'.join(rows) + '\n')
-    (base / 'root/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+    (base / 'root/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     for l in rows:
         f = l.split('|')
         folder = base / 'Roms' / f[2]
@@ -53,7 +53,7 @@ def fixture(name, music):
                         'SDL_RENDER_DRIVER': 'software', 'ZYPEROS_ROOT': str(base / 'root'),
                         'ZYPEROS_CARD': str(base), 'ZYPEROS_ROMS': str(base / 'Roms'),
                         'ZYPEROS_USERDATA': str(base / 'userdata'), 'ZYPEROS_SHARED': str(base / 'shared'),
-                        'ZYPEROS_WEB': str(base), 'ZYPEROS_FONT': str(ROOT / 'res/fonts/menu.ttf')}
+                        'ZYPEROS_WEB': str(base), 'ZYPEROS_FONT': str(ROOT / 'design/fonts/menu.ttf')}
     (base / 'root/.last').write_text('NES\n')
     return base, env
 

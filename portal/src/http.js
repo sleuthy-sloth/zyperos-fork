@@ -16,6 +16,7 @@ export function html(strings, ...values) {
   return new Html(s);
 }
 export const raw = s => new Html(String(s));
+export const isHtml = v => v instanceof Html;
 
 const BASE = { "x-board": "1" };
 export function htmlResponse(body, status = 200, headers = {}) {

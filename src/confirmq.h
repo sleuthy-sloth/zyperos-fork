@@ -75,9 +75,13 @@ typedef enum {
 	CQ_GAME_DELETE_SYNC,     /* Delete Game while Sync is on: its saves and states stay */
 	CQ_COREOPTS_RESET,       /* Core Settings' Reset Core Settings, for every game of the system */
 	CQ_REPORT_METERED,       /* Report a Bug's logs, online through a phone's tethering */
+	CQ_REPORT_WIFI,          /* Report a Bug with Wi-Fi off on a handheld that has it */
 	CQ_TEST_START,           /* a test build's first start (src/testbuild_screen.h) */
 	CQ_TEST_DONE,            /* Test This Build's I'm Done, the logs to go */
 	CQ_TEST_DONE_OFF,        /* ...with no internet: the report without logs */
+	CQ_COREOPTS_RESET_SHELF, /* a system's menu's Reset Core Settings, no game running */
+	CQ_COREOPTS_START,       /* a start that ended before its first frame, with picks */
+	CQ_DRIVE_SSH,            /* Computer Connected's Flash Drive while Developer Mode's SSH runs on the cable */
 	CQ_COUNT
 } cq_id;
 

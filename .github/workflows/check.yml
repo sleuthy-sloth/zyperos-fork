@@ -1,5 +1,5 @@
 # make check on every pull request and on main: the whole offline suite
-# (Makefile CHECKS, Diatom's included) on Linux, in four parts, and on macOS
+# (Makefile CHECKS, Diatom's included) on Linux, in ten parts, and on macOS
 # the two checks that need a Mac itself. A failure keeps
 # build-native/check-logs as an artifact: one log a check, the failing one
 # printed in the job's output as well.
@@ -19,28 +19,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The suite in four parts at once, one Ubuntu runner each (make check with
-  # CHECK_SHARD=I/4, tools/check-run.py --shard), check-i18n-shots shooting a
-  # quarter of its languages and handhelds in each. Every part runs to its
-  # end whatever another does, so one push says every failure. It ran on
+  # The suite in ten parts at once, one Ubuntu runner each (make check with
+  # CHECK_SHARD=I/10, tools/check-run.py --shard), check-i18n-shots shooting a
+  # tenth of its screens in each. Every part runs to its end whatever
+  # another does, so one push says every failure. It ran on
   # macOS until 2026-12-03, four macos-15 runners that often waited longer
   # in the queue than the suite takes (on main, 40 minutes queued, then
   # cancelled); every check passes on Ubuntu now. The make line takes its
   # part from CHECK_SHARD in the environment, so tools/merge-train.py, which
   # runs this job's make line in Docker, runs the whole suite at once.
   check-linux:
-    name: check ${{ matrix.shard }}/4
+    name: check ${{ matrix.shard }}/10
     runs-on: ubuntu-24.04
-    # A part's make check took 21 to 25 minutes on its first runs
-    # (2026-12-03), its quarter of check-i18n-shots most of it, and apt-get
-    # from 23 s to almost 6 minutes (over ten on some runners, 2026-11-19)
+    # check-i18n-shots is most of a part, and grows with every handheld,
+    # language and screen: four parts took 21 to 25 minutes on 2026-12-03 and
+    # over 45 by 2026-12-16 (docs/building.md says when to add a part). Eight
+    # took 22 to 35 on 2026-12-23, by how fast a runner they got.
+    # apt-get takes from 23 s to almost 6 minutes (over ten on some runners,
+    # 2026-11-19)
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # BusyBox for check-wifi-watch: the watcher runs under its sh, the
       # handheld's own shell; dtc for check-r36s-clones (each overlay's
@@ -54,21 +57,25 @@ jobs:
             libsqlite3-dev liblzma-dev zlib1g-dev libasound2-dev libcurl4-openssl-dev libssl-dev \
             busybox device-tree-compiler libegl-dev libgles-dev libgbm-dev libdrm-dev
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
       - name: Pillow for the image checks
-        run: python -m pip install Pillow
+        run: python -m pip install --require-hashes -r .github/ci-requirements.txt
 
-      - name: make check, part ${{ matrix.shard }} of 4
+      # A limit of its own, under the job's: a step that runs out of time
+      # fails, and the logs below are kept, where a job that does is
+      # cancelled, and they were not
+      - name: make check, part ${{ matrix.shard }} of 10
+        timeout-minutes: 38
         env:
-          CHECK_SHARD: ${{ matrix.shard }}/4
+          CHECK_SHARD: ${{ matrix.shard }}/10
         run: make check
 
       - name: Keep the logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: check-logs-${{ matrix.shard }}
           path: build-native/check-logs/
@@ -83,29 +90,33 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: make check-simulator check-qemu-image check-libco
         run: make check-simulator check-qemu-image check-libco
 
-  # The suite's one line on a pull request, green only when every part and
-  # the Mac's checks passed (the name the single job had, so "check" still
-  # means the whole suite). Run whatever the parts did, a cancelled run too:
+  # The suite's one line on a pull request, green only when every Linux part
+  # passed (the name the single job had). check-macos is not in it and shows
+  # its own result: GitHub can go hours with no Mac to give (five on
+  # 2026-12-23, then cancelled), and that is no fault of the pull request's.
+  # The Mac's checks are not lost by it: the merge train runs the whole suite
+  # on a Mac, those three with it, before it moves main
+  # (tools/merge-train.py). Run whatever the parts did, a cancelled run too:
   # a skipped job reads as passed to whatever looks at conclusions alone, so
   # a part that failed, was cancelled or never ran makes this red, never
   # absent.
   check:
-    needs: [check-linux, check-macos]
+    needs: [check-linux]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: every part of make check passed
         env:
-          PARTS: ${{ needs.check-linux.result }} ${{ needs.check-macos.result }}
+          PARTS: ${{ needs.check-linux.result }}
         run: |
           echo "the parts: $PARTS"
-          test "$PARTS" = "success success"
+          test "$PARTS" = "success"
 
   # The device files the suite never compiles: the launcher's for the
   # GKD Pixel 2 and the TrimUI Brick with their profiles, and Diatom's ports,
@@ -117,7 +128,7 @@ jobs:
     # on some runners (2026-11-19), and the job was cancelled before it began
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Headers for SDL2, EGL, GLES, GBM, DRM, ALSA and SQLite
         run: |

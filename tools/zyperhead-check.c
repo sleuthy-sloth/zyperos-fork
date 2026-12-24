@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Zyper's pixel head in C (src/zyperhead.c) is tools/zyperdef.py's, cell for
- * cell: the definition's frames come in on stdin (python3 tools/zyperdef.py
+/* Zyper's pixel head in C (src/zyperhead.c) is design/tools/zyperdef.py's, cell for
+ * cell: the definition's frames come in on stdin (python3 design/tools/zyperdef.py
  * cells), one a line, and each is made here in the same pose and size and
  * compared, its box and every cell. Then what the launcher leans on: the
  * rig's poses land on the cells as the lab's did, the grid's sizes are the
  * ones I picked, and a frame made twice is the same frame.
  *
- *   python3 tools/zyperdef.py cells | build-native/zyperhead-check
+ *   python3 design/tools/zyperdef.py cells | build-native/zyperhead-check
  */
 #include "zyper.h"
 

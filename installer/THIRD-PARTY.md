@@ -34,12 +34,12 @@ Rust builds its standard library into every program. It comes with the Rust tool
 
 ### Fonts
 
-The page is set in the fonts in `ui/fonts`. Their names, versions and copyrights are read from the font files, and their license is in [`ui/fonts/OFL.txt`](ui/fonts/OFL.txt), with the Reserved Font Name “RevReading Lexend”.
+The page is set in the fonts in `ui/fonts`, which `tools/design-files.py` copies there from ZyperOS's `design/fonts` before each build. Their names, versions and copyrights are read from the font files, and their license is in [`design/fonts/OFL.txt`](../design/fonts/OFL.txt), with the Reserved Font Name “RevReading Lexend”.
 
 | File | Font | Version | Copyright | License |
 |---|---|---|---|---|
-| [`menu.ttf`](ui/fonts/menu.ttf) | Lexend Regular | 1.008 | Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend) | SIL Open Font License 1.1 |
-| [`title.ttf`](ui/fonts/title.ttf) | Lexend SemiBold | 1.008 | Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend) | SIL Open Font License 1.1 |
+| [`menu.ttf`](../design/fonts/menu.ttf) | Lexend Regular | 1.008 | Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend) | SIL Open Font License 1.1 |
+| [`title.ttf`](../design/fonts/title.ttf) | Lexend SemiBold | 1.008 | Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend) | SIL Open Font License 1.1 |
 
 ### three.js
 
@@ -84,7 +84,7 @@ Every Rust crate compiled into the apps, one row for each name and version: what
 | `cfg-if` | 1.0.5 | MIT OR Apache-2.0 | <https://github.com/rust-lang/cfg-if> | ✓ | ✓ | ✓ |
 | `const-oid` | 0.10.2 | Apache-2.0 OR MIT | <https://github.com/RustCrypto/formats> | ✓ | ✓ | ✓ |
 | `constant_time_eq` | 0.6.1 | CC0-1.0 OR MIT-0 OR Apache-2.0 | <https://codeberg.org/cesarb/constant_time_eq> | ✓ | ✓ | ✓ |
-| `cookie` | 0.18.2 | MIT OR Apache-2.0 | <https://github.com/SergioBenitez/cookie-rs> | ✓ | ✓ | ✓ |
+| `cookie` | 0.18.3 | MIT OR Apache-2.0 | <https://github.com/SergioBenitez/cookie-rs> | ✓ | ✓ | ✓ |
 | `core-foundation` | 0.9.4 | MIT OR Apache-2.0 | <https://github.com/servo/core-foundation-rs> | ✓ |  |  |
 | `core-foundation` | 0.10.1 | MIT OR Apache-2.0 | <https://github.com/servo/core-foundation-rs> | ✓ |  |  |
 | `core-foundation-sys` | 0.8.7 | MIT OR Apache-2.0 | <https://github.com/servo/core-foundation-rs> | ✓ |  |  |

@@ -31,13 +31,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.depau.etchdroid.R
 
-/** Lexend in its two weights, the launcher's and the desktop installer's (res/fonts) */
+/** Lexend in its two weights, the launcher's and the desktop installer's (design/fonts) */
 val Lexend = FontFamily(
     Font(R.font.lexend_regular, FontWeight.Normal),
     Font(R.font.lexend_semibold, FontWeight.SemiBold),
 )
 
-/** One theme's colors (Design.kt's, from tools/designdef.py) as Compose colors */
+/** One theme's colors (Design.kt's, from design/tools/designdef.py) as Compose colors */
 @Immutable
 class ZyColors(p: DesignPalette, dark: Boolean) {
     val ground = Color(p.ground)

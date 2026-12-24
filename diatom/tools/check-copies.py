@@ -34,7 +34,7 @@ the diatom/ that plastron builds from has none.
                                             SPDX line and note kept (make
                                             diatom-copies above)
 
-A copy is never typed: ../tools/designdef.py writes port/design.h with
+A copy is never typed: ../design/tools/designdef.py writes port/design.h with
 src/design.h (make design), and make diatom-copies writes the rest after a
 change to their sources. A design.h whose copy was not written stopped a
 merge after a full run of the checks (2026-12-12).

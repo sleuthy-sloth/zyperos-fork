@@ -1,0 +1,76 @@
+title: Game Borders and Your Own Overlays in ZyperOS
+description: Fill the screen around a game in ZyperOS with a blur of the game, a Game Boy's own face or your own PNG overlay from the card, set for each system.
+summary: A blur of the game, a Game Boy's own face or your own PNG around the game, set for each system.
+crumb: Borders and overlays
+topic: guide
+published: 2026-12-20
+updated: 2026-12-20
+image: border
+image_alt: The Game Boy's Border list in ZyperOS, with Handheld under the cursor and a game with the handheld's face around it beside the list
+related: zyperos-guide, zyperos-systems-and-folders, customize-zyperos
+weight: 30
+---
+<p>When a game does not fill the screen, ZyperOS draws something around it. Black is the start. <strong>Border</strong> changes it: a blur of the game itself, a Game Boy's own face around a Game Boy game, or a picture of your own from the card. You set it for each system, and a game's menu has the same row.</p>
+<p class="note">These steps cover <strong>ZyperOS 1.1.2</strong>. Check your version in <strong>MENU &gt; About</strong>.</p>
+
+<h2>The kinds of border</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">Border</th><th scope="col">What it draws around the game</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Off</th><td>Black, as before. Every system starts with it.</td></tr>
+    <tr><th scope="row">Blur</th><td>The game's own picture, blurred and darker, made again ten times a second as the game moves. On every handheld ZyperOS 1.1.2 runs on.</td></tr>
+    <tr><th scope="row">Handheld</th><td>On the Game Boy, Game Boy Color and Game Boy Advance: the handheld's own face around the game at its full size, cut where the screen ends.</td></tr>
+    <tr><th scope="row">Handheld, Whole</th><td>The same face with the game one step smaller, so the whole screen lens and some of the body show.</td></tr>
+    <tr><th scope="row">Your Own</th><td>A PNG of yours from the card. The list has it only when the card has one for that system.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The graphics chip draws the border under the game, so the game keeps its frames. The volume bar, On-Screen Stats and notices stay on top of it.</p>
+
+<h2>Set a system's border</h2>
+<ol>
+  <li>Open the system's shelf, for example the Game Boy's.</li>
+  <li>Press <kbd>MENU</kbd>. The system's own menu opens.</li>
+  <li>Select <strong>Border</strong>, under <strong>Display</strong>.</li>
+  <li>Press <kbd>Left</kbd> or <kbd>Right</kbd> to step through the kinds, or <kbd>A</kbd> to open the list.</li>
+</ol>
+<p>The list shows a game of that system where its display mode puts it, with the kind under the cursor around it. Your choice is saved at once, for that system alone: every Game Boy game gets it, and the other systems keep theirs.</p>
+<figure class="shot small"><img src="/img/border.png" alt="The Game Boy's Border list: Off is chosen, Handheld is under the cursor, and beside the list a game shows the handheld's face around it"><figcaption><kbd>MENU</kbd> on the Game Boy's shelf, then <strong>Border</strong>.</figcaption></figure>
+
+<h2>Change it during a game</h2>
+<p>In a game, press <kbd>MENU</kbd> and go to the <strong>Display</strong> tab with <kbd>L1</kbd> or <kbd>R1</kbd>. <strong>Border</strong> is under <strong>Display</strong> there too. The new border is around the game the moment the menu closes, and the system keeps it for its other games, as its own menu does.</p>
+
+<h2>When the row is not there</h2>
+<p>A border fills the room a game leaves. So <strong>Border</strong> shows only while the system's display mode leaves room around its games: for example <strong>Sharp Pixels</strong>, or <strong>Original Shape</strong> on a screen of another shape than the game's. <strong>Full Screen</strong>, <strong>Fill, Edges Cut</strong> and <strong>Sharp Pixels, Zoomed</strong> fill the whole screen and leave no room. The Game Boys have the row in every mode, for their handheld faces. <strong>Blur</strong> and <strong>Your Own</strong> still need a mode that leaves room, on the Game Boys too.</p>
+<p>A Super Game Boy game draws its own border, and a Nintendo DS game uses the screen for its two screens, so neither has the row.</p>
+
+<h2>Use your own overlay</h2>
+<p><strong>Your Own</strong> shows a PNG from the card around the game. At the top of the card, make a folder named <code>Borders</code>, and in it a folder with the name of the system's game folder in <code>Roms</code>. Put your PNG there:</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">System</th><th scope="col">Its border's folder</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Game Boy</th><td><code>Borders/Game Boy/</code></td></tr>
+    <tr><th scope="row">Game Boy Advance</th><td><code>Borders/Game Boy Advance/</code></td></tr>
+    <tr><th scope="row">SNES</th><td><code>Borders/SNES/</code></td></tr>
+    <tr><th scope="row">Genesis</th><td><code>Borders/Genesis/</code></td></tr>
+    <tr><th scope="row">PlayStation</th><td><code>Borders/PlayStation/</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p>The <a href="/blog/zyperos-systems-and-folders/">system reference</a> lists every system's game folder. ZyperOS uses the first PNG in the folder by name, so keep one there, or name the one you want so it comes first. Then open the system's menu again: <strong>Your Own</strong> is in the list.</p>
+<ul>
+  <li><strong>Its size.</strong> Make it your screen's size: 640 x 480 on the GKD Pixel 2, the R36S and the other handhelds with that screen, 1024 x 768 on the TrimUI Brick and Brick Pro, 1280 x 720 on the TrimUI Smart Pro and Smart Pro S, and 720 x 720 on the R36S Plus. A picture of another size works too: ZyperOS takes its middle in the screen's shape and fits it to the screen, never stretched. A wide picture loses its sides on a 4:3 screen.</li>
+  <li><strong>The game goes on top of it.</strong> ZyperOS draws the game over your picture, where the system's display mode puts it, so the part under the game is hidden. Leave that part plain or transparent. A transparent part shows black.</li>
+  <li><strong>Overlays you already have.</strong> When a system's folder in <code>Borders</code> has no PNG, ZyperOS looks in <code>Overlays</code> at the top of the card, in a folder named with the system's short name: <code>Overlays/GB/</code> for the Game Boy, <code>Overlays/GBC/</code> and <code>Overlays/GBA/</code> for the other two Game Boys, <code>Overlays/SFC/</code> for the SNES, <code>Overlays/MD/</code> for the Genesis, <code>Overlays/NES/</code> or <code>Overlays/FC/</code> for the NES, and <code>Overlays/PS1/</code> or <code>Overlays/PS/</code> for the PlayStation. A card that already has overlays in those folders works as it is.</li>
+</ul>
+
+<h2>The Game Boy faces</h2>
+<p>On the Game Boy, Game Boy Color and Game Boy Advance, <strong>Handheld</strong> and <strong>Handheld, Whole</strong> draw the real handheld's face around the game. They are ZyperOS's own drawings, to scale: one pixel of the game is one dot of the handheld's screen. Nothing in them is a photo or a logo.</p>
+<ul>
+  <li>Choosing either sets the system's <strong>Display</strong> to <strong>Sharp Pixels</strong>, the size the faces are drawn for.</li>
+  <li><strong>Handheld</strong> keeps the game at its full Sharp Pixels size, and the screen cuts the face at its edges.</li>
+  <li><strong>Handheld, Whole</strong> makes the game one step smaller, so the whole screen lens and some of the body show. On a 640 x 480 screen the Game Boy Advance has <strong>Handheld</strong> only: its game is at twice its size there already, the smallest size ZyperOS draws a face for.</li>
+  <li>On the Game Boy Color, <strong>Handheld Color</strong>, under <strong>Border</strong>, picks the handheld's color: Yellow, Red, Purple, Green, Teal or Clear Purple.</li>
+</ul>

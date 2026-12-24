@@ -63,6 +63,11 @@ void pkdev_volume(int mixer, int vol, bool jack);
  * database as it started: where it is not, the switch cuts nothing */
 extern bool pkdev_switch_mutes;
 
+/* Whether the FN switch cuts the sound now (its job Mute and it is on), as
+ * pkdev_volume cuts the codec by it: for an output the codec is not in, a
+ * Bluetooth headset */
+bool pkdev_muted(void);
+
 /* Rung `level` (0 to PK_BRIGHT_MAX) on the backlight */
 void pkdev_brightness(int level);
 

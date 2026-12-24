@@ -281,7 +281,7 @@ static void the_fallback(SDL_Renderer *r)
 		while (!texload_idle() && SDL_GetTicks() < until)
 			if (!texload_deliver(theme_index(), down_put, NULL)) SDL_Delay(1);
 		ck(texload_idle(), "every ask while the fonts were down was answered", NULL);
-		if (!ui_init(r, "res/fonts/menu.ttf")) { ck(0, "ui_init again", NULL); return; }
+		if (!ui_init(r, "design/fonts/menu.ttf")) { ck(0, "ui_init again", NULL); return; }
 	}
 	ck(drawn_while_down == 0, "no card was drawn while the fonts were down", NULL);
 	ck(declined_while_down == asked, "each was left to the frame", NULL);
@@ -390,7 +390,7 @@ int main(void)
 	r = SDL_CreateSoftwareRenderer(screen);
 	theme_set_file(NULL);
 	theme_init(APPEAR_LIGHT);
-	if (!ui_init(r, "res/fonts/menu.ttf")) { printf("FAIL ui_init\n"); return 1; }
+	if (!ui_init(r, "design/fonts/menu.ttf")) { printf("FAIL ui_init\n"); return 1; }
 
 	printf("no worker:\n");
 	ui_card_order_set(&o, "Contra", 0xE6312E, false);

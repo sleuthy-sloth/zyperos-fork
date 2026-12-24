@@ -5,7 +5,7 @@
 /* The handheld beside each lesson of the tutorial (DESIGN.md 11.10, "The
  * handheld"): the handheld the tutorial is running on, drawn from its
  * model (src/device/td_model.h; the GKD Pixel 2's has the landing page's
- * millimetres, tools/build-pixel2-model.py's, the TrimUI Brick's its
+ * millimetres, design/tools/build-pixel2-model.py's, the TrimUI Brick's its
  * published outline's), turned to the side its
  * lesson's key is on, with that key lit and pressing with the glyph. Drawn in code from the theme's roles, from the tutorial's
  * state and the clock alone, into a small texture kept while it does not

@@ -1682,7 +1682,7 @@ static void welcome(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hoo
 	words(r, UI_F_META, l1, SAY_X, 392, -1, th->text_soft, 1.0f);
 	words(r, UI_F_META, l2, SAY_X, 440, -1, th->text_soft, 1.0f);
 	glyph(r, t, t->step, SAY_X + 48.0f, 536, now, tour_wrong_pulse(t, now));
-	words(r, UI_F_MENU, T(finish ? S_TOUR_FINISH_GO : S_TOUR_WELCOME_GO), SAY_X + 120.0f,
+	words(r, UI_F_MENU, finish ? tour_finish_go(t) : T(S_TOUR_WELCOME_GO), SAY_X + 120.0f,
 	      536, -1, th->text_soft, 1.0f);
 	g_op = 1.0f;
 
@@ -1810,7 +1810,7 @@ static ch_box choice_box(int n, float i)
 	                 CH_Y, CH_W, CH_H, DS_RADIUS_ROW };
 }
 
-/* The home screen previews, res/tour/home-LAYOUT-THEME.png: loaded the first
+/* The home screen previews, res/tour/home-LAYOUT-THEME.png (design/illustrations/tour in the repo): loaded the first
  * time one is drawn and kept until tour_draw_free. [layout][theme]. */
 static SDL_Texture *prev_tex[3][DS_THEMES];
 static bool prev_tried[3][DS_THEMES];

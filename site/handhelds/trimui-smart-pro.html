@@ -1,7 +1,6 @@
 title: TrimUI Smart Pro Custom Firmware: ZyperOS and What Works
 description: Free, open-source custom firmware that fills the TrimUI Smart Pro's wide screen in 16:9: how to install ZyperOS 1.1.2 and what works on it.
 summary: Its wide screen filled in 16:9, how to install it, and what works on it.
-card: Its 1280x720 screen filled in 16:9. Free and open source.
 device: smartpro
 crumb: TrimUI Smart Pro
 weight: 12
@@ -61,9 +60,13 @@ guides: zyperos-guide, zyperos-systems-and-folders, zyperos-controls-and-saves, 
 <p class="note"><strong>Erase and install erases the card you pick.</strong> The first start finds the memory's timing once and keeps it on the card, so later starts are about 1.3 seconds quicker.</p>
 <p>What macOS, Windows and Linux ask the first time you open the installer is in the <a href="/blog/install-custom-firmware-gkd-pixel-2/#open-the-installer">install guide</a>: it is the same for every handheld.</p>
 
+<p>Card didn’t start? <a href="/fix/">See what to do</a>.</p>
+
 <h2 id="questions">Questions</h2>
 <h3>Does ZyperOS change the TrimUI Smart Pro's own system?</h3>
 <p>No. ZyperOS runs from its own microSD card. Take the card out, and the Smart Pro starts its own system.</p>
+<h3>Can I write the Smart Pro's card image with Raspberry Pi Imager or balenaEtcher?</h3>
+<p>Not on its own: the image has no closed files, so the Smart Pro stops at a screen that says they are missing. Use ZyperOS Installer, which adds them.</p>
 <h3>Does ZyperOS run on the TrimUI Smart Pro S?</h3>
 <p>Yes, from ZyperOS 1.1.2, on an image of its own: the Smart Pro S has another chip, the A523.</p>
 <h3>Why does the Smart Pro need closed files?</h3>

@@ -34,11 +34,23 @@ describe("a post from Discord", () => {
     expect(x.handheld).toBe("Every handheld");
     expect(x.body).toContain("Handheld: Miyoo Flip");
   });
-  it("follows the day's limits: one for a new Discord account, five for others", async () => {
-    expect((await discordPost(E(), form({ user: { id: NEW, name: "new" } }))).id).toBeTruthy();
-    expect((await discordPost(E(), form({ user: { id: NEW, name: "new" }, title: "Two" }))).error).toMatch(/tomorrow/);
-    for (let i = 0; i < 5; i++) expect((await discordPost(E(), form({ title: "Idea " + i }))).id).toBeTruthy();
-    expect((await discordPost(E(), form({ title: "Six" }))).error).toMatch(/tomorrow/);
+  it("follows the day's limits: three for a new Discord account, ten for others", async () => {
+    for (const t of ["One", "Two", "Three"]) expect((await discordPost(E(), form({ user: { id: NEW, name: "new" }, title: t }))).id).toBeTruthy();
+    expect((await discordPost(E(), form({ user: { id: NEW, name: "new" }, title: "Four" }))).error).toMatch(/^That's 3 in the last 24 hours\. Try again in (23|24) h\.$/);
+    for (let i = 0; i < 10; i++) expect((await discordPost(E(), form({ title: "Idea " + i }))).id).toBeTruthy();
+    expect((await discordPost(E(), form({ title: "Eleven" }))).error).toMatch(/^That's 10 in the last 24 hours/);
+  });
+  it("counts nothing for a maintainer", async () => {
+    const p = await person("tarik");
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO identities (provider, provider_id, person_id) VALUES ('discord', ?, ?)").bind(OLD, p),
+      env.DB.prepare("INSERT INTO identities (provider, provider_id, person_id, login) VALUES ('github', 'gh1', ?, 'tarikbc')").bind(p),
+      env.DB.prepare("INSERT INTO role_cache (github_id, role, checked_at) VALUES ('gh1', 'maint', ?)").bind(Date.now())]);
+    for (let i = 0; i < 11; i++) expect((await discordPost(E(), form({ title: "Idea " + i }))).id).toBeTruthy();
+    // The role ended on GitHub: the next post finds it out, and a new account's 3 a day count
+    await env.DB.prepare("UPDATE role_cache SET checked_at = ?").bind(Date.now() - 2 * 86400000).run();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ permission: "read", role_name: "read" }));
+    expect((await discordPost(E(), form({ title: "Twelve" }))).error).toMatch(/^That's 3 in the last 24 hours/);
   });
   it("refuses a blocked person and an empty title", async () => {
     const p = await person("bad");

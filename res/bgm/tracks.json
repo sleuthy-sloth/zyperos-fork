@@ -248,6 +248,31 @@
         "sha256": "6892f53af1a5e9ccb6dfb58ffc581f9b2751937eba2604f649b48323049424e7",
         "bytes": 1308396
       }
+    },
+    {
+      "id": "glyphans",
+      "title": "Glyphans",
+      "author": "Sean B. Moore",
+      "kind": "original",
+      "style": "Chill electronic, written in Logic Pro by a ZyperOS community member, guitars by Stephen Rebl. Tags on its page: electronic, chill.",
+      "license": "CC-BY-4.0",
+      "page": "https://opengameart.org/content/glyphans",
+      "notice": "\"Glyphans\" by Sean B. Moore, licensed CC-BY 4.0: https://opengameart.org/users/moroboshi69",
+      "source": {
+        "url": "https://opengameart.org/sites/default/files/glyphans.mp3",
+        "sha256": "e204da1da75589e0e8b07a1657c57dd939b4b75f1a1ab579950de27bfaddb8d6",
+        "bytes": 6093475
+      },
+      "file": "Glyphans.mp3",
+      "mp3": {
+        "gain_db": -2.1,
+        "limited": false,
+        "lufs": -16.0,
+        "true_peak": -1.2,
+        "seconds": 302.25,
+        "sha256": "9005fd537ae98edddf1f8d5428446ee41be7300886f75a73ba46e7ca42982410",
+        "bytes": 6902227
+      }
     }
   ],
   "lufs": -16.0,

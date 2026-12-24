@@ -51,7 +51,7 @@ static const str_id RESUME_WORDS[] = {
 #define LS_BAR_Y      (DS_LOAD_BAR_Y + canvas_row_y())
 #define LS_NAME_MID   (DS_LOAD_NAME_MID + canvas_row_y())
 #define LS_WORDS_MID  (DS_LOAD_WORDS_MID + canvas_row_y())
-/* A resume's: Zyper's loading loop (res/loading) centered, and the words
+/* A resume's: Zyper's loading loop (design/illustrations/loading) centered, and the words
  * under him, all over the paused frame under scrim.game, in Salt & Pepper's
  * roles as everything over a paused game is (src/ingame_screen.c) */
 #define LS_ZYPER_FRAMES 12
@@ -256,7 +256,7 @@ static void draw_resume_words(app *a, loadstate_resume_kind kind)
 	ui_text(a->r, meta, words, cx(), q.y, 0, ui_col(theme_at(DS_DARK)->text, 255));
 }
 
-/* Zyper's loading loop, Salt & Pepper's set (res/loading/zyper-NN.png):
+/* Zyper's loading loop, Salt & Pepper's set (design/illustrations/loading/zyper-NN.png):
  * frame `i` as a texture, NULL without its file. The card's res/, else the
  * repository's (a host's shots) */
 static SDL_Texture *zyper_frame(app *a, int i)
@@ -266,7 +266,7 @@ static SDL_Texture *zyper_frame(app *a, int i)
 
 	snprintf(path, sizeof path, "%s/res/loading/zyper-%02d.png", P_ROOT, i);
 	if ((t = IMG_LoadTexture(a->r, path))) return t;
-	snprintf(path, sizeof path, "res/loading/zyper-%02d.png", i);
+	snprintf(path, sizeof path, "design/illustrations/loading/zyper-%02d.png", i);
 	return IMG_LoadTexture(a->r, path);
 }
 

@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "syncd.h"
 #include "xfer_screen.h"
+#include "reportsend.h"
 #include "radl.h"
 #include "hwreport.h"
 #include "ds/mark.h"   /* ds_bar_in */
+#include "wipe.h"
 
 #include "aout_route.h"
 #include "app.h"
@@ -723,6 +725,17 @@ void xfer_logs_free(xfer_logs_kit *k)
 	free(k);
 }
 
+/* Report a Bug's logs on the card, for the page (hare_set_report): the
+ * pack, its size and time, the code's link kept beside it, the Board's
+ * address */
+static bool xs_report_info(hare_report *o)
+{
+	if (!reportsend_card_info(o->link, sizeof o->link, &o->bytes, &o->when)) return false;
+	reportsend_card_path(o->path, sizeof o->path);
+	snprintf(o->board, sizeof o->board, "%s", report_board_base());
+	return true;
+}
+
 /* Gathered and packed at once, on the screens' thread: tar, waited for as
  * long as it takes (wdog.h) */
 bool xfer_logs_pack(char *path, size_t pn, char *name, size_t nn)
@@ -1156,7 +1169,7 @@ static char *xfer_sgdb(int op, const char *body, size_t n, size_t *len,
 		memcpy(key, body, m);
 		key[m] = '\0';
 		t = sgdb_try_begin(key);
-		memset(key, 0, sizeof key);
+		wipe(key, sizeof key);
 	} else if (op == HARE_SGDB_REMOVE) {
 		sgdb_key_forget();
 	}
@@ -1906,6 +1919,7 @@ static bool xs_open(app *a, int way)
 	}
 	t_link = plat_now_ms();
 	hare_set_logs(xfer_logs_pack);
+	hare_set_report(xs_report_info, reportsend_card_remove);
 	hare_set_before_delete(mp4_before_delete);
 	hare_set_after_rename(mp4_after_rename);
 	/* Box art fetched by the page is USB File Transfer's alone (hareart.h);

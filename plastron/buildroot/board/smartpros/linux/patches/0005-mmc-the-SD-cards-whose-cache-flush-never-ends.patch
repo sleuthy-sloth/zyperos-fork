@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: plastron
+Date: Wed, 23 Dec 2026 01:30:00 -0300
+Subject: [PATCH] mmc: the SD cards whose cache flush never ends. This kernel
+ turns on an SD card's write cache and flushes it at every sync, and has no
+ list of the cards that never finish a flush, which mainline has since 6.6
+ (c467c8f08185, and cd068d51594d for the power-off notification): on such a
+ card every sync is an I/O error, and a first start cannot make the games
+ partition. The two quirks and where they apply (469e5e471398) as mainline
+ has them, for one entry: the maker 0x12, OEM 0x3456, by those two alone, as
+ board/px2/patches/linux/9-px2-sd-cache-quirk.patch, which says why
+
+---
+--- a/drivers/mmc/core/card.h
++++ b/drivers/mmc/core/card.h
+@@ -73,6 +73,7 @@
+ #define CID_MANFID_SANDISK_SD   0x3
+ #define CID_MANFID_ATP          0x9
+ #define CID_MANFID_TOSHIBA      0x11
++#define CID_MANFID_GIGASTONE    0x12
+ #define CID_MANFID_MICRON       0x13
+ #define CID_MANFID_SAMSUNG      0x15
+ #define CID_MANFID_APACER       0x27
+@@ -226,6 +227,16 @@
+ static inline int mmc_card_broken_sd_discard(const struct mmc_card *c)
+ {
+ 	return c->quirks & MMC_QUIRK_BROKEN_SD_DISCARD;
++}
++
++static inline int mmc_card_broken_sd_cache(const struct mmc_card *c)
++{
++	return c->quirks & MMC_QUIRK_BROKEN_SD_CACHE;
++}
++
++static inline int mmc_card_broken_sd_poweroff_notify(const struct mmc_card *c)
++{
++	return c->quirks & MMC_QUIRK_BROKEN_SD_POWEROFF_NOTIFY;
+ }
+ 
+ #endif
+--- a/drivers/mmc/core/quirks.h
++++ b/drivers/mmc/core/quirks.h
+@@ -14,6 +14,21 @@
+ 
+ #include "card.h"
+ 
++static const struct mmc_fixup __maybe_unused mmc_sd_fixups[] = {
++	/*
++	 * Cards of this maker never clear the Flush Cache bit and never set
++	 * the Poweroff Notification Ready bit: GIGASTONE's Gaming Plus made on
++	 * 02/2022 (mainline's entry), and a 256 GB card sold under another
++	 * name, made on 04/2023. Nothing in a card's CID tells one with the
++	 * fault from one without, so none of them uses its cache.
++	 */
++	MMC_FIXUP(CID_NAME_ANY, CID_MANFID_GIGASTONE, 0x3456, add_quirk_sd,
++		  MMC_QUIRK_BROKEN_SD_CACHE |
++		  MMC_QUIRK_BROKEN_SD_POWEROFF_NOTIFY),
++
++	END_FIXUP
++};
++
+ static const struct mmc_fixup __maybe_unused mmc_blk_fixups[] = {
+ #define INAND_CMD38_ARG_EXT_CSD  113
+ #define INAND_CMD38_ARG_ERASE    0x00
+--- a/drivers/mmc/core/sd.c
++++ b/drivers/mmc/core/sd.c
+@@ -23,6 +23,7 @@
+ #include "host.h"
+ #include "bus.h"
+ #include "mmc_ops.h"
++#include "quirks.h"
+ #include "sd.h"
+ #include "sd_ops.h"
+ 
+@@ -1110,7 +1111,7 @@
+ 	card->ext_power.rev = reg_buf[0] & 0xf;
+ 
+ 	/* Power Off Notification support at bit 4. */
+-	if (reg_buf[1] & BIT(4))
++	if ((reg_buf[1] & BIT(4)) && !mmc_card_broken_sd_poweroff_notify(card))
+ 		card->ext_power.feature_support |= SD_EXT_POWER_OFF_NOTIFY;
+ 
+ 	/* Power Sustenance support at bit 5. */
+@@ -1163,7 +1164,7 @@
+ 		card->ext_perf.feature_support |= SD_EXT_PERF_HOST_MAINT;
+ 
+ 	/* Cache support at bit 0. */
+-	if (reg_buf[4] & BIT(0))
++	if ((reg_buf[4] & BIT(0)) && !mmc_card_broken_sd_cache(card))
+ 		card->ext_perf.feature_support |= SD_EXT_PERF_CACHE;
+ 
+ 	/* Command queue support indicated via queue depth bits (0 to 4). */
+@@ -1467,6 +1468,9 @@
+ 		if (err)
+ 			goto free_card;
+ 	}
++
++	/* Apply quirks prior to card setup */
++	mmc_fixup_device(card, mmc_sd_fixups);
+ 
+ 	err = mmc_sd_setup_card(host, card, oldcard != NULL);
+ 	if (err)
+--- a/include/linux/mmc/card.h
++++ b/include/linux/mmc/card.h
+@@ -293,6 +293,8 @@
+ #define MMC_QUIRK_TRIM_BROKEN	(1<<12)		/* Skip trim */
+ #define MMC_QUIRK_BROKEN_HPI	(1<<13)		/* Disable broken HPI support */
+ #define MMC_QUIRK_BROKEN_SD_DISCARD	(1<<14)	/* Disable broken SD discard support */
++#define MMC_QUIRK_BROKEN_SD_CACHE	(1<<15)	/* Disable broken SD cache support */
++#define MMC_QUIRK_BROKEN_SD_POWEROFF_NOTIFY	(1<<17)	/* Disable broken SD poweroff notify support */
+ 
+ 	bool			reenable_cmdq;	/* Re-enable Command Queue */
+ 

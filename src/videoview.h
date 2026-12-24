@@ -32,7 +32,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The band's top while it is up (a layout token, tools/designdef.py) */
+/* The band's top while it is up (a layout token, design/tools/designdef.py) */
 #define VV_BAND_TOP  DS_VIDEO_BAND_TOP
 
 

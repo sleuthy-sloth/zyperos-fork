@@ -15,7 +15,7 @@
  *
  * Splore is an entry of the shelf's own, first on it (pinned whatever the
  * sort), as PortMaster's is on the Ports shelf: its art is ZyperOS's
- * (res/pico8, tools/genpico8-art.py), no part of Lexaloffle's. While your
+ * (design/illustrations/pico8, design/tools/genpico8-art.py), no part of Lexaloffle's. While your
  * PICO-8 is not on the card the entry says Not installed, and A opens a page
  * that says how to add it. Nothing here touches SDL or a device: the words
  * and the zip's rules are held by `make check` (tools/pico8-check.c). */

@@ -1,0 +1,4 @@
+# The Smart Pro S's words for its closed file in the card's note when it is
+# missing (init.d/brick's closed_report, which init.d/smartpros runs)
+CLOSED_WHAT="ARM's graphics library"
+CLOSED_HANDHELD="TrimUI Smart Pro S"

@@ -153,7 +153,9 @@ struct dma_buf_sync { __u64 flags; };
 #include <unistd.h>
 
 #include "battempty.h"
+#include "btvol.h"
 #include "heat.h"
+#include "throttle.h"
 #include "hud.h"
 #include "hudmenu.h"
 #include "idle.h"
@@ -318,10 +320,23 @@ static int jack_in(void)
 	return HAS(sw, SW_HEADPHONE_INSERT) ? 1 : 0;
 }
 
+/* The Bluetooth headset the port plays on, by its PCM's name (launch.sh's
+ * ZYPEROS_PORT_HEADSET), NULL for the codec. Its volume is its own, over
+ * AVRCP, as the launcher keeps it (src/aout_route.c's bt_volume_follow): the
+ * codec's controls are not in its way, so the level and the mute go to both. */
+static const char *headset;
+
+static void headset_volume(void)
+{
+	if (!headset || L.vol < 0) return;
+	btvol_set(headset, pkdev_muted() ? 0 : (L.vol * 127 + PK_VOL_MAX / 2) / PK_VOL_MAX);
+}
+
 static void apply_volume(void)
 {
 	if (L.vol < 0) return;
 	pkdev_volume(mixer, L.vol, jack_in() != 0);
+	headset_volume();
 }
 
 /* A plug in or out, or a resync that read the jack's switch again: the other
@@ -561,6 +576,10 @@ static bool find_crtc(int fd)
 			G.crtc_index = (int)i;
 			G.pw = c.mode.hdisplay;
 			G.ph = c.mode.vdisplay;
+			/* The board's screen this panel is, as the launcher wears it
+			 * (its profile's panel_twin: an R36 Ultra's 720x720 on the
+			 * R36S's card), for its glass */
+			if (plat_profile_panel(G.pw, G.ph)) pk_lit_h_mm = plat_profile()->screen.active_h_mm;
 			/* Turned where it is portrait, as the bar always was */
 			panel_fit(G.ph > G.pw ? G.ph : G.pw, G.ph > G.pw ? G.pw : G.ph);
 			return true;
@@ -1025,6 +1044,24 @@ static bool chip_temp(int *mc)
 	if ((v = thermal_max_c(DEV.thermal_zones, NULL)) < 0) return false;
 	*mc = v * 1000;
 	return true;
+}
+
+/* The degrees "Getting hot" is said at: the trip the kernel has now, which the
+ * launcher gave it at its start (MENU > System > Slow Down At). Not worked out
+ * again here: the default is the panel_twin's own on an R36 Ultra, and its
+ * panel is not known yet as portkeys starts (find_crtc). Where no trip can be
+ * read, or it is none of the row's choices, the `saved` degrees or the
+ * profile's default; 0 on a handheld without the row. `sysroot` as
+ * thermal_max_c's (src/thermal.h) */
+static int heat_trip_c(int saved, const char *sysroot)
+{
+	const device_profile *p = plat_profile();
+	int c;
+
+	if (p->throttle.tree_c <= 0) return 0;
+	c = thermal_trip_c(p->thermal_zones, p->throttle.trip, sysroot);
+	if (throttle_index(p->throttle.tree_c, c) >= 0) return c;
+	return throttle_valid(p->throttle.tree_c, p->throttle.def_c, saved);
 }
 
 /* A notice from the launcher's file, in its units, premultiplied; malloc'd,
@@ -2631,6 +2668,7 @@ static int menu_waiting(bool lock)
 		kill(-pg, SIGCONT);
 	}
 	pk_levels_load(db, pkdev_backlight_file, pkdev_ladder, &L);
+	headset_volume();
 	pk_boost_load(db, &L, &BO);
 	fprintf(stderr, "portkeys: %s %ld ms while the port started: %s\n",
 	        lock ? "locked" : "the menu was up", now_ms() - t0,
@@ -2816,6 +2854,7 @@ static int menu_show_fb(const char *extra)
 	port_input_flush(pg);
 	kill(-pg, SIGCONT);
 	pk_levels_load(db, pkdev_backlight_file, pkdev_ladder, &L);
+	headset_volume();
 	pk_boost_load(db, &L, &BO);
 	over_load();
 	keys_load();
@@ -2940,6 +2979,7 @@ static int menu_show_as(const char *extra)
 	 * the boosts it kept beside them, its gain written again (pkkeys.h);
 	 * and On-Screen Stats, as the menu left it */
 	pk_levels_load(db, pkdev_backlight_file, pkdev_ladder, &L);
+	headset_volume();
 	pk_boost_load(db, &L, &BO);
 	over_load();
 	/* And the hotkeys, which the menu's Controls may have changed, with
@@ -3728,6 +3768,15 @@ static void pc_release(void)
 	if (any) pkcopy_put(&PC, EV_SYN, SYN_REPORT, 0);
 }
 
+/* No copy after all: the joypad let go of, for the port to read */
+static void pc_drop(int pad)
+{
+	ioctl(pad, EVIOCGRAB, 0);
+	pc_held = false;
+	pc_pad = -1;
+	pkcopy_close(&PC);
+}
+
 /* Made, the joypad held and the line for launch.sh, before the port starts:
  * `pad` the joypad's file and `path` its node, `out` launch.sh's FIFO */
 static void pc_start(const char *out, int pad, const char *path)
@@ -3753,10 +3802,7 @@ static void pc_start(const char *out, int pad, const char *path)
 			pkcopy_js_of(path, js, sizeof js);
 			if (!pkcopy_line(line, sizeof line - 1, path, PC.node, js, PC.js) || !line[0]) {
 				fprintf(stderr, "portkeys: the copy's node not found; the port reads the joypad\n");
-				ioctl(pad, EVIOCGRAB, 0);
-				pc_held = false;
-				pc_pad = -1;
-				pkcopy_close(&PC);
+				pc_drop(pad);
 				line[0] = '\0';
 			}
 		}
@@ -3765,8 +3811,12 @@ static void pc_start(const char *out, int pad, const char *path)
 	nl = line + strlen(line);
 	nl[0] = '\n';
 	nl[1] = '\0';
-	if ((fd = open(out, O_WRONLY | O_NONBLOCK | O_CLOEXEC)) < 0 || write(fd, line, strlen(line)) < 0)
+	if ((fd = open(out, O_WRONLY | O_NONBLOCK | O_CLOEXEC)) < 0 || write(fd, line, strlen(line)) < 0) {
 		fprintf(stderr, "portkeys: launch.sh not told of the port's pad (%s: %s)\n", out, strerror(errno));
+		/* It waited its 3 s and started the port on the joypad itself: held
+		 * here, the port would have no buttons */
+		if (pc_held) pc_drop(pad);
+	}
 	if (fd >= 0) close(fd);
 }
 
@@ -4476,6 +4526,11 @@ int main(int argc, char **argv)
 		pkset_text(db, FNS_KEY, job, sizeof job);
 		pkdev_switch_mutes = fns_job_parse(job, (fns_job)ZYPEROS_PROFILE.fn_switch_job) == FNS_MUTE;
 	}
+	/* And the headset at the level saved, or silent under the switch, before
+	 * the port's first sound */
+	headset = getenv("ZYPEROS_PORT_HEADSET");
+	if (headset && !headset[0]) headset = NULL;
+	headset_volume();
 	pkset_zone_load(argc > 2 ? argv[2] : NULL);
 	/* Night Mode: the launcher left the table right as the port started */
 	{
@@ -4486,8 +4541,17 @@ int main(int argc, char **argv)
 		night_looked = time(NULL);
 	}
 	lift_start();
-	/* The heat notice the launcher left, in both themes (heat_check) */
+	/* The heat notice the launcher left, in both themes (heat_check), said at
+	 * the degrees MENU > System > Slow Down At gave the kernel, as the
+	 * launcher says it (heat_trip_c) */
 	heat_init(&H);
+	{
+		char tc[8] = "";
+		int c;
+
+		pkset_text(db, THROTTLE_KEY, tc, sizeof tc);
+		if ((c = heat_trip_c(atoi(tc), NULL)) > 0) heat_set_trip(&H, (unsigned)c * 1000u);
+	}
 	notice_load(DS_LIGHT, PORT_HEAT_LIGHT);
 	notice_load(DS_DARK, PORT_HEAT_DARK);
 	/* ...and the battery's, the same way (batt_save_up) */

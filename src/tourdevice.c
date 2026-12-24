@@ -3,7 +3,7 @@
  * src/tourdevice.h. Two arts: the GKD Pixel 2's, here, and the slab
  * handhelds', the TrimUI Brick's and the R36S's (slab_draw, below).
  *
- * The GKD Pixel 2's art, in millimetres as tools/build-pixel2-model.py builds
+ * The GKD Pixel 2's art, in millimetres as design/tools/build-pixel2-model.py builds
  * the landing page's model from its dimensioned drawing, its keys where its
  * td_model has them (src/device/pixel2_model.c): x right, z up, y deep
  * (the front at -8.5, the back at 8.5), the body's middle at 0. A pose turns

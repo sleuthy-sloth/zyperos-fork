@@ -33,8 +33,8 @@ describe("sending logs from the handheld", () => {
     expect((await send(new Uint8Array(11 * 1048576))).status).toBe(413);
     expect((await one("SELECT COUNT(*) AS n FROM tickets")).n).toBe(0);
   });
-  it("takes 5 an hour from one address", async () => {
-    for (let i = 0; i < 5; i++) expect((await send(await logs())).status).toBe(201);
+  it("takes 10 an hour from one address", async () => {
+    for (let i = 0; i < 10; i++) expect((await send(await logs())).status).toBe(201);
     expect((await send(await logs())).status).toBe(429);
     expect((await send(await logs(), "198.51.100.9")).status).toBe(201);
   });
@@ -71,6 +71,34 @@ describe("the report that carries the ticket", () => {
     const html = await (await call(page)).text();
     expect(html).toContain(`<input type="hidden" name="t" value="${t}">`);
     expect(html).toContain("Your logs come with it");
+    expect(html).not.toContain("zyperos-logs.tar.gz");
+  });
+  it("a code with no ticket says where the handheld keeps its logs", async () => {
+    const page = await (await call("/board/r?h=pixel2&v=1.1.1", {})).headers.get("location");
+    const html = await (await call(page)).text();
+    expect(html).not.toContain("Your logs come with it");
+    expect(html).toContain("add <code>zyperos-logs.tar.gz</code> once you have sent this");
+  });
+});
+
+describe("logs from File Transfer's page, through a computer", () => {
+  it("answers the browser's preflight from the handheld's own address", async () => {
+    const r = await worker.fetch(new Request("https://zyperos.com/board/tickets", { method: "OPTIONS",
+      headers: { Origin: "http://10.42.2.1", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" } }),
+      { ...env, ORIGIN: "https://zyperos.com" }, { waitUntil() {} });
+    expect(r.status).toBe(204);
+    expect(r.headers.get("access-control-allow-origin")).toBe("*");
+    expect(r.headers.get("access-control-allow-methods")).toContain("POST");
+    expect(r.headers.get("access-control-allow-headers")).toContain("content-type");
+  });
+  it("lets the page read the ticket, and the limit's answer too", async () => {
+    const r = await send(await logs());
+    expect(r.status).toBe(201);
+    expect(r.headers.get("access-control-allow-origin")).toBe("*");
+    for (let i = 0; i < 9; i++) await send(await logs());
+    const over = await send(await logs());
+    expect(over.status).toBe(429);
+    expect(over.headers.get("access-control-allow-origin")).toBe("*");
   });
 });
 
@@ -78,17 +106,18 @@ describe("the day's post limit", () => {
   it("does not hold a maintainer back; a GitHub sign-in alone gets no more", async () => {
     const { dayLimit } = await import("../src/requests.js");
     const young = { created_at: Date.now(), roles: new Set() };
-    expect(dayLimit(young)).toBe(1);
-    expect(dayLimit({ ...young, roles: new Set(["dev"]) })).toBe(1);
+    expect(dayLimit(young)).toBe(3);
+    expect(dayLimit({ ...young, roles: new Set(["dev"]) })).toBe(3);
+    expect(dayLimit({ created_at: Date.now() - 30 * 86400000, roles: new Set() })).toBe(10);
     expect(dayLimit({ ...young, roles: new Set(["maint"]) })).toBe(Infinity);
   });
 });
 
 describe("what the review found", () => {
-  it("logs sent at the same moment stop at 5 an hour", async () => {
+  it("logs sent at the same moment stop at 10 an hour", async () => {
     const b = await logs();
-    await Promise.all(Array.from({ length: 9 }, () => send(b, "192.0.2.44")));
-    expect((await one("SELECT COUNT(*) AS n FROM tickets")).n).toBe(5);
+    await Promise.all(Array.from({ length: 14 }, () => send(b, "192.0.2.44")));
+    expect((await one("SELECT COUNT(*) AS n FROM tickets")).n).toBe(10);
   });
   it("counts the bytes as they come: a body with no length stops at 10 MB", async () => {
     const big = new Uint8Array(11 * 1048576); big[0] = 0x1f; big[1] = 0x8b;
@@ -119,7 +148,7 @@ describe("the review's second round", () => {
     expect((await one("SELECT COUNT(*) AS n FROM tickets WHERE request_id IS NULL")).n).toBeGreaterThanOrEqual(1);
   });
   it("refuses an address over its hour before reading what it sends", async () => {
-    for (let i = 0; i < 5; i++) await send(await logs(), "192.0.2.60");
+    for (let i = 0; i < 10; i++) await send(await logs(), "192.0.2.60");
     const r = await send(new TextEncoder().encode("not even gzip"), "192.0.2.60");
     expect(r.status).toBe(429);
   });

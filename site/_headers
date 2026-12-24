@@ -1,5 +1,5 @@
 # Cloudflare Pages headers for zyperos.com; mk/site.sh copies this file into
-# the build. The screenshots, the 3D model and its script keep their names
+# the build. The screenshots and the 3D models keep their names
 # when they change, so a day, served stale for a week while it refreshes. The
 # icons, the manifest and the social cards live at names browsers and crawlers
 # look up by convention, so a week. HTML keeps the platform default, so an
@@ -9,14 +9,51 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /models/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-/pixel2.js
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 # The blog's style sheet and script: their links carry ?v= of the content
 # (mk/blog.py), so a change is a new address and a year is safe
 /blog.css
   Cache-Control: public, max-age=31536000, immutable
 /blog.js
   Cache-Control: public, max-age=31536000, immutable
+# The other style sheets and scripts, the same way (mk/site.sh, mk/site_header.py)
+/header.css
+  Cache-Control: public, max-age=31536000, immutable
+/header.js
+  Cache-Control: public, max-age=31536000, immutable
+/landing.css
+  Cache-Control: public, max-age=31536000, immutable
+/landing.js
+  Cache-Control: public, max-age=31536000, immutable
+/hero.js
+  Cache-Control: public, max-age=31536000, immutable
+/player-two.css
+  Cache-Control: public, max-age=31536000, immutable
+/player-two.js
+  Cache-Control: public, max-age=31536000, immutable
+/music.js
+  Cache-Control: public, max-age=31536000, immutable
+/pixel2.js
+  Cache-Control: public, max-age=31536000, immutable
+/videos.css
+  Cache-Control: public, max-age=31536000, immutable
+/videos.js
+  Cache-Control: public, max-age=31536000, immutable
+/docs.css
+  Cache-Control: public, max-age=31536000, immutable
+/docs.js
+  Cache-Control: public, max-age=31536000, immutable
+/tip.css
+  Cache-Control: public, max-age=31536000, immutable
+/tip.js
+  Cache-Control: public, max-age=31536000, immutable
+/download.css
+  Cache-Control: public, max-age=31536000, immutable
+/downloads.js
+  Cache-Control: public, max-age=31536000, immutable
+# A font's version is in its name; the Board's test site reads it from here too
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
 /blog/feed.xml
   Content-Type: application/rss+xml; charset=utf-8
 
@@ -31,8 +68,6 @@
 /icon-192.png
   Cache-Control: public, max-age=604800
 /icon-512.png
-  Cache-Control: public, max-age=604800
-/og.png
   Cache-Control: public, max-age=604800
 /og/*
   Cache-Control: public, max-age=604800

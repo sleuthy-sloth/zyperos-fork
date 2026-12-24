@@ -3,12 +3,14 @@
 // token before a request reaches it: ctx.props holds { personId, client },
 // ctx.auth the granted scopes. Every call loads the person again, so a block
 // or a lost role counts at once.
-import { now } from "../db.js";
+import { now, dbRefused } from "../db.js";
 import { withContext } from "../ctx.js";
 import { currentPerson } from "../auth/session.js";
 import { TOOLS, NOTE } from "./tools.js";
 import { answerElicit } from "./approve.js";
 import { EVENTS_EXT, eventsList, eventsPoll, eventsStream } from "./events.js";
+import { unlimited } from "../limits.js";
+import { saving, SAVES } from "../reads.js";
 
 const MAX_BODY = 256 * 1024;
 const VERSIONS = ["2025-06-18", "2025-11-25", "2025-03-26"];
@@ -87,9 +89,11 @@ export const mcp = {
     if (!person || person.blocked) return fail(msg.id, -32001, "This account cannot use the Board's tools.", 403);
     const p = msg.params || {};
     const name = String(client || "a tool").slice(0, 60);
-    // Every call counts toward the minute's limit; changes also toward the hour's
+    // Every call counts toward the minute's limit; changes also toward the
+    // hour's. A maintainer's tools have neither: their public changes wait as
+    // drafts for their own OK
     const t0 = TOOLS.find(x => msg.method === "tools/call" && x.name === p.name);
-    const busy = await limit(env, `${person.id}:${(ctx.auth && ctx.auth.clientId) || name}`, !!(t0 && t0.scope !== "read"));
+    const busy = unlimited(person) ? null : await limit(env, `${person.id}:${(ctx.auth && ctx.auth.clientId) || name}`, !!(t0 && t0.scope !== "read"));
     if (busy) return msg.method === "tools/call" ? reply(msg.id, { isError: true, content: [{ type: "text", text: busy }] }) : fail(msg.id, -32002, busy);
     const meta = (p && typeof p._meta === "object" && p._meta) || {};
     if (meta["io.modelcontextprotocol/protocolVersion"] !== undefined || msg.method === "server/discover" || MODERN.includes(req.headers.get("mcp-protocol-version")))
@@ -130,12 +134,15 @@ export const mcp = {
 // A tool's call, for both eras: its result, or a Response it made itself
 async function callTool(env, ctx, person, name, session, scope, t, p, rpcId) {
   try {
+    if (t.polled && await saving(env)) return { isError: true, content: [{ type: "text", text: SAVES }] };
     const out = await t.run({ env, ctx, person, client: name, session, scope, args: p.arguments && typeof p.arguments === "object" ? p.arguments : {}, rpcId });
     if (out instanceof Response) return out;
     if (out && out.error) return { isError: true, content: [{ type: "text", text: out.error }] };
     const data = { note: NOTE, ...out };
     return { content: [{ type: "text", text: JSON.stringify(data, null, 1) }], structuredContent: data };
-  } catch {
+  } catch (e) {
+    // The whole Board's answer (src/soft.js), which says until when
+    if (dbRefused(e)) throw e;
     return { isError: true, content: [{ type: "text", text: "That did not work. Try again later." }] };
   }
 }

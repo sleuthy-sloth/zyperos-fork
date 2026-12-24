@@ -58,7 +58,7 @@ size_t webtheme_css(const ds_theme *t, bool dark, bool square, char *out, size_t
 			return 0;
 	}
 	/* The lifts are the page's own for the theme, which play.css makes from
-	 * DESIGN.md 7 (tools/designdef.py); check-webtheme holds these to its
+	 * DESIGN.md 7 (design/tools/designdef.py); check-webtheme holds these to its
 	 * blocks. Light's lift is a shadow of the ink, dark's a glow of the dim
 	 * text, so both follow the colors set above. */
 	if (!put(out, cap, &at, "\t--panel-lift: %s;\n\t--small-lift: %s;\n\t--corner: %d;\n}\n",

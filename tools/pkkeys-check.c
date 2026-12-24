@@ -721,11 +721,20 @@ static void the_log(void)
 
 /* ---- through the launcher's database ------------------------------------------------ */
 
+/* Where the scratch databases go: memory where Linux has it (/dev/shm). This
+ * check makes them by the hundred, 8,227 flushes to the disk in a run, and
+ * none of them is about the disk: as Docker's stalled for a minute, the
+ * checks beside it lost that minute and this one passed its 120 s limit */
+static const char *scratch_root(void)
+{
+	return access("/dev/shm", W_OK | X_OK) == 0 ? "/dev/shm" : "/tmp";
+}
+
 /* `boost`: the same presses through the boost (pk_press), as portkeys makes
  * them now, which saves and says the same, the top never reached */
 static void the_database(bool boost)
 {
-	char dir[] = "/tmp/zyperos-pkkeys-XXXXXX", path[128], bl[128], share[160];
+	char dir[64], path[128], bl[128], share[160];
 	pk_boost bo;
 	static const char *want =
 		"portkeys: volume 4 -> 5 (VOL+)\n"
@@ -737,6 +746,7 @@ static void the_database(bool boost)
 	rig r;
 	FILE *f;
 
+	snprintf(dir, sizeof dir, "%s/zyperos-pkkeys-XXXXXX", scratch_root());
 	if (!mkdtemp(dir)) {
 		ck(0, "db: a scratch directory");
 		return;
@@ -979,7 +989,7 @@ static bool scratch_make(scratch *sc, int vol, int bright, int vcells, int bcell
 {
 	db *d;
 
-	snprintf(sc->dir, sizeof sc->dir, "/tmp/zyperos-pkboost-XXXXXX");
+	snprintf(sc->dir, sizeof sc->dir, "%s/zyperos-pkboost-XXXXXX", scratch_root());
 	if (!mkdtemp(sc->dir)) return false;
 	snprintf(sc->db, sizeof sc->db, "%s/zyperos.db", sc->dir);
 	snprintf(sc->run, sizeof sc->run, "%s/run", sc->dir);
@@ -1442,7 +1452,7 @@ static void the_level_pop(void)
 	/* into the file, as the port's plugin takes it */
 	{
 		size_t n;
-		char *wav = file_read("res/sounds/wood/move.wav", 1L << 20, &n);
+		char *wav = file_read("design/sounds/wood/move.wav", 1L << 20, &n);
 		int frames = 0, fd, ok = 1;
 		int16_t *pcm = wav ? uisound_wav((const uint8_t *)wav, n, &frames) : NULL;
 		const volatile eq_share *m = NULL;

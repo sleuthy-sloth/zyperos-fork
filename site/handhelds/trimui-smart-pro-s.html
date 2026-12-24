@@ -1,7 +1,6 @@
 title: TrimUI Smart Pro S Custom Firmware: ZyperOS on the TG5050
 description: ZyperOS 1.1.2 has its own image for the TrimUI Smart Pro S (TG5050, Allwinner A523): what it has and how to install it.
 summary: The Smart Pro S (TG5050) on an image of its own, for its A523.
-card: An image of its own for the A523. From ZyperOS 1.1.2.
 device: smartpros
 crumb: TrimUI Smart Pro S
 weight: 13
@@ -54,9 +53,13 @@ guides: zyperos-guide, zyperos-systems-and-folders, zyperos-controls-and-saves
   <li>Follow the first start's setup: pick your language, and the tutorial shows you each button.</li>
 </ol>
 
+<p>Card didn’t start? <a href="/fix/">See what to do</a>.</p>
+
 <h2 id="questions">Questions</h2>
 <h3>Does ZyperOS run on the TrimUI Smart Pro S?</h3>
 <p>Yes, from ZyperOS 1.1.2, on an image of its own for its A523 chip.</p>
+<h3>Can I write the Smart Pro S's card image with Raspberry Pi Imager or balenaEtcher?</h3>
+<p>Not on its own: the image lacks ARM's graphics library, which the Smart Pro S needs to start. Use ZyperOS Installer, which adds it.</p>
 <h3>Is it the Smart Pro's card?</h3>
 <p>No. The Smart Pro S has another chip, the A523, so it has its own image, its own kernel and its own graphics driver. The <a href="/handhelds/trimui-smart-pro/">TrimUI Smart Pro</a> keeps its own card.</p>
 <h3>Does it erase TrimUI's system?</h3>

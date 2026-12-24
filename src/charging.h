@@ -130,6 +130,7 @@ typedef enum {
 	CS_UNPLUGGED,   /* "Unplugged", then the handheld turns off */
 	CS_START,       /* POWER held: ZyperOS starts */
 	CS_OFF,         /* turn the handheld off now */
+	CS_OVER,        /* the charge is over: off, and to stay off on the cable */
 } cs_step;
 
 typedef struct {
@@ -149,6 +150,44 @@ void ch_screen_start(ch_screen *s, unsigned now);
  * Unplugged, POWER down is CS_START at once. */
 cs_step ch_screen_tick(ch_screen *s, unsigned now, bool any_press, bool power_down,
                        bool online);
+
+/* ---- a charge that is over -------------------------------------------------
+ *
+ * The R36S's DC port feeds a linear charger of its own (docs/devices/r36s.md,
+ * "Charging"), which ends a charge once what it gives falls to a tenth of its
+ * current. The handheld's own draw goes through it too, and by the numbers
+ * that alone is more: turned on, it does not end one. An R36S Plus left on
+ * this screen was hot after hours on the charger, and cool when charged
+ * turned off (Board #244, 2026-12-22). Off, the chip sees the
+ * battery alone, tops it up, ends the charge by itself and starts another
+ * when the battery needs one. So this screen, dark, turns such a handheld off
+ * once the charge is over, and nothing of the charge is lost if that was a
+ * little early.
+ *
+ * That charger says nothing to the system, so over is what it goes by itself:
+ * the battery taking under a tenth of its 1 A. Not the level alone, which
+ * the kernel calls 100% from 500 mA down. */
+#define CH_MA_OVER   100
+/* Settled at the top it reads a little under the design's voltage */
+#define CH_MV_SETTLE 50
+/* ...and that for ten minutes in a row, not on one reading */
+#define CH_OVER_MS   600000u
+
+/* Whether `r`'s charge is over on such a charger; `design_mv` the battery's
+ * maximum voltage by its design, 0 or less for not read */
+bool ch_dc_over(const ch_reading *r, int design_mv);
+
+typedef struct {
+	bool     over;
+	unsigned since;
+} ch_over;
+
+/* After each reading, plat_charge_over's answer */
+void ch_over_note(ch_over *o, unsigned now, bool over);
+
+/* Over for CH_OVER_MS, on a dark screen: turn the handheld off (CS_OVER).
+ * Never on a lit one, which somebody has just pressed a button on */
+bool ch_over_due(const ch_over *o, unsigned now, cs_step step);
 
 /* How far POWER's hold has got, 0 to 1 */
 float ch_screen_hold(const ch_screen *s, unsigned now);

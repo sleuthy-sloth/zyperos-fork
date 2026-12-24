@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Turn a mock-kit page into one self-contained HTML file.
 
-    python3 tools/mockpage.py docs/design/mock/components.html OUT.html
+    python3 tools/mockpage.py design/mock/components.html OUT.html
 
-A page in docs/design/mock/ links kit.css, tokens.js and kit.js beside it and
+A page in design/mock/ links kit.css, tokens.js and kit.js beside it and
 marks where Zyper goes with <!--ZYPER-->; an Artifact page has to carry all
 of it inline. This puts kit.css in a <style>, the two scripts in <script>s
 and res/web/zyper.svg in an SVG <symbol id="zyper">, and writes OUT. A page
-that links sounds.js, the sound lab's WAVs (tools/gensounds.py --lab), or
+that links sounds.js, the sound lab's WAVs (design/tools/gensounds.py --lab), or
 menu-music.js, the menu music lab's tracks (tools/bgm-tracks.py lab), or
 portal.js, the File Transfer page's stylesheet and icons (tools/mockportal.py),
 or ideas.js, a local lab's 1.0.6 pieces and player (labs are kept outside the repo), gets that inlined too; the music lab's MP3s stay files beside the page.

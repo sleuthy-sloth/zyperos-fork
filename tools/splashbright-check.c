@@ -20,6 +20,7 @@
 #include "../plastron/buildroot/package/splash/src/bright.h"
 #include "../src/brightseed.h"
 #include "../src/device/brick_levels.h"
+#include "../src/device/rg35xxsp_levels.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -227,6 +228,33 @@ int main(void)
 		      strstr(mk, "-Wall -Wextra $(SPLASH_CFLAGS)"),
 		      "splash.mk: builds splash-fb.c against both headers, and again when one changes");
 		free(fb); free(apply); free(mk); free(seed); free(db); free(first); free(rung); free(word);
+	}
+
+	printf("  a new card on a backlight in /sys/class/backlight (splash.c):\n");
+	CHECK(splash_bright_sysfs_first("-", 0, 755, 2499) == 755, "\"-\" and the backlight at 0: the new card's level");
+	CHECK(splash_bright_sysfs_first("-", 300, 755, 2499) == -1, "\"-\" and a backlight the kernel lit: left alone");
+	CHECK(splash_bright_sysfs_first("-", -1, 755, 2499) == -1, "\"-\" and a backlight that cannot be read: left alone");
+	CHECK(splash_bright_sysfs_first("-", 0, 0, 2499) == -1, "\"-\" where the handheld names no level: none");
+	CHECK(splash_bright_sysfs_first("-", 0, 3000, 2499) == -1, "a level above the backlight's maximum: none");
+	CHECK(splash_bright_sysfs_first("559", 0, 755, 2499) == 559 && splash_bright_sysfs_first("559", 900, 755, 2499) == 559,
+	      "a level kept: the player's, whatever the backlight is at");
+	CHECK(splash_bright_sysfs_first(NULL, 0, 755, 2499) == -1 && splash_bright_sysfs_first("0", 0, 755, 2499) == -1,
+	      "no zybright, or 0: none");
+	{
+		static const int ladder[] = RG35XXSP_BRIGHT_LADDER;
+		char *src = slurp(SPLASH "splash.c"), *apply = function(src, "static void bright_apply(void)");
+		char *mk = slurp("plastron/buildroot/package/splash/splash.mk");
+		char *cfg = slurp("plastron/buildroot/board/rg35xxsp/rg35xxsp.config");
+		char *at = cfg ? strstr(cfg, "\nBR2_PACKAGE_SPLASH_FIRST_BRIGHT=") : NULL;
+		long level = at ? strtol(strchr(at, '=') + 1, NULL, 10) : -1;
+
+		CHECK(level == ladder[BRIGHT_SEED_RUNG],
+		      "rg35xxsp.config: the level is the seed rung on the RG35XX SP's ladder, as the launcher starts a new card");
+		CHECK(apply && strstr(apply, "splash_bright_sysfs_first(w, now, SPLASH_FIRST_BRIGHT, max)"),
+		      "splash.c's bright_apply: \"-\" reaches it, as it ships");
+		CHECK(mk && strstr(mk, "-DSPLASH_FIRST_BRIGHT=$(or $(BR2_PACKAGE_SPLASH_FIRST_BRIGHT),0)"),
+		      "splash.mk: splash.c is built with the config's level");
+		free(src); free(apply); free(mk); free(cfg);
 	}
 
 	printf("  set before the first light, in the sources as they ship:\n");

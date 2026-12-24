@@ -100,7 +100,7 @@ static void the_memo(SDL_Renderer *r)
 	clock_t t0;
 	double first, again;
 
-	if (!ui_init(r, "res/fonts/menu.ttf")) { ck(0, "ui_init", "", 0); return; }
+	if (!ui_init(r, "design/fonts/menu.ttf")) { ck(0, "ui_init", "", 0); return; }
 	a = ui_font(UI_F_TITLE);
 	b = ui_font(UI_F_META);
 	measures_agree(a, "first time");
@@ -151,10 +151,10 @@ int main(void)
 	for (th = 0; th < DS_THEMES; th++) {
 		size_t i;
 		theme_init(th == DS_LIGHT ? APPEAR_LIGHT : APPEAR_DARK);
-		if (!ui_init(r, "res/fonts/menu.ttf") || !frame(r, 255, reference)) return 1;
+		if (!ui_init(r, "design/fonts/menu.ttf") || !frame(r, 255, reference)) return 1;
 		ui_quit();
 		for (i = 0; i < sizeof starts / sizeof starts[0]; i++) {
-			if (!ui_init(r, "res/fonts/menu.ttf") || !frame(r, starts[i], actual)) return 1;
+			if (!ui_init(r, "design/fonts/menu.ttf") || !frame(r, starts[i], actual)) return 1;
 			if (!memcmp(reference, actual, sizeof actual)) {
 				fprintf(stderr, "FAIL theme %d: a fading line must start dimmer\n", th);
 				fails++;

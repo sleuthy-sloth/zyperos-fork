@@ -28,7 +28,7 @@
  * the pictures of in a folder of its own (src/paneldir.h) has its lines
  * in that folder's slow/ */
 #define SLOW_DIR        "/usr/share/splash/slow"
-/* The tester's view's letters at this panel's scale (tools/genbootslow.py,
+/* The tester's view's letters at this panel's scale (design/tools/genbootslow.py,
  * glyphs.bin beside the lines), else the start's line's */
 #define SLOW_GLYPHS     "/usr/share/splash/glyphs.bin"
 

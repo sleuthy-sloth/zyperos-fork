@@ -230,10 +230,28 @@ static bool look(db *dev, unsigned now_ms, bool take)
 				plat_usb_link(1);
 			}
 			if (!g_xw_on) settle_follow(peer == USB_PEER_COMPUTER, now_ms);
+			/* A development image asks nothing: its link is the
+			 * developer's. Developer Mode on a release image asks
+			 * Computer Connected at each plug of a computer as it is
+			 * asked with it off, its link and SSH kept beside the
+			 * question whatever the answer (Charge Only keeps them,
+			 * usblink_hold). A computer already on the cable as the
+			 * launcher starts (a restart, a deploy over SSH) is no plug:
+			 * not asked. */
+			if (usblink_dev_image() || peer != USB_PEER_COMPUTER || g_peer == -2 || g_xw_on) {
+				if (peer != USB_PEER_COMPUTER) g_fed_said = false;
+				g_asked = peer == USB_PEER_COMPUTER;
+				g_peer = peer;
+				g_want = false;
+				return false;
+			}
+			if (g_peer != USB_PEER_COMPUTER) {
+				g_asked = false;
+				fprintf(stderr, "usb: a computer is on the cable (Developer Mode: asked, SSH beside it)\n");
+			}
 			g_peer = peer;
-			g_asked = peer == USB_PEER_COMPUTER;
-			g_want = false;
-			return false;
+			g_want = !g_asked && fed_lets_ask();
+			goto asked;
 		}
 		if (peer != USB_PEER_COMPUTER) {
 			/* Out, or only a charger: whatever this plug had ends */
@@ -248,6 +266,7 @@ static bool look(db *dev, unsigned now_ms, bool take)
 		g_peer = peer;
 		g_want = !g_asked && fed_lets_ask();
 	}
+asked:
 	if (!g_want) return false;
 	if (take) {
 		g_asked = true;
@@ -272,6 +291,9 @@ void usblink_hold(bool on)
 	g_want = false;
 	g_held = on;
 	g_dev_answer = on;
+	/* Charge Only with Developer Mode on a release image: its link (and the
+	 * SSH on it) stays, as the question says */
+	if (!on && g_release_dev && !usblink_dev_image()) return;
 	plat_usb_link(on ? 1 : 0);
 }
 
@@ -355,22 +377,32 @@ void usblink_after_transfer(db *dev)
 	 * computer's session is left, which the link off ends ("not attached"):
 	 * so never while the computer still has the gadget (usbport.h).
 	 * Developer Mode's link goes with the screen here. */
-	if (usbport_held()) {
+	if (usbport_held() && !usbport_kept()) {
 		plat_usb_link(0);
 		g_held = g_dev_answer = false;
 		usbport_hold(false);
 		return;
 	}
+	/* Kept for SSH over USB (usbport_keep): the screen's hold goes, the
+	 * port stays the computer's, and Developer Mode's link with it */
+	if (usbport_kept()) usbport_hold(false);
 	if (plat_usb_peer() == USB_PEER_UNKNOWN) return;
 	if (usblink_developer(dev) || g_dev_answer) return;
 	g_held = false;
 	plat_usb_link(0);
 }
 
-void usblink_port_start(void)
+void usblink_port_start(bool keep)
 {
 	if (!plat_usb_port()->host_default) return;
+	/* SSH over USB on: the port launch.sh's id still holds (a restart) is
+	 * this launcher's, its link too; or kept now (a power-on) */
+	if (keep && usbport_keep_found()) return;
 	usbport_reset();
+	if (keep) {
+		usbport_keep(true);
+		return;
+	}
 	/* a link left bound (a crash; a development image's S40usbgadget binds
 	 * it at boot) is let go, so a computer's session from before ends and
 	 * usbrole makes the port a host again */

@@ -1,0 +1,15 @@
+{
+  "about": "The languages zyperos.com's home page is in: ZyperOS's own ten, in its order. English is the source (site/index.html); mk/site_i18n.py writes each other one at /<dir>/ from site/i18n/<code>.json, which maps each English text of the page (and its scripts' t() words) to that language. code is the firmware's (res/strings), hreflang the page's, og its social card's locale. short is the language on the header's globe; offer and close are the bar a visitor whose browser asks for that language sees on another language's page.",
+  "languages": [
+    { "code": "en", "dir": "", "hreflang": "en", "og": "en_US", "name": "English", "short": "EN", "offer": "See this page in English", "close": "No, thanks" },
+    { "code": "zh-Hans", "dir": "zh-hans", "hreflang": "zh-Hans", "og": "zh_CN", "name": "简体中文", "short": "中文", "offer": "查看简体中文版", "close": "不用了" },
+    { "code": "es", "dir": "es", "hreflang": "es", "og": "es_ES", "name": "Español", "short": "ES", "offer": "Ver esta página en español", "close": "No, gracias" },
+    { "code": "pt-BR", "dir": "pt-br", "hreflang": "pt-BR", "og": "pt_BR", "name": "Português (Brasil)", "short": "PT", "offer": "Ver esta página em português", "close": "Não, obrigado" },
+    { "code": "fr", "dir": "fr", "hreflang": "fr", "og": "fr_FR", "name": "Français", "short": "FR", "offer": "Voir cette page en français", "close": "Non, merci" },
+    { "code": "de", "dir": "de", "hreflang": "de", "og": "de_DE", "name": "Deutsch", "short": "DE", "offer": "Diese Seite auf Deutsch ansehen", "close": "Nein, danke" },
+    { "code": "ja", "dir": "ja", "hreflang": "ja", "og": "ja_JP", "name": "日本語", "short": "日本語", "offer": "日本語で見る", "close": "閉じる" },
+    { "code": "it", "dir": "it", "hreflang": "it", "og": "it_IT", "name": "Italiano", "short": "IT", "offer": "Vedi questa pagina in italiano", "close": "No, grazie" },
+    { "code": "vi", "dir": "vi", "hreflang": "vi", "og": "vi_VN", "name": "Tiếng Việt", "short": "VI", "offer": "Xem trang này bằng tiếng Việt", "close": "Không, cảm ơn" },
+    { "code": "ko", "dir": "ko", "hreflang": "ko", "og": "ko_KR", "name": "한국어", "short": "한국어", "offer": "한국어로 보기", "close": "닫기" }
+  ]
+}

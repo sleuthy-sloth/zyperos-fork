@@ -42,6 +42,10 @@ typedef struct {
 	 * up_notice_watch; the last start's restart, lastboot_watch): its two
 	 * lines and no thermometer; "" for the heat */
 	char     line1[160], line2[256];
+	/* The last start's restart has a key (DESIGN.md 11.70): a row under
+	 * its lines, X and Report a Bug, and he waits for a press in place of
+	 * hold-heat (heatpop_away, from the home's keys) */
+	bool     key, wait;
 } heatpop_state;
 
 /* What main.c uses of it; each is described where it is defined */
@@ -98,6 +102,8 @@ bool libpop_drawn(void);
 void libpop_shot(app *a, unsigned up_at, unsigned now);
 void heatpop_show(unsigned now);
 void heatpop_draw(app *a, unsigned now);
+/* A press while he waits with his key row (the restart's): he goes */
+void heatpop_away(unsigned now);
 /* Zyper's bubble saying the last start's restart (src/lastboot.h), after
  * heatpop_show */
 void lastboot_bubble(const lastboot *lb);

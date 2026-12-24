@@ -7,7 +7,7 @@ published: 2026-11-14
 updated: 2026-12-16
 image: systems
 image_alt: The ZyperOS home screen with its original system illustrations
-related: add-games-gkd-pixel-2, gkd-pixel-2-bios-files, zyperos-controls-and-saves
+related: zyperos-add-games, zyperos-bios-files, zyperos-controls-and-saves
 weight: 15
 ---
 <p>ZyperOS 1.1.2 supports 45 systems and a separate Ports shelf. This reference lists every game folder, accepted file type and emulator. Use it when you add games or a game does not appear.</p>
@@ -19,9 +19,9 @@ weight: 15
   <li>Find your system in the table below.</li>
   <li>Copy the game into that system's folder under <code>Roms/</code>.</li>
   <li>Check that its file type matches the table.</li>
-  <li>Add any required files from the <a href="/blog/gkd-pixel-2-bios-files/">BIOS guide</a>.</li>
+  <li>Add any required files from the <a href="/blog/zyperos-bios-files/">BIOS guide</a>.</li>
 </ol>
-<p>The <a href="/blog/add-games-gkd-pixel-2/">adding games guide</a> explains card readers, USB and Wi-Fi transfers. An empty system stays hidden on the home screen.</p>
+<p>The <a href="/blog/zyperos-add-games/">adding games guide</a> explains card readers, USB and Wi-Fi transfers. An empty system stays hidden on the home screen.</p>
 
 <h2>Full system table</h2>
 <p>Folder names appear exactly as ZyperOS uses them. On a narrow screen, scroll the table sideways to see the file types and emulator.</p>
@@ -97,7 +97,7 @@ Disc 2.chd</code></pre>
   <li><strong>TIC-80:</strong> use <code>.tic</code> files or PNG cart images. Its saved game data works, but its core has no save states.</li>
   <li><strong>SuperGrafx:</strong> put <code>.sgx</code> games, zipped or not, on the TurboGrafx-16 shelf. They always start on Beetle SuperGrafx, as Beetle PCE Fast has no SuperGrafx.</li>
   <li><strong>PSP:</strong> use one of the four file types in the table. PPSSPP needs no separate BIOS. Its game saves use <code>Saves/PSP/SAVEDATA</code>.</li>
-  <li><strong>Ports:</strong> the <code>.sh</code> launcher goes directly in <code>Roms/Ports</code>, with the port's data folder beside it. Follow the <a href="/blog/portmaster-gkd-pixel-2/">PortMaster guide</a> for installation.</li>
+  <li><strong>Ports:</strong> the <code>.sh</code> launcher goes directly in <code>Roms/Ports</code>, with the port's data folder beside it. Follow the <a href="/blog/zyperos-portmaster/">PortMaster guide</a> for installation.</li>
 </ul>
 
 <h2>Doom games and mods</h2>
@@ -110,6 +110,6 @@ my-mod.wad</code></pre>
 <h2>Use folders from another system</h2>
 <p>ZyperOS also accepts EmulationStation folder names, such as <code>gba</code>, <code>nds</code>, <code>psx</code> and <code>megadrive</code>. Copy those system folders into <code>Roms/</code>.</p>
 <p>Each system reads one folder. ZyperOS uses its normal folder when that folder contains a game. Otherwise, it uses the accepted alternate folder with the most games. It does not combine both folders into one shelf.</p>
-<p>Put games for one system together if you want them on one shelf. The <a href="/blog/add-games-gkd-pixel-2/#my-games-do-not-show-up">missing games checks</a> cover rescanning and file types.</p>
+<p>Put games for one system together if you want them on one shelf. The <a href="/blog/zyperos-add-games/#my-games-do-not-show-up">missing games checks</a> cover rescanning and file types.</p>
 
 <p class="meta">Folder names and file types follow the ZyperOS 1.1.2 system configuration. Emulator names and special format notes follow its user documentation.</p>

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, sessionOf, mailbox } from "./helpers.js";
+import { netOf } from "../src/auth/email.js";
 
 let box, turnstile;
 beforeEach(async () => {
@@ -37,6 +38,45 @@ describe("asking for a link", () => {
     expect(m.from).toEqual({ email: "board@zyperos.com", name: "ZyperOS Board" });
     expect(linkIn(m)).toMatch(/^\/board\/signin\/email\//);
     expect(codeIn(m)).toMatch(/^\d{6}$/);
+  });
+  it("goes through Resend when its key is set; one that could not go says so, and can be asked for again at once", async () => {
+    let status = 429; const sent = [], log = vi.spyOn(console, "error").mockImplementation(() => {});
+    globalThis.fetch.mockImplementation(async (url, init) => {
+      if (String(url).includes("turnstile")) return Response.json({ success: true });
+      sent.push(JSON.parse(init.body)); return Response.json({ name: "daily_quota_exceeded", id: "e" }, { status });
+    });
+    const go = () => call("/board/signin/email", { method: "POST", form: { email: "dario@example.com", "cf-turnstile-response": "tok" }, envOver: { SEND_EMAIL: "", RESEND_KEY: "k", EMAIL: box } });
+    let r = await go();
+    expect(r.status).toBe(400);
+    expect(await r.text()).toContain("The email could not be sent.");
+    expect(log.mock.calls.flat().join(" ")).not.toContain("@");
+    status = 200; r = await go();
+    expect(await r.text()).toContain("Check your email");
+    expect(sent).toHaveLength(2);
+    expect(sent[1].html).toContain(">Sign in</a>");
+    expect(box.sent).toHaveLength(0);
+  });
+  it("one place asks for a few a day, and keeps nobody else out of their own address", async () => {
+    const from = (email, ip) => call("/board/signin/email", { method: "POST", form: { email, "cf-turnstile-response": "tok" }, headers: { "CF-Connecting-IP": ip }, envOver: { EMAIL: box } });
+    const later = () => env.DB.prepare("UPDATE login_links SET created_at = created_at - 120000").run();
+    for (let i = 0; i < 8; i++) { expect((await from("dario@example.com", "203.0.113.7")).status).toBe(200); await later(); }
+    expect((await from("dario@example.com", "203.0.113.7")).status).toBe(400);
+    expect((await from("dario@example.com", "203.0.113.8")).status).toBe(200);
+    expect(box.sent).toHaveLength(9);
+    // Kept as a hash, never the address itself
+    expect(JSON.stringify((await env.DB.prepare("SELECT k FROM hits").all()).results)).not.toMatch(/203\.0|@/);
+    // A home's whole IPv6 network is one place
+    expect(netOf("2001:db8::a:b:c:d")).toBe(netOf("2001:db8:0:0:1:2:3:4"));
+    expect(netOf("2001:db8:0:1::1")).not.toBe(netOf("2001:db8::1"));
+  });
+  it("leaves the updates their share of Resend's day, with one answer whether the address is known or not", async () => {
+    for (let i = 0; i < 40; i++) await env.DB.prepare("INSERT INTO login_links (token_hash, code_hash, nonce_hash, email, expires_at, created_at) VALUES (?, 'c', 'n', ?, 0, ?)").bind("t" + i, `p${i}@example.com`, Date.now() - 3600000).run();
+    await env.DB.prepare("INSERT INTO people (name, email, created_at) VALUES ('rui', 'rui@example.com', 1)").run();
+    const go = async email => { const r = await call("/board/signin/email", { method: "POST", form: { email, "cf-turnstile-response": "tok" }, envOver: { SEND_EMAIL: "", RESEND_KEY: "k" } }); return [r.status, (await r.text()).replaceAll(email, "")]; };
+    const known = await go("rui@example.com");
+    expect(known[0]).toBe(400);
+    expect(known[1]).toContain("The email could not be sent.");
+    expect(await go("new@example.com")).toEqual(known);
   });
   it("sends nothing more within a minute, and says the same", async () => {
     await ask();
@@ -119,6 +159,18 @@ describe("the code, for a link opened on another device", () => {
     for (let i = 0; i < 5; i++) await call("/board/signin/code", { method: "POST", form: { email: "dario@example.com", code: wrong } });
     const r = await call("/board/signin/code", { method: "POST", form: { email: "dario@example.com", code } });
     expect(r.status).toBe(400);
+  });
+  it("is drawn again from 2^32's last, partial million, so each code is as likely", async () => {
+    // 4294000000 % 1000000 would give 000000, and 4294967295 would give 967295
+    const draws = [4294000000, 4294967295, 1234567];
+    const real = crypto.getRandomValues.bind(crypto);
+    vi.spyOn(crypto, "getRandomValues").mockImplementation(a => {
+      if (a instanceof Uint32Array && draws.length) { a[0] = draws.shift(); return a; }
+      return real(a);
+    });
+    await ask();
+    expect(draws).toEqual([]);
+    expect(codeIn(box.sent[0])).toBe("234567");
   });
 });
 

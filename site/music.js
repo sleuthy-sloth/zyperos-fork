@@ -1,5 +1,7 @@
 /* Short, licensed menu-music previews. Nothing loads or plays automatically. */
 (() => {
+  // The page's language's words for the ones this script writes (mk/site_i18n.py; none on the English page)
+  const t = (() => { let w = {}; try { w = JSON.parse(document.getElementById('page-words')?.textContent || '{}'); } catch { /* English */ } return s => w[s] || s; })();
   const section = document.querySelector('#music');
   const audio = document.querySelector('#music-audio');
   const player = section.querySelector('.music-player');
@@ -23,11 +25,11 @@
   function displayPlayback() {
     const playing = !audio.paused && !audio.ended;
     player.dataset.playing = String(playing);
-    playButton.setAttribute('aria-label', playing ? 'Pause music preview' : 'Play music preview');
+    playButton.setAttribute('aria-label', playing ? t('Pause music preview') : t('Play music preview'));
     playButton.querySelector('path').setAttribute('d', playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M8 4v16l12-8z');
   }
   function failure() {
-    status.textContent = 'This preview could not play. Try another track.';
+    status.textContent = t('This preview could not play. Try another track.');
     status.hidden = false;
     displayPlayback();
   }
@@ -49,7 +51,7 @@
     selected = (index + covers.length) % covers.length;
     const cover = covers[selected];
     audio.src = `music/${cover.dataset.track}.mp3`;
-    audio.setAttribute('aria-label', `${cover.dataset.title} music preview`);
+    audio.setAttribute('aria-label', t('{title} music preview').replace('{title}', cover.dataset.title));
     covers.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
     section.querySelector('[data-track-title]').textContent = cover.dataset.title;
     section.querySelector('[data-track-artist]').textContent = cover.dataset.artist;
@@ -86,7 +88,7 @@
     const controller = new AbortController(); seekController = controller;
     const timeout = setTimeout(() => controller.abort(), 8000);
     audio.pause(); seek.disabled = true;
-    status.textContent = 'Loading preview…'; status.hidden = false;
+    status.textContent = t('Loading preview…'); status.hidden = false;
     try {
       const response = await fetch(source, { signal: controller.signal });
       if (!response.ok) throw new Error('Preview request failed');

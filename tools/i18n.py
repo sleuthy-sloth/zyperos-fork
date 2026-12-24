@@ -67,7 +67,7 @@ in it shows what does not fit before a translation does (make check-i18n-shots).
 Where an ID is used decides the check of its use: web.* on the page
 (res/web), or on the play page by its name without web. (its PIN gate's,
 gate.sub), play.* on the play page (res/web/play), boot.* by
-tools/genfirststart.py, everything else in the launcher's C (src/). Standard
+design/tools/genfirststart.py, everything else in the launcher's C (src/). Standard
 library only, but for --widths.
 """
 import glob
@@ -302,7 +302,7 @@ def c_literal(s):
 
 
 # The areas the launcher never reads: the pages' (res/web/i18n/) and the
-# boot screen's pictures' (tools/genfirststart.py). Left out of its tables.
+# boot screen's pictures' (design/tools/genfirststart.py). Left out of its tables.
 NOT_C = ("web.", "boot.", "play.")
 # The areas res/web/i18n/LANG.js carries, and where each is read
 PAGES = ("web.", "play.")
@@ -458,7 +458,7 @@ def outputs(strs):
 
 def uses():
     """{id: [where]} for the C enum names in src/, the page's keys in res/web,
-    the play page's in res/web/play, and boot.* in tools/genfirststart.py"""
+    the play page's in res/web/play, and boot.* in design/tools/genfirststart.py"""
     c, web = {}, {}
     for path in glob.glob(os.path.join(ROOT, "src", "*.[ch]")) + glob.glob(os.path.join(ROOT, "src", "device", "*.[ch]")):
         if os.path.basename(path).startswith("i18n"):
@@ -531,7 +531,7 @@ def font_chars(path):
 
 
 # Which fonts draw which language: Lexend everything but Chinese and
-# Japanese, which are drawn in tools/cjkfont.py's cuts of Noto Sans SC and
+# Japanese, which are drawn in design/tools/cjkfont.py's cuts of Noto Sans SC and
 # Noto Sans JP (the two write some of the same characters differently)
 FONTS = {"zh-Hans": ("zh-menu.otf", "zh-title.otf"), "ja": ("ja-menu.otf", "ja-title.otf"),
          "ko": ("ko-menu.ttf", "ko-title.ttf")}
@@ -544,12 +544,12 @@ def check_glyphs(strs, errors):
     each in its own)"""
     have = {}
     for name in LATIN_FONTS + tuple(x for v in FONTS.values() for x in v):
-        path = os.path.join(ROOT, "res", "fonts", name)
+        path = os.path.join(ROOT, "design", "fonts", name)
         have[name] = font_chars(path) if os.path.exists(path) else None
     for code in CODES:
         for name in FONTS.get(code, LATIN_FONTS):
             if have[name] is None:
-                errors.append("res/fonts/%s is missing: run python3 tools/cjkfont.py" % name)
+                errors.append("design/fonts/%s is missing: run python3 design/tools/cjkfont.py" % name)
                 continue
             texts = [lname for c, lname, _, _ in LANGS if c == code]
             for s in strs:
@@ -559,9 +559,9 @@ def check_glyphs(strs, errors):
                 texts += [pseudo(t) for t in texts if t]
             missing = sorted({ch for t in texts for ch in (t or "") if ch not in have[name] and ch != "\n"})
             if missing:
-                errors.append("res/fonts/%s lacks %s for %s%s" % (
+                errors.append("design/fonts/%s lacks %s for %s%s" % (
                     name, " ".join("U+%04X %s" % (ord(c), c) for c in missing[:12]), code,
-                    "; run python3 tools/cjkfont.py" if code in FONTS else ""))
+                    "; run python3 design/tools/cjkfont.py" if code in FONTS else ""))
 
 
 def check_uses(strs, errors):
@@ -829,7 +829,7 @@ def widths(strs):
     """Each string's widest translation against its English, in the UI font at
     the menu size: where a layout made for English is most likely to overflow"""
     from PIL import ImageFont
-    f = ImageFont.truetype(os.path.join(ROOT, "res", "fonts", "menu.ttf"), 49)
+    f = ImageFont.truetype(os.path.join(ROOT, "design", "fonts", "menu.ttf"), 49)
     rows = []
     for s in strs:
         en = get(s, "en", 1 if s.plural else 0)

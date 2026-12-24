@@ -37,22 +37,23 @@ for use of some trade names, trademarks, or service marks":
       for handheld game consoles, or of anything substantially similar;
     - the name "ZyperOS Installer";
     - Zyper, the miniature schnauzer mascot, and his artwork, including the
-      files res/zyper.png, res/readme/zyper.png, res/readme/zyper-photo.jpg,
-      res/loading/zyper-*.png and res/loading/light/zyper-*.png, the
-      first-start screens under res/boot/first-start/ (both themes, every
+      files design/brand/zyper-photo.png, design/brand/zyper.png, res/readme/zyper-photo.jpg,
+      design/illustrations/loading/zyper-*.png and design/illustrations/loading/light/zyper-*.png, the
+      first-start screens under design/illustrations/boot/first-start/ (both themes, every
       language) and the boot images made from them in
       plastron/buildroot/package/splash/, res/web/zyper*.svg,
-      res/boot/zyperos-fly.mp4, installer/ui/zyper*.svg, and Zyper as the
-      launcher draws him;
-    - the ZyperOS logo, wordmark, and lockup, including res/readme/lockup.png,
-      res/readme/lockup-light.png, res/readme/wordmark.png, res/readme/icon.svg,
+      design/illustrations/boot/zyperos-fly.mp4, design/export/web/zyper*.png,
+      and Zyper as the launcher draws him;
+    - the ZyperOS logo, wordmark, and lockup, including design/brand/lockup.png,
+      design/brand/lockup-light.png, design/brand/wordmark.png, design/brand/icon.svg,
       res/web/icon.svg, res/web/mark.svg, res/web/mark-light.svg, the
-      installer icons under installer/src-tauri/icons/ and
-      installer/ui/mark*.svg, the Android app's icons and lockups under
+      installer icons under installer/src-tauri/icons/, the Android app's
+      icons and lockups under
       android/app/src/main/res/ (mipmap-*/ic_launcher*.png,
       drawable-nodpi/ic_launcher_foreground.png and
-      ic_launcher_monochrome.png, drawable-nodpi/zyper_lockup.png and
-      drawable-night-nodpi/zyper_lockup.png), and
+      ic_launcher_monochrome.png) and design/export/android/res/
+      (drawable-*/zyper_lockup*.png), the lockups and the wordmark at each
+      size under design/export/web/, and
       the site's favicon, app icons, and social preview image under site/;
     - the project website at https://zyperos.com.
 
@@ -117,9 +118,9 @@ Some parts of this repository are under other licenses:
 - mk/patches/ holds changes to other projects. Each patch is under the license
   of the project it changes.
 - src/third_party/ (minimp3, stb_vorbis) and the scripts in res/portmaster/
-  keep their own licenses, given in those files. The pictures in
-  res/portmaster/ and the system art (res/system-art/original,
-  res/system-icons) are ZyperOS's own.
+  keep their own licenses, given in those files. The system art
+  (design/systems/original, design/systems/system-icons), PortMaster's
+  covers and icon among it, is ZyperOS's own.
 - Art, music, fonts and every program a card carries keep their own licenses.
   THIRD-PARTY-LICENSES.md lists them.
 

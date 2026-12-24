@@ -1,0 +1,68 @@
+title: Nintendo DS on Your Retro Handheld With DSperate
+description: Play Nintendo DS games on your handheld with ZyperOS: DSperate built in, three screen layouts, a d-pad stylus, the game's language and your saves.
+summary: DSperate, three screen layouts, a d-pad stylus, the game's language, and how DraStic saves move over.
+crumb: Nintendo DS
+topic: guide
+published: 2026-11-07
+updated: 2026-12-21
+image: shelf
+image_alt: A system's games as a row of covers on the ZyperOS shelf
+related: zyperos-bios-files, zyperos-add-games, zyperos-portmaster
+weight: 60
+---
+<p>The Nintendo DS had two screens, one of them a touch screen. Each handheld ZyperOS runs on has one screen, and ZyperOS reads no touch on any of them. So a DS game needs a way to show both screens and to touch. ZyperOS runs DS games on DSperate, with a stylus you steer with the d-pad. This guide covers the emulator, the buttons, the screen layouts on each handheld's screen, the game's language and your saves.</p>
+<p class="note">These steps cover <strong>ZyperOS 1.1.2</strong>. Check your version in <strong>MENU &gt; About</strong>.</p>
+
+<h2>The emulator</h2>
+<p>DSperate is an open DS emulator (GPL-3.0) with an ARM64 JIT and NEON rendering. ZyperOS builds it with Thwonp's libretro wrapper from plorpOS and runs it inside its own emulator, Diatom, so a DS game gets ZyperOS's in-game menu: save, load, screens and stylus. It ships with ZyperOS, the same on every handheld, so there is nothing to add.</p>
+
+<h2>Adding DS games</h2>
+<p>Put <code>.nds</code> files, or <code>.zip</code> files with one inside, in <code>Roms/Nintendo DS</code>. <a href="/blog/zyperos-add-games/">The adding games guide</a> shows the ways to send them.</p>
+<p>Most DS sets are decrypted dumps, and those boot on DSperate's own free BIOS, with nothing else to add. An encrypted dump needs the DS's <code>bios7.bin</code>, <code>bios9.bin</code> and <code>firmware.bin</code>, loose in <code>Bios/</code>.</p>
+<p>A DS game reads its language from the firmware, and a <code>firmware.bin</code> carries the language of the console it was dumped from. ZyperOS tells DSperate which language to use with each game, and your <code>firmware.bin</code> is left as it is. Open the Nintendo DS shelf, press <kbd>MENU</kbd> and change <strong>Game Language</strong>: <strong>Auto</strong> follows <strong>MENU &gt; System &gt; Language</strong> where the DS has it (English, Español, Français, Deutsch, Italiano and 日本語) and is English where it does not (Português (Brasil), 简体中文, Tiếng Việt and 한국어), or pick one of the languages outright. A game resumes where you left it only in the language you left it in. After you change <strong>Game Language</strong>, a game left in another language starts fresh in the new one, with a note that says why, and its battery save keeps your progress. A save state you load yourself keeps the language it was saved in, and <strong>Reset</strong> in the in-game menu starts the game again in the row's language.</p>
+
+<h2>The buttons on DSperate</h2>
+<p>A game starts with the top screen alone. The shoulders do the rest:</p>
+<ul>
+  <li><kbd>L1</kbd> and <kbd>R1</kbd> are the DS's L and R.</li>
+  <li><kbd>L2</kbd> shows the other screen.</li>
+  <li><kbd>R2</kbd> shows the bottom screen and turns the stylus on: the d-pad moves a cursor and <kbd>A</kbd> touches. On a handheld with a left stick, the stick moves the cursor too, while the game's <strong>Left Stick as D-pad</strong> is on, as it is from the start. <kbd>R2</kbd> again turns the stylus off and goes back.</li>
+  <li><kbd>MENU</kbd> opens ZyperOS's in-game menu. <strong>Hotkeys</strong>, at the end of its <strong>Controls</strong> tab, has a page for the two screens and the stylus.</li>
+</ul>
+
+<h2>Three screen layouts</h2>
+<p>The in-game menu's <strong>Display</strong> tab has a <strong>Screens</strong> row with three layouts, plus <strong>Swap Screens</strong> and <strong>Stylus</strong>:</p>
+<ul>
+  <li><strong>Single</strong>: one screen alone. This is where a game starts. <kbd>L2</kbd> shows the other screen.</li>
+  <li><strong>Stacked</strong>: both screens, one over the other.</li>
+  <li><strong>Top Focus</strong>: one screen large, and the other a quarter of its size beside it at the bottom.</li>
+</ul>
+<p>How large each one is depends on the handheld's screen, since a DS screen is 4:3. With the <strong>Display</strong> row at <strong>Original Shape</strong>, which keeps that shape:</p>
+<div class="table-wrap wide">
+<table>
+  <thead><tr><th scope="col">Screen</th><th scope="col">Single</th><th scope="col">Stacked</th><th scope="col">Top Focus</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">4:3, 640x480: the GKD Pixel 2, the R36S, the BatleXP G350, the Anbernic RG35XX SP</th><td>The whole screen</td><td>320x480, in the middle</td><td>512x384 and 128x96, the whole width</td></tr>
+    <tr><th scope="row">4:3, 1024x768: the TrimUI Brick and Brick Pro</th><td>The whole screen</td><td>512x768, in the middle</td><td>819x614 and 205x154, the whole width</td></tr>
+    <tr><th scope="row">16:9, 1280x720: the TrimUI Smart Pro and Smart Pro S</th><td>960x720, black at the sides</td><td>480x720, in the middle</td><td>960x720 and 240x180, the whole height</td></tr>
+    <tr><th scope="row">Square, 720x720: the R36S Plus</th><td>720x540, black above and below</td><td>480x720, in the middle</td><td>576x432 and 144x108, the whole width</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The other handhelds on the R36S's card take the row of their screen: the R36H, the K36 and the Powkiddy RGB20S are 640x480, and the R46H is 1024x768 on its V20 board and 640x480 on its V22.</p>
+<p>A DS game plays at <strong>Full Screen</strong> until you change the Display row. Full Screen stretches Single and Stacked over the whole screen: Single keeps its shape only on a 4:3 screen, and Stacked's two screens come out wider than they are. Top Focus looks the same at either.</p>
+<p><strong>Swap Screens</strong> puts the bottom screen first: on top in Stacked, the large one in Top Focus, the one shown in Single. While the stylus is on, the screen you touch is always the large or the shown one.</p>
+<p>Single is the best fit for games played mostly on one screen. Stacked suits games that use both all the time, such as a map below the action. On the Smart Pro's and the Smart Pro S's wide screen, Top Focus gives the large screen the same 960x720 as Single, with the other one in the room beside it.</p>
+
+<h2>Moving your saves from DraStic</h2>
+<p>DraStic keeps a game's battery save as <code>Saves/&lt;game&gt;.dsv</code>. The first time that game runs on DSperate with no save of its own, ZyperOS takes the <code>.dsv</code> over: it keeps the save chip's bytes, writes them as DSperate's <code>.srm</code>, and never touches an <code>.srm</code> that is already there. After that, DSperate keeps its own file.</p>
+<p>So a card moved from another system with DraStic saves, ROGUE OS among them, picks up where you left off on DSperate.</p>
+
+
+<h2>Sources</h2>
+<ol class="sources">
+  <li><a href="https://github.com/tarikbc/ZyperOS/blob/main/config/systems.cfg">config/systems.cfg</a>: DSperate, its license, the free BIOS, the game's language and saves carried over.</li>
+  <li><a href="/legal/THIRD-PARTY-LICENSES.txt">THIRD-PARTY-LICENSES.md</a>: DSperate and its libretro wrapper, <a href="https://github.com/thwonp/dsperate-lr">thwonp/dsperate-lr</a> with <a href="https://github.com/beebono/DSperate">beebono/DSperate</a>.</li>
+  <li><a href="https://github.com/tarikbc/ZyperOS/blob/main/diatom/src/screens.c">diatom/src/screens.c</a>: where each layout puts the two screens, on every screen size, and the stylus.</li>
+  <li><a href="https://github.com/tarikbc/ZyperOS/blob/main/src/dsv.h">src/dsv.h</a>: how DraStic's <code>.dsv</code> saves are taken over.</li>
+</ol>

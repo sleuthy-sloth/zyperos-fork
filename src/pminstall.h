@@ -56,7 +56,7 @@
  * so the installer script in it is never offered as one. */
 #define PM_OFFLINE_DIR "PortMaster-offline"
 #define PM_OFFLINE_FILES "Install.Full.PortMaster.sh", "Install.PortMaster.sh", "PortMaster.zip"
-/* The entry's own art, beside the installer (res/system-art/original/utility): its
+/* The entry's own art, beside the installer (design/systems/original/utility): its
  * cover in each theme, and the icon the Install PortMaster page draws */
 #define PM_COVER_LIGHT "portmaster/cover-light.png"
 #define PM_COVER_DARK  "portmaster/cover-dark.png"

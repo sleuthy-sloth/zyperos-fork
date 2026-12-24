@@ -109,7 +109,7 @@ clip itself stays outside the repository.
   frame of the game's snap in place of its test picture (no MP4 on the host).
 - `src/Poster.tsx`: the README's poster, with a play button (`PosterPlay`), or without one (`Poster`).
 - `device/render-device.py`: the Pixel 2 straight on, from
-  `tools/build-pixel2-model.py`'s scene, with its screen cut out.
+  `design/tools/build-pixel2-model.py`'s scene, with its screen cut out.
 - `public/`: made by the scripts above, and ignored. `LICENSES.md` says where
   each part comes from and under which license.
 
@@ -356,3 +356,109 @@ npx remotion still TrimUILaunch out/trimui/frame0.png --frame=0
 npx remotion render TrimUILaunch out/trimui/zyperos-trimui-raw.mp4 --crf=6 --concurrency=4
 sh scripts/finish-trimui.sh                # the master and the Reddit file, outside the repository
 ```
+
+## ZyperOS for r/SBCGaming (made at 1.1.2)
+
+`src/r112/`, `Reddit112`: ZyperOS presented to people who do not know it yet,
+4:5, 141 s, on the launch videos' long cut of "Interstellar Fleet 1": their
+approved order of ZyperOS's biggest features, with Sync after Player 2, in the
+TrimUI launch video's pixel room (the Brick and the Smart Pro on the desk).
+A full-frame layer (`layer.ts`) shows the handhelds ZyperOS runs on, on three
+pixel shelves, all in pixel art at one art pixel a millimetre (`hand.ts`): the
+Brick and the Smart Pro (the TrimUI video's), the R36S and the Pixel 2 (the
+R36S video's), and the G350, RGB20S, Brick Pro and RG35XX SP drawn the same
+way from their `src/device/*_model.c` millimetres (`device/flat-dump.c` prints
+each one's flat drawing), the Smart Pro S as the Smart Pro in its yellow. Each
+screen there shows that handheld's own home (`--device <id> --home spotlight`).
+
+The Player 2 scene's `sp-p2` take is recorded from a build with 1.1.2's new
+Player 2 page (the handheld's own 3D model as 1P, the Wi-Fi link, the phone
+as 2P; commit 29bb6041 on): record it from such a build, not an older one.
+
+Sync's screens come from `footage/r112-shots.py`, which takes
+tools/i18n-shots.py's own shots of them (its stand-ins for Sync's devices) and
+holds them into takes. `ZYPEROS_SHOT_SYNC_PEER` names the other handheld on
+Sync's pages, so the Brick's side of the pairing names the Smart Pro.
+
+```sh
+make native
+python3 video/footage/takes.py brick-poster sp-home brick-systems sp-gpu brick-shelf brick-wifi brick-drive sp-p2 \
+  brick-link sp-resume brick-ingame sp-cheevos brick-tour sp-looks brick-look sp-buttons brick-ports sp-p8 \
+  sp-homegrid brick-collections sp-recents brick-storage brick-shots sp-media brick-eq sp-sticks sp-cheats \
+  brick-downloads brick-up112
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=2 \
+  SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py brick-snap
+SNAP_SOURCE=/path/to/sotn.mp4 SNAP_START=14 \
+  SNAP_GAME='PS1|Castlevania - Symphony of the Night (USA).chd' python3 video/footage/takes.py sp-saver
+python3 video/footage/r112-shots.py
+sh video/scripts/prepare-assets.sh
+# img/tu: the resting homes (TrimUI video); img/hh/home-<id>.png: each handheld's home,
+#   build-native/zyperos --shot ... --device <id> --home spotlight --phase 3200 on the takes' card
+cd video && npm run stills:r112
+npx remotion render Reddit112 out/r112/zyperos-1.1.2-raw.mp4 --crf=6 --concurrency=4
+sh scripts/finish-r112.sh DIR
+```
+
+## ZyperOS 1.1.2 for the R36S, for r/R36S
+
+`src/r36-112/`, `R36112`: what 1.1.2 brings to the R36S and its family, 4:5,
+67 s, on Interstellar Fleet 1's short cut (`src/kit/songs.ts`), in the R36S
+launch video's room. The poster is the R36S family on shelves in pixel art
+(`src/kit/hands.ts`, `src/kit/shelves.ts`), then the clone boards the R36S
+card has rows for, then 1.1.2's R36S features from `footage/r112-shots.py`'s
+`r36-*` takes and takes.py's `r36-hare`, `r36-up112`, `r36-ports`, `r36-home`.
+
+```sh
+python3 video/footage/takes.py r36-home r36-ports r36-hare r36-up112
+python3 video/footage/r112-shots.py r36-sync p2-sync r36-card2 r36-led r36-battery r36-menubutton r36-report r36-same r36-lock
+# the Pixel 2's Sync picture: video/public/stills/p2-sync/sync-incoming.png as img/r36-112/p2-sync.png
+# r36-same: record it from a build with 1.1.2's new Player 2 page (7f82db72 on), or it shows the old one
+sh video/scripts/prepare-assets.sh          # the short cut of the song
+cd video && npm run stills:r36-112
+npx remotion render R36112 out/r36-112/zyperos-r36s-1.1.2-raw.mp4 --crf=6 --concurrency=4
+sh scripts/finish-r36-112.sh DIR
+```
+
+## ZyperOS 1.1.2 for the TrimUI handhelds, for r/trimui
+
+`src/tu-112/`, `TU112`: what 1.1.2 brings to the TrimUI handhelds, 4:5, 67 s,
+on the same short cut, in the r/SBCGaming video's room (the Brick and the
+Smart Pro on the desk; the folder started as a copy of `src/r112`). The
+poster is ZyperOS's lockup over the four TrimUI handhelds on two shelves
+(Brick, Brick Pro, Smart Pro, Smart Pro S), then the Brick Pro and the Smart
+Pro S close up, each screen showing its own drawing in the tutorial and its
+LED Lights zones, then 1.1.2's TrimUI features. `gbOf` gives Infinity for a
+scene this video does not have, so the room's motions for those stay off.
+
+```sh
+# from a build with 1.1.2's own pages (7f82db72 on, plus this branch's
+# src/syncd.c for ZYPEROS_SHOT_SYNC_PEER): the tu-* takes
+python3 video/footage/r112-shots.py tu-bp-solo tu-sps-solo tu-sp-sync tu-brick-sync tu-sp-led tu-brick-fn \
+  tu-brick-battery tu-brick-same tu-sp-report tu-brick-lock
+# and the older ones it shares: takes.py's brick-poster, sp-home, sp-gpu, brick-ports, brick-up112
+sh video/scripts/prepare-assets.sh          # the short cut of the song
+cd video && npm run stills:tu-112
+npx remotion render TU112 out/tu-112/zyperos-trimui-1.1.2-raw.mp4 --crf=6 --concurrency=4
+sh scripts/finish-tu-112.sh DIR
+```
+
+## A plain cut of the r/SBCGaming video
+
+`Simple112` (`src/simple-112/`): the same scenes, takes, captions and music as
+`Reddit112`, with no pixel room, no pixel art and no camera moves. Each scene
+is the launcher's recording, full width on a light ground, with its caption
+below in the launcher's own face (`fonts/menu.ttf`). The scenes that drew the
+room get a recording of their own: the home for the opening, the R36S's home
+for the R36S family, and ZyperOS Installer's two pages for the installer.
+
+```sh
+npx remotion render Simple112 out/simple-112/zyperos-1.1.2-simple-raw.mp4 --crf=6 --concurrency=4
+sh scripts/finish-simple-112.sh
+npm run stills:simple-112
+```
+
+## The kit
+
+`src/kit/` holds what the videos share: the handhelds in pixel art, the
+shelves, the pixel icons and every measured song. Its README says how to use
+each part in the next video.

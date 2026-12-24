@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* MP4's tape labels are handwritten (Caveat SemiBold, res/fonts/hand.ttf;
+/* MP4's tape labels are handwritten (Caveat SemiBold, design/fonts/hand.ttf;
  * my pick in the Tape Styles labs, 2026-11-23), and Caveat has Latin and
  * Cyrillic alone: a song named in Chinese, Japanese or Greek must still be
  * itself on the label, never boxes. ui_hand_face draws a line run by run,
@@ -54,7 +54,7 @@ static int width_of(const char *file, int pt, const char *s)
 	TTF_Font *f;
 	int w = -1;
 
-	snprintf(path, sizeof path, "res/fonts/%s", file);
+	snprintf(path, sizeof path, "design/fonts/%s", file);
 	if (!(f = TTF_OpenFont(path, pt))) return -1;
 	TTF_SizeUTF8(f, s, &w, NULL);
 	TTF_CloseFont(f);
@@ -154,7 +154,7 @@ int main(void)
 	if (SDL_Init(0) != 0) return 1;
 	surface = SDL_CreateRGBSurfaceWithFormat(0, 64, 64, 32, SDL_PIXELFORMAT_ARGB8888);
 	r = surface ? SDL_CreateSoftwareRenderer(surface) : NULL;
-	if (!r || !ui_init(r, "res/fonts/menu.ttf")) {
+	if (!r || !ui_init(r, "design/fonts/menu.ttf")) {
 		fprintf(stderr, "FAIL the launcher's faces would not open\n");
 		return 1;
 	}

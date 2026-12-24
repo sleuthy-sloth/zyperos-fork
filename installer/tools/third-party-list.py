@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Makes installer/THIRD-PARTY.md, the list of what ZyperOS Installer is built
 from: its own code's licenses, Tauri, the web view each system draws the
-window with, the fonts in ui/fonts (name, version and copyright read from the
-font files), three.js in ui/vendor/three (read from its package.json and
+window with, the fonts the page takes from design/fonts (name, version and
+copyright read from the font files), three.js in ui/vendor/three (read from its package.json and
 LICENSE), and every Rust crate compiled into the three apps, with its
 license, its repository and which apps carry it.
 
@@ -26,6 +26,7 @@ Python's standard library only.
 """
 from pathlib import Path
 import argparse
+import importlib.util
 import json
 import re
 import struct
@@ -37,7 +38,12 @@ INSTALLER = Path(__file__).resolve().parent.parent
 REPO = INSTALLER.parent
 MANIFEST = INSTALLER / 'src-tauri' / 'Cargo.toml'
 OUT = INSTALLER / 'THIRD-PARTY.md'
-FONTS = INSTALLER / 'ui' / 'fonts'
+# The page's fonts and their license: the files tools/design-files.py copies
+# into ui/fonts, by their name there, from design/fonts
+_spec = importlib.util.spec_from_file_location('design_files', INSTALLER / 'tools' / 'design-files.py')
+_design_files = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_design_files)
+FONTS = {k.split('/', 1)[1]: v for k, v in _design_files.PLAIN.items() if k.startswith('fonts/')}
 THREE = INSTALLER / 'ui' / 'vendor' / 'three'
 SCRIPT = 'tools/third-party-list.py'
 
@@ -184,6 +190,11 @@ def font_names(path):
     return {nid: text for nid, (_, text) in best.items()}
 
 
+def link(path):
+    """A file of the repository, as THIRD-PARTY.md links to it"""
+    return '../' + urllib.parse.quote(path.relative_to(REPO).as_posix())
+
+
 def font_row(path):
     names = font_names(path)
     name = names.get(4) or ' '.join(filter(None, [names.get(16) or names.get(1), names.get(17) or names.get(2)]))
@@ -195,7 +206,7 @@ def font_row(path):
     m = re.search(r'SIL Open Font License,?\s+Version\s+(\d+(?:\.\d+)*)', licence, re.I)
     if m:
         licence = f'SIL Open Font License {m.group(1)}'
-    return [f'[{code(path.name)}](ui/fonts/{urllib.parse.quote(path.name)})', cell(name or 'not in the font'),
+    return [f'[{code(path.name)}]({link(path)})', cell(name or 'not in the font'),
             cell(version or 'not in the font'), cell(names.get(0, 'not in the font')),
             cell(licence or 'not in the font')]
 
@@ -317,20 +328,24 @@ def build():
     w('')
     w('### Fonts')
     w('')
-    fonts = sorted((f for f in FONTS.iterdir() if f.suffix.lower() in ('.ttf', '.otf')), key=lambda f: f.name)
-    texts = sorted((f for f in FONTS.iterdir() if f.suffix.lower() == '.txt'), key=lambda f: f.name)
+    for f in FONTS.values():
+        if not f.is_file():
+            fail(f'{f.relative_to(REPO)} is missing')
+    fonts = sorted((f for f in FONTS.values() if f.suffix.lower() in ('.ttf', '.otf')), key=lambda f: f.name)
+    texts = sorted((f for f in FONTS.values() if f.suffix.lower() == '.txt'), key=lambda f: f.name)
     rfn = []
     for f in texts:
         rfn += re.findall(r'Reserved Font Names?\s+(“[^”]+”|"[^"]+")', f.read_text(encoding='utf-8'))
-    w('The page is set in the fonts in `ui/fonts`. Their names, versions and copyrights are read from the font files'
-      + (', and their license is in ' + ', '.join(f'[{code("ui/fonts/" + f.name)}](ui/fonts/{urllib.parse.quote(f.name)})'
+    w('The page is set in the fonts in `ui/fonts`, which `tools/design-files.py` copies there from ZyperOS\'s '
+      '`design/fonts` before each build. Their names, versions and copyrights are read from the font files'
+      + (', and their license is in ' + ', '.join(f'[{code(f.relative_to(REPO).as_posix())}]({link(f)})'
                                                   for f in texts) if texts else '')
       + (', with the Reserved Font Name ' + ', '.join(sorted(set(rfn))) if rfn else '') + '.')
     w('')
     w(table(['File', 'Font', 'Version', 'Copyright', 'License'], [font_row(f) for f in fonts]))
     w('')
     # three.js, which draws the handheld's model with site/pixel2.js
-    # (tools/site-3d.py copies the files it needs into ui/vendor/three)
+    # (tools/design-files.py --three copies the files it needs into ui/vendor/three)
     if THREE.is_dir():
         pkg = json.loads(read(THREE / 'package.json'))
         if pkg.get('name') != 'three':

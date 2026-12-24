@@ -760,6 +760,71 @@ it = I suoi giochi escono dalla libreria
 vi = Trò chơi của thẻ đã rời thư viện
 ko = 이 카드의 게임을 라이브러리에서 숨겨요
 
+[storage.card2_pm]
+note = The second card's row under Use for Games: whether PortMaster keeps its ports on this card (value On or Off). PortMaster is a name. A row, the action.
+en = Use for PortMaster
+zh-Hans = 用于 PortMaster
+es = Usar para PortMaster
+pt-BR = Usar para o PortMaster
+fr = Utiliser pour PortMaster
+de = Für PortMaster nutzen
+ja = PortMaster に使う
+it = Usa per PortMaster
+vi = Dùng cho PortMaster
+ko = PortMaster에 사용
+
+[storage.card2_pm_on]
+note = The line under the list for Use for PortMaster while it is on. A sentence, at most two lines.
+en = PortMaster installs ports on this card and shows the ones on it.
+zh-Hans = PortMaster 会将移植游戏安装到这张卡，并显示卡上的移植游戏。
+es = PortMaster instala los ports en esta tarjeta y muestra los que hay en ella.
+pt-BR = O PortMaster instala os ports neste cartão e mostra os que estão nele.
+fr = PortMaster installe les ports sur cette carte et montre ceux qui y sont.
+de = PortMaster installiert Ports auf dieser Karte und zeigt die Ports darauf.
+ja = PortMaster はこのカードに移植ゲームをインストールし、カード内のものを表示します。
+it = PortMaster installa i port su questa scheda e mostra quelli presenti.
+vi = PortMaster cài port vào thẻ này và hiển thị các port có trên thẻ.
+ko = PortMaster가 이 카드에 포트를 설치하고 카드에 있는 포트를 보여줘요.
+
+[storage.card2_pm_off]
+note = The line under the list for Use for PortMaster while it is off. A sentence, at most two lines.
+en = PortMaster installs ports on the system card.
+zh-Hans = PortMaster 会将移植游戏安装到系统存储卡。
+es = PortMaster instala los ports en la tarjeta del sistema.
+pt-BR = O PortMaster instala os ports no cartão do sistema.
+fr = PortMaster installe les ports sur la carte système.
+de = PortMaster installiert Ports auf der Systemkarte.
+ja = PortMaster はシステムカードに移植ゲームをインストールします。
+it = PortMaster installa i port sulla scheda di sistema.
+vi = PortMaster cài port vào thẻ hệ thống.
+ko = PortMaster가 시스템 카드에 포트를 설치해요.
+
+[storage.card2_pm_joined]
+note = The pop-up at the top when Use for PortMaster is turned on. Sentence case, no full stop (a pop-up).
+en = PortMaster now uses this card
+zh-Hans = PortMaster 现在使用这张卡
+es = PortMaster ahora usa esta tarjeta
+pt-BR = O PortMaster agora usa este cartão
+fr = PortMaster utilise maintenant cette carte
+de = PortMaster nutzt jetzt diese Karte
+ja = PortMaster はこのカードを使います
+it = PortMaster ora usa questa scheda
+vi = PortMaster giờ dùng thẻ này
+ko = 이제 PortMaster가 이 카드를 사용해요
+
+[storage.card2_pm_left]
+note = The pop-up at the top when Use for PortMaster is turned off: it installs on the system card again. Sentence case, no full stop.
+en = PortMaster now uses the system card
+zh-Hans = PortMaster 现在使用系统存储卡
+es = PortMaster ahora usa la tarjeta del sistema
+pt-BR = O PortMaster agora usa o cartão do sistema
+fr = PortMaster utilise maintenant la carte système
+de = PortMaster nutzt jetzt die Systemkarte
+ja = PortMaster はシステムカードを使います
+it = PortMaster ora usa la scheda di sistema
+vi = PortMaster giờ dùng thẻ hệ thống
+ko = 이제 PortMaster가 시스템 카드를 사용해요
+
 [storage.card2_eject]
 note = The second card's row that unmounts it so it can be pulled out safely (as a computer's Eject). A row, the action.
 en = Eject

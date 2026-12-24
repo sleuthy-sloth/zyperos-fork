@@ -40,12 +40,12 @@ def fixture(name, installed):
         if (line.startswith('sys|') and f[4] in ('PICO8', 'GBA')) or line.startswith('brings|PICO8|'):
             rows.append(line)
     (base / 'ZyperOS/systems.cfg').write_text('\n'.join(rows) + '\n')
-    (base / 'ZyperOS/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+    (base / 'ZyperOS/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     # The payload's script and Splore's art, as mk/payload.sh puts them
     shutil.copy(ROOT / 'sd/zyperos/PICO-8.sh', base / 'ZyperOS/pico8/PICO-8.sh')
     for art in ('cover-light.png', 'cover-dark.png', 'icon.png'):
-        if (ROOT / 'res/pico8' / art).exists():
-            shutil.copy(ROOT / 'res/pico8' / art, base / 'ZyperOS/pico8' / art)
+        if (ROOT / 'design/illustrations/pico8' / art).exists():
+            shutil.copy(ROOT / 'design/illustrations/pico8' / art, base / 'ZyperOS/pico8' / art)
     # fake08, the shelf's other core, as the payload has it (a stand-in file)
     (base / 'ZyperOS/cores').mkdir()
     (base / 'ZyperOS/cores/fake08_libretro.so').write_bytes(b'')
@@ -62,7 +62,7 @@ def fixture(name, installed):
            'SDL_RENDER_DRIVER': 'software', 'ZYPEROS_ROOT': str(base / 'ZyperOS'),
            'ZYPEROS_CARD': str(base), 'ZYPEROS_ROMS': str(base / 'Roms'),
            'ZYPEROS_USERDATA': str(base / 'userdata'), 'ZYPEROS_SHARED': str(base / 'shared'),
-           'ZYPEROS_WEB': str(base), 'ZYPEROS_FONT': str(ROOT / 'res/fonts/menu.ttf')}
+           'ZYPEROS_WEB': str(base), 'ZYPEROS_FONT': str(ROOT / 'design/fonts/menu.ttf')}
     run(env, '--shot', str(base / 'first.png'), '--screen', 'systems', '--status', STATUS)
     run(env, '--set', 'startup_system=PICO-8')
     return base, env

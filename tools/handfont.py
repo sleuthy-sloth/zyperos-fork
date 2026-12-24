@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MP4's tape labels' handwriting: Caveat SemiBold, a static cut.
 
-    python3 tools/handfont.py SRC     res/fonts/hand.ttf from SRC, Caveat's
+    python3 tools/handfont.py SRC     design/fonts/hand.ttf from SRC, Caveat's
                                       variable font (needs fontTools)
 
 The tape labels are handwritten (my pick in the Tape Styles labs,
@@ -21,7 +21,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "res", "fonts", "hand.ttf")
+OUT = os.path.join(ROOT, "design", "fonts", "hand.ttf")
 
 
 def main():

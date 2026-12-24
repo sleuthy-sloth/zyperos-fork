@@ -7,7 +7,7 @@
  * shots. As pixels, as the level bar is (src/osdbar.h), for the same reason:
  * Diatom draws its overlay with GLES and has no font engine, so the few
  * characters it writes come drawn already (src/hudglyphs.h, from
- * tools/genhudglyphs.py).
+ * design/tools/genhudglyphs.py).
  *
  * Its items, in this order, each the player's to show or not:
  *

@@ -6,6 +6,7 @@
  * with a volume key, as it has no keys of its own; L2 and R2 are taps, so
  * that both together can show the battery on its four side lights. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "pixel2_input.h"
 #include "pixel2_gpio.h"
 #include "pixel2_levels.h"   /* PX2_BATT_EMPTY_MV */
@@ -25,7 +26,7 @@ static const dev_button pixel2_buttons[] = {
 	{ IN_L2,     "L2",     DEV_CAP_SHOULDER, DEV_ICON_NONE, 0 },
 	{ IN_R2,     "R2",     DEV_CAP_SHOULDER, DEV_ICON_NONE, 0 },
 	/* Round keys nearly as big as A B X Y, SE and ST engraved on them
-	 * (tools/build-pixel2-model.py) */
+	 * (design/tools/build-pixel2-model.py) */
 	{ IN_SELECT, "SE",     DEV_CAP_ROUND,    DEV_ICON_NONE, 0 },
 	{ IN_START,  "ST",     DEV_CAP_ROUND,    DEV_ICON_NONE, 0 },
 	{ IN_MENU,   "MENU",   DEV_CAP_ROUND,    DEV_ICON_DOTS, 0 },
@@ -79,7 +80,9 @@ const device_profile device_profile_pixel2 = {
 	/* Its four side lights show every part (DESIGN.md 11.27) */
 	.side_lights = LIGHTS_ALL,
 	.wifi = DEV_WIFI_ADAPTER,
+	.pwron = &PWRON_RK817,
 	.thermal_zones = pixel2_zones,
+	.throttle = DEV_THROTTLE_PX30(85),
 	/* 3.45 V: 50 mV over its battery's 3.40 V design minimum (pixel2_levels.h) */
 	.batt_empty_mv = PX2_BATT_EMPTY_MV,
 	.gpio = PIXEL2_GPIO,

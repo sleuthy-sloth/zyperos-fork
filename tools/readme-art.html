@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>README art</title>
+<!-- The README's drawn pictures. tools/readme-art.py opens this page in
+     headless Chrome once for each picture, ?k=<kind>&t=<light|dark>, and
+     takes its screenshot. Everything comes from the design system: the
+     colors are Beard (light) and Salt & Pepper (dark) from design/tools/designdef.py,
+     the type is design/fonts/menu.ttf and title.ttf (Lexend Regular and
+     SemiBold), the handhelds are design/handhelds/models/'s renders, the icons are
+     site/pixel/icons/ and design/export/web/things/step-*, the one-color glyphs come
+     from design/pixel/glyphs/ (passed in by the script), and Zyper is the
+     lockup. -->
+<style>
+@font-face { font-family: Lexend; font-weight: 400; src: url(../design/fonts/menu.ttf); }
+@font-face { font-family: Lexend; font-weight: 600; src: url(../design/fonts/title.ttf); }
+:root { --ground: #e6e4da; --surface: #f5f4ee; --raised: #d9d7cc; --edge: #c9c7bc; --text: #1a1c1a; --soft: #3d403e; --dim: #5a5d5a; --accent: #bef23c; --on: #111310; --ink2: #476b00; }
+:root.dark { --ground: #111310; --surface: #1d201e; --raised: #303433; --edge: #3a3e3c; --text: #e4e2d8; --soft: #c3c3ba; --dim: #969998; --ink2: #bef23c; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: transparent; font-family: Lexend, sans-serif; color: var(--text); }
+.panel { position: absolute; inset: 0; border-radius: 28px; background: var(--ground); overflow: hidden; }
+.chip { display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 21px; font: 600 20px Lexend; background: var(--surface); color: var(--soft); border: 2px solid var(--edge); white-space: nowrap; }
+.chip.hi { background: var(--accent); color: var(--on); border-color: var(--accent); }
+
+/* hero: 1280 x 600 */
+.hero .left { position: absolute; left: 70px; top: 74px; width: 560px; }
+.hero .lockup { width: 400px; display: block; }
+.hero h1 { font: 600 56px/1.04 Lexend; letter-spacing: -0.01em; margin-top: 40px; }
+.hero .chips { display: flex; flex-wrap: wrap; gap: 10px; width: 600px; margin-top: 36px; }
+.hero .glow { position: absolute; right: -120px; bottom: -220px; width: 900px; height: 700px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, transparent), transparent); }
+:root.dark .hero .glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent); }
+.hero .dev { position: absolute; bottom: -10px; filter: drop-shadow(0 18px 26px rgb(0 0 0 / .22)); }
+
+/* numbers: 1280 x 230 */
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; position: absolute; inset: 0; }
+.num { background: var(--surface); border: 2px solid var(--edge); border-radius: 24px; display: flex; align-items: center; gap: 18px; padding-left: 20px; }
+/* its icon from the site's pixel set, in a column of its own, on whole pixels; then the number and its label */
+.num .icon { width: 80px; display: flex; justify-content: center; }
+.num .icon img { image-rendering: pixelated; }
+.num .words { display: flex; flex-direction: column; white-space: nowrap; }
+.num b { font: 600 76px/1 Lexend; letter-spacing: -0.02em; }
+.num b i { font-style: normal; font-size: 38px; color: var(--ink2); margin-left: 4px; }
+.num span { font: 400 20px/1.2 Lexend; color: var(--soft); margin-top: 12px; margin-left: 2px; }
+
+/* buttons: 360 x 76 */
+.btn { position: absolute; inset: 0; border-radius: 38px; display: flex; align-items: center; justify-content: center; gap: 14px; font: 600 27px Lexend; background: var(--surface); color: var(--text); border: 2px solid var(--edge); }
+.btn.hi { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.btn.discord { background: #5865F2; color: #fff; border-color: #5865F2; }
+.btn svg { width: 30px; height: 30px; }
+.btn img { width: 36px; height: 36px; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+{
+const q = new URLSearchParams(location.search);
+const kind = q.get("k") || "hero", dark = q.get("t") === "dark", version = q.get("v") || "";
+const G = JSON.parse(q.get("g") || "{}");
+if (dark) document.documentElement.classList.add("dark");
+const root = document.getElementById("root");
+
+/* A one-color design/pixel sprite as an SVG, in the given color */
+const glyph = (rows, color) => {
+  const h = rows.length, w = Math.max(...rows.map(r => r.length));
+  let p = "";
+  rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === "X" || c === "x") p += `M${x} ${y}h1v1h-1z`; }));
+  return `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges"><path fill="${color}" d="${p}"/></svg>`;
+};
+/* Discord's own mark, white on its blurple, for the button to the server */
+const DISCORD = `<svg viewBox="0 0 24 24"><path fill="#fff" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>`;
+
+if (kind === "hero") {
+  const lock = `../design/brand/${dark ? "lockup" : "lockup-light"}.png`;
+  /* [render, height, left, layer]: the Pixel 2 in front, where ZyperOS began */
+  const devs = [["smartpro", 280, 575, 1], ["rg35xxsp", 400, 1050, 1], ["brick", 370, 650, 2], ["r36s", 410, 930, 3], ["pixel2", 455, 755, 4]];
+  root.innerHTML = `<div class="panel hero" style="width:1280px;height:600px">
+    <div class="glow"></div>
+    <div class="left"><img class="lockup" src="${lock}" alt="">
+      <h1>A fast, light OS for retro handhelds</h1>
+      <div class="chips"><span class="chip hi">${version}</span><span class="chip">${q.get("handhelds")} handhelds</span><span class="chip">${q.get("systems")} systems</span><span class="chip">Free and open source</span></div></div>
+    ${devs.map(([d, h, x, z]) => `<img class="dev" src="../design/handhelds/models/${d}-poster.webp" style="height:${h}px;left:${x}px;z-index:${z}" alt="">`).join("")}
+  </div>`;
+}
+
+if (kind === "numbers") {
+  const n = [["2", "s", "Back in your game", "power"], [q.get("systems"), "", "Systems", "cart"],
+             [q.get("handhelds"), "", "Handhelds", "handheld"], [q.get("languages"), "", "Languages", "globe"]];
+  root.innerHTML = `<div style="position:relative;width:1280px;height:230px"><div class="nums">${n.map(([v, u, l, icon]) =>
+    `<div class="num"><div class="icon"><img src="../site/pixel/icons/${icon}.png" alt=""></div><div class="words"><b>${v}${u ? `<i>${u}</i>` : ""}</b><span>${l}</span></div></div>`).join("")}</div></div>`;
+  /* every label at the size the longest one fits at, 16 px clear of its tile's edge, measured in Lexend once it is loaded */
+  document.fonts.ready.then(() => {
+    const spans = [...root.querySelectorAll(".num span")];
+    let size = 20;
+    while (size > 14 && spans.some(sp => sp.getBoundingClientRect().right > sp.closest(".num").getBoundingClientRect().right - 16)) {
+      size -= 0.5;
+      spans.forEach(sp => { sp.style.fontSize = size + "px"; });
+    }
+  });
+}
+
+if (kind.startsWith("btn-")) {
+  const ink = dark ? "#e4e2d8" : "#1a1c1a";
+  /* [label, icon, look]: an icon is a picture of the design system, a design/pixel glyph, or Discord's mark */
+  const B = { download: [`Download ${version}`, "img:../site/pixel/icons/sd.png", "hi"], board: ["Bugs and ideas", "img:../design/export/web/things/step-board.png", ""],
+              discord: ["Discord", "discord", "discord"], bug: ["Report a bug", "bug", "hi"], idea: ["Suggest an idea", "idea", ""] }[kind.slice(4)];
+  const icon = B[1] === "discord" ? DISCORD : B[1].startsWith("img:") ? `<img src="${B[1].slice(4)}" alt="">` : glyph(G[B[1]], B[2] === "hi" ? "#111310" : ink);
+  root.innerHTML = `<div style="position:relative;width:360px;height:76px"><div class="btn ${B[2]}">${icon}<span>${B[0]}</span></div></div>`;
+}
+}
+</script>
+</body>
+</html>

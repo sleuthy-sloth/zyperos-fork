@@ -1,7 +1,7 @@
 #!/bin/sh
 # Draw the installer's app icons from Zyper's head as ZyperOS keeps it
-# (res/readme/icon.svg and, for the small sizes, res/web/icon.svg;
-# tools/genzyper.py writes both), on a lime tile:
+# (design/brand/icon.svg and, for the small sizes, res/web/icon.svg;
+# design/tools/genzyper.py writes both), on a lime tile:
 #
 #   src-tauri/icons/source.svg        Windows and Linux: the tile fills the canvas
 #   src-tauri/icons/source-macos.svg  macOS: Apple's 824 of 1024, a clear margin
@@ -23,7 +23,7 @@
 #   sh tools/icons.sh android    the Android app's alone
 #
 # The head is pixel art, so each size is drawn on its own with its cells whole
-# pixels (../tools/zyper-tile.sh says how). Needs Google Chrome (CHROME= names
+# pixels (../design/tools/zyper-tile.sh says how). Needs Google Chrome (CHROME= names
 # another) and ImageMagick's magick; the desktop's also a Python with Pillow
 # (PYTHON= names it) and macOS's iconutil. Run it again after the head
 # changes, and commit what it writes.
@@ -38,8 +38,8 @@ trap 'rm -rf "$TMP"' EXIT
 
 ZYPER_ROOT=$(cd .. && pwd)
 ZYPER_TILE=$TILE
-. ../tools/zyper-tile.sh
-big=../res/readme/icon.svg
+. ../design/tools/zyper-tile.sh
+big=../design/brand/icon.svg
 cells=$(sed -n 's/.*viewBox="0 0 \([0-9]*\) .*/\1/p' "$big")
 
 # The tiles, in 1024ths of the side: Windows and Linux fill the canvas (a
@@ -54,11 +54,11 @@ source_svg() { # source_svg <comment> <inset> <radius> <head>
 		awk -v c="$1" '{ sub(/^<svg[^>]*>/, "&\n<!-- " c " -->\n"); print }'
 }
 # shellcheck disable=SC2086
-source_svg "ZyperOS Installer icon for Windows and Linux: Zyper (ZyperOS res/readme/icon.svg, from tools/genzyper.py) on a lime tile filling the canvas; tools/icons.sh writes it" $WIN >"$ICONS/source.svg"
+source_svg "ZyperOS Installer icon for Windows and Linux: Zyper (ZyperOS design/brand/icon.svg, from design/tools/genzyper.py) on a lime tile filling the canvas; tools/icons.sh writes it" $WIN >"$ICONS/source.svg"
 # shellcheck disable=SC2086
-source_svg "ZyperOS Installer icon for macOS: Zyper (ZyperOS res/readme/icon.svg, from tools/genzyper.py) on a lime tile, in Apple's 824 of 1024 with a transparent margin; tools/icons.sh writes it" $MAC >"$ICONS/source-macos.svg"
+source_svg "ZyperOS Installer icon for macOS: Zyper (ZyperOS design/brand/icon.svg, from design/tools/genzyper.py) on a lime tile, in Apple's 824 of 1024 with a transparent margin; tools/icons.sh writes it" $MAC >"$ICONS/source-macos.svg"
 
-# Every size drawn on its own (tools/zyper-tile.sh): the 32 cells from 128,
+# Every size drawn on its own (design/tools/zyper-tile.sh): the 32 cells from 128,
 # the 16 cells below, brought down where no whole cell fits
 # shellcheck disable=SC2086
 win() { zyper_tile "$1" $WIN "PNG32:$2"; }

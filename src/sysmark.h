@@ -14,7 +14,7 @@
  *   lime, the **accent**, which MP4 and Favorites wear because they are
  *   ZyperOS's, is **accent-ink**, lime's own mark (the fill's lime is 1.3:1
  *   on Beard's ground). Asked for by value, since a color has nothing else
- *   to say whose it is; tools/designdef.py --check holds the accent to one
+ *   to say whose it is; design/tools/designdef.py --check holds the accent to one
  *   value in both themes, so the value asked about is the one they wear;
  *
  *   CFG_NO_COLOR (src/config.h), a system whose line names no color, is

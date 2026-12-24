@@ -58,7 +58,7 @@ shot() {
 	SDL_AUDIODRIVER=dummy \
 	ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
 	ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
-	ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" --shot "$D/$out.png" "$@" >>"$D/log" 2>&1
+	ZYPEROS_FONT=design/fonts/menu.ttf "$BIN" --shot "$D/$out.png" "$@" >>"$D/log" 2>&1
 }
 
 fails=0

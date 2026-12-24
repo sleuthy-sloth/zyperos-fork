@@ -114,8 +114,9 @@ $(OBJ)/%.o: src/%.c $(HDRS) $(CREDS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(BUILD)/zyperos: $(OBJS)
-	$(CC) $(CFLAGS) -o $@ $(OBJS) $(LDLIBS)
+# With a sync() of its own, not the computer's disks' (tools/hostsync.c)
+$(BUILD)/zyperos: $(OBJS) tools/hostsync.c
+	$(CC) $(CFLAGS) -o $@ $(OBJS) tools/hostsync.c $(LDLIBS)
 
 # Focused home behavior and renderer checks use the real production modules:
 # the launcher's own objects, all but main.c's and the files split out of it

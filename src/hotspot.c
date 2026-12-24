@@ -9,6 +9,7 @@
 #include "fileio.h"
 #include "hotspot.h"
 #include "monoclock.h"
+#include "wipe.h"
 
 static hotspot_state g_state = HOTSPOT_OFF;
 static char g_ssid[40], g_pass[16], g_qr[160];
@@ -442,7 +443,7 @@ static void ap_begin(unsigned now)
 		file_head("/sys/class/net/" WLAN "/address", mac, sizeof mac);
 		captive_ssid(g_ssid, sizeof g_ssid, mac);
 		captive_password(g_pass, sizeof g_pass, rnd);
-		memset(rnd, 0, sizeof rnd);
+		wipe(rnd, sizeof rnd);
 		captive_wifi_qr(g_qr, sizeof g_qr, g_ssid, g_pass);
 	}
 
@@ -470,7 +471,7 @@ static void ap_begin(unsigned now)
 		give_up("could not write " HOSTAPD_CONF);
 		return;
 	}
-	memset(conf, 0, sizeof conf);
+	wipe(conf, sizeof conf);
 	/* The handheld as each phone's router as well as its DNS: a network
 	 * with no router is one a phone may not bother checking, and checking
 	 * is what opens the sign-in sheet. Nothing is routed anywhere. */

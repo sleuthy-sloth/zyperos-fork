@@ -6,7 +6,7 @@
                     a scratch worktree of its own; joins the check lists they
                     all add to (the Makefile's CHECKS and .PHONY, the table in
                     docs/building.md) and writes again what is generated
-                    (tools/i18n.py, tools/designdef.py, Diatom's copies);
+                    (tools/i18n.py, design/tools/designdef.py, Diatom's copies);
                     runs the gate: make preflight, which stops it at a quick
                     failure, then one make check, then CI's Linux job and its
                     device compile in Ubuntu 24.04 in Docker, under a check
@@ -131,7 +131,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # there may be in the prose around, and is a hand's.
 GENERATED = {
     ("python3", "tools/i18n.py"): ("src/i18n_ids.h", "src/i18n_tables.c", "res/web/i18n/"),
-    ("python3", "tools/designdef.py"): ("src/design.h", "src/ds/layout.h", "docs/design/mock/tokens.js",
+    ("python3", "design/tools/designdef.py"): ("src/design.h", "src/ds/layout.h", "design/mock/tokens.js",
                                         "diatom/port/design.h"),
     # Diatom's copies of the launcher's files, from their merged sources
     ("python3", "diatom/tools/check-copies.py", "--write"): (

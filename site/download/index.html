@@ -4,33 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Download ZyperOS for {{device_names}}</title>
-<meta name="description" content="Download ZyperOS Installer for macOS, Windows or Linux, and write ZyperOS to a microSD card for {{device_names_or}}.">
+<meta name="description" content="Download ZyperOS Installer for macOS, Windows, Linux or Android, and write ZyperOS to a microSD card for {{device_names_or}}.">
 <link rel="canonical" href="https://zyperos.com/download/">
-<meta property="og:title" content="Download ZyperOS for {{device_names}}">
-<meta property="og:description" content="Choose your computer, download ZyperOS Installer and prepare your next microSD card.">
+<meta property="og:title" content="Download ZyperOS for Retro Handhelds">
+<meta property="og:description" content="Choose your computer or phone, download ZyperOS Installer and prepare your next microSD card.">
 <meta property="og:url" content="https://zyperos.com/download/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ZyperOS">
-<meta property="og:image" content="https://zyperos.com/og.png">
+<meta property="og:image" content="https://zyperos.com/og/en/home.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on">
+<meta property="og:image:alt" content="ZyperOS. Custom firmware for retro handhelds. Free and open source.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Download ZyperOS for {{device_names}}">
-<meta name="twitter:description" content="Choose your computer, download ZyperOS Installer and prepare your next microSD card.">
-<meta name="twitter:image" content="https://zyperos.com/og.png">
+<meta name="twitter:title" content="Download ZyperOS for Retro Handhelds">
+<meta name="twitter:description" content="Choose your computer or phone, download ZyperOS Installer and prepare your next microSD card.">
+<meta name="twitter:image" content="https://zyperos.com/og/en/home.jpg">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#e6e4da" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/download.css">
 <script src="/downloads.js" defer></script>
 <!--devices:names-->
+<!--devices:writers-->
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -43,12 +42,17 @@
       <p>ZyperOS Installer downloads the system and writes it to your microSD card.</p>
       <p class="free-note">Free and open source.</p>
     </div>
-    <img class="download-device" src="/models/pixel2-poster.webp" width="800" height="960" alt="GKD Pixel 2 running ZyperOS">
+    <div class="download-devices handheld-group" aria-hidden="true">
+      <img class="hg-smartpro" src="/models/smartpro-poster.webp" width="1720" height="880" alt="">
+      <img class="hg-brick" src="/models/brick-poster.webp" width="800" height="1100" alt="">
+      <img class="hg-r36s" src="/models/r36s-poster.webp" width="880" height="1200" alt="">
+      <img class="hg-pixel2" src="/models/pixel2-poster.webp" width="800" height="960" alt="">
+    </div>
   </section>
 
   <section class="download-picker" data-downloads aria-labelledby="choose-computer">
     <div class="picker-heading">
-      <h2 id="choose-computer">Choose your computer.</h2>
+      <h2 id="choose-computer">Choose your computer or phone.</h2>
       <p class="release-label">Release <strong data-download-version>v1.1.2</strong></p>
     </div>
     <div class="platform-grid">
@@ -64,6 +68,12 @@
         <span class="platform-file">EXE <span aria-hidden="true">·</span> <span data-download-size></span></span>
         <span class="download-arrow" aria-hidden="true">↓</span>
       </a>
+      <a class="platform-download" data-download="android" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-Installer-1.1.2-Android.apk">
+        <span class="platform-name">Download for <strong>Android</strong></span>
+        <span class="platform-detail">Android 6.0 or newer, with a USB card reader</span>
+        <span class="platform-file">APK <span aria-hidden="true">·</span> <span data-download-size></span></span>
+        <span class="download-arrow" aria-hidden="true">↓</span>
+      </a>
       <a class="platform-download" data-download="deb" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-Installer-1.1.2-amd64.deb">
         <span class="platform-name">Download for <strong>Debian or Ubuntu</strong></span>
         <span class="platform-detail">Also for Linux Mint</span>
@@ -77,7 +87,7 @@
         <span class="download-arrow" aria-hidden="true">↓</span>
       </a>
     </div>
-    <p class="android-download">No computer? <a data-download="android" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-Installer-1.1.2-Android.apk"><strong>ZyperOS Installer for Android</strong> <span>APK <span aria-hidden="true">·</span> <span data-download-size></span></span></a> writes the card from a phone with Android 6.0 or newer and a USB card reader.</p>
+    <p class="android-again">Got the Android app before December 24, 2026? Download it again: the older one could not erase a card and install ZyperOS.</p>
     <div class="release-status">
       <p data-download-status role="status">Download files from verified release v1.1.2.</p>
       <button type="button" data-download-retry hidden>Check again</button>
@@ -85,17 +95,30 @@
     <!--release:candidate-->
 
     <details class="advanced-downloads" id="card-image">
-      <summary>Card image and checksums <span>For another disk-image writer</span></summary>
-      <div class="advanced-files">
-        <a data-download="image-brick" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-brick.img.xz"><strong>TrimUI Brick card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
-        <a data-download="image-smartpro" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-smartpro.img.xz"><strong>TrimUI Smart Pro card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
-        <a data-download="image-smartpros" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-smartpros.img.xz"><strong>TrimUI Smart Pro S card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
+      <summary>Card images and checksums <span>For ZyperOS Installer</span></summary>
+      <p class="image-group">Write these with ZyperOS Installer: it adds what each handheld needs.</p>
+      <div class="advanced-files" data-image-group="installer">
+        <a data-download="image-brick" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-brick.img.xz"><strong>TrimUI Brick card image</strong><em class="image-chip">Needs ZyperOS Installer</em><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
+        <a data-download="image-smartpro" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-smartpro.img.xz"><strong>TrimUI Smart Pro card image</strong><em class="image-chip">Needs ZyperOS Installer</em><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
+        <a data-download="image-smartpros" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-smartpros.img.xz"><strong>TrimUI Smart Pro S card image</strong><em class="image-chip">Needs ZyperOS Installer</em><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
         <a data-download="image-r36s" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-r36s.img.xz"><strong>R36S card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
-        <a data-download="image-pixel2" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-pixel2.img.xz"><strong>GKD Pixel 2 card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
         <a data-download="image-g350" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-g350.img.xz"><strong>BatleXP G350 card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
+      </div>
+      <p class="image-group">GKD Pixel 2 only: any disk image writer works too.</p>
+      <div class="advanced-files" data-image-group="any">
+        <a data-download="image-pixel2" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/ZyperOS-v1.1.2-pixel2.img.xz"><strong>GKD Pixel 2 card image</strong><span>IMG.XZ <span aria-hidden="true">·</span> <span data-download-size></span></span></a>
         <a data-download="checksums" href="https://github.com/tarikbc/ZyperOS/releases/download/v1.1.2/SHA256SUMS"><strong>SHA256SUMS</strong><span>Check the release files</span></a>
       </div>
+      <p class="image-drop">Already have an image? Drop it on ZyperOS Installer’s window: it writes it with everything the handheld needs.</p>
     </details>
+    <dialog class="image-ask" id="image-ask" aria-labelledby="image-ask-title">
+      <h2 id="image-ask-title" data-ask-title>This handheld needs ZyperOS Installer</h2>
+      <p>The card image alone does not start: ZyperOS Installer adds the handheld’s graphics files as it writes the card. It also writes an image you already downloaded: drop the file on its window.</p>
+      <div class="image-ask-ways">
+        <a class="image-ask-get" href="#choose-computer" data-ask-get>Get ZyperOS Installer</a>
+        <a class="image-ask-image" href="#card-image" data-ask-image>Download the image</a>
+      </div>
+    </dialog>
   </section>
 
   <section class="install-next" aria-labelledby="install-title">

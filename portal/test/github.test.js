@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
-import { wipe, call, request, person } from "./helpers.js";
+import { wipe, call, signedIn, request, person } from "./helpers.js";
 import { parseLinks } from "../src/github.js";
 
 const SECRET = "hooksecret";
@@ -43,6 +43,35 @@ async function followedRequest(o = {}) {
   await env.DB.prepare("INSERT INTO follows (request_id, person_id) VALUES (?, ?)").bind(id, fan).run();
   return [id, fan];
 }
+
+describe("what GitHub tells again", () => {
+  const count = async () => (await one("SELECT n FROM changes")).n;
+  it("writes nothing when the pull request says the same: the count that makes kept pages old stays", async () => {
+    const id = await request({ status: "progress" }), who = await person("dev"), by = await request({ status: "progress" });
+    await env.DB.batch([env.DB.prepare("INSERT INTO identities (provider, provider_id, person_id, login) VALUES ('github', '7', ?, 'someone')").bind(who), env.DB.prepare("INSERT INTO claims (request_id, last_activity, created_at) VALUES (?, 1, 1)").bind(id), env.DB.prepare("INSERT INTO claim_people (request_id, person_id) VALUES (?, ?)").bind(id, who),
+      env.DB.prepare("INSERT INTO prs (number, request_id, rel, state, manual) VALUES (31, ?, 'part', 'open', 1)").bind(by)]);
+    const body = `Fixes zyperos.com/board/${id}`;
+    await hook("pull_request", pr(31, body));
+    const n = await count();
+    for (const action of ["synchronize", "labeled", "edited"]) await hook("pull_request", pr(31, body, { action }));
+    expect(await count()).toBe(n);
+    // What is another is written, on both
+    await hook("pull_request", pr(31, body, { draft: true }));
+    expect(await count()).toBeGreaterThan(n);
+    expect((await env.DB.prepare("SELECT state FROM prs WHERE number = 31").all()).results).toEqual([{ state: "draft" }, { state: "draft" }]);
+    await hook("pull_request", pr(31, `Part of zyperos.com/board/${id}`, { draft: true }));
+    expect((await one("SELECT rel FROM prs WHERE request_id = ?", id)).rel).toBe("part");
+    // Work on a claim is kept to the hour; one that was warned is written at once
+    const at = async () => one("SELECT last_activity AS at, warned FROM claims WHERE request_id = ?", id), first = await at();
+    expect(first.at).toBeGreaterThan(Date.now() - 60000);
+    await env.DB.prepare("UPDATE claims SET last_activity = ?, warned = 1").bind(first.at - 1000).run();
+    await hook("pull_request", pr(31, body, { draft: true }));
+    expect(await at()).toMatchObject({ warned: 0 });
+    await env.DB.prepare("UPDATE claims SET last_activity = ?").bind(Date.now() - 3700000).run();
+    await hook("pull_request", pr(31, body, { draft: true }));
+    expect((await at()).at).toBeGreaterThan(Date.now() - 60000);
+  });
+});
 
 describe("parseLinks", () => {
   it("reads Fixes and Part of lines, any case, https optional, several", () => {
@@ -88,6 +117,18 @@ describe("the webhook", () => {
     await hook("pull_request", pr(5, `Fixes zyperos.com/board/${id}`, { action: "closed", merged: true, sha: "aaa" }));
     expect(await one("SELECT status, released_in FROM requests WHERE id = ?", id)).toEqual({ status: "released", released_in: null });
     expect(await told(fan)).toEqual(["Released: it is live now."]);
+  });
+  it("merged under Firmware, then moved to Site: released, told once; with a fix still open it waits", async () => {
+    const [id, fan] = await followedRequest(), [held] = await followedRequest();
+    const [m] = await signedIn("tarik", { github: "tarikbc", maint: true });
+    const area = (n, a) => call(`/board/${n}/area`, { method: "POST", cookie: m, form: { area: a } });
+    await hook("pull_request", pr(5, `Fixes zyperos.com/board/${id}\nFixes zyperos.com/board/${held}`, { action: "closed", merged: true, sha: "aaa" }));
+    await hook("pull_request", pr(6, `Fixes zyperos.com/board/${held}`));
+    expect(await one("SELECT status FROM requests WHERE id = ?", id)).toEqual({ status: "progress" });
+    for (const n of [id, held]) { await area(n, "site"); await area(n, "site"); }
+    expect(await one("SELECT status, area, released_in FROM requests WHERE id = ?", id)).toEqual({ status: "released", area: "site", released_in: null });
+    expect(await told(fan)).toEqual(["Released: it is live now."]);
+    expect(await one("SELECT status, area FROM requests WHERE id = ?", held)).toEqual({ status: "progress", area: "site" });
   });
   it("an rc that has the fix: ready to test; the final: released", async () => {
     const [id, fan] = await followedRequest();

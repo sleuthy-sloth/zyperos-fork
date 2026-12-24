@@ -37,6 +37,12 @@ describe("comments", () => {
     expect((await say(id, c, "one more")).status).toBe(429);
     expect(await count()).toBe(30);
   });
+  it("a maintainer has no count", async () => {
+    const id = await request({ status: "accepted" });
+    const [c] = await signedIn("tarik", { github: "tarikbc", maint: true });
+    for (let i = 0; i < 31; i++) await say(id, c, "note " + i);
+    expect(await count()).toBe(31);
+  });
   it("a claimer's comment keeps the claim alive", async () => {
     const id = await request({ status: "progress" });
     const [d, pid] = await signedIn("kai", { github: "kai-dev" });

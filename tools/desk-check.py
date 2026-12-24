@@ -3,7 +3,7 @@
 """check-desk: desk mode (src/device/desk.h, tools/desk), in SDL's dummy
 window, so no window opens: the host launcher as each handheld tools/desk
 runs (every one in config/handhelds) on tools/desk's sample card, driven
-over its control socket. The card has the interface sounds (res/sounds, as
+over its control socket. The card has the interface sounds (design/sounds, as
 mk/payload.sh puts them on a card), and the launcher reads every one. Each
 one's panel is its size as its profile says it and tools/desk reads it (a
 shot is the panel's pixels: 640x480, 1024x768, 1280x720...), the
@@ -69,9 +69,9 @@ def run(desk, tmp, device, size):
     desk.make_card(card, device, False)
     # The interface sounds: without them the menus are silent
     # (src/uisound_out.c's "sounds missing or unreadable")
-    wavs = sorted(w.relative_to(ROOT / 'res/sounds') for w in (ROOT / 'res/sounds').glob('*/*.wav'))
+    wavs = sorted(w.relative_to(ROOT / 'design/sounds') for w in (ROOT / 'design/sounds').glob('*/*.wav'))
     check(wavs and all((card / 'ZyperOS/res/sounds' / w).is_file() for w in wavs),
-          f'{device}: the card has the interface sounds ({len(wavs)} in res/sounds)')
+          f'{device}: the card has the interface sounds ({len(wavs)} in design/sounds)')
     sock = Path(tempfile.gettempdir()) / f'zyperos-deskcheck-{os.getpid()}-{device}.sock'
     flags = tmp / f'{device}-flags'
     flags.mkdir()

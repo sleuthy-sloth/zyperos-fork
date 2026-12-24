@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The window under the Compose screens, in ZyperOS's ground before they draw: Beard, or
-         Salt & Pepper where the phone is dark (design.xml, from tools/designdef.py) -->
+         Salt & Pepper where the phone is dark (design.xml, from design/tools/designdef.py) -->
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/zy_accent_ink</item>
         <item name="android:colorBackground">@color/zy_ground</item>

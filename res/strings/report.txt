@@ -211,6 +211,89 @@ it = Invia
 vi = Gửi
 ko = 보내기
 
+# Without a way out (no Wi-Fi joined, no phone's data taken, or no radio at
+# all), the logs are saved on the card as zyperos-logs.tar.gz, in its top
+# folder, for File Transfer's page to send through a computer, or for the
+# person to add to the report themselves (DESIGN.md 11.84).
+
+[report.saving]
+note = The status line beside the code while the logs are packed and saved on the card (a second or two). As report.sending. Short, one line.
+en = Saving logs…
+zh-Hans = 正在保存日志…
+es = Guardando registros…
+pt-BR = Salvando os logs…
+fr = Enregistrement des journaux…
+de = Speichere Protokolle …
+ja = ログを保存中…
+it = Salvataggio dei log…
+vi = Đang lưu nhật ký…
+ko = 로그 저장하는 중…
+
+[report.saved]
+note = The status line once the logs are on the card (the handheld has no Wi-Fi of its own, or the phone's data was declined), after a card mark: the person adds them to the report later. A sentence; up to three lines beside the code.
+en = Logs saved on the card.
+zh-Hans = 日志已保存到存储卡。
+es = Registros guardados en la tarjeta.
+pt-BR = Logs salvos no cartão.
+fr = Journaux enregistrés sur la carte.
+de = Protokolle auf der Karte gespeichert.
+ja = ログをカードに保存しました。
+it = Log salvati sulla scheda.
+vi = Đã lưu nhật ký vào thẻ.
+ko = 로그를 카드에 저장했어요.
+
+[report.saved_no_wifi]
+note = As report.saved, on a handheld with Wi-Fi that is off or joined to nothing: why they did not go, then where they are. Up to three lines beside the code.
+en = No Wi-Fi: logs saved on the card.
+zh-Hans = 没有 Wi-Fi：日志已保存到存储卡。
+es = Sin Wi-Fi: registros guardados en la tarjeta.
+pt-BR = Sem Wi-Fi: logs salvos no cartão.
+fr = Pas de Wi-Fi\u00a0: journaux enregistrés sur la carte.
+de = Kein WLAN: Protokolle auf der Karte gespeichert.
+ja = Wi-Fiなし：ログをカードに保存しました。
+it = Niente Wi-Fi: log salvati sulla scheda.
+vi = Không có Wi-Fi: đã lưu nhật ký vào thẻ.
+ko = Wi-Fi 없음: 로그를 카드에 저장했어요.
+
+[report.not_saved]
+note = The status line when the logs could not be saved on the card either (a full or read-only card): the code still opens the form, without them. As report.not_sent. Short, one line.
+en = Logs not saved
+zh-Hans = 日志未保存
+es = Registros no guardados
+pt-BR = Logs não salvos
+fr = Journaux non enregistrés
+de = Protokolle nicht gespeichert
+ja = ログを保存できませんでした
+it = Log non salvati
+vi = Chưa lưu được nhật ký
+ko = 로그를 저장하지 못했어요
+
+[report.wifi_ask]
+note = The question as Report a Bug opens with Wi-Fi off on a handheld that has it: its heading is report.row, its answers report.not_now and report.wifi_on. Turning Wi-Fi on joins the saved network and sends the logs with the report. Wrapped to the panel.
+en = Wi-Fi is off. Turn it on, and your logs go with the report.
+zh-Hans = Wi-Fi 已关闭。打开后，日志会随报告一起发送。
+es = El Wi-Fi está apagado. Actívalo y tus registros irán con el reporte.
+pt-BR = O Wi-Fi está desligado. Ligue, e seus logs vão junto com o relato.
+fr = Le Wi-Fi est désactivé. Activez-le, et vos journaux partiront avec le rapport.
+de = WLAN ist aus. Schalte es ein, dann gehen deine Protokolle mit dem Bericht mit.
+ja = Wi-Fiがオフです。オンにすると、ログも報告といっしょに送信されます。
+it = Il Wi-Fi è spento. Accendilo e i log partono con la segnalazione.
+vi = Wi-Fi đang tắt. Hãy bật lên để gửi nhật ký cùng báo cáo.
+ko = Wi-Fi가 꺼져 있어요. 켜면 로그가 신고와 함께 보내져요.
+
+[report.wifi_on]
+note = The question's right answer, and the hint by X on the screen while Wi-Fi is off: turn Wi-Fi on and join the saved network (with none saved, MENU > Wi-Fi's list opens). As pico8.wifi_on. tight
+en = Turn On Wi-Fi
+zh-Hans = 打开 Wi-Fi
+es = Activar Wi-Fi
+pt-BR = Ligar o Wi-Fi
+fr = Activer le Wi-Fi
+de = WLAN einschalten
+ja = Wi-Fi をオン
+it = Attiva il Wi-Fi
+vi = Bật Wi-Fi
+ko = Wi-Fi 켜기
+
 # MENU > About > Test This Build (src/testbuild_screen.c, DESIGN.md 11.85): on
 # a test build only (a release candidate, a test card), a screen with a QR code
 # that opens the build's tests on the Board, three numbered steps beside it,

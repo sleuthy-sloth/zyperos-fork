@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, signedIn, request } from "./helpers.js";
 import worker from "../src/index.js";
-import { jpeg, png, webp } from "./fixtures.js";
+import { jpeg, png, webp, mp4 } from "./fixtures.js";
 
 beforeEach(wipe);
 const JPEG = [0xff, 0xd8, 0xff, 0xe0], PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -31,6 +31,20 @@ describe("pictures", () => {
     expect(r.headers.get("content-type")).toBe("image/jpeg");
     expect(r.headers.get("cache-control")).toBe("public, max-age=3600, must-revalidate");
     expect(await (await get(`/board/${id}`)).text()).toContain(`src="/board/media/${rows[0].key}"`);
+  });
+  it("the page marks its pictures and videos, and its comments', for the viewer; the links stay the files", async () => {
+    const [c, p] = await signedIn("sami");
+    const id = await request({ status: "accepted", person_id: p });
+    expect((await upload(id, c, file(PNG, 900, "b.png", "image/png"))).status).toBe(303);
+    expect((await upload(id, c, new File([mp4()], "v.mp4", { type: "video/mp4" }))).status).toBe(303);
+    const fd = new FormData(); fd.append("body", "The board, closer."); fd.append("pics", new File([jpeg()], "c.jpg", { type: "image/jpeg" }));
+    await worker.fetch(new Request(`https://zyperos.com/board/${id}/comment`, { method: "POST", body: fd, headers: { Origin: "https://zyperos.com", Cookie: c } }), { ...env, ORIGIN: "https://zyperos.com" }, { waitUntil() {} });
+    const keys = (await env.DB.prepare("SELECT key, kind FROM media WHERE request_id = ? ORDER BY created_at").bind(id).all()).results;
+    const h = await (await get(`/board/${id}`, c)).text();
+    const pic = keys.find(k => k.kind === "picture"), vid = keys.find(k => k.kind === "video"), com = keys.find(k => k.kind === "comment");
+    expect(h).toContain(`<a href="/board/media/${pic.key}" data-view><img src="/board/media/${pic.key}"`);
+    expect(h).toMatch(new RegExp(`<video controls preload="metadata" playsinline src="/board/media/${vid.key}" aria-label="[^"]+" data-view></video>`));
+    expect(h).toContain(`<a href="/board/media/${com.key}" data-view><img src="/board/media/${com.key}"`);
   });
   it("refuses a 4th, a 6 MB file, an SVG, and a name that lies", async () => {
     const [c, p] = await signedIn();

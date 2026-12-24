@@ -263,7 +263,7 @@ int main(int argc, char **argv)
 	make_art();
 	theme_set_file(NULL);
 	theme_init(APPEAR_LIGHT);
-	if (!ui_init(R, "res/fonts/menu.ttf") || !texload_start()) {
+	if (!ui_init(R, "design/fonts/menu.ttf") || !texload_start()) {
 		printf("no fonts or no workers\n");
 		return 1;
 	}

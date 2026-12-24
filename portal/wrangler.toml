@@ -8,9 +8,18 @@ rules = [{ type = "Data", globs = ["**/*.ttf"] }]
 # AsyncLocalStorage: the signed-in person, found once a request (src/ctx.js)
 compatibility_flags = ["nodejs_als"]
 workers_dev = false
-# The Board, and the OAuth discovery documents coding tools read at the site's root
+# Never turn on Workers caching here (cache = { enabled = true }). Its key has
+# no cookie in it, so one person's page or a private log would go to anybody
+# who asks for the address: an answer of status 200 with no Cache-Control is
+# kept for 2 hours. Every answer says its own now (said() in src/index.js), but
+# a hit runs no code, so what is hidden or taken down meanwhile stays until a
+# purge, and those are limited to a few a minute.
+
+# The Board, the thank-you page after a tip, and the OAuth discovery documents
+# coding tools read at the site's root
 routes = [
   { pattern = "zyperos.com/board*", zone_name = "zyperos.com" },
+  { pattern = "zyperos.com/tips/thanks*", zone_name = "zyperos.com" },
   { pattern = "zyperos.com/.well-known/oauth*", zone_name = "zyperos.com" },
 ]
 
@@ -32,14 +41,19 @@ run_worker_first = false
 mode = "smart"
 
 [vars]
-# Signed-out visitors' list, item and Pack pages are kept this long (src/index.js)
-PAGE_CACHE_SECONDS = "60"
+# Signed-out visitors' list, item and Pack pages are kept until something
+# changes, and this long at most (src/index.js)
+PAGE_CACHE_SECONDS = "300"
 # Google and Apple sign-in: public ids (the secrets: sh tools/set-signins.sh)
 GOOGLE_CLIENT_ID = "1053428591214-jap620rbuv7v3c72eh72dueosobht3km.apps.googleusercontent.com"
 APPLE_SERVICES_ID = "com.zyperos.board"
 APPLE_TEAM_ID = "59CR35D456"
 APPLE_KEY_ID = "94HFA35T62"
 ORIGIN = "https://zyperos.com"
+# "1": the Control Room answers a decision of level 2 (a merge, a migration, a
+# deploy, a release, a delete) with a held button. Without it such a row shows
+# its facts and is answered in its session (src/decisions.js)
+# DECISIONS_LEVEL_2 = "1"
 VERSIONS = "1.1.1,1.1.2-rc.3"
 REPO = "tarikbc/ZyperOS"
 # Public ids (the secrets are set with wrangler secret put; README.md)
@@ -49,8 +63,22 @@ TURNSTILE_SITE_KEY = "0x4AAAAAAG0pZkA-lMyQom74"
 # Zyper's server, and #general for its shout-outs (src/discord.js). The try-out has neither.
 DISCORD_GUILD_ID = "1569495086528729141"
 DISCORD_GENERAL_ID = "1569495087057215592"
-# Zyper tells the staff here when a post waits for review (#mod-log)
+# Zyper tells the staff here what ZyperBot cannot decide (#mod-log)
 DISCORD_REVIEW_ID = "1569502671180660928"
+# ZyperBot, the first review of each new post (src/zyperbot.js; README.md):
+# the Board's own, for every maintainer; at most this many reviews in 24 hours ("0" turns it off); with this model. A batch
+# goes when BATCH_SIZE posts wait or the oldest has waited BATCH_WAIT
+# minutes; one not ended after BATCH_LIMIT minutes is cancelled and its posts
+# read alone; a post waits WAIT_MAX minutes at most, then goes to review
+# without it. Off until the secret ANTHROPIC_API_KEY is set.
+ZYPERBOT_DAILY = "40"
+ZYPERBOT_MODEL = "claude-opus-5-5"
+ZYPERBOT_EFFORT = "low"
+ZYPERBOT_BATCH_SIZE = "5"
+ZYPERBOT_BATCH_WAIT = "120"
+ZYPERBOT_BATCH_LIMIT = "180"
+ZYPERBOT_WAIT_MAX = "360"
+ZYPERBOT_CONFIDENCE = "high"
 
 [[d1_databases]]
 binding = "DB"
@@ -70,7 +98,7 @@ name = "EMAIL"
 # One timer (the account's plan limits how many): every 15 minutes #mod-log
 # hears of what waits for review an hour with no moderator (src/discord.js
 # tellPending), once an hour the README's numbers are asked for again
-# (src/readme.js), and the 09:00 UTC tick also runs the daily jobs
+# (src/readme.js), updates go out by email (src/notify.js mailUpdates), and the 09:00 UTC tick also runs the daily jobs
 crons = ["*/15 * * * *"]
 
 # Tools' sign-ins (OAuth grants and tokens, hashed): src/index.js

@@ -56,7 +56,7 @@ jobs:
       throwaway_key: ${{ steps.throwaway.outputs.private }}
       throwaway_pub: ${{ steps.throwaway.outputs.public }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Signed like a release's, with a key that is thrown away after the run
       - name: A throwaway update key, for a pull request
         id: throwaway
@@ -86,11 +86,15 @@ jobs:
       run:
         working-directory: installer/src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+      # The page's fonts, marks and 3D handhelds, from design/, res/web and
+      # site/ (installer/tools/design-files.py): the tests build the app too
+      - name: The page's files
+        run: python3 ../tools/design-files.py
       - name: Tests
         run: cargo test --locked
       # A pull request's or a branch's app is ad-hoc signed, as before. A
@@ -157,7 +161,7 @@ jobs:
           ditto -c -k --keepParent "$B/ZyperOS Installer.app" "../../dist/ZyperOS-Installer-$V-macOS.zip"
           cp "$B/ZyperOS Installer.app.tar.gz" "../../dist/ZyperOS-Installer-$V-macOS-update.tar.gz"
           cp "$B/ZyperOS Installer.app.tar.gz.sig" "../../dist/ZyperOS-Installer-$V-macOS-update.tar.gz.sig"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-macos
           path: dist/*
@@ -169,10 +173,12 @@ jobs:
       run:
         working-directory: installer/src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
+      - name: The page's files
+        run: python ../tools/design-files.py
       - name: Tests
         run: cargo test --locked
       - name: Portable exe
@@ -201,7 +207,7 @@ jobs:
           test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "no updater key: set the INSTALLER_UPDATER_KEY secret (installer/README.md)" >&2; exit 1; }
           npx --yes @tauri-apps/cli@2 signer sign --app-version "$V" "../../dist/ZyperOS-Installer-$V-Windows.exe"
           test -s "../../dist/ZyperOS-Installer-$V-Windows.exe.sig"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-windows
           path: dist/*
@@ -215,7 +221,7 @@ jobs:
       run:
         working-directory: installer/src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: System libraries
         run: |
           sudo apt-get update
@@ -224,6 +230,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
+      - name: The page's files
+        run: python3 ../tools/design-files.py
       - name: Tests
         run: cargo test --locked
       # A kit's version (1.0.6-kit.2) has a hyphen, which an RPM's version
@@ -254,7 +262,7 @@ jobs:
           *-*) ;;
           *) cp "target/release/bundle/rpm/zyperos-installer-$V-1.x86_64.rpm" "../../dist/ZyperOS-Installer-$V-x86_64.rpm" ;;
           esac
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-linux
           path: dist/*
@@ -266,14 +274,14 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
       # The wrapper jar against Gradle's own checksums, before it runs
-      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
       # Signed like a release's, with a key that is thrown away after the run
@@ -345,7 +353,7 @@ jobs:
         run: |
           mkdir -p ../dist
           cp app/build/outputs/apk/release/app-release.apk "../dist/ZyperOS-Installer-$V-Android.apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-android
           path: dist/*
@@ -362,8 +370,8 @@ jobs:
       TAG: v${{ needs.version.outputs.version }}
     steps:
       # For tauri.conf.json's public key and installer/tools/latest-json.py
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
@@ -438,6 +446,9 @@ jobs:
           sha256sum ZyperOS-Installer-* >> SHA256SUMS
           cat SHA256SUMS
           gh release upload "$TAG" ZyperOS-Installer-* SHA256SUMS latest.json --clobber
+          # The names GitHub shows: each Installer where to start, each card
+          # image its handhelds (tools/release-labels.py; the files keep their names)
+          python3 ../tools/release-labels.py "$V" --apply "$TAG" --repo "$GITHUB_REPOSITORY"
           # A pre-release stays one, and never the latest
           case $V in
           *-*) gh release edit "$TAG" --draft=false --prerelease --latest=false ;;

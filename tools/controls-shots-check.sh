@@ -50,7 +50,7 @@ run() {
 	SDL_AUDIODRIVER=dummy \
 	ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
 	ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="${SHARED:-$D/shared}" ZYPEROS_WEB="$D" \
-	ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" "$@"
+	ZYPEROS_FONT=design/fonts/menu.ttf "$BIN" "$@"
 }
 
 fails=0
@@ -227,7 +227,7 @@ if command -v sqlite3 >/dev/null; then
 		SDL_AUDIODRIVER=dummy \
 		ZYPEROS_ROOT="$F/root" ZYPEROS_CARD="$F" ZYPEROS_ROMS="$F/Roms" \
 		ZYPEROS_USERDATA="$F/userdata" ZYPEROS_SHARED="$F/shared" ZYPEROS_WEB="$F" \
-		ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" "$@" --status "20:41 24h wifi=3 batt=80"
+		ZYPEROS_FONT=design/fonts/menu.ttf "$BIN" "$@" --status "20:41 24h wifi=3 batt=80"
 	}
 	frun --shot "$F/first.png" --theme light >"$F/one.log" 2>&1
 	TAB=$(printf '\t')

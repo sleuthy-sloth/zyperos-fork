@@ -10,8 +10,8 @@ Every fix goes at the root cause, done the way the platform does it.
 1. **Prove the cause first.** A log line, a measurement, a trace or the code
    path that shows what goes wrong. Say whether it is proven or only likely.
 2. **Look at how others do it.** Upstream Linux and its drivers, the
-   handheld's stock firmware, and the other firmwares for it (NextUI, MinUI,
-   Knulli, ROCKNIX, muOS). Copy the proper mechanism, not a guess.
+   handheld's stock firmware, and another firmware for it. Copy the proper
+   mechanism, not a guess.
 3. **Fix that cause.** One owner for each job, the right order of events,
    the right version of a driver or firmware.
 
@@ -47,6 +47,11 @@ The template asks for the root cause, why the fix is the proper one, and
 whether any part is a workaround. A check (`.github/workflows/pr-body.yml`)
 refuses a pull request whose description leaves those out. For a new feature
 with nothing to fix, write "Not a fix" under Root cause.
+
+A change comes with its check: a new feature adds one for what it does, and a
+fix adds one that fails without it, or adds the case to a check that is
+already there (docs/building.md lists them all). If something can only be
+seen on a real handheld, say so in the pull request.
 
 Run the checks that cover what you change (`make check-<name>`; the Makefile
 lists them), and say in the pull request what you checked on a real handheld

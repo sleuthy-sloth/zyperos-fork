@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Support ZyperOS | Leave a tip</title>
-<meta name="description" content="Help me keep ZyperOS moving. Leave a one-time tip, see the details I care about, and meet Zyper, the dog behind the name.">
+<meta name="description" content="ZyperOS is free. If it made your handheld more fun, you can leave a tip, once or each month. See what it takes, and meet Zyper, the dog behind the name.">
 <link rel="canonical" href="https://zyperos.com/tip/">
-<meta property="og:title" content="Help me keep ZyperOS moving">
-<meta property="og:description" content="A little support for the little handheld. ZyperOS stays free for everyone.">
+<meta property="og:title" content="ZyperOS is free. Enjoy it.">
+<meta property="og:description" content="If it made your handheld more fun, you can leave a tip. If not now, just play.">
 <meta property="og:url" content="https://zyperos.com/tip/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://zyperos.com/og.png">
+<meta property="og:image" content="https://zyperos.com/og/en/home.jpg">
+<meta property="og:image:alt" content="ZyperOS. Custom firmware for retro handhelds. Free and open source.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#e6e4da" media="(prefers-color-scheme: light)">
@@ -18,9 +19,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/blog.css">
 <link rel="stylesheet" href="/tip.css">
 <script src="/tip.js" defer></script>
@@ -31,67 +30,96 @@
 <main id="main">
   <section class="tip-hero in" aria-labelledby="tip-title">
     <div class="tip-intro">
-      <p class="tip-purpose">Support ZyperOS</p>
-      <h1 id="tip-title">Help me keep<br>ZyperOS moving.</h1>
-      <p class="tip-lead">I make ZyperOS for this little handheld. If it made yours more fun, you can leave me a tip.</p>
+      <h1 id="tip-title">ZyperOS is free.<br>Enjoy it.</h1>
+      <p class="tip-lead">I'm Tarik. I started ZyperOS and I look after it. If it made your handheld more fun, you can leave me a tip. If not now, just play.</p>
     </div>
-    <div class="tip-scene" aria-hidden="true">
-      <div class="tip-art-strip"><img src="/art/PS1-still.png" width="256" height="256" alt=""><img src="/art/GBA-still.png" width="256" height="256" alt=""></div>
-      <img class="tip-device" src="/models/pixel2-poster.webp" width="800" height="960" alt="">
-      <span class="tip-sticker"><img src="/img/zyper.svg" width="60" height="58" alt=""><span>Little handheld.<br>Lots of heart.</span></span>
-    </div>
+    <div class="tip-scene" aria-hidden="true"><div class="tip-set">
+      <span class="tip-say">Little handhelds.<br>Lots of heart.</span>
+      <i class="tip-px px-dark"></i><i class="tip-px px-clam"></i><i class="tip-px px-pearl"></i><i class="tip-px px-white"></i><i class="tip-px px-lime"></i>
+      <i class="zyper-run"></i>
+      <i class="tip-up"></i><i class="tip-up"></i><i class="tip-up"></i>
+      <span class="tip-plank"></span>
+    </div></div>
     <aside class="tip-card" aria-labelledby="tip-card-title">
-      <div class="tip-card-heart" aria-hidden="true"><img src="/art/FAVORITES-still.png" width="256" height="256" alt=""></div>
-      <h2 id="tip-card-title">A little support.</h2>
-      <p>Your tip helps me keep improving ZyperOS.</p>
+      <div class="tip-card-top"><div class="tip-card-heart" aria-hidden="true"><img src="/art/favorites.webp" width="256" height="256" alt=""></div><div><h2 id="tip-card-title">A little support.</h2><p>It helps me keep improving ZyperOS.</p></div></div>
+      <!-- With no script each currency's own links below do everything; site/tip.js puts these in their place -->
+      <div class="tip-often" role="group" aria-label="How often" hidden><button type="button" data-often="once" aria-pressed="true">One time</button><button type="button" data-often="month" aria-pressed="false">Monthly</button></div>
       <fieldset class="tip-currency">
         <legend>Pay in</legend>
-        <div>
-          <label><input type="radio" name="currency" value="usd" checked><span>USD</span></label>
-          <label><input type="radio" name="currency" value="eur"><span>EUR</span></label>
-          <label><input type="radio" name="currency" value="brl"><span>BRL <img class="tip-pix-mark" src="/tip/pix-icon.svg" width="171" height="171" alt="Pix"></span></label>
-        </div>
+        <label><input type="radio" name="currency" value="usd" checked><span>$ USD</span></label>
+        <label><input type="radio" name="currency" value="eur"><span>€ EUR</span></label>
+        <label><input type="radio" name="currency" value="brl"><span>R$ BRL <img src="/pixel/icons/pix.png" width="84" height="84" alt="Pix"></span></label>
       </fieldset>
-      <div class="tip-pay" data-currency="usd">
-        <a class="tip-checkout" href="https://buy.stripe.com/7sY00kdm92wU4ZH1Rv9fW00" aria-describedby="tip-help-usd">Leave a tip <span aria-hidden="true">↗</span></a>
-        <p class="tip-checkout-help" id="tip-help-usd">Choose your amount on Stripe.<br>One-time payment in USD.</p>
+      <div class="tip-amounts" role="group" aria-label="Amount" hidden></div>
+      <a class="tip-checkout tip-go" href="https://buy.stripe.com/7sY00kdm92wU4ZH1Rv9fW00" hidden></a>
+      <div class="tip-pay" data-currency="usd" data-sign="$" data-amounts="5 10 20" data-first="10">
+        <a class="tip-checkout" href="https://buy.stripe.com/7sY00kdm92wU4ZH1Rv9fW00">Leave a tip <span aria-hidden="true">↗</span></a>
+        <p class="tip-monthly">Or each month: <a data-month="3" href="https://buy.stripe.com/9B68wQ6XLfjG77PdAd9fW02">$3</a> <a data-month="5" href="https://buy.stripe.com/7sYcN66XLb3qak11Rv9fW04">$5</a> <a data-month="10" href="https://buy.stripe.com/9B6bJ295T3AY3VD7bP9fW05">$10</a> <a data-month="20" href="https://buy.stripe.com/9B6eVe5THfjG9fX8fT9fW06">$20</a></p>
       </div>
-      <div class="tip-pay" data-currency="eur">
-        <a class="tip-checkout" href="https://buy.stripe.com/cNi9AU3Lz8Vibo59jX9fW01" aria-describedby="tip-help-eur">Leave a tip <span aria-hidden="true">↗</span></a>
-        <p class="tip-checkout-help" id="tip-help-eur">Choose your amount on Stripe.<br>One-time payment in EUR.</p>
+      <div class="tip-pay" data-currency="eur" data-sign="€" data-amounts="5 10 20" data-first="10">
+        <a class="tip-checkout" href="https://buy.stripe.com/cNi9AU3Lz8Vibo59jX9fW01">Leave a tip <span aria-hidden="true">↗</span></a>
+        <p class="tip-monthly">Or each month: <a data-month="3" href="https://buy.stripe.com/bJecN6ci50oMak12Vz9fW07">€3</a> <a data-month="5" href="https://buy.stripe.com/14A7sM95T8Vi4ZHdAd9fW08">€5</a> <a data-month="10" href="https://buy.stripe.com/fZu28s1DrdbyfElgMp9fW09">€10</a> <a data-month="20" href="https://buy.stripe.com/5kQbJ20zndby63L3ZD9fW03">€20</a></p>
       </div>
-      <div class="tip-pay tip-pix" data-currency="brl">
-        <img class="tip-pix-qr" src="/tip/pix-qr.svg" width="61" height="61" alt="Pix QR code for a tip to me, any amount.">
-        <button class="tip-checkout tip-pix-copy" type="button" data-copy="00020101021126580014br.gov.bcb.pix0136b9de14ca-3b20-4e58-b725-3eb8eeae9a455204000053039865802BR5925TARIK BARQUETE CARAMANICO6009SAO PAULO622905251M9TT4BYZD5F7V5T2N5KQKQ2C630479EF" data-copied="Copied. Paste it in Pix copia e cola, in your bank's app." hidden>Copy Pix code <span aria-hidden="true">⧉</span></button>
-        <div class="tip-pix-key"><span>Pix key</span><button class="tip-pix-copy" type="button" data-copy="b9de14ca-3b20-4e58-b725-3eb8eeae9a45" data-copied="Copied. Paste the key in Pix, in your bank's app." hidden>Copy key</button><code>b9de14ca-3b20-4e58-b725-3eb8eeae9a45</code></div>
-        <p class="tip-pix-status" role="status" hidden></p>
+      <div class="tip-pay" data-currency="brl" data-sign="R$ " data-amounts="10 20 50" data-first="20">
+        <a class="tip-checkout" href="https://buy.stripe.com/dRm6oI81PgnK9fX9jX9fW0e">Leave a tip <span aria-hidden="true">↗</span></a>
+        <p class="tip-monthly">Or each month: <a data-month="10" href="https://buy.stripe.com/5kQ14oci50oMcs93ZD9fW0a">R$ 10</a> <a data-month="20" href="https://buy.stripe.com/7sY7sMgyl4F29fX7bP9fW0b">R$ 20</a> <a data-month="30" href="https://buy.stripe.com/4gM6oIfuhgnKgIp53H9fW0c">R$ 30</a> <a data-month="50" href="https://buy.stripe.com/dRm3cw2HvfjGgIp9jX9fW0d">R$ 50</a></p>
       </div>
-      <div class="tip-promise"><b>Free for everyone.</b><p>Everyone gets the same ZyperOS.<br>A tip unlocks no extra features.</p></div>
-      <p class="tip-payment-note"><span class="tip-pay" data-currency="usd eur">Stripe processes the payment for Caramanico, my business in Italy. </span><span class="tip-pay" data-currency="brl">Pix sends the tip straight to my account in Brazil. </span>This is a tip, not a charitable donation.</p>
+      <p class="tip-fine tip-often-note" hidden></p>
+      <p class="tip-same">Everyone gets the same ZyperOS, with or without a tip.</p>
+      <p class="tip-fine">Tips help pay for what ZyperOS takes. The list is on this page. This is a tip, not a charitable donation. Stripe handles the payment for Caramanico, my business in Italy.</p>
+      <p class="tip-fine">Already give each month? <a href="https://billing.stripe.com/p/login/7sY00kdm92wU4ZH1Rv9fW00">Change your card or stop it</a>.</p>
     </aside>
   </section>
 
-  <section class="tip-details in" aria-labelledby="tip-details-title">
-    <h2 id="tip-details-title">I care about the little things.</h2>
-    <div class="tip-details-grid">
-      <div><span class="tip-detail-mark" aria-hidden="true">A</span><h3>A quicker start.</h3><p>Less waiting between picking it up and playing.</p><p class="tip-credit"><a href="/blog/thanks-eric/#the-fast-boot">Thanks, Eric!</a> The fast boot comes from your work on TortOS, which I forked to build ZyperOS.</p></div>
-      <div><img src="/art/GBA-still.png" width="256" height="256" alt="" loading="lazy"><h3>A home with character.</h3><p>Original art, clear menus, and small animations.</p></div>
-      <div><img src="/art/MP4-still.png" width="256" height="256" alt="" loading="lazy"><h3>More in your pocket.</h3><p>Games with a friend. Music on the way home.</p></div>
+  <!-- The latest tips people asked to show, from the Board (portal/src/tips.js). Absent with fewer than four, or no answer -->
+  <section class="tip-wall" aria-labelledby="tip-wall-title" hidden>
+    <div class="in tip-wall-head"><i class="zyper-side walks" aria-hidden="true"></i><div><h2 id="tip-wall-title">Latest tips.</h2><p>Thank you. Every one made my day.</p></div><button type="button" class="tip-hold" aria-pressed="false">Pause</button></div>
+    <div class="tip-belt"><ul></ul></div>
+  </section>
+
+  <section class="tip-takes in" aria-labelledby="tip-takes-title">
+    <h2 id="tip-takes-title">What it takes.</h2>
+    <p class="tip-care">ZyperOS is free for you. Making it is not free for me. Tips help with this.</p>
+    <div class="tip-takes-grid">
+      <div><img src="/pixel/icons/clock.png" width="76" height="76" alt="" loading="lazy"><div><h3>My time</h3><p>Many, many hours. This is the biggest part by far.</p></div></div>
+      <div><img src="/pixel/icons/handheld.png" width="80" height="80" alt="" loading="lazy"><div><h3>Handhelds to test on</h3><p>Every model has its own screen, buttons and surprises.</p></div></div>
+      <div><img src="/pixel/icons/laptop.png" width="80" height="80" alt="" loading="lazy"><div><h3>AI subscriptions</h3><p>The language models that help me write and check the code.</p></div></div>
+      <div><img src="/pixel/icons/globe.png" width="80" height="80" alt="" loading="lazy"><div><h3>Servers and hosting</h3><p>The site, the downloads, the Board, the domain and the email.</p></div></div>
+      <div><img src="/pixel/icons/lock.png" width="80" height="80" alt="" loading="lazy"><div><h3>A safe installer</h3><p>Apple's yearly program, so the Mac app opens with no scary warning.</p></div></div>
+      <div><img src="/pixel/icons/sd.png" width="80" height="80" alt="" loading="lazy"><div><h3>The small stuff</h3><p>SD cards, cables, shipping, and taxes.</p></div></div>
     </div>
-    <p class="tip-work-note">Your support gives me more time for tests, fixes, and the details that make it feel right.</p>
+  </section>
+
+  <section class="tip-details in" aria-labelledby="tip-details-title">
+    <i class="zyper-side flies" aria-hidden="true"></i>
+    <h2 id="tip-details-title">What I care about.</h2>
+    <p class="tip-care">I have made digital products for 15 years. I want ZyperOS to feel as finished as the best of them, and as easy to pick up as a Nintendo Switch or an iPhone.</p>
+    <div class="tip-details-grid">
+      <div><img src="/pixel/icons/power.png" width="80" height="80" alt="" loading="lazy"><h3>Speed.</h3><p>Less waiting between picking it up and playing.</p><p class="tip-credit"><a href="/blog/thanks-eric/#the-fast-boot">Thanks, Eric!</a> The fast boot comes from your work on TortOS, which I forked to build ZyperOS.</p></div>
+      <div><img src="/pixel/icons/cassette.png" width="80" height="80" alt="" loading="lazy"><h3>The smallest details.</h3><p>A sound, a movement, one word on a screen. If it feels a little off, I want to fix it.</p></div>
+      <div><img src="/pixel/icons/handheld.png" width="80" height="80" alt="" loading="lazy"><h3>Easy from the first minute.</h3><p>You should not need to be technical. Pick it up, find your game, and play.</p></div>
+    </div>
   </section>
 
   <section class="tip-story" id="zyper" aria-labelledby="zyper-title">
     <div class="in tip-story-layout">
       <figure class="tip-photo"><img src="/img/zyper-photo.jpg" width="600" height="800" alt="Zyper, my miniature schnauzer, sitting on the grass." loading="lazy"><figcaption>Zyper, my little companion.</figcaption></figure>
-      <div><h2 id="zyper-title">The name is personal.</h2><p>I named ZyperOS after my dog, Zyper, who passed away. He was quick, light on his feet, and full of energy.</p><p>I keep his memory in the name, the artwork, and the little moments around the games.</p><a class="tip-text-link" href="/blog/about-zyperos/">More about ZyperOS <span aria-hidden="true">↗</span></a></div>
-      <img class="tip-story-zyper" src="/img/zyper.svg" width="120" height="116" alt="" loading="lazy">
+      <div><h2 id="zyper-title">The name is personal.</h2><p>I named ZyperOS after my dog, Zyper, who passed away. He was quick, light on his feet, and full of energy.</p><p>I keep his memory in the name, the artwork, and the little moments around the games.</p></div>
+      <i class="zyper-side stands" aria-hidden="true"></i>
     </div>
   </section>
 
-  <section class="tip-other in" aria-labelledby="tip-other-title">
-    <div><h2 id="tip-other-title">There are other ways to help.</h2><p>Try something new. Tell me what could be better.<br>Pass ZyperOS on to another player.</p></div>
-    <div class="tip-other-actions"><a class="tip-text-link" href="/blog/about-zyperos/#source-and-community">Talk with me and the community <span aria-hidden="true">↗</span></a><button class="tip-copy" type="button" hidden>Copy the site link <span aria-hidden="true">↗</span></button><p class="tip-copy-status" role="status" hidden></p></div>
+  <section class="tip-ways in" aria-labelledby="tip-ways-title">
+    <h2 id="tip-ways-title">Other ways to help, just as good.</h2>
+    <div class="tip-ways-grid">
+      <div><img src="/pixel/icons/laptop.png" width="80" height="80" alt="" loading="lazy"><h3><a href="https://github.com/tarikbc/ZyperOS">Write code with us</a></h3><p>ZyperOS needs coders. C, Linux, emulators or the web: pick something from the Board and send a pull request.</p></div>
+      <div><img src="/pixel/icons/sd.png" width="80" height="80" alt="" loading="lazy"><h3><a href="https://discord.gg/Ust8sE22Tm">Try a test build</a></h3><p>Play the next version before it is released, and tell me how it feels.</p></div>
+      <div><img src="/pixel/icons/paw.png" width="80" height="80" alt="" loading="lazy"><h3><a href="/board">Report what breaks</a></h3><p>One clear report on the Board can fix it for everyone.</p></div>
+      <div><img src="/pixel/icons/star.png" width="80" height="80" alt="" loading="lazy"><h3><a href="https://github.com/tarikbc/ZyperOS">Give it a star</a></h3><p>A star on GitHub takes a second, and it helps other people find ZyperOS.</p></div>
+      <div><img src="/pixel/icons/users.png" width="80" height="80" alt="" loading="lazy"><h3>Spread the word</h3><p>Talk about it with a friend, in a group or in a post. Somebody you know has one of these in a drawer.</p></div>
+      <div><img src="/pixel/icons/youtube.png" width="80" height="80" alt="" loading="lazy"><h3>Ask a YouTuber to try it</h3><p>Is there a channel or a creator you follow for handhelds? Ask them to give ZyperOS a try.</p></div>
+    </div>
+    <a class="tip-text-link" href="https://github.com/tarikbc/ZyperOS/graphs/contributors">Meet the people who build ZyperOS with me <span aria-hidden="true">↗</span></a>
   </section>
 </main>
 <footer class="tip-footer in"><p>Thanks for being here.</p><nav aria-label="Footer"><a href="/">ZyperOS</a><a href="/blog/zyperos-guide/">Guide</a><a href="/blog/about-zyperos/">About</a><a href="/blog/zyperos-guide/#license-and-name">License</a></nav></footer>

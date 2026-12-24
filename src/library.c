@@ -663,7 +663,8 @@ static void apart_tags(const game_list *l, apart_one *g, int n)
 		snprintf(g[i].tag, sizeof g[i].tag, "\xc2\xb7 %s", l->items[g[i].at].file);
 }
 
-static const game_list *g_apart_list;
+/* The shelves and the second card's reader can sort at the same time. */
+static _Thread_local const game_list *g_apart_list;
 static int apart_cmp(const void *a, const void *b)
 {
 	const game_entry *x = &g_apart_list->items[*(const int *)a];
@@ -1119,7 +1120,13 @@ static int walk_folder(scan_walk *w, const char *abs, const char *rel,
 		for (int k = first; k < files_n; k++)
 			if (!strcasecmp(w->out->items[k].name, nm)) { shadowed = true; break; }
 
-		if (w->hooked) {
+		if (w->scripts) {
+			/* A port's folder is what its script runs from: its own .bin
+			 * or .img (Sonic CD's SDATA.bin, GTA San Andreas's CINFO.bin)
+			 * is the port's data, never a game. Only the scripts beside
+			 * it are ports, as PortMaster lists them. */
+			game = false;
+		} else if (w->hooked) {
 			/* A ScummVM game by its hook, else its first file: its own
 			 * .bin or .img is game data, not a disc to launch. A folder
 			 * with no file in it is a folder of games. */
@@ -1128,13 +1135,10 @@ static int walk_folder(scan_walk *w, const char *abs, const char *rel,
 			set_info s;
 
 			set_read(&in, &s);
-			/* A disc set (set_is_game). On Ports' shelf any disc image, as
-			 * it always was: a port's folder is never looked into. A
-			 * folder of one game's image named otherwise, or of several
-			 * games' discs, is a folder of games, on a shelf that takes
-			 * discs. */
-			game = s.pick[0] && (w->scripts || !w->discs ? w->scripts
-			                                             : set_is_game(&s, nm));
+			/* A disc set (set_is_game). A folder of one game's image
+			 * named otherwise, or of several games' discs, is a folder
+			 * of games, on a shelf that takes discs. */
+			game = s.pick[0] && w->discs && set_is_game(&s, nm);
 			if (game) snprintf(inside, sizeof inside, "%s", s.pick);
 		}
 		if (game) {

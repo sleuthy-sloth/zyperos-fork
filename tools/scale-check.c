@@ -112,7 +112,7 @@ static void budget(SDL_Renderer *r)
 	unsigned long in_place, baked;
 
 	theme_init(APPEAR_LIGHT);
-	if (!ui_init(r, "res/fonts/menu.ttf")) return;
+	if (!ui_init(r, "design/fonts/menu.ttf")) return;
 	ui_bake_on = false;
 	ui_calls = 0;
 	frame(r, theme(), page, 0, px);
@@ -163,7 +163,7 @@ int main(void)
 	theme_set_file(NULL);
 	for (th = 0; th < DS_THEMES; th++) {
 		theme_init(th == DS_LIGHT ? APPEAR_LIGHT : APPEAR_DARK);
-		if (!ui_init(r, "res/fonts/menu.ttf")) return 1;
+		if (!ui_init(r, "design/fonts/menu.ttf")) return 1;
 		const ds_theme *t = theme();
 		const SDL_Rect box = { 8, 12, W - 16, 72 };
 		const int cy = box.y + box.h / 2, tx = box.x + DS_SCALE_KNOB / 2, tw = box.w - ds_scale_num_w() - DS_SCALE_KNOB;
@@ -194,7 +194,7 @@ int main(void)
 		sq.square = true;
 		look_set(&sq);
 		theme_init(APPEAR_LIGHT);
-		if (ui_init(r, "res/fonts/menu.ttf")) {
+		if (ui_init(r, "design/fonts/menu.ttf")) {
 			same_baked(r, theme(), DS_LIGHT);
 			ui_quit();
 		}

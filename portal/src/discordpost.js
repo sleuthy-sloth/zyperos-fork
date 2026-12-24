@@ -3,10 +3,14 @@
 // web. It becomes a New post that waits for review, as one from the website:
 // the person's own when they signed in with that Discord account (with their
 // vote), else linked to the account as the imports are, so it is theirs at
-// their first sign-in. The day's limit is the website's (dayLimit): one for
-// a new Discord account, five for others.
-import { createRequest, addEvent, countSince, now } from "./db.js";
-import { cutTitle, BODY_MAX, handhelds, addVote, dayLimit } from "./requests.js";
+// their first sign-in. The day's limit is the website's (dayLimit): a few for
+// a new Discord account, more for others.
+import { en } from "./i18n.js";
+import { createRequest, firstStatus, addEvent, countSince, now } from "./db.js";
+import { cutTitle, BODY_MAX, handhelds, addVote, dayLimit, YOUNG_DAY, DAY_POSTS } from "./requests.js";
+import { waitWords } from "./limits.js";
+import { withContext } from "./ctx.js";
+import { currentPerson } from "./auth/session.js";
 
 const DAY = 86400000;
 // When a Discord account was made: the first 42 bits of its id, from 2015
@@ -35,14 +39,21 @@ export async function discordPost(env, x) {
   const posted = who ? await countSince(db, "requests", who.id, since)
     : (await db.prepare("SELECT COUNT(*) AS n FROM requests WHERE origin_provider = 'discord' AND origin_id = ? AND person_id IS NULL AND created_at >= ?")
       .bind(String(user.id), since).first()).n;
-  const limit = who ? dayLimit({ ...who, roles: new Set() }) : now() - madeAt(user.id) < 7 * DAY ? 1 : 5;
-  if (posted >= limit) return { error: `That's ${limit} today already. Try again tomorrow.` };
+  // The person as the website sees them, so a maintainer's role is as fresh as there
+  const me = who && await withContext({ actAs: who.id }, () => currentPerson(new Request(env.ORIGIN + "/board"), env));
+  const limit = who ? dayLimit(me || { ...who, roles: new Set() }) : now() - madeAt(user.id) < 7 * DAY ? YOUNG_DAY : DAY_POSTS;
+  if (posted >= limit) {
+    // The moment the oldest of those posts leaves the 24 hours
+    const old = who ? await db.prepare("SELECT created_at FROM requests WHERE person_id = ? ORDER BY created_at DESC LIMIT 1 OFFSET ?").bind(who.id, limit - 1).first()
+      : await db.prepare("SELECT created_at FROM requests WHERE origin_provider = 'discord' AND origin_id = ? AND person_id IS NULL ORDER BY created_at DESC LIMIT 1 OFFSET ?").bind(String(user.id), limit - 1).first();
+    return { error: `That's ${limit} in the last 24 hours. Try again ${waitWords((old ? old.created_at + DAY : now()) - now())}.` };
+  }
 
   const name = String(user.name || "someone").slice(0, 60);
-  const id = await createRequest(db, { kind, title, body, handheld, person_id: who ? who.id : null, status: "new",
+  const id = await createRequest(db, { kind, title, body, handheld, person_id: who ? who.id : null, status: firstStatus(me),
     origin_provider: "discord", origin_id: String(user.id), origin_name: name });
   if (who) await addVote(db, id, who.id);
-  await addEvent(db, id, `Posted from Discord by ${who ? who.name : name}`, who ? who.id : null);
+  await addEvent(db, id, en("Posted from Discord by {name}", { name: who ? who.name : name }), who ? who.id : null);
   await (await import("./meaning.js")).indexRequest(env, id);
   return { id, url: `${env.ORIGIN || "https://zyperos.com"}/board/${id}` };
 }

@@ -10,8 +10,8 @@
  * output, and mixes into it from a thread of its own, so a press never waits
  * on the sound it starts. The same split as src/audioout.c and main.c.
  *
- * The sounds are res/sounds/<voice>/<sound>.wav, which tools/gensounds.py
- * synthesizes from tools/designdef.py's tones: 48 kHz, the rate the system's
+ * The sounds are design/sounds/<voice>/<sound>.wav, which design/tools/gensounds.py
+ * synthesizes from design/tools/designdef.py's tones: 48 kHz, the rate the system's
  * mixed output runs at, 16-bit, one channel. */
 #ifndef ZYPEROS_UISOUND_H
 #define ZYPEROS_UISOUND_H
@@ -102,7 +102,7 @@ void uisound_sides(aout_channels chosen, aout_dest d, bool *left, bool *right);
 /* ---- the files ----------------------------------------------------------------
  *
  * The samples of a WAV in memory: RIFF, PCM, one channel, 16-bit, UIS_RATE,
- * which is all tools/gensounds.py writes. Anything else, or a file cut short,
+ * which is all design/tools/gensounds.py writes. Anything else, or a file cut short,
  * is NULL. The samples are malloc'd; *frames says how many. */
 int16_t *uisound_wav(const uint8_t *buf, size_t n, int *frames);
 
@@ -127,7 +127,7 @@ int uisound_mix(uis_voice *v, int nv, int16_t *out, int frames,
  * at once: the reading, the opening and the writing are the player's own
  * thread's. Before uisound_init, or with no files, they do nothing. */
 
-/* Start the player, reading the voices from `dir` (res/sounds) on its own
+/* Start the player, reading the voices from `dir` (res/sounds on the card) on its own
  * thread. Nothing is opened until the first sound. */
 void uisound_init(const char *dir);
 void uisound_quit(void);

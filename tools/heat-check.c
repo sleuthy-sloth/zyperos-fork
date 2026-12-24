@@ -3,8 +3,12 @@
  *
  * "Getting hot" (src/heat.h): the trip, two readings in a row, the
  * hysteresis, the quiet minutes, a warning that waits for the home and one
- * that goes unsaid, the poll's clock and its wrap. No device, no SDL. */
+ * that goes unsaid, the poll's clock and its wrap. The trip MENU > System >
+ * Slow Down At moves (src/throttle.h): its three choices, a saved value
+ * read, the steps round, and the warning at the new trip with its
+ * hysteresis moved along. No device, no SDL. */
 #include "../src/heat.h"
+#include "../src/throttle.h"
 
 #include <stdio.h>
 
@@ -140,6 +144,54 @@ int main(void)
 	CHECK(!heat_poll(&h, 2000u, read_temp), "3 s later, past the wrap: not yet");
 	CHECK(heat_poll(&h, 4000u, read_temp), "5 s later, past the wrap: read");
 	CHECK(reads == 2, "two reads across the wrap");
+
+	printf("heat: Slow Down At's choices\n");
+	CHECK(throttle_choice(85, 0) == 85 && throttle_choice(85, 1) == 90 && throttle_choice(85, 2) == 95,
+	      "85, 90 and 95 C on a tree at 85 C");
+	CHECK(throttle_choice(85, 3) == 0 && throttle_choice(85, -1) == 0 && throttle_choice(0, 0) == 0,
+	      "nothing past them, and none with no tree trip");
+	CHECK(throttle_index(85, 85) == 0 && throttle_index(85, 95) == 2 && throttle_index(85, 87) == -1 &&
+	      throttle_index(0, 0) == -1, "each one's place, and none for another number");
+	CHECK(throttle_valid(85, 85, 90) == 90 && throttle_valid(85, 85, 95) == 95, "a saved choice is the one in force");
+	CHECK(throttle_valid(85, 85, 0) == 85, "nothing saved, a default of 85: the tree's own");
+	CHECK(throttle_valid(85, 90, 0) == 90 && throttle_valid(85, 90, 87) == 90, "a default of 90: 90 until a choice is saved");
+	CHECK(throttle_valid(85, 90, 85) == 85 && throttle_valid(85, 90, 95) == 95, "and a saved 85 or 95 over it");
+	CHECK(throttle_valid(85, 0, 0) == 85 && throttle_valid(85, 100, 0) == 85, "a default no choice has: the tree's own");
+	CHECK(throttle_valid(85, 85, 100) == 85 && throttle_valid(85, 85, 87) == 85 && throttle_valid(85, 85, -5) == 85,
+	      "a number no choice has: the tree's own");
+	CHECK(throttle_valid(0, 90, 90) == 0, "no tree trip: none, whatever is saved");
+	CHECK(throttle_step(85, 85, 1) == 90 && throttle_step(85, 90, 1) == 95 && throttle_step(85, 95, 1) == 85,
+	      "Right goes round 85, 90, 95");
+	CHECK(throttle_step(85, 85, -1) == 95 && throttle_step(85, 95, -1) == 90, "Left the other way");
+	CHECK(throttle_step(85, 0, 1) == 90 && throttle_step(0, 85, 1) == 0, "from none, the step after the tree's");
+
+	printf("heat: said at Slow Down At's trip\n");
+	heat_init(&h);
+	CHECK(h.warn_mc == HEAT_WARN_MC && h.rearm_mc == HEAT_REARM_MC, "85 C and 80 C until a trip is set");
+	heat_set_trip(&h, 85000);
+	CHECK(h.warn_mc == HEAT_WARN_MC && h.rearm_mc == HEAT_REARM_MC, "85 C set: the same as 1.1.2's");
+	heat_set_trip(&h, 95000);
+	CHECK(h.warn_mc == 95000 && h.rearm_mc == 90000, "95 C: said at 95, again under 90");
+	t = 0;
+	CHECK(run(&h, &t, 100, 94999) == 0, "under 95 C is never said, 85 to 94 included");
+	CHECK(run(&h, &t, 2, 95000) == 1, "two readings at 95 C say it");
+	for (int i = 0; i < 200; i++)
+		CHECK(run(&h, &t, 2, i % 2 ? 91000 : 96000) == 0, "swinging over 90 C says nothing");
+	CHECK(run(&h, &t, 1, 89999) == 0, "cooling under 90 C says nothing");
+	CHECK(run(&h, &t, 2, 95000) == 1, "hot again after cooling, past the quiet minutes");
+	heat_init(&h);
+	heat_set_trip(&h, 90000);
+	t = 0;
+	CHECK(run(&h, &t, 50, 89999) == 0 && run(&h, &t, 2, 90000) == 1, "90 C: said at 90, not under");
+	/* Moved while hot: from 85 to 95 with the chip at 88, which no longer
+	 * slows it; and back, when it does again */
+	heat_init(&h);
+	t = 0;
+	CHECK(run(&h, &t, 1, 88000) == 0, "one reading at 88 C under the 85 C trip");
+	heat_set_trip(&h, 95000);
+	CHECK(run(&h, &t, 10, 88000) == 0, "moved to 95 C: 88 C says nothing");
+	heat_set_trip(&h, 85000);
+	CHECK(run(&h, &t, 2, 88000) == 1, "back to 85 C: 88 C says it again, at two readings");
 
 	if (failures) {
 		printf("heat: %d FAILED\n", failures);

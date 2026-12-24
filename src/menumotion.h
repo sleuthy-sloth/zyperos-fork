@@ -31,7 +31,7 @@
 #include <stdbool.h>
 
 /* The size a panel arrives from and leaves to, as a part of its own: 96%,
- * DESIGN.md 8.2's, the mock kit's .96 (docs/design/mock/components.html). */
+ * DESIGN.md 8.2's, the mock kit's .96 (design/mock/components.html). */
 #define MM_SCALE_FROM 0.96f
 
 /* How many screens deep the stack goes, the shelf included. A screen opened

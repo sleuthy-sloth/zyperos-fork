@@ -8,7 +8,7 @@
  *
  * Links src/uisound.c and src/audioout.c and NOT SDL. If it ever needs SDL,
  * the split in src/uisound.h has failed. Run from the repository's root: it
- * reads the shipped WAVs from res/sounds/.
+ * reads the shipped WAVs from design/sounds/.
  */
 #include "../src/uisound.h"
 
@@ -185,7 +185,7 @@ static uint8_t *slurp(const char *path, size_t *n)
 static void put32(uint8_t *p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
 static void put16(uint8_t *p, unsigned v) { p[0] = v; p[1] = v >> 8; }
 
-/* A WAV as tools/gensounds.py writes one, `count` samples of `value`. */
+/* A WAV as design/tools/gensounds.py writes one, `count` samples of `value`. */
 static size_t wav(uint8_t *b, int count, int16_t value, unsigned ch, uint32_t rate)
 {
 	int i;
@@ -223,7 +223,7 @@ static void files(void)
 			char path[128], what[160];
 			uint8_t *buf;
 
-			snprintf(path, sizeof path, "res/sounds/%s/%s.wav", DS_VOICE_ID[v], DS_SOUND_ID[s]);
+			snprintf(path, sizeof path, "design/sounds/%s/%s.wav", DS_VOICE_ID[v], DS_SOUND_ID[s]);
 			buf = slurp(path, &n);
 			pcm = buf ? uisound_wav(buf, n, &frames) : NULL;
 			snprintf(what, sizeof what, "%s reads, and is under a second", path);
@@ -257,12 +257,12 @@ static void shutter(void)
 		uint8_t *buf;
 		size_t n;
 
-		snprintf(path, sizeof path, "res/sounds/%s/%s.wav", DS_VOICE_ID[v], DS_SOUND_ID[DS_SOUND_SHUTTER]);
+		snprintf(path, sizeof path, "design/sounds/%s/%s.wav", DS_VOICE_ID[v], DS_SOUND_ID[DS_SOUND_SHUTTER]);
 		buf = slurp(path, &n);
 		pcm[v] = buf ? uisound_wav(buf, n, &frames[v]) : NULL;
 		free(buf);
 	}
-	if (!pcm[0]) { ck(0, "res/sounds/wood/shutter.wav reads"); return; }
+	if (!pcm[0]) { ck(0, "design/sounds/wood/shutter.wav reads"); return; }
 	ck(frames[0] >= UIS_RATE * 150 / 1000 && frames[0] <= UIS_RATE * 250 / 1000,
 	   "the shutter is a short click, 150 to 250 ms");
 	{

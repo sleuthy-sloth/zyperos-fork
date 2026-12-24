@@ -194,3 +194,7 @@
 		"I seq=11 wait=c8",
 		"I seq=29 wait=a";
 };
+/* The backlight's PWM period, as the stock tree has it */
+&backlight {
+	pwms = <&pwm1 0 62745 0>;
+};

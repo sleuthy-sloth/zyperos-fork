@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "menu_runner.h"
 #include "menu_pick.h"
+#include "wipe.h"
 
 #include "aout_route.h"
 #include "app.h"
@@ -8,6 +9,7 @@
 #include "ctl_channel.h"
 #include "ctltab.h"
 #include "menu_panel.h"
+#include "net.h"
 #include "message.h"
 #include "pace.h"
 #include "panel.h"
@@ -888,7 +890,7 @@ static menu_result wifi_key(app *a, void *ctx, in_button key, int sel)
 		/* Wiped as soon as it has been handed over. It still exists in the
 		 * supplicant's config, which is the point, but there is no reason for
 		 * a copy to sit in the launcher's stack afterwards. */
-		memset(psk, 0, sizeof psk);
+		wipe(psk, sizeof psk);
 
 		if (ok) {
 			/* Connecting is turning it on, whatever the switch said. */
@@ -908,6 +910,32 @@ static menu_result wifi_key(app *a, void *ctx, in_button key, int sel)
 		wifi_begin_scan(w);
 	}
 	return MENU_STAY;
+}
+
+/* Wi-Fi on and its saved network joined: false when no network was joined in
+ * 15 s, or the player pressed B. Splore's question and Report a Bug's. */
+bool wifi_join_saved(app *a)
+{
+	unsigned until;
+
+	wait_panel(a, T(S_MENU_WIFI), T(S_WIFI_TURNING_ON));
+	wdog_hold("Wi-Fi");                 /* its waits have no end of their own */
+	if (!wifi_up()) {
+		wdog_release();
+		return false;
+	}
+	wdog_release();
+	wifi_pref_save(true);
+	until = plat_now_ms() + 15000;
+	while (plat_now_ms() < until && a->running) {
+		if (wifi_status(NULL, 0, NULL, 0) == WIFI_CONNECTED && net_internet(NULL)) return true;
+		plat_input_poll(&a->in);
+		if (a->in.quit_requested) { a->running = false; return false; }
+		if (a->in.pressed[IN_BACK]) { uisound_play(DS_SOUND_BACK); return false; }
+		wait_panel(a, T(S_MENU_WIFI), T(S_WIFI_CONNECTING));
+		SDL_Delay(250);
+	}
+	return false;
 }
 
 void wifi_screen(app *a)

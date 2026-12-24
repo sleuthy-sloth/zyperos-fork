@@ -1,11 +1,12 @@
 {
-  "about": "The handhelds zyperos.com shows, first the default. mk/site_devices.py builds the page's device parts from this list: the hero's handheld and its row of picks, the facts, the tour's and galleries' screenshots, the marks on what a handheld doesn't have yet, the install step and its FAQ. Adding a handheld is one entry here and its files: its model (tools/build-<id>-model.py writes the .glb, the poster and its thumbnail) and its captures in res/readme/<captures>/, by the first handheld's names (tools/readme-shots.py with DEVICE set to its id). Keys: test, true for a handheld no release carries yet (its name stays out of the page's title and its install step's list, and its pick says In testing); missing names what the page offers that it doesn't have yet (the data-needs marks in site/index.html; null for the plain mark, or the mark's own words); lines replaces a data-line element's words for it; swap uses another capture in a screen's place; alts gives a capture its own description. model.video_tall is the videos' picture of it (video/device/render-device.py), its height to its width, framed at the Pixel 2's pixels a millimetre; none for a handheld not in a video yet. model.music is the music section's picture, its poster's pose with its Now Playing on the screen. model.studio sets the 3D model's light on the page (site/pixel2.js): env, its studio reflections; tone, on its colours; softbox, the light its face mirrors; coat, its clear coat; tuned until its face is its colour's hex.",
+  "about": "The handhelds zyperos.com shows, first the default. mk/site_devices.py builds the page's device parts from this list: the hero's fan of handhelds (the middle one in 3D) and its name under it, the Made for yours cards, the tour's screenshots, Player 2's and the music section's handheld, and the marks on what a handheld doesn't have yet. home gives its card and the hero its title (its name unless it says), one line, and its place in their order (the list's own unless it says); the first of the list stays the page's own handheld. Adding a handheld is one entry here and its files: its model (tools/build-<id>-model.py writes the .glb, the poster and its thumbnail) and its captures in res/readme/<captures>/, by the first handheld's names (tools/readme-shots.py with DEVICE set to its id). Keys: test, true for a handheld no release carries yet (its name stays out of the page's title, and its card and the hero say In testing); missing names what the page offers that it doesn't have yet (the data-needs marks in site/index.html; null for the plain mark, or the mark's own words); lines replaces a data-line element's words for it; swap uses another capture in a screen's place; alts gives a capture its own description. model.video_tall is the videos' picture of it (video/device/render-device.py), its height to its width, framed at the Pixel 2's pixels a millimetre; none for a handheld not in a video yet. model.music is the music section's picture, its poster's pose with its Now Playing on the screen. model.studio sets the 3D model's light on the page (site/pixel2.js): env, its studio reflections; tone, on its colours; softbox, the light its face mirrors; coat, its clear coat; tuned until its face is its colour's hex.",
   "devices": [
     {
       "id": "brick",
       "page": "trimui-brick",
       "name": "TrimUI Brick",
       "short": "Brick",
+      "home": {"title": "TrimUI Brick", "line": "Wi-Fi built in · leaves its own storage alone", "order": 2},
       "size_mm": [73.2, 109.9],
       "color": { "hex": "#564f78", "of": "purple", "source": "TrimUI's own photo of the purple Brick, trimui.com" },
       "model": {
@@ -14,6 +15,7 @@
         "thumb": "models/brick-thumb.png",
         "music": "models/brick-music.png",
         "poster_px": [800, 1100],
+        "screen_px": [[102, 107], [662, 86], [662, 534], [103, 535]],
         "frame_mm": 124.9,
         "video_tall": 1.45,
         "label": "Purple TrimUI Brick",
@@ -25,45 +27,19 @@
         "shelf-snes": "SNES library with Super Mario World, Donkey Kong Country, and Super Metroid.",
         "controls-tab": "The in-game Controls tab with button remapping and a TrimUI Brick drawing that highlights the selected buttons."
       },
-      "facts": [
-        { "icon": "cart", "value": "45", "label": "Systems to explore", "note": true },
-        { "icon": "wifi", "value": "Wi-Fi", "label": "Built into the Brick" },
-        { "icon": "lock", "value": "0", "label": "Writes to the Brick's own storage" }
-      ],
-      "fact_note": "*Dreamcast, NAOMI, Atomiswave, Nintendo 64, PSP and Saturn among them, drawn by the Brick's graphics chip from 1.1.0.",
       "hidden_systems": [],
-      "missing": {
-        "usb-tethering": null
-      },
+      "missing": {},
       "lines": {
-        "summary-connections": "File Transfer, its own hotspot and system updates, over Wi-Fi.",
         "p2-adapter": "Phone play uses the Brick's own Wi-Fi. A computer can use a USB cable and keyboard.",
-        "hotspot": "The Brick makes its own hotspot. Scan its QR code from your phone.",
-        "link-cable": "two Bricks, or a Brick with a Pixel 2, over Wi-Fi, or from 1.1.2 on one USB-C cable.",
-        "headphones": "The Brick takes wired headphones. Auto plays stereo on its two speakers and on headphones.",
-        "bluetooth": "Bluetooth headphones work on the Brick.",
-        "lights": "The Brick's LEDs",
         "wifi-faq": "No: the TrimUI Brick has Wi-Fi built in, and makes its own network for a phone when there is none around. File Transfer also works over a USB cable from your computer."
-      },
-      "install": "The Brick's graphics and Wi-Fi need closed files made for its chips, which ZyperOS doesn't pass on. The installer downloads them from where they are published and puts them only on your card.",
-      "after_install": "Take the card out, and the Brick starts its own system, as before.",
-      "faq": [
-        {
-          "id": "brick-faq",
-          "q": "Does it run on the TrimUI Brick?",
-          "a": [
-            "Yes, from 1.0.6: the TrimUI Brick (TG3040), from its own microSD card. It never writes to the Brick's own storage. Pick it in ZyperOS Installer, which adds the closed files its graphics and Wi-Fi need. The Dreamcast, Nintendo 64, PSP and Saturn, the old-screen shaders, Screen Colors, Night Mode and Flash Drive came to it in 1.1.0. 1.1.1 brings PortMaster's ports, OpenBOR and your own PICO-8, rumble, NES Player 2, the Link Cable over Wi-Fi, its own hotspot for File Transfer, the charge limit and the charging screen while it is off, the battery and side lights on its LEDs, a boot screen in your theme, MENU + START to go home, MENU's in-game menu over a port and your PICO-8, and a crash report after a restart. A tester has played through Bluetooth headphones on it. 1.1.2 adds a color and an effect for its lights, a job for its switch, and the Link Cable over one USB-C cable, as its top port can be a USB host now. It has no USB tethering from a phone. The Brick Hammer runs the same card, and from 1.1.2 the Brick Pro does too, with its own device tree.",
-            "I don't have a Brick myself: players on the ZyperOS Discord test it for me, and their logs show me what to fix."
-          ],
-          "link": "See the page for the Brick"
-        }
-      ]
+      }
     },
     {
       "id": "brickpro",
       "page": "trimui-brick-pro",
       "name": "TrimUI Brick Pro",
       "short": "Brick Pro",
+      "home": {"title": "TrimUI Brick Pro", "line": "Two sticks · runs the Brick's card", "order": 5},
       "size_mm": [86, 130],
       "color": { "hex": "#d5d4d0", "of": "light grey", "source": "the light grey Brick Pro of TrimUI's six straight views (tools/build-brickpro-model.py)" },
       "model": {
@@ -72,6 +48,7 @@
         "thumb": "models/brickpro-thumb.png",
         "music": "models/brickpro-music.png",
         "poster_px": [880, 1280],
+        "screen_px": [[80, 103], [770, 78], [770, 628], [81, 629]],
         "frame_mm": 145.33,
         "label": "Light grey TrimUI Brick Pro",
         "studio": { "env": 0.96, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
@@ -82,44 +59,19 @@
         "shelf-snes": "SNES library with Super Mario World, Donkey Kong Country, and Super Metroid.",
         "controls-tab": "The in-game Controls tab with button remapping and a TrimUI Brick Pro drawing that highlights the selected buttons."
       },
-      "facts": [
-        { "icon": "cart", "value": "45", "label": "Systems to explore", "note": true },
-        { "icon": "pad", "value": "2", "label": "Sticks, with L3, R3 and HOME" },
-        { "icon": "lock", "value": "0", "label": "Writes to the Brick Pro's own storage" }
-      ],
-      "fact_note": "*The Brick's systems, on the Brick's chip: the Brick Pro runs the Brick's card.",
       "hidden_systems": [],
-      "missing": {
-        "usb-tethering": null
-      },
+      "missing": {},
       "lines": {
-        "summary-connections": "File Transfer, its own hotspot and system updates, over Wi-Fi.",
         "p2-adapter": "Phone play uses the Brick Pro's own Wi-Fi.",
-        "hotspot": "The Brick Pro makes its own hotspot, as the Brick does. Scan its QR code from your phone.",
-        "link-cable": "a Brick Pro with a Brick or a Pixel 2, over Wi-Fi or one USB-C cable.",
-        "headphones": "The Brick Pro takes wired headphones, as the Brick does.",
-        "bluetooth": "Bluetooth headphones work on the Brick, and the Brick Pro has the same chip.",
-        "lights": "The Brick Pro's LEDs",
         "wifi-faq": "No: the TrimUI Brick Pro has Wi-Fi built in, the Brick's chip, and makes its own network for a phone when there is none around."
-      },
-      "install": "From 1.1.2: it runs the Brick's card, TG4040 only, and ZyperOS Installer's TrimUI Brick Pro writes that card for it with its device tree. Like the Brick's, its graphics and Wi-Fi need closed files, which the installer downloads from where they are published and puts only on your card.",
-      "after_install": "Take the card out, and the Brick Pro starts its own system, as before.",
-      "faq": [
-        {
-          "id": "brickpro-faq",
-          "q": "Does it run on the TrimUI Brick Pro?",
-          "a": [
-            "From 1.1.2: the TrimUI Brick Pro (TG4040) is the Brick's chip in a larger body with two sticks, L3, R3 and HOME, so it runs the Brick's card, with its own device tree: its panel, keys and sticks as TrimUI's own firmware sets them. Not the TG4070, the Brick Pro U, another chip in the same body."
-          ],
-          "link": "See the page for the Brick Pro"
-        }
-      ]
+      }
     },
     {
       "id": "smartpro",
       "page": "trimui-smart-pro",
       "name": "TrimUI Smart Pro",
       "short": "Smart Pro",
+      "home": {"title": "TrimUI Smart Pro", "line": "Its 16:9 screen, both sticks", "order": 3},
       "size_mm": [188, 80],
       "color": { "hex": "#333333", "of": "black", "source": "a seller's product photo of the black Smart Pro (Data Frog's listing, white, black and grey), its flat face" },
       "model": {
@@ -128,6 +80,7 @@
         "thumb": "models/smartpro-thumb.png",
         "music": "models/smartpro-music.png",
         "poster_px": [1720, 880],
+        "screen_px": [[366, 160], [1334, 147], [1334, 726], [366, 713]],
         "frame_mm": 99.92,
         "label": "Black TrimUI Smart Pro",
         "studio": { "env": 0.98, "tone": 0.48, "softbox": 0.35, "coat": 0.2 }
@@ -136,54 +89,28 @@
       "alts": {
         "controls-tab": "The in-game Controls tab with button remapping and a TrimUI Smart Pro drawing that highlights the selected buttons."
       },
-      "facts": [
-        { "icon": "cart", "value": "45", "label": "Systems to explore", "note": true },
-        { "icon": "handheld", "value": "16:9", "label": "The launcher across its wide screen" },
-        { "icon": "pad", "value": "2", "label": "Sticks, both in your games" }
-      ],
-      "fact_note": "*The Dreamcast, Nintendo 64, PSP and Saturn among them, drawn by its graphics chip.",
       "hidden_systems": [],
-      "missing": {
-        "usb-tethering": null
-      },
+      "missing": {},
       "lines": {
-        "summary-connections": "File Transfer and system updates, over its own Wi-Fi.",
         "p2-adapter": "Phone play uses the Smart Pro's own Wi-Fi. A computer can use a USB cable and keyboard.",
-        "link-cable": "two Smart Pros over Wi-Fi, or a Smart Pro with a Brick or a Pixel 2.",
-        "hotspot": "The Smart Pro makes its own hotspot. Scan its QR code from your phone.",
-        "charging": "Turn the Smart Pro off with a charger in. Zyper rests beside the charge, charging power and time remaining.",
-        "headphones": "The Smart Pro takes wired headphones. Auto plays stereo on its two speakers and on headphones.",
-        "bluetooth": "Bluetooth headphones work on the Smart Pro, for game sound.",
-        "lights": "The Smart Pro's LEDs",
-        "wifi-faq": "No: the TrimUI Smart Pro has Wi-Fi built in.",
-        "guide": "The guide shows the GKD Pixel 2; the Smart Pro installs the same way."
-      },
-      "install": "Pick it in ZyperOS Installer. Like the Brick, it needs closed files for its graphics and Wi-Fi, which the installer downloads and puts only on your card.",
-      "faq": [
-        {
-          "id": "smartpro-faq",
-          "q": "Does it run on the TrimUI Smart Pro?",
-          "a": [
-            "Yes, from 1.1.1: the TrimUI Smart Pro (TG5040), from its own microSD card. Pick it in ZyperOS Installer, which adds the closed files its graphics and Wi-Fi need, the Brick's. The launcher fills its 1280x720 screen in 16:9, both sticks reach your games, and the Dreamcast, Nintendo 64, PSP and Saturn and the old-screen shaders are on it, with some stutter in heavy Nintendo 64 games. It has PortMaster's ports, OpenBOR and your own PICO-8, with MENU's in-game menu over them, rumble, NES Player 2, the Link Cable over Wi-Fi, the battery and side lights on its LEDs, MENU + START to go home, and Left Stick as D-pad, which moves the d-pad with the left stick in games of systems that had no stick, your PICO-8 too. Its first start finds the memory's timing once and keeps it on the card, so the starts after it are quicker. It has no USB tethering.",
-            "I don't have a Smart Pro myself: players on the ZyperOS Discord test it for me, and their logs show me what to fix."
-          ],
-          "link": "See the page for the Smart Pro"
-        }
-      ]
+        "wifi-faq": "No: the TrimUI Smart Pro has Wi-Fi built in."
+      }
     },
     {
       "id": "smartpros",
       "page": "trimui-smart-pro-s",
       "name": "TrimUI Smart Pro S",
       "short": "Smart Pro S",
+      "home": {"title": "TrimUI Smart Pro S", "line": "Allwinner A523 · Bluetooth and rumble", "order": 6},
       "size_mm": [188, 80],
-      "color": { "hex": "#f5b34a", "of": "yellow", "source": "the yellow Smart Pro S of TrimUI's six-view product image, its flat face (tools/build-smartpro-model.py)" },
+      "color": { "hex": "#f5b34a", "of": "yellow", "source": "the yellow Smart Pro S of TrimUI's six-view product image, its flat face (design/tools/build-smartpro-model.py)" },
       "model": {
         "glb": "models/smartpros.glb",
         "poster": "models/smartpros-poster.webp",
         "thumb": "models/smartpros-thumb.png",
         "music": "models/smartpros-music.png",
         "poster_px": [1720, 880],
+        "screen_px": [[366, 160], [1334, 148], [1334, 726], [366, 713]],
         "frame_mm": 99.92,
         "label": "Yellow TrimUI Smart Pro S",
         "studio": { "env": 0.5, "tone": 0.8, "softbox": 0.2, "coat": 0.05 }
@@ -192,49 +119,19 @@
       "alts": {
         "controls-tab": "The in-game Controls tab with button remapping and a TrimUI Smart Pro S drawing that highlights the selected buttons."
       },
-      "facts": [
-        { "icon": "cart", "value": "45", "label": "Systems on its shelves", "note": true },
-        { "icon": "handheld", "value": "16:9", "label": "The launcher across its wide screen" },
-        { "icon": "pad", "value": "2", "label": "Sticks in your games, L3 and R3 too" }
-      ],
-      "fact_note": "*On an image of its own, for its Allwinner A523 and Mali-G57.",
       "hidden_systems": [],
-      "missing": {
-        "usb-tethering": null,
-        "usb-ask": null
-      },
+      "missing": {},
       "lines": {
-        "summary-gameplay": "Save slots, hotkeys and shaders.",
-        "summary-systems": "45 systems and Nintendo DS.",
-        "summary-care": "Battery care and sensible power use.",
-        "summary-connections": "File Transfer and system updates, over its own Wi-Fi.",
         "p2-adapter": "Phone play uses the Smart Pro S's own Wi-Fi. A computer can use a USB cable and keyboard.",
-        "hotspot": "The Smart Pro S makes its own hotspot. Scan its QR code from your phone.",
-        "link-cable": "two Smart Pro S handhelds over Wi-Fi, or a Smart Pro S with another ZyperOS handheld.",
-        "charging": "Turn the Smart Pro S off with a charger in. Zyper rests beside the charge, charging power and time remaining.",
-        "headphones": "The Smart Pro S has a headphone jack and two speakers.",
-        "bluetooth": "The Smart Pro S has Bluetooth for headphones and pads.",
-        "lights": "The Smart Pro S's LEDs",
-        "wifi-faq": "No: the TrimUI Smart Pro S has Wi-Fi built in.",
-        "guide": "The guide shows the GKD Pixel 2; the Smart Pro S installs the same way."
-      },
-      "install": "From 1.1.2 the Smart Pro S has an image of its own: pick it in ZyperOS Installer. Its graphics need ARM's closed driver, which the installer puts only on your card.",
-      "faq": [
-        {
-          "id": "smartpros-faq",
-          "q": "Does it run on the TrimUI Smart Pro S?",
-          "a": [
-            "From 1.1.2: the TrimUI Smart Pro S (TG5050, Allwinner A523), from its own microSD card. It is the Smart Pro's body with a faster chip, HOME beside POWER and a fan, and ZyperOS has a system of its own for it: the launcher fills its 1280x720 screen in 16:9, both sticks reach your games, and HOME or MENU + START goes home. A tester's unit starts it to the menu, with its keys, sticks, rumble and both CPU clusters."
-          ],
-          "link": "See the page for the Smart Pro S"
-        }
-      ]
+        "wifi-faq": "No: the TrimUI Smart Pro S has Wi-Fi built in."
+      }
     },
     {
       "id": "r36s",
       "page": "r36s",
       "name": "R36S",
       "short": "R36S",
+      "home": {"title": "R36S and its family", "line": "R36S Plus, R36XX, R36H, R46H and the clone boards", "order": 1},
       "size_mm": [80, 119],
       "color": { "hex": "#ecece8", "of": "white", "source": "the white R36S of the maker's product photos (tools/build-r36s-model.py)" },
       "model": {
@@ -243,6 +140,7 @@
         "thumb": "models/r36s-thumb.png",
         "music": "models/r36s-music.png",
         "poster_px": [880, 1200],
+        "screen_px": [[106, 89], [714, 65], [715, 551], [106, 554]],
         "frame_mm": 136.25,
         "video_tall": 1.4,
         "label": "White R36S",
@@ -252,53 +150,19 @@
       "alts": {
         "controls-tab": "The in-game Controls tab with button remapping and an R36S drawing that highlights the selected buttons."
       },
-      "facts": [
-        { "icon": "lock", "value": "0", "label": "Closed files on its card" },
-        { "icon": "cart", "value": "45", "label": "Systems on its shelves", "note": true },
-        { "icon": "pad", "value": "2", "label": "Sticks in your games, L3 and R3 too" }
-      ],
-      "fact_note": "*I play the Nintendo 64 and the PSP on my own R36S.",
       "hidden_systems": [],
-      "missing": {
-        "rumble": "it has no rumble motor",
-        "side-lights": "one light, for charging, low battery, transfers and achievements",
-        "usb-ask": "its port cannot tell a computer is there: open USB File Transfer, then plug the computer in",
-        "charge-limit": "it charges from its DC port, which no software can limit",
-        "charging-off": "a charger going in does not turn it on"
-      },
+      "missing": {},
       "lines": {
-        "summary-gameplay": "Save slots, hotkeys and shaders.",
-        "summary-care": "Battery care and sensible power use.",
-        "summary-connections": "File Transfer and system updates, over a USB Wi-Fi adapter or the USB cable.",
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter. A computer can use a USB cable and keyboard: open Player 2, then plug it in.",
-        "p2-ways": "A friend joins an NES game from a phone browser over a USB Wi-Fi adapter in the R36S, or a computer over USB.",
-        "xfer-ways": "Use PIN-protected File Transfer over Wi-Fi with a USB Wi-Fi adapter, or over the USB cable.",
-        "hotspot": "An R36S with a USB Wi-Fi adapter makes its own hotspot, if the adapter can make one. Scan its QR code from your phone.",
-        "link-cable": "an R36S with a Pixel 2 over one USB-C cable.",
-        "headphones": "The R36S takes wired headphones, but it cannot tell when they are in, so no headphone mark shows and the volume stays on the speaker's steps.",
-        "bluetooth": "The R36S has no Bluetooth.",
-        "wifi-faq": "For Wi-Fi, yes: most R36S boards have none built in, and take a USB Wi-Fi adapter in the OTG port, which gives Wi-Fi and its own hotspot. File Transfer also works over the USB cable, and USB tethering from an Android phone gives it the internet with no adapter.",
-        "guide": "The guide shows the GKD Pixel 2; the R36S installs the same way, with its board on the installer's Board step."
-      },
-      "install": "Pick it in ZyperOS Installer, which asks which board your R36S has, for its screen. From 1.1.2 its Clone boards list has the clone boards, and its Board step the R36S Plus, the R36H, the R36XX and the R46H. It needs no closed files.",
-      "after_install": "The R36S has no storage of its own: it starts from this card.",
-      "faq": [
-        {
-          "id": "r36s-faq",
-          "q": "Does it run on the R36S?",
-          "a": [
-            "Yes, from 1.1.1: the R36S (RK3326), from its first card slot. Its boards and screens differ, so ZyperOS Installer asks which board you have: the V12, V21, V22, V30 and their kin. From 1.1.2 the same card runs the clone boards (the R36S-V12 clones, the G80C-MB and G80CA-MB, the K36 and the R36 Ultra), the R36S Plus, the R36H, the R36XX's own Wi-Fi, the Powkiddy RGB20S and the R46H. It runs on a tester's V12 board, and I test it on my own V21. Headphones play, charging from the DC port shows, its red and green light is in MENU > LED Lights, and the Link Cable plays with a Pixel 2 over one USB-C cable. PortMaster's ports, OpenBOR and your own PICO-8, the old-screen shaders, and NES Player 2 on a friend's phone come with it too. A USB Wi-Fi adapter in its OTG port gives it Wi-Fi and its own hotspot. File Transfer works over Wi-Fi or the USB cable, and USB tethering from an Android phone is there too. It has no Bluetooth and no rumble motor, and most boards no Wi-Fi of their own.",
-            "Players on the ZyperOS Discord test it with me, and their logs show me what to fix."
-          ],
-          "link": "See the page for the R36S"
-        }
-      ]
+        "wifi-faq": "For Wi-Fi, yes: most R36S boards have none built in, and take a USB Wi-Fi adapter in the OTG port, which gives Wi-Fi and its own hotspot. File Transfer also works over the USB cable, and USB tethering from an Android phone gives it the internet too, with a USB-C to USB-A adapter in that port and the phone's own USB-A cable."
+      }
     },
     {
       "id": "pixel2",
       "page": "gkd-pixel-2",
       "name": "GKD Pixel 2",
       "short": "Pixel 2",
+      "home": {"title": "GKD Pixel 2", "line": "Where ZyperOS began · Wi-Fi with a USB adapter", "order": 4},
       "size_mm": [63, 81],
       "color": { "hex": "#9bba4d", "of": "green", "source": "GKD's six-view of the green Pixel 2, as its sellers show it" },
       "model": {
@@ -307,29 +171,23 @@
         "thumb": "models/pixel2-thumb.png",
         "music": "models/pixel2-music.png",
         "poster_px": [800, 960],
+        "screen_px": [[179, 184], [599, 169], [599, 503], [179, 503]],
         "frame_mm": 109,
         "video_tall": 1.2,
         "label": "Green GKD Pixel 2",
         "studio": { "env": 0.9, "tone": 0.47, "softbox": 0.3 }
       },
       "captures": "",
-      "facts": [
-        { "icon": "power", "value": "2", "unit": "s", "label": "From power to play", "note": true },
-        { "icon": "cart", "value": "45", "label": "Systems to explore" },
-        { "icon": "pad", "value": "2", "label": "Players. One handheld." }
-      ],
-      "fact_note": "*About two seconds, measured on my Pixel 2.",
       "hidden_systems": [],
       "missing": {},
-      "lines": {
-        "guide": "The guide shows the GKD Pixel 2."
-      }
+      "lines": {}
     },
     {
       "id": "rgb20s",
       "page": "powkiddy-rgb20s",
       "name": "Powkiddy RGB20S",
       "short": "RGB20S",
+      "home": {"title": "Powkiddy RGB20S", "line": "Runs the R36S's card · rumble", "order": 8},
       "size_mm": [83, 120],
       "color": { "hex": "#26272a", "of": "black", "source": "the black RGB20S of the maker's pictures (tools/build-rgb20s-model.py)" },
       "model": {
@@ -338,6 +196,7 @@
         "thumb": "models/rgb20s-thumb.png",
         "music": "models/rgb20s-music.png",
         "poster_px": [880, 1200],
+        "screen_px": [[117, 130], [721, 109], [721, 591], [117, 591]],
         "frame_mm": 136.25,
         "label": "Black Powkiddy RGB20S",
         "studio": { "env": 0.98, "tone": 0.48, "softbox": 0.35, "coat": 0.2 }
@@ -346,49 +205,19 @@
       "alts": {
         "controls-tab": "The in-game Controls tab with button remapping and a Powkiddy RGB20S drawing that highlights the selected buttons."
       },
-      "facts": [
-        { "icon": "lock", "value": "0", "label": "Closed files on its card" },
-        { "icon": "cart", "value": "45", "label": "Systems on its shelves", "note": true },
-        { "icon": "pad", "value": "2", "label": "Sticks, plus rumble" }
-      ],
-      "fact_note": "*On the R36S's card: its screen, keys, sticks, speaker, rumble, Wi-Fi over a USB adapter, File Transfer and battery are tried on a real one.",
       "hidden_systems": [],
-      "missing": {
-        "side-lights": "one light, for charging, low battery, transfers and achievements",
-        "usb-ask": "its port cannot tell a computer is there: open USB File Transfer, then plug the computer in",
-        "charge-limit": "it charges from its DC port, which no software can limit"
-      },
+      "missing": {},
       "lines": {
-        "summary-gameplay": "Save slots, hotkeys, rumble and shaders.",
-        "summary-care": "Battery care and sensible power use.",
-        "summary-connections": "File Transfer and system updates, over a USB Wi-Fi adapter or the USB cable.",
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter that can make a hotspot.",
-        "p2-ways": "A friend joins an NES game from a phone browser, over the hotspot of a USB Wi-Fi adapter in the RGB20S.",
-        "xfer-ways": "Use PIN-protected File Transfer over Wi-Fi with a USB Wi-Fi adapter, or over the USB cable.",
-        "hotspot": "An RGB20S with a USB Wi-Fi adapter makes its own hotspot, if the adapter can make one. Scan its QR code from your phone.",
-        "headphones": "The RGB20S has a headphone jack.",
-        "bluetooth": "The RGB20S has no Bluetooth.",
-        "wifi-faq": "For Wi-Fi, yes: the RGB20S takes a USB Wi-Fi adapter in its OTG port, which gives it Wi-Fi and its own hotspot. File Transfer works over the USB cable too.",
-        "guide": "The guide shows the GKD Pixel 2; the RGB20S installs the same way, on the R36S's card."
-      },
-      "install": "It runs the R36S's card from ZyperOS 1.1.2: pick it in ZyperOS Installer, which writes that card with its screen's and its motor's lines. It needs no closed files.",
-      "after_install": "The RGB20S has no storage of its own: it starts from this card, in its TF1-OS slot.",
-      "faq": [
-        {
-          "id": "rgb20s-faq",
-          "q": "Does it run on the Powkiddy RGB20S?",
-          "a": [
-            "From 1.1.2: the Powkiddy RGB20S (RK3326) is the R36S's board design with its own screen and a rumble motor, so it runs the R36S's card, from its TF1-OS slot. Its screen, every key, both sticks, the speaker, rumble, Wi-Fi over a USB adapter, File Transfer and the battery level are tried on a real one."
-          ],
-          "link": "See the page for the RGB20S"
-        }
-      ]
+        "wifi-faq": "For Wi-Fi, yes: the RGB20S takes a USB Wi-Fi adapter in its OTG port, which gives it Wi-Fi and its own hotspot. File Transfer works over the USB cable too."
+      }
     },
     {
       "id": "g350",
       "page": "batlexp-g350",
       "name": "BatleXP G350",
       "short": "G350",
+      "home": {"title": "BatleXP G350", "line": "Two sticks and rumble", "order": 7},
       "size_mm": [81, 128],
       "color": { "hex": "#c5bdb3", "of": "retro grey", "source": "the retro grey BatleXP G350 of the orthographic six-view product images (tools/build-g350-model.py)" },
       "model": {
@@ -397,6 +226,7 @@
         "thumb": "models/g350-thumb.png",
         "music": "models/g350-music.png",
         "poster_px": [880, 1280],
+        "screen_px": [[116, 126], [719, 104], [719, 586], [116, 588]],
         "frame_mm": 145.33,
         "label": "Retro grey BatleXP G350",
         "studio": { "env": 0.96, "tone": 0.62, "softbox": 0.35, "coat": 0.2 }
@@ -405,54 +235,19 @@
       "alts": {
         "controls-tab": "The in-game Controls tab with button remapping and a BatleXP G350 drawing that highlights the selected buttons."
       },
-      "facts": [
-        { "icon": "lock", "value": "0", "label": "Closed files on its card" },
-        { "icon": "cart", "value": "45", "label": "Systems on its shelves", "note": true },
-        { "icon": "pad", "value": "2", "label": "Sticks, plus rumble" }
-      ],
-      "fact_note": "*On the BatleXP G350 (RK3326): display, controls, sticks, speaker, headphones, rumble, USB Wi-Fi adapters and USB File Transfer verified on hardware.",
       "hidden_systems": [],
-      "missing": {
-        "side-lights": "no side lights; green power LED and hardware charge LED",
-        "charge-limit": "external charger IC, which no software can limit",
-        "usb-ask": "USB-C port held in device mode for computer File Transfer",
-        "usb-tethering": null,
-        "hotspot": null,
-        "player2": null,
-        "link-cable": null
-      },
+      "missing": {},
       "lines": {
-        "summary-gameplay": "Save slots, hotkeys, rumble and shaders.",
-        "summary-care": "Battery care and sensible power use.",
-        "summary-connections": "File Transfer and system updates, over a USB Wi-Fi adapter or a USB cable.",
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter on its USB-C port, turned on in MENU > Connections > USB Accessories.",
-        "p2-ways": "A friend joins an NES game from a phone browser, over the G350's USB Wi-Fi adapter.",
-        "xfer-ways": "Use PIN-protected File Transfer over Wi-Fi with a USB Wi-Fi adapter, or over a USB-A to USB-C cable from your computer.",
-        "hotspot": "A BatleXP G350 with a USB Wi-Fi adapter makes its own hotspot, if the adapter can make one. Scan its QR code from your phone.",
-        "link-cable": "two handhelds over Wi-Fi, with a USB Wi-Fi adapter in the G350.",
-        "headphones": "The BatleXP G350 takes wired headphones and switches cleanly between its mono speaker and the 3.5 mm jack.",
-        "bluetooth": "The BatleXP G350 has no Bluetooth.",
-        "wifi-faq": "For Wi-Fi, yes: the BatleXP G350 has none built in, and takes a USB Wi-Fi adapter on its USB-C port (MENU > Connections > USB Accessories). File Transfer also works over a USB-A to USB-C cable from your computer.",
-        "guide": "The guide shows the GKD Pixel 2; the BatleXP G350 installs the same way."
-      },
-      "install": "From 1.1.2 the G350 has a release image of its own: pick it in ZyperOS Installer. It needs no closed files. The installer asks which screen panel it has: if the screen stays black, install again and pick the other one.",
-      "after_install": "The BatleXP G350 has no storage of its own: it starts from this card.",
-      "faq": [
-        {
-          "id": "g350-faq",
-          "q": "Does it run on the BatleXP G350?",
-          "a": [
-            "From 1.1.2, with a release image of its own: the BatleXP G350 (RK3326), from its first card slot (TF1/INT). Panel 0 (ST7703), DDR scaling, controls, both sticks, PWM rumble, speaker and 3.5 mm headphone jack switching, USB Wi-Fi adapters on its USB-C port, and USB File Transfer over a USB-A to USB-C cable are verified on hardware. Panel 1 (NV3051D) is the installer's other choice for rev-1 boards. It has no Bluetooth and no side lights."
-          ],
-          "link": "See the page for the G350"
-        }
-      ]
+        "wifi-faq": "For Wi-Fi, yes: the BatleXP G350 has none built in, and takes a USB Wi-Fi adapter on its USB-C port (MENU > Connections > USB Accessories). File Transfer also works over a USB-A to USB-C cable from your computer."
+      }
     },
     {
       "id": "rg35xxsp",
       "page": "anbernic-rg35xx-sp",
       "name": "Anbernic RG35XX SP",
       "short": "RG35XX SP",
+      "home": {"title": "Anbernic RG35XX SP", "line": "A clamshell · Wi-Fi built in", "order": 9},
       "size_mm": [89, 152],
       "color": { "hex": "#b3b7bc", "of": "silver", "source": "the silver RG35XX SP of Anbernic's six views, its lid open flat (tools/build-rg35xxsp-model.py)" },
       "model": {
@@ -461,6 +256,7 @@
         "thumb": "models/rg35xxsp-thumb.png",
         "music": "models/rg35xxsp-music.png",
         "poster_px": [1040, 1500],
+        "screen_px": [[291, 224], [862, 207], [854, 655], [279, 659]],
         "frame_mm": 170.31,
         "label": "Silver Anbernic RG35XX SP",
         "studio": { "env": 0.96, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
@@ -469,49 +265,14 @@
       "alts": {
         "controls-tab": "The in-game Controls tab with button remapping and an Anbernic RG35XX SP drawing that highlights the selected buttons."
       },
-      "facts": [
-        { "icon": "handheld", "value": "3.5 in", "label": "640x480 screen in a lid that folds shut" },
-        { "icon": "sd", "value": "H700", "label": "Its own system, kernel and device tree", "note": true },
-        { "icon": "wifi", "value": "Wi-Fi", "label": "Built in, for File Transfer and updates" }
-      ],
-      "fact_note": "*From 1.1.2, on an image of its own for the Allwinner H700, from mroemore's port.",
       "hidden_systems": [],
       "missing": {
-        "ports": "not on it yet",
-        "player2": "not on it yet",
-        "link-cable": "not on it yet",
-        "rumble": "not on it yet",
-        "side-lights": "not on it yet",
-        "usb-tethering": null,
-        "charge-limit": "not on it yet",
-        "charging-off": "not on it yet",
-        "hotspot": "not on it yet"
+        "player2": "not on it yet"
       },
       "lines": {
-        "summary-gameplay": "Save slots, hotkeys and shaders.",
-        "summary-care": "Battery care and sensible power use.",
-        "summary-connections": "File Transfer and system updates, over its own Wi-Fi or the USB cable.",
         "p2-adapter": "NES Player 2 is not on the RG35XX SP yet.",
-        "p2-ways": "NES Player 2 is not on the RG35XX SP yet.",
-        "xfer-ways": "Use PIN-protected File Transfer over its own Wi-Fi, or over the USB cable.",
-        "hotspot": "The RG35XX SP has Wi-Fi built in, for File Transfer and updates.",
-        "link-cable": "not on the RG35XX SP yet.",
-        "headphones": "The RG35XX SP has one speaker and a headphone jack.",
-        "bluetooth": "The RG35XX SP's radio has Bluetooth; ZyperOS does not turn it on there yet.",
-        "wifi-faq": "No: the Anbernic RG35XX SP has Wi-Fi built in.",
-        "guide": "The guide shows the GKD Pixel 2; the RG35XX SP installs the same way."
-      },
-      "install": "From 1.1.2 the RG35XX SP has an image of its own: pick it in ZyperOS Installer, which writes it for its first card slot (TF1/INT) and asks which screen panel it has. If the screen stays black, install again and pick the other one.",
-      "faq": [
-        {
-          "id": "rg35xxsp-faq",
-          "q": "Does it run on the Anbernic RG35XX SP?",
-          "a": [
-            "From 1.1.2, with an image of its own, from mroemore's port: the Anbernic RG35XX SP (Allwinner H700), a clamshell with a 640x480 screen in its lid, from the card in its first slot (TF1/INT). Its screen, buttons, sound, Wi-Fi, USB File Transfer on a computer's cable and charging work, and its USB-C port follows what is plugged in. Ports, NES Player 2 and Bluetooth are not on it yet, and its second card slot is not read yet."
-          ],
-          "link": "See the page for the RG35XX SP"
-        }
-      ]
+        "wifi-faq": "No: the Anbernic RG35XX SP has Wi-Fi built in."
+      }
     }
   ]
 }
