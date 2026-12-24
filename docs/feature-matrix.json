@@ -142,7 +142,7 @@
    "group": "Connections",
    "name": "Flash Drive",
    "rule": "Yes where its image carries usbdrive (the \"has\" line's `usbdrive`) and its start script runs it (`HAS_USBDRIVE` in `sd/<image>/device.sh`)",
-   "cells": [{"on": ["pixel2","brick","smartpro","r36s","g350","r36h","rgb20s","brickpro","r46h"],"state": "works"},{"on": ["rg35xxsp"],"state": "unbuilt","why": "the program is there and kept off, because it does not know this handheld's USB port yet","links": ["board/92","pull/978"]},{"on": ["smartpros"],"state": "unbuilt","why": "its system can do it, and the program is not in yet"},{"on": ["r36splus"],"state": "untried","why": "its Wi-Fi shares the USB port's lines, and nobody has seen a computer on that port yet"},{"on": ["r36hpromax"],"state": "untried","why": "nobody has tried its USB ports yet","links": ["board/91"]}],
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","g350","r36h","rgb20s","brickpro","r46h"],"state": "works"},{"on": ["rg35xxsp"],"state": "unbuilt","why": "the program is there and kept off, because it does not know this handheld's USB port yet","links": ["board/92","pull/978"]},{"on": ["smartpros"],"state": "unbuilt","why": "its system can do it, and the program is not in yet","links": ["board/366","pull/1222"]},{"on": ["r36splus"],"state": "untried","why": "its Wi-Fi shares the USB port's lines, and nobody has seen a computer on that port yet"},{"on": ["r36hpromax"],"state": "untried","why": "nobody has tried its USB ports yet","links": ["board/91"]}],
    "how": [{"on": ["rg35xxsp"],"text": "the board's own USB facts (`usbdrive.h`) are missing; its image carries usbdrive and its start script leaves it off (`sd/rg35xxsp/device.sh`, `HAS_USBDRIVE=0`: Flash Drive: its OTG port as a USB device is untried)"},{"on": ["smartpros"],"text": "the board's own USB facts (`usbdrive.h`) are missing; its image does not carry usbdrive: no file of its config (`plastron/buildroot/configs/smartpros_defconfig`, `plastron/buildroot/board/zyperos/ports.config`) sets `BR2_PACKAGE_USBDRIVE`"}]
   },
   {
@@ -521,6 +521,24 @@
    "how": []
   },
   {
+   "id": "album-on-wi-fi-file-transfers-page",
+   "group": "Coming in 1.1.3",
+   "name": "Album on Wi-Fi File Transfer's page",
+   "rule": "In work, and not in main yet. It joins Connections with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1162","board/281"]}],
+   "how": []
+  },
+  {
+   "id": "menu-on-a-handheld-with-no-menu-key",
+   "group": "Coming in 1.1.3",
+   "name": "MENU on a handheld with no MENU key",
+   "rule": "In work, and not in main yet. It joins Controls with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1220","board/298"]}],
+   "how": []
+  },
+  {
    "id": "album",
    "group": "Coming in 1.1.3",
    "name": "Album",
@@ -548,12 +566,21 @@
    "how": []
   },
   {
+   "id": "russian-language",
+   "group": "Coming in 1.1.3",
+   "name": "Russian language",
+   "rule": "In work, and not in main yet. It joins Display with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1209","pull/1066","board/235"]}],
+   "how": []
+  },
+  {
    "id": "music-player",
    "group": "Coming in 1.1.3",
    "name": "Music player",
    "rule": "In work, and not in main yet. It joins Sound with a rule of its own when it is in main (`config/feature-coming`)",
    "coming": true,
-   "cells": [{"on": ["pixel2"],"state": "tried","why": "its Library, its shelf and an album's page were opened on one","links": ["pull/1121","board/311"]},{"on": ["brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1121","board/311"]}],
+   "cells": [{"on": ["pixel2"],"state": "tried","why": "its Library, its shelf and an album's page were opened on one","links": ["pull/1121","board/311","board/18","board/29","board/61"]},{"on": ["brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1121","board/311","board/18","board/29","board/61"]}],
    "how": []
   },
   {
@@ -562,7 +589,7 @@
    "name": "A kernel that starts sooner",
    "rule": "In work, and not in main yet. It joins Power and lights with a rule of its own when it is in main (`config/feature-coming`)",
    "coming": true,
-   "cells": [{"on": ["pixel2"],"state": "works","text": "Packed this way already"},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "this work is for the R36S's and the G350's images"},{"on": ["r36s","g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "coming","links": ["branch/r36s-lz4-kernel"]}],
+   "cells": [{"on": ["pixel2"],"state": "works","text": "Packed this way already"},{"on": ["brick","smartpro","rg35xxsp","smartpros","brickpro"],"state": "unbuilt","why": "this work is for the R36S's and the G350's images"},{"on": ["r36s"],"state": "tried","why": "its kernel started 0.19 s sooner on one","links": ["board/353","branch/r36s-lz4-kernel"]},{"on": ["g350","r36splus","r36h","rgb20s","r46h","r36hpromax"],"state": "coming","links": ["branch/r36s-lz4-kernel","board/353"]}],
    "how": []
   },
   {
@@ -626,6 +653,15 @@
    "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
    "coming": true,
    "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1111","board/27","board/90"]}],
+   "how": []
+  },
+  {
+   "id": "a-screenshot-as-a-games-cover",
+   "group": "Coming in 1.1.3",
+   "name": "A screenshot as a game's cover",
+   "rule": "In work, and not in main yet. It joins Games and ports with a rule of its own when it is in main (`config/feature-coming`)",
+   "coming": true,
+   "cells": [{"on": ["pixel2","brick","smartpro","r36s","rg35xxsp","g350","smartpros","r36splus","r36h","rgb20s","brickpro","r46h","r36hpromax"],"state": "coming","links": ["pull/1162","board/21"]}],
    "how": []
   },
   {

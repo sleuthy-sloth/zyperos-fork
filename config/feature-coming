@@ -42,6 +42,12 @@
 brick brickpro smartpro smartpros rg35xxsp | choice | its Wi-Fi is built in, so it has no adapter to turn off
 g350 | tried | it was tried on a real G350 | pull/1040
 
++ Album on Wi-Fi File Transfer's page | Connections | pull/1162 board/281 | res/strings/web.txt:[web.album]
+
+# ---- Controls
+
++ MENU on a handheld with no MENU key | Controls | pull/1220 board/298 | src/menubutton.h:MB_NO_KEY_DB
+
 # ---- Display
 
 + Album | Display | pull/1162 board/57 | src/album.c
@@ -53,15 +59,18 @@ pixel2 | tried | an earlier build was measured on one, with 10,031 pictures | pu
 brick brickpro smartpro smartpros rg35xxsp | unbuilt | it draws PSP with OpenGL ES, as before
 pixel2 r36s | tried | PSP's menu opened 12 times on one | pull/1091
 
++ Russian language | Display | pull/1209 pull/1066 board/235 | design/fonts/ru-menu.ttf
+
 # ---- Sound
 
-+ Music player | Sound | pull/1121 board/311 | src/mp4index.c
++ Music player | Sound | pull/1121 board/311 board/18 board/29 board/61 | src/mp4index.c
 pixel2 | tried | its Library, its shelf and an album's page were opened on one | pull/1121
 
 # ---- Power and lights
 
-+ A kernel that starts sooner | Power and lights | branch/r36s-lz4-kernel | plastron/buildroot/board/r36s/r36s.flavor:SYSTEM_BOOT_LZ4
++ A kernel that starts sooner | Power and lights | branch/r36s-lz4-kernel board/353 | plastron/buildroot/board/r36s/r36s.flavor:SYSTEM_BOOT_LZ4
 pixel2 | has | Packed this way already
+r36s | tried | its kernel started 0.19 s sooner on one | board/353
 brick brickpro smartpro smartpros rg35xxsp | unbuilt | this work is for the R36S's and the G350's images
 
 + LED Lights can be Off on the R36S's clone boards | Power and lights | branch/r36s-light-off board/275 | plastron/buildroot/board/r36s/dts/rk3326-gameconsole-r36s-clone-zyperos.dts:led-goes-dark
@@ -87,6 +96,8 @@ rg35xxsp | unbuilt | it is an app, and its image cannot start apps yet
 rg35xxsp | unbuilt | it is an app, and its image cannot start apps yet
 
 + Search page and All Games | Games and ports | pull/1111 board/27 board/90 | src/search_page.c
+
++ A screenshot as a game's cover | Games and ports | pull/1162 board/21 | src/album_screen.c
 
 + Starter games | Games and ports | branch/starter-games board/292 | src/starter.c
 

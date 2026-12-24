@@ -55,7 +55,7 @@ g350 | Link Cable over one USB-C cable | untried | nobody has played it on a G35
 r36splus | Link Cable over one USB-C cable | untried | its Wi-Fi shares the USB port's lines, and nobody has seen another handheld on that port yet
 r36hpromax | Link Cable over one USB-C cable | untried | nobody has tried its USB ports yet | board/91
 rg35xxsp | Flash Drive | unbuilt | the program is there and kept off, because it does not know this handheld's USB port yet // the board's own USB facts (`usbdrive.h`) are missing | board/92 pull/978
-smartpros | Flash Drive | unbuilt | its system can do it, and the program is not in yet // the board's own USB facts (`usbdrive.h`) are missing
+smartpros | Flash Drive | unbuilt | its system can do it, and the program is not in yet // the board's own USB facts (`usbdrive.h`) are missing | board/366 pull/1222
 r36splus | Flash Drive | untried | its Wi-Fi shares the USB port's lines, and nobody has seen a computer on that port yet
 r36hpromax | Flash Drive | untried | nobody has tried its USB ports yet | board/91
 * | A phone's internet over USB | unbuilt | its system leaves out the driver of a phone's network

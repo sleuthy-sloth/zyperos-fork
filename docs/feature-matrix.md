@@ -118,11 +118,14 @@ In work, and not in main yet. A feature here gets its own row and its rule above
 | Share Games | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | Album backup to Immich | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | USB Wi-Fi adapter turned off with the handheld | In work | No (by choice) | No (by choice) | In work | No (by choice) | Tried | No (by choice) | In work | In work | In work | No (by choice) | In work | In work |
+| Album on Wi-Fi File Transfer's page | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| MENU on a handheld with no MENU key | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | Album | Tried | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | Clock screensaver | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | PSP on Vulkan, with OpenGL ES to fall back on | Tried | Not built yet | Not built yet | Tried | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
+| Russian language | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | Music player | Tried | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
-| A kernel that starts sooner | Yes | Not built yet | Not built yet | In work | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
+| A kernel that starts sooner | Yes | Not built yet | Not built yet | Tried | Not built yet | In work | Not built yet | In work | In work | In work | Not built yet | In work | In work |
 | LED Lights can be Off on the R36S's clone boards | No (by choice) | No (by choice) | No (by choice) | In work | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) | No (by choice) |
 | Zyper's bubble after a restart opens Report a Bug | In work | In work | In work | Tried | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | A card without its closed files says what to do | No (by choice) | In work | In work | No (by choice) | No (by choice) | No (by choice) | In work | No (by choice) | No (by choice) | No (by choice) | In work | No (by choice) | No (by choice) |
@@ -130,6 +133,7 @@ In work, and not in main yet. A feature here gets its own row and its rule above
 | Files, with its text editor | In work | In work | In work | In work | Not built yet | In work | In work | In work | In work | In work | In work | In work | In work |
 | Book reader | In work | In work | In work | In work | Not built yet | In work | In work | In work | In work | In work | In work | In work | In work |
 | Search page and All Games | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
+| A screenshot as a game's cover | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | Starter games | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | MSX2 cartridges start with no BIOS brought | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
 | Beehive packs | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work | In work |
@@ -144,17 +148,21 @@ In work, and not in main yet. A feature here gets its own row and its rule above
 - **USB Wi-Fi adapter turned off with the handheld** joins Connections. ([pull request #1040](https://github.com/tarikbc/ZyperOS/pull/1040)) ([Board #289](https://zyperos.com/board/289))
   - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro (No (by choice)): its Wi-Fi is built in, so it has no adapter to turn off.
   - BatleXP G350 (Tried): it was tried on a real G350. ([pull request #1040](https://github.com/tarikbc/ZyperOS/pull/1040))
+- **Album on Wi-Fi File Transfer's page** joins Connections. ([pull request #1162](https://github.com/tarikbc/ZyperOS/pull/1162)) ([Board #281](https://zyperos.com/board/281))
+- **MENU on a handheld with no MENU key** joins Controls. ([pull request #1220](https://github.com/tarikbc/ZyperOS/pull/1220)) ([Board #298](https://zyperos.com/board/298))
 - **Album** joins Display. ([pull request #1162](https://github.com/tarikbc/ZyperOS/pull/1162)) ([Board #57](https://zyperos.com/board/57))
   - GKD Pixel 2 (Tried): an earlier build was measured on one, with 10,031 pictures. ([pull request #1162](https://github.com/tarikbc/ZyperOS/pull/1162))
 - **Clock screensaver** joins Display. (branch `album-pr2`) ([Board #57](https://zyperos.com/board/57))
 - **PSP on Vulkan, with OpenGL ES to fall back on** joins Display. ([pull request #1091](https://github.com/tarikbc/ZyperOS/pull/1091)) ([Board #140](https://zyperos.com/board/140)) ([Board #95](https://zyperos.com/board/95))
   - GKD Pixel 2, R36S (Tried): PSP's menu opened 12 times on one. ([pull request #1091](https://github.com/tarikbc/ZyperOS/pull/1091))
   - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro (Not built yet): it draws PSP with OpenGL ES, as before.
-- **Music player** joins Sound. ([pull request #1121](https://github.com/tarikbc/ZyperOS/pull/1121)) ([Board #311](https://zyperos.com/board/311))
+- **Russian language** joins Display. ([pull request #1209](https://github.com/tarikbc/ZyperOS/pull/1209)) ([pull request #1066](https://github.com/tarikbc/ZyperOS/pull/1066)) ([Board #235](https://zyperos.com/board/235))
+- **Music player** joins Sound. ([pull request #1121](https://github.com/tarikbc/ZyperOS/pull/1121)) ([Board #311](https://zyperos.com/board/311)) ([Board #18](https://zyperos.com/board/18)) ([Board #29](https://zyperos.com/board/29)) ([Board #61](https://zyperos.com/board/61))
   - GKD Pixel 2 (Tried): its Library, its shelf and an album's page were opened on one. ([pull request #1121](https://github.com/tarikbc/ZyperOS/pull/1121))
-- **A kernel that starts sooner** joins Power and lights. (branch `r36s-lz4-kernel`)
+- **A kernel that starts sooner** joins Power and lights. (branch `r36s-lz4-kernel`) ([Board #353](https://zyperos.com/board/353))
   - GKD Pixel 2 (Yes): Packed this way already.
   - TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, TrimUI Smart Pro S, TrimUI Brick Pro (Not built yet): this work is for the R36S's and the G350's images.
+  - R36S (Tried): its kernel started 0.19 s sooner on one. ([Board #353](https://zyperos.com/board/353))
 - **LED Lights can be Off on the R36S's clone boards** joins Power and lights. (branch `r36s-light-off`) ([Board #275](https://zyperos.com/board/275))
   - GKD Pixel 2, TrimUI Brick, TrimUI Smart Pro, Anbernic RG35XX SP, BatleXP G350, TrimUI Smart Pro S, R36S Plus, R36H, Powkiddy RGB20S, TrimUI Brick Pro, R46H, R36H Pro Max (No (by choice)): this is for the clone boards that start as an R36S, whose light has a line of its own.
 - **Zyper's bubble after a restart opens Report a Bug** joins Power and lights. ([pull request #1185](https://github.com/tarikbc/ZyperOS/pull/1185)) ([Board #339](https://zyperos.com/board/339))
@@ -168,6 +176,7 @@ In work, and not in main yet. A feature here gets its own row and its rule above
 - **Book reader** joins Games and ports. (branch `tarikbc/app-reader-17a8c8`) ([Board #253](https://zyperos.com/board/253))
   - Anbernic RG35XX SP (Not built yet): it is an app, and its image cannot start apps yet.
 - **Search page and All Games** joins Games and ports. ([pull request #1111](https://github.com/tarikbc/ZyperOS/pull/1111)) ([Board #27](https://zyperos.com/board/27)) ([Board #90](https://zyperos.com/board/90))
+- **A screenshot as a game's cover** joins Games and ports. ([pull request #1162](https://github.com/tarikbc/ZyperOS/pull/1162)) ([Board #21](https://zyperos.com/board/21))
 - **Starter games** joins Games and ports. (branch `starter-games`) ([Board #292](https://zyperos.com/board/292))
 - **MSX2 cartridges start with no BIOS brought** joins Games and ports. ([pull request #1174](https://github.com/tarikbc/ZyperOS/pull/1174)) ([Board #316](https://zyperos.com/board/316))
 - **Beehive packs** joins Games and ports. ([pull request #860](https://github.com/tarikbc/ZyperOS/pull/860))
@@ -303,7 +312,7 @@ Yes where its image carries Syncthing (the "has" line's `syncthing`).
 ### Flash Drive
 
 - **Anbernic RG35XX SP** (Not built yet): the program is there and kept off, because it does not know this handheld's USB port yet. ([Board #92](https://zyperos.com/board/92)) ([pull request #978](https://github.com/tarikbc/ZyperOS/pull/978))
-- **TrimUI Smart Pro S** (Not built yet): its system can do it, and the program is not in yet.
+- **TrimUI Smart Pro S** (Not built yet): its system can do it, and the program is not in yet. ([Board #366](https://zyperos.com/board/366)) ([pull request #1222](https://github.com/tarikbc/ZyperOS/pull/1222))
 - **R36S Plus** (Not tried yet): its Wi-Fi shares the USB port's lines, and nobody has seen a computer on that port yet.
 - **R36H Pro Max** (Not tried yet): nobody has tried its USB ports yet. ([Board #91](https://zyperos.com/board/91))
 
