@@ -130,7 +130,7 @@ original, triangle for triangle, against a GL that only keeps state.
  }
  
  void vbo_enable(void)
-@@ -224,12 +247,452 @@
+@@ -224,12 +247,448 @@
     vbuf_drawing = was_drawing;
  }
  
@@ -179,8 +179,10 @@ original, triangle for triangle, against a GL that only keeps state.
 +   int cmask_set;  GLboolean cmask[4];
 +} bgl_context;
 +
-+static bgl_program *bgl_prog;
-+static bgl_texture *bgl_tex;
++/* Arrays of the library, not blocks of the heap: a frontend that closes the
++ * library after each game (dlclose) takes them with it. */
++static bgl_program bgl_prog[BGL_PROGS];
++static bgl_texture bgl_tex[BGL_TEXS];
 +static bgl_context  bgl_des, bgl_app;
 +static int          bgl_dirty;
 +
@@ -201,14 +203,8 @@ original, triangle for triangle, against a GL that only keeps state.
 + * the viewport once, before init_geometry, and never again. */
 +static void bgl_reset(void)
 +{
-+   if (!bgl_prog)
-+      bgl_prog = (bgl_program*)calloc(BGL_PROGS, sizeof(bgl_program));
-+   else
-+      memset(bgl_prog, 0, BGL_PROGS * sizeof(bgl_program));
-+   if (!bgl_tex)
-+      bgl_tex = (bgl_texture*)malloc(BGL_TEXS * sizeof(bgl_texture));
-+   if (bgl_tex)
-+      memset(bgl_tex, -1, BGL_TEXS * sizeof(bgl_texture));
++   memset(bgl_prog, 0, sizeof(bgl_prog));
++   memset(bgl_tex, -1, sizeof(bgl_tex));
 +   bgl_des.prog_set   = 0;
 +   bgl_des.tex_set[0] = 0;
 +   bgl_des.tex_set[1] = 0;
@@ -239,7 +235,7 @@ original, triangle for triangle, against a GL that only keeps state.
 +      bgl_app.prog     = bgl_des.prog;
 +      bgl_app.prog_set = 1;
 +   }
-+   if (bgl_prog && bgl_app.prog_set && bgl_app.prog < BGL_PROGS && bgl_prog[bgl_app.prog].touched)
++   if (bgl_app.prog_set && bgl_app.prog < BGL_PROGS && bgl_prog[bgl_app.prog].touched)
 +   {
 +      bgl_program *p = &bgl_prog[bgl_app.prog];
 +      uint32_t     m = p->touched;
@@ -266,7 +262,7 @@ original, triangle for triangle, against a GL that only keeps state.
 +   for (u = 0; u < 2; u++)
 +   {
 +      GLuint       id = bgl_des.tex[u];
-+      bgl_texture *t  = (bgl_tex && id < BGL_TEXS) ? &bgl_tex[id] : NULL;
++      bgl_texture *t  = (id < BGL_TEXS) ? &bgl_tex[id] : NULL;
 +      bool bind, par = false;
 +
 +      if (!bgl_des.tex_set[u])
@@ -389,7 +385,7 @@ original, triangle for triangle, against a GL that only keeps state.
 +{
 +   if (loc < 0)
 +      return NULL;
-+   if (!bgl_prog || !bgl_des.prog_set || bgl_des.prog >= BGL_PROGS || loc >= BGL_LOCS)
++   if (!bgl_des.prog_set || bgl_des.prog >= BGL_PROGS || loc >= BGL_LOCS)
 +   {
 +      /* not a program or a place that is kept: sent at once */
 +      bgl_sync();
@@ -459,7 +455,7 @@ original, triangle for triangle, against a GL that only keeps state.
 +   for (k = 0; k < 4; k++)
 +      if (bgl_tex_pname[k] == pname)
 +         break;
-+   if (target != GL_TEXTURE_2D || u > 1 || k == 4 || !bgl_tex || !bgl_des.tex_set[u] || bgl_des.tex[u] >= BGL_TEXS)
++   if (target != GL_TEXTURE_2D || u > 1 || k == 4 || !bgl_des.tex_set[u] || bgl_des.tex[u] >= BGL_TEXS)
 +   {
 +      bgl_sync();
 +      glTexParameteri(target, pname, v);
@@ -518,7 +514,7 @@ original, triangle for triangle, against a GL that only keeps state.
 +
 +   glGenTextures(n, t);
 +   for (i = 0; i < n; i++)
-+      if (bgl_tex && t[i] < BGL_TEXS)
++      if (t[i] < BGL_TEXS)
 +         memset(&bgl_tex[t[i]], -1, sizeof(bgl_texture));
 +}
 +
@@ -531,7 +527,7 @@ original, triangle for triangle, against a GL that only keeps state.
 +   glDeleteTextures(n, t);
 +   for (i = 0; i < n; i++)
 +   {
-+      if (bgl_tex && t[i] < BGL_TEXS)
++      if (t[i] < BGL_TEXS)
 +         memset(&bgl_tex[t[i]], -1, sizeof(bgl_texture));
 +      /* GL takes a deleted texture off the units that had it: they have
 +       * no texture until the plugin binds one */
@@ -550,7 +546,7 @@ original, triangle for triangle, against a GL that only keeps state.
 +{
 +   GLuint p = glCreateProgram();
 +
-+   if (bgl_prog && p < BGL_PROGS)
++   if (p < BGL_PROGS)
 +      memset(&bgl_prog[p], 0, sizeof(bgl_program));
 +   return p;
 +}
@@ -559,7 +555,7 @@ original, triangle for triangle, against a GL that only keeps state.
 +{
 +   bgl_sync();
 +   glDeleteProgram(program);
-+   if (bgl_prog && program < BGL_PROGS)
++   if (program < BGL_PROGS)
 +      memset(&bgl_prog[program], 0, sizeof(bgl_program));
 +   if (bgl_app.prog_set && bgl_app.prog == program)
 +      bgl_app.prog_set = 0;
@@ -583,7 +579,7 @@ original, triangle for triangle, against a GL that only keeps state.
  void grCullMode( int32_t mode )
  {
     switch(mode)
-@@ -283,15 +746,20 @@
+@@ -283,15 +742,20 @@
        compile_shader();
  
     vbo_enable();
