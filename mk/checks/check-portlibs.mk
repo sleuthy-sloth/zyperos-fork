@@ -35,7 +35,8 @@ CHECKS += check-portlibs
 #| libSDL2_gfx, the RPG Maker ports' libpixman, libcairo, Armagetron Advanced's libxml2.so.2 and
 #| libfontconfig) on those six, and 1.1.2-rc.1's without ICU (libicuuc, libicui18n and
 #| libicudata, for the .NET ports) on those three and with BusyBox's grep, which has neither --line-buffered nor -P,
-#| on grep alone, where GNU grep's is asked for; and the 32-bit ARM libraries PortMaster's 32-bit ports load
+#| on grep alone, where GNU grep's is asked for, and 1.1.2's without stat and 7-Zip and with BusyBox's unzip,
+#| which the port stores' installers run, on those; and the 32-bit ARM libraries PortMaster's 32-bit ports load
 #| (`board/zyperos/ports-libs-armhf.txt`, plastron's lib32: SDL2, Mesa's OpenGL ES and GBM, OpenAL and the rest
 #| box86 and the armhf-only ports ask for), each option set in `configs/lib32_defconfig`, taken by the RK3326
 #| handhelds' flavors (`board/zyperos/ports-lib32.config`) and by no A133 or A523 one, and a root with the armhf

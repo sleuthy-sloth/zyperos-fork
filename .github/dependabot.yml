@@ -26,6 +26,12 @@ updates:
           - "*"
     commit-message:
       prefix: "Images"
+    # Ubuntu's version is chosen, not the newest: the Linux installer runs on
+    # what it is built on and newer (22.04), and the GPU checks use the one of
+    # check.yml (24.04). Its digest still moves.
+    ignore:
+      - dependency-name: ubuntu
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: pip
     directory: /.github
     schedule:

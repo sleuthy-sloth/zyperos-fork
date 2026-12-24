@@ -1,0 +1,4 @@
+# The Smart Pro's words for its closed files in the card's note when one is
+# missing (init.d/brick, closed_report)
+CLOSED_WHAT="the Smart Pro's graphics and Wi-Fi files"
+CLOSED_HANDHELD="TrimUI Smart Pro"

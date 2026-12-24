@@ -19,13 +19,13 @@ last one to be reached; one no run has timed starts before them (a new one
 may be slow).
 
 --shard I/N (make check CHECK_SHARD=I/N) runs the I-th of N parts of the list,
-as CI's Linux job does on four runners at once: the checks dealt out by their
+as CI's Linux job does on ten runners at once: the checks dealt out by their
 times in tools/check-times.tsv, the longest first, each to the part with the
 least so far, so every part's own copy of this script deals the same hand
 whatever its runner's last run took. A check in SPLIT runs in every part and
 does its own I-th of N (CHECK_SHARD is in its environment): check-i18n-shots,
-one launcher a language and a handheld, was 1546 of a 1941 s run on CI's
-three cores (2026-11-21), longer than every other check together.
+one launcher a screen, a language and a handheld, was 1546 of a 1941 s run on
+CI's three cores (2026-11-21), longer than every other check together.
 --times-from reads the "ok  check-x  12.3 s" lines of CI's job logs (gh run
 view RUN --log, one log a part or all in one) into tools/check-times.tsv.
 

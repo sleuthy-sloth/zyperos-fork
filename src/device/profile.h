@@ -281,7 +281,10 @@ typedef struct device_profile {
 	 * lines, worn when the panel comes up at its mode (plat_profile_panel).
 	 * The R46H's board HL-R46H-V22, 640x480, beside its V20's 1024x768:
 	 * one case, one name, one aspect, so the canvas laid out before the
-	 * panel is known stays the same. NULL for one panel. */
+	 * panel is known stays the same. The R36S's clone board with a 720x720
+	 * panel (the R36 Ultra's), beside its 640x480: another aspect, so the
+	 * launcher makes its canvas again when it wears the twin
+	 * (src/device/pixel2.c). NULL for one panel. */
 	const struct device_profile *panel_twin;
 	/* The same profile with a physical Fn key, if the board declares it. */
 	const struct device_profile *joypad_fn;

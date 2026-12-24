@@ -830,6 +830,52 @@ static void recordings(void)
 	snprintf(p, sizeof p, "%s/%s", g_card, PART3);
 	unlink(p);
 
+	/* The power went in the middle, and there is a list beside it: zyrec is
+	 * asked (here a script that does as it is told, and says it was there) */
+	{
+		static const char LIST3[] = "Screenshots/SNES/.Kirby 2026-12-20 12.00.00.mp4.list";
+		static const struct { const char *does, *what; bool part, whole; } as[] = {
+			{ "cp \"$(dirname \"$2\")/../good\" \"$2\"; exit 0", "a cut recording is made whole and gets its name", false, true },
+			{ "exit 1", "one with too little in it is off the card, and its list", false, false },
+			{ "exit 2", "one the card takes no index of is left for the next look", true, false },
+			{ "exit 3", "one somebody has is left for the next look", true, false },
+			{ "kill -9 $$", "and one whose finish was cut short too", true, false },
+		};
+		char zy[1024], sh[1300];
+
+		snprintf(p, sizeof p, "%s/ZyperOS", g_card);
+		mkdir(p, 0755);
+		snprintf(zy, sizeof zy, "%s/ZyperOS/zyrec", g_card);
+		put_bytes("Screenshots/good", b, n);
+		for (size_t i = 0; i < sizeof as / sizeof *as; i++) {
+			put_bytes(PART3, b, n / 2);
+			put_bytes(LIST3, b, 64);
+			snprintf(sh, sizeof sh, "#!/bin/sh\n[ \"$1\" = --finish ] || exit 1\n%s\n", as[i].does);
+			put_bytes("ZyperOS/zyrec", (const unsigned char *)sh, strlen(sh));
+			chmod(zy, 0755);
+			alb_count(g_card, SYS, 3, 2);
+			ck(on_card(PART3) == as[i].part && on_card(LIST3) == as[i].part && on_card(WHOLE) == as[i].whole, as[i].what);
+			for (int k = 0; k < 3; k++) {
+				snprintf(p, sizeof p, "%s/%s", g_card, k == 0 ? PART3 : k == 1 ? LIST3 : WHOLE);
+				unlink(p);
+			}
+		}
+		put_bytes(LIST3, b, 64);
+		alb_count(g_card, SYS, 3, 2);
+		ck(!on_card(LIST3), "a list with no recording is off the card");
+		unlink(zy);
+		put_bytes(PART3, b, n / 2);
+		put_bytes(LIST3, b, 64);
+		alb_count(g_card, SYS, 3, 2);
+		ck(on_card(PART3) && on_card(LIST3) && !on_card(WHOLE), "with no zyrec to finish it, a cut recording stays");
+		for (int k = 0; k < 2; k++) {
+			snprintf(p, sizeof p, "%s/%s", g_card, k ? LIST3 : PART3);
+			unlink(p);
+		}
+		snprintf(p, sizeof p, "%s/Screenshots/good", g_card);
+		unlink(p);
+	}
+
 	/* On the card */
 	put("Screenshots/SNES/Super Metroid 2026-12-21 10.00.00.png", 2026, 12, 21);
 	put("Screenshots/SNES/Zelda 2026-12-19 10.00.00.mp4", 2026, 12, 19);       /* no video in it */
