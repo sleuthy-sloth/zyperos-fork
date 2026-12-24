@@ -1,0 +1,737 @@
+parallel_n64 (libretro/parallel-n64 334998e, ROGUE OS's "2.0-rc2 334998e"):
+Glide64 on OpenGL ES drew every polygon of the N64's display list with a
+glDrawArrays of its own, a triangle fan of three to seven vertices, and set
+the whole GL state again before each one: program, uniforms, textures and
+their parameters, blend, depth, cull, scissor. In an F-Zero X race that is
+about 410 draws and 3,700 GL calls a frame, and Mesa's work for them was
+half of the busy time of Diatom's main thread on an RK3326. Only one draw
+in four or five follows a real change of state.
+
+Glitch64 now keeps the GL state it was asked for (gl_batch.h: the GL calls
+of its four files that set state go to bgl_* in geometry.c, which only
+remember the request) and turns fans and strips into triangle lists that
+it joins in one vertex buffer. The triangles waiting are drawn, with the
+state they were asked with, right before the first request that changes
+that state, before every call that acts at once (clear, texture upload or
+delete, read of the picture, the copy quad of grLfbWriteRegion), and when
+the frame ends. A request for the state GL already has is dropped. So each
+triangle reaches GL with the same state and in the same order as before;
+there are only fewer draw calls and fewer state calls between them.
+
+Three things the first version got wrong, kept right here: a request made
+before init_geometry (the viewport grSstWinOpen sets once) is kept when the
+state is forgotten; a deleted texture's name is forgotten in the wanted
+bindings too, since GL gives the name out again; and vbo_disable draws
+what waits before the frontend's own GL state comes back.
+
+Pixel 2, 75 s from a fresh start, the same core without this patch beside
+it: F-Zero X's main thread 77% of a core to 59%, the core's time a drawn
+frame 15.5 ms to 14.0, the pacing debts Diatom had to cut 550 to 40; Mario
+Kart 64 67% to 53%, 11.7 ms to 8.8, 90 debts to 17 and no sound dropped.
+tools/n64-joined-draws-check.c holds the changed geometry.c to the
+original, triangle for triangle, against a GL that only keeps state.
+
+--- a/glide2gl/src/Glitch64/geometry.c
++++ b/glide2gl/src/Glitch64/geometry.c
+@@ -21,9 +21,12 @@
+ #include <stdint.h>
+ #include <string.h>
+ #include <stddef.h>
++#include <stdlib.h>
+ #include "glide.h"
+ #include "glitchmain.h"
+ #include "../Glide64/rdp.h"
++#define GL_BATCH_NO_NAMES
++#include "gl_batch.h"
+ 
+ /* TODO: get rid of glitch_vbo */
+ /* TODO: try glDrawElements */
+@@ -45,7 +48,8 @@
+   float    fog;
+ } VBufVertex;
+ 
+-#define VERTEX_BUFFER_SIZE 1500
++/* triangles, batched while the state stays (gl_batch.h) */
++#define VERTEX_BUFFER_SIZE (3 * 2048)
+ 
+ static VBufVertex vbuf_data[VERTEX_BUFFER_SIZE];
+ static GLenum     vbuf_primitive = GL_TRIANGLES;
+@@ -138,36 +142,55 @@
+ 
+       glBufferSubData(GL_ARRAY_BUFFER, 0, vbuf_length * sizeof(VBufVertex), vbuf_data);
+ 
+-      glDrawArrays(vbuf_primitive, 0, vbuf_length);
++      glDrawArrays(GL_TRIANGLES, 0, vbuf_length);
+       glBindBuffer(GL_ARRAY_BUFFER, 0);
+    }
+    else
+-      glDrawArrays(vbuf_primitive, 0, vbuf_length);
++      glDrawArrays(GL_TRIANGLES, 0, vbuf_length);
+ 
+    vbuf_length = 0;
+    vbuf_drawing = false;
+ }
+ 
++#define VBUF_SRC(i) ((const char*)pointers + (size_t)(i) * sizeof(VERTEX))
++
++/* count vertices of a fan or a strip (or a list) as triangles: a fan from
++ * its first vertex, a strip with every second triangle turned back so
++ * that all face as they were drawn */
+ static void vbo_append(GLenum mode, GLsizei count, void *pointers)
+ {
+-   if (vbuf_length + count > VERTEX_BUFFER_SIZE)
+-     vbo_draw();
++   GLsizei i, tris;
+ 
+-   /* keep caching triangles as much as possible. */
+-   if (count == 3 && vbuf_primitive == GL_TRIANGLES)
+-      mode = GL_TRIANGLES;
++   if (count < 3)
++      return;
++   tris = (mode == GL_TRIANGLES) ? count / 3 : count - 2;
++   if (tris * 3 > VERTEX_BUFFER_SIZE)
++      return;
++   if (vbuf_length + tris * 3 > VERTEX_BUFFER_SIZE)
++      vbo_draw();
+ 
+-   while (count--)
++   for (i = 0; i < tris; i++)
+    {
+-      memcpy(&vbuf_data[vbuf_length++], pointers, sizeof(VBufVertex));
+-      pointers = (char*)pointers + sizeof(VERTEX);
+-   }
++      GLsizei a, b, c;
+ 
+-   vbuf_primitive = mode;
+-
+-   /* we can't handle anything but triangles so flush it */
+-   if (mode != GL_TRIANGLES)
+-      vbo_draw();
++      if (mode == GL_TRIANGLE_FAN)
++      {
++         a = 0; b = i + 1; c = i + 2;
++      }
++      else if (mode == GL_TRIANGLE_STRIP)
++      {
++         if (i & 1) { a = i + 1; b = i; c = i + 2; }
++         else       { a = i; b = i + 1; c = i + 2; }
++      }
++      else
++      {
++         a = i * 3; b = a + 1; c = a + 2;
++      }
++      memcpy(&vbuf_data[vbuf_length++], VBUF_SRC(a), sizeof(VBufVertex));
++      memcpy(&vbuf_data[vbuf_length++], VBUF_SRC(b), sizeof(VBufVertex));
++      memcpy(&vbuf_data[vbuf_length++], VBUF_SRC(c), sizeof(VBufVertex));
++   }
++   vbuf_primitive = GL_TRIANGLES;
+ }
+ 
+ void vbo_enable(void)
+@@ -224,12 +247,452 @@
+    vbuf_drawing = was_drawing;
+ }
+ 
++/* ---- GL state kept back until a draw needs it (gl_batch.h) ---- */
++
++#define BGL_PROGS 1024
++#define BGL_LOCS  24
++#define BGL_TEXS  16384
++
++enum { BGL_U_NONE = 0, BGL_U_1I, BGL_U_1F, BGL_U_3F, BGL_U_4F };
++
++typedef struct
++{
++   int     type;
++   GLfloat f[4];
++   GLint   i;
++} bgl_uval;
++
++typedef struct
++{
++   uint32_t touched;
++   bgl_uval des[BGL_LOCS];   /* what the plugin last set */
++   bgl_uval app[BGL_LOCS];   /* what the program object has */
++} bgl_program;
++
++typedef struct
++{
++   int   touched;
++   GLint des[4];             /* min, mag, wrap s, wrap t; -1: never set */
++   GLint app[4];             /* -1: not known */
++} bgl_texture;
++
++typedef struct
++{
++   int prog_set;   GLuint prog;
++   int unit_set;   GLenum unit;
++   int tex_set[2]; GLuint tex[2];
++   unsigned char cap[SGL_CAP_MAX];      /* 0: never set / not known, 1: off, 2: on */
++   int blend_set;  GLenum blend[4];
++   int depthf_set; GLenum depthf;
++   int depthm_set; GLboolean depthm;
++   int cull_set;   GLenum cull;
++   int poff_set;   GLfloat poff[2];
++   int scis_set;   GLint scis[4];
++   int vp_set;     GLint vp[4];
++   int cmask_set;  GLboolean cmask[4];
++} bgl_context;
++
++static bgl_program *bgl_prog;
++static bgl_texture *bgl_tex;
++static bgl_context  bgl_des, bgl_app;
++static int          bgl_dirty;
++
++static const GLenum bgl_tex_pname[4] = {
++   GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T
++};
++
++/* GL's own context state is not known any more (a new frame: the frontend
++ * drew in between); what program and texture objects hold is still known */
++static void bgl_forget_context(void)
++{
++   memset(&bgl_app, 0, sizeof(bgl_app));
++   bgl_dirty = 1;
++}
++
++/* A new GL context: no program or texture object is known any more. What
++ * the plugin asked for outside of them stays asked for: grSstWinOpen sets
++ * the viewport once, before init_geometry, and never again. */
++static void bgl_reset(void)
++{
++   if (!bgl_prog)
++      bgl_prog = (bgl_program*)calloc(BGL_PROGS, sizeof(bgl_program));
++   else
++      memset(bgl_prog, 0, BGL_PROGS * sizeof(bgl_program));
++   if (!bgl_tex)
++      bgl_tex = (bgl_texture*)malloc(BGL_TEXS * sizeof(bgl_texture));
++   if (bgl_tex)
++      memset(bgl_tex, -1, BGL_TEXS * sizeof(bgl_texture));
++   bgl_des.prog_set   = 0;
++   bgl_des.tex_set[0] = 0;
++   bgl_des.tex_set[1] = 0;
++   bgl_forget_context();
++}
++
++static bool bgl_uval_same(const bgl_uval *a, const bgl_uval *b)
++{
++   return a->type == b->type && a->i == b->i &&
++      a->f[0] == b->f[0] && a->f[1] == b->f[1] && a->f[2] == b->f[2] && a->f[3] == b->f[3];
++}
++
++/* Sends to GL what is wanted and differs. What is batched was appended
++ * under the state GL has now, so it is drawn before the first change. */
++static void bgl_apply(void)
++{
++   bool flushed = false;
++   unsigned u, k;
++
++#define BGL_CHANGE() do { if (!flushed) { vbo_draw(); flushed = true; } } while (0)
++
++   bgl_dirty = 0;
++
++   if (bgl_des.prog_set && (!bgl_app.prog_set || bgl_app.prog != bgl_des.prog))
++   {
++      BGL_CHANGE();
++      glUseProgram(bgl_des.prog);
++      bgl_app.prog     = bgl_des.prog;
++      bgl_app.prog_set = 1;
++   }
++   if (bgl_prog && bgl_app.prog_set && bgl_app.prog < BGL_PROGS && bgl_prog[bgl_app.prog].touched)
++   {
++      bgl_program *p = &bgl_prog[bgl_app.prog];
++      uint32_t     m = p->touched;
++
++      p->touched = 0;
++      for (k = 0; m; k++, m >>= 1)
++      {
++         const bgl_uval *d = &p->des[k];
++
++         if (!(m & 1) || bgl_uval_same(d, &p->app[k]))
++            continue;
++         BGL_CHANGE();
++         switch (d->type)
++         {
++            case BGL_U_1I: glUniform1i(k, d->i); break;
++            case BGL_U_1F: glUniform1f(k, d->f[0]); break;
++            case BGL_U_3F: glUniform3f(k, d->f[0], d->f[1], d->f[2]); break;
++            case BGL_U_4F: glUniform4f(k, d->f[0], d->f[1], d->f[2], d->f[3]); break;
++         }
++         p->app[k] = *d;
++      }
++   }
++
++   for (u = 0; u < 2; u++)
++   {
++      GLuint       id = bgl_des.tex[u];
++      bgl_texture *t  = (bgl_tex && id < BGL_TEXS) ? &bgl_tex[id] : NULL;
++      bool bind, par = false;
++
++      if (!bgl_des.tex_set[u])
++         continue;
++      bind = !bgl_app.tex_set[u] || bgl_app.tex[u] != id;
++      if (t && t->touched)
++      {
++         for (k = 0; k < 4; k++)
++            if (t->des[k] != -1 && t->des[k] != t->app[k])
++               par = true;
++         t->touched = 0;
++      }
++      if (!bind && !par)
++         continue;
++      BGL_CHANGE();
++      if (!bgl_app.unit_set || bgl_app.unit != GL_TEXTURE0 + u)
++      {
++         glActiveTexture(GL_TEXTURE0 + u);
++         bgl_app.unit     = GL_TEXTURE0 + u;
++         bgl_app.unit_set = 1;
++      }
++      if (bind)
++      {
++         glBindTexture(GL_TEXTURE_2D, id);
++         bgl_app.tex[u]     = id;
++         bgl_app.tex_set[u] = 1;
++      }
++      if (par)
++         for (k = 0; k < 4; k++)
++            if (t->des[k] != -1 && t->des[k] != t->app[k])
++            {
++               glTexParameteri(GL_TEXTURE_2D, bgl_tex_pname[k], t->des[k]);
++               t->app[k] = t->des[k];
++            }
++   }
++   /* the unit itself changes no picture: no draw needed for it */
++   if (bgl_des.unit_set && (!bgl_app.unit_set || bgl_app.unit != bgl_des.unit))
++   {
++      glActiveTexture(bgl_des.unit);
++      bgl_app.unit     = bgl_des.unit;
++      bgl_app.unit_set = 1;
++   }
++
++   for (k = 0; k < SGL_CAP_MAX; k++)
++      if (bgl_des.cap[k] && bgl_app.cap[k] != bgl_des.cap[k])
++      {
++         BGL_CHANGE();
++         if (bgl_des.cap[k] == 2) rglEnable(k); else rglDisable(k);
++         bgl_app.cap[k] = bgl_des.cap[k];
++      }
++
++   if (bgl_des.blend_set && (!bgl_app.blend_set || memcmp(bgl_app.blend, bgl_des.blend, sizeof(bgl_des.blend))))
++   {
++      BGL_CHANGE();
++      glBlendFuncSeparate(bgl_des.blend[0], bgl_des.blend[1], bgl_des.blend[2], bgl_des.blend[3]);
++      memcpy(bgl_app.blend, bgl_des.blend, sizeof(bgl_des.blend));
++      bgl_app.blend_set = 1;
++   }
++   if (bgl_des.depthf_set && (!bgl_app.depthf_set || bgl_app.depthf != bgl_des.depthf))
++   {
++      BGL_CHANGE();
++      glDepthFunc(bgl_des.depthf);
++      bgl_app.depthf = bgl_des.depthf; bgl_app.depthf_set = 1;
++   }
++   if (bgl_des.depthm_set && (!bgl_app.depthm_set || bgl_app.depthm != bgl_des.depthm))
++   {
++      BGL_CHANGE();
++      glDepthMask(bgl_des.depthm);
++      bgl_app.depthm = bgl_des.depthm; bgl_app.depthm_set = 1;
++   }
++   if (bgl_des.cull_set && (!bgl_app.cull_set || bgl_app.cull != bgl_des.cull))
++   {
++      BGL_CHANGE();
++      glCullFace(bgl_des.cull);
++      bgl_app.cull = bgl_des.cull; bgl_app.cull_set = 1;
++   }
++   if (bgl_des.poff_set && (!bgl_app.poff_set || bgl_app.poff[0] != bgl_des.poff[0] || bgl_app.poff[1] != bgl_des.poff[1]))
++   {
++      BGL_CHANGE();
++      glPolygonOffset(bgl_des.poff[0], bgl_des.poff[1]);
++      bgl_app.poff[0] = bgl_des.poff[0]; bgl_app.poff[1] = bgl_des.poff[1]; bgl_app.poff_set = 1;
++   }
++   if (bgl_des.scis_set && (!bgl_app.scis_set || memcmp(bgl_app.scis, bgl_des.scis, sizeof(bgl_des.scis))))
++   {
++      BGL_CHANGE();
++      glScissor(bgl_des.scis[0], bgl_des.scis[1], bgl_des.scis[2], bgl_des.scis[3]);
++      memcpy(bgl_app.scis, bgl_des.scis, sizeof(bgl_des.scis)); bgl_app.scis_set = 1;
++   }
++   if (bgl_des.vp_set && (!bgl_app.vp_set || memcmp(bgl_app.vp, bgl_des.vp, sizeof(bgl_des.vp))))
++   {
++      BGL_CHANGE();
++      glViewport(bgl_des.vp[0], bgl_des.vp[1], bgl_des.vp[2], bgl_des.vp[3]);
++      memcpy(bgl_app.vp, bgl_des.vp, sizeof(bgl_des.vp)); bgl_app.vp_set = 1;
++   }
++   if (bgl_des.cmask_set && (!bgl_app.cmask_set || memcmp(bgl_app.cmask, bgl_des.cmask, sizeof(bgl_des.cmask))))
++   {
++      BGL_CHANGE();
++      glColorMask(bgl_des.cmask[0], bgl_des.cmask[1], bgl_des.cmask[2], bgl_des.cmask[3]);
++      memcpy(bgl_app.cmask, bgl_des.cmask, sizeof(bgl_des.cmask)); bgl_app.cmask_set = 1;
++   }
++#undef BGL_CHANGE
++}
++
++/* before a GL call that is made at once: the state it may depend on is
++ * sent, and what is batched is drawn */
++void bgl_sync(void)
++{
++   bgl_apply();
++   vbo_draw();
++}
++
++void bgl_UseProgram(GLuint program)
++{
++   bgl_des.prog     = program;
++   bgl_des.prog_set = 1;
++   bgl_dirty        = 1;
++}
++
++static bgl_uval *bgl_uniform(GLint loc)
++{
++   if (loc < 0)
++      return NULL;
++   if (!bgl_prog || !bgl_des.prog_set || bgl_des.prog >= BGL_PROGS || loc >= BGL_LOCS)
++   {
++      /* not a program or a place that is kept: sent at once */
++      bgl_sync();
++      return NULL;
++   }
++   bgl_prog[bgl_des.prog].touched |= 1u << loc;
++   bgl_dirty = 1;
++   memset(&bgl_prog[bgl_des.prog].des[loc], 0, sizeof(bgl_uval));
++   return &bgl_prog[bgl_des.prog].des[loc];
++}
++
++void bgl_Uniform1i(GLint loc, GLint v)
++{
++   bgl_uval *d = bgl_uniform(loc);
++   if (d) { d->type = BGL_U_1I; d->i = v; }
++   else if (loc >= 0) glUniform1i(loc, v);
++}
++
++void bgl_Uniform1f(GLint loc, GLfloat v)
++{
++   bgl_uval *d = bgl_uniform(loc);
++   if (d) { d->type = BGL_U_1F; d->f[0] = v; }
++   else if (loc >= 0) glUniform1f(loc, v);
++}
++
++void bgl_Uniform3f(GLint loc, GLfloat a, GLfloat b, GLfloat c)
++{
++   bgl_uval *d = bgl_uniform(loc);
++   if (d) { d->type = BGL_U_3F; d->f[0] = a; d->f[1] = b; d->f[2] = c; }
++   else if (loc >= 0) glUniform3f(loc, a, b, c);
++}
++
++void bgl_Uniform4f(GLint loc, GLfloat a, GLfloat b, GLfloat c, GLfloat e)
++{
++   bgl_uval *d = bgl_uniform(loc);
++   if (d) { d->type = BGL_U_4F; d->f[0] = a; d->f[1] = b; d->f[2] = c; d->f[3] = e; }
++   else if (loc >= 0) glUniform4f(loc, a, b, c, e);
++}
++
++void bgl_ActiveTexture(GLenum unit)
++{
++   bgl_des.unit     = unit;
++   bgl_des.unit_set = 1;
++   bgl_dirty        = 1;
++}
++
++void bgl_BindTexture(GLenum target, GLuint tex)
++{
++   unsigned u = bgl_des.unit_set ? bgl_des.unit - GL_TEXTURE0 : 0;
++
++   if (target != GL_TEXTURE_2D || u > 1)
++   {
++      bgl_sync();
++      glBindTexture(target, tex);
++      return;
++   }
++   bgl_des.tex[u]     = tex;
++   bgl_des.tex_set[u] = 1;
++   bgl_dirty          = 1;
++}
++
++void bgl_TexParameteri(GLenum target, GLenum pname, GLint v)
++{
++   unsigned u = bgl_des.unit_set ? bgl_des.unit - GL_TEXTURE0 : 0;
++   unsigned k;
++
++   for (k = 0; k < 4; k++)
++      if (bgl_tex_pname[k] == pname)
++         break;
++   if (target != GL_TEXTURE_2D || u > 1 || k == 4 || !bgl_tex || !bgl_des.tex_set[u] || bgl_des.tex[u] >= BGL_TEXS)
++   {
++      bgl_sync();
++      glTexParameteri(target, pname, v);
++      return;
++   }
++   bgl_tex[bgl_des.tex[u]].des[k]  = v;
++   bgl_tex[bgl_des.tex[u]].touched = 1;
++   bgl_dirty = 1;
++}
++
++void bgl_Cap(unsigned cap, int on)
++{
++   if (cap >= SGL_CAP_MAX)
++      return;
++   bgl_des.cap[cap] = on ? 2 : 1;
++   bgl_dirty        = 1;
++}
++
++void bgl_BlendFuncSeparate(GLenum a, GLenum b, GLenum c, GLenum d)
++{
++   bgl_des.blend[0] = a; bgl_des.blend[1] = b; bgl_des.blend[2] = c; bgl_des.blend[3] = d;
++   bgl_des.blend_set = 1; bgl_dirty = 1;
++}
++
++void bgl_DepthFunc(GLenum f)      { bgl_des.depthf = f; bgl_des.depthf_set = 1; bgl_dirty = 1; }
++void bgl_DepthMask(GLboolean m)   { bgl_des.depthm = m; bgl_des.depthm_set = 1; bgl_dirty = 1; }
++void bgl_CullFace(GLenum f)       { bgl_des.cull = f; bgl_des.cull_set = 1; bgl_dirty = 1; }
++
++void bgl_PolygonOffset(GLfloat factor, GLfloat units)
++{
++   bgl_des.poff[0] = factor; bgl_des.poff[1] = units; bgl_des.poff_set = 1; bgl_dirty = 1;
++}
++
++void bgl_Scissor(GLint x, GLint y, GLsizei w, GLsizei h)
++{
++   bgl_des.scis[0] = x; bgl_des.scis[1] = y; bgl_des.scis[2] = w; bgl_des.scis[3] = h;
++   bgl_des.scis_set = 1; bgl_dirty = 1;
++}
++
++void bgl_Viewport(GLint x, GLint y, GLsizei w, GLsizei h)
++{
++   bgl_des.vp[0] = x; bgl_des.vp[1] = y; bgl_des.vp[2] = w; bgl_des.vp[3] = h;
++   bgl_des.vp_set = 1; bgl_dirty = 1;
++}
++
++void bgl_ColorMask(GLboolean r, GLboolean g, GLboolean b, GLboolean a)
++{
++   bgl_des.cmask[0] = r; bgl_des.cmask[1] = g; bgl_des.cmask[2] = b; bgl_des.cmask[3] = a;
++   bgl_des.cmask_set = 1; bgl_dirty = 1;
++}
++
++/* a new name starts with GL's own parameters, which are not ours */
++void bgl_GenTextures(GLsizei n, GLuint *t)
++{
++   GLsizei i;
++
++   glGenTextures(n, t);
++   for (i = 0; i < n; i++)
++      if (bgl_tex && t[i] < BGL_TEXS)
++         memset(&bgl_tex[t[i]], -1, sizeof(bgl_texture));
++}
++
++void bgl_DeleteTextures(GLsizei n, const GLuint *t)
++{
++   GLsizei  i;
++   unsigned u;
++
++   bgl_sync();
++   glDeleteTextures(n, t);
++   for (i = 0; i < n; i++)
++   {
++      if (bgl_tex && t[i] < BGL_TEXS)
++         memset(&bgl_tex[t[i]], -1, sizeof(bgl_texture));
++      /* GL takes a deleted texture off the units that had it: they have
++       * no texture until the plugin binds one */
++      for (u = 0; u < 2; u++)
++      {
++         if (bgl_app.tex_set[u] && bgl_app.tex[u] == t[i])
++            bgl_app.tex[u] = 0;
++         if (bgl_des.tex_set[u] && bgl_des.tex[u] == t[i])
++            bgl_des.tex[u] = 0;
++      }
++   }
++   bgl_dirty = 1;
++}
++
++GLuint bgl_CreateProgram(void)
++{
++   GLuint p = glCreateProgram();
++
++   if (bgl_prog && p < BGL_PROGS)
++      memset(&bgl_prog[p], 0, sizeof(bgl_program));
++   return p;
++}
++
++void bgl_DeleteProgram(GLuint program)
++{
++   bgl_sync();
++   glDeleteProgram(program);
++   if (bgl_prog && program < BGL_PROGS)
++      memset(&bgl_prog[program], 0, sizeof(bgl_program));
++   if (bgl_app.prog_set && bgl_app.prog == program)
++      bgl_app.prog_set = 0;
++   bgl_dirty = 1;
++}
++
++/* the end of the plugin's frame: what is batched is drawn, and GL's own
++ * state is the frontend's until the next frame */
+ void vbo_disable(void)
+ {
+    vbo_draw();
+    vbuf_enabled = false;
++   bgl_forget_context();
+ }
+ 
++/* from here on the plugin's own state calls are the kept-back ones */
++#undef GL_BATCH_NO_NAMES
++#undef GL_BATCH_H
++#include "gl_batch.h"
++
+ void grCullMode( int32_t mode )
+ {
+    switch(mode)
+@@ -283,15 +746,20 @@
+       compile_shader();
+ 
+    vbo_enable();
++   /* a state that differs from GL's ends the batch before this polygon */
++   if (bgl_dirty)
++      bgl_apply();
+    vbo_append(mode, count, pointers);
+ }
+ 
+ void init_geometry()
+ {
++   bgl_reset();
+    vbo_init();
+ }
+ 
+ void free_geometry()
+ {
+    vbo_free();
++   bgl_reset();
+ }
+--- a/glide2gl/src/Glitch64/gl_batch.h
++++ b/glide2gl/src/Glitch64/gl_batch.h
+@@ -0,0 +1,100 @@
++/* Triangles batched while the GL state stays (geometry.c).
++ *
++ * Glide64 sets its whole state again before every polygon and drew every
++ * polygon with its own glDrawArrays. The state calls below are now kept
++ * back: each records what is wanted, and the state goes to GL only when a
++ * draw needs it and it differs from what GL has. Polygons drawn with the
++ * same state join one triangle list. Every other GL call the plugin makes
++ * that reads or writes the frame or a texture first draws what is batched
++ * and sends the kept state (bgl_sync). */
++#ifndef GL_BATCH_H
++#define GL_BATCH_H
++
++void bgl_sync(void);
++void bgl_UseProgram(GLuint program);
++void bgl_Uniform1i(GLint loc, GLint v);
++void bgl_Uniform1f(GLint loc, GLfloat v);
++void bgl_Uniform3f(GLint loc, GLfloat a, GLfloat b, GLfloat c);
++void bgl_Uniform4f(GLint loc, GLfloat a, GLfloat b, GLfloat c, GLfloat d);
++void bgl_ActiveTexture(GLenum unit);
++void bgl_BindTexture(GLenum target, GLuint tex);
++void bgl_TexParameteri(GLenum target, GLenum pname, GLint v);
++void bgl_Cap(unsigned cap, int on);
++void bgl_BlendFuncSeparate(GLenum a, GLenum b, GLenum c, GLenum d);
++void bgl_DepthFunc(GLenum f);
++void bgl_DepthMask(GLboolean m);
++void bgl_CullFace(GLenum f);
++void bgl_PolygonOffset(GLfloat factor, GLfloat units);
++void bgl_Scissor(GLint x, GLint y, GLsizei w, GLsizei h);
++void bgl_Viewport(GLint x, GLint y, GLsizei w, GLsizei h);
++void bgl_ColorMask(GLboolean r, GLboolean g, GLboolean b, GLboolean a);
++void bgl_GenTextures(GLsizei n, GLuint *t);
++void bgl_DeleteTextures(GLsizei n, const GLuint *t);
++GLuint bgl_CreateProgram(void);
++void bgl_DeleteProgram(GLuint program);
++
++#ifndef GL_BATCH_NO_NAMES
++/* kept back until a draw */
++#undef glUseProgram
++#define glUseProgram bgl_UseProgram
++#undef glUniform1i
++#define glUniform1i bgl_Uniform1i
++#undef glUniform1f
++#define glUniform1f bgl_Uniform1f
++#undef glUniform3f
++#define glUniform3f bgl_Uniform3f
++#undef glUniform4f
++#define glUniform4f bgl_Uniform4f
++#undef glActiveTexture
++#define glActiveTexture bgl_ActiveTexture
++#undef glBindTexture
++#define glBindTexture bgl_BindTexture
++#undef glTexParameteri
++#define glTexParameteri bgl_TexParameteri
++#undef glEnable
++#define glEnable(T) bgl_Cap(S##T, 1)
++#undef glDisable
++#define glDisable(T) bgl_Cap(S##T, 0)
++#undef glBlendFuncSeparate
++#define glBlendFuncSeparate bgl_BlendFuncSeparate
++#undef glDepthFunc
++#define glDepthFunc bgl_DepthFunc
++#undef glDepthMask
++#define glDepthMask bgl_DepthMask
++#undef glCullFace
++#define glCullFace bgl_CullFace
++#undef glPolygonOffset
++#define glPolygonOffset bgl_PolygonOffset
++#undef glScissor
++#define glScissor bgl_Scissor
++#undef glViewport
++#define glViewport bgl_Viewport
++#undef glColorMask
++#define glColorMask bgl_ColorMask
++/* names that come and go */
++#undef glGenTextures
++#define glGenTextures bgl_GenTextures
++#undef glDeleteTextures
++#define glDeleteTextures bgl_DeleteTextures
++#undef glCreateProgram
++#define glCreateProgram bgl_CreateProgram
++#undef glDeleteProgram
++#define glDeleteProgram bgl_DeleteProgram
++/* at once, after what is batched */
++#undef glDrawArrays
++#define glDrawArrays (bgl_sync(), rglDrawArrays)
++#undef glClear
++#define glClear (bgl_sync(), rglClear)
++#undef glTexSubImage2D
++#define glTexSubImage2D (bgl_sync(), rglTexSubImage2D)
++#undef glVertexAttribPointer
++#define glVertexAttribPointer (bgl_sync(), rglVertexAttribPointer)
++#undef glEnableVertexAttribArray
++#define glEnableVertexAttribArray (bgl_sync(), rglEnableVertexAttribArray)
++#undef glDisableVertexAttribArray
++#define glDisableVertexAttribArray (bgl_sync(), rglDisableVertexAttribArray)
++#define glTexImage2D (bgl_sync(), glTexImage2D)
++#define glReadPixels (bgl_sync(), glReadPixels)
++#endif
++
++#endif
+--- a/glide2gl/src/Glitch64/glitch64_combiner.c
++++ b/glide2gl/src/Glitch64/glitch64_combiner.c
+@@ -32,6 +32,7 @@
+ #include "../../libretro/libretro_private.h"
+ 
+ #include "../../Graphics/RDP/RDP_state.h"
++#include "gl_batch.h"
+ 
+ float glide64_pow(float a, float b);
+ 
+--- a/glide2gl/src/Glitch64/glitch64_textures.c
++++ b/glide2gl/src/Glitch64/glitch64_textures.c
+@@ -23,6 +23,7 @@
+ #include "glide.h"
+ #include "glitchmain.h"
+ #include "uthash.h"
++#include "gl_batch.h"
+ 
+ /* Napalm extensions to GrTextureFormat_t */
+ #define GR_TEXFMT_ARGB_8888               0x12
+--- a/glide2gl/src/Glitch64/glitchmain.c
++++ b/glide2gl/src/Glitch64/glitchmain.c
+@@ -30,6 +30,7 @@
+ #include "../../libretro/libretro_private.h"
+ 
+ #include <gfx/gl_capabilities.h>
++#include "gl_batch.h"
+ 
+ extern retro_environment_t environ_cb;
+ 
