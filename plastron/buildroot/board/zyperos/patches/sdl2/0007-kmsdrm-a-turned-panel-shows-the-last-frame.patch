@@ -1,0 +1,181 @@
+From: ZyperOS
+Subject: [PATCH] kmsdrm: a turned panel shows the last frame drawn
+
+A turned panel's swap never waits for the display: a frame that comes while a
+flip is under way is held, and goes out at a later swap. A program that stops
+drawing makes no later swap, so its last frame was never seen. With three
+frames drawn, the panel kept the second. A menu that is drawn once and then
+waits for a button stayed black or one frame old: FreeCiv, on the Pixel 2 and
+the Smart Pro S.
+
+The held frame now also goes out when the program asks for its events, which
+one that waits for a button does all the time. Nothing waits there, and the
+one who draws and the one who asks can be two threads, so a lock is held over
+the three buffers' state.
+---
+--- a/src/video/kmsdrm/SDL_kmsdrmevents.c
++++ b/src/video/kmsdrm/SDL_kmsdrmevents.c
+@@ -34,6 +34,7 @@
+ 
+ void KMSDRM_PumpEvents(_THIS)
+ {
++    KMSDRM_RotatorPump(_this);
+ #ifdef SDL_INPUT_LINUXEV
+     SDL_EVDEV_Poll();
+ #elif defined SDL_INPUT_WSCONS
+--- a/src/video/kmsdrm/SDL_kmsdrmrotate.c
++++ b/src/video/kmsdrm/SDL_kmsdrmrotate.c
+@@ -67,6 +67,7 @@
+ 
+ struct KMSDRM_Rotator
+ {
++    SDL_mutex *lock;          /* over shown, queued and ready */
+     void *egl_lib;
+     PFNEGLGETPROCADDRESSPROC GetProcAddress;
+     EGLDisplay (*GetDisplay)(EGLNativeDisplayType);
+@@ -318,6 +319,7 @@
+     r->height = panel_h;
+     r->degrees = degrees;
+     r->shown = r->queued = r->ready = -1;
++    r->lock = SDL_CreateMutex();
+     if (!rot_load(r)) {
+         goto fail;
+     }
+@@ -550,6 +552,9 @@
+     if (r->egl_lib) {
+         SDL_UnloadObject(r->egl_lib);
+     }
++    if (r->lock) {
++        SDL_DestroyMutex(r->lock);
++    }
+     SDL_free(r);
+ }
+ 
+@@ -559,42 +564,19 @@
+     *((SDL_bool *)data) = SDL_FALSE;
+ }
+ 
+-/* A swap that never waits for the display. The program's frame is turned into
+- * a free buffer and its own buffer handed straight back, and the newest turned
+- * frame is flipped whenever the last flip has landed - at most one a refresh,
+- * the rest replaced before they are seen. Blocking on the flip, as SDL does,
+- * cost a fixed-timestep game up to a whole refresh every frame: Stardew Valley
+- * on the Pixel 2 then fell behind, ran extra update ticks to catch up, and sat
+- * at 3-6 fps on a farm Rogue's firmware ran smoothly. SDL_KMSDRM_VSYNC=1 puts
+- * SDL's own blocking swap back. */
+-int KMSDRM_RotatorSwap(_THIS, SDL_Window *window)
++/* The newest turned frame to the display, when the last flip has landed. With
++ * the rotator's lock held: a program may draw in one thread and ask for its
++ * events in another. */
++static int rot_flip(_THIS, SDL_Window *window)
+ {
+     SDL_WindowData *windata = (SDL_WindowData *)window->driverdata;
+     SDL_DisplayData *dispdata = (SDL_DisplayData *)SDL_GetDisplayForWindow(window)->driverdata;
+     SDL_VideoData *viddata = (SDL_VideoData *)_this->driverdata;
+     KMSDRM_Rotator *r = windata->rotator;
+-    struct gbm_bo *front, *turned;
+     KMSDRM_FBInfo *fb;
+     struct pollfd pfd;
+     drmEventContext ev;
+ 
+-    if (!_this->egl_data->eglSwapBuffers(_this->egl_data->egl_display, windata->egl_surface)) {
+-        SDL_LogError(SDL_LOG_CATEGORY_VIDEO, "eglSwapBuffers failed");
+-        return 0;
+-    }
+-    front = KMSDRM_gbm_surface_lock_front_buffer(windata->gs);
+-    if (!front) {
+-        SDL_LogError(SDL_LOG_CATEGORY_VIDEO, "Could not lock front buffer on GBM surface");
+-        return 0;
+-    }
+-    turned = KMSDRM_RotatorDraw(r, front);
+-    /* Back to EGL at once: the turn is queued on the GPU ahead of anything the
+-       program draws into this buffer next, and the GPU keeps that order */
+-    KMSDRM_gbm_surface_release_buffer(windata->gs, front);
+-    if (!turned) {
+-        return 0;
+-    }
+-
+     /* Has the last flip landed? Asked, not waited for */
+     SDL_zero(ev);
+     ev.version = DRM_EVENT_CONTEXT_VERSION;
+@@ -611,7 +593,7 @@
+         r->queued = -1;
+     }
+     if (windata->waiting_for_flip || r->ready < 0) {
+-        return 1; /* the newest frame waits for the next swap */
++        return 1; /* the newest frame waits for the next swap, or the next look at the events */
+     }
+ 
+     fb = KMSDRM_FBFromBO(_this, r->bos[r->ready]);
+@@ -634,4 +616,61 @@
+     return 1;
+ }
+ 
++/* A swap that never waits for the display. The program's frame is turned into
++ * a free buffer and its own buffer handed straight back, and the newest turned
++ * frame is flipped whenever the last flip has landed - at most one a refresh,
++ * the rest replaced before they are seen. Blocking on the flip, as SDL does,
++ * cost a fixed-timestep game up to a whole refresh every frame: Stardew Valley
++ * on the Pixel 2 then fell behind, ran extra update ticks to catch up, and sat
++ * at 3-6 fps on a farm Rogue's firmware ran smoothly. SDL_KMSDRM_VSYNC=1 puts
++ * SDL's own blocking swap back. */
++int KMSDRM_RotatorSwap(_THIS, SDL_Window *window)
++{
++    SDL_WindowData *windata = (SDL_WindowData *)window->driverdata;
++    KMSDRM_Rotator *r = windata->rotator;
++    struct gbm_bo *front, *turned;
++    int ret;
++
++    if (!_this->egl_data->eglSwapBuffers(_this->egl_data->egl_display, windata->egl_surface)) {
++        SDL_LogError(SDL_LOG_CATEGORY_VIDEO, "eglSwapBuffers failed");
++        return 0;
++    }
++    front = KMSDRM_gbm_surface_lock_front_buffer(windata->gs);
++    if (!front) {
++        SDL_LogError(SDL_LOG_CATEGORY_VIDEO, "Could not lock front buffer on GBM surface");
++        return 0;
++    }
++    SDL_LockMutex(r->lock);
++    turned = KMSDRM_RotatorDraw(r, front);
++    /* Back to EGL at once: the turn is queued on the GPU ahead of anything the
++       program draws into this buffer next, and the GPU keeps that order */
++    KMSDRM_gbm_surface_release_buffer(windata->gs, front);
++    ret = turned ? rot_flip(_this, window) : 0;
++    SDL_UnlockMutex(r->lock);
++    return ret;
++}
++
++/* The last frame of a program that stops drawing. Its swap came while a flip
++ * was under way, and no later swap comes to show it: a menu that is drawn
++ * once and then waits for a button stayed unseen, or one frame old. Such a
++ * program asks for its events, so the frame goes out here. Never waits. */
++void KMSDRM_RotatorPump(_THIS)
++{
++    SDL_VideoData *viddata = (SDL_VideoData *)_this->driverdata;
++    int i;
++
++    for (i = 0; i < viddata->num_windows; i++) {
++        SDL_WindowData *windata = (SDL_WindowData *)viddata->windows[i]->driverdata;
++        KMSDRM_Rotator *r = windata ? windata->rotator : NULL;
++
++        /* Not started: SDL's own waiting swap is in use, or nothing is drawn */
++        if (r && SDL_TryLockMutex(r->lock) == 0) {
++            if (r->started && r->ready >= 0) {
++                rot_flip(_this, viddata->windows[i]);
++            }
++            SDL_UnlockMutex(r->lock);
++        }
++    }
++}
++
+ #endif /* SDL_VIDEO_DRIVER_KMSDRM */
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.h
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.h
+@@ -206,6 +206,7 @@
+ struct gbm_bo *KMSDRM_RotatorDraw(KMSDRM_Rotator *r, struct gbm_bo *src);
+ void KMSDRM_RotatorDestroy(KMSDRM_Rotator *r);
+ int KMSDRM_RotatorSwap(_THIS, SDL_Window *window);
++void KMSDRM_RotatorPump(_THIS);
+ 
+ /* A mode's width and height as programs see them: swapped when turning */
+ #define KMSDRM_MODE_W(vd, m) ((vd)->rotation ? (m).vdisplay : (m).hdisplay)

@@ -488,6 +488,7 @@ MOTION = [
     ("hold-away",   600,  "-",     "Zyper away after he flew off, before he may come back"),
     ("zyper-return", 1000, "out",  "Zyper flying back in from the other side; his cape then folds away in exit"),
     ("tour-reward", 1100, "-",     "a tutorial step's reward, before the next"),
+    ("tour-told",   2600, "-",     "the tutorial's Settings, landed with another button than MENU's key: what that button does from now on, before the next step"),
     ("tour-pulse",  440,  "-",     "the right glyph's two pulses after a press of the wrong button"),
     ("hold-unlock", 2000, "-",     "MP4's lock: SELECT and START held together this long unlock it"),
     ("hold-power",  1000, "-",     "POWER held this long turns the handheld off with Power Button on Hold, and starts the charging screen's handheld"),

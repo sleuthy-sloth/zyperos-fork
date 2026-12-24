@@ -781,6 +781,36 @@ bool charge_boot_gate(app *a)
 	return false;
 }
 
+/* The home dark on the cable (src/chargedark.h): the same rule as the
+ * charging screen's in the dark, for a handheld left charging without being
+ * turned off (Board #346). Read every CHG_READ_MS from when it went dark, its
+ * ten minutes counted from the last job's end: `busy` is main.c's, whatever
+ * runs or waits for somebody behind the dark. */
+static ch_over  g_home_over;
+static unsigned g_home_read;
+
+void charge_dark_began(void)
+{
+	memset(&g_home_over, 0, sizeof g_home_over);
+	g_home_read = plat_now_ms();
+}
+
+bool charge_dark_over(app *a, bool busy)
+{
+	unsigned now = plat_now_ms();
+	ch_reading r = { 0 };
+
+	if (now - g_home_read < CHG_READ_MS) return false;
+	g_home_read = now;
+	ch_over_note(&g_home_over, now, !busy && plat_charge_read(&r) && plat_charge_over(&r));
+	if (!ch_over_due(&g_home_over, now, CS_DARK) || !system_stays_off()) return false;
+	fprintf(stderr, "charging: the charge is over (%d%%, %d mV, %d mA) with the home dark, turning off\n",
+	        r.pct, r.mv, r.ma);
+	stay_off_mark();
+	power_off_with(a, chg_dark);
+	return true;
+}
+
 /* POWER, or Auto Off, on a charger: what power_off does - the game saved, the
  * place kept, the send-off - and then the charging screen in place of black.
  * ZyperOS is off: the music too. POWER held starts it afresh, as from off:

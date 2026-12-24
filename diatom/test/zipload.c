@@ -1,5 +1,6 @@
 /* What src/zip.c hands a core for each zip named: its entry's name, size and
- * an FNV-1a hash of its bytes, or "refused". For test/zipmethods.py. */
+ * an FNV-1a hash of its bytes, or "refused", or "damaged" when it refuses the
+ * file for that. For test/zipmethods.py. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,7 +16,7 @@ int main(int argc, char **argv)
 		uint32_t h = 2166136261u;
 
 		if (!diatom_zip_load(argv[i], &data, &len, name, sizeof name)) {
-			printf("refused\n");
+			printf(diatom_zip_damaged() ? "damaged\n" : "refused\n");
 			continue;
 		}
 		for (size_t k = 0; k < len; k++) h = (h ^ ((const unsigned char *)data)[k]) * 16777619u;

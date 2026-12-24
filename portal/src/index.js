@@ -247,8 +247,8 @@ const ASSET = /^\/board\/(?:vendor\/)?[\w.-]+\.(css|js|mjs|svg|png|webp|txt)$/;
 // moves neither, so the versions of the styles and the script are in it as well
 // (ASSET_V): a page and its styles are of one build. The time is a limit for
 // what no write tells: a "Helpful" that begins to count as its person's account
-// grows old enough. Nothing on these pages is of the minute: an item says its
-// last activity in days, and its times as a clock.
+// grows old enough. Nothing on these pages is of the minute or of one time zone: a
+// time is a <time> that the script writes for its reader (src/when.js).
 // The last one shown is kept a day more, for when the database refuses (src/soft.js).
 async function cacheKey(req, env, ctx, url, lang) {
   if (!(cacheSeconds(env) > 0) || req.method !== "GET" || !CACHED.test(url.pathname)) return null;
@@ -326,7 +326,7 @@ const board = {
       if (!person && dbRefused(e)) throw e;
     }
     const change = req.method !== "GET" && req.method !== "HEAD", adds = onlyAdds(url.pathname);
-    const res = await withContext({ person, waiting, tipsToCheck, lang, path: url.pathname + url.search, req }, async () => {
+    const res = await withContext({ person, waiting, tipsToCheck, lang, path: url.pathname + url.search, req, kept: !!key }, async () => {
       for (const [method, re, handler] of ROUTES) {
         const m = req.method === method && url.pathname.match(re);
         if (m) return handler(req, env, ctx, m.slice(1), url);

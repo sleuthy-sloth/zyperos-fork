@@ -24,6 +24,11 @@
  * other one without building anything. zyaudio=JACK on the kernel's line
  * follows the jack over the file's output: the R36S's clone boards, whose
  * jack works, boot with it (board/r36s/boot-prelude.cmd).
+ *
+ * A speaker on the headphone output plays beside the headphones unless its
+ * own switch turns it off, and a jack read the wrong way round would turn it
+ * off with nothing in the jack. So it is turned off only on a board whose
+ * device tree says its jack is proven (JACK_PROVEN below).
  */
 #include <alsa/asoundlib.h>
 #include <ctype.h>
@@ -152,13 +157,21 @@ static int set_output(snd_ctl_t *ctl, const char *output)
 	return -1;
 }
 
+/* A property at the root of the device tree of a board where a log shows the
+ * jack reading "out" with nothing in it. plastron/scripts/r36s-panel.py
+ * writes it into the overlays of the boards in its JACK_PROVEN, each with its
+ * proof. */
+#define JACK_PROVEN "/proc/device-tree/zyperos,jack-proven"
+
 /* The speaker's own switch, where it has one: the pin switch of a speaker on
  * an amplifier fed from the headphone output. That speaker hears whatever
  * the headphone output plays, so with headphones in it is turned off, and
  * on again when they come out, as alsa-ucm-conf's rk817-sound HiFi.conf
  * turns "Internal Speakers Switch" off for its Headphones device. Without
  * it the speaker played on with headphones in (board Y3506_V04_20250529
- * 2548, 2026-12-18). */
+ * 2548, 2026-12-18). Without a proven jack it stays on: a board that read
+ * "in" with nothing in its jack (Y3506_V05_20251215 2601, 2026-12-21) would
+ * play nothing at all. */
 static int set_speaker(snd_ctl_t *ctl, int on)
 {
 	snd_ctl_elem_id_t *id;
@@ -177,22 +190,24 @@ static int set_speaker(snd_ctl_t *ctl, int on)
 /* The mux's output for a state of the jack, and the speaker's own switch
  * where it hangs on the headphone output, logged so a card's log says which
  * output played */
-static int follow(snd_ctl_t *ctl, const char *speaker, int headphones)
+static int follow(snd_ctl_t *ctl, const char *speaker, int proven, int headphones)
 {
 	const char *output = headphones ? "HP" : speaker;
 	int ret = set_output(ctl, output);
 	int on_hp = !strcmp(speaker, "HP");
-	char line[128];
+	int off = headphones && proven;
+	char line[160];
 
 	if (ret >= 0 && on_hp)
-		ret = set_speaker(ctl, !headphones);
+		ret = set_speaker(ctl, !off);
 	if (ret < 0)
 		snprintf(line, sizeof(line), "jackswitch: can't set Playback Mux %s%s\n", output,
 			 on_hp ? " or the speaker's switch" : "");
 	else
-		snprintf(line, sizeof(line), "jackswitch: headphones %s, Playback Mux %s (the speaker on %s%s)\n",
+		snprintf(line, sizeof(line), "jackswitch: headphones %s, Playback Mux %s (the speaker on %s%s%s)\n",
 			 headphones ? "in" : "out", output, speaker,
-			 on_hp ? (headphones ? ", its switch off" : ", its switch on") : "");
+			 on_hp ? (off ? ", its switch off" : ", its switch on") : "",
+			 on_hp && !proven ? ", this board's jack not proven" : "");
 	log_to_kernel(line);
 	return ret;
 }
@@ -201,6 +216,7 @@ int main(void)
 {
 	const char *fixed = mode_in("/proc/cmdline", "zyaudio=");
 	const char *speaker;
+	int proven = access(JACK_PROVEN, F_OK) == 0;
 	snd_ctl_t *ctl = NULL;
 	int fd;
 
@@ -233,7 +249,7 @@ int main(void)
 	}
 
 	speaker = speaker_output(ctl);
-	if (follow(ctl, speaker, headphones_in(fd)) < 0) {
+	if (follow(ctl, speaker, proven, headphones_in(fd)) < 0) {
 		sleep(10);
 		return 1;
 	}
@@ -241,7 +257,7 @@ int main(void)
 	struct input_event event;
 	while (read(fd, &event, sizeof(event)) == sizeof(event)) {
 		if (event.type == EV_SW && event.code == SW_HEADPHONE_INSERT)
-			follow(ctl, speaker, event.value);
+			follow(ctl, speaker, proven, event.value);
 	}
 	return 1;
 }

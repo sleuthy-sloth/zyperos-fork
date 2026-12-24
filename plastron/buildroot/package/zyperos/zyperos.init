@@ -563,6 +563,11 @@ stop() {
 	fi
 	killall -TERM zyperos.elf mp4d diatom 2>/dev/null
 	for i in $(seq 1 20); do pidof diatom > /dev/null || break; sleep 0.1; done
+	# The battery's line at the power-off, with the game gone and the card
+	# still there (plastron's battlog; nothing on a board without its
+	# /etc/default/battlog): the level, the voltage and the power chip's word
+	# as the handheld goes off, beside the start's lines after it
+	[ -x /usr/lib/zyperos/battlog ] && /usr/lib/zyperos/battlog off
 	# A clean stop is no start left unfinished (a power-off from the charging
 	# screen, before the home): no marker for crashlog to find. Nor a session
 	# that ended some other way: the session's marker, on a board whose

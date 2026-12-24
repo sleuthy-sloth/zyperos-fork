@@ -15,6 +15,12 @@ describe("the page script's helpers", () => {
     ZB.clearDraft(s);
     expect(ZB.loadDraft(s, "bug")).toBeNull();
   });
+  it("gives a text box the height of its words, and none to a box that is not drawn", () => {
+    // Drawn: what scrolls, plus the border that offsetHeight has and clientHeight has not
+    expect(ZB.boxHeight({ getClientRects: () => [{}], scrollHeight: 72, offsetHeight: 50, clientHeight: 48 })).toBe("74px");
+    // In a closed row every size is 0: no height is said, so the box keeps its rows
+    expect(ZB.boxHeight({ getClientRects: () => [], scrollHeight: 0, offsetHeight: 0, clientHeight: 0 })).toBeNull();
+  });
   it("draws similar requests as text, never as HTML", () => {
     const h = ZB.similarHtml([{ id: 3, title: "<img src=x onerror=alert(1)>", votes: 2, status: "accepted" }]);
     expect(h).toContain("&lt;img src=x onerror=alert(1)&gt;");
@@ -74,7 +80,7 @@ describe("clock times", () => {
     expect(ZB.localTime(at, "en", "Nowhere/Here")).toBe("");
   });
   it("are written over the server's, which stays on the title, once, and only where a clock time is", () => {
-    const a = tag(), asked = [], root = { querySelectorAll: q => { asked.push(q); return [a]; } };
+    const a = tag(), asked = [], root = { querySelectorAll: q => { asked.push(q); return q === "time[data-clock]" ? [a] : []; } };
     ZB.clocks(root, "en", "America/Sao_Paulo");
     expect(a.title).toBe("5 Jan, 01:07 UTC");
     expect(a.textContent).toMatch(/^4 Jan.*22:07 GMT-3$/);

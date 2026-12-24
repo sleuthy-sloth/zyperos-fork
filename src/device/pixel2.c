@@ -68,6 +68,11 @@
 #ifndef RK_DC_ONLINE
 #define RK_DC_ONLINE     NULL
 #endif
+/* That charger cannot end a charge while the handheld is on, so a charge that
+ * is over turns it off (plat_charge_over): the R36S's and the G350's ME4057 */
+#ifndef RK_DC_ENDS_OFF
+#define RK_DC_ENDS_OFF   0
+#endif
 /* Its levels' numbers: the windows of the codec's volume on the speaker and
  * the jack, and the backlight's rungs (the R36S's src/device/r36s_levels.h).
  * The Pixel 2's here. */
@@ -3060,6 +3065,17 @@ bool plat_charge_read(ch_reading *r)
 	}
 	r->kind = r->online ? charge_kind() : CH_UNKNOWN;
 	return true;
+}
+
+/* A charge that is over on such a charger (RK_DC_ENDS_OFF), which the
+ * handheld's own draw keeps from ending it (src/charging.h, ch_dc_over). Not
+ * on a board that charges through the RK817 (the Pixel 2, a Y3506, some
+ * clones), which feeds the handheld beside the battery and ends the charge by
+ * itself. */
+bool plat_charge_over(const ch_reading *r)
+{
+	return RK_DC_ENDS_OFF && read_int(RK817_ONLINE) != 1 &&
+	       ch_dc_over(r, read_int(RK_BATTERY "/voltage_max_design") / 1000);
 }
 
 /* MENU > Charge Limit: plastron's rk817 driver's end threshold, where it

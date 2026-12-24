@@ -113,4 +113,10 @@ void pd_readme(const char *text, port_doc *out);
  * into gptk), and whether it runs gptokeyb at all */
 void pd_script(const char *text, char *dir, size_t dn, char *gptk, size_t gn, bool *gptokeyb);
 
+/* Whether a script's text runs on PortMaster: a line of it that is no
+ * comment names control.txt, which every PortMaster port sources first and
+ * which is in PortMaster's folder alone. A script of the player's own that
+ * never names it runs with no PortMaster on the card. */
+bool pd_on_portmaster(const char *text);
+
 #endif

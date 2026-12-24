@@ -14,6 +14,9 @@
  *   open<TAB>path=/mnt/SDCARD/Roms/NES/Game.nes[<TAB>fresh=1][<TAB>core=NAME]
  *   quit
  *   status
+ *   menu-select         SELECT held is the MENU Button from here on, on a
+ *                       handheld with no working MENU key (tools/zyhome.c,
+ *                       START+SELECT held)
  *
  * and the answer, one line: "ok" and key=value fields, or
  * "error<TAB>code=CODE<TAB>msg=TEXT". The launcher reads the socket on its
@@ -44,11 +47,14 @@
 /* MENU+START's mark (tools/zyhome.c): the launcher that starts next starts
  * on the home, and continues no game */
 #define CTL_HOME_FLAG  "/tmp/zyperos_home"
+/* START+SELECT held where no launcher answered: the one that starts next
+ * makes SELECT held the MENU Button (mk_init), and removes it */
+#define CTL_MENU_FLAG  "/tmp/zyperos_menu_select"
 #define CTL_LINE       1400          /* one command or one answer */
 #define CTL_PATH       1024
 #define CTL_CORE       256
 
-typedef enum { CTL_NONE = 0, CTL_OPEN, CTL_QUIT, CTL_STATUS } ctl_verb;
+typedef enum { CTL_NONE = 0, CTL_OPEN, CTL_QUIT, CTL_STATUS, CTL_MENU_SELECT } ctl_verb;
 
 typedef struct {
 	ctl_verb verb;

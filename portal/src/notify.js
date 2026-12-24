@@ -15,13 +15,14 @@ import { tr, tk, trIn, trStored, negotiate, okLang } from "./i18n.js";
 // The person whose action it was is not told about it. The text is stored in
 // English (made with en(), src/i18n.js); each person reads it in their own
 // language, on the bell and in Zyper's message or the email.
+// skip: ids who hear of it another way.
 // join: { key, add, text(n) }: a step that comes again and again (logs, one
 // file at a time) joins the reader's line for it while they have not seen it
 // and it is under JOIN_MS old: its count goes up, its words say so, its time
 // moves on, and it is not told again (the bell counts it once; the email,
 // still gathering, takes the last words).
 const JOIN_MS = 60 * 60000;
-export async function notify(env, ctx, requestId, text, { to = "followers", actor = 0, origin = false, join = null } = {}) {
+export async function notify(env, ctx, requestId, text, { to = "followers", actor = 0, origin = false, join = null, skip = [] } = {}) {
   const db = env.DB, ids = new Set();
   for (const t of [].concat(to)) {
     let rows = [];
@@ -31,7 +32,7 @@ export async function notify(env, ctx, requestId, text, { to = "followers", acto
     else if (typeof t === "number") rows = [{ id: t }];
     rows.forEach(r => ids.add(r.id));
   }
-  ids.delete(actor);
+  for (const id of [actor, ...skip]) ids.delete(id);
   // A reporter with no Board account, whose post is linked to their Discord
   // account (Zyper's forms, the imports): a DM with the link, and how to
   // follow it or stop these, only for the steps that pass origin (Accepted,
