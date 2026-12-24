@@ -9,6 +9,7 @@
  "Put the card in your computer and open ZyperOS Installer.": "Steck die Karte in deinen Computer und öffne ZyperOS Installer.",
  "Pick your handheld, then the card, then <strong>Update card</strong>. Your games, music and saves stay.": "Wähle deinen Handheld, dann die Karte, dann <strong>Update card</strong> (unter Android: Karte aktualisieren). Deine Spiele, Musik und Spielstände bleiben.",
  "Put the card back and turn the handheld on.": "Steck die Karte zurück und schalte den Handheld ein.",
+ "If the Installer says it can’t update this card, pick <strong>Erase and install</strong>. It erases the whole card, your games and saves too, so copy your saves off first if the computer still shows them.": "Wenn der Installer sagt, dass er diese Karte nicht aktualisieren kann, wähle <strong>Erase and install</strong> (unter Android: Löschen und installieren). Das löscht die ganze Karte, auch deine Spiele und Spielstände. Kopiere deine Spielstände vorher herunter, wenn der Computer sie noch anzeigt.",
  "Download ZyperOS Installer": "ZyperOS Installer herunterladen",
  "TrimUI Smart Pro S: a card from ZyperOS Installer shows nothing at all": "TrimUI Smart Pro S: Eine Karte von ZyperOS Installer zeigt gar nichts",
  "A few Smart Pro S units don’t start from the Installer’s card yet. Add yours to its item on the Board, with your card’s size and brand: it helps find the cause.": "Ein paar Smart Pro S starten noch nicht von der Karte des Installers. Trag deinen in seinen Eintrag im Board ein, mit Größe und Marke deiner Karte: Das hilft, die Ursache zu finden.",

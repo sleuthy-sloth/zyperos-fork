@@ -1,7 +1,7 @@
 // Requests: posting, the similar ones, votes and follows, who may see what.
 import { award } from "./bones.js";
 import { html, redirect, done } from "./http.js";
-import { now, createRequest, firstStatus, requestById, countSince, freesAt, addEvent, getSetting, setStatus, VOTES } from "./db.js";
+import { now, createRequest, firstStatus, requestById, countSince, freesAt, addEvent, getSetting, setStatus } from "./db.js";
 import { notify } from "./notify.js";
 import { page } from "./pages/layout.js";
 import { zyper } from "./pages/zyper.js";
@@ -74,7 +74,7 @@ export async function similar(db, text, handheld, { exclude = 0, includeNew = tr
   const ws = words(text);
   if (!ws.length) return [];
   const rows = (await db.prepare(`SELECT r.id, r.title, r.body, r.status, r.handheld,
-      ${VOTES} AS votes
+      r.votes_n AS votes
     FROM requests r WHERE r.status IN ('new', 'accepted', 'progress', 'ready', 'released') AND (? OR r.status != 'new') AND r.id != ? ORDER BY r.id DESC LIMIT 1000`).bind(includeNew ? 1 : 0, exclude).all()).results;
   const flat = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, "");
   return rows.map(r => {
@@ -103,10 +103,12 @@ export async function dayFullWords(db, p, lim) {
   return tr("You posted {n} in the last 24 hours. Try again {when}.", { n: lim, when: waitWords(await freesAt(db, "requests", p.id, lim, DAY) - now()) });
 }
 
+// One row, also for someone who follows it already
+export const follow = (db, requestId, personId) => db.prepare("INSERT OR IGNORE INTO follows (request_id, person_id) VALUES (?, ?)").bind(requestId, personId);
 export async function addVote(db, requestId, personId) {
   await db.batch([
     db.prepare("INSERT OR IGNORE INTO votes (request_id, person_id) VALUES (?, ?)").bind(requestId, personId),
-    db.prepare("INSERT OR IGNORE INTO follows (request_id, person_id) VALUES (?, ?)").bind(requestId, personId),
+    follow(db, requestId, personId),
   ]);
 }
 
@@ -129,7 +131,7 @@ export async function toggleFollow(req, env, id) {
   if (!p) return redirect(back(id));
   const r = await requestById(env.DB, id, p.id);
   if (!canSee(r, p)) return redirect("/board");
-  await env.DB.prepare(r.followed ? "DELETE FROM follows WHERE request_id = ? AND person_id = ?" : "INSERT OR IGNORE INTO follows (request_id, person_id) VALUES (?, ?)").bind(id, p.id).run();
+  await (r.followed ? env.DB.prepare("DELETE FROM follows WHERE request_id = ? AND person_id = ?").bind(id, p.id) : follow(env.DB, id, p.id)).run();
   return done(`/board/${id}`, r.followed ? "unfollowed" : "followed");
 }
 

@@ -9,6 +9,7 @@
  "Put the card in your computer and open ZyperOS Installer.": "カードをパソコンに入れて、ZyperOS Installer を開きます。",
  "Pick your handheld, then the card, then <strong>Update card</strong>. Your games, music and saves stay.": "機種、カードの順に選び、<strong>Update card</strong>（Android では「カードを更新」）を選びます。ゲーム、音楽、セーブデータはそのまま残ります。",
  "Put the card back and turn the handheld on.": "カードを機種に戻して、電源を入れます。",
+ "If the Installer says it can’t update this card, pick <strong>Erase and install</strong>. It erases the whole card, your games and saves too, so copy your saves off first if the computer still shows them.": "Installer にこのカードを更新できないと表示されたら、<strong>Erase and install</strong>（Android では「消去してインストール」）を選びます。ゲームやセーブデータも含めてカード全体が消去されるので、パソコンにまだセーブデータが表示されるなら、先にコピーしておいてください。",
  "Download ZyperOS Installer": "ZyperOS Installer をダウンロード",
  "TrimUI Smart Pro S: a card from ZyperOS Installer shows nothing at all": "TrimUI Smart Pro S：ZyperOS Installer のカードで何も表示されない",
  "A few Smart Pro S units don’t start from the Installer’s card yet. Add yours to its item on the Board, with your card’s size and brand: it helps find the cause.": "一部の Smart Pro S は、まだ Installer のカードから起動しません。Board のこの件に、お使いのカードの容量とメーカーを添えて参加してください。原因を見つける助けになります。",
