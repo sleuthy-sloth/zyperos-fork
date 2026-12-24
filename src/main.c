@@ -16,6 +16,7 @@
 #include "lastboot.h"
 #include "atomic.h"
 #include "autozone.h"
+#include "gamerate.h"
 #include "coreopts.h"   /* coreopts_migrate: 1.0.6's defaults at run time */
 #include "mp4keys.h"    /* mp4keys_migrate: MP4's settings under its name, once, from 1.1.0 */
 #include "about.h"
@@ -3932,6 +3933,10 @@ static void on_stick(bool on)
 	popup_now(T(S_POPUP_STICK), T(on ? S_POPUP_STICK_ON : S_POPUP_STICK_OFF));
 	if (g_quick.tag[0] && g_quick.file[0]) rms_stick_put(&g_quick.sys, g_quick.file, on);
 }
+
+/* Called from inside plat_resident_wait as Frame Rate's Auto moves a PSP game
+ * to 30 pictures a second or back: where the game starts the next time */
+static void on_rate(int fps) { gamerate_note(g_quick.tag, g_quick.file, fps); }
 
 /* Called from inside plat_resident_wait as L1 or R1 moves a Famicom Disk
  * System game's disk (src/diskpopup.h): said over the game, as the speed
@@ -9015,6 +9020,8 @@ int main(int argc, char *argv[])
 		 * now by the device the card is in (src/coreopts.h) */
 		if (!shot_path && coreopts_migrate(db_lib()))
 			fprintf(stderr, "coreopts: the seeded defaults left the library, once\n");
+		/* And God of War's own row, before Frame Rate */
+		if (!shot_path) coreopts_gow_to_rate(db_lib());
 		db_get_str(db_lib(), "timezone", tz, sizeof tz, "America/New_York");
 		plat_clock_zone(tz);
 	}
@@ -9057,6 +9064,7 @@ int main(int argc, char *argv[])
 		plat_resident_on_progress(on_cheevo_progress);
 		plat_resident_on_speed(on_speed);
 		plat_resident_on_stick(on_stick);
+		plat_resident_on_rate(on_rate);
 		plat_resident_on_disk(on_disk);
 		plat_resident_on_quick(on_quick);
 		plat_resident_on_hotkey(on_hotkey);

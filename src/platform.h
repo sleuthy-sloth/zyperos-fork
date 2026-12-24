@@ -436,6 +436,10 @@ void plat_resident_on_speed(void (*fn)(int half));   /* shared: resident.c */
  * STICK line. Not for the answer to a SETSTICK sent by
  * plat_resident_set_stick. NULL to stop. */
 void plat_resident_on_stick(void (*fn)(bool on));   /* shared: resident.c */
+/* Called from inside plat_resident_wait when Frame Rate's Auto moved a PSP
+ * game to 30 pictures a second or back to up to 60: Diatom's RATE line
+ * (src/gamerate.h). NULL to stop. */
+void plat_resident_on_rate(void (*fn)(int fps));   /* shared: resident.c */
 /* Called from inside plat_resident_wait as L1 or R1 moves a Famicom Disk
  * System game's disk (Diatom's DISK line, diatom/src/fdsdisk.h): `state`
  * "selected" (L1 turned it), "in", "out" (R1) or "eject-first" (L1 with the

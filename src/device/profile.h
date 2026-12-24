@@ -262,6 +262,9 @@ typedef struct device_profile {
 	 * given at run time under the player's own (src/coreopts.h); ends in
 	 * { NULL, NULL }, or NULL for none */
 	const dev_default *coreopts;
+	/* The PSP games that start at 30 pictures a second, by a part of their
+	 * names, "|" between (src/gamerate.h), or NULL for none */
+	const char *rate30;
 	/* The GPIO lines its device tree names (src/device/devgpio.h, one table
 	 * a device in src/device/<id>_gpio.h), for Developer Tools' GPIO page;
 	 * NULL and 0 where none is stated (the host's desktop) */

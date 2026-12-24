@@ -21,6 +21,7 @@
 #include "r36s_gpio.h"      /* its tree is the R36S's, its panel an overlay */
 #include "r36s_levels.h"     /* R36S_BOOST_VOL_CELLS */
 #include "../sidelights.h"   /* LP_BAR ... */
+#include "rk3326_rate.h"
 
 /* The R36S's core options (src/device/r36s_coreopts.c), in its image */
 extern const dev_default dev_coreopts_r36s[];
@@ -58,6 +59,7 @@ const device_profile device_profile_r36splus = {
 	.gpu_shaders = true,
 	.gpu_frames = true,
 	.coreopts = dev_coreopts_r36s,
+	.rate30 = RK3326_RATE30,
 	.speaker_mono = true,
 	.boost_vol_cells = R36S_BOOST_VOL_CELLS,
 	.rumble = false,

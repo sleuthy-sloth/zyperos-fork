@@ -728,6 +728,9 @@ int gd_forget_with(const char *folder, const char *tag, const char *file, bool k
 	/* And its own Left Stick as D-pad (src/lstick.h) */
 	snprintf(key, sizeof key, "lstick.%s.%s", tag, file);
 	if (db_del(db_lib(), key)) n++;
+	/* And the rate Frame Rate's Auto left it at (src/gamerate.h) */
+	snprintf(key, sizeof key, "rate.%s.%s", tag, file);
+	if (db_del(db_lib(), key)) n++;
 	/* And its cheats' switches, the first cheat's question and the crash
 	 * question (src/cheats.h, DESIGN.md 11.66) */
 	snprintf(key, sizeof key, "cheats.%s.%s", tag, file);

@@ -114,4 +114,9 @@ void coreopts_start_kept(db *lib, const char *tag, const char *core, char (*pick
 #define COREOPTS_MIGRATED_KEY "coreopts.runtime_106"
 bool coreopts_migrate(db *lib);
 
+/* The PSP's "God of War at 30 fps" row of 1.1.3's test builds, now one of
+ * Frame Rate's: a player's Off there is Up to 60, unless Frame Rate has a
+ * value already, and the old row goes. True when there was one. */
+bool coreopts_gow_to_rate(db *lib);
+
 #endif

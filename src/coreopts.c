@@ -296,6 +296,17 @@ bool coreopts_migrate(db *lib)
 	return true;
 }
 
+bool coreopts_gow_to_rate(db *lib)
+{
+	static const char was[] = PREFIX "PSP.ppsspp_gow_half_rate", now[] = PREFIX "PSP.ppsspp_frame_rate";
+	char v[192];
+
+	if (!lib || !db_get_str(lib, was, v, sizeof v, NULL)) return false;
+	if (!strcmp(v, "disabled") && !db_has(lib, now)) db_set_str(lib, now, "60");
+	db_del(lib, was);
+	return true;
+}
+
 /* ---- with no game running ------------------------------------------------- */
 
 /* A kept list of a core's options is at most this long: COREOPTS_PICKS names

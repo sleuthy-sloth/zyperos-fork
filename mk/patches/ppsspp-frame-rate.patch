@@ -1,0 +1,237 @@
+ZyperOS: a PSP game's Frame Rate, Auto, up to 60, or an even 30.
+
+A game that the handheld cannot keep at 60 leaves pictures out as it falls
+behind (ppsspp-frontend-frameskip.patch), 16.7 and 33.3 ms apart in turn, or
+loses its speed. At an even 30 it has twice the time for each picture. The
+first fight of God of War: Ghost of Sparta on Vulkan, the same presses
+(2026-12-24):
+- GKD Pixel 2: 0.75x to 0.80x of the game's speed at 60, 1.00x at 30;
+- R36S: 0.65x to 0.66x at 60, 0.98x to 0.99x at 30.
+A game that shows 30 or fewer by itself (Grand Theft Auto) gains nothing from
+it, and nothing changes there.
+
+The core option ppsspp_frame_rate has the three. On Auto the frontend judges
+how the game runs and says when to hold it at 30: ZyperOS's Diatom does
+(diatom/src/framerate.h), through a private environment call the core makes
+once a game. A frontend that does not answer it has Auto as up to 60, which
+is upstream. There are two ways to 30, one for each kind of game, and both
+change at once in a running game:
+
+- The God of War games have a wait of their own in PPSSPP. compat.ini holds
+  their 28 discs at 60 (GoWFramerateHack60, one vblank a frame) and has a
+  second list, FramerateHack30 (two vblanks), with the same discs commented
+  out, "since it's only an option for users with very weak hardware". The
+  function both lists act in waits for two while the 30 is on. The game then
+  runs fewer steps too. compat.ini is no place to choose it: it is in a
+  folder that Sync shares between handhelds, and it is read once, as a game
+  starts.
+- In any other game the frame after a drawn one is left undrawn, by the bit
+  PPSSPP's own frameskip sets: the game, its CPU and its sound run whole.
+  Only where the drawn one came one vblank after the picture before it. A
+  film or a scene the game shows at 30 itself has two between them, and would
+  fall to 15 if every second picture went. Never two left out in a row. Not
+  used with PPSSPP's own Frameskip or Auto Frameskip on, nor with duplicate
+  frames, as the frontend's frameskip is not.
+
+diff --git a/Core/HLE/ReplaceTables.cpp b/Core/HLE/ReplaceTables.cpp
+--- a/Core/HLE/ReplaceTables.cpp
++++ b/Core/HLE/ReplaceTables.cpp
+@@ -1533,9 +1533,11 @@ static int Hook_soltrigger_render_ucschar() {
+ 	return 0;
+ }
+ 
++std::atomic<bool> g_gowHalfRate(false);
++
+ static int Hook_gow_fps_hack() {
+ 	if (PSP_CoreParameter().compat.flags().GoWFramerateHack60 || PSP_CoreParameter().compat.flags().FramerateHack30) {
+-		if (PSP_CoreParameter().compat.flags().FramerateHack30) {
++		if (PSP_CoreParameter().compat.flags().FramerateHack30 || g_gowHalfRate.load(std::memory_order_relaxed)) {
+ 			__DisplayWaitForVblanks("vblank start waited", 2);
+ 		} else {
+ 			__DisplayWaitForVblanks("vblank start waited", 1);
+diff --git a/Core/HLE/ReplaceTables.h b/Core/HLE/ReplaceTables.h
+--- a/Core/HLE/ReplaceTables.h
++++ b/Core/HLE/ReplaceTables.h
+@@ -38,6 +38,7 @@
+ 
+ #pragma once
+ 
++#include <atomic>
+ #include <map>
+ 
+ #include "Common/CommonTypes.h"
+@@ -45,6 +46,11 @@
+ 
+ typedef int (* ReplaceFunc)();
+ 
++// The God of War games at 30 frames a second, where compat.ini has them at up
++// to 60 (GoWFramerateHack60). Read at each of the game's waits, so it can
++// change while the game runs.
++extern std::atomic<bool> g_gowHalfRate;
++
+ enum {
+ 	// Used to keep things around but disable them.
+ 	REPFLAG_DISABLED = 0x02,
+diff --git a/Core/HLE/sceDisplay.cpp b/Core/HLE/sceDisplay.cpp
+--- a/Core/HLE/sceDisplay.cpp
++++ b/Core/HLE/sceDisplay.cpp
+@@ -119,6 +119,11 @@ static double curFrameTime;
+ static double lastFrameTime;
+ static double nextFrameTime;
+ static int numVBlanksSinceFlip;
++static int flipVBlanks;
++
++int __DisplayGetFlipVblanks() {
++	return flipVBlanks;
++}
+ 
+ const int PSP_DISPLAY_MODE_LCD = 0;
+ 
+@@ -189,6 +194,7 @@ void __DisplayInit() {
+ 	height = 272;
+ 	numSkippedFrames = 0;
+ 	numVBlanksSinceFlip = 0;
++	flipVBlanks = 0;
+ 	flippedThisFrame = false;
+ 	framebufIsLatched = false;
+ 	framebuf.topaddr = 0x04000000;
+@@ -675,6 +681,7 @@ void __DisplayFlip(int cyclesLate) {
+ 
+ 	if (fbDirty) {
+ 		gpuStats.numFlips++;
++		flipVBlanks = numVBlanksSinceFlip;
+ 	}
+ 
+ 	float scaledTimestep = (float)numVBlanksSinceFlip * timePerVblank;
+diff --git a/Core/HLE/sceDisplay.h b/Core/HLE/sceDisplay.h
+--- a/Core/HLE/sceDisplay.h
++++ b/Core/HLE/sceDisplay.h
+@@ -19,6 +19,9 @@
+ 
+ #include "Core/MemMap.h"
+ 
++// Vblanks between the last two pictures the game made, drawn or left out
++int __DisplayGetFlipVblanks();
++
+ void __DisplayInit();
+ void __DisplayDoState(PointerWrap &p);
+ void __DisplayShutdown();
+diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
+--- a/libretro/libretro.cpp
++++ b/libretro/libretro.cpp
+@@ -27,6 +27,8 @@
+ #include "Core/Config.h"
+ #include "Core/ConfigValues.h"
+ #include "Core/Core.h"
++#include "Core/HLE/ReplaceTables.h"
++#include "Core/HLE/sceDisplay.h"
+ #include "Core/HLE/sceCtrl.h"
+ #include "Core/HLE/sceUtility.h"
+ #include "Core/HLE/__sceAudio.h"
+@@ -150,6 +152,47 @@ namespace Libretro
+       frontendSkipBehind.store(active && underrun_likely, std::memory_order_relaxed);
+    }
+ 
++   // Frame Rate (ppsspp_frame_rate): up to 60, an even 30, or Auto, where the
++   // frontend judges how the game runs and says when to hold it at 30. The
++   // same text as Diatom's src/diatom_rate.h: the core asks once a game and
++   // keeps the pointer, the frontend writes `limit`, the core the rest.
++   // Without an answer Auto is up to 60, as upstream.
++   #define DIATOM_ENVIRONMENT_GET_RATE (0x20000 | 0x5A01)
++   typedef struct {
++      uint32_t limit;     // frontend: 1 to hold the game at 30, 0 not to
++      uint32_t judged;    // core: 1 while the player's Frame Rate is Auto
++      uint32_t own_wait;  // core: 1 for a game whose own wait makes the 30
++      uint32_t left_out;  // core: pictures left out for the 30, counted up
++   } diatom_rate;
++   static diatom_rate *frontendRate = nullptr;
++   enum { FRAME_RATE_AUTO, FRAME_RATE_60, FRAME_RATE_30 };
++   static std::atomic<int> frameRate(FRAME_RATE_AUTO);
++
++   // As a frame starts, whether to leave its drawing out for the 30. God of
++   // War waits two vblanks a frame instead (g_gowHalfRate) and leaves none
++   // out. In another game it is the frame after a drawn one that came one
++   // vblank after the picture before it: a film or a scene the game shows at
++   // 30 by itself has two between them, and keeps every picture.
++   static bool frame_rate_leaves_out(bool canSkip)
++   {
++      const int pick = frameRate.load(std::memory_order_relaxed);
++      const bool half = pick == FRAME_RATE_30 || (pick == FRAME_RATE_AUTO && frontendRate &&
++                        __atomic_load_n(&frontendRate->limit, __ATOMIC_RELAXED));
++      const bool own = PSP_CoreParameter().compat.flags().GoWFramerateHack60;
++
++      g_gowHalfRate.store(half, std::memory_order_relaxed);
++      if (frontendRate)
++      {
++         __atomic_store_n(&frontendRate->own_wait, own ? 1 : 0, __ATOMIC_RELAXED);
++         __atomic_store_n(&frontendRate->judged, pick == FRAME_RATE_AUTO ? 1 : 0, __ATOMIC_RELAXED);
++      }
++      if (!half || own || !canSkip || __DisplayGetFlipVblanks() != 1)
++         return false;
++      if (frontendRate)
++         __atomic_add_fetch(&frontendRate->left_out, 1, __ATOMIC_RELAXED);
++      return true;
++   }
++
+    static s64 expectedTimeUsPerRun = 0;
+    static uint32_t vsyncSwapInterval = 1;
+    static uint32_t vsyncSwapIntervalLast = 1;
+@@ -822,6 +865,11 @@ static void check_variables(CoreParameter &coreParam)
+       frontendSkipBehind.store(false, std::memory_order_relaxed);
+    }
+ 
++   var.key = "ppsspp_frame_rate";
++   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
++      frameRate.store(!strcmp(var.value, "30") ? FRAME_RATE_30 :
++                      !strcmp(var.value, "60") ? FRAME_RATE_60 : FRAME_RATE_AUTO, std::memory_order_relaxed);
++
+    var.key = "ppsspp_frame_duplication";
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+    {
+@@ -1464,8 +1512,10 @@ namespace Libretro
+       // undrawn while the frontend says it is behind. Not over PPSSPP's own
+       // frameskip, if the player picked it, nor with duplicate frames on,
+       // whose 60 Hz flips would end retro_run on the undrawn frame.
+-      if (frontendSkip && frontendSkipBehind.load(std::memory_order_relaxed) &&
+-          g_Config.iFrameSkip == 0 && !g_Config.bAutoFrameSkip && !g_Config.bRenderDuplicateFrames)
++      // Nor for Frame Rate's 30 (frame_rate_leaves_out), on the same terms.
++      const bool canSkip = g_Config.iFrameSkip == 0 && !g_Config.bAutoFrameSkip && !g_Config.bRenderDuplicateFrames;
++      const bool halved  = PSP_IsInited() && frame_rate_leaves_out(canSkip);
++      if (halved || (canSkip && frontendSkip && frontendSkipBehind.load(std::memory_order_relaxed)))
+          gstate_c.skipDrawReason |= SKIPDRAW_SKIPFRAME;
+ 
+       PSP_RunLoopWhileState();
+@@ -1686,6 +1736,8 @@ bool retro_load_game(const struct retro_game_info *game)
+    coreParam.headLess        = true;  // really?
+    coreParam.graphicsContext = ctx;
+    coreParam.gpuCore         = ctx->GetGPUCore();
++   if (!environ_cb(DIATOM_ENVIRONMENT_GET_RATE, &frontendRate))
++      frontendRate = nullptr;
+    check_variables(coreParam);
+ 
+    // TODO: OpenGL goes black when inited with software rendering,
+diff --git a/libretro/libretro_core_options.h b/libretro/libretro_core_options.h
+--- a/libretro/libretro_core_options.h
++++ b/libretro/libretro_core_options.h
+@@ -420,6 +420,21 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+       },
+       "auto"
+    },
++   {
++      "ppsspp_frame_rate",
++      "Frame Rate",
++      NULL,
++      "How many pictures a second a game may draw. Auto: up to 60, and an even 30 in a game this handheld cannot keep at 60. The game keeps its speed. A game that draws 30 or fewer by itself does not change.",
++      NULL,
++      "video",
++      {
++         { "auto", "Auto" },
++         { "60",   "Up to 60" },
++         { "30",   "30" },
++         { NULL, NULL },
++      },
++      "auto"
++   },
+    {
+       "ppsspp_frame_duplication",
+       "Render Duplicate Frames to 60 Hz",

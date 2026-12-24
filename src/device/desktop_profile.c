@@ -14,6 +14,7 @@
 #include "profile.h"
 #include "brick_input.h"
 #include "pixel2_input.h"
+#include "rk3326_rate.h"
 
 /* The Brick's controls (brick_buttons.h: F1 and F2 for brightness), drawn as
  * the borrowed handheld prints them, the Pixel 2's: SELECT and START round
@@ -72,6 +73,7 @@ const device_profile device_profile_desktop = {
 	.gpu_shaders = true,
 	.gpu_frames = true,
 	.coreopts = dev_coreopts_pixel2,
+	.rate30 = RK3326_RATE30,
 	.speaker_mono = false,
 	.rumble = true,   /* none, but the host shows the rows the Pixel 2 has */
 	.player2 = false,

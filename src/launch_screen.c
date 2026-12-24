@@ -3,6 +3,7 @@
 #include "sync_screen.h"
 #include "syncd.h"
 #include "loadstate.h"
+#include "gamerate.h"
 #include "lstick.h"
 #include "link_screen.h"
 
@@ -1032,7 +1033,7 @@ static void launch_on(app *a)
 	 * --pace (1.0.6), then two per core option. Sized off the loader's own cap so the two cannot drift apart:
 	 * the previous 20 was already 18 full, and a silent bound check would
 	 * have dropped every option rather than failing loudly. */
-	char *argv[37 + 2 * 32];
+	char *argv[39 + 2 * 32];
 	bool resident = false, want_menu, link_open = false;
 	/* The game ended before its first frame, not by the player's hand: its
 	 * resident Diatom refused it or died with it before RUNNING, and the
@@ -1228,6 +1229,12 @@ static void launch_on(app *a)
 				snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%s%s",
 				         keys[0] ? "\t" : "", ls);
 		}
+		/* Where Frame Rate's Auto starts a PSP game (src/gamerate.h):
+		 * nothing for up to 60, Diatom's own */
+		if (s->late_skip && gamerate_start(s->tag, romfile, plat_profile()->rate30) == 30 &&
+		    strlen(keys) + 14 <= sizeof keys)
+			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%sframerate=30",
+			         keys[0] ? "\t" : "");
 		/* Super Game Boy, the shelf's (src/sgbmode.h): Diatom reads the
 		 * game's header for it. Off sends nothing, as before. */
 		if (sgbm_shelf(s->tag, s->core) && sgbm_load(s) != SGBM_OFF &&
@@ -1886,6 +1893,10 @@ static void launch_on(app *a)
 			 * first PSP game after the resident Diatom ended drew every
 			 * frame (1.1.0-rc.6, 2026-11-20). */
 			argv[n++] = (char *)"--frameskip"; argv[n++] = (char *)"late";
+			/* And where Frame Rate's Auto starts it, as RUN's framerate= */
+			if (gamerate_start(s->tag, romfile, plat_profile()->rate30) == 30) {
+				argv[n++] = (char *)"--framerate"; argv[n++] = (char *)"30";
+			}
 		}
 		/* Timing, as RUN's pace= gives it to the resident one (src/pacing.h) */
 		if (s->pace[0]) {

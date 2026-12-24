@@ -123,9 +123,9 @@
 #   mk/patches/ppsspp-vulkan-start-fails.patch  no device, no shared images or
 #                                           no swapchain is told to Diatom,
 #                                           which starts the game on OpenGL ES
-# And for the two God of War games, which the RK3326 cannot keep at 60:
-#   mk/patches/ppsspp-gow-half-rate.patch   a core option that has them draw
-#                                           30 pictures a second
+# And for the games a handheld cannot keep at 60:
+#   mk/patches/ppsspp-frame-rate.patch      the Frame Rate option: up to 60,
+#                                           an even 30, or Diatom judges
 #
 # In mk/cmake-cores.Dockerfile, Debian bullseye's g++ 10 and CMake.
 # SOURCE_DATE_EPOCH is the release's date: the libpng PPSSPP bundles writes
@@ -200,7 +200,7 @@ git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-copy-caps.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-shared-swapchain.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-memory-null.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-vulkan-start-fails.patch"
-git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-gow-half-rate.patch"
+git -C "$SRC" apply "$ROOT/mk/patches/ppsspp-frame-rate.patch"
 
 GOT_DATA=$(cd "$SRC/assets" && find . -type f ! -name .git | LC_ALL=C sort |
 	while IFS= read -r f; do shasum -a 256 "$f"; done | shasum -a 256 | cut -d' ' -f1)

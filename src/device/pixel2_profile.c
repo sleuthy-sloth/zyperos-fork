@@ -11,6 +11,7 @@
 #include "pixel2_gpio.h"
 #include "pixel2_levels.h"   /* PX2_BATT_EMPTY_MV */
 #include "../sidelights.h"   /* LIGHTS_ALL */
+#include "rk3326_rate.h"
 
 static const dev_button pixel2_buttons[] = {
 	{ IN_UP,     "UP",     DEV_CAP_DPAD,     DEV_ICON_NONE, 0 },
@@ -69,6 +70,7 @@ const device_profile device_profile_pixel2 = {
 	.gpu_shaders = true,
 	.gpu_frames = true,
 	.coreopts = dev_coreopts_pixel2,
+	.rate30 = RK3326_RATE30,
 	.speaker_mono = true,
 	.rumble = true,   /* PWM0, the joypad's force feedback (diatom/port/rumble_evdev.c) */
 	.player2 = true,

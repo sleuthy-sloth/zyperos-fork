@@ -462,6 +462,13 @@ static void d_note_stick(const char *l)
 	if (d_on_stick) d_on_stick(l[9] == '1');
 }
 
+/* "RATE\tfps=30" */
+static void (*d_on_rate)(int fps);
+
+void plat_resident_on_rate(void (*fn)(int fps)) { d_on_rate = fn; }
+
+static void d_note_rate(const char *l) { if (d_on_rate) d_on_rate(atoi(l + 9)); }
+
 static void (*d_on_disk)(const char *state, int disk, char side);
 
 void plat_resident_on_disk(void (*fn)(const char *state, int disk, char side)) { d_on_disk = fn; }
@@ -1155,6 +1162,7 @@ bool plat_resident_sync_rect(int timeout_ms)
 		else if (strncmp(l, "LEVEL\t", 6) == 0) d_note_level(l);
 		else if (strncmp(l, "AUDIO\t", 6) == 0) d_note_audio(l);
 		else if (strncmp(l, "STICK\ton=", 9) == 0) d_note_stick(l);
+		else if (strncmp(l, "RATE\tfps=", 9) == 0) d_note_rate(l);
 	}
 	return false;
 }
@@ -1180,6 +1188,7 @@ bool plat_resident_sync_screens(int timeout_ms)
 		else if (strncmp(l, "LEVEL\t", 6) == 0) d_note_level(l);
 		else if (strncmp(l, "AUDIO\t", 6) == 0) d_note_audio(l);
 		else if (strncmp(l, "STICK\ton=", 9) == 0) d_note_stick(l);
+		else if (strncmp(l, "RATE\tfps=", 9) == 0) d_note_rate(l);
 	}
 	return false;
 }
@@ -1220,6 +1229,7 @@ bool plat_resident_sync_line(const char *prefix, char *out, size_t n, int timeou
 		else if (strncmp(l, "LEVEL\t", 6) == 0) d_note_level(l);
 		else if (strncmp(l, "AUDIO\t", 6) == 0) d_note_audio(l);
 		else if (strncmp(l, "STICK\ton=", 9) == 0) d_note_stick(l);
+		else if (strncmp(l, "RATE\tfps=", 9) == 0) d_note_rate(l);
 	}
 	return false;
 }
@@ -1274,6 +1284,7 @@ bool plat_resident_options(void (*fn)(const char *line, void *ctx), void *ctx,
 		else if (strncmp(l, "LEVEL\t", 6) == 0) d_note_level(l);
 		else if (strncmp(l, "AUDIO\t", 6) == 0) d_note_audio(l);
 		else if (strncmp(l, "STICK\ton=", 9) == 0) d_note_stick(l);
+		else if (strncmp(l, "RATE\tfps=", 9) == 0) d_note_rate(l);
 	}
 	return got > 0;
 }
@@ -1446,6 +1457,7 @@ static int diatom_wait(void)
 			/* R2 in a PSP game: "STICK\ton=1" while the d-pad is the stick;
 			 * or the answer to the menu's own SETSTICK (d_note_stick) */
 			else if (strncmp(l, "STICK\ton=", 9) == 0) d_note_stick(l);
+			else if (strncmp(l, "RATE\tfps=", 9) == 0) d_note_rate(l);
 			/* L1 or R1 moved a Famicom Disk System game's disk */
 			else if (strncmp(l, "DISK\t", 5) == 0) d_note_disk(l);
 			/* SELECT's quick slot: the hotkey, and what came of the SAVE or

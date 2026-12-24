@@ -3688,6 +3688,15 @@ build-native/coreopts-check: tools/coreopts-check.c src/coreopts.c src/coreopts.
 	      -o $@ tools/coreopts-check.c src/coreopts.c src/db.c src/atomic.c src/strength.c \
 	      src/device/pixel2_coreopts.c -lsqlite3 -lpthread
 
+# Where a PSP game on Frame Rate's Auto starts (src/gamerate.h): what Diatom
+# last said of it, the handheld's own list, or up to 60. Host compiler and
+# SQLite only.
+check-gamerate:
+	@mkdir -p build-native && $(CC) -std=gnu11 -Wall -Wextra -Werror -D_GNU_SOURCE -O1 -g -Isrc \
+		-o build-native/gamerate-check tools/gamerate-check.c src/gamerate.c src/db.c src/atomic.c \
+		$(filter-out src/profile.c,$(HANDHELDS_SRC)) -lsqlite3 -lpthread && build-native/gamerate-check
+.PHONY: check-gamerate
+
 # Core Settings page helpers (src/coreopt_defs.h): OPTION parse, no baked-in
 # seed, empty whitelist = all, value cycle, cache round-trip, coreopt.<TAG>.key.
 check-coreopts-page: build-native/coreopts-page-check
