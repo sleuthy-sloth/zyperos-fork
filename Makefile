@@ -1726,7 +1726,8 @@ check-rg35xxsp-cable: build-native/rg35xxsp-cable-check
 	@./build-native/rg35xxsp-cable-check
 
 build-native/rg35xxsp-cable-check: tools/rg35xxsp-cable-check.c src/emptyhome.c src/emptyhome.h \
-                                   src/device/rg35xxsp_usb.c src/device/rg35xxsp_usb.h src/linkowner.c src/sys_menu.c \
+                                   src/device/rg35xxsp_usb.c src/device/rg35xxsp_usb.h src/linkowner.c src/cableid.c \
+                                   src/cableid.h src/sys_menu.c \
                                    src/wifi_menu.c src/wifi.c src/homesys.c src/menu.c src/game_menu.c \
                                    src/controls.c src/hotkeys.c src/powerhold.c src/remap.c src/ctltab.c \
                                    src/audioout.c src/sidelights.c src/keyhints.c src/spawn.c \
@@ -1734,7 +1735,8 @@ build-native/rg35xxsp-cable-check: tools/rg35xxsp-cable-check.c src/emptyhome.c 
                                    src/device/brick_model.c src/canvas.c $(I18N_SRC) FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags sdl2) -Isrc \
-	      -o $@ tools/rg35xxsp-cable-check.c src/device/rg35xxsp_usb.c src/linkowner.c src/emptyhome.c src/sys_menu.c \
+	      -o $@ tools/rg35xxsp-cable-check.c src/device/rg35xxsp_usb.c src/linkowner.c src/cableid.c src/emptyhome.c \
+	      src/sys_menu.c \
 	      src/wifi_menu.c src/wifi.c src/homesys.c src/menu.c src/game_menu.c src/controls.c \
 	      src/hotkeys.c src/powerhold.c src/remap.c src/ctltab.c src/audioout.c src/sidelights.c \
 	      src/keyhints.c src/spawn.c src/device/td_model.c src/device/pixel2_model.c \
