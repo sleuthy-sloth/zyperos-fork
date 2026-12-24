@@ -23,6 +23,7 @@ static const char *g_capture = CAP_SOCK, *g_door = SYSREC_DOOR;
 static int     g_fd = -1;
 static bool    g_told;              /* its REC line is read */
 static bool    g_half;              /* its HALF line, or its REC line's word */
+static bool    g_hidden;            /* its last HIDDEN line, or its REC line's word */
 static bool    g_stop;              /* asked for before it was there to hear it */
 static int64_t g_began;             /* on this clock, ms */
 static int64_t g_asked;             /* when it was started from here, 0 for not */
@@ -49,7 +50,7 @@ static void shut(void)
 {
 	if (g_fd >= 0) close(g_fd);
 	g_fd = -1;
-	g_told = g_stop = g_half = false;
+	g_told = g_stop = g_half = g_hidden = false;
 	g_asked = 0;
 }
 
@@ -183,11 +184,15 @@ void sysrec_look(sysrec *r)
 			g_began = now - strtol(v, NULL, 10);
 			if (value(b, "half", v, sizeof v) && !strcmp(v, "1")) g_half = true;
 			g_told = true;
+			if (value(b, "hidden", v, sizeof v)) g_hidden = !strcmp(v, "1");
 			if (g_stop) sysrec_stop();
 		}
+		for (const char *p = b; p; p = (p = strchr(p, '\n')) ? p + 1 : NULL)
+			if (!strncmp(p, "HIDDEN\t", 7)) g_hidden = p[7] == '1';
 	}
 	r->state = SYSREC_ON;
 	r->half = g_half;
+	r->hidden = g_hidden;
 	r->ms = g_told ? (long)(now - g_began) : 0;
 	snprintf(r->path, sizeof r->path, "%s", g_path);
 }

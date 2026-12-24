@@ -1582,6 +1582,7 @@ static int over_tick(long now, int lw, int lh)
  * this process's own, and the pill put up again, later each time. */
 static struct {
 	bool on;                     /* one runs (rec_tick) */
+	bool hidden;                 /* and its pictures are the card */
 	long began, ms;              /* since when, and the length that was taken from */
 	recpill_look look;
 	ds_theme colors;
@@ -1619,7 +1620,7 @@ static void pill_words_gone(void)
 }
 
 /* As the recording stands: rec_tick's, at each look */
-static void pill_set(bool on, long ms, long now)
+static void pill_set(bool on, bool hidden, long ms, long now)
 {
 	if (!on) {
 		P.on = P.asked = false;
@@ -1632,6 +1633,7 @@ static void pill_set(bool on, long ms, long now)
 		P.began = now - ms;
 	}
 	P.on = true;
+	P.hidden = hidden;
 }
 
 /* How it looks at `now`, painted again where that is another; how long until
@@ -1650,6 +1652,7 @@ static int pill_paint(long now, int lw)
 
 	memset(&l, 0, sizeof l);
 	recpill_at(ms, &l);
+	l.hidden = P.hidden;
 	if (l.open > 0 && l.open < 1) wait = 16;
 	else if (l.open > 0 && DS_MS_HOLD_REC_WORDS - (int)ms < wait) wait = DS_MS_HOLD_REC_WORDS - (int)ms + 1;
 	if (l.open > 0 && !P.asked) {
@@ -3923,7 +3926,7 @@ static int rec_tick(long now, int64_t keys_ms)
 			sysrec_look(&r);
 			if (r.state == SYSREC_ON) rec_popups_make();
 			else RC.runs = false;
-			pill_set(RC.runs, r.ms, now);
+			pill_set(RC.runs, r.hidden, r.ms, now);
 			if (r.state == SYSREC_ENDED) {
 				fprintf(stderr, "portkeys: the recording: %s, %ld ms%s%s%s\n",
 				        r.saved ? "saved" : r.cut ? "cut short" : "not saved", r.ms,

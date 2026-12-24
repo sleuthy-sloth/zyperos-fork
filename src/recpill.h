@@ -33,11 +33,12 @@
 typedef struct {
 	uint32_t secs;       /* the time: 0:00, 1:23, 1:02:03 */
 	bool     lit;        /* the dot */
+	bool     hidden;     /* a private screen: a padlock in the dot's place, still */
 	float    open;       /* how much of the words' width is there, 0 to 1 */
 } recpill_look;
 
 /* `ms` into the recording: the words whole for **hold-rec-words**, then
- * closing in **quick**; the dot by **rec-blink** */
+ * closing in **quick**; the dot by **rec-blink**; not `hidden` */
 void recpill_at(uint32_t ms, recpill_look *l);
 
 /* Its size in pixels with words `ww` wide (0 for none yet) */

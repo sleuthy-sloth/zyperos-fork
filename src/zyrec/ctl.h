@@ -7,6 +7,7 @@
  * finds it at a socket of its own, and hears and says there, a line each:
  *
  *     REC\tms=N\tpath=FILE     to one that comes: how long it has run
+ *     HIDDEN\t1 HIDDEN\t0      its pictures are the card from now on, or not
  *     FULL                     the card is nearly full, it ends
  *     BIG                      the file is as large as one can be, it ends
  *     SAVED\t... FAILED\t...   as zyrec says them (zyrec.c), then it is gone

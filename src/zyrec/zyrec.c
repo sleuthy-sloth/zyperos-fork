@@ -115,6 +115,7 @@ static struct {
 	const char *capture;      /* zycap's socket, for a recording of the system */
 	int         half;         /* -1: by the GPU's wait */
 	bool        small;        /* half, by that */
+	bool        hidden;       /* the last picture was the card */
 	bool        core;
 	const char *at_door;      /* --ctl */
 	ctl         ctl;
@@ -172,7 +173,7 @@ static void say(const char *fmt, ...)
 	if (Z.at_door) {
 		line[n] = '\0';
 		/* The last word stands alone: whose it is, and why it ended */
-		if (strcmp(line, "FULL") && strcmp(line, "BIG") && strcmp(line, "HALF"))
+		if (strcmp(line, "FULL") && strcmp(line, "BIG") && strcmp(line, "HALF") && strncmp(line, "HIDDEN", 6))
 			snprintf(Z.last, sizeof Z.last, "%s%s%s\tfull=%d\tbig=%d\tpath=%s", line,
 			         Z.failed && !strncmp(line, "SAVED", 5) ? "\twhy=" : "", Z.failed && !strncmp(line, "SAVED", 5) ? Z.why : "",
 			         Z.full, Z.big, Z.out);
@@ -769,9 +770,15 @@ static void take_sound(capture *c, int64_t from)
 static void on_picture(const uint8_t *px, const cap_slot *is, int64_t from)
 {
 	const int64_t at = is->at < from ? 0 : is->at - from;
+	const bool hidden = (is->flags & CAP_HIDDEN) != 0;
 
 	if (at > Z.end) Z.end = at;
-	on_frame(&(shot){ px, (int)is->w, (int)is->h, is->fmt, (is->flags & CAP_HIDDEN) != 0 }, at);
+	on_frame(&(shot){ px, (int)is->w, (int)is->h, is->fmt, hidden }, at);
+	/* For the pill: what the file has, not what a screen meant */
+	if (hidden != Z.hidden) {
+		Z.hidden = hidden;
+		if (Z.at_door) say("HIDDEN\t%d", hidden);
+	}
 }
 
 static volatile sig_atomic_t g_stop;
@@ -785,7 +792,7 @@ static bool told(int what, int64_t shown)
 	if (!Z.at_door) return (what & CAPTURE_ALSO) != 0;
 	if (g_stop || (Z.most && shown >= Z.most)) return true;
 	if (!(what & CAPTURE_ALSO)) return false;
-	snprintf(hello, sizeof hello, "REC\tms=%lld\thalf=%d\tpath=%s", (long long)shown, Z.small, Z.out);
+	snprintf(hello, sizeof hello, "REC\tms=%lld\thalf=%d\thidden=%d\tpath=%s", (long long)shown, Z.small, Z.hidden, Z.out);
 	return ctl_turn(&Z.ctl, hello);
 }
 

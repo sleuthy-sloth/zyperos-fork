@@ -86,6 +86,30 @@ int main(void)
 			ck(y > 70, "under On-Screen Stats in its corner", s);
 		}
 	}
+	/* The padlock is where the dot was, and the time where it was */
+	for (size_t k = 0; k < sizeof SCALE / sizeof *SCALE; k++) {
+		static uint32_t dot[1024 * 128];
+		recpill_look l = at(20000);
+		const float s = SCALE[k];
+		int w, h, w2, h2, moved = 0, lock = 0;
+		const int to = (int)((DS_REC_PILL_PAD + DS_REC_PILL_DOT + DS_REC_PILL_GAP) * s);
+
+		recpill_size(s, &l, 0, &w, &h);
+		recpill_render(dot, w, h, w, s, &l, NULL, 0, 0, &DS_THEME[DS_DARK]);
+		l.hidden = true;
+		recpill_size(s, &l, 0, &w2, &h2);
+		recpill_render(px, w, h, w, s, &l, NULL, 0, 0, &DS_THEME[DS_DARK]);
+		for (int y = 0; y < h; y++)
+			for (int x = 0; x < w; x++) {
+				const uint32_t p = px[y * w + x];
+
+				if (x >= to) moved += p != dot[y * w + x];
+				else lock += ((p >> 16) & 255) > 200 && ((p >> 8) & 255) > 200 && (p & 255) > 200;
+			}
+		ck(w == w2 && h == h2 && !moved, "a private screen moves nothing", s);
+		ck((float)lock > 150 * s * s && (float)lock < 420 * s * s, "a padlock in the dot's place", s);
+		ck(!at(20000).hidden, "and none by the clock alone", s);
+	}
 	if (!fails) printf("recpill: ok\n");
 	return fails != 0;
 }

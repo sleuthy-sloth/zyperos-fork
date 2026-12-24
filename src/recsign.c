@@ -77,6 +77,7 @@ void recsign_tick(const sysrec *r)
 	}
 	memset(&l, 0, sizeof l);
 	recpill_at(now - G.began, &l);
+	l.hidden = r->hidden;
 	/* Made once for a recording, and only while they are said */
 	if (l.open > 0 && !G.asked) {
 		G.asked = true;

@@ -24,6 +24,7 @@
 void recpill_at(uint32_t ms, recpill_look *l)
 {
 	l->secs = ms / 1000;
+	l->hidden = false;
 	l->lit = ms % DS_MS_REC_BLINK < DS_MS_REC_BLINK / 2;
 	if (ms <= DS_MS_HOLD_REC_WORDS) l->open = 1;
 	else if (ms >= DS_MS_HOLD_REC_WORDS + DS_MS_QUICK) l->open = 0;
@@ -124,6 +125,20 @@ static void over(uint32_t *d, float r, float g, float b, float a)
 
 static void over_rgb(uint32_t *d, ds_rgb c, float a) { over(d, c.r, c.g, c.b, a); }
 
+/* The lock screen's padlock (src/nowplaying_screen.c's lock_mark), its size
+ * in units: a body 0.72 of it across under a shackle 0.46 across, as heavy as
+ * a ninth of it. How far a point from its middle is outside it. */
+#define LOCK 26.0f
+static float padlock(float x, float y)
+{
+	const float t = LOCK / 9, r = (0.46f * LOCK - t) / 2, arc = -LOCK / 2 + t / 2 + r, round = LOCK / 8;
+	const float bx = fabsf(x) - (0.36f * LOCK - round), by = fabsf(y - 0.19f * LOCK) - (0.31f * LOCK - round);
+	const float body = hypotf(fmaxf(bx, 0), fmaxf(by, 0)) + fminf(fmaxf(bx, by), 0) - round;
+	const float ring = (y < arc ? fabsf(hypotf(x, y - arc) - r) : fabsf(fabsf(x) - r)) - t / 2;
+
+	return y > 0 ? body : fminf(body, ring);
+}
+
 /* The words' picture at a pixel of the panel's: the mean of the units it
  * covers, so small text keeps its strokes at 0.625 */
 static void words_pixel(const uint8_t *w, int ww, int wh, float scale, int px, int py, float *r, float *g, float *b, float *a)
@@ -179,7 +194,8 @@ void recpill_render(uint32_t *px, int w, int h, int stride, float scale, const r
 			over_rgb(o, t->edge, cover(d));
 			over_rgb(o, t->surface, cover(d + RIM * scale));
 			/* The dot out is its ring's place kept, a shade of the edge */
-			over_rgb(o, l->lit ? t->warning : t->track, cover(hypotf(X - cx, Y - r) - DOT_R * scale));
+			if (l->hidden) over_rgb(o, t->text, cover(padlock((X - cx) / scale, (Y - r) / scale) * scale));
+			else over_rgb(o, l->lit ? t->warning : t->track, cover(hypotf(X - cx, Y - r) - DOT_R * scale));
 		}
 
 	time_of(l->secs, time, sizeof time);

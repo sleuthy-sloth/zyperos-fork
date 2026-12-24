@@ -10047,7 +10047,10 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   puts it there: the launcher (src/recsign.h), Diatom, told how long it has run
   by `recms=` beside `recwhole=2`, and portkeys over a port, which borrows the
   port's display once to put it up and paints its changes into the picture that
-  shows. A display with no such window shows none.
+  shows. A display with no such window shows none. While the video has the
+  card in place of a private screen, the lock screen's padlock is where the dot
+  was, in **text** and still, and the time does not move. It follows what the
+  file has (zyrec's HIDDEN), not what a screen meant.
 - **One hold ends what runs.** A recording begun on the home goes on through
   the games opened after it, and there the hold ends it, in a system on the
   list too: there is never one of the game beside one of the screen. It has the

@@ -129,14 +129,20 @@ int main(int argc, char **argv)
 		for (int i = 0; i < 300 && !capsay_open("the check"); i++) nap(10);
 		capsay_clear();
 		r = until(SYSREC_ON, 1500, 8000);
-		_exit(r.half ? 0 : 1);
+		_exit(r.half && !r.hidden ? 0 : 1);
 	}
 	waitpid(pid, &st, 0);
 	unsetenv("ZYCAP_FAKE_BUSY");
-	ck(WIFEXITED(st) && !WEXITSTATUS(st), "one beside a full GPU is half the size, and is said to be", NULL);
+	ck(WIFEXITED(st) && !WEXITSTATUS(st), "one beside a full GPU is half the size, and is said to be, and shows", NULL);
 	sysrec_look(&r);
 	r = until(SYSREC_ON, 1, 1000);
 	ck(r.half, "to the next one too", &r);
+	/* Its screen went with it, and none there is the card */
+	for (int i = 0; i < 100 && !r.hidden; i++) {
+		nap(20);
+		sysrec_look(&r);
+	}
+	ck(r.state == SYSREC_ON && r.hidden, "with no screen it is the card, and is said to be", &r);
 	sysrec_stop();
 	r = until(SYSREC_ENDED, 0, 5000);
 	ck(r.saved, "and is saved", &r);
