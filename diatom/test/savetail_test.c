@@ -15,6 +15,9 @@
  *   - a card that fills up at any byte: the old file, whole, and no other;
  *   - a card that was full as the game saved, and is not any more: the save
  *     is written with no other save made, in play and on the way out, once;
+ *   - a file the card can't read all of, or not open: what can be read of the
+ *     old one is kept beside it before the new save takes its name, one kept
+ *     before stays too, and nothing is written over one that won't open;
  *   - a write nobody asked for, before the game has saved: the RAM as it was
  *     loaded, never memory not filled yet;
  *   - the power gone at any step: the old file whole, or the new one whole,
@@ -40,6 +43,8 @@
 static long room = -1, cut = -1, step;
 static int renames, fulls;   /* saves in place; writes a full card refused */
 static time_t later;
+static long bad = -1;        /* the byte of a file the card can't read (-1: none) */
+static bool shut;            /* files there can't be opened to be read */
 
 static void power(void)
 {
@@ -87,6 +92,33 @@ static int card_rename(const char *a, const char *b)
 	return r;
 }
 
+static FILE *card_fopen(const char *path, const char *how)
+{
+	if (shut && access(path, F_OK) == 0) { errno = EIO; return NULL; }
+	return fopen(path, how);
+}
+
+static int card_open(const char *path, int how, mode_t mode)
+{
+	if (shut && (how & O_ACCMODE) == O_RDONLY) { errno = EIO; return -1; }
+	return open(path, how, mode);
+}
+
+/* A stream gives up at the byte; a read apart from it goes on past it */
+static size_t card_read(void *d, size_t one, size_t n, FILE *f)
+{
+	long at = ftell(f);
+
+	if (bad >= 0 && at + (long)(one * n) > bad) n = at < bad ? (size_t)(bad - at) / one : 0;
+	return n ? fread(d, one, n, f) : 0;
+}
+
+static ssize_t card_pread(int fd, void *d, size_t n, off_t at)
+{
+	if (bad >= at && bad < at + (off_t)n) { errno = EIO; return -1; }
+	return pread(fd, d, n, at);
+}
+
 /* New memory with something in it, as it has on a handheld */
 static void *full_malloc(size_t n)
 {
@@ -107,12 +139,20 @@ static int card_clock(clockid_t c, struct timespec *t)
 #define write         card_write
 #define fsync         card_fsync
 #define rename        card_rename
+#define fopen         card_fopen
+#define fread         card_read
+#define pread         card_pread
+#define open(p, how, ...) card_open(p, how, 0644)
 #define malloc        full_malloc
 #define clock_gettime card_clock
 #include "../src/save.c"
 #undef write
 #undef fsync
 #undef rename
+#undef fopen
+#undef fread
+#undef pread
+#undef open
 #undef malloc
 #undef clock_gettime
 
@@ -322,6 +362,117 @@ static void room_again(size_t n, size_t file_n)
 	check(renames == was && is_old(file_n), "full to the end: the next game writes nothing it did not save");
 }
 
+/* The old file kept beside the save: all of it but the 4 KB with the bad byte */
+static bool kept(const char *end, size_t file_n, long at)
+{
+	static uint8_t b[BIG + 200];
+	char path[640];
+	FILE *f;
+	size_t i, n, hole = at < 0 ? file_n : (size_t)at / 4096 * 4096;
+
+	snprintf(path, sizeof path, "%s%s", srm, end);
+	if (!(f = fopen(path, "rb"))) return false;
+	n = fread(b, 1, sizeof b, f);
+	fclose(f);
+	if (n != file_n) return false;
+	for (i = 0; i < n; i++)
+		if (b[i] != (i >= hole && i < hole + 4096 ? 0 : old_at(i))) return false;
+	return true;
+}
+
+static bool beside(const char *end)
+{
+	char path[640];
+
+	snprintf(path, sizeof path, "%s%s", srm, end);
+	return access(path, F_OK) == 0;
+}
+
+static void unkeep(void)
+{
+	char path[640];
+
+	snprintf(path, sizeof path, "%s.unread", srm);
+	unlink(path);
+	snprintf(path, sizeof path, "%s.unread2", srm);
+	unlink(path);
+	snprintf(path, sizeof path, "%s.unread.tmp", srm);
+	unlink(path);
+}
+
+/* The save is the RAM, whatever of the old end is after it */
+static bool has_save(size_t n)
+{
+	static uint8_t b[BIG + 200];
+
+	return get(b) >= n && !memcmp(b, want, n);
+}
+
+static void bad_spot(size_t n, size_t file_n, long at)
+{
+	put(file_n);
+	bad = at;
+	start(n);
+	diatom_save_shutdown();
+	check(is_old(file_n) && !beside(".unread"),
+	      "byte %ld of %zu can't be read, on a core's %zu: a game that saves nothing leaves the file", at, file_n, n);
+
+	start(n);
+	game_saves(0xf1);
+	room = 0;
+	refused(5);
+	check(is_old(file_n) && !beside(".unread"), "nor is it touched by a save the card has no room for");
+	room = -1;
+	later += 15;
+	/* two saves in place: the old file's, and the game's */
+	check(play_on() && (usleep(50000), has_save(n)), "a save in play is written");
+	bad = -1;
+	check(kept(".unread", file_n, at), "and what can be read of the old file is beside it");
+	game_saves(0xf2);
+	diatom_save_shutdown();
+	check(has_save(n) && kept(".unread", file_n, at) && !beside(".unread2"), "the next save is an ordinary one");
+
+	put(file_n);
+	bad = at;
+	start(n);
+	game_saves(0xf3);
+	diatom_save_shutdown();
+	bad = -1;
+	check(has_save(n) && kept(".unread", file_n, at) && kept(".unread2", file_n, at),
+	      "a second time, on the way out: the one kept before stays too");
+	unkeep();
+}
+
+static void wont_open(size_t n)
+{
+	put(n);
+	shut = true;
+	start(n);
+	game_saves(0xf5);
+	later += 5;
+	{ int k; for (k = 0; k < 16; k++) diatom_save_tick(); }
+	usleep(50000);
+	check(is_old(n) && !beside(".unread"), "a file that won't open: nothing is written over it");
+	shut = false;
+	later += 15;
+	check(play_on() && (usleep(50000), has_save(n)) && kept(".unread", n, -1),
+	      "it opens again: the save is written, and all of the old file is beside it");
+	diatom_save_shutdown();
+	unkeep();
+	put(n);
+	shut = true;
+	start(n);
+	game_saves(0xf6);
+	diatom_save_shutdown();
+	shut = false;
+	check(is_old(n) && !beside(".unread"), "nor on the way out");
+	unlink(srm);
+	start(n);
+	game_saves(0xf7);
+	diatom_save_shutdown();
+	check(has_save(n) && !beside(".unread"), "no file at all is none to keep");
+}
+
 /* What a write asked for too early puts on the card */
 static void stray_write(size_t n, size_t file_n)
 {
@@ -352,9 +503,11 @@ static void stray_late(size_t n)
 	diatom_save_shutdown();
 }
 
-static void power_cut(size_t n, size_t file_n)
+static void power_cut(size_t n, size_t file_n, long at)
 {
 	int olds = 0, news = 0, s;
+	/* what the core gets of it, and how long the new one is */
+	size_t got = at >= 0 && (size_t)at < file_n ? (size_t)at : file_n;
 	bool whole = true, after = true;
 
 	for (s = 0; s < 40; s++) {
@@ -363,10 +516,12 @@ static void power_cut(size_t n, size_t file_n)
 
 		put(file_n);
 		unlink(tmp);
+		unkeep();
 		fflush(stdout);
 		if (!(p = fork())) {
 			cut = s;
 			step = 0;
+			bad = at;
 			start(n);
 			game_saves(0xc1);
 			diatom_save_shutdown();
@@ -374,22 +529,27 @@ static void power_cut(size_t n, size_t file_n)
 		}
 		waitpid(p, &st, 0);
 		memset(ram, 0, sizeof ram);
-		{ size_t i; for (i = 0; i < n; i++) ram[i] = i < file_n ? old_at(i) : 0xff; }
+		{ size_t i; for (i = 0; i < n; i++) ram[i] = i < got ? old_at(i) : 0xff; }
 		ram_n = n;
 		game_saves(0xc1);
-		if (is_old(file_n)) olds++;
-		else if (is_saved(n, file_n)) news++;
+		if (is_old(file_n)) {
+			olds++;
+			bad = at;
+		} else if (is_saved(n, got) && (at < 0 || kept(".unread", file_n, at))) news++;
 		else whole = false;
 		/* The next game, on what the cut left there */
 		start(n);
 		game_saves(0xc2);
 		diatom_save_shutdown();
-		if (!is_saved(n, file_n) || access(tmp, F_OK) == 0) after = false;
+		bad = -1;
+		if (!is_saved(n, got) || access(tmp, F_OK) == 0) after = false;
+		if (at >= 0 && !kept(".unread", file_n, at)) after = false;
 		if (WEXITSTATUS(st) == 0) break;
 	}
 	check(whole && olds > 3 && news > 0,
-	      "the power gone at each of %d steps, a file of %zu on a core's %zu: whole each time, "
-	      "the old one %d times, the new one %d", s, file_n, n, olds, news);
+	      "the power gone at each of %d steps, a file of %zu on a core's %zu%s: whole each time, "
+	      "the old one %d times, the new one %d", s, file_n, n, at < 0 ? "" : ", a byte of it unreadable",
+	      olds, news);
 	check(after, "and the next game saves over what it left");
 }
 
@@ -424,11 +584,17 @@ int main(void)
 	full_card(0x2000, 0x12000);
 	room_again(0x2000, 0x2000);
 	room_again(0x2000, 0x12000);
+	bad_spot(0x2000, 0x12000, 0x9000);
+	bad_spot(0x2000, 0x2000, 0x100);
+	wont_open(0x2000);
 	stray_write(0x2000, 0x2000);
 	stray_write(0x2000, 0x12000);
 	stray_late(0x200);
-	power_cut(0x2000, 0x2000);
-	power_cut(0x2000, 0x12000);
+	power_cut(0x2000, 0x2000, -1);
+	power_cut(0x2000, 0x12000, -1);
+	power_cut(0x2000, 0x2000, 0x100);
+	power_cut(0x2000, 0x12000, 0x9000);
+	unkeep();
 
 	unlink(srm);
 	unlink(tmp);
