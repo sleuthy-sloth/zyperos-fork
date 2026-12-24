@@ -49,7 +49,6 @@ start() {
 			filesize=$(wc -c < "$MEM/$3" | tr -d ' ')
 		}
 		size() { [ -f "$CARD$3" ]; }
-		mw_l() { :; }
 		setexpr_l() { eval "$1=0"; } # a register: no charger's start here
 		unlz4() { case $(cat "$MEM/$1") in packed*) sed 's/^packed //' "$MEM/$1" > "$MEM/$2" ;; *) return 1 ;; esac; }
 		setexpr() { case $2 in *[!0-9]*) eval "$1=\"$2$3$4\"" ;; *) eval "$1=\$(($2 $3 $4))" ;; esac; } # an address stays a name
@@ -88,7 +87,14 @@ start() {
 		}
 		run() { eval "eval \"\$$1\""; }
 		poweroff() { echo "turned off"; exit 0; }
-		pmic() { case "$*" in "dev pmic@20") PMIC=1 ;; "write 0xf4 0x21") [ -z "${PMIC:-}" ] || poweroff ;; esac; }
+		md_l() { :; }
+		mw_l() { # the RK3326's I2C0: a start, then 0x20, 0xf4 and 0x21 sent is the RK817's power-off
+			case "$1 $2" in
+			"ff180000 9") I2C=start ;;
+			"ff180100 21f440" | "ff180000 1") I2C="$I2C $2" ;;
+			"ff180010 3") [ "$I2C" != "start 21f440 1" ] || poweroff ;;
+			esac
+		}
 		. "$T/boot.cmd"
 		echo "AT THE PROMPT"
 	) 2>&1
@@ -130,13 +136,8 @@ for BOARD; do
 	[ -f "$TAIL" ] || TAIL=$B/$BOARD/boot-slot.cmd
 	[ -f "$TAIL" ] || TAIL=$B/zyperos/boot-slots.cmd
 	grep -q '^setenv zy_off ' "$P" || { echo "  FAIL $BOARD: its prelude does not say how it turns off"; fails=$((fails + 1)); continue; }
-	if grep -q "^setenv zy_off 'pmic" "$P"; then # the RK3326's committed loader has the command and the chip's name
-		for w in 'pmic write <reg> <byte>' 'pmic@20'; do
-			grep -aqF "$w" "$B/px2/bootloader/u-boot-px2.bin" || { echo "  FAIL $BOARD: no \"$w\" in the loader"; fails=$((fails + 1)); }
-		done
-	fi
 	cat "$P" "$B/zyperos/bootstate.cmd" "$B/zyperos/start-tries.cmd" "$TAIL" "$B/zyperos/start-refused.cmd" |
-		sed -e 's/setexpr\.l/setexpr_l/g' -e 's/mw\.l/mw_l/g' > "$T/boot.cmd" # a dot is no letter of a name in sh
+		sed -e 's/setexpr\.l/setexpr_l/g' -e 's/mw\.l/mw_l/g' -e 's/md\.l/md_l/g' > "$T/boot.cmd" # a dot is no letter of a name in sh
 	DTB=$(sed -n "s/^\t*setenv zy_dtb \([a-z0-9-]*\.dtb\)$/\1/p" "$P" "$TAIL" | tail -1)
 	case $BOARD in smartpros) DTB=smartpros.dtb ;; r36s) DTB=rk3326-gameconsole-r36s-zyperos.dtb ;; esac
 	ROOT=$(sed -n 's/^setenv zy_root //p' "$P")

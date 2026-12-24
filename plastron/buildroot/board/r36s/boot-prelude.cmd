@@ -9,7 +9,7 @@ setenv kernel_addr_r 0x02200000
 setenv zy_root /dev/mmcblk0p
 # When neither slot starts (board/zyperos/start-refused.cmd): off, as
 # board/px2/boot-prelude.cmd says
-setenv zy_off 'pmic dev pmic@20; pmic write 0xf4 0x21'
+setenv zy_off 'mw.l ff18001c 7f; mw.l ff180000 9; echo boot: off; mw.l ff180100 21f440; mw.l ff180000 1; mw.l ff180010 3; md.l ff18001c 1; md.l ff18001c 1; md.l ff18001c 1; mw.l ff180000 11'
 setenv zy_dtb rk3326-gameconsole-r36s-zyperos.dtb
 # ROCKNIX's way for the R36S's other panels: an overlay on the boot
 # partition, applied over the device tree when it is there

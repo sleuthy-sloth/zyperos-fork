@@ -6,10 +6,14 @@
 # measured 245 ms. The device tree stays at U-Boot's fdt_addr_r, below it.
 setenv kernel_addr_r 0x02200000
 setenv zy_root /dev/mmcblk0p
-# When neither slot starts (board/zyperos/start-refused.cmd): off, by the
-# RK817's own power-off bit (SYS_CFG3, DEV_OFF), as the kernel's driver does
-# it. This U-Boot is built with the pmic command and without poweroff.
-setenv zy_off 'pmic dev pmic@20; pmic write 0xf4 0x21'
+# When neither slot starts (board/zyperos/start-refused.cmd): off. The
+# committed loader is built without poweroff, and its pmic command refuses
+# the RK817's registers over the RK808's last one. So its own power-off
+# (0x21 to SYS_CFG3, 0xf4, at 0x20: DEV_OFF) goes out as U-Boot's rk_i2c.c
+# sends a write, on I2C0 (ff180000): pending bits cleared, a start, the three
+# bytes, a stop. The lines printed between give each its time on the wire.
+# Off then, seen on an R36S: OFF_SOURCE says DEV_OFF.
+setenv zy_off 'mw.l ff18001c 7f; mw.l ff180000 9; echo boot: off; mw.l ff180100 21f440; mw.l ff180000 1; mw.l ff180010 3; md.l ff18001c 1; md.l ff18001c 1; md.l ff18001c 1; mw.l ff180000 11'
 setenv zy_dtb rk3326s-gkd-pixel2.dtb
 # No console=ttyS2: the serial port has no one on the other end, and every
 # kernel message was being written to it. The kernel has no framebuffer
