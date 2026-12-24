@@ -1732,13 +1732,14 @@ static void rec_whole_pill(void)
 }
 
 /* The words came, for the pill that is up */
-static void rec_words(const char *path)
+static void rec_words(const char *path, bool again)
 {
 	uint8_t *px;
 	int w, h;
 
 	if (!g_rec_pill || !(px = overlay_read(path, &w, &h))) return;
 	diatom_port_rec(true, px, w, h);
+	if (again) diatom_port_rec_again();
 	free(g_rec_words);           /* after the port has let go of it */
 	g_rec_words = px;
 }
@@ -2858,7 +2859,7 @@ static bool state_plane_msg(const diatom_msg *m)
 			rec_whole_set(m->recwhole, m->recms);
 			rec_whole_pill();
 		}
-		if (m->path[0]) rec_words(m->path);
+		if (m->path[0]) rec_words(m->path, m->recagain);
 		return true;
 	case DIATOM_MSG_OVERLAY:
 		/* Not on the state plane's query/write shape, because there is no

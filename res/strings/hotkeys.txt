@@ -604,30 +604,17 @@ vi = Video đã đạt 4 GB
 ko = 동영상이 4 GB에 도달했습니다
 
 [hotkeys.rec_half]
-note = The pop-up as a recording of the screen begins over a game that needs all of the handheld's graphics chip, first line: the video gets fewer pictures (frames) a second than usual. Under it hotkeys.rec_half_why. Not an error. Short.
-en = Fewer pictures in the video
-zh-Hans = 视频帧数会减少
-es = Menos cuadros en el video
-pt-BR = Menos quadros no vídeo
-fr = Moins d'images dans la vidéo
-de = Weniger Bilder im Video
-ja = ビデオのコマ数が減ります
-it = Meno fotogrammi nel video
-vi = Video sẽ ít khung hình hơn
-ko = 동영상 프레임이 줄어듭니다
-
-[hotkeys.rec_half_why]
-note = The second line, under hotkeys.rec_half: why, so that the game itself runs smoothly. Short.
-en = For a smooth game
-zh-Hans = 让游戏保持流畅
-es = Para que el juego vaya fluido
-pt-BR = Para o jogo ficar fluido
-fr = Pour un jeu fluide
-de = Für ein flüssiges Spiel
-ja = ゲームをなめらかに保つためです
-it = Per un gioco fluido
-vi = Để trò chơi chạy mượt
-ko = 게임이 부드럽게 돌아가도록
+note = The recording's pill at the top right (hotkeys.rec_stop), a moment after it began over a game that needs all of the handheld's graphics chip, for three seconds: the video gets fewer pictures (frames) a second, so that the game itself runs smoothly. Not an error. One line, at most 42 letters (22 in Chinese, Japanese and Korean).
+en = Fewer pictures, for a smooth game
+zh-Hans = 减少视频帧数，让游戏流畅
+es = Menos cuadros, para un juego fluido
+pt-BR = Menos quadros, para um jogo fluido
+fr = Moins d'images, pour un jeu fluide
+de = Weniger Bilder, für ein flüssiges Spiel
+ja = コマ数を減らしてゲームをなめらかに
+it = Meno fotogrammi, per un gioco fluido
+vi = Ít khung hình hơn, để trò chơi mượt
+ko = 프레임을 줄여 게임을 부드럽게
 
 [hotkeys.rec_kept]
 note = The pop-up on the home as the handheld starts again after its battery ran out during a recording, first line: the video was not lost and is in Album (album.name). Under it the game's name. Short.

@@ -38,10 +38,10 @@ bool sysrec_start(const char *programs, const char *file, int fps);
 /* What there is of one now, whoever started it. Never waits; a few times a
  * second is enough. */
 void sysrec_look(sysrec *r);
-/* True once a recording, a moment after its pill's words are over: it is made
- * at half the size (`half`), which is said to the player. One found under way
- * later than that was said where it began. */
-bool sysrec_fewer(const sysrec *r);
+/* True once a recording, as its pill's first words are over (`ms` on the
+ * asker's clock): it is made at half the size (`half`), and the pill's second
+ * words say so. One found under way later than that was said where it began. */
+bool sysrec_fewer(const sysrec *r, long ms);
 /* Only ever looked at from here: how it ended stays to be said by another
  * program, which is told of it as if this one had not looked */
 void sysrec_watch(void);

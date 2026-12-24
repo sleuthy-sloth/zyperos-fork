@@ -34,6 +34,29 @@ void recpill_at(uint32_t ms, recpill_look *l)
 	else l->open = 1 - ds_out((float)(ms - DS_MS_HOLD_REC_WORDS) / DS_MS_QUICK);
 }
 
+void recpill_again(uint32_t ms, uint32_t from, recpill_look *l)
+{
+	const uint32_t whole = from + DS_MS_QUICK, shut = whole + DS_MS_HOLD_REC_WORDS;
+
+	if (!from || ms < from) return;
+	/* Some of them from the first moment: they are up */
+	if (ms < whole) l->open = ds_out((float)(ms - from + 1) / DS_MS_QUICK);
+	else if (ms <= shut) l->open = 1;
+	else if (ms >= shut + DS_MS_QUICK) l->open = 0;
+	else l->open = 1 - ds_out((float)(ms - shut) / DS_MS_QUICK);
+}
+
+int recpill_words_wait(uint32_t ms, uint32_t from)
+{
+	const uint32_t shut = from ? from + DS_MS_QUICK + DS_MS_HOLD_REC_WORDS : 0;
+
+	if (ms <= DS_MS_HOLD_REC_WORDS && (!from || ms < from)) return (int)(DS_MS_HOLD_REC_WORDS - ms) + 1;
+	if (ms < DS_MS_HOLD_REC_WORDS + DS_MS_QUICK && (!from || ms < from)) return 0;
+	if (!from || ms >= shut + DS_MS_QUICK) return -1;
+	if (ms < from) return (int)(from - ms);
+	return ms >= from + DS_MS_QUICK && ms <= shut ? (int)(shut - ms) + 1 : 0;
+}
+
 static const hudglyph_size *glyphs_for(float scale)
 {
 	int best = -1;

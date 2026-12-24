@@ -977,7 +977,6 @@ typedef enum {
 	S_HOTKEYS_REC_FULL,
 	S_HOTKEYS_REC_BIG,
 	S_HOTKEYS_REC_HALF,
-	S_HOTKEYS_REC_HALF_WHY,
 	S_HOTKEYS_REC_KEPT,
 	S_HOTKEYS_REC_NOT_ON,
 	/* res/strings/hotpanel.txt */

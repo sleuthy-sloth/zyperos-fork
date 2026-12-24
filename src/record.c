@@ -83,7 +83,7 @@ void record_tick(void)
 
 /* The line laid out from its left end, or measured alone with no `r`; its
  * width, a margin at each end */
-static int words_line(SDL_Renderer *r, TTF_Font *f)
+static int stop_line(SDL_Renderer *r, TTF_Font *f)
 {
 	const char *fmt = T(S_HOTKEYS_REC_STOP), *at = strstr(fmt, "%s"), *k;
 	const SDL_Color ink = UI_TEXT_SOFT;
@@ -123,7 +123,13 @@ static int words_line(SDL_Renderer *r, TTF_Font *f)
 	return x + WORDS_EDGE;
 }
 
-SDL_Surface *record_words(SDL_Renderer *r)
+static int half_line(SDL_Renderer *r, TTF_Font *f)
+{
+	if (r) ui_text(r, f, T(S_HOTKEYS_REC_HALF), WORDS_EDGE, ui_cap_y(f, WORDS_H / 2), -1, UI_TEXT_SOFT);
+	return WORDS_EDGE + ui_text_width(f, T(S_HOTKEYS_REC_HALF)) + WORDS_EDGE;
+}
+
+static SDL_Surface *words_make(SDL_Renderer *r, int (*line)(SDL_Renderer *, TTF_Font *))
 {
 	TTF_Font *f = ui_face_at(WORDS_TYPE, false);
 	SDL_Texture *t, *was = SDL_GetRenderTarget(r);
@@ -134,8 +140,11 @@ SDL_Surface *record_words(SDL_Renderer *r)
 	float sx, sy;
 
 	if (!f) return NULL;
-	w = words_line(NULL, f);
-	if (w > RECPILL_WORDS_W) w = RECPILL_WORDS_W;
+	w = line(NULL, f);
+	if (w > RECPILL_WORDS_W) {
+		fprintf(stderr, "i18n: the recording pill's words are cut: %d units, %d at most\n", w, RECPILL_WORDS_W);
+		w = RECPILL_WORDS_W;
+	}
 	if (w < 1 || !(t = SDL_CreateTexture(r, PLAT_TARGET_FORMAT, SDL_TEXTUREACCESS_TARGET, w, WORDS_H))) return NULL;
 	SDL_RenderGetLogicalSize(r, &lw, &lh);
 	SDL_RenderGetScale(r, &sx, &sy);
@@ -152,7 +161,7 @@ SDL_Surface *record_words(SDL_Renderer *r)
 		SDL_SetRenderDrawColor(r, theme()->surface.r, theme()->surface.g, theme()->surface.b, 255);
 		SDL_RenderClear(r);
 		SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-		words_line(r, f);
+		line(r, f);
 		s = SDL_CreateRGBSurfaceWithFormat(0, w, WORDS_H, 32, SDL_PIXELFORMAT_ARGB8888);
 		if (s && SDL_RenderReadPixels(r, NULL, SDL_PIXELFORMAT_ARGB8888, s->pixels, s->pitch) != 0) {
 			SDL_FreeSurface(s);
@@ -168,9 +177,12 @@ SDL_Surface *record_words(SDL_Renderer *r)
 	return s;
 }
 
-void record_pill_shot(SDL_Renderer *r, unsigned ms, bool bar)
+SDL_Surface *record_words(SDL_Renderer *r) { return words_make(r, stop_line); }
+SDL_Surface *record_words_half(SDL_Renderer *r) { return words_make(r, half_line); }
+
+void record_pill_shot(SDL_Renderer *r, unsigned ms, bool bar, bool half)
 {
-	SDL_Surface *words = record_words(r), *s;
+	SDL_Surface *words = half ? record_words_half(r) : record_words(r), *s;
 	SDL_Texture *t;
 	recpill_look l;
 	int w, h, x, y;
@@ -197,28 +209,33 @@ void record_pill_shot(SDL_Renderer *r, unsigned ms, bool bar)
 
 void record_words_port(SDL_Renderer *r)
 {
-	SDL_Surface *s;
-
 	if (!sysrec_can()) return;
-	s = record_words(r);
-	if (!s || !border_write_dtov(s, plat_flag(PORT_REC_WORDS))) fprintf(stderr, "record: no words for the pill over a port\n");
-	if (s) SDL_FreeSurface(s);
+	for (int half = 0; half < 2; half++) {
+		SDL_Surface *s = half ? record_words_half(r) : record_words(r);
+
+		if (!s || !border_write_dtov(s, plat_flag(half ? PORT_REC_HALF : PORT_REC_WORDS)))
+			fprintf(stderr, "record: no words for the pill over a port\n");
+		if (s) SDL_FreeSurface(s);
+	}
 }
 
 /* The pill's words, for the one that Diatom has up */
-static void words_send(app *a)
+static void words_send(SDL_Surface *s, bool again)
 {
-	SDL_Surface *s = a ? record_words(a->r) : NULL;
-
-	if (s && border_write_dtov(s, plat_flag(WORDS_FILE))) plat_resident_line("SETREC\tpath=%s", plat_flag(WORDS_FILE));
+	if (s && border_write_dtov(s, plat_flag(WORDS_FILE))) plat_resident_line("SETREC\tpath=%s%s", plat_flag(WORDS_FILE), again ? "\trecagain=1" : "");
 	else fprintf(stderr, "record: no words for the pill\n");
 	if (s) SDL_FreeSurface(s);
+}
+
+void record_half_over(void)
+{
+	words_send(record_words_half(plat_renderer()), true);
 }
 
 bool record_said(app *a, const char *key, const char *path)
 {
 	if (!strcmp(key, "rec")) {
-		words_send(a);
+		words_send(a ? record_words(a->r) : NULL, false);
 		return true;
 	}
 	if (!strcmp(key, "recwhole")) {
@@ -226,7 +243,7 @@ bool record_said(app *a, const char *key, const char *path)
 
 		sysrec_held_over(g_shots[0] ? g_shots : NULL);
 		record_tick();
-		if (!ran && sysrec_runs()) words_send(a);
+		if (!ran && sysrec_runs()) words_send(a ? record_words(a->r) : NULL, false);
 		return true;
 	}
 	if (!strcmp(key, "norec")) {

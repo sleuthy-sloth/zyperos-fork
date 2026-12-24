@@ -43,6 +43,11 @@ typedef struct {
 /* `ms` into the recording: the words whole for **hold-rec-words**, then
  * closing in **quick**; the dot by **rec-blink**; not `hidden` */
 void recpill_at(uint32_t ms, recpill_look *l);
+/* Other words after those, `from` ms into it: they open in **quick**, are
+ * whole as long as the first and close as they do. After recpill_at. */
+void recpill_again(uint32_t ms, uint32_t from, recpill_look *l);
+/* How long until the words are another width: 0 while they move, -1 for never */
+int recpill_words_wait(uint32_t ms, uint32_t from);
 
 /* Its size in pixels with words `ww` wide (0 for none yet) */
 void recpill_size(float scale, const recpill_look *l, int ww, int *w, int *h);

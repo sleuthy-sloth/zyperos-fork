@@ -1102,6 +1102,13 @@ void diatom_port_rec(bool on, const uint8_t *bgra, int w, int h)
 	fflush(stdout);
 }
 
+void diatom_port_rec_again(void)
+{
+	if (!getenv("DIATOM_HOLD_LOG")) return;
+	printf("diatom: rec pill again\n");
+	fflush(stdout);
+}
+
 void diatom_port_rec_beside(uint32_t ms)
 {
 	if (!getenv("DIATOM_HOLD_LOG")) return;

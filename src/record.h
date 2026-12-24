@@ -29,15 +29,20 @@ void record_tick(void);
  * the theme that is on, a pixel a unit; the caller's to free. Drawn off the
  * panel, so while a game has it too. */
 SDL_Surface *record_words(SDL_Renderer *r);
+/* Its second words, for a recording made smaller for a game that has the GPU
+ * full (sysrec_fewer), the same way */
+SDL_Surface *record_words_half(SDL_Renderer *r);
+/* Those to Diatom, whose pill opens again with them */
+void record_half_over(void);
 
-/* The same into portkeys's file (PORT_REC_WORDS), for a recording that runs
+/* Both into portkeys's files (PORT_REC_WORDS, PORT_REC_HALF), for a recording that runs
  * over a port or begins there; nothing where the screen is not recorded */
 void record_words_port(SDL_Renderer *r);
 
 /* The pill as Diatom draws it, `ms` into a recording, at the top right of
  * the frame being drawn: for a shot. `bar`: as the launcher has it, in its
- * top bar (src/recsign.h) */
-void record_pill_shot(SDL_Renderer *r, unsigned ms, bool bar);
+ * top bar (src/recsign.h). `half`: with its second words */
+void record_pill_shot(SDL_Renderer *r, unsigned ms, bool bar, bool half);
 
 /* What Diatom said over the game (main.c's on_hotkey): "rec" as one starts,
  * its words sent; "recwhole", a hold that is the whole screen's; "norec", a hold in a system that is not recorded, whose

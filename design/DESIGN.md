@@ -10070,8 +10070,9 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   ten quiet seconds, or longer each time that was too soon. The picture's size
   is the recording's from its start to its end. A picture that stands still is
   given once a second. One that begins over a game with no room left is made at
-  half the size and 20 a second, and says so once, as its pill's words are
-  over: "Fewer pictures in the video", "For a smooth game".
+  half the size and 20 a second. Its pill says so once: as "Hold MENU + L1 to
+  stop" closes it opens again, for as long, with "Fewer pictures, for a smooth
+  game". On the pill, since what is said of a recording is not in it.
 - **A battery that runs out keeps the video** *(2026-12-24)*, as above, and the
   home says so once, for four seconds with a frame of it: "Your recording is in
   Album", and the game's name. A recording a crash cut short says the same.
@@ -10089,8 +10090,8 @@ one program for whoever wants the handheld's picture and sound: `zyrec
 `check-zycap` holds these over a picture and a codec made up for it, and
 `check-zyrec` a file made from them.
 
-Host shots: `rec-pill`, `rec-pill-closed`, `popup-rec-saved`,
-`popup-rec-failed`, `popup-rec-full`, `popup-rec-half`, `popup-rec-kept`, `popup-rec-not-on`. `check-record` holds it from the hold
+Host shots: `rec-pill`, `rec-pill-half`, `rec-pill-closed`, `popup-rec-saved`,
+`popup-rec-failed`, `popup-rec-full`, `popup-rec-kept`, `popup-rec-not-on`. `check-record` holds it from the hold
 to the card in the real launcher; `check-diatom` (test/rec.py) every frame and
 all the sound handed over, the game's rate with an encoder that is slow or
 stuck, and each way it ends; `check-zyrec` the file, read back; `check-recpill`

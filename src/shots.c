@@ -2873,17 +2873,17 @@ static void shot_compose_once(app *a)
 			snprintf(pbody, sizeof pbody, "%s", full ? T(S_HOTKEYS_REC_FULL) : failed || whole ? "Super Metroid (USA)" : saved ? "Screenshots/SNES" : "Screenshots/PlayStation");
 			shot_popup_pic = failed ? NULL : "tools/fixtures/screenshot.png";
 		} else if (!strcmp(shot_popup, "rec_half")) {
-			/* One of a game that has the GPU full (src/sysrec_screen.c) */
-			shot_notice_head = T(S_HOTKEYS_REC_HALF);
-			snprintf(pbody, sizeof pbody, "%s", T(S_HOTKEYS_REC_HALF_WHY));
+			/* Its second words, over a game that has the GPU full */
+			shot_notice = NULL;
+			record_pill_shot(a->r, 1200, false, true);
 		} else if (!strcmp(shot_popup, "rec_pill") || !strcmp(shot_popup, "rec_pill_closed")) {
 			/* The pill over a game being recorded, as Diatom draws it */
 			shot_notice = NULL;
-			record_pill_shot(a->r, shot_popup[8] ? 83400 : 1200, false);
+			record_pill_shot(a->r, shot_popup[8] ? 83400 : 1200, false, false);
 		} else if (!strcmp(shot_popup, "rec_bar") || !strcmp(shot_popup, "rec_bar_closed")) {
 			/* The same in the launcher's own top bar, over --recording's */
 			shot_notice = NULL;
-			record_pill_shot(a->r, shot_popup[7] ? 83400 : 1200, true);
+			record_pill_shot(a->r, shot_popup[7] ? 83400 : 1200, true, false);
 		} else if (!strcmp(shot_popup, "shader") || !strcmp(shot_popup, "display")) {
 			/* Next Shader's and Next Display's hotkeys (on_hotkey) */
 			const bool sh = shot_popup[1] == 'h';

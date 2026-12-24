@@ -67,7 +67,7 @@ def came(path):
         elif k == "E": g["end"] = int(v[0])
     return g
 
-def run(tag, script, frames, rec=FAKE, keys="", env=None, fake="", resume=0.0, until=None, stop=True):
+def run(tag, script, frames, rec=FAKE, keys="", env=None, fake="", resume=0.0, until=None, stop=True, say=""):
     """One game: its lines, its log, and the recordings' own logs"""
     if ONLY and ONLY not in tag: return None
     print(f"{tag}:")
@@ -109,6 +109,9 @@ def run(tag, script, frames, rec=FAKE, keys="", env=None, fake="", resume=0.0, u
     pump(30, lambda: any(l.startswith("READY") for l in r.got))
     extra = (f"\trec={rec}" if rec else "") + keys
     s.sendall(f"RUN\tcore={STUB}\tmenukeys=shot:l1,lock:l2\tshots={base}{extra}\n".encode())
+    if say:
+        pump(30, lambda: polls() >= frames // 2)
+        s.sendall(f"{say}\n".encode())
     pump(90, lambda: polls() >= frames and (until is None or until(r.got)))
     r.polls = polls()
     if stop: s.sendall(b"STOP\n")
@@ -237,6 +240,15 @@ if r:
     check("beside the frame, from the time it has", at and 65000 <= at[0] < 95000 and not re.findall(r"rec pill on", r.log),
           r.log[-400:])
     check("and again after the game's menu, later", len(at) == 2 and at[1] > at[0], at)
+
+words = f"{TMP}/words.dtov"
+with open(words, "wb") as f: f.write(b"DTOV" + bytes([40, 0, 8, 0]) + b"\xff" * (40 * 8 * 4))
+for again in (False, True):
+    r = run(f"the whole screen's, and {'its second' if again else 'its first'} words", "", 120, keys="\trecwhole=2\trecms=100",
+            say=f"SETREC\tpath={words}" + ("\trecagain=1" if again else ""))
+    if r:
+        got = re.findall(r"rec pill (on words=\d+x\d+|again)", r.log)
+        check("SETREC: the words, and open again only for the second", got == ["on words=40x8"] + ["again"] * again, r.log[-400:])
 
 r = run("no recording here", f"40:{M};43:{ML};140:;", 80, rec="", until=said("SHOT\t"))
 if r:

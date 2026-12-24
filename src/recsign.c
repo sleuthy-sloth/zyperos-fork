@@ -23,7 +23,8 @@ static struct {
 	bool         open;
 	Uint32       began;
 	long         ms;                 /* what its clock was taken from */
-	SDL_Surface *words;              /* how to stop it, while that is said */
+	SDL_Surface *words;              /* what is said now: how to stop it, or that it is smaller */
+	Uint32       again;              /* when the second began, ms into it, 0 for not */
 	bool         asked;
 	recpill_look look;
 	ds_theme     colors;
@@ -45,6 +46,13 @@ void recsign_place(float scale, int w, int h, int sw, int *x, int *y)
 {
 	*x = (int)lroundf((float)sw - (float)(canvas_w - TOPBAR_RIGHT) * scale) - w;
 	*y = (int)lroundf((float)TOPBAR_MID * scale - (float)h / 2);
+}
+
+static void look_at(Uint32 ms, recpill_look *l)
+{
+	memset(l, 0, sizeof *l);
+	recpill_at(ms, l);
+	recpill_again(ms, G.again, l);
 }
 
 static void words_gone(void)
@@ -81,8 +89,7 @@ int recsign_left(bool *words)
 
 	*words = false;
 	if (!G.on || !G.can) return 0;
-	memset(&l, 0, sizeof l);
-	recpill_at(g_shot ? g_shot_ms : plat_now_ms() - G.began, &l);
+	look_at(g_shot ? g_shot_ms : plat_now_ms() - G.began, &l);
 	*words = l.open > 0;
 	recpill_size(1, &l, 0, &w, &h);
 	recsign_place(1, w, h, canvas_w, &x, &y);
@@ -112,6 +119,7 @@ static void tick(const sysrec *r)
 		if (G.up) plat_sign_show(NULL, 0, 0, 0, 0);
 		words_gone();
 		G.on = G.up = G.asked = false;
+		G.again = 0;
 		return;
 	}
 	/* Its clock is the recording's, taken again at each new look */
@@ -124,8 +132,12 @@ static void tick(const sysrec *r)
 		G.up = false;
 		return;
 	}
-	memset(&l, 0, sizeof l);
-	recpill_at(now - G.began, &l);
+	if (sysrec_fewer(r, (long)(now - G.began))) {
+		G.again = now - G.began;
+		words_gone();
+		G.words = record_words_half(plat_renderer());
+	}
+	look_at(now - G.began, &l);
 	l.hidden = r->hidden;
 	/* Made once for a recording, and only while they are said */
 	if (l.open > 0 && !G.asked) {

@@ -611,6 +611,10 @@ void diatom_port_hud(bool on, double fps, double speed);
  * is correct. */
 void diatom_port_rec(bool on, const uint8_t *bgra, int w, int h);
 
+/* The words it was just given are its second ones: it opens again with them,
+ * now, for as long as with the first. A no-op where diatom_port_rec is. */
+void diatom_port_rec_again(void);
+
 /* The same pill for a recording of the whole screen, which is the
  * launcher's and `ms` old: beside the frame, on a layer of the display's
  * own, as in the frame it would be in the video. Again while it is up: the

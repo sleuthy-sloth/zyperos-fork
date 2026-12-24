@@ -1588,8 +1588,9 @@ static struct {
 	ds_theme colors;
 	int under;                   /* the stats line's bottom, where they share the corner */
 	bool disc;
-	uint32_t *words;             /* how to stop it: BGRA, straight alpha, units */
-	int ww, wh;
+	/* How to stop it, and that it is made smaller: BGRA, straight alpha, units */
+	struct { uint32_t *px; int w, h; } words[2];
+	uint32_t again;              /* when the second began, ms into it, 0 for not */
 	bool asked;
 	uint32_t *px;                /* premultiplied */
 	size_t room;
@@ -1615,8 +1616,11 @@ static bool pill_wanted(void) { return P.on && !cursor_refused && P.lost < PILL_
 
 static void pill_words_gone(void)
 {
-	free(P.words);
-	P.words = NULL;
+	for (int i = 0; i < 2; i++) {
+		free(P.words[i].px);
+		P.words[i].px = NULL;
+		P.words[i].w = 0;
+	}
 }
 
 /* As the recording stands: rec_tick's, at each look */
@@ -1625,6 +1629,7 @@ static void pill_set(bool on, bool hidden, long ms, long now)
 	if (!on) {
 		P.on = P.asked = false;
 		P.lost = 0;
+		P.again = 0;
 		pill_words_gone();
 		return;
 	}
@@ -1636,6 +1641,12 @@ static void pill_set(bool on, bool hidden, long ms, long now)
 	P.hidden = hidden;
 }
 
+/* Its second words, from now on */
+static void pill_again(long now)
+{
+	P.again = now > P.began ? (uint32_t)(now - P.began) : 1;
+}
+
 /* How it looks at `now`, painted again where that is another; how long until
  * it changes. On a surface `lw` wide, whose units are pk_s. */
 static int pill_paint(long now, int lw)
@@ -1645,26 +1656,27 @@ static int pill_paint(long now, int lw)
 	const bool line = O.allowed && O.hud_on && O.hw && O.st.corner == HUD_TOP_RIGHT;
 	const int under = line ? O.hy + O.hh : 0;
 	const bool disc = O.allowed && O.lowbat > 0;
-	int wait = DS_MS_REC_BLINK / 2 - (int)(ms % (DS_MS_REC_BLINK / 2)), w, h;
+	int wait = DS_MS_REC_BLINK / 2 - (int)(ms % (DS_MS_REC_BLINK / 2)), w, h, i;
+	const int words = recpill_words_wait(ms, P.again);
 	recpill_look l;
 	ds_theme c;
 	size_t n;
 
 	memset(&l, 0, sizeof l);
 	recpill_at(ms, &l);
+	recpill_again(ms, P.again, &l);
 	l.hidden = P.hidden;
-	if (l.open > 0 && l.open < 1) wait = 16;
-	else if (l.open > 0 && DS_MS_HOLD_REC_WORDS - (int)ms < wait) wait = DS_MS_HOLD_REC_WORDS - (int)ms + 1;
+	if (!words) wait = 16;
+	else if (words > 0 && words < wait) wait = words;
 	if (l.open > 0 && !P.asked) {
 		P.asked = true;
-		P.words = dtov_raw(PORT_REC_WORDS, &P.ww, &P.wh, NULL);
-	} else if (l.open <= 0) {
-		pill_words_gone();
+		for (i = 0; i < 2; i++) P.words[i].px = dtov_raw(i ? PORT_REC_HALF : PORT_REC_WORDS, &P.words[i].w, &P.words[i].h, NULL);
 	}
+	i = P.again && ms >= P.again;
 	if (appearance_read || themefile_read_bar(THEME_FILE, &c) != theme) c = *theme_at(theme);
 	if (P.w && P.under == under && P.disc == disc && !memcmp(&l, &P.look, sizeof l) && !memcmp(&c, &P.colors, sizeof c))
 		return wait;
-	recpill_size(pk_s, &l, P.words ? P.ww : 0, &w, &h);
+	recpill_size(pk_s, &l, P.words[i].px ? P.words[i].w : 0, &w, &h);
 	n = (size_t)w * (size_t)h;
 	if (n > P.room) {
 		uint32_t *more = realloc(P.px, n * sizeof *more);
@@ -1673,7 +1685,8 @@ static int pill_paint(long now, int lw)
 		P.px = more;
 		P.room = n;
 	}
-	recpill_render(P.px, w, h, w, pk_s, &l, (const uint8_t *)P.words, P.words ? P.ww : 0, P.words ? P.wh : 0, &c);
+	recpill_render(P.px, w, h, w, pk_s, &l, (const uint8_t *)P.words[i].px, P.words[i].px ? P.words[i].w : 0,
+	               P.words[i].px ? P.words[i].h : 0, &c);
 	premultiply(P.px, n);
 	recpill_place(pk_s, w, lw, under, disc, &P.x, &P.y);
 	P.w = w;
@@ -1808,6 +1821,16 @@ static bool pill_up(long now)
 	pill_paint(now, pk_lw);
 	recpill_size(pk_s, &longest, 0, &w, &h);
 	if (w < P.w) w = P.w;
+	/* Room for the second words while they can still come, so that they need
+	 * no other window */
+	if (P.look.open > 0 && P.words[1].px) {
+		recpill_look second = P.look;
+		int w2;
+
+		second.open = 1;
+		recpill_size(pk_s, &second, P.words[1].w, &w2, &h);
+		if (w < w2) w = w2;
+	}
 	P.win = (pk_rect){ P.x + P.w - w, P.y, w, P.h };
 	P.turned = G.ph > G.pw;
 	P.at = pkover_window(P.win, P.turned, G.ph);
@@ -3927,7 +3950,7 @@ static int rec_tick(long now, int64_t keys_ms)
 			if (r.state == SYSREC_ON) rec_popups_make();
 			else RC.runs = false;
 			pill_set(RC.runs, r.hidden, r.ms, now);
-			if (sysrec_fewer(&r)) rec_popup("half");
+			if (sysrec_fewer(&r, r.ms)) pill_again(now);
 			if (r.state == SYSREC_ENDED) {
 				fprintf(stderr, "portkeys: the recording: %s, %ld ms%s%s%s\n",
 				        r.saved ? "saved" : r.cut ? "cut short" : "not saved", r.ms,

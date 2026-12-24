@@ -137,19 +137,15 @@ int main(int argc, char **argv)
 	sysrec_look(&r);
 	r = until(SYSREC_ON, 1, 1000);
 	ck(r.half, "to the next one too", &r);
+	ck(!sysrec_fewer(&r, 1000), "not said while the pill has its first words", NULL);
+	ck(!sysrec_fewer(&r, 60000), "nor of one found long under way", NULL);
 	{
-		sysrec s = r;
+		sysrec whole = r;
 
-		s.ms = 1000;
-		ck(!sysrec_fewer(&s), "not said while the pill has its words", NULL);
-		s.ms = 60000;
-		ck(!sysrec_fewer(&s), "nor of one found long under way", NULL);
-		s.ms = 3500;
-		s.half = false;
-		ck(!sysrec_fewer(&s), "nor of one at its full size", NULL);
-		s.half = true;
-		ck(sysrec_fewer(&s) && !sysrec_fewer(&s), "and in between it is said, once", NULL);
+		whole.half = false;
+		ck(!sysrec_fewer(&whole, 3500), "nor of one at its full size", NULL);
 	}
+	ck(sysrec_fewer(&r, 3500) && !sysrec_fewer(&r, 3600), "and in between it is said, once", NULL);
 	/* Its screen went with it, and none there is the card */
 	for (int i = 0; i < 100 && !r.hidden; i++) {
 		nap(20);

@@ -8,6 +8,7 @@
 #include "i18n.h"
 #include "menukeys_screen.h"
 #include "platform.h"
+#include "record.h"
 #include "recsign.h"
 #include "shotname.h"
 #include "shots_screen.h"
@@ -130,7 +131,9 @@ static void poll(bool over)
 	if (!sysrec_can() || (g_due && (Sint32)(now - g_due) < 0)) return;
 	g_due = now + LOOK_MS ? now + LOOK_MS : 1;
 	sysrec_look(&g_now);
-	if (sysrec_fewer(&g_now)) say(over, false, T(S_HOTKEYS_REC_HALF), T(S_HOTKEYS_REC_HALF_WHY), NULL);
+	/* On the pill, which the video has not: Diatom has it here, recsign on a
+	 * screen of the launcher's */
+	if (over && sysrec_fewer(&g_now, g_now.ms)) record_half_over();
 	if (g_now.state != SYSREC_ENDED) return;
 	fprintf(stderr, "sysrec: %s: %s, %ld ms%s%s%s\n", g_now.path, g_now.saved ? "saved" : g_now.cut ? "cut short" : "not saved", g_now.ms,
 	        g_now.big ? ", its file at 4 GB" : g_now.full ? ", the card is full" : "", g_now.why[0] ? ": " : "", g_now.why);

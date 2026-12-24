@@ -203,9 +203,9 @@ void sysrec_look(sysrec *r)
 	snprintf(r->path, sizeof r->path, "%s", g_path);
 }
 
-bool sysrec_fewer(const sysrec *r)
+bool sysrec_fewer(const sysrec *r, long ms)
 {
-	if (g_fewer || r->state != SYSREC_ON || !r->half || r->ms < FEWER_FROM || r->ms >= FEWER_TO) return false;
+	if (g_fewer || r->state != SYSREC_ON || !r->half || ms < FEWER_FROM || ms >= FEWER_TO) return false;
 	return g_fewer = true;
 }
 

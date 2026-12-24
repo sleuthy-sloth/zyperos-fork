@@ -366,6 +366,7 @@ static void parse_line(char *line, diatom_msg *out)
 			snprintf(out->rec, sizeof out->rec, "%s", v);
 		else if (!strcmp(field, "recgpu")) out->recgpu = (strcmp(v, "1") == 0);
 		else if (!strcmp(field, "recms")) out->recms = (unsigned)strtoul(v, NULL, 10);
+		else if (!strcmp(field, "recagain")) out->recagain = v[0] == '1';
 		else if (!strcmp(field, "recwhole")) out->recwhole = v[0] == '1' ? 1 : v[0] == '2' ? 2 : 0;
 		else if (!strcmp(field, "menukeys"))
 			snprintf(out->menukeys, sizeof out->menukeys, "%s", v);

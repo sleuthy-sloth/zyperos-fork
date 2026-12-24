@@ -41,6 +41,32 @@ int main(void)
 	ck(at(0).open == 1 && at(DS_MS_HOLD_REC_WORDS).open == 1 && at(DS_MS_HOLD_REC_WORDS + DS_MS_QUICK).open == 0, "the words, and then none", 1);
 	for (uint32_t ms = DS_MS_HOLD_REC_WORDS; ms < DS_MS_HOLD_REC_WORDS + DS_MS_QUICK; ms += 10)
 		ck(at(ms + 10).open <= at(ms).open, "the words only close", 1);
+	{
+		/* The second words: closed before, up from their first moment, whole as
+		 * long as the first, and closed after; and the wait ends at each change */
+		const uint32_t from = DS_MS_HOLD_REC_WORDS + DS_MS_QUICK + 80, end = from + DS_MS_HOLD_REC_WORDS + 2 * DS_MS_QUICK;
+		float was = -1;
+
+		for (uint32_t ms = 0; ms < end + 2000; ms++) {
+			recpill_look l = at(ms), next = at(ms + 1);
+			const int wait = recpill_words_wait(ms, from);
+
+			recpill_again(ms, from, &l);
+			recpill_again(ms + 1, from, &next);
+			if (ms < from) ck(l.open == at(ms).open, "the first words are as they were", 1);
+			/* The curve comes to nothing a few ms before its end */
+			else if (ms < end - 10) ck(l.open > 0, "the second are up from their first moment", 1);
+			else if (ms >= end) ck(l.open == 0, "and close", 1);
+			if (ms >= from + DS_MS_QUICK && ms <= end - DS_MS_QUICK) ck(l.open == 1, "whole as long as the first", 1);
+			ck(ms != from + 20 || l.open > was, "they open", 1);
+			ck(wait == 0 || next.open == l.open || wait == 1, "no change while it waits", 1);
+			ck(wait >= 0 || ms >= end, "never only once they are over", 1);
+			was = l.open;
+			l = at(ms);
+			recpill_again(ms, 0, &l);
+			ck(l.open == at(ms).open, "with no second words, as ever", 1);
+		}
+	}
 	for (int i = 0; i < ww * wh; i++) memcpy(words + i * 4, (uint8_t[]){ 10, 250, 10, 255 }, 4);
 
 	for (size_t k = 0; k < sizeof SCALE / sizeof *SCALE; k++) {

@@ -259,9 +259,8 @@ static inline bool port_seen(const char *tag)
 /* How a recording of the screen ended, over a port (DESIGN.md 11.61): the
  * pop-ups portkeys shows, "saved", "full" (saved, as the card was almost
  * full), "big" (saved, its file at 4 GB), "none" (the card was too full for
- * any), "failed" and, as one begins, "half" (sysrec_fewer), each "light" and
- * "dark". The launcher makes them as one is asked for, PORT_REC_ARG and the
- * folder its video goes in, and ends: it opens no display. The first three
+ * any) and "failed", each "light" and "dark". The launcher makes them as one is asked for, PORT_REC_ARG and
+ * the folder its video goes in, and ends: it opens no display. The first three
  * have a NOTICE_SLOT, for a frame of the recording */
 #define PORT_REC_ARG   "--port-recording"
 #define PORT_REC_POPUP "/tmp/zyperos-port-rec-%s-%s.dtov"
@@ -269,6 +268,8 @@ static inline bool port_seen(const char *tag)
  * stop" (src/record.h's record_words): written as the port is handed over, and
  * again as a menu over it ends, which may have given the hold another button */
 #define PORT_REC_WORDS "/tmp/zyperos-port-rec-words.dtov"
+/* And its second ones (record_words_half) */
+#define PORT_REC_HALF  "/tmp/zyperos-port-rec-half.dtov"
 /* And "Shader / CRT", Next Shader's pop-up (DESIGN.md 11.61), one for each
  * shader your PICO-8 is offered (src/p8fx.h's p8fx_shaders) in each theme,
  * rendered when the hotkey has a key: the SHADERS name, then "light" or

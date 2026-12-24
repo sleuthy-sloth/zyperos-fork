@@ -546,6 +546,9 @@ typedef struct {
 	int  recwhole;
 	/* ...and recms=, how long the one that runs has, for its pill */
 	unsigned recms;
+	/* SETREC recagain=1: `path` is the pill's second words, and it opens
+	 * again with them */
+	int  recagain;
 	char layout[16];       /* SETSCREENS: a name from scr_layout_names */
 	char swap[4];          /* SETSCREENS: "1" | "0"; empty leaves it */
 	int  console;          /* RUN / SETCHEEVOS */
