@@ -5760,18 +5760,19 @@ Update's page (11.17) with its own words, and its own art.
   `runtimes.json`. And launch.sh puts PortMaster's own `PortMaster.sh` back
   over the shelf's each start, as PortMaster's update replaces only the
   folder's copy on a system it has no layout for.
-- **A port's missing runtimes** come at its start, in PortMaster's windows
-  and its English, nothing of ours drawn over a port
+- **A port's missing runtimes** come at its start, in PortMaster's windows and
+  its English, nothing of ours drawn over a port
   (`res/portmaster/port-runtimes.py` has the words). In the patch window,
-  before the port's setup: "Downloading DotNet 8.0.12, 30 MB (1 of 2)",
-  then "DotNet 8.0.12: 12 of 30 MB" at each tenth. As a start script mounts
-  one, PortMaster's message: the same first words, with "The port starts
-  when it is done.", then how far at each quarter. What stops it is one text that names every runtime still missing and what to do: no
-  network ("This port needs DotNet 8.0.12 and GMToolkit (151 MB). Connect
-  to Wi-Fi and start it again."), no room, or a download that did not
-  finish. A setup that failed says "The setup did not finish. Check that
-  all of the game's files are there, then start the port again.", unless
-  the port has a text of its own for it.
+  before the port's setup: "Downloading DotNet 8.0.12, 30 MB (1 of 2)", then
+  "DotNet 8.0.12: 12 of 30 MB" at each tenth. As a start script mounts one,
+  PortMaster's message: the same first words, with "The port starts when it is
+  done.", then how far at each quarter. What stops it is one text that names
+  every runtime still missing and what to do: no network ("This port needs
+  DotNet 8.0.12 and GMToolkit (151 MB). Connect to Wi-Fi and start it
+  again."), no room, or a download that did not finish. A setup that failed
+  says "The setup did not finish. Check that all of the game's files are
+  there, then start the port again.", unless the port has a text of its own
+  for it.
 
 Host shots: `--portmaster [running,nonet,nopython,installed,repair,failed,card]`,
 the page as the file ZYPEROS_PM_STATUS names says (`failed` with the log

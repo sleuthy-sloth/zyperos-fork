@@ -49,6 +49,10 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 LIST = "https://github.com/PortsMaster/PortMaster-New/releases/latest/download/ports.json"
 ARCH = "aarch64"
 MARGIN = 16 << 20       # room left on the card beside the runtimes
+# Written through to the card this often: 121 MB left for one fsync at the end
+# held a port quit then for longer than launch.sh's 4 s, and it was killed with
+# the file half there (a GKD Pixel 2)
+FLUSH = 4 << 20
 STOP, UNKNOWN = 10, 2
 
 
@@ -216,7 +220,7 @@ class Runtimes:
     def fetch(self, name, info, progress):
         """The file, into libs/ under its own name only when it is whole"""
         part = os.path.join(self.libs, "." + name + ".part")
-        md5, got = hashlib.md5(), 0
+        md5, got, flushed = hashlib.md5(), 0, 0
         try:
             try:
                 r = self.op.open(info["url"])
@@ -235,6 +239,10 @@ class Runtimes:
                     got += len(chunk)
                     if got > info["size"]:
                         break
+                    if got - flushed >= FLUSH:
+                        f.flush()
+                        os.fsync(f.fileno())
+                        flushed = got
                     progress(got)
                 f.flush()
                 os.fsync(f.fileno())
@@ -399,6 +407,9 @@ def run(mode, portmaster, what, gamedir="", script="", line="0"):
 
 
 if __name__ == "__main__":
-    # A port quit from the in-game menu ends this too: the half file goes
+    # A port quit from the in-game menu ends this too: the half file goes. The
+    # patch window starts the script from a thread of SDL's, and SDL blocks
+    # TERM in those, which every program below it inherits: taken back here
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(STOP))
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
     sys.exit(run(*sys.argv[1:]))

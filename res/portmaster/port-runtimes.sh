@@ -21,6 +21,13 @@
 # (port-env.sh, port-patch.sh). port-runtimes.py downloads what is missing.
 export BASH_ENV=/mnt/SDCARD/ZyperOS/portmaster/port-env.sh
 
+# What a download that was killed left (the handheld turned off in the
+# middle): it goes at the next port's start, whichever that is
+for pm_part in "$controlfolder"/libs/.*.squashfs.part; do
+  [ ! -f "$pm_part" ] || rm -f "$pm_part"
+done
+unset pm_part
+
 # mount, for the port's script: a runtime that is not there, or not all of
 # it, comes first. Everything else goes to the system's mount as it is.
 # PortMaster's scripts run it as "$ESUDO mount FILE FOLDER", and $ESUDO is

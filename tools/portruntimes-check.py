@@ -20,6 +20,7 @@ in $0, not the script's, and this check says "skipped"):
     that end with a code that means nothing;
   - a start script that mounts one.
 """
+import contextlib
 import hashlib
 import http.server
 import json
@@ -307,17 +308,21 @@ def patches(bash):
 
     c = Card(bash)
     c.srv.slow.add(D)
-    p = c.popen(c.script(PATCH))
+    # The window runs it from a thread SDL made, and SDL blocks TERM in those
+    p = c.popen(c.script(PATCH), preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM}))
     for _ in range(100):
         if list(c.libs.glob(".*.part")):
             break
         time.sleep(0.1)
     seen = [f.name for f in c.libs.iterdir()]
     os.killpg(p.pid, signal.SIGTERM)
+    time.sleep(0.8)         # launch.sh kills what is left after 1 s
+    left = [f.name for f in c.libs.iterdir()]
+    with contextlib.suppress(ProcessLookupError, PermissionError):     # macOS: only a zombie is left
+        os.killpg(p.pid, signal.SIGKILL)
     p.communicate(timeout=20)
-    time.sleep(0.3)
     check("a port quit in the middle of a download leaves no half runtime",
-          seen == ["." + D + ".part"] and c.whole() and c.data.exists(), (seen, list(c.libs.iterdir())))
+          seen == ["." + D + ".part"] and not left and c.data.exists(), (seen, left))
     (c.libs / ("." + G + ".part")).write_bytes(b"half")
     c.srv.slow.clear()
     end, text, lines = c.window(c.script(PATCH))
@@ -450,6 +455,12 @@ def starts(bash):
     out, rc = run(c, 'mount --bind a b; echo $?; mount --bad; echo $?; type -t mount > /dev/null && bash -c "mount c"')
     check("any other mount is the system's, its code too",
           out == ["MOUNT --bind a b", "0", "MOUNT --bad", "1", "MOUNT c", "END"], (out, c.err))
+    c.end()
+
+    c = Card(bash, there=[M])
+    (c.libs / ("." + G + ".part")).write_bytes(b"half")
+    out, rc = run(c, "")
+    check("what a power cut left goes as any port starts", c.whole(M) and out == ["END"], (out, sorted(c.libs.iterdir())))
     c.end()
 
     c = Card(bash)
