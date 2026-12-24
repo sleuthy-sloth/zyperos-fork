@@ -71,6 +71,11 @@ extern int shot_delete_ask;
 extern int shot_collect_page, shot_collect_delete;
 /* --collect-said K: one of Collections' messages (0 to 2) */
 extern int shot_collect_said;
+/* --shot-unread: the screen is drawn and what does not fit in it said, and
+ * --shot's file is left empty: tools/i18n-shots.py reads the words of most
+ * shots and the picture of few, and packing one into a PNG was a fifth of a
+ * shot's CPU */
+extern bool shot_unread;
 /* --zip-said: the message for a zip Diatom cannot unpack (src/gamefile.h) */
 extern int shot_zip_said;
 extern int shot_gm_said;

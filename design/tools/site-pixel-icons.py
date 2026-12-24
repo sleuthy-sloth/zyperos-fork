@@ -3,8 +3,8 @@
 steps), drawn as the ZyperOS videos draw theirs (video/src/kit/icons.ts): a
 20 x 20 grid, flat colours lit from the left and shaded on the right, and an
 outline in a dark shade of the icon's own colour. The padlock is the kit's
-own, reviewed for the videos; the microSD card is the kit's with a faint
-circuit in place of its lime label. Each icon is written at
+own, reviewed for the videos; the microSD card is the one microSD ZyperOS
+draws: a faint circuit on its face, and no label. Each icon is written at
 4 video pixels an art pixel, site/pixel/icons/<name>.png, and the page shows
 it at half that size. Zyper running (site/pixel/zyper-run.png) is the launcher's
 loading frames in one strip.
@@ -269,25 +269,13 @@ for y, r in enumerate(clyde):
             g.px(3 + x, 4 + y, 'D')
 ICONS['discord'] = (g, {'#': '#262b78', 'A': '#8c94f7', 'B': '#5865f2', 'C': '#4148c0', 'D': '#ffffff'})
 
-# The kit's own two (video/src/kit/icons.ts), as Tarik picked them for the videos
-KIT = {"sd": [["..##############..", ".#AAAAAAAAAAAAAA#.", ".#BCBCBCBCBCBCBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BBBBBBBBBBBB##..", ".#BBBBBBBBBBBB#...", ".#BBBBBBBBBBBB##..", ".#BBBBBBBBBBBBBB#.", ".#BEEEEEEEEEEEBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BFFFFFFFFFFFBB#.", ".#BGGGGGGGGGGGBB#.", ".#BBBBBBBBBBBBBB#.", ".#BBBBBBBBBBBBBB#.", "..##############.."], {"#": "#8f9396", "A": "#4a4d4b", "B": "#2b2d2c", "C": "#f2d27a", "D": "#d9a63e", "E": "#dcff7a", "F": "#bef23c", "G": "#8fb82a"}], "lock": [["....................", "....................", "........####........", "......##AAAA##......", ".....#AAAAAAAA#.....", "....#AAAAAAAAAA#....", "...#AAA######AAA#...", "...#AA#......#AA#...", "..#AAA#......#AAA#..", "..#AAA#......#AAA#..", "..#AA##########AA#..", ".#BBBBBBBBBBBBBBBB#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCC####CCCCCD#.", ".#BCCCCC####CCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BDDDDDDDDDDDDDDD#.", "..################.."], {"#": "#3a2e08", "A": "#c9c7bc", "B": "#e2ff8a", "C": "#bef23c", "D": "#8fb82a"}]}
+# The two the videos' kit has too (video/src/kit/icons.ts). The microSD card:
+# its gold contacts, the notch on its side, and a faint circuit on its face
+# (three lines down from the contacts, each to its pad, and one short run, a
+# shade above the card). It is the one microSD card ZyperOS draws.
+KIT = {"sd": [["..##############..", ".#AAAAAAAAAAAAAA#.", ".#BCBCBCBCBCBCBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BDBDBDBDBDBDBB#.", ".#BBBBBBBBBBBB##..", ".#BBBBBBBBBBBB#...", ".#BBBBBBBBBBBB##..", ".#BTBTBBBBBBTBBB#.", ".#BTBTBBBBBBTBBB#.", ".#BTBTTTTTTBTBBB#.", ".#BTBBBBBBTBTBBB#.", ".#BTBBBBBBTBPBBB#.", ".#BTTTPBBBTBBBBB#.", ".#BBBBBBBBTBBBBB#.", ".#BBBBBBBBPBBBBB#.", ".#BBPTTTPBBBBBBB#.", ".#BBBBBBBBBBBBBB#.", ".#BBBBBBBBBBBBBB#.", "..##############.."], {"#": "#8f9396", "A": "#4a4d4b", "B": "#2b2d2c", "C": "#f2d27a", "D": "#d9a63e", "T": "#3a3d3b", "P": "#5a5e5b"}], "lock": [["....................", "....................", "........####........", "......##AAAA##......", ".....#AAAAAAAA#.....", "....#AAAAAAAAAA#....", "...#AAA######AAA#...", "...#AA#......#AA#...", "..#AAA#......#AAA#..", "..#AAA#......#AAA#..", "..#AA##########AA#..", ".#BBBBBBBBBBBBBBBB#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCC####CCCCCD#.", ".#BCCCCC####CCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCC##CCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BCCCCCCCCCCCCCCD#.", ".#BDDDDDDDDDDDDDDD#.", "..################.."], {"#": "#3a2e08", "A": "#c9c7bc", "B": "#e2ff8a", "C": "#bef23c", "D": "#8fb82a"}]}
 for _k, (_rows, _pal) in KIT.items():
     ICONS[_k] = (_rows, _pal)
-
-# The site's microSD: the kit's card and contacts, with a faint circuit where
-# the kit has its lime label: three lines down from the contacts, each to its
-# pad, and one short run, a shade above the card
-_sd = [list(r) for r in KIT["sd"][0]]
-for _y in range(11, 19):
-    for _x in range(2, 14):
-        _sd[_y][_x] = 'B'
-for _x, _y in [*[(3, y) for y in range(10, 16)], *[(x, 15) for x in range(3, 7)],
-               *[(5, y) for y in range(10, 13)], *[(x, 12) for x in range(5, 11)], *[(10, y) for y in range(12, 18)],
-               *[(12, y) for y in range(10, 15)], *[(x, 18) for x in range(4, 9)]]:
-    _sd[_y][_x] = 'T'
-for _x, _y in [(6, 15), (10, 17), (12, 14), (4, 18), (8, 18)]:
-    _sd[_y][_x] = 'P'
-ICONS['sd'] = (["".join(r) for r in _sd], {**KIT["sd"][1], 'T': '#3a3d3b', 'P': '#5a5e5b'})
 
 # people, for the Discord count beside GitHub's star: two figures, the one
 # behind darker and set apart by a line, in Discord's blurple, on the star's

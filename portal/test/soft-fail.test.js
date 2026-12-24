@@ -258,6 +258,28 @@ describe("a step or a program's call", () => {
     }
     expect((await one("SELECT (SELECT COUNT(*) FROM votes) + (SELECT COUNT(*) FROM comments) AS n")).n).toBe(0);
   });
+  it("a comment's gives its words back, and says that its files were not saved; one that was written says so", async () => {
+    const [c] = await signedIn("sami"), id = await request({ status: "accepted" }), NOT = "Your comment was not saved, nor any file picked with it. This is what you wrote:";
+    const say = (DB, files = [], cookie = c) => { const f = new FormData(); f.append("body", " My <long> words\r\nof an hour "); for (const x of files) f.append("pics", x); return call(`/board/${id}/comment`, { method: "POST", cookie, body: f, envOver: { DB, PAGE_CACHE_SECONDS: "300" } }); };
+    const zipped = new File([await tarGz(["a/about.txt"])], "logs.tar.gz");
+    // Every query refused, and the writes only: the request was read by then
+    for (const DB of [refusing(), refusing({ reads: false })]) for (const files of [[], [zipped]]) {
+      const r = await say(DB, files), t = await r.text();
+      expect(r.status).toBe(503);
+      expect(t).toContain(NOT);
+      expect(t).toMatch(/<blockquote class="exact unsaved">My &lt;long&gt; words\r?\nof an hour<\/blockquote>/);
+      expect(t).toContain("was not saved: do it again");
+    }
+    expect((await one("SELECT (SELECT COUNT(*) FROM comments) + (SELECT COUNT(*) FROM media) AS n")).n).toBe(0);
+    // Refused between the comment and its files
+    const until = re => { const no = refusing(); return { prepare: sql => (re.test(sql) ? no : env.DB).prepare(sql), batch: l => env.DB.batch(l) }; };
+    const r = await say(until(/^INSERT INTO media/), [zipped]), t = await r.text();
+    expect([r.status, t.includes(NOT)]).toEqual([503, false]);
+    expect(t).toContain("Your comment was saved. Not all of its files may be: look after that, and add what is missing.");
+    expect((await one("SELECT COUNT(*) AS n FROM comments")).n).toBe(1);
+    // Another form's page has no such words
+    expect(await (await call(`/board/${id}/vote`, { method: "POST", cookie: c, form: { body: "Words" }, envOver: DOWN })).text()).not.toContain("unsaved");
+  });
   it("programs get JSON with 503: a tool, a machine, the stamp, the webhooks, a form in the background", async () => {
     const [m, p] = await signedIn("tarik", { github: "tarikbc", maint: true }), tok = await toolToken(m), { token } = await newMachine(env, p, "Mac");
     const body = '{"action":"opened"}', key = await crypto.subtle.importKey("raw", new TextEncoder().encode("gh"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);

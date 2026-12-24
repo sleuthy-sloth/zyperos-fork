@@ -61,11 +61,14 @@ object CardReaders {
             }
             val labels = data.handhelds.filter { !it.carried() }.map { it.bootLabel }
             val card = CardProbe.read(disk, labels)
-            val device = card.system?.let { data.byBootLabel(it)?.id }
+            val system = card.system?.let { data.byBootLabel(it)?.id }
+            // A handheld its system's image carries that the card's own file names (the Brick Pro on a
+            // Brick card): the card is that one's, so it is picked for it and an update keeps its line
+            val device = CardProbe.carriedOf(disk, card, data, system) ?: system
             // A handheld with screen panels: the one its card's boot file picks, which an update keeps
-            val panel = CardProbe.panelOf(disk, card, data.panels(device))
+            val panel = CardProbe.panelOf(disk, card, data.panels(system))
             // A handheld with boards: the lines its card's own boot file has, which an update keeps
-            val boardLines = if (device != null && data.handheld(device)?.boards == true) CardProbe.boardLinesOf(disk, card, data.r36s) else null
+            val boardLines = if (system != null && data.handheld(system)?.boards == true) CardProbe.boardLinesOf(disk, card, data.r36s) else null
             return CardInfo(total, device, card.started, card.label, panel = panel, boardLines = boardLines)
         } finally {
             dev.close()

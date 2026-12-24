@@ -8,6 +8,13 @@ rules = [{ type = "Data", globs = ["**/*.ttf"] }]
 # AsyncLocalStorage: the signed-in person, found once a request (src/ctx.js)
 compatibility_flags = ["nodejs_als"]
 workers_dev = false
+# Never turn on Workers caching here (cache = { enabled = true }). Its key has
+# no cookie in it, so one person's page or a private log would go to anybody
+# who asks for the address: an answer of status 200 with no Cache-Control is
+# kept for 2 hours. Every answer says its own now (said() in src/index.js), but
+# a hit runs no code, so what is hidden or taken down meanwhile stays until a
+# purge, and those are limited to a few a minute.
+
 # The Board, the thank-you page after a tip, and the OAuth discovery documents
 # coding tools read at the site's root
 routes = [

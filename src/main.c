@@ -5481,6 +5481,32 @@ static void start_reached_home(void)
  * be said, 2 said or nothing to say. */
 static int      g_lb_state;
 static lastboot g_lb_say;
+/* The launcher before this one crashed (src/crashrec.h's record, found at
+ * this one's start): its summary, "HC", said when the handheld itself did
+ * not restart this start. The record's own time makes the same record the
+ * same report, so a record that stays in /run is said once. */
+static lastboot g_lb_crash;
+
+/* Where the launcher's own crash is recorded (src/crashrec.h), or
+ * $ZYPEROS_CRASHREC on a computer, as $ZYPEROS_LASTBOOT_RUN is the summary's
+ * (tools/restartkey-check.py crashes a launcher and starts the next) */
+static const char *crashrec_path(void)
+{
+	const char *p = getenv("ZYPEROS_CRASHREC");
+
+	return p && *p ? p : CRASHREC_PATH;
+}
+
+static void lastboot_crash_seen(const char *record)
+{
+	struct stat st;
+	struct tm tm;
+	char when[24] = "";
+
+	if (stat(record, &st) == 0 && localtime_r(&st.st_mtime, &tm))
+		strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);
+	lastboot_crash(&g_lb_crash, when, ZYPEROS_VERSION, plat_profile()->id);
+}
 
 static void lastboot_watch(void)
 {
@@ -5492,7 +5518,12 @@ static void lastboot_watch(void)
 		lastboot run, kept;
 
 		g_lb_state = 2;
-		if (!lastboot_read(run_path && *run_path ? run_path : LASTBOOT_RUN, &run)) return;
+		if (!lastboot_read(run_path && *run_path ? run_path : LASTBOOT_RUN, &run)) {
+			/* No restart of the handheld: a crash of ZyperOS itself, if
+			 * the launcher before this one left its record */
+			if (!g_lb_crash.valid) return;
+			run = g_lb_crash;
+		}
 		lastboot_read(path, &kept);
 		if (!lastboot_due(&run, &kept, (long)time(NULL), &g_lb_say)) {
 			fprintf(stderr, "lastboot: %s%c said before\n", run.stage, run.reason);
@@ -7423,7 +7454,7 @@ int main(int argc, char *argv[])
 	/* A crash says where it was, in the log and in a record the next start
 	 * makes a report of (src/crashrec.h), in every one of this binary's
 	 * modes */
-	crashrec_install(CRASHREC_PATH, ZYPEROS_VERSION);
+	crashrec_install(crashrec_path(), ZYPEROS_VERSION);
 	/* The handheld the boot names, where the image carries more than one
 	 * (the R36S's carries the R36S Plus: src/profile.c), first: the canvas
 	 * is its screen's, and every mode below lays out on it */
@@ -7439,11 +7470,18 @@ int main(int argc, char *argv[])
 	if (argc > 1 && !strcmp(argv[1], ALSA_TRY_ARG)) return alsa_try_main(argc, argv);
 	/* The launcher before this one crashed: its record made a report, as a
 	 * kernel panic's is, by plastron's crashlog (the Pixel 2's) */
-	if (crashrec_waiting(CRASHREC_PATH) && access(CRASHLOG, X_OK) == 0) {
-		char *cl[] = { CRASHLOG, "--launcher", CRASHREC_PATH, NULL };
+	if (crashrec_waiting(crashrec_path())) {
+		/* ...and Zyper says it on the home, with its code (lastboot_watch);
+		 * read before crashlog takes the record away */
+		lastboot_crash_seen(crashrec_path());
+		if (access(CRASHLOG, X_OK) == 0) {
+			char *cl[] = { CRASHLOG, "--launcher", (char *)crashrec_path(), NULL };
 
-		fprintf(stderr, "crash: the launcher before this one crashed: %s\n",
-		        plat_spawn_detached(cl, NULL, "/") ? "its record handed to crashlog" : "crashlog would not start");
+			fprintf(stderr, "crash: the launcher before this one crashed: %s\n",
+			        plat_spawn_detached(cl, NULL, "/") ? "its record handed to crashlog" : "crashlog would not start");
+		} else {
+			fprintf(stderr, "crash: the launcher before this one crashed: its record is in this log\n");
+		}
 	}
 #if defined(__linux__) && !defined(ZYPEROS_DESK)
 	/* The risky parts' lines in the kernel's log too, which outlives a
@@ -7633,6 +7671,7 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--collect-page") && i + 1 < argc) shot_collect_page = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--collect-delete")) shot_collect_delete = 1;
 		else if (!strcmp(argv[i], "--collect-said") && i + 1 < argc) shot_collect_said = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--shot-unread")) shot_unread = true;
 		else if (!strcmp(argv[i], "--zip-said")) shot_zip_said = 1;
 		else if (!strcmp(argv[i], "--info-art")) shot_info_art = true;
 		/* The Buttons page a game with its own buttons opens from its details */
@@ -9082,8 +9121,6 @@ int main(int argc, char *argv[])
 		/* A full charge asked for ends with the cable out, here too */
 		if (!on_charger()) remove(CHG_FULL_ONCE);
 		charge_limit_apply();
-		g_throttle_c = throttle_load();
-		throttle_apply();
 		g_aout_policy = aout_load();
 		g_channels = channels_load();
 
@@ -9264,6 +9301,10 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 	t_mark("video");
+	/* After the screen, which picks the profile's panel_twin
+	 * (plat_profile_panel) and so its default */
+	g_throttle_c = throttle_load();
+	throttle_apply();
 	a.r = plat_renderer();
 	tour_hint_draw_set(keyhints_width, tour_hint);
 	t_mark("renderer");
@@ -9868,6 +9909,26 @@ int main(int argc, char *argv[])
 		up_news_watch();
 		ra_news_watch();
 		dl_news_watch();
+		/* While he waits with the restart's key row (11.70): X opens Report
+		 * a Bug, whose link has the code; any other press puts him away and
+		 * still does its own job below, so he never holds the home up */
+		if (g_heatpop.on && g_heatpop.wait) {
+			int b;
+
+			if (a.in.pressed[IN_X]) {
+				g_heatpop.on = false;
+				fprintf(stderr, "lastboot: X opened Report a Bug\n");
+				uisound_play(DS_SOUND_ACCEPT);
+				report_screen(&a);
+				continue;
+			}
+			for (b = 0; b < IN_COUNT; b++)
+				if (a.in.pressed[b]) {
+					fprintf(stderr, "lastboot: put away by a press\n");
+					heatpop_away(plat_now_ms());
+					break;
+				}
+		}
 
 		/* SELECT is MP4, on the shelf and on every screen but a running
 		 * game - see mp4_open. Before the shelf's own keys, which do not use

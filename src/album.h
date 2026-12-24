@@ -85,10 +85,11 @@ typedef struct { const char *folder; } alb_sys;
  * clock. And a recording's few reads for its length. How many; 0 and *out
  * NULL for none; -1 with no memory.
  *
- * A recording cut short by a power-off is no file of the player's: what
- * zyrec left of it (src/recproto.h, RECP_PART), with no zyrec holding it any
- * more, is taken off the card as its folder is read. The home counts the
- * pictures as the launcher starts, so that is when.
+ * A recording cut short by a power-off or a crash (src/recproto.h, RECP_PART),
+ * with no zyrec holding it any more, is made whole by the card's zyrec as its
+ * folder is read and listed from the next look on, or taken off the card
+ * where there is too little of it. The home counts the pictures as the
+ * launcher starts, so that is when.
  *
  * It takes as long as the card has pictures (10,000 in Pictures/ are half a
  * second on the Pixel 2), so the page runs it off the frame: `stop` (NULL
