@@ -267,18 +267,27 @@ static bool refused(int secs)
 
 static void room_again(size_t n, size_t file_n)
 {
-	int was;
+	int was, said;
 
 	put(file_n);
 	start(n);
 	game_saves(0xe1);
 	room = 0;
+	said = errors;
 	check(refused(5) && is_old(file_n), "a full card as the game saves, a file of %zu on a core's %zu", file_n, n);
 	check(!refused(2), "not tried again at every look");
 	check(refused(20), "tried again after a while, still full");
+	check(refused(20) && errors == said + 1, "and said in the log once: %d", errors - said);
 	room = -1;
 	later += 15;
 	check(play_on() && is_saved(n, file_n), "room again: the save is written, the game having saved no more");
+	said = errors;
+	game_saves(0xe4);
+	room = 0;
+	check(refused(5) && errors == said + 1, "full again after that: said again");
+	room = -1;
+	later += 15;
+	check(play_on() && is_saved(n, file_n), "and written again");
 	was = renames;
 	later += 60;
 	{ int k; for (k = 0; k < 64; k++) diatom_save_tick(); }

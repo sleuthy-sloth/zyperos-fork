@@ -6,8 +6,13 @@
 #ifndef SAVEALONE_H
 #define SAVEALONE_H
 
-/* None of it for a battery save */
-void diatom_port_log(diatom_log_level l, const char *m) { (void)l; (void)m; }
+/* None of it for a battery save but the log */
+static int errors;              /* said in the log */
+void diatom_port_log(diatom_log_level l, const char *m)
+{
+	(void)m;
+	if (l == DIATOM_LOG_ERROR) __atomic_add_fetch(&errors, 1, __ATOMIC_SEQ_CST);
+}
 uint32_t diatom_cheevos_progress_size(void) { return 0; }
 bool diatom_cheevos_progress_save(uint8_t *b, uint32_t n) { (void)b; (void)n; return false; }
 void diatom_cheevos_progress_restore(const uint8_t *b, uint32_t n) { (void)b; (void)n; }

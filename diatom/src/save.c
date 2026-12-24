@@ -178,7 +178,7 @@ static void card_path(const char *path, char *out, size_t n)
  * name the file has on the card (card_path). `tail`, when there is one, goes
  * after the data in the same file. */
 static bool write_atomic_tail(const char *path, const void *data, size_t n,
-                              const void *tail, size_t tail_n)
+                              const void *tail, size_t tail_n, bool say)
 {
 	char tmp[1088], real[1024];
 	int  fd;
@@ -186,12 +186,12 @@ static bool write_atomic_tail(const char *path, const void *data, size_t n,
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 	if (fd < 0) {
-		logf_(DIATOM_LOG_ERROR, "save: open %s: %s", tmp, strerror(errno));
+		if (say) logf_(DIATOM_LOG_ERROR, "save: open %s: %s", tmp, strerror(errno));
 		return false;
 	}
 	if (write(fd, data, n) != (ssize_t)n ||
 	    (tail_n && write(fd, tail, tail_n) != (ssize_t)tail_n)) {
-		logf_(DIATOM_LOG_ERROR, "save: write %s: %s", tmp, strerror(errno));
+		if (say) logf_(DIATOM_LOG_ERROR, "save: write %s: %s", tmp, strerror(errno));
 		close(fd);
 		unlink(tmp);
 		return false;
@@ -200,7 +200,7 @@ static bool write_atomic_tail(const char *path, const void *data, size_t n,
 	close(fd);
 	card_path(path, real, sizeof real);
 	if (rename(tmp, real) != 0) {
-		logf_(DIATOM_LOG_ERROR, "save: rename %s: %s", path, strerror(errno));
+		if (say) logf_(DIATOM_LOG_ERROR, "save: rename %s: %s", path, strerror(errno));
 		unlink(tmp);
 		return false;
 	}
@@ -209,7 +209,7 @@ static bool write_atomic_tail(const char *path, const void *data, size_t n,
 
 static bool write_atomic(const char *path, const void *data, size_t n)
 {
-	return write_atomic_tail(path, data, n, NULL, 0);
+	return write_atomic_tail(path, data, n, NULL, 0, true);
 }
 
 bool diatom_write_atomic(const char *path, const void *data, size_t n)
@@ -221,7 +221,7 @@ static void *writer(void *arg)
 {
 	pthread_mutex_lock(&g_mx);
 	for (;;) {
-		bool ok;
+		bool ok, say;
 
 		while (!g_pending && !g_stop)
 			pthread_cond_wait(&g_cv, &g_mx);
@@ -229,7 +229,10 @@ static void *writer(void *arg)
 		g_pending = false;
 		pthread_mutex_unlock(&g_mx);
 
-		ok = write_atomic_tail(g_sram_path, g_staging, g_sram_size, g_tail, g_tail_size);
+		/* A full card's refusal said once, not at every try after it */
+		say = !__atomic_load_n(&g_refused, __ATOMIC_ACQUIRE);
+		ok = write_atomic_tail(g_sram_path, g_staging, g_sram_size, g_tail, g_tail_size, say);
+		if (ok && !say) logf_(DIATOM_LOG_INFO, "save: the card takes it again: %s", g_sram_path);
 		__atomic_store_n(&g_refused, !ok, __ATOMIC_RELEASE);
 
 		pthread_mutex_lock(&g_mx);
@@ -509,7 +512,7 @@ void diatom_save_flush(void)
 
 	/* Synchronous on purpose. This runs on the exit and signal paths, where a
 	 * stall costs nothing and a missed write costs the player's progress. */
-	if (write_atomic_tail(g_sram_path, g_sram, g_sram_size, g_tail, g_tail_size)) {
+	if (write_atomic_tail(g_sram_path, g_sram, g_sram_size, g_tail, g_tail_size, true)) {
 		memcpy(g_shadow, g_sram, g_sram_size);
 		__atomic_store_n(&g_refused, 0, __ATOMIC_RELEASE);
 		logf_(DIATOM_LOG_INFO, "save: flushed %zu bytes to %s",
