@@ -6,7 +6,7 @@
 
 Its release runs it over the built image: the graphics driver and OpenAL ask
 for no libstdc++.so.6, which a port may bring in an old version, and the
-OpenGL ES library offers glMapBufferOES and glUnmapBufferOES. Here each fault
+OpenGL ES library offers the names of GL_OES_mapbuffer. Here each fault
 is made once, in small 32- and 64-bit libraries that hold only what a
 library asks for and offers, and must be found and named. No image is built.
 """
@@ -18,7 +18,7 @@ import sys
 
 SCRIPT = "plastron/scripts/ports-own-cxx.py"
 CXX = "libstdc++.so.6"
-OES = ["glMapBufferOES", "glUnmapBufferOES"]
+OES = ["glGetBufferPointervOES", "glMapBufferOES", "glUnmapBufferOES"]
 GL = ["glMapBufferRange", "glUnmapBuffer"]
 
 
@@ -124,13 +124,14 @@ def main():
     faults("1.1.2's image", root("v112", **old),
            *["%s/%s" % (d, w) for d in ("/usr/lib", "/usr/lib32") for w in (
                "libgallium-26.2.6.so (Mesa's driver) asks for libstdc++.so.6", "libopenal.so.1 (OpenAL) asks for libstdc++.so.6",
-               "libGLESv2.so.2 does not offer glMapBufferOES", "libGLESv2.so.2 does not offer glUnmapBufferOES")])
+               *("libGLESv2.so.2 does not offer " + n for n in OES))])
     faults("the 32-bit driver alone asking for libstdc++.so.6", root("one32", gallium32=old["gallium32"]),
            "/usr/lib32/libgallium-26.2.6.so (Mesa's driver) asks for libstdc++.so.6")
-    faults("glUnmapBufferOES alone missing", root("one-name", gles64=library(True, [], GL + OES[:1])),
-           "/usr/lib/libGLESv2.so.2 does not offer glUnmapBufferOES")
+    for n in OES:
+        faults(n + " alone missing", root("no-" + n, gles64=library(True, [], GL + [o for o in OES if o != n])),
+               "/usr/lib/libGLESv2.so.2 does not offer " + n)
     faults("a name asked for and not offered", root("wanted", gles32=library(False, [], GL + OES[1:], OES[:1])),
-           "/usr/lib32/libGLESv2.so.2 does not offer glMapBufferOES")
+           "/usr/lib32/libGLESv2.so.2 does not offer " + OES[0])
     faults("OpenAL offering the C++ library it has inside", root("leak", openal64=library(
         True, ["libc.so.6"], ["alcOpenDevice", "_ZNSt6thread4joinEv", "__cxa_throw"])),
         "/usr/lib/libopenal.so.1 (OpenAL) offers the C++ library's own names (_ZNSt6thread4joinEv and 1 more)")

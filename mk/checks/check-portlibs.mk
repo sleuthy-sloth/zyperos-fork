@@ -46,5 +46,5 @@ CHECKS += check-portlibs
 #| ports' post-build links the menu's font into /usr/share/fonts; and on aarch64 that post-build tries the
 #| image's ash (`check-ashwait`) and stops when it fails; and `scripts/ports-own-cxx.py`, which the release
 #| runs over every built image, over made-up ones: the graphics driver and OpenAL ask for no libstdc++.so.6 (a port
-#| that brings an old one had no OpenGL on 1.1.2) and offer none of its names, and OpenGL ES offers glMapBufferOES
-#| and glUnmapBufferOES, with 1.1.2's image failing on each of those (no image built)
+#| that brings an old one had no OpenGL on 1.1.2) and offer none of its names, and OpenGL ES offers the three
+#| names of GL_OES_mapbuffer, with 1.1.2's image failing on each of those (no image built)

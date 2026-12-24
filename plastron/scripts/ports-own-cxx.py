@@ -21,10 +21,12 @@ Mesa's Vulkan driver, where an image has it, is held to the same.
 Mesa with LLVM (llvmpipe, QEMU's image) is the exception: LLVM's library
 speaks C++ with it, so both must use one libstdc++.so.6.
 
-glMapBufferOES and glUnmapBufferOES (GL_OES_mapbuffer) are in OpenGL ES 2's
-library by name on the systems the ports were made on, and Asphalt 7 links
-them so: "UNRESOLVED import" on 1.1.2, exit 2. The patches in
-package/mesa3d-px2 and board/zyperos/patches/libglvnd add them.
+glMapBufferOES, glUnmapBufferOES and glGetBufferPointervOES
+(GL_OES_mapbuffer) are in OpenGL ES 2's library by name on the systems the
+ports were made on. Asphalt 7 links the first two so ("UNRESOLVED import" on
+1.1.2, exit 2), and Need for Speed: Most Wanted all three ("3 relocations are
+unresolved"). The patches in package/mesa3d-px2 and
+board/zyperos/patches/libglvnd add them.
 
 Each is read from the file itself (its dynamic section and symbols), in
 /usr/lib, and in /usr/lib32 where the root has the 32-bit ARM loader.
@@ -36,7 +38,7 @@ import struct
 import sys
 
 CXX = "libstdc++.so.6"
-GLES = ("glMapBufferOES", "glUnmapBufferOES")
+GLES = ("glGetBufferPointervOES", "glMapBufferOES", "glUnmapBufferOES")
 SHT_DYNAMIC, SHT_DYNSYM, DT_NEEDED = 6, 11, 1
 
 
