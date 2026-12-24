@@ -17,13 +17,22 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define PACE_BUSY_MS 6.0
+#include "../capshare.h"
+
+#define PACE_BUSY_MS (CAP_FULL / 1000.0)
 #define PACE_CALM_MS 4.0
 #define PACE_CALM_S  10
 #define PACE_CALM_MOST 80
+/* The least it goes down to: a picture of half the size costs little already,
+ * and is chosen for a full GPU, so it is not taken down as far */
+#define PACE_LEAST      10
+#define PACE_LEAST_HALF 20
+#define PACE_NONE  0.001          /* ms: known, and there was no wait */
+#define PACE_KNOWN 6              /* so many pictures say how full it is */
 
 typedef struct {
-	int     most, fps;
+	int     most, least, fps;
+	double  mid;              /* the middle wait, ms: the last second's, or so far; 0 not known */
 	double  took[128];
 	int     n;
 	int64_t from;             /* the second under way, ns */
@@ -34,6 +43,7 @@ typedef struct {
 void pace_open(pace *p, int most);
 /* The readers' most, as they come and go */
 void pace_most(pace *p, int most);
+void pace_least(pace *p, int least);
 /* A picture at `ns` was waited for `ms`; true where p->fps is another now */
 bool pace_took(pace *p, int64_t ns, double ms);
 

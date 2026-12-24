@@ -24,6 +24,7 @@ typedef struct {
 	long ms;                    /* how long it has run, or is */
 	bool saved, full;           /* full: the card's room ended it, or let none begin */
 	bool big;                   /* its file came to the largest there is */
+	bool half;                  /* made at half the size, for a game that has the GPU full */
 	bool cut;                   /* it ended with no word: Album makes it whole (album.h) */
 	char path[1100];
 	char why[120];              /* not saved: what zyrec said */

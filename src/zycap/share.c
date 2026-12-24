@@ -119,3 +119,8 @@ void share_tick(share *s, int64_t at, int64_t ns)
 	__atomic_store_n(&h->tick_ns, ns, __ATOMIC_RELAXED);
 	__atomic_store_n(&h->tick_seq, h->tick_seq + 1, __ATOMIC_RELEASE);
 }
+
+void share_waited(share *s, double ms)
+{
+	__atomic_store_n(&((cap_head *)(void *)s->base)->waited, (uint32_t)(ms * 1000 + 0.5), __ATOMIC_RELEASE);
+}

@@ -30,6 +30,11 @@ const uint8_t *capture_picture(capture *c, cap_slot *is);
 void capture_from(capture *c, int64_t at);
 int  capture_sound(capture *c, const int16_t **pcm, int64_t *at);
 
+/* How long the GPU is waited for, microseconds, 0 not known (cap_head.waited);
+ * and another size and rate from now on */
+uint32_t capture_waited(const capture *c);
+void     capture_want(capture *c, int fps, bool half);
+
 /* The place that is heard now */
 int64_t capture_now(const capture *c);
 int     capture_rate(const capture *c);

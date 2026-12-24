@@ -165,3 +165,15 @@ int capture_sound(capture *c, const int16_t **pcm, int64_t *at)
 int64_t capture_now(const capture *c) { return cap_at(c->base, now_ns()); }
 
 int capture_rate(const capture *c) { return (int)((const cap_head *)c->base)->rate; }
+
+uint32_t capture_waited(const capture *c)
+{
+	return __atomic_load_n(&((const cap_head *)c->base)->waited, __ATOMIC_ACQUIRE);
+}
+
+void capture_want(capture *c, int fps, bool half)
+{
+	const cap_want w = { (uint32_t)fps, half ? CAP_HALF : CAP_WHOLE };
+
+	(void)!send(c->fd, &w, sizeof w, 0);   /* one that went is heard of at the next wait */
+}

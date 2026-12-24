@@ -206,6 +206,7 @@ static bool picture(int64_t now, int64_t *given)
 			fprintf(stderr, "zycap: %d pictures a second\n", Z.pace.fps);
 			serve_note(&Z.door, CAP_CHANGED, (uint32_t)Z.pace.fps, serve_size(&Z.door));
 		}
+		share_waited(&Z.mem, Z.pace.mid);
 	}
 	return true;
 }
@@ -259,6 +260,7 @@ static void run(bool stay)
 		if (!on) {
 			on = true;
 			pace_open(&Z.pace, (int)serve_fps(&Z.door));
+			share_waited(&Z.mem, 0);
 			listen_on();
 			given = 0;
 			fprintf(stderr, "zycap: %d pictures a second, %s\n", Z.pace.fps, source_name());
@@ -269,6 +271,7 @@ static void run(bool stay)
 			next += SECOND / Z.pace.fps;
 		}
 		pace_most(&Z.pace, (int)serve_fps(&Z.door));
+		pace_least(&Z.pace, serve_size(&Z.door) == CAP_HALF ? PACE_LEAST_HALF : PACE_LEAST);
 		if (said) serve_answer(&Z.door, (uint32_t)Z.pace.fps, serve_size(&Z.door));
 		now = now_ns();
 		if (now >= next) {

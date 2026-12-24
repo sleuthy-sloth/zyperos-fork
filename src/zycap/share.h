@@ -26,5 +26,7 @@ const uint8_t *share_newest(const share *s, cap_slot *is);
  * there already stays. */
 void share_sound(share *s, int64_t at, const int16_t *pcm, int64_t n);
 void share_tick(share *s, int64_t at, int64_t ns);
+/* The GPU's wait, for a reader to choose its size by */
+void share_waited(share *s, double ms);
 
 #endif

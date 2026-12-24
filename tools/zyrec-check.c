@@ -10,6 +10,7 @@
  *     zyrec-check --read FILE     what a file is, in one line (diatom/test/rec.py) */
 #include "../src/capshare.h"
 #include "../src/recproto.h"
+#include "../src/zyrec/core.h"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -866,6 +867,51 @@ static int system_check(void)
 		waitpid(cap, NULL, 0);
 		close(s);
 		unlink(last);
+	}
+
+	printf("the size, by how full the GPU is\n");
+	for (int i = 0; i < 3; i++) {
+		static const char *const busy[] = { "9", "2", "9" };
+		const char *saved;
+
+		/* Full; with room; and full, but over before that was known */
+		setenv("ZYCAP_FAKE_BUSY", busy[i], 1);
+		cap = capture_start("nv12");
+		s = screen();
+		screen_says(s, CAP_CLEAR);
+		start_system(&j, "size.mp4");
+		usleep(i == 2 ? 120000 : 3400000);
+		r = stop(&j, 0);
+		saved = strstr(j.said, "SAVED");
+		ms = -1;
+		if (saved) sscanf(saved, "SAVED\tms=%lf", &ms);
+		read_back(j.out, &g);
+		if (i == 2) {
+			ck(r == 0 && g.ok && g.w == 320 && ms > 0 && ms < 600, "stopped before it is known: a whole file", "exit %d, %d, %s", r, g.w, j.said);
+		} else if (i == 1) {
+			ck(r == 0 && g.w == 320 && g.h == 240 && !strstr(j.said, "HALF"), "room: the panel's size", "%dx%d, %s", g.w, g.h, j.said);
+			flashes(&g, 2);
+		} else {
+			ck(r == 0 && g.w == 160 && g.h == 120 && !strncmp(j.said, "HALF\n", 5), "full: half of each side, and it says so", "%dx%d, %s", g.w, g.h, j.said);
+			ck(near((double)g.w * g.sar_n / g.sar_d / g.h, 4.0 / 3, 0.01), "the panel's shape", "%d:%d", g.sar_n, g.sar_d);
+			ck(ms > 3000 && ms < 3700 && near(g.vlen, g.alen, 0.05), "from its first moment, the one before that was known", "%.0f, %.3f %.3f", ms, g.vlen, g.alen);
+			ck(near(g.y0, 66, 3) && near(g.u0, 147, 3) && near(g.v0, 112, 3), "the first picture made smaller is the picture", "%u %u %u", g.y0, g.u0, g.v0);
+			flashes(&g, 2);
+		}
+		kill(cap, SIGTERM);
+		waitpid(cap, NULL, 0);
+		close(s);
+	}
+	unsetenv("ZYCAP_FAKE_BUSY");
+
+	printf("the core\n");
+	{
+		static const int even[] = { 40, 38, 41, 30 }, one[] = { 90, 60, 20, 60 };
+
+		ck(core_pick(even, 4, -1) == 3, "at first the one the others leave most of", "%d", core_pick(even, 4, -1));
+		ck(core_pick(even, 4, 0) == 0, "not from one to another that is much the same", "%d", core_pick(even, 4, 0));
+		ck(core_pick(one, 4, 0) == 2, "but from one that a game fills", "%d", core_pick(one, 4, 0));
+		ck(core_pick(one, 1, 0) == 0 && core_pick(one, 0, -1) == -1 && core_pick(one, 2, 3) == 1, "one alone, none, and one that is off", "%s", "no");
 	}
 
 	printf("no capture to join\n");

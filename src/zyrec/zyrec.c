@@ -9,13 +9,23 @@
  * crashes ends no game.
  *
  *     zyrec --out FILE.mp4 --rate HZ --fps N --aspect A [--min-free BYTES]
- *     zyrec --capture SOCKET --out FILE.mp4 --fps N [--half 1] [--min-free BYTES] [--ctl SOCKET] [--most MS]
+ *     zyrec --capture SOCKET --out FILE.mp4 --fps N [--half 0|1] [--core 1] [--min-free BYTES]
+ *           [--ctl SOCKET] [--most MS]
  *     zyrec --finish .FILE.mp4.part     (one that was cut short, cut.h)
  *     zyrec --finish .FILE.mp4.part --as FILE.mp4     (and it gets its name, and SAVED is said)
  *
  * With --capture it records the whole system instead: the picture and the
- * sound are zycap's (capture.h), --fps the most a second it asks for, --half
- * half of each side, and descriptor 3 has the RECP_END alone, and the answers.
+ * sound are zycap's (capture.h), --fps the most a second it asks for, and
+ * descriptor 3 has the RECP_END alone, and the answers.
+ *
+ * ITS SIZE is the panel's, or half of each side and 20 a second where a game
+ * has the GPU full as it starts: a file has one size, and at the panel's such
+ * a game loses a tenth of its pictures to it (God of War, Pixel 2, 640x480;
+ * 4 of 100 at half, 2026-12-23). What says so is the capture's wait for the
+ * GPU (cap_head.waited), a quarter of a second after it began; the sound of
+ * that time is kept, and the first picture stands for it. --half 1 and 0 do not
+ * look. --core 1 holds the encoder to one core (core.h).
+ *
  * With --ctl there is no descriptor 3, and it is heard and stopped at a socket
  * of its own (ctl.h), or by SIGTERM; --most ends it after that long.
  *
@@ -44,6 +54,7 @@
  * Diatom's kept, and a card slow to write is this process's to wait for. */
 #include "../recproto.h"
 #include "capture.h"
+#include "core.h"
 #include "ctl.h"
 #include "cut.h"
 #include "h264.h"
@@ -102,7 +113,9 @@ static struct {
 	unsigned long long min_free;
 	int64_t     most_bytes;   /* the largest file */
 	const char *capture;      /* zycap's socket, for a recording of the system */
-	bool        half;
+	int         half;         /* -1: by the GPU's wait */
+	bool        small;        /* half, by that */
+	bool        core;
 	const char *at_door;      /* --ctl */
 	ctl         ctl;
 	char        last[2048];   /* what was said last */
@@ -142,7 +155,7 @@ static struct {
 	bool    full, failed;
 	bool    big;              /* `full` by the file's own size, not the card's */
 	char    why[160];
-} Z = { .lock = -1 };
+} Z = { .lock = -1, .half = -1 };
 
 static void say(const char *fmt, ...)
 {
@@ -159,7 +172,7 @@ static void say(const char *fmt, ...)
 	if (Z.at_door) {
 		line[n] = '\0';
 		/* The last word stands alone: whose it is, and why it ended */
-		if (strcmp(line, "FULL") && strcmp(line, "BIG"))
+		if (strcmp(line, "FULL") && strcmp(line, "BIG") && strcmp(line, "HALF"))
 			snprintf(Z.last, sizeof Z.last, "%s%s%s\tfull=%d\tbig=%d\tpath=%s", line,
 			         Z.failed && !strncmp(line, "SAVED", 5) ? "\twhy=" : "", Z.failed && !strncmp(line, "SAVED", 5) ? Z.why : "",
 			         Z.full, Z.big, Z.out);
@@ -479,7 +492,7 @@ static bool on_frame(const shot *f, int64_t at)
 	const int *row;
 	int64_t pts = ticks(at);
 
-	if (!Z.open && !open_file(f->w, f->h)) return false;
+	if (!Z.open && !(Z.small ? open_file(pic_even(f->w / 2), pic_even(f->h / 2)) : open_file(f->w, f->h))) return false;
 	if (Z.frames && pts <= Z.vpts) pts = Z.vpts + 1;
 	to = Z.vf->data;
 	row = Z.vf->linesize;
@@ -753,6 +766,14 @@ static void take_sound(capture *c, int64_t from)
 	}
 }
 
+static void on_picture(const uint8_t *px, const cap_slot *is, int64_t from)
+{
+	const int64_t at = is->at < from ? 0 : is->at - from;
+
+	if (at > Z.end) Z.end = at;
+	on_frame(&(shot){ px, (int)is->w, (int)is->h, is->fmt, (is->flags & CAP_HIDDEN) != 0 }, at);
+}
+
 static volatile sig_atomic_t g_stop;
 static void on_stop(int s) { (void)s; g_stop = 1; }
 
@@ -764,8 +785,33 @@ static bool told(int what, int64_t shown)
 	if (!Z.at_door) return (what & CAPTURE_ALSO) != 0;
 	if (g_stop || (Z.most && shown >= Z.most)) return true;
 	if (!(what & CAPTURE_ALSO)) return false;
-	snprintf(hello, sizeof hello, "REC\tms=%lld\tpath=%s", (long long)shown, Z.out);
+	snprintf(hello, sizeof hello, "REC\tms=%lld\thalf=%d\tpath=%s", (long long)shown, Z.small, Z.out);
 	return ctl_turn(&Z.ctl, hello);
+}
+
+/* How long the GPU's wait may take to be known, the time in it that the screen's
+ * program has not said a word yet: the sound kept is longer (CAP_RING) */
+#define LOOK_MS 800
+/* For a full GPU */
+#define SMALL_FPS 20
+
+/* Whether the file's size is known, `from` its start. One that hides, or
+ * stands dark, is waited for by nobody and says nothing: the panel's size. */
+static bool sized(capture *c, int64_t from)
+{
+	const uint32_t waited = capture_waited(c);
+
+	if (Z.half >= 0) return true;
+	if (!waited && capture_now(c) - from < (int64_t)(Z.rate * LOOK_MS / 1000)) return false;
+	Z.half = 0;
+	if (waited > CAP_FULL) {
+		Z.small = true;
+		if (Z.fps > SMALL_FPS) Z.fps = SMALL_FPS;
+		capture_want(c, SMALL_FPS, true);
+		say("HALF");
+	}
+	fprintf(stderr, "zyrec: the GPU is waited for %.1f ms: %s size\n", waited / 1000.0, Z.small ? "half" : "the panel's");
+	return true;
 }
 
 /* The system's recording: from when it came until it is told to end, or
@@ -773,7 +819,9 @@ static bool told(int what, int64_t shown)
 static void run_capture(void)
 {
 	const char *err;
-	capture *c = capture_open(Z.capture, (int)(Z.fps + 0.5), Z.half, &err);
+	capture *c = capture_open(Z.capture, (int)(Z.fps + 0.5), Z.half == 1, &err);
+	const uint8_t *first = NULL;
+	cap_slot first_is = { 0 };
 	int64_t from = -1, join;
 	bool over = false;
 	int what = 0;
@@ -797,6 +845,13 @@ static void run_capture(void)
 			over |= Z.failed || Z.at_door != NULL;
 			continue;
 		}
+		if (Z.core) core_turn((long)(capture_now(c) / 48));
+		/* The first one is this handle's until the next is asked for */
+		if (first && (over || (what & CAPTURE_OVER) || sized(c, from))) {
+			on_picture(first, &first_is, from);
+			first = NULL;
+		}
+		if (first) continue;
 		if (((what & CAPTURE_PICTURE) || from < 0) && (px = capture_picture(c, &is))) {
 			/* The first is the one that showed as it came, however long it
 			 * had been there */
@@ -804,13 +859,19 @@ static void run_capture(void)
 				from = join;
 				Z.aspect = is.aspect / 65536.0;
 				capture_from(c, from);
+				first = px;
+				first_is = is;
+				continue;
 			}
-			if (is.at < from) is.at = from;
-			if (is.at - from > Z.end) Z.end = is.at - from;
-			on_frame(&(shot){ px, (int)is.w, (int)is.h, is.fmt, (is.flags & CAP_HIDDEN) != 0 }, is.at - from);
+			on_picture(px, &is, from);
 		}
 		if (from >= 0) take_sound(c, from);
 		if (Z.open && !Z.failed) look_at_card(ticks(Z.end));
+	}
+	/* Told to end before its size was known */
+	if (first && !Z.full && !Z.failed) {
+		on_picture(first, &first_is, from);
+		take_sound(c, from);
 	}
 	if (what & CAPTURE_OVER) fprintf(stderr, "zyrec: the capture ended\n");
 	capture_close(c);
@@ -872,6 +933,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--ctl")) Z.at_door = argv[i + 1];
 		else if (!strcmp(argv[i], "--most")) Z.most = atoll(argv[i + 1]);
 		else if (!strcmp(argv[i], "--half")) Z.half = atoi(argv[i + 1]) != 0;
+		else if (!strcmp(argv[i], "--core")) Z.core = atoi(argv[i + 1]) != 0;
 		else if (!strcmp(argv[i], "--min-free")) Z.min_free = strtoull(argv[i + 1], NULL, 10);
 		else if (!strcmp(argv[i], "--most-bytes")) Z.most_bytes = atoll(argv[i + 1]);
 	}
@@ -879,7 +941,7 @@ int main(int argc, char **argv)
 	if (Z.most_bytes <= 0 || Z.most_bytes > MP4_MOST) Z.most_bytes = MP4_MOST;
 	if (!Z.out || !part_name() || Z.rate < 4000 || Z.rate > 400000 || Z.fps < 1 || Z.fps > 240) {
 		fprintf(stderr, "usage: zyrec --out FILE.mp4 --rate HZ --fps N --aspect A [--min-free BYTES]\n"
-		                "       zyrec --capture SOCKET --out FILE.mp4 --fps N [--half 1] [--min-free BYTES]\n");
+		                "       zyrec --capture SOCKET --out FILE.mp4 --fps N [--half 0|1] [--core 1] [--min-free BYTES]\n");
 		return 2;
 	}
 	if (Z.at_door) {

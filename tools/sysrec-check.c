@@ -3,6 +3,7 @@
  * make check-sysrec.
  *
  *     sysrec-check FOLDER     its bin/ has zycap (tools/zycap-fake.c) and zyrec */
+#include "capsay.h"
 #include "sysrec.h"
 
 #include <signal.h>
@@ -116,6 +117,29 @@ int main(int argc, char **argv)
 	sysrec_stop();
 	r = until(SYSREC_ENDED, 0, 8000);
 	ck(r.state == SYSREC_ENDED && (r.saved ? access(a, F_OK) == 0 : r.why[0] != 0), "stopped at once: it ends, with a word", &r);
+
+	/* A game that has the GPU full: who started it hears of the size, and
+	 * who comes later does */
+	nap(3500);                  /* the capture without it has gone */
+	setenv("ZYCAP_FAKE_BUSY", "9", 1);
+	if (!(pid = fork())) {
+		sysrec_start(bin, a, 30);
+		/* The launcher's word: with none it is the card, and no GPU is waited for */
+		capsay_at(cap);
+		for (int i = 0; i < 300 && !capsay_open("the check"); i++) nap(10);
+		capsay_clear();
+		r = until(SYSREC_ON, 1500, 8000);
+		_exit(r.half ? 0 : 1);
+	}
+	waitpid(pid, &st, 0);
+	unsetenv("ZYCAP_FAKE_BUSY");
+	ck(WIFEXITED(st) && !WEXITSTATUS(st), "one beside a full GPU is half the size, and is said to be", NULL);
+	sysrec_look(&r);
+	r = until(SYSREC_ON, 1, 1000);
+	ck(r.half, "to the next one too", &r);
+	sysrec_stop();
+	r = until(SYSREC_ENDED, 0, 5000);
+	ck(r.saved, "and is saved", &r);
 
 	nap(100);
 	ck(!sysrec_start("/nowhere", a, 30), "no such program: it does not start", NULL);

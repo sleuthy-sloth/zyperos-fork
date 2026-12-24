@@ -678,7 +678,7 @@ build-native/mp4index-check: tools/mp4index-check.c src/zyrec/mp4.c src/zyrec/mp
 build-native/zyrec-check: tools/zyrec-check.c src/recproto.h src/capshare.h build-native/zyrec FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags $(ZYREC_PKGS)) -o $@ \
-	      tools/zyrec-check.c $$(pkg-config --libs $(ZYREC_PKGS)) -lm
+	      tools/zyrec-check.c src/zyrec/core.c $$(pkg-config --libs $(ZYREC_PKGS)) -lm
 
 # A recording of the whole system as the launcher starts, finds and ends it
 # (src/sysrec.h), with zyrec and the capture over a source made here
@@ -691,9 +691,9 @@ check-sysrec:
 		$(MAKE) -s native build-native/zyrec-check && '$(PYIMG)' tools/sysrec-launcher-check.py; \
 	else echo "check-sysrec: skipped, no FFmpeg and x264 libraries (pkg-config $(ZYREC_PKGS))"; fi
 
-build-native/sysrec-check: tools/sysrec-check.c src/sysrec.c src/sysrec.h src/spawn.c src/capshare.h FORCE
+build-native/sysrec-check: tools/sysrec-check.c src/sysrec.c src/sysrec.h src/capsay.c src/capsay.h src/spawn.c src/capshare.h FORCE
 	@mkdir -p build-native
-	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc -o $@ tools/sysrec-check.c src/sysrec.c src/spawn.c
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc -o $@ tools/sysrec-check.c src/sysrec.c src/capsay.c src/spawn.c
 
 # A video beside MP4's queue (src/mp4c.h, mp4c_aside), against a stand-in
 # for its daemon, on a socket in a folder of its own

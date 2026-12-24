@@ -67,6 +67,9 @@ typedef struct {
 	int64_t  at;                      /* when it is shown, in sound frames (below) */
 } cap_slot;
 
+/* cap_head.waited above this: a game has the GPU full (src/zycap/pace.h) */
+#define CAP_FULL 6000u
+
 /* Time is the sound's. `at` counts sound frames at `rate` since the capture began and never jumps: where
  * no sound was to be had there is silence. (tick_at, tick_ns) say what CLOCK_MONOTONIC was at one
  * place, new at least four times a second, so a reader can go from one to the other. */
@@ -76,7 +79,9 @@ typedef struct {
 	uint32_t latest;                  /* the slot with the newest whole picture */
 	uint64_t frames;                  /* pictures so far; 0: none yet */
 	int64_t  sound_end;               /* sound is whole up to here, and back CAP_RING frames at most */
-	uint32_t tick_seq, pad;           /* odd while the pair is written */
+	uint32_t tick_seq;                /* odd while the pair is written */
+	uint32_t waited;                  /* microseconds the GPU was waited for, the middle of the last second's
+	                                   * pictures, 1 for no wait at all; 0: not known yet, or the screen hides */
 	int64_t  tick_at, tick_ns;
 	cap_slot slot[CAP_SLOTS];
 } cap_head;

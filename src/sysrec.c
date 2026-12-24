@@ -22,6 +22,7 @@
 static const char *g_capture = CAP_SOCK, *g_door = SYSREC_DOOR;
 static int     g_fd = -1;
 static bool    g_told;              /* its REC line is read */
+static bool    g_half;              /* its HALF line, or its REC line's word */
 static bool    g_stop;              /* asked for before it was there to hear it */
 static int64_t g_began;             /* on this clock, ms */
 static int64_t g_asked;             /* when it was started from here, 0 for not */
@@ -45,7 +46,7 @@ static void shut(void)
 {
 	if (g_fd >= 0) close(g_fd);
 	g_fd = -1;
-	g_told = g_stop = false;
+	g_told = g_stop = g_half = false;
 	g_asked = 0;
 }
 
@@ -169,17 +170,21 @@ void sysrec_look(sysrec *r)
 			return;
 		}
 		b[k] = '\0';
+		/* One read can have two of its lines */
+		if (!strncmp(b, "HALF\n", 5) || strstr(b, "\nHALF\n")) g_half = true;
 		if (!g_told && !strncmp(b, "REC\t", 4)) {
 			char v[32] = "";
 
 			value(b, "ms", v, sizeof v);
 			value(b, "path", g_path, sizeof g_path);
 			g_began = now - strtol(v, NULL, 10);
+			if (value(b, "half", v, sizeof v) && !strcmp(v, "1")) g_half = true;
 			g_told = true;
 			if (g_stop) sysrec_stop();
 		}
 	}
 	r->state = SYSREC_ON;
+	r->half = g_half;
 	r->ms = g_told ? (long)(now - g_began) : 0;
 	snprintf(r->path, sizeof r->path, "%s", g_path);
 }

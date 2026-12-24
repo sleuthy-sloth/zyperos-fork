@@ -102,6 +102,22 @@ static void rates(void)
 	ck(p.fps == 60, "a reader that wants more gets it", "%d", p.fps);
 	pace_most(&p, 15);
 	ck(p.fps == 15, "and one that wants less", "%d", p.fps);
+
+	/* How full it is, for a reader that has a size to choose */
+	pace_open(&p, 30);
+	from = t;
+	while (p.mid <= 0 && t - from < 2000 * MS) {
+		pace_took(&p, t, 9.2);
+		t += 33 * MS;
+	}
+	ck(p.mid > 9 && t - from < 300 * MS, "how full it is, is known in a quarter of a second", "%.1f after %lld ms", p.mid, (long long)((t - from) / MS));
+	pace_open(&p, 30);
+	pass(&p, &t, 0.3, 0);
+	ck(p.mid > 0, "and that nothing is waited for, as well", "%.4f", p.mid);
+	pace_open(&p, 20);
+	pace_least(&p, PACE_LEAST_HALF);
+	pass(&p, &t, 8, 13.5);
+	ck(p.fps == 20, "a small picture is not taken down below 20", "%d", p.fps);
 }
 
 /* ---- the sound ----------------------------------------------------------- */

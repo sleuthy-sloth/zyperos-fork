@@ -11,5 +11,5 @@ CHECKS += check-zyrec
 #| nothing that is there; one at its largest size ends whole. The index of four hours of packets
 #| (tools/mp4index-check.c): each packet as its row says, in the memory a minute takes. A recording of the whole system over the
 #| capture's program (check-zycap): each of its picture's formats, a screen that hides in the middle,
-#| the capture killed in the middle, and none to join. Then a game Diatom records through it
+#| the capture killed in the middle, and none to join; half the size, from its first moment, where a game has the GPU full. Then a game Diatom records through it
 #| (`diatom/test/rec.py`, the stub core), read back the same way. Skipped without those libraries
