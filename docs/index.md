@@ -26,15 +26,15 @@
 <section>
 <h2>Look something up</h2>
 <ul class="refs">
-<li><a href="system/parts.md"><b>The parts</b><span>What runs on the handheld, and what each folder of the repository is.</span><span class="n">How ZyperOS works</span></a></li>
-<li><a href="system/start.md"><b>From power-on to the home</b><span>Each stage of a start, and what it reads.</span><span class="n">How ZyperOS works</span></a></li>
-<li><a href="system/words.md"><b>Words we use</b><span>Diatom, plastron, a slot, a shelf: what each name means here.</span><span class="n">How ZyperOS works</span></a></li>
-<li><a href="contributing/find-work.md"><b>Find something to do</b><span>How the Board works for a developer, from an item to a release.</span><span class="n">Contribute</span></a></li>
-<li><a href="contributing/ask.md"><b>Where to ask</b><span>The Discord's channels for development, and what to put in a question.</span><span class="n">Contribute</span></a></li>
-<li><a href="contributing/test-a-build.md"><b>Test a build</b><span>Get a test build, answer its tests from your handheld, and send your report.</span><span class="n">Contribute</span></a></li>
-<li><a href="contributing/translate.md"><b>Translate ZyperOS</b><span>Fix a translation, add a string, and see your words on a screen.</span><span class="n">Contribute</span></a></li>
-<li><a href="reference/checks.md"><b>The checks</b><span>What each check holds, and which files it reads.</span><span class="n">Made from the checks' own files</span></a></li>
-<li><a href="../CONTRIBUTING.md"><b>Contributing to ZyperOS</b><span>What a pull request needs, and the rule of the root cause.</span><span class="n">The repository's own file</span></a></li>
+<li><a href="system/parts.md"><img src="/pixel/icons/chip.png" alt="" width="40" height="40"><b>The parts</b><span>What runs on the handheld, and what each folder of the repository is.</span><span class="n">How ZyperOS works</span></a></li>
+<li><a href="system/start.md"><img src="/pixel/icons/power.png" alt="" width="40" height="40"><b>From power-on to the home</b><span>Each stage of a start, and what it reads.</span><span class="n">How ZyperOS works</span></a></li>
+<li><a href="system/words.md"><img src="/pixel/icons/book.png" alt="" width="40" height="40"><b>Words we use</b><span>Diatom, plastron, a slot, a shelf: what each name means here.</span><span class="n">How ZyperOS works</span></a></li>
+<li><a href="contributing/find-work.md"><img src="/pixel/icons/magnifier.png" alt="" width="40" height="40"><b>Find something to do</b><span>How the Board works for a developer, from an item to a release.</span><span class="n">Contribute</span></a></li>
+<li><a href="contributing/ask.md"><img src="/pixel/icons/ask.png" alt="" width="40" height="40"><b>Where to ask</b><span>The Discord's channels for development, and what to put in a question.</span><span class="n">Contribute</span></a></li>
+<li><a href="contributing/test-a-build.md"><img src="/pixel/icons/flask.png" alt="" width="40" height="40"><b>Test a build</b><span>Get a test build, answer its tests from your handheld, and send your report.</span><span class="n">Contribute</span></a></li>
+<li><a href="contributing/translate.md"><img src="/pixel/icons/globe.png" alt="" width="40" height="40"><b>Translate ZyperOS</b><span>Fix a translation, add a string, and see your words on a screen.</span><span class="n">Contribute</span></a></li>
+<li><a href="reference/checks.md"><img src="/pixel/icons/check.png" alt="" width="40" height="40"><b>The checks</b><span>What each check holds, and which files it reads.</span><span class="n">Made from the checks' own files</span></a></li>
+<li><a href="../CONTRIBUTING.md"><img src="/pixel/icons/branch.png" alt="" width="40" height="40"><b>Contributing to ZyperOS</b><span>What a pull request needs, and the rule of the root cause.</span><span class="n">The repository's own file</span></a></li>
 </ul>
 </section>
 

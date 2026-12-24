@@ -26,7 +26,9 @@ social card locale, a <base> so its pictures and scripts are the home page's,
 links to its own sections, hreflang links to every language (on the English
 page too), and the language list (<!--i18n:languages-->). A text with no
 translation stays English on the page; --check (and mk/blog.py --check)
-fails on it, and on a translation no text uses any more.
+fails on it, and on a translation no text uses any more. An element with
+data-own-words brings its own in each language (mk/site_videos.py): its texts
+are not the page's.
 
 The download page (PAGES) is in each language too, at /<dir>/download/, from
 its own table, site/i18n/download/<code>.json, and the t() words of
@@ -152,7 +154,7 @@ def segments(page, skip=SKIP, inline=INLINE):
                 out.append(("attr", node["start"] + m.start(1), node["start"] + m.end(1), html.unescape(m.group(1))))
 
     def walk(node):
-        if node["tag"] in skip or node["attrs"].get("translate") == "no":
+        if node["tag"] in skip or node["attrs"].get("translate") == "no" or "data-own-words" in node["attrs"]:
             return
         if node["tag"] != "#root":
             attrs(node)
@@ -191,7 +193,7 @@ def device_texts(data):
 PAGES = {"download": ("downloads.js", "header.js"), "tip": ("tip.js", "header.js"), "fix": ("header.js",)}
 # The parts of the site with an address in every language: a page's links to
 # them, and its header's, stay in its language
-LOCAL = "|".join(["blog", "handhelds", *PAGES])
+LOCAL = "|".join(["blog", "handhelds", "docs", *PAGES])
 
 
 def script_words(names=SCRIPTS):

@@ -4,14 +4,13 @@
 import { html, done, redirect } from "../http.js";
 import { currentPerson } from "../auth/session.js";
 import { page, notFound } from "../pages/layout.js";
-import { runCall, DEFS, clean } from "./writes.js";
+import { runCall, DEFS, clean, maxOf } from "./writes.js";
 import { px } from "../pages/pixel.js";
 import { STATUS } from "../pages/parts.js";
 import { now } from "../db.js";
 import { tr, tk } from "../i18n.js";
 
 const TEXT = { comment: ["body"], ask_reporter: ["note"], post: ["title", "body"], done_item: ["add"] };
-const LIMIT = { body: 3000, note: 300, title: 120, add: 200 };
 
 // A tool's name on one line, short: it comes from the tool itself
 export const toolName = s => String(s || "a tool").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim().slice(0, 60) || "a tool";
@@ -82,7 +81,7 @@ export async function runDraft(env, ctx, person, draftId, edited = {}, shown = n
   const back = async error => { await env.DB.prepare("UPDATE mcp_drafts SET status = 'waiting', result = ? WHERE id = ?").bind(error, d.id).run(); return { ok: false, error }; };
   if (shown !== null && d.args !== shown) return back("The draft changed after the confirmation was shown.");
   const args = clean(d.tool, JSON.parse(d.args));
-  for (const k of TEXT[d.tool] || []) if (typeof edited[k] === "string" && edited[k].trim()) args[k] = edited[k].slice(0, LIMIT[k] || 3000);
+  for (const k of TEXT[d.tool] || []) if (typeof edited[k] === "string" && edited[k].trim()) args[k] = edited[k].slice(0, maxOf(d.tool, k));
   let out;
   try { out = await runCall(env, ctx, person, d.client, d.tool, args); } catch { return back("That did not work."); }
   if (out.error) return back(out.error);
@@ -104,7 +103,7 @@ function draftRow(d, many) {
 ${d.why ? html`<p class="small">${toolName(d.client)}: ${VISIBLE(d.why)}</p>` : ""}
 ${f.filter(x => !x[2] && x[0] !== "Item" && x[0] !== "Into").map(([label, v]) => html`<p class="small">${tr(label)}: ${VISIBLE(v)}</p>`)}
 ${f.filter(x => x[2] && !editing.has(x[0])).map(([label, v]) => html`<p class="lbl">${tr(label)}</p><blockquote class="exact">${VISIBLE(v)}</blockquote>`)}
-${edit.map(k => html`<label for="${k + d.id}">${tr(EDIT[k])}</label><textarea id="${k + d.id}" name="${`${k}:${d.id}`}" class="short" maxlength="${LIMIT[k]}">${a[k] || ""}</textarea>`)}
+${edit.map(k => html`<label for="${k + d.id}">${tr(EDIT[k])}</label><textarea id="${k + d.id}" name="${`${k}:${d.id}`}" class="short" maxlength="${maxOf(d.tool, k)}">${a[k] || ""}</textarea>`)}
 ${d.result ? html`<p class="small warn">${tr("Last try: {result}", { result: d.result })}</p>` : ""}
 <div class="btns"><button class="${many ? "btn" : "btn pri"}" name="action" value="${"approve:" + d.id}">${tr("Approve")}</button><button class="btn quiet" name="action" value="${"drop:" + d.id}">${tr("Drop")}</button></div></div>`;
 }

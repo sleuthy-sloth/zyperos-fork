@@ -36,7 +36,7 @@ These come from the list in `/etc/inittab`. On the GKD Pixel 2, the R36S, the Ba
 
 1. **`zyperos.elf --kernel-follow`:** a second, small run of the launcher's program that copies the kernel's log into ZyperOS's own log, for the whole session.
 2. **`diatom`:** it waits for the launcher to hand it a game. [The parts](parts.md) says what Diatom is.
-3. **The radios,** in the background: Wi-Fi's `wpa_supplicant`, where the handheld has Wi-Fi and it is on.
+3. **The radios,** in the background: Wi-Fi's `wpa_supplicant`, where the handheld has Wi-Fi and it is on. On the GKD Pixel 2 and the R36S this is a loop that watches for the Wi-Fi adapter, so a list of processes shows a second `launch.sh` there.
 4. **`zyhome`:** it watches for **MENU** and **START** held together for a second, which ends whatever runs and goes back to the home. It is the way out of a program that stopped answering.
 5. **`zyperos.elf`,** the launcher, in a loop: when it ends, the script looks at why, and starts it again.
 

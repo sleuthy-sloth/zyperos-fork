@@ -102,8 +102,6 @@
   "Give {amount} a month": "每月赞助 {amount}",
   "Leave a {amount} tip": "赞助 {amount}",
   "Choose the amount on Stripe": "在 Stripe 上填写金额",
-  "today": "今天",
-  "yesterday": "昨天",
   "each month": "每月",
   "Close": "关闭",
   "Menu": "菜单",

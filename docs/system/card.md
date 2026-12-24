@@ -29,7 +29,7 @@ Two facts hold on every handheld:
 | `ZyperOS.prev/` | The folder as it was before the last update, kept so that the update can be taken back. **Written by:** the update. |
 | `Roms/` | The games, in a folder for each system. **Written by:** the player. The folders are there, empty, from the first start. |
 | `Bios/` | BIOS files, loose in the folder. **Written by:** the player. |
-| `Saves/` | The games' own saves, as a cartridge's battery kept them. **Written by:** Diatom, while a game runs. |
+| `Saves/` | The games' own saves, as a cartridge's battery kept them. **Written by:** Diatom, while a game runs, and a core or a port that keeps files of its own there. |
 | `.userdata/` | Settings, save states and achievements. It has a folder for each handheld the card was in, as `.userdata/pixel2`, with its settings, its Wi-Fi networks and its logs, and a folder `shared` for what belongs to the card: the favorites, for one. **Written by:** the launcher and Diatom. |
 | `Music/`, `Audiobooks/`, `Videos/` | The player's albums, books and films. **Written by:** the player. |
 | `Menu Music/` | Music of the player's own for the menus. **Written by:** the player. |

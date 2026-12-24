@@ -123,7 +123,7 @@ export async function softAnswer(req, env, e = null, t = Date.now()) {
     const comment = await commentOf(req, url, e).catch(() => null);
     const ticket = ticketOf(req, url), held = ticket ? await isHeld(env, ticket, until).catch(() => null) : null;
     return page({ title: tr("Not now"), status: 503, headers: head, board: false, body: html`<div class="lone">${zyper("tilt")}<h1>${tr("Not now")}</h1>
-<p class="sub">${tr("The Board cannot use its database until {time}: it reached its limit for today.", { time })}</p>
+<p class="sub">${tr("The Board cannot use its database until {time}: it reached its daily limit.", { time })}</p>
 <p>${comment && comment.saved ? comment.files ? tr("Your comment was saved. Not all of its files may be: look after that, and add what is missing.") : tr("Your comment was saved.") : req.method === "GET" ? tr("Nothing was lost. Open this page again after that.") : tr("What you just did was not saved: do it again after that. Nothing else was lost.")}</p>${comment && !comment.saved ? unsaved(comment.text) : ""}
 ${held === null ? "" : held ? html`<p class="sub"><b>${tr("The logs from your handheld are kept for 2 days. The link you opened works again after {time}.", { time })}</b></p>`
       : html`<p class="sub"><b>${tr("The logs from your handheld wait one hour at most. After {time}, send them again with {report} on the handheld.", { time, report: fw("report.row") })}</b></p>`}</div>` });

@@ -28,7 +28,7 @@ export async function vote(requestId, personId) {
 
 // Call the Worker as Cloudflare would, with bindings the test can replace
 import worker from "../src/index.js";
-export function call(path, { method = "GET", form, body: raw, headers = {}, cookie, envOver = {} } = {}) {
+export function call(path, { method = "GET", form, body: raw, headers = {}, cookie, cf, envOver = {} } = {}) {
   const h = new Headers(headers);
   if (method !== "GET" && !h.has("Origin")) h.set("Origin", "https://zyperos.com");
   if (cookie) h.set("Cookie", cookie);
@@ -37,7 +37,7 @@ export function call(path, { method = "GET", form, body: raw, headers = {}, cook
   const waits = [];
   const ctx = { waitUntil: p => waits.push(p), passThroughOnException() {} };
   const e = { ...env, ORIGIN: "https://zyperos.com", TURNSTILE_SECRET: "t", ...envOver };
-  return worker.fetch(new Request("https://zyperos.com" + path, { method, headers: h, body, redirect: "manual" }), e, ctx)
+  return worker.fetch(new Request("https://zyperos.com" + path, { method, headers: h, body, redirect: "manual", ...(cf ? { cf } : {}) }), e, ctx)
     .then(async r => { await Promise.all(waits); return r; });
 }
 // The session cookie a response sets, ready for the next call

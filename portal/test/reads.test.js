@@ -325,7 +325,7 @@ describe("careful", () => {
     expect([r.status, r.headers.get(PAUSED), x.sent]).toEqual([503, String(midnight(NOON)), []]);
     const t = await (await go("/board/control-room")).text();
     expect(t).toContain(`data-until="${midnight(NOON)}"`);
-    expect(t).toMatch(/<div class="notice paused" data-paused role="status"><svg[\s\S]*?Live updates are paused until <time [^>]+>24 Dec, 00:00 UTC<\/time>, to save the database&#39;s reads of today\./);
+    expect(t).toMatch(/<div class="notice paused" data-paused role="status"><svg[\s\S]*?Live updates are paused until <time [^>]+>24 Dec, 00:00 UTC<\/time>, to save the database&#39;s reads\./);
     expect(t).toMatch(/<span data-live hidden>The page reads again each minute\.<\/span>/);
   });
   it("the page's script asks for nothing until then, and goes on after it", async () => {
@@ -429,7 +429,7 @@ describe("stop", () => {
 
 describe("the Control Room's line", () => {
   const say = async (n, more, t = NOON + HOUR / 2) => { at(t); await setSum(n, t, more); return readsNow(env, JSON.stringify(await sum(t)), t); };
-  it("says when the next step comes at the last hour's rate, or that it does not today", async () => {
+  it("says when the next step comes at the last hour's rate, or that it does not before the count starts again", async () => {
     // Half of this hour, and half of the one before: 200,000 an hour
     expect(await say(2000000, { now: 100000, last: 200000 })).toEqual({ rows: 2000000, writes: 0, mode: "", next: { step: "careful", at: NOON + HOUR / 2 + 5 * HOUR } });
     expect(await say(100000, { now: 10000, last: 20000 })).toEqual({ rows: 100000, writes: 0, mode: "", next: { step: "careful", at: null } });
@@ -443,13 +443,13 @@ describe("the Control Room's line", () => {
     const { c } = await board(), tok = await toolToken(c), s = await session(tok), page = async x => (await call("/board/control-room", { cookie: c, envOver: { DB: x.DB } })).text(), t = NOON + HOUR / 2;
     at(t); await setSum(2000000, t, { now: 100000, last: 200000, w: 41 });
     const calm = await page(isolate());
-    expect(calm).toMatch(/<p id="reads" class="crsrc">Rows read today: 2 million of 5 million \(40%\)\. The Board reads less from 3 million and stops at 4 million, until 00:00 UTC\. At this rate it reads less from about <time [^>]+>23 Dec, 17:\d\d UTC<\/time>\. The number comes from 41 writes\.<\/p>/);
+    expect(calm).toMatch(/<p id="reads" class="crsrc">Rows read: 2 million of 5 million \(40%\)\. The Board reads less from 3 million and stops at 4 million\. The count starts again at <time [^>]+>24 Dec, 00:00 UTC<\/time>\. At this rate it reads less from about <time [^>]+>23 Dec, 17:\d\d UTC<\/time>\. The number comes from 41 writes\.<\/p>/);
     expect(calm).toContain('<a id="al-reads" class="al" href="#reads">');
     const said = (await tool(tok, s.id, "control_room", {}, { envOver: { DB: isolate().DB } })).data;
-    expect(said.reads_today).toMatchObject({ of: 5000000, reads_less_from: 3000000, stops_at: 4000000, writes: 41, says: expect.stringMatching(/^Rows read today: 2 million .* about 2026-12-23 17:\d\d UTC\. The number comes from 41 writes\.$/) });
+    expect(said.reads_today).toMatchObject({ of: 5000000, reads_less_from: 3000000, stops_at: 4000000, writes: 41, says: expect.stringMatching(/^Rows read: 2 million .* again at 2026-12-24 00:00 UTC\. .* about 2026-12-23 17:\d\d UTC\. The number comes from 41 writes\.$/) });
     expect(said.alarms.find(a => a.key === "reads")).toMatchObject({ on: false, title: "The day's reads run out" });
     await setSum(2500000, t); await recordAlarms(env, t);
-    expect(await page(isolate())).toContain('<a id="al-reads" class="al on warn" href="#reads"><b>The day&#39;s reads run out</b><span>2.5 million rows read today, of 5 million</span>');
+    expect(await page(isolate())).toContain('<a id="al-reads" class="al on warn" href="#reads"><b>The day&#39;s reads run out</b><span>2.5 million rows read, of 5 million</span>');
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM alarms WHERE key = 'reads' AND off_at IS NULL").first()).n).toBe(1);
     await setSum(3200000, t);
     expect(await page(isolate())).toContain('<a id="al-reads" class="al on bad"');

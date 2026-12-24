@@ -5,7 +5,9 @@ CHECKS += check-docs
 #| page's own text, the style, the script) has its file; every repository path and every `make`
 #| target a page names in code marks exists; no em dash; site/docs.css's color tokens are site/blog.css's value for value, the
 #| ones blog.css lacks are design/tools/designdef.py's, and no color stands outside the two token
-#| blocks
+#| blocks; each table of the pages' translations (site/i18n/docs/) is a list of texts for a page
+#| and a language there are, and a translation keeps its English text's code, links, tags and
+#| names (a text with no translation shows in English, and fails nothing)
 
 check-docs:
 	@python3 mk/docs.py --check

@@ -22,7 +22,7 @@ const send = (token, body) => call("/board/machine", { method: "POST", body: JSO
 const urgent = (cookie, id, form) => call(`/board/${id}/urgent`, { method: "POST", form, cookie });
 const isUrgent = async id => (await all("SELECT urgent FROM requests WHERE id = ?", id))[0].urgent;
 const WHY = "The card does not start";
-const snap = (o = {}) => ({ now: T, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: "1.1.2", gh: null, machines: [], events: [], ...o });
+const snap = (o = {}) => ({ now: T, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [], lastDay: {}, planned: [], final: "1.1.2", gh: null, machines: [], events: [], ...o });
 const item = (id, o = {}) => ({ id, status: "accepted", plan: null, urgent: false, who: [], prs: [], ...o });
 const pr = (n, o = {}) => ({ n, title: "PR " + n, author: "ana", outside: true, waits: [], created: T - DAY, ...o });
 const open = (n, state = "open", rel = "fixes") => ({ n, rel, state });
@@ -127,7 +127,7 @@ describe("the work that goes first", () => {
       { pr: 11, item: 1, why: "release" }, { pr: 12, item: 1, why: "release" }, { pr: null, item: 2, why: "release" }]);
     expect(firstWork([item(1, { plan: "1.1.3" })], null, [])).toEqual([]);
     // The line finds the next version itself
-    expect(line(snap({ items, planned: ["1.1.2", "1.1.3", "1.2.0"], gh: { at: T, open: prs, merged: [], days: [], releases: [] } })).first).toHaveLength(8);
+    expect(line(snap({ items, planned: ["1.1.2", "1.1.3", "1.2.0"], gh: { at: T, open: prs, merged: [], form: 2, out: [], releases: [] } })).first).toHaveLength(8);
   });
   it("holds 200 at most: the release's newest items with no pull request go first", () => {
     const items = [...Array.from({ length: FIRST_MAX }, (_, i) => item(i + 1, { plan: "1.1.3" })), item(900, { plan: "1.1.3", prs: [open(11)] }), item(901, { urgent: true })];
@@ -300,7 +300,7 @@ async function read(...list) {
     if (!String(url).endsWith("/graphql")) return Response.json({ total_count: 0 });
     asked.push(init.body);
     return Response.json({ data: { repository: init.body.includes("timelineItems") ? Object.fromEntries(list.map(p => ["p" + p.number, p])) : { open: { pageInfo: { hasNextPage: false }, nodes: list }, merged: { nodes: [] }, releases: { nodes: [] } },
-      ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ["d" + i, { issueCount: 0 }])) } });
+      out: { pageInfo: { hasNextPage: false }, nodes: [] } } });
   });
   return { gh: await githubState({ ...env, GITHUB_TOKEN: "t", REPO: "tarikbc/ZyperOS" }, T), asked };
 }
@@ -362,7 +362,7 @@ describe("what a contributor waits for", () => {
     r = await read(mine, bot);
     expect(r.asked).toHaveLength(1);
   });
-  const room = (...prs) => line(snap({ gh: { at: T, open: prs, merged: [], days: [], releases: [] } }));
+  const room = (...prs) => line(snap({ gh: { at: T, open: prs, merged: [], form: 2, out: [], releases: [] } }));
   const w = (what, h) => ({ what, since: T - h * HOUR });
   const tile = (...prs) => room(...prs).alarms.find(a => a.key === "contributors");
   it("the alarm is on with one, and red at 24 hours, or at 1 hour for a run to approve", () => {
@@ -381,7 +381,7 @@ describe("what a contributor waits for", () => {
   });
   it("the page and the MCP say what each waits for", async () => {
     const [c] = await maint(), now = Date.now();
-    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: now - 1000, merged: [], releases: [], days: Array.from({ length: 7 }, () => ({ n: 0 })),
+    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: now - 1000, merged: [], releases: [], form: 2, out: [],
       open: [pr(5, { title: "Hers", waits: [{ what: "run", since: now - 3 * HOUR }] }), pr(6, { title: "Hers too", waits: [{ what: "answer", since: now - 50 * HOUR }] })] }));
     const t = await (await call("/board/control-room?open=prs", { cookie: c })).text();
     expect(t).toMatch(/Hers too<span class="heldby">waits for: an answer, 2 days<\/span>.*#6 · by ana.*Hers<span class="heldby">waits for: a run to approve, 3 hours<\/span>.*#5 · by ana/s);

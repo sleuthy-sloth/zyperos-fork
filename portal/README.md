@@ -6,8 +6,10 @@ comment and follow; developers sign in with GitHub to claim work. Someone
 with no Discord, or whose Discord refuses the message, hears of updates by
 email, through Resend (`RESEND_KEY`).
 Updates wait 10 minutes to be joined and a person gets one email in 6 hours at
-most. Signing in by email goes the same way, at most 40 links a day; with no
-`RESEND_KEY` both need `SEND_EMAIL` "on" (Cloudflare's Email Service). A new
+most. A comment tells the person who posted the item and the developers on it; a
+developer's comment tells everyone who follows it too, and one person's comments
+within an hour are one update. Signing in by email goes the same way, at most 40
+links a day; with no `RESEND_KEY` both need `SEND_EMAIL` "on" (Cloudflare's Email Service). A new
 request shows as New until a maintainer (anyone with write access to this
 repository) accepts it. A PR that says `Fixes zyperos.com/board/12` (or
 `Part of ...`) links to it; the merge and the release that has it move it to
@@ -344,6 +346,38 @@ last hour's rate and how many writes made the number (few of them on a day of mu
 would mean that isolates lose their counts, and D1 has a limit for writes as well), and `control_room` has it as `reads_today`. The alarm **The day's
 reads run out** is amber from 2,400,000 and red from the first step.
 
+## Days and time zones
+
+A day on a page is the reader's: "In today", the bars of the last days, Tips' days and
+months, "yesterday", a date with no clock. `src/zone.js` has the zone and the days.
+The zone is, in this order:
+
+1. The cookie `zy_zone`. On a page of a person who is signed in (it has the bell), the
+   script writes the name of the browser's zone in it, and nothing else. The server takes
+   only a name that the runtime knows. A visitor gets no such cookie.
+2. The zone that Cloudflare finds for the connection (`request.cf.timezone`): for a
+   person's first page, and for a visitor's page that is not kept.
+3. UTC.
+
+So a person's first page has the connection's days. Behind a VPN that can be the zone of another
+country, until the next page: the page is not read again for it, except the Control
+Room, whose stamp has the zone. Clock times are the browser's from the start, since the
+script writes them (`timeTag` in `src/when.js`).
+
+- **What is kept has times, not days.** The Control Room's two kept values are one for
+  every viewer. `line()` counts them by the days of the zone it is given, so a zone
+  reads no more rows. GitHub is asked for the merges of the days that the last read did
+  not have whole, one search of one day as a rule; the finished days are kept from it.
+- **A page kept for visitors has no zone in its key**, and nothing of one zone in it.
+  There `zone()` is UTC, and a day in words is a `<time data-day>` (`dayTag`) that says
+  the full time in UTC until the script writes "yesterday" over it.
+- **UTC by need**: the database's daily limit (`src/reads.js`), because D1 counts so.
+  The Control Room says when that count starts again, as a clock time.
+- **Neither**: ZyperBot's daily limit, and the limits of posts, comments and files. They
+  count the last 24 hours, so no day begins for them.
+- **Tools and JSON keep UTC**: `control_room` says so (`days`, `reads_today.day`), the
+  times are ISO, and `day` in `/board/tips/latest.json` is a day of UTC.
+
 ## Files with a comment, and logs
 
 The comment box takes up to 3 pictures, 1 video and log files with one button (`fileKind`
@@ -429,8 +463,8 @@ Three sources, each with its age on the page:
 - **The Board's own rows**, read as the page is drawn.
 - **GitHub**, in one read kept for a minute (`githubState` in `src/github.js`,
   `settings.control_room_github`): the open pull requests with their checks,
-  what each contributor's one waits for, the merges of the last 7 days, the
-  releases, the checks that run now. It uses `GITHUB_TOKEN`. When GitHub does
+  what each contributor's one waits for, when each merge of the last
+  days was, the releases, the checks that run now. It uses `GITHUB_TOKEN`. When GitHub does
   not answer, the last read stands and the page says how old it is; with no
   read at all, GitHub's stations show no number and the rest still shows.
 - **A maintainer's machine**, for what only it knows: its build slots and

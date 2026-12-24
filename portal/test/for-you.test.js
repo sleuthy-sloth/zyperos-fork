@@ -24,13 +24,13 @@ const idsOf = t => [...laneOf(t).matchAll(/ id="fy-([\w-]+)"/g)].map(m => m[1]);
 const ses = (o = {}, t = T) => ({ session: "s1", host: "local_1", folder: "my-fix", branch: "fix/lamp", title: "Mend the lamp", model: "a-model", app: "Desk", state: "waits", why: "answer",
   since: iso(t - 20 * MIN), seen: iso(t), started: iso(t - HOUR), turns: 3, recap: "The lamp is mended.", ask: "Push it?", answers: ["Push it", "Not now"], blocked: true, background: 0, ...o });
 const pull = (n, waits = [], o = {}) => ({ n, title: "PR " + n, branch: "b" + n, author: "helper", outside: true, created: T - DAY, waits, ...o });
-const github = (open, t = Date.now()) => run("INSERT OR REPLACE INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: t - 1000, merged: [], releases: [], days: Array.from({ length: 7 }, () => ({ n: 0 })), open }));
+const github = (open, t = Date.now()) => run("INSERT OR REPLACE INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: t - 1000, merged: [], releases: [], form: 2, out: [], open }));
 
 // ---- the rows and their order, from one snapshot
 const ME = { id: 7, name: "Tarik C", login: "tarikbc" };
 const machine = (sessions, o = {}) => ({ id: 1, person_id: 7, name: "Mac", silent: false, state: { lanes: [], sessions }, ...o });
-const snap = (o = {}) => ({ now: T, viewer: ME, forYou: { drafts: [], closes: [], decisions: [] }, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: "1.1.2", gh: null, machines: [], events: [], ...o });
-const gh = open => ({ at: T, open, merged: [], days: [], releases: [] });
+const snap = (o = {}) => ({ now: T, viewer: ME, forYou: { drafts: [], closes: [], decisions: [] }, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [], lastDay: {}, planned: [], final: "1.1.2", gh: null, machines: [], events: [], ...o });
+const gh = open => ({ at: T, open, merged: [], form: 2, out: [], releases: [] });
 const rows = o => line(snap(o)).forYou;
 const draft = (id, item, ago, o = {}) => ({ id, request_id: item, client: "Claude Code", tool: "comment", args: "{}", created_at: T - ago, ...o });
 const item = (id, o = {}) => ({ id, kind: "bug", title: "Item " + id, status: "new", hh: "x", plan: null, created: T - HOUR, updated: T, votes: 0, who: [], prs: [], ...o });

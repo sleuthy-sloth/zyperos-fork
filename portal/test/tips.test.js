@@ -356,6 +356,18 @@ describe("the site's list", () => {
     expect(l).toHaveLength(10);
     expect(l[0]).toMatchObject({ name: "P14", day: "2026-12-14" });
   });
+  it("says of a tip its day and never its time, named or anonymous", async () => {
+    const t = Date.parse("2026-12-20T01:07:42.123Z");
+    for (let n = 1; n <= 4; n++) await show(n);
+    await env.DB.prepare("UPDATE tips SET paid_at = ?, session_id = 'cs_' || id, answered_at = ?, seen_at = ?").bind(t, t, t).run();
+    await env.DB.prepare("UPDATE tips SET anonymous = 1, name = NULL WHERE name = 'P4'").run();
+    const said = await (await call("/board/tips/latest.json")).text(), l = JSON.parse(said).tips;
+    expect(l.map(x => x.anonymous)).toEqual([false, false, false, true]);
+    for (const x of l) expect(Object.keys(x)).toEqual(["name", "anonymous", "words", "amount", "currency", "monthly", "day"]);
+    expect(l.map(x => x.day)).toEqual(Array(4).fill("2026-12-20"));
+    // No clock, and no number of milliseconds or seconds
+    expect(said).not.toMatch(/\d:\d|T\d\d|\d{9}/);
+  });
 });
 
 describe("anonymous tips and the count", () => {
