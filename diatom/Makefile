@@ -741,8 +741,8 @@ $(SAVEGAMES_TEST): test/savegames_test.c test/savealone.h src/save.c src/diatom.
 
 # A battery save written back (src/save.c, by itself, on a card that can fill
 # up or lose its power): the core's save RAM and no byte more, except where the
-# file was longer, whose end stays as it was. Part of check, as every check
-# above.
+# file was longer, whose end stays as it was; and a save a full card refused
+# written once there is room. Part of check, as every check above.
 SAVETAIL_TEST := $(BUILD)/savetail-test
 check: check-savetail
 check-savetail: $(SAVETAIL_TEST)

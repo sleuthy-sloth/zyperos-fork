@@ -13,6 +13,8 @@
  *     game's save type then, Genesis Plus GX counts what the game used): the
  *     RAM it gave at the start, none of the old file inside it;
  *   - a card that fills up at any byte: the old file, whole, and no other;
+ *   - a card that was full as the game saved, and is not any more: the save
+ *     is written with no other save made, in play and on the way out, once;
  *   - the power gone at any step: the old file whole, or the new one whole,
  *     and the next game saves as ever.
  */
@@ -34,7 +36,7 @@
  * `cut` (-1: never), a step being a write (half its bytes there), a sync or
  * a rename, before it or after it */
 static long room = -1, cut = -1, step;
-static int renames;
+static int renames, fulls;   /* saves in place; writes a full card refused */
 static time_t later;
 
 static void power(void)
@@ -52,6 +54,7 @@ static ssize_t card_write(int fd, const void *d, size_t n)
 
 		/* As a full card does it: what fits, and nothing the next time */
 		room = 0;
+		__atomic_add_fetch(&fulls, 1, __ATOMIC_SEQ_CST);
 		if (w > 0) return w;
 		errno = ENOSPC;
 		return -1;
@@ -236,6 +239,67 @@ static void full_card(size_t n, size_t file_n)
 	check(out, "and on the way out");
 }
 
+/* Play on, `secs` going by, until the writer has met a full card */
+static bool refused(int secs)
+{
+	int was = __atomic_load_n(&fulls, __ATOMIC_SEQ_CST), i;
+
+	later += secs;
+	for (i = 0; i < 16; i++) diatom_save_tick();
+	for (i = 0; i < 300 && __atomic_load_n(&fulls, __ATOMIC_SEQ_CST) == was; i++) usleep(1000);
+	/* and is waiting again */
+	usleep(20000);
+	return i < 300;
+}
+
+static void room_again(size_t n, size_t file_n)
+{
+	int was;
+
+	put(file_n);
+	start(n);
+	game_saves(0xe1);
+	room = 0;
+	check(refused(5) && is_old(file_n), "a full card as the game saves, a file of %zu on a core's %zu", file_n, n);
+	check(!refused(2), "not tried again at every look");
+	check(refused(20), "tried again after a while, still full");
+	room = -1;
+	later += 15;
+	check(play_on() && is_saved(n, file_n), "room again: the save is written, the game having saved no more");
+	was = renames;
+	later += 60;
+	{ int k; for (k = 0; k < 64; k++) diatom_save_tick(); }
+	usleep(50000);
+	diatom_save_shutdown();
+	check(renames == was && is_saved(n, file_n), "and once");
+
+	put(file_n);
+	start(n);
+	game_saves(0xe2);
+	room = 0;
+	check(refused(5), "a full card as the game saves");
+	room = -1;
+	diatom_save_shutdown();
+	check(is_saved(n, file_n), "room again as it is left: written on the way out");
+
+	/* The next game starts with nothing left over from one never written */
+	put(file_n);
+	start(n);
+	game_saves(0xe3);
+	room = 0;
+	refused(5);
+	diatom_save_shutdown();
+	room = -1;
+	put(file_n);
+	start(n);
+	was = renames;
+	later += 60;
+	{ int k; for (k = 0; k < 64; k++) diatom_save_tick(); }
+	usleep(50000);
+	diatom_save_shutdown();
+	check(renames == was && is_old(file_n), "full to the end: the next game writes nothing it did not save");
+}
+
 static void power_cut(size_t n, size_t file_n)
 {
 	int olds = 0, news = 0, s;
@@ -306,6 +370,8 @@ int main(void)
 
 	full_card(0x2000, 0x2000);
 	full_card(0x2000, 0x12000);
+	room_again(0x2000, 0x2000);
+	room_again(0x2000, 0x12000);
 	power_cut(0x2000, 0x2000);
 	power_cut(0x2000, 0x12000);
 

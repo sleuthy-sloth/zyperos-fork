@@ -44,6 +44,10 @@
  * separately: SIGTERM arrives about 810 ms before death (measured), which is
  * ~95x what an 8 KB flush needs. */
 #define WRITE_INTERVAL_US 1000000
+/* And at least this between two tries at a save the card did not take: a full
+ * card stays full until something is deleted, and each try writes until there
+ * is no room. The way out tries whatever the time. */
+#define RETRY_INTERVAL_US 10000000
 
 /* A state's file - its header, the core's bytes packed, the achievement
  * trailer - is statefile.c's: here are the core and the card. */
@@ -89,6 +93,10 @@ static pthread_t       g_writer;
 static pthread_mutex_t g_mx = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  g_cv = PTHREAD_COND_INITIALIZER;
 static bool            g_pending, g_stop, g_running;
+/* The last write in play failed, so the shadow is not what the card has: the
+ * writer says it, and the save is written again though the game changed
+ * nothing since. Atomic: the frame thread looks at it without the lock. */
+static int             g_refused;
 
 static uint64_t now_us(void)
 {
@@ -213,13 +221,16 @@ static void *writer(void *arg)
 {
 	pthread_mutex_lock(&g_mx);
 	for (;;) {
+		bool ok;
+
 		while (!g_pending && !g_stop)
 			pthread_cond_wait(&g_cv, &g_mx);
 		if (g_stop && !g_pending) break;
 		g_pending = false;
 		pthread_mutex_unlock(&g_mx);
 
-		write_atomic_tail(g_sram_path, g_staging, g_sram_size, g_tail, g_tail_size);
+		ok = write_atomic_tail(g_sram_path, g_staging, g_sram_size, g_tail, g_tail_size);
+		__atomic_store_n(&g_refused, !ok, __ATOMIC_RELEASE);
 
 		pthread_mutex_lock(&g_mx);
 	}
@@ -464,6 +475,7 @@ static void late_look(void)
 void diatom_save_tick(void)
 {
 	static unsigned frame;
+	uint64_t every;
 
 	if (g_late_core) late_look();
 	if (!g_sram_size || !g_running) return;
@@ -472,8 +484,10 @@ void diatom_save_tick(void)
 	 * nothing: only games that actually save touch this. NES carts are the
 	 * exception - they use battery RAM as work RAM and change it constantly,
 	 * which is what the interval is really bounding. */
-	if (!memcmp(g_sram, g_shadow, g_sram_size)) return;
-	if (now_us() - g_last_write < WRITE_INTERVAL_US) return;
+	if (memcmp(g_sram, g_shadow, g_sram_size)) every = WRITE_INTERVAL_US;
+	else if (__atomic_load_n(&g_refused, __ATOMIC_ACQUIRE)) every = RETRY_INTERVAL_US;
+	else return;
+	if (now_us() - g_last_write < every) return;
 
 	pthread_mutex_lock(&g_mx);
 	memcpy(g_staging, g_sram, g_sram_size);
@@ -488,12 +502,14 @@ void diatom_save_flush(void)
 {
 	rtc_flush();
 	if (!g_sram_size) return;
-	if (!memcmp(g_sram, g_shadow, g_sram_size)) return;
+	if (!memcmp(g_sram, g_shadow, g_sram_size) &&
+	    !__atomic_load_n(&g_refused, __ATOMIC_ACQUIRE)) return;
 
 	/* Synchronous on purpose. This runs on the exit and signal paths, where a
 	 * stall costs nothing and a missed write costs the player's progress. */
 	if (write_atomic_tail(g_sram_path, g_sram, g_sram_size, g_tail, g_tail_size)) {
 		memcpy(g_shadow, g_sram, g_sram_size);
+		__atomic_store_n(&g_refused, 0, __ATOMIC_RELEASE);
 		logf_(DIATOM_LOG_INFO, "save: flushed %zu bytes to %s",
 		      g_sram_size, g_sram_path);
 	}
@@ -518,6 +534,7 @@ void diatom_save_shutdown(void)
 	diatom_save_flush();
 	buffers_free();
 	g_sram_size = 0;
+	g_refused = 0;                  /* this game's, written or not */
 	g_late_core = NULL;
 	g_rtc_core = NULL;
 	g_rtc_kind = GBCLOCK_RAW;
