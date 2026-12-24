@@ -25,10 +25,10 @@ describe("only maintainers", () => {
 });
 
 describe("the New list", () => {
-  it("shows the oldest first, with who sent it and a likely duplicate", async () => {
+  it("shows the oldest first, with who sent it, and searches nothing for the cards", async () => {
     const dup = await request({ title: "Swap A/B buttons for the whole system", status: "accepted" });
     await env.DB.prepare("INSERT INTO identities (provider, provider_id, person_id) VALUES ('discord', '1', ?)").bind(reporter).run();
-    await request({ title: "Swap buttons system wide please", person_id: reporter });
+    const id = await request({ title: "Swap buttons system wide please", person_id: reporter });
     await request({ title: "Second in line", person_id: reporter });
     const t = await (await call("/board/inbox", { cookie: m })).text();
     expect(t).toContain("Swap buttons system wide please");
@@ -36,7 +36,10 @@ describe("the New list", () => {
     expect(t.indexOf("Swap buttons system wide please")).toBeLessThan(t.indexOf("Second in line"));
     expect(t).toContain("dario");
     expect(t).toContain("Discord");
-    expect(t).toContain(`Looks like <b>#${dup}`);
+    // What a post looks like is on the page to merge it
+    expect(t).not.toMatch(/Looks like|Merge into #/);
+    expect(t).toContain(`href="/board/inbox/${id}/merge">Merge into…</a>`);
+    expect(await (await call(`/board/inbox/${id}/merge`, { cookie: m })).text()).toContain(`Looks like <b>#${dup}`);
     expect(t).toContain("2 waiting");
     expect(t).not.toContain("1 of 2");
   });
@@ -87,6 +90,26 @@ describe("acting", () => {
     expect(await one("SELECT COUNT(*) AS n FROM votes WHERE request_id = ?", into)).toEqual({ n: 2 });
     expect(await one("SELECT COUNT(*) AS n FROM follows WHERE request_id = ? AND person_id = ?", into, reporter)).toEqual({ n: 1 });
     expect(await told(reporter)).toEqual([`Merged into #${into}: Swap A/B buttons`]);
+  });
+  it("a post that asked to join an item keeps it on its card, with one press to merge", async () => {
+    const into = await request({ title: "Battery icon", status: "accepted" }), id = await request({ title: "Swap buttons", person_id: reporter });
+    await env.DB.prepare("UPDATE requests SET merged_into = ? WHERE id = ?").bind(into, id).run();
+    const t = await (await call("/board/inbox", { cookie: m })).text();
+    expect(t).toContain(`Wants to join #${into}: <b>Battery icon</b>.`);
+    expect(t).toContain(`<form method="post" action="/board/inbox/${id}/merge/${into}"><button class="btn full">Merge into #${into}</button></form>`);
+  });
+  it("the page to merge a post says the nearest item with its votes, one press away, then lists the rest", async () => {
+    const far = await request({ title: "Swap the buttons", status: "accepted" }), near = await request({ title: "Swap A/B buttons system wide", status: "accepted" }), id = await request({ title: "Swap buttons system wide please", person_id: reporter });
+    await vote(near, reporter);
+    const page = async q => (await call(`/board/inbox/${id}/merge${q}`, { cookie: m })).text(), t = await page("");
+    expect(t).toContain(`Looks like <b>#${near} Swap A/B buttons system wide</b> (1 vote).`);
+    expect(t).toContain(`<form method="post" action="/board/inbox/${id}/merge/${near}"><button class="btn pri full">Merge into #${near}</button></form>`);
+    expect([...t.matchAll(/<li><span><b>#(\d+)/g)].map(x => Number(x[1]))).toEqual([near, far]);
+    // A search is the reader's own, and an item on the Board is compared before it is merged
+    expect(await page("?q=swap")).not.toContain("Looks like");
+    expect(await (await call(`/board/inbox/${far}/merge?back=1`, { cookie: m })).text()).not.toMatch(/Looks like|Merge into #/);
+    await act(`/board/inbox/${id}/merge/${near}`);
+    expect(await one("SELECT status, merged_into FROM requests WHERE id = ?", id)).toEqual({ status: "merged", merged_into: near });
   });
   it("merge search: #41 finds 41 first; before typing, the best matches", async () => {
     const a = await request({ title: "Swap A/B buttons", status: "accepted" });

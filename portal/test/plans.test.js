@@ -134,6 +134,8 @@ describe("the version's page", () => {
     expect(page).toContain("2 of 3 built");
     expect(page.indexOf("Testing one")).toBeLessThan(page.indexOf("Waiting one"));
     expect(page).toContain("Done one");
+    expect(page).toContain("</span>Waiting one</span>");
+    expect(page).toContain(` · #${a}</span><span class="pmeta">`);
   });
   it("after the release, what did not make it shows as not in it", async () => {
     const a = await request({ status: "accepted", title: "Late one" });

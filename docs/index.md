@@ -28,6 +28,7 @@
 <ul class="refs">
 <li><a href="system/parts.md"><b>The parts</b><span>What runs on the handheld, and what each folder of the repository is.</span><span class="n">How ZyperOS works</span></a></li>
 <li><a href="system/start.md"><b>From power-on to the home</b><span>Each stage of a start, and what it reads.</span><span class="n">How ZyperOS works</span></a></li>
+<li><a href="system/words.md"><b>Words we use</b><span>Diatom, plastron, a slot, a shelf: what each name means here.</span><span class="n">How ZyperOS works</span></a></li>
 <li><a href="contributing/find-work.md"><b>Find something to do</b><span>How the Board works for a developer, from an item to a release.</span><span class="n">Contribute</span></a></li>
 <li><a href="contributing/ask.md"><b>Where to ask</b><span>The Discord's channels for development, and what to put in a question.</span><span class="n">Contribute</span></a></li>
 <li><a href="contributing/test-a-build.md"><b>Test a build</b><span>Get a test build, answer its tests from your handheld, and send your report.</span><span class="n">Contribute</span></a></li>

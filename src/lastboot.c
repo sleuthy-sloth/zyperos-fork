@@ -28,10 +28,11 @@ static char reason_of(const char *v)
 	static const struct { const char *w; char r; } W[] = {
 		{ "watchdog", 'W' }, { "launcher", 'W' }, { "panic", 'P' }, { "lockup", 'P' }, { "rcu", 'P' },
 		{ "oops", 'P' }, { "hung_task", 'T' }, { "rootwait", 'R' }, { "reset", 'X' },
+		{ "crash", 'C' },
 	};
 	size_t i;
 
-	if (v[0] && !v[1] && strchr("WPTRX", v[0])) return v[0];
+	if (v[0] && !v[1] && strchr("WPTRXC", v[0])) return v[0];
 	for (i = 0; i < sizeof W / sizeof W[0]; i++)
 		if (!strcmp(v, W[i].w)) return W[i].r;
 	return 0;
@@ -132,7 +133,24 @@ bool lastboot_same(const lastboot *a, const lastboot *b)
 
 bool lastboot_froze(const lastboot *lb)
 {
-	return lb->valid && !strcmp(lb->stage, "H");
+	return lb->valid && !strcmp(lb->stage, "H") && lb->reason != 'C';
+}
+
+bool lastboot_crashed(const lastboot *lb)
+{
+	return lb->valid && lb->reason == 'C';
+}
+
+void lastboot_crash(lastboot *out, const char *time, const char *version, const char *device)
+{
+	memset(out, 0, sizeof *out);
+	snprintf(out->stage, sizeof out->stage, "H");
+	out->reason = 'C';
+	out->kernel_time = -1.0;
+	if (time) field(out->time, sizeof out->time, time, strlen(time), false);
+	if (version) field(out->version, sizeof out->version, version, strlen(version), false);
+	if (device) field(out->device, sizeof out->device, device, strlen(device), false);
+	out->valid = true;
 }
 
 bool lastboot_write(const char *path, const lastboot *lb)

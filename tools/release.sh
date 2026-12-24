@@ -821,6 +821,12 @@ if [ $QEMU = 1 ]; then
 	[ "$(tar -tf "$(qemu_image)" | LC_ALL=C sort | tr '\n' ' ')" = "$QEMU_FILES" ] ||
 		stop "$(qemu_image) holds other files than $QEMU_FILES, which fetch takes"
 	qemu_sources_check
+	# ...and its home on QEMU's screen: the image started once, as fetch's
+	# is (tools/qemu-screen-check.sh; skips where there is no QEMU)
+	QEMU_TRY=$(mktemp -d)
+	tar -xf "$(qemu_image)" -C "$QEMU_TRY"
+	sh "$ROOT/tools/qemu-screen-check.sh" "$QEMU_TRY" || { rm -rf "$QEMU_TRY"; stop "QEMU's image shows no home on its screen"; }
+	rm -rf "$QEMU_TRY"
 fi
 shasum -a 256 $RELEASE_FILES $UPDATE_FILES > SHA256SUMS
 printf 'ZyperOS %s (%s), plastron/ included\n' "$VERSION" "$HEAD" > BUILT-FROM

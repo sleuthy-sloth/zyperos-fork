@@ -27,7 +27,7 @@ import { THEMES, STEP_ART, COMMUNITY_ART } from "./gen/readme-art.js";
 import { svgPng } from "./card.js";
 import { glyphPath } from "./pages/pixel.js";
 import { KIND } from "./pages/parts.js";
-import { now, allVotes, keptVotes, getSetting, putSetting, dbRefused } from "./db.js";
+import { getSetting, putSetting, dbRefused } from "./db.js";
 import { lastRemoved } from "./removed.js";
 import { memberCount } from "./discord.js";
 import { repoCounts, cardImageDownloads } from "./github.js";
@@ -160,33 +160,24 @@ async function picture(env, ctx, name, svg) {
 
 // ---- "On the ZyperOS Board now" ----
 
-// When an item came to the step it is in: its first event in that step
-// since the last one in another (or its last change, for one with none)
-const STEP_AT = `COALESCE((SELECT MIN(e.created_at) FROM events e WHERE e.request_id = r.id AND e.step = r.status
-    AND e.created_at >= COALESCE((SELECT MAX(x.created_at) FROM events x WHERE x.request_id = r.id AND x.step IS NOT r.status), 0)), r.updated_at)`;
-
 // What the picture shows, from the public items only, as the Board's own
 // list shows them: the five accepted or in-progress ideas with the most
 // votes; up to four items in progress or ready to test, the newest step
 // first; then the latest released ones, while there is room
-export async function boardNow(db, votes = null) {
-  const all = async (sql, ...b) => (await db.prepare(sql).bind(...b).all()).results, n = votes || await allVotes(db);
-  // The most voted first, some at a time: most of them are ideas on the board
-  const byVotes = Object.entries(n).map(([id, v]) => [Number(id), v]).sort((a, b) => b[1] - a[1] || b[0] - a[0]);
-  const IDEA = "r.kind = 'idea' AND r.status IN ('accepted', 'progress')", wanted = [];
-  for (let i = 0; i < byVotes.length && wanted.length < 5; i += 20) {
-    const some = byVotes.slice(i, i + 20), got = new Map((await all(`SELECT r.id, r.title, r.handheld FROM requests r WHERE r.id IN (${some.map(x => x[0]).join(",")}) AND ${IDEA}`)).map(r => [r.id, r]));
-    for (const [id, v] of some) if (got.has(id)) wanted.push({ ...got.get(id), votes: v });
-  }
-  // Nobody voted for the rest: the newest
-  if (wanted.length < 5) wanted.push(...(await all(`SELECT r.id, r.title, r.handheld FROM requests r WHERE ${IDEA} ORDER BY r.id DESC`)).filter(r => !n[r.id]).slice(0, 5).map(r => ({ ...r, votes: 0 })));
-  const [going, released] = await Promise.all([
-    all(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
-      WHERE r.status IN ('progress', 'ready') ORDER BY step_at DESC, r.id DESC LIMIT 4`),
-    all(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
-      WHERE r.status = 'released' ORDER BY step_at DESC, r.id DESC LIMIT 5`),
+export async function boardNow(db) {
+  const all = async sql => (await db.prepare(sql).all()).results, COLS = "r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, r.step_at";
+  // step_at: when the item came to its step (migrations/0043). The newest of
+  // one step is a few rows of the index, so each step is asked for by itself
+  const newest = (status, n) => all(`SELECT ${COLS} FROM requests r WHERE r.status = '${status}' ORDER BY r.step_at DESC, r.id DESC LIMIT ${n}`);
+  // The most voted ideas are the end of their own index. SQLite would take the
+  // status's, and read every open item
+  const [wanted, progress, ready, released] = await Promise.all([
+    all(`SELECT r.id, r.title, r.handheld, r.votes_n AS votes FROM requests r INDEXED BY requests_wanted WHERE r.kind = 'idea' AND r.status IN ('accepted', 'progress')
+      ORDER BY r.votes_n DESC, r.id DESC LIMIT 5`),
+    newest("progress", 4), newest("ready", 4), newest("released", 5),
   ]);
-  return { wanted: wanted.slice(0, 5), going, released };
+  const going = [...progress, ...ready].sort((a, b) => b.step_at - a.step_at || b.id - a.id).slice(0, 4);
+  return { wanted, going, released };
 }
 
 const W = 1280, H = 700;
@@ -277,26 +268,8 @@ ${right.length ? rt : empty(RIGHT, "Nothing on its way yet", c)}
 </svg>`;
 }
 
-// What the picture shows, kept for both themes: GitHub asks for each many times
-// an hour, and to find it is a read of every item's votes and steps. It is
-// found again when an item changed (each step, a title, a hidden or taken down
-// item sets updated_at; a translated title is a new edit), and after 15
-// minutes: until then a vote may be missing, in a picture that GitHub keeps
-// for an hour
-const NOW = "readme_board", NOW_FORM = 1, NOW_MS = 15 * 60000;
-export async function boardNowKept(env, t = now()) {
-  const r = await env.DB.prepare("SELECT (SELECT MAX(updated_at) FROM requests) AS u, (SELECT MAX(id) FROM edits) AS e, (SELECT value FROM settings WHERE key = ?) AS value").bind(NOW).first();
-  const v = `${NOW_FORM}.${r.u}.${r.e}`;
-  let kept = null;
-  try { kept = JSON.parse(r.value); } catch {}
-  if (kept && kept.v === v && t - kept.at < NOW_MS && t >= kept.at) return kept.data;
-  // The mark is from before the read: a change that comes meanwhile is found next time
-  const data = await boardNow(env.DB, await keptVotes(env, t));
-  await putSetting(env.DB, NOW, JSON.stringify({ v, at: t, data }));
-  return data;
-}
 export async function boardNowImage(env, ctx, theme) {
-  return pictureOf(env, ctx, `board-${theme}`, async () => boardNowSvg(await boardNowKept(env), theme), true);
+  return pictureOf(env, ctx, `board-${theme}`, async () => boardNowSvg(await boardNow(env.DB), theme), true);
 }
 
 // ---- The community's numbers ----

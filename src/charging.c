@@ -208,6 +208,23 @@ cs_step ch_screen_tick(ch_screen *s, unsigned now, bool any_press, bool power_do
 	return s->step = now - s->lit_at < DS_MS_HOLD_CHARGE_LIT ? CS_LIT : CS_DARK;
 }
 
+bool ch_dc_over(const ch_reading *r, int design_mv)
+{
+	return r->online && r->pct >= 100 && r->ma_known && r->ma > -CH_MA_OVER && r->ma < CH_MA_OVER &&
+	       design_mv > 0 && r->mv >= design_mv - CH_MV_SETTLE;
+}
+
+void ch_over_note(ch_over *o, unsigned now, bool over)
+{
+	if (over && !o->over) o->since = now;
+	o->over = over;
+}
+
+bool ch_over_due(const ch_over *o, unsigned now, cs_step step)
+{
+	return o->over && step == CS_DARK && now - o->since >= CH_OVER_MS;
+}
+
 bool ch_full_offered(const ch_reading *r, int saved, bool active)
 {
 	return saved > 0 && !active && r->online && !r->full && r->pct >= 0 && r->pct < 100;

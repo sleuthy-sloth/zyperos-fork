@@ -319,7 +319,8 @@ export async function webhook(req, env, ctx) {
 // reloads each minute for several maintainers asks GitHub once. When GitHub
 // does not answer, the kept read stands, marked failed, with its own time;
 // with none kept, null.
-const STATE_KEY = "control_room_github", STATE_MS = 60000;
+export const STATE_KEY = "control_room_github";
+const STATE_MS = 60000;
 const CI = { FAILURE: "red", ERROR: "red", SUCCESS: "green", PENDING: "running", EXPECTED: "running" };
 const utcDay = t => new Date(t).toISOString().slice(0, 10);
 const PR_FIELDS = "number title isDraft mergeable createdAt updatedAt authorAssociation headRefName author { login __typename } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }";
@@ -339,7 +340,8 @@ async function graphql(env, query) {
 }
 const nodes = x => (x && x.nodes) || [];
 const ms = v => Date.parse(v) || 0;
-// What a contributor's pull request waits for from us, each with since when:
+// What a contributor's pull request waits for from us, each with since when,
+// and last, the newest of what they did that waits:
 // "run", checks that GitHub holds until a maintainer approves them, and
 // "review" or "answer", when the last word is the contributor's. Their words
 // are the opening, a push, a comment or a review reply, a review request and
@@ -353,7 +355,7 @@ const ms = v => Date.parse(v) || 0;
 function waitsOf(p, who) {
   const last = (nodes(p.commits)[0] || {}).commit || {}, suites = nodes(last.checkSuites), out = [];
   const held = suites.filter(s => s.conclusion === "ACTION_REQUIRED" && s.workflowRun).map(s => ms(s.createdAt));
-  if (held.length) out.push({ what: "run", since: Math.min(...held) });
+  if (held.length) out.push({ what: "run", since: Math.min(...held), last: Math.max(...held) });
   if (p.isDraft) return out;
   const said = [...nodes(p.comments).map(c => ({ ...c, at: ms(c.createdAt) })), ...nodes(p.reviews).map(r => ({ ...r, at: ms(r.submittedAt) }))].filter(x => x.at && x.author);
   const asks = nodes(p.timelineItems).filter(e => e.actor && e.actor.login === who).map(e => ({ at: ms(e.createdAt), kind: "review", ready: e.__typename === "ReadyForReviewEvent" }));
@@ -366,7 +368,7 @@ function waitsOf(p, who) {
   const theirs = [{ at: opened, kind: "review" }, { at: pushed, kind: "review" }, ...asks, ...said.filter(x => x.author.login === who).map(x => ({ at: x.at, kind: "answer" }))]
     .filter(x => x.at >= opened && x.at > ours).sort((a, b) => a.at - b.at);
   // One that nobody here ever answered waits for its review, whatever was said last
-  if (theirs.length) out.push({ what: ours ? theirs.at(-1).kind : "review", since: theirs[0].at });
+  if (theirs.length) out.push({ what: ours ? theirs.at(-1).kind : "review", since: theirs[0].at, last: theirs.at(-1).at });
   return out;
 }
 const openPull = p => {
@@ -411,10 +413,15 @@ export async function githubMark(env, t = now()) {
   const r = await env.DB.prepare(`SELECT json_extract(value, '$.at') AS at, (SELECT json_extract(value, '$.read') FROM settings WHERE key = ?) AS changed FROM settings WHERE key = ?`).bind(CHANGED, STATE_KEY).first();
   return r ? `${r.at}${r.changed > r.at && t - r.at >= STATE_MS ? "+" : ""}` : "";
 }
-export async function githubState(env, t = now()) {
-  let kept = null;
-  try { kept = JSON.parse((await getSetting(env.DB, STATE_KEY)) || "null"); } catch {}
-  if (kept && t - kept.at < STATE_MS) return { ...kept, failed: false };
+// The kept read, with no question to GitHub
+export async function keptGithub(env) {
+  try { return JSON.parse((await getSetting(env.DB, STATE_KEY)) || "null"); } catch { return null; }
+}
+// asKept: the kept read whatever its age, for a page that is read again only
+// because of an answer on it
+export async function githubState(env, t = now(), asKept = false) {
+  const kept = await keptGithub(env);
+  if (kept && (asKept || t - kept.at < STATE_MS)) return { ...kept, failed: false };
   const read = env.GITHUB_TOKEN ? await readGithub(env, t).catch(e => { console.error("control room: GitHub", e && e.message || e); return null; }) : null;
   if (!read) return kept ? { ...kept, failed: true } : null;
   await putSetting(env.DB, STATE_KEY, JSON.stringify(read));

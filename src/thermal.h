@@ -27,4 +27,9 @@ int thermal_max_c(const char *const *types, const char *sysroot);
  * wrote into *written, unless NULL. `sysroot` as thermal_max_c's. */
 int thermal_trip_set(const char *const *types, int trip, int mc, const char *sysroot, int *written);
 
+/* The degrees, in whole C, that trip is at now: the lowest of the zones whose
+ * type is one of `types`, the one that slows the chip first. -1 when none of
+ * them has one to read. `sysroot` as thermal_max_c's. */
+int thermal_trip_c(const char *const *types, int trip, const char *sysroot);
+
 #endif

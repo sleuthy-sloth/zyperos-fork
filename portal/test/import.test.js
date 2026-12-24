@@ -35,6 +35,8 @@ describe("the import", () => {
     const [m] = await signedIn("tarik", { github: "tarikbc", maint: true });
     const t = await (await call("/board/inbox?drafts=1", { cookie: m })).text();
     expect(t).toContain("Cover art: box, screenshot or title");
+    expect(t).toContain(`<p class="meta">Idea`);
+    expect(t).toContain(` · #${id}</p>`);
   });
   it("Tarik edits, then publishes: on the board, with where it came from", async () => {
     await send([DRAFT]);

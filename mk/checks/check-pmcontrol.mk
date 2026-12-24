@@ -5,7 +5,8 @@ CHECKS += check-pmcontrol
 #| GAMEDIR /roms/ports/<folder> as it always was; on the second card (roms/ports, ROMS/Ports, or
 #| ports at its top), `$directory` that card's games root, from the script's own path, and its
 #| GAMEDIR its own folder there, beside the script; `$controlfolder` the system card's PortMaster
-#| from either
+#| from either. A port that picks its gl4es settings by CFW_NAME or by CFWNAME, as 23 ports spell
+#| it, takes libgl_ZyperOS.txt
 
 check-pmcontrol:
 	@sh tools/pmcontrol-check.sh

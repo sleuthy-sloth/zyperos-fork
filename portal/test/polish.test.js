@@ -13,6 +13,31 @@ describe("the Board's header", () => {
     expect(t).toMatch(new RegExp(`<nav class="bbar"[\\s\\S]*?>Board</a>[\\s\\S]*?#${id}[\\s\\S]*?class="corner"><div class="zy tiny"`));
     expect(t).not.toContain('class="back" href="/board"');
   });
+  it("says a place once: its pill is the current one, and the path beside Board is for the other pages", async () => {
+    const [m] = await signedIn("Tarik Caramanico", { github: "tarikbc", maint: true }), bar = async (path, cookie, o = {}) => { const t = await text(call(path, { cookie, ...o })); return t.slice(t.indexOf('<nav class="bbar"'), t.indexOf('class="corner"')); };
+    const places = b => [...b.matchAll(/<a class="pill" href="([^"]+)"(?: aria-current="(\w+)")?>([^<]+?)(?: <b>\d+<\/b>)?<\/a>/g)].map(x => [x[3], x[2] || ""]);
+    for (const [path, name] of [["/board/control-room", "Control Room"], ["/board/control-room?open=work", "Control Room"], ["/board/inbox", "To review"], ["/board/inbox/tips", "Tips"], ["/board/inbox/tips?all=1", "Tips"]]) {
+      const b = await bar(path, m);
+      expect(places(b), path).toEqual(["Control Room", "To review", "Tips"].map(n => [n, n === name ? "page" : ""]));
+      expect(b.split(name), path).toHaveLength(2);
+      expect(b).not.toContain('class="here"');
+    }
+    // A page of a place has its own name, and the place is marked all the same
+    let b = await bar("/board/inbox/sessions", m);
+    expect(b).toContain('<span class="here">From your sessions</span>');
+    expect(places(b)[1]).toEqual(["To review", "true"]);
+    b = await bar("/board", m);
+    expect(places(b).map(x => x[1])).toEqual(["", "", ""]);
+    expect(b).toContain("<span>Tarik Caramanico</span></a>");
+    // A reporter, and somebody signed out: no places
+    const [c] = await signedIn("sami"), id = await request({ status: "accepted" });
+    b = await bar(`/board/${id}`, c);
+    expect([b.includes("pill"), b.includes('class="places"'), b.includes('class="bell"'), b.includes(`<span class="here">#${id}</span>`)]).toEqual([false, false, true, true]);
+    b = await bar("/board");
+    expect([b.includes("pill"), b.includes(">Sign in</a>"), b.includes('class="here"')]).toEqual([false, true, false]);
+    // In another language too
+    expect((await bar("/board/control-room", m + "; zy_lang=pt-BR")).split("Sala de controle")).toHaveLength(2);
+  });
   it("knows who is signed in on every page, the post form too", async () => {
     const [c] = await signedIn("sami");
     for (const path of ["/board/new", "/board/new?kind=bug", "/board/privacy", "/board/signin"]) {
@@ -52,7 +77,7 @@ describe("small words", () => {
     const [m] = await signedIn("tarik", { github: "tarikbc", maint: true });
     await call(`/board/${id}/comment`, { method: "POST", cookie: m, form: { body: "a note" } });
     const t = await text(call("/board", { cookie: m }));
-    expect(t).toContain("· 1 comment<");
+    expect(t).toContain("· 1 comment ·");
     expect(t).toContain(">To review<");
   });
 });
