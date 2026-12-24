@@ -43,6 +43,7 @@ Transparent PNGs, because GitHub renders the README on a light or a dark
 ground depending on the reader; the word is in the beard's white, which is
 for a dark ground, and the README's header is a dark card for that reason.
 """
+import math
 import os
 import sys
 
@@ -136,6 +137,55 @@ def num(v):
 
 # ---- the word -----------------------------------------------------------------
 
+class WholeLines:
+    """Pillow's drawing core with its wide slanted lines on the same pixels on
+    every computer. Pillow finds where a row meets a slanted edge in single
+    precision, dy * slope + x0 in one expression, which a compiler rounds once
+    on arm64 (a fused multiply-add) and twice on x86_64: an edge passing
+    exactly between two pixels fell to one side on a Mac and to the other on
+    GitHub's runners (the Z's diagonal in wordmark@2x.png, 2026-12-22). Here
+    the same four corners' rows are found in whole numbers. All else is
+    Pillow's own: a level or an upright line has no slope to round."""
+
+    def __init__(self, core):
+        self.core = core
+
+    def __getattr__(self, name):
+        return getattr(self.core, name)
+
+    def draw_lines(self, xy, ink, width=0):
+        flat = [v for p in xy for v in (p if isinstance(p, (tuple, list)) else (p,))]
+        points = list(zip(flat[::2], flat[1::2]))
+        for a, b in zip(points, points[1:]):
+            (x0, y0), (x1, y1) = [(int(x), int(y)) for x, y in (a, b)]
+            if width < 2 or x0 == x1 or y0 == y1:
+                self.core.draw_lines([a, b], ink, width)
+            else:
+                for left, y, right in slanted_rows(x0, y0, x1, y1, width):
+                    self.core.draw_rectangle((left, y, right, y), ink, 1)
+
+
+def slanted_rows(x0, y0, x1, y1, width):
+    """(left, y, right) for each row of a slanted line `width` wide, its
+    corners where Pillow's ImagingDrawWideLine puts them; a pixel the edge
+    leaves half out is out"""
+    def near(v):
+        return int(math.copysign(math.ceil(abs(v) - 0.5), v))
+    dx, dy = x1 - x0, y1 - y0
+    lo, hi = (r / math.hypot(dx, dy) for r in ((width - 1) // 2, width // 2))
+    corners = [(x0 - near(lo * dy), y0 + near(hi * dx)), (x1 - near(lo * dy), y1 + near(hi * dx)),
+               (x1 + near(hi * dy), y1 - near(lo * dx)), (x0 + near(hi * dy), y0 - near(lo * dx))]
+    edges = [sorted(e, key=lambda c: c[1]) for e in zip(corners, corners[1:] + corners[:1]) if e[0][1] != e[1][1]]
+    for y in range(min(c[1] for c in corners), max(c[1] for c in corners) + 1):
+        # each edge's x on this row, a fraction n / m
+        at = [(p[0] * (q[1] - p[1]) + (y - p[1]) * (q[0] - p[0]), q[1] - p[1])
+              for p, q in edges if p[1] <= y <= q[1]]
+        left = min((2 * n + m) // (2 * m) for n, m in at)
+        right = max(-((m - 2 * n) // (2 * m)) for n, m in at)
+        if left <= right:
+            yield left, y, right
+
+
 def draw_stroke(d, stroke, col, T, k, dx=0.0):
     w = Z.STROKE * k
     if stroke[0] == "l":
@@ -153,6 +203,7 @@ def draw_stroke(d, stroke, col, T, k, dx=0.0):
 
 
 def draw_word(d, x0, base, k, on_dark=True):
+    d.draw = WholeLines(d.draw)
     cols = Z.word_colors(on_dark)
     letters, _ = Z.word()
     for i, ch, dx, strokes in letters:

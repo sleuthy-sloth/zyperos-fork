@@ -588,6 +588,11 @@ int main(void)
 		memset(&e, 0, sizeof e);
 		r = refused_by("ERROR\tcode=core_missing\tmsg=no core given\n", &e, &got, 0);
 		CHECK(r == RES_DEAD && !got, "another refusal is the log's: nothing to take");
+		r = refused_by("ERROR\tcode=rom_unreadable\tmsg=core refused the rom\n", &e, &got, 0);
+		CHECK(r == RES_DEAD && !got, "a game its core refused: the log's too");
+		r = refused_by("ERROR\tcode=rom_unreadable\tmsg=the zip is damaged\twhy=damaged\n", &e, &got, 0);
+		CHECK(r == RES_DEAD && got && !strcmp(e.code, "rom_unreadable") && !strcmp(e.why, "damaged"),
+		      "a game whose zip is damaged: there to take");
 		r = refused_by("ERROR\tcode=core_load\tmsg=/c/y_libretro.so\twhy=machine\tname=\tversion=\n", &e, &got, 0);
 		CHECK(r == RES_DEAD && got && !strcmp(e.why, "machine") && e.name[0] == '\0', "another machine: no name");
 		/* a game sent again forgets what was not taken */

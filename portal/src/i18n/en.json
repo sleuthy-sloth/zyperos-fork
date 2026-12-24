@@ -103,10 +103,6 @@
   "one": "{n} pull request",
   "other": "{n} pull requests"
  },
- "{n} pull requests, {age}": {
-  "one": "{n} pull request, {age}",
-  "other": "{n} pull requests, {age}"
- },
  "about {n} days": {
   "one": "about {n} day",
   "other": "about {n} days"
@@ -150,6 +146,14 @@
  "pull requests in trains": {
   "one": "pull request in a train",
   "other": "pull requests in trains"
+ },
+ "trains run": {
+  "one": "train runs",
+  "other": "trains run"
+ },
+ "trains wait": {
+  "one": "train waits",
+  "other": "trains wait"
  },
  "merges today": {
   "one": "merge today",
@@ -222,5 +226,9 @@
  "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
   "one": "There is room for {n} more log file here, and you picked {picked}. Put them in one .zip: it counts as one file.",
   "other": "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file."
+ },
+ "{n} log files added. Only the developers working on it and maintainers can open them.": {
+  "one": "{n} log file added. Only the developers working on it and maintainers can open it.",
+  "other": "{n} log files added. Only the developers working on it and maintainers can open them."
  }
 }

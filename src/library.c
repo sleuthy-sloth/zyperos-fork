@@ -663,7 +663,8 @@ static void apart_tags(const game_list *l, apart_one *g, int n)
 		snprintf(g[i].tag, sizeof g[i].tag, "\xc2\xb7 %s", l->items[g[i].at].file);
 }
 
-static const game_list *g_apart_list;
+/* The shelves and the second card's reader can sort at the same time. */
+static _Thread_local const game_list *g_apart_list;
 static int apart_cmp(const void *a, const void *b)
 {
 	const game_entry *x = &g_apart_list->items[*(const int *)a];

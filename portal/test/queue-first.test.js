@@ -22,7 +22,7 @@ const send = (token, body) => call("/board/machine", { method: "POST", body: JSO
 const urgent = (cookie, id, form) => call(`/board/${id}/urgent`, { method: "POST", form, cookie });
 const isUrgent = async id => (await all("SELECT urgent FROM requests WHERE id = ?", id))[0].urgent;
 const WHY = "The card does not start";
-const snap = (o = {}) => ({ now: T, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: "1.1.2", gh: null, machines: [], events: [], ...o });
+const snap = (o = {}) => ({ now: T, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [], lastDay: {}, planned: [], final: "1.1.2", gh: null, machines: [], events: [], ...o });
 const item = (id, o = {}) => ({ id, status: "accepted", plan: null, urgent: false, who: [], prs: [], ...o });
 const pr = (n, o = {}) => ({ n, title: "PR " + n, author: "ana", outside: true, waits: [], created: T - DAY, ...o });
 const open = (n, state = "open", rel = "fixes") => ({ n, rel, state });
@@ -127,7 +127,7 @@ describe("the work that goes first", () => {
       { pr: 11, item: 1, why: "release" }, { pr: 12, item: 1, why: "release" }, { pr: null, item: 2, why: "release" }]);
     expect(firstWork([item(1, { plan: "1.1.3" })], null, [])).toEqual([]);
     // The line finds the next version itself
-    expect(line(snap({ items, planned: ["1.1.2", "1.1.3", "1.2.0"], gh: { at: T, open: prs, merged: [], days: [], releases: [] } })).first).toHaveLength(8);
+    expect(line(snap({ items, planned: ["1.1.2", "1.1.3", "1.2.0"], gh: { at: T, open: prs, merged: [], form: 2, out: [], releases: [] } })).first).toHaveLength(8);
   });
   it("holds 200 at most: the release's newest items with no pull request go first", () => {
     const items = [...Array.from({ length: FIRST_MAX }, (_, i) => item(i + 1, { plan: "1.1.3" })), item(900, { plan: "1.1.3", prs: [open(11)] }), item(901, { urgent: true })];
@@ -150,7 +150,7 @@ describe("the work that goes first", () => {
     clock.mockReturnValue(t0 + 5 * MIN);
     const r = await (await send(token, { lanes: [] })).json();
     expect(r.queue).toEqual({ first: [{ pr: 77, item: id, why: "urgent" }] });
-    expect(r.alarms).toHaveLength(17);
+    expect(r.alarms).toHaveLength(19);
     expect(lines()).toBe(2);
     // Never the reason: a machine needs the order only
     expect(JSON.stringify(r)).not.toContain(WHY);
@@ -193,10 +193,10 @@ describe("the jobs by class", () => {
     await send(token, { lanes: [{ name: "Build slots", kind: "build", slots: 3, running: [j({ who: "runner", kind: "kit", item: 7 })], waiting: [j({ who: "shelf", kind: "preflight", pr: 1101, item: 412, class: 3, since: now - 2 * HOUR }), j({ who: "shelf", kind: "preflight", pr: 1102, class: 3 }), j({ who: "other" })], waiting_total: 5 }] });
     const t = await (await call("/board/control-room?open=slots", { cookie: c })).text(), sheet = t.split('data-sheet="slots"')[1].split("</section>")[0];
     const [now1, byClass] = sheet.split("Waiting, by class");
-    expect(now1).toContain('<span class="tags"><span>Test kit</span><a href="/board/7">Item #7</a></span>');
+    expect(now1).toContain('<span class="tags"><span>Test kit</span><a href="/board/7" target="_blank" rel="noopener">Item #7<span class="sr"> Opens in a new tab</span></a></span>');
     expect(now1.split("In it now")[1]).not.toContain("shelf");
     expect(byClass).toMatch(/<b>Work that goes first<\/b> 2 jobs wait · the longest 2 hours.*<b>Everything else<\/b> 1 job waits · the longest 5 minutes/s);
-    expect(byClass).toContain('<span class="tags"><span>Preflight</span><a href="https://github.com/tarikbc/ZyperOS/pull/1101">Pull request #1101</a><a href="/board/412">Item #412</a></span>');
+    expect(byClass).toContain('<span class="tags"><span>Preflight</span><a href="https://github.com/tarikbc/ZyperOS/pull/1101" target="_blank" rel="noopener">Pull request #1101<span class="sr"> Opens in a new tab</span></a><a href="/board/412" target="_blank" rel="noopener">Item #412<span class="sr"> Opens in a new tab</span></a></span>');
     expect(byClass).toContain("2 more jobs wait that the report does not list");
   });
   it("the holds in force are listed with their end, the first to end first", async () => {
@@ -272,7 +272,9 @@ describe("the alarm for work with no version", () => {
     const t = await (await call("/board/control-room?open=work", { cookie: c })).text();
     expect(t).toMatch(/class="al on warn"[^>]*data-st="work"><b>Work has no version<\/b><span>1 item in progress<\/span>/);
     const list = t.split('data-sheet="work"')[1].split("</section>")[0].split("In progress with no version")[1];
-    expect(list).toContain(`href="/board/${id}"><span class="ti">No &lt;version&gt;</span>`);
+    expect(list).toContain(`href="/board/${id}" target="_blank" rel="noopener"><span class="ti">No &lt;version&gt;</span>`);
+    // Its number is in the line under it, and there only
+    expect(list.split("</li>")[0].split(`#${id}`)).toHaveLength(2);
     expect(list).not.toContain("Has one");
     const tok = await toolToken(c), s = await session(tok);
     expect((await tool(tok, s.id, "take_alarm", { key: "unplanned", note: "Planning them" })).data).toMatchObject({ key: "unplanned", on: true });
@@ -298,7 +300,7 @@ async function read(...list) {
     if (!String(url).endsWith("/graphql")) return Response.json({ total_count: 0 });
     asked.push(init.body);
     return Response.json({ data: { repository: init.body.includes("timelineItems") ? Object.fromEntries(list.map(p => ["p" + p.number, p])) : { open: { pageInfo: { hasNextPage: false }, nodes: list }, merged: { nodes: [] }, releases: { nodes: [] } },
-      ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ["d" + i, { issueCount: 0 }])) } });
+      out: { pageInfo: { hasNextPage: false }, nodes: [] } } });
   });
   return { gh: await githubState({ ...env, GITHUB_TOKEN: "t", REPO: "tarikbc/ZyperOS" }, T), asked };
 }
@@ -334,6 +336,13 @@ describe("what a contributor waits for", () => {
     // No checks at all: the commit's own date
     expect(await waits({ comments, commits: commit(9) })).toEqual([["review", 9]]);
   });
+  it("each wait says its newest word too: a push, a comment, a review request, ready for review, or the newest held run", async () => {
+    const last = async o => { const r = await read(pull(o)); return r.gh.open[0].waits.map(w => [w.what, (T - w.last) / HOUR]); };
+    expect(await last({ commits: commit(40, [suite(8)]) })).toEqual([["review", 8]]);
+    expect(await last({ comments: { nodes: [by("tarikbc", "OWNER", 30), by("ana", "CONTRIBUTOR", 20), by("ana", "CONTRIBUTOR", 5)] } })).toEqual([["answer", 5]]);
+    expect(await last({ isDraft: true, commits: commit(9, [suite(8, "ACTION_REQUIRED"), suite(3, "ACTION_REQUIRED")]) })).toEqual([["run", 3]]);
+    for (const __typename of ["ReviewRequestedEvent", "ReadyForReviewEvent"]) expect(await last({ timelineItems: { nodes: [{ __typename, createdAt: at(2), actor: { login: "ana" } }] } })).toEqual([["review", 2]]);
+  });
   it("a draft asks for nothing, and the wait starts when it leaves draft", async () => {
     expect(await waits({ isDraft: true })).toEqual([]);
     expect(await waits({ timelineItems: { nodes: [{ __typename: "ReadyForReviewEvent", createdAt: at(5), actor: { login: "ana" } }] } })).toEqual([["review", 5]]);
@@ -353,7 +362,7 @@ describe("what a contributor waits for", () => {
     r = await read(mine, bot);
     expect(r.asked).toHaveLength(1);
   });
-  const room = (...prs) => line(snap({ gh: { at: T, open: prs, merged: [], days: [], releases: [] } }));
+  const room = (...prs) => line(snap({ gh: { at: T, open: prs, merged: [], form: 2, out: [], releases: [] } }));
   const w = (what, h) => ({ what, since: T - h * HOUR });
   const tile = (...prs) => room(...prs).alarms.find(a => a.key === "contributors");
   it("the alarm is on with one, and red at 24 hours, or at 1 hour for a run to approve", () => {
@@ -372,7 +381,7 @@ describe("what a contributor waits for", () => {
   });
   it("the page and the MCP say what each waits for", async () => {
     const [c] = await maint(), now = Date.now();
-    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: now - 1000, merged: [], releases: [], days: Array.from({ length: 7 }, () => ({ n: 0 })),
+    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at: now - 1000, merged: [], releases: [], form: 2, out: [],
       open: [pr(5, { title: "Hers", waits: [{ what: "run", since: now - 3 * HOUR }] }), pr(6, { title: "Hers too", waits: [{ what: "answer", since: now - 50 * HOUR }] })] }));
     const t = await (await call("/board/control-room?open=prs", { cookie: c })).text();
     expect(t).toMatch(/Hers too<span class="heldby">waits for: an answer, 2 days<\/span>.*#6 · by ana.*Hers<span class="heldby">waits for: a run to approve, 3 hours<\/span>.*#5 · by ana/s);

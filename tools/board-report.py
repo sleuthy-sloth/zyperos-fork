@@ -38,7 +38,8 @@ Setup, once:
       "trains": {
         "name": "Merge trains",
         "match": "merge-train\\\\.py|train-[\\\\w-]+\\\\.sh",
-        "scripts": ["~/trains"]
+        "scripts": ["~/trains"],
+        "records": "~/Library/Caches/ZyperOS/merge-train"
       },
       "locks": [{"name": "GKD Pixel 2", "path": "~/locks/px2-device.lock"}],
       "gauges": {"disk": "/", "repo": "~/src/ZyperOS"},
@@ -47,7 +48,8 @@ Setup, once:
                 "days": 7},
       "sessions": {"dir": "~/Library/Caches/ZyperOS/sessions",
                    "apps": [{"match": "/Application Support/Claude/", "name": "Claude"}]},
-      "devices": {"key": "~/.ssh/handheld", "names": {"px2": "GKD Pixel 2", "r36s": "R36S"}}
+      "devices": {"key": "~/.ssh/handheld", "names": {"px2": "GKD Pixel 2", "r36s": "R36S"}},
+      "coordinator": {"duty": "~/Library/Caches/ZyperOS/coordinator/duty.json", "fresh_s": 300}
     }
 
 Every part is optional: a part left out, or whose folder is not there, is not
@@ -77,11 +79,42 @@ reported. What each part reads:
            between. With no answer in 5 seconds, or a wrong one, a place
            is the ticket's by its name, and no hold is said.
   trains   The jobs above whose command matches "match" are merge trains.
-           Their pull requests are the numbers right after --merge in the
-           command, else the train's own list (train-<name>.prs in a
-           "scripts" folder), else the numbers in the train's name
-           (train-1009-1005.sh). A train that waits also says what holds it:
-           the ticket at the head of the queue.
+           Their pull requests are the numbers that merge-train.py gets: in
+           the job's command, else, for a train that runs, in the process
+           that the job started, else in the train's script where it writes
+           them out. Else the train's own list, beside its script or in a
+           "scripts" folder: train-<name>.prs (every number in it) or
+           train-<name>.list (the number each line starts with). Else the
+           numbers in the train's name (train-1009-1005.sh). The agent of
+           --install may read less than a shell: macOS keeps launchd's
+           programs out of ~/Documents, ~/Desktop and ~/Downloads, so a
+           train that waits needs its list in a "scripts" folder elsewhere
+           (~/Library/Caches/...), and --print from a shell does not show
+           the difference. A file that may not be read, of a train whose
+           numbers are not known, is said in the reporter's log. A train
+           that waits also says what holds it: the ticket at the head of
+           the queue.
+           Each train also gets the time it should end. The usual length
+           of a stage (the preflight, make check, the Linux half) is the
+           middle one of the last 3 green trains in "records" (the gates'
+           folder when it is not there). The stage of the train that runs,
+           and since when, is read from merge-train.py's own folder in
+           "temp" (this user's temporary folder when it is not there), by
+           the logs it began. Its end is the rest of the stage's usual
+           length, then the stages after it. When its stages so far took
+           longer than usual, half of that share (up to 1.5 times) is
+           added to the rest. A stage past its usual length is "late": the
+           end is then the stages after it, counted from now, and there is
+           no end when none comes after. A train whose gate failed looks for
+           the cause, for nobody knows how long: it is late with no end,
+           and so is every train behind it. A train that waits starts as
+           the one before it ends (or its hold does) and takes the usual
+           length of all stages, once for each part of a train that --small
+           cuts. Only trains are counted, not other jobs before them. With no
+           green train on record nothing is said. On 13 green trains of
+           2026-12-14 to 23, each asked of the ones before it, the end said at
+           the start was 12 minutes off on average (50 at worst, of about two
+           hours), 6 as make check began and 4 as the Linux half began.
   locks    A folder that exists while something is in use (a handheld). It
            may hold "pid", "what" and "who" (the holder's own words), and
            "session": the id of the coding session that holds it, one line
@@ -93,6 +126,7 @@ reported. What each part reads:
            the count shows once every folder was read.
   gates    The merge train's records (<name>.json with "verdict" and
            "heads") and its failure register (check, time, train, ...). A
+           check that one gate failed on macOS and on Linux counts once. A
            failure from before its check's last fix reached main is not
            counted: a fix is a commit on "main" (origin/main when it is not
            there) of "repo" (the gauges' one when it is not there) whose
@@ -124,6 +158,15 @@ reported. What each part reads:
            two at once), and the last use of the last day. A name with no handheld is said to be not
            connected. No address is sent. A handheld that has a lock too is
            one lane, by its name.
+  coordinator  The session that runs this maintainer's other sessions, when
+           there is one. "duty" is a JSON file that the session's own watch
+           writes again every few minutes while it has that duty: "session"
+           (its Claude Code id), "holder" (the app's id of it) and "beat" (the
+           time of that write, in seconds since 1970). Sent of it: both ids and
+           the beat, while the beat is at most "fresh_s" seconds old (300 when
+           it is not there). The Board remembers the last one it was told, and
+           while that is at most 90 minutes old the routine rows of the
+           maintainer's For you wait with the coordinator first.
 
 Who uses the processor is always sent: the 6 largest, each a session of the
 state files with all that it started, or, for what no session started, a
@@ -132,7 +175,7 @@ are sent with the gauges.
 
 --kick is for what changes between two minutes: the build queue's script calls
 it when a job starts or ends, and tools/session-state.py when a session begins
-to wait for a person. It does nothing when a report was sent in the last 10
+to wait for a person, and when that wait ends. It does nothing when a report was sent in the last 10
 seconds, so a burst of changes is one report. No two reports are sent at once,
 of either kind: the one that comes second does nothing. When and by whom is in
 the lock file beside the cache.
@@ -179,14 +222,17 @@ It is replaced whole in the same way, and is empty when nothing goes first.
 """
 import argparse
 import ast
+import contextlib
 import datetime
 import fcntl
+import io
 import json
 import os
 import plistlib
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -222,6 +268,8 @@ DEVICE_USE = "~/Library/Caches/ZyperOS/devices/use.tsv"
 USE_NOW, USE_SAID, USE_LINES, USE_KEPT, MAX_USES = 600, 86400, 5000, 4000, 8
 HOST_EVERY, HOST_AGAIN = 60, 300
 KICK_EVERY = 10
+# A coordinator's duty is told while its last beat is this young, in seconds
+DUTY_FRESH = 300
 MAX_LANES, MAX_USAGE, USAGE_FROM = 8, 6, 5
 LIVE_STATES = ("working", "waits", "idle")
 LIVE_WHY = ("turn", "question", "permission", "form", "answer", "turn_end", "start", "error")
@@ -252,12 +300,17 @@ def alive(pid):
         return False
 
 
-def read(p):
+def read(p, refused=None):
+    """A file's text, empty when there is none. A file that may not be read goes in refused"""
     try:
         with open(p, encoding="utf-8", errors="replace") as f:
             return f.read().strip()
+    except PermissionError:
+        if refused is not None:
+            refused.append(p)
     except OSError:
-        return ""
+        pass
+    return ""
 
 
 def commands(pids):
@@ -537,30 +590,233 @@ def plain_name(v):
     return re.sub(r"[^\w .+-]", "", v)[:60].strip()
 
 
-def train_of(cmd, conf):
+# merge-train.py's options that take a value: the word after one is no pull request
+TRAIN_VALUED = ("--name", "--base", "--small", "--slot-wait")
+
+
+def train_args(tokens):
+    """The pull requests that merge-train.py gets in a command's words. None
+    of them when one is not written out ($PRS): a part of a train is not it"""
+    at = next((i for i, t in enumerate(tokens) if os.path.basename(t) == "merge-train.py"), None)
+    prs, skip = [], False
+    for t in tokens[at + 1:] if at is not None else []:
+        if skip:
+            skip = False
+        elif t.startswith("-"):
+            skip = t in TRAIN_VALUED
+        elif re.match(r"\d{1,6}$", t):
+            prs.append(int(t))
+        else:
+            return [] if t[0] in "$`" else prs
+    return prs
+
+
+def trains_below(pid):
+    """The words of each merge-train.py that a job started, the nearest one
+    among the processes below it first"""
+    below = {}
+    for line in sh(["ps", "-axww", "-o", "pid=,ppid=,command="]).splitlines():
+        m = re.match(r"\s*(\d+)\s+(\d+)\s+(.*)$", line)
+        if m:
+            below.setdefault(m.group(2), []).append((m.group(1), m.group(3)))
+    level, seen, out = [str(pid)], set(), []
+    while level:
+        seen.update(level)
+        found = [(p, c) for up in level for p, c in below.get(up, []) if p not in seen]
+        out += [c.split() for _, c in found if train_args(c.split())]
+        level = [p for p, _ in found]
+    return out
+
+
+def train_below(pid):
+    """The pull requests of the merge-train.py that a job started: the nearest one"""
+    return next((train_args(t) for t in trains_below(pid)), [])
+
+
+# A train's stages in their order: (its name in the report, the log that it
+# begins, how its parts begin in the train's record)
+STAGES = (("preflight", "preflight.log", ("make preflight",)), ("check", "make-check.log", ("make check",)),
+          ("linux", "linux.log", ("check-linux", "devices")))
+SMALL = 4  # merge-train.py's own: pull requests a train at most, with --merge
+
+
+def born(p):
+    """When a file was made, or None (no such file, or a system that does not say)"""
+    try:
+        return getattr(os.stat(p), "st_birthtime", None)
+    except OSError:
+        return None
+
+
+def own_temp():
+    """This user's temporary folder. An agent of launchd may have no TMPDIR,
+    and Python then says /tmp: macOS itself is asked (_CS_DARWIN_USER_TEMP_DIR)"""
+    if sys.platform == "darwin" and not os.environ.get("TMPDIR"):
+        try:
+            return os.confstr(65537) or tempfile.gettempdir()
+        except (OSError, ValueError):
+            pass
+    return tempfile.gettempdir()
+
+
+def records_of(d):
+    """The train records of a folder, the oldest first: (when written, record)"""
+    out = []
+    for f in os.listdir(d) if d and os.path.isdir(d) else []:
+        if f.endswith(".json"):
+            try:
+                with open(os.path.join(d, f), encoding="utf-8") as h:
+                    r = json.load(h)
+                if isinstance(r, dict):
+                    out.append((os.path.getmtime(os.path.join(d, f)), r))
+            except (OSError, ValueError):
+                pass
+    return sorted(out, key=lambda x: (str(x[1].get("when")), x[0]))
+
+
+def usual_stages(records):
+    """Each stage's usual length in seconds, from the last 3 green trains that
+    ran it; None when a stage has none. A part kept from an earlier gate did
+    not run, and is no length"""
+    out = []
+    for _, _, begins in STAGES:
+        took = []
+        for _, r in records:
+            parts = [p for p in r.get("parts") or [] if isinstance(p, dict) and str(p.get("what", "")).startswith(begins) and "(kept from " not in str(p.get("what"))]
+            if r.get("verdict") == "pass" and parts and all(isinstance(p.get("s"), (int, float)) for p in parts):
+                took.append(sum(p["s"] for p in parts))
+        if not took:
+            return None
+        out.append(sorted(took[-3:])[(len(took[-3:]) - 1) // 2])
+    return out
+
+
+def stage_of(temp, records, since):
+    """Where the train is that a job runs since then: (stage, when each stage
+    began). From the newest train folder made since the job started; a record
+    written after that folder was made is this train's, so its gate is over"""
+    made = []
+    for f in os.listdir(temp) if os.path.isdir(temp) else []:
+        if f.startswith("zyperos-train-"):
+            at = born(os.path.join(temp, f))
+            if at and at >= since - 5:
+                made.append((at, os.path.join(temp, f)))
+    if not made:
+        return "", []
+    at, d = max(made)
+    began = []
+    for _, log, _ in STAGES:
+        b = born(os.path.join(d, log))
+        if b is None:
+            break
+        began.append(b)
+    over = [r for t, r in records if t >= at and r.get("parts")]
+    if over:
+        return ("merge" if over[-1].get("verdict") == "pass" else "cause"), began
+    return (STAGES[len(began) - 1][0] if began else ""), began
+
+
+def end_of(usual, began, now):
+    """(when a train that runs should end, or None; is it late)"""
+    if not began:
+        return now + sum(usual), False
+    at = len(began) - 1
+    slow = max(1, min(1.5, (began[at] - began[0]) / sum(usual[:at]))) ** .5 if at and sum(usual[:at]) else 1
+    left, after = usual[at] * slow - (now - began[at]), sum(usual[at + 1:]) * slow
+    if left > 0:
+        return now + left + after, False
+    return (now + after if after else None), True
+
+
+def gates_in(tokens, n):
+    """How many trains merge-train.py makes of n pull requests, one after
+    another. One when --small is not written out ($N)"""
+    small = next((tokens[i + 1] for i, t in enumerate(tokens[:-1]) if t == "--small"), str(SMALL))
+    return -(-n // int(small)) if "--merge" in tokens and small.isdigit() and int(small) and n else 1
+
+
+def with_ends(running, waiting, conf, now):
+    """Each train's stage and end in its row. running: (row, its merge-train.py's
+    words, the nearest first); waiting: (row, its script's words), in the queue's order"""
+    folder = path(conf["records"]) if conf.get("records") else ""
+    records = records_of(folder)
+    usual = usual_stages(records)
+    if not usual:
+        return
+    free, known = now, True
+    for row, below in running:
+        stage, began = stage_of(path(conf["temp"]) if conf.get("temp") else own_temp(), records, row["since"] / 1000)
+        if stage:
+            row["stage"] = stage
+        if stage == "cause":
+            row["late"], known = True, False
+            continue
+        end, late = (now, False) if stage == "merge" else end_of(usual, began, now)
+        # The last one started is the one at work: it has the pull requests still to do
+        more = gates_in(below[-1], len(train_args(below[-1]))) - 1 if below else 0
+        if more:
+            end = (end or now) + more * sum(usual)
+        if late:
+            row["late"] = True
+        if end and end > now:
+            row["eta"] = int(end * 1000)
+        free = max(free, end or now)
+    for row, words in waiting:
+        if not known:
+            row["late"] = True
+            continue
+        if row.get("held_until"):
+            free = max(free, datetime.datetime.strptime(row["held_until"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).timestamp())
+        free += sum(usual) * gates_in(words, len(row["prs"]))
+        row["eta"] = int(free * 1000)
+
+
+def train_of(cmd, conf, pid=None):
     """A merge train's name and pull requests from a job's command, or None.
-    Its pull requests are only what is certain: the numbers right after
-    --merge, else the train's .prs file, else the numbers in the train's own
-    name (train-1009-1005.sh). A script's other numbers are not guessed at."""
+    Its pull requests are only what is certain: the numbers merge-train.py
+    gets (in the command, in the process below pid when the job runs, or
+    written out in the train's script), else the train's list, else the
+    numbers in the train's own name (train-1009-1005.sh). A script's other
+    numbers are not guessed at."""
     if not conf or not conf.get("match") or not re.search(conf["match"], cmd):
         return None
     m = re.search(r"train-([\w-]+?)(?:-run)?\.(?:sh|prs)\b", cmd)
     name = m.group(1) if m else ""
-    after = re.search(r"--merge((?:\s+\d+)+)(?!\S)", cmd)
-    prs = [int(x) for x in after.group(1).split()] if after else []
+    script = re.search(r"[^\s'\"]*train-[\w-]+\.sh\b", cmd)
+    script, refused = path(script.group(0)) if script else "", []
+    prs = train_args(cmd.split()) or (train_below(pid) if pid else [])
+    if not prs and os.path.isabs(script):
+        for line in read(script, refused).replace("\\\n", " ").splitlines():
+            if "merge-train.py" in line and not line.lstrip().startswith("#"):
+                prs += [n for st in statements(line) for n in train_args(st)]
     if not prs and name:
-        for d in conf.get("scripts", []):
-            listed = read(os.path.join(path(d), "train-%s.prs" % name))
-            if listed:
-                prs = [int(x) for x in re.findall(r"\d+", listed)]
+        for d in ([os.path.dirname(script)] if os.path.isabs(script) else []) + [path(d) for d in conf.get("scripts", [])]:
+            prs = [int(x) for x in re.findall(r"\d+", read(os.path.join(d, "train-%s.prs" % name), refused)) or
+                   re.findall(r"^\s*(\d{1,6})\b", read(os.path.join(d, "train-%s.list" % name), refused), re.M)]
+            if prs:
                 break
     if not prs and name:
         prs = [int(x) for x in name.split("-") if re.match(r"\d{2,6}$", x)]
+    if not prs and refused:
+        print("board-report: the pull requests of train %s are not known: %s may not be read" % (name, refused[0]), file=sys.stderr)
     seen = []
     for n in prs:
         if n not in seen:
             seen.append(n)
     return {"name": name, "prs": seen[:MAX_PRS]}
+
+
+def train_words(cmd):
+    """merge-train.py's words as a train that waits will start it: in its
+    command, or written out in its script; [] when neither says"""
+    if train_args(cmd.split()):
+        return cmd.split()
+    script = re.search(r"[^\s'\"]*train-[\w-]+\.sh\b", cmd)
+    script = path(script.group(0)) if script else ""
+    for line in read(script).replace("\\\n", " ").splitlines() if os.path.isabs(script) else []:
+        if "merge-train.py" in line and not line.lstrip().startswith("#"):
+            return next((st for st in statements(line) if any(os.path.basename(t) == "merge-train.py" for t in st)), [])
+    return []
 
 
 def owner_of(d):
@@ -680,12 +936,13 @@ def collect_slots(conf, trains_conf, unnamed, now):
         pids = [p for p in pids if p in mine]
     jobs = {**held, **{t["pid"]: t for t in tickets}}
     cwds = folders([p for p in pids if not jobs[p]["cwd"]])
-    running, waiting, rails_run, rails_wait = [], [], [], []
+    running, waiting, rails_run, rails_wait, below, words_of = [], [], [], [], [], []
 
     def row(pid, what, slots, since, into, rails, more):
         full = cmds.get(pid, what)
         who = job_name(jobs[pid]["cwd"] or cwds.get(pid, ""), unnamed)
-        tr = train_of(full, trains_conf) or train_of(what, trains_conf)
+        runs = pid if into is running else None
+        tr = train_of(full, trains_conf, runs) or train_of(what, trains_conf, runs)
         name = short_args(args[pid], wrapper, make_vars) if args.get(pid) else None
         r = {"what": name or short_command(what, wrapper, make_vars), "who": who, "since": int(since * 1000), "slots": min(64, slots), "session": jobs[pid]["session"], "folder": who, **more}
         if tr:
@@ -696,12 +953,18 @@ def collect_slots(conf, trains_conf, unnamed, now):
             head = next((w for w in waiting if "held_until" not in w), None)
             if into is waiting and head and "held_until" not in more:
                 rails[-1]["held_by"] = {k: head[k] for k in ("what", "folder", "session", "since", "slots")}
+            if runs:
+                below.append(trains_below(pid))
+            else:
+                words_of.append(train_words(full) or train_words(what))
         into.append(r)
 
     for pid, j in held.items():
         row(pid, j["what"] or cmds.get(pid, ""), j["slots"], j["since"], running, rails_run, {"lane": "", **j["said"]})
     for i, t in enumerate(tickets):
         row(t["pid"], cmds.get(t["pid"], "") or t["what"], t["slots"], t["since"], waiting, rails_wait, {"lane": t["lane"], "place": t.get("place", i + 1), **t["said"]})
+    if trains_conf:
+        with_ends(list(zip(rails_run, below)), list(zip(rails_wait, words_of)), trains_conf, now)
     busy = sum(r["slots"] for r in running)
     lane = {"name": conf.get("name", "Build slots"), "kind": "build", "slots": len(locks), "free": max(0, len(locks) - busy), "running": running, "waiting": waiting}
     lanes = [cut(lane)]
@@ -799,7 +1062,9 @@ def mends(message, check):
 
 
 def fixed_at(repo, main, checks, since, cache):
-    """{check: when its last fix reached main}. A fix counts from its merge, not from the day it was written"""
+    """{check: when its last fix reached main}, None when git gave no answer: a
+    busy Mac says nothing about the fixes. A fix counts from its merge, not from
+    the day it was written"""
     def git(*a):
         try:
             r = subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, errors="replace", timeout=10)
@@ -808,7 +1073,7 @@ def fixed_at(repo, main, checks, since, cache):
         return r.stdout if r.returncode == 0 else None
     log = git("log", "--no-merges", "--since-as-filter=%d" % (since - 86400 * FIX_AGE), "--format=%H%n%B%x00", main, "--")
     if log is None:
-        return {}
+        return None
     known, landed, fixed, line = cache.get("landed") or {}, {}, {}, None
     for entry in log.split("\0"):
         commit, _, message = entry.strip().partition("\n")
@@ -818,11 +1083,14 @@ def fixed_at(repo, main, checks, since, cache):
         at = known.get(commit)
         if at is None:
             if line is None:
-                line = [x.split() for x in (git("log", "--first-parent", "--format=%H %ct", main, "--") or "").splitlines()]
+                line = git("log", "--first-parent", "--format=%H %ct", main, "--")
+                if line is None:
+                    return None
+                line = [x.split() for x in line.splitlines()]
             # It reached main with the oldest commit of main's own line that is it or comes after it
             after = git("rev-list", "--ancestry-path", commit + ".." + main, "--")
             if after is None:
-                continue
+                return None
             after = set(after.split()) | {commit}
             at = min((int(t) for h, t in line if h in after), default=None)
             if at is None:
@@ -834,7 +1102,21 @@ def fixed_at(repo, main, checks, since, cache):
     return fixed
 
 
+def fixes_known(repo, main, checks, since, cache):
+    """The fixes, and the checks they are known for. With no answer from git,
+    those of the last time it answered; a check that failed since is not among
+    them, and whether it was fixed is not known"""
+    fixed = fixed_at(repo, main, checks, since, cache) if checks and os.path.isdir(repo) else {}
+    if fixed is not None:
+        cache["fixes"] = {"at": fixed, "checks": sorted(checks)}
+        return fixed, set(checks)
+    last = cache.get("fixes") or {}
+    return last.get("at") or {}, set(last.get("checks") or [])
+
+
 def collect_gates(conf, now, cache):
+    """The gates, and the checks that fail often: None for these when nobody
+    knows which of them were fixed since"""
     gates, flaky = [], []
     d = path(conf["records"]) if conf.get("records") else ""
     if d and os.path.isdir(d):
@@ -851,15 +1133,22 @@ def collect_gates(conf, now, cache):
     if reg and os.path.isfile(reg):
         start = now - 86400 * int(conf.get("days", 7))
         since = time.strftime("%Y-%m-%d", time.gmtime(start))
-        failed, count = [], {}
+        failed, count, gate = [], {}, set()
         with open(reg, encoding="utf-8", errors="replace") as h:
             for line in h:
                 p = line.rstrip("\n").split("\t")
                 if len(p) > 2 and p[1][:10] >= since and re.match(r"[\w.-]{1,80}$", p[0]):
-                    failed.append((p[0], p[1]))
+                    # One row for each system: a gate that failed on both is one failure
+                    if (p[0], p[1], p[2]) not in gate:
+                        gate.add((p[0], p[1], p[2]))
+                        failed.append((p[0], p[1]))
         repo = path(conf["repo"]) if conf.get("repo") else ""
-        fixed = fixed_at(repo, conf.get("main", "origin/main"), {c for c, _ in failed}, start, cache) if failed and os.path.isdir(repo) else {}
+        fixed, known = fixes_known(repo, conf.get("main", "origin/main"), {c for c, _ in failed}, start, cache)
+        if failed and not known:
+            return gates, None
         for c, when in failed:
+            if c not in known:
+                continue
             # The register's times are UTC, to the minute, as text: a fix's time is read the same way
             if c not in fixed or when > time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(fixed[c])):
                 count[c] = count.get(c, 0) + 1
@@ -1055,6 +1344,20 @@ def collect_sessions(conf, unnamed, now):
     return out[:MAX_SESSIONS]
 
 
+def collect_coordinator(conf, now):
+    """The session that has the coordinator's duty now, or None: no file, one
+    that is not whole, or a beat that is old or not yet"""
+    try:
+        with open(path(conf["duty"]), encoding="utf-8") as h:
+            duty = json.load(h)
+        session, host, beat = duty["session"], duty.get("holder"), int(duty["beat"])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return None
+    if not isinstance(session, str) or not SESSION.match(session) or not -60 <= now - beat <= conf.get("fresh_s", DUTY_FRESH):
+        return None
+    return {"session": session, "host": host if isinstance(host, str) and SESSION.match(host) else "", "beat": iso_utc(beat)}
+
+
 def drop_old_sessions(conf, now):
     """Delete the state files of the sessions that ended, or are gone, a week ago"""
     files = [(f, s) for f, s in session_files(path(conf.get("dir") or SESSIONS)) if now - utc(s["seen"]) > SESSION_KEPT]
@@ -1229,16 +1532,23 @@ def report(conf, now=None):
     before = json.dumps(cache, sort_keys=True)
     out = {"lanes": []}
     if conf.get("slots"):
-        out["lanes"] += collect_slots(conf["slots"], conf.get("trains"), unnamed, now)
+        trains = conf.get("trains")
+        out["lanes"] += collect_slots(conf["slots"], trains and dict({"records": (conf.get("gates") or {}).get("records")}, **trains), unnamed, now)
     out["lanes"] += with_locks(collect_devices(conf["devices"], now) if conf.get("devices") else [], collect_locks(conf.get("locks", []), now))
     out["lanes"] = out["lanes"][:MAX_LANES]
     if conf.get("gauges"):
         out["gauges"] = collect_gauges(conf["gauges"], cache, now)
     if conf.get("gates"):
-        out["gates"], out["flaky"] = collect_gates(dict({"repo": (conf.get("gauges") or {}).get("repo")}, **conf["gates"]), now, cache)
+        out["gates"], flaky = collect_gates(dict({"repo": (conf.get("gauges") or {}).get("repo")}, **conf["gates"]), now, cache)
+        # Not known is left out: an empty list would say that none fails
+        if flaky is not None:
+            out["flaky"] = flaky
     sessions = collect_sessions(conf.get("sessions") or {}, unnamed, now)
     if sessions is not None:
         out["sessions"] = sessions
+    coordinator = collect_coordinator(conf["coordinator"], now) if (conf.get("coordinator") or {}).get("duty") else None
+    if coordinator:
+        out["coordinator"] = coordinator
     procs = processes()
     if procs:
         files = session_files(path((conf.get("sessions") or {}).get("dir") or SESSIONS))
@@ -1401,11 +1711,12 @@ def uninstall():
     print("Removed. The machine sends nothing now; the Control Room shows it as silent until you remove it there.")
 
 
-# For the self-test: a text, and what is left of it
+# For the self-test: a text, and what is left of it. The two AWS words are in
+# parts, so that a scan of this file for keys does not take them for real ones
 REDACTED = (
     ("the key sk-abc1, sk_live_x1 or pk_live_x1", "the key \u2026 \u2026 or \u2026"),
     ("ghp_a1 gho_a1 ghs_a1 ghu_a1 github_pat_a1 glpat-a1 xoxb-a1 ya29.a1 zbm_a1", " ".join(["\u2026"] * 9)),
-    ("AKIAABCDEFGHIJKLMNOP and ASIAABCDEFGHIJKLMNOP and AIzaSyA-1234567", "\u2026 and \u2026 and \u2026"),
+    ("AKIA" "ABCDEFGHIJKLMNOP and ASIA" "ABCDEFGHIJKLMNOP and AIzaSyA-1234567", "\u2026 and \u2026 and \u2026"),
     ("a eyJhbGci.eyJzdWIi.abc-_1 b", "a \u2026 b"),
     ("send Bearer abc.def now, or Basic dXNlcg== now", "send Bearer \u2026 now, or Basic \u2026 now"),
     ("Password: hunter2 and pwd=x and passwd = 'a b' end", "Password: \u2026 and pwd=\u2026 and passwd = \u2026 end"),
@@ -1480,7 +1791,7 @@ def self_test():
         json.dump({"verdict": "pass", "heads": {"3": "c"}}, open(os.path.join(rec, "b.json"), "w"))
         os.utime(os.path.join(rec, "a.json"), (time.time() - 100, time.time() - 100))
         today = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
-        open(os.path.join(rec, "failures.tsv"), "w").write("check-a\t%s\tt\tmacOS\tx\ncheck-a\t%s\tt\tLinux\tx\ncheck-b\t%s\tt\tLinux\tx\ncheck-old\t2020-01-01T00:00Z\tt\tLinux\tx\n" % (today, today, today))
+        open(os.path.join(rec, "failures.tsv"), "w").write("check-a\t%s\tt\tmacOS\tx\ncheck-a\t%s\tt\tLinux\tx\ncheck-a\t%s\tu\tLinux\tx\ncheck-b\t%s\tt\tLinux\tx\ncheck-old\t2020-01-01T00:00Z\tt\tLinux\tx\n" % (today, today, today, today))
         conf = {"cache": os.path.join(d, "cache.json"), "sessions": {"dir": os.path.join(d, "no-sessions")}, "unnamed": [os.path.join(d, "main")],
                 "slots": {"locks": locks, "queue": q, "wrapper": r"heavy-lock\.sh"}, "trains": {"match": r"merge-train\.py|train-[\w-]+\.sh", "scripts": [os.path.join(d, "trains")]},
                 "locks": [{"name": "Handheld", "path": os.path.join(d, "dev.lock")}, {"name": "Free one", "path": os.path.join(d, "none.lock")}],
@@ -1531,6 +1842,36 @@ def self_test():
         broken = [ordered(t) for t in ("slow", "fail", "", b + "\t1\t3\n", b + "\tfirst\t3\t\n", b + "\t1\t3\tsoon\n")]
         ORDER_TIMEOUT = limit
         broken.append(ordered("", dict(conf, slots=dict(conf["slots"], queue=q3, order=os.path.join(d, "none.py")))))
+        # Trains whose command is a script: one that writes its numbers out, one with a list, and that one running
+        own_dir = os.path.join(d, "own")
+        os.makedirs(own_dir)
+        for name, text in (("train-s1.sh", "# python3 tools/merge-train.py --merge 7\npython3 tools/merge-train.py --merge \\\n  --small 18 --name train-113-s1 1134 1094\nrc=$?; exit 5\n"),
+                           ("train-s2.sh", "sh %s/merge-train.py --merge --small \"$N\" $PRS 9\n" % own_dir), ("train-s2.list", "# 12 of 13\n1304 2c04898a holds 1241\n1293 5ecbced2\n"),
+                           ("merge-train.py", "sleep 60\n"), ("train-s2-now.sh", "sh %s/merge-train.py --merge --small 2 1201 1202\nexit 0\n" % own_dir), ("train-s2-now.list", "1304\n")):
+            open(os.path.join(own_dir, name), "w").write(text)
+        locked = os.path.join(own_dir, "train-s3.sh")
+        logs = []
+        for mode in (None, 0):
+            if mode is not None:
+                open(locked, "w").close()
+                os.chmod(locked, mode)
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                train_of("sh " + locked, conf["trains"])
+            logs.append(err.getvalue().count("train s3 are not known"))
+        # Root reads a file of any mode, so the case is only for others
+        silent, said_once = logs if os.geteuid() else (0, 1)
+        wrap = os.path.join(own_dir, "heavy-lock.sh")
+        open(wrap, "w").write("#!/bin/sh\n\"$@\"\nexit 0\n")
+        train = subprocess.Popen(["/bin/sh", wrap, "sh", os.path.join(own_dir, "train-s2-now.sh")], start_new_session=True)
+        time.sleep(0.5)
+        slot = os.path.join(d, "train.lock")
+        os.makedirs(slot)
+        open(os.path.join(slot, "pid"), "w").write(str(train.pid))
+        runs = report(dict(conf, slots=dict(conf["slots"], locks=[slot])))["lanes"]
+        os.killpg(train.pid, signal.SIGKILL)
+        train.wait()
+        tool = read(os.path.join(os.path.dirname(os.path.abspath(__file__)), "merge-train.py"))
+        valued = {m.group(1) for m in re.finditer(r'add_argument\("(--[\w-]+)"((?:[^()]|\([^()]*\))*)\)', tool) if "store_true" not in m.group(2)} if tool else None
         for p in [holder] + more:
             p.kill()
             p.wait()
@@ -1544,7 +1885,7 @@ def self_test():
             ("the trains lane is there, empty", rails["kind"] == "train" and rails["running"] == [] and rails["waiting"] == []),
             ("a lock folder that exists is in use, one that does not is free", dev["free"] == 0 and len(dev["running"]) == 1 and free["free"] == 1 and free["running"] == []),
             ("the gates are oldest first, with their verdicts", [g["ok"] for g in out["gates"]] == [False, True] and [g["prs"] for g in out["gates"]] == [2, 1]),
-            ("the failure register counts the last days only", out["flaky"] == [{"check": "check-a", "n": 2}, {"check": "check-b", "n": 1}]),
+            ("the failure register counts the last days only, and a check that failed on both systems of one gate once", out["flaky"] == [{"check": "check-a", "n": 2}, {"check": "check-b", "n": 1}]),
             ("free disk is a number", isinstance(out["gauges"]["disk_free_gb"], int)),
             ("a job is named after its checkout, from any folder in it", job_name(os.path.join(work, "sub"), set()) == "my-fix"),
             ("a job in an unnamed folder has no name", job_name(os.path.join(d, "main"), {os.path.join(d, "main")}) == ""),
@@ -1554,6 +1895,13 @@ def self_test():
             ("or from its own list", train_of("sh /x/train-g.sh", conf["trains"]) == {"name": "g", "prs": [1101, 1102]}),
             ("or from its name", train_of("bash /x/train-1009-1005-run.sh", conf["trains"]) == {"name": "1009-1005", "prs": [1009, 1005]}),
             ("and none when nothing says", train_of("sh /x/train-e.sh", conf["trains"]) == {"name": "e", "prs": []}),
+            ("a train's numbers come after its options too", train_of("python3 tools/merge-train.py --merge --no-bisect --small 14 --name train-113-x 1220 995", conf["trains"])["prs"] == [1220, 995]),
+            ("or from its script, where it writes them out", train_of("bash %s/own/train-s1.sh" % d, conf["trains"]) == {"name": "s1", "prs": [1134, 1094]}),
+            ("or, where it does not, from the list beside it: the number at the head of each line", train_of("bash %s/own/train-s2.sh" % d, conf["trains"]) == {"name": "s2", "prs": [1304, 1293]}),
+            ("a train that runs says what its merge-train.py got, not what its list says now", runs[1]["running"][0]["prs"] == [1201, 1202]),
+            ("every option of merge-train.py that takes a value is known here", valued is None or valued == set(TRAIN_VALUED)),
+            ("a train's file that may not be read is said in the log, once, and one that is not there is not", (silent, said_once) == (0, 1)),
+            ("a train that waits is one, or the parts --small cuts", [gates_in(t.split(), 13) for t in ("merge-train.py --merge 1", "merge-train.py --merge --small 14 1", "merge-train.py --merge --small $N 1", "merge-train.py 1", "")] == [4, 1, 1, 1, 1]),
             ("a job that is no train is none", train_of("make preflight", conf["trains"]) is None),
         ]
         wait = line[0]["waiting"]
@@ -1725,6 +2073,19 @@ def self_test():
                ("a value of the wrong kind is as if it was not there, and an unnamed folder has no name", (got["works-one"]["turns"], got["works-one"]["host"], got["works-one"]["folder"]) == (0, "", "")),
                ("one whose process is gone, or is another now, says so and what it did", [(got[k]["state"], got[k]["why"], got[k]["app"]) for k in ("gone-one1", "reused-one")] == [("gone", "working", ""), ("gone", "waits", "")]),
                ("an end the Board does not know is another end", (got["ended-one"]["state"], got["ended-one"]["why"]) == ("ended", "other"))]
+        # The coordinator's duty: told while its beat is young, else not at all
+        duty = os.path.join(d, "duty.json")
+        def told(text, **more):
+            with open(duty, "w") as h:
+                h.write(text if isinstance(text, str) else json.dumps(text))
+            return report(dict(conf, coordinator=dict({"duty": duty}, **more)), T).get("coordinator")
+        has = {"holder": host, "session": own, "beat": str(int(T) - 200)}
+        ok += [("a coordinator with a young beat is told, with its two ids and the time", told(has) == {"session": own, "host": host, "beat": iso(200)}),
+               ("a beat that is a number is the same", told(dict(has, beat=int(T) - 200)) == told(has)),
+               ("one that is older than fresh_s, or not yet, is not", [told(dict(has, beat=str(int(T) - 301))), told(has, fresh_s=100), told(dict(has, beat=str(int(T) + 90)))] == [None] * 3 and told(dict(has, beat=str(int(T) - 301)), fresh_s=400) is not None),
+               ("a broken file, or one with no session, is not", [told(x) for x in ("", "{", "[]", "7", {"holder": host, "beat": has["beat"]}, dict(has, session="a b"), dict(has, session=None), dict(has, beat="soon"), dict(has, beat=None))] == [None] * 9),
+               ("an app's id that is not one is left out", told(dict(has, holder="$(x)"))["host"] == ""),
+               ("with no file, or no such part in the config, the report has no such field", "coordinator" not in report(dict(conf, coordinator={"duty": os.path.join(d, "none.json")}), T) and "coordinator" not in report(dict(conf, coordinator={}), T) and "coordinator" not in out)]
         for i in range(70):
             put("many-%05d" % i)
         most = report(dict(conf, sessions=where))["sessions"]
@@ -1875,14 +2236,78 @@ def self_test():
                 step(merged, "branch", "-q", "-D", "fix")
             reg = os.path.join(d, "fixed.tsv")
             with open(reg, "w") as h:
-                for check, days in (("check-a", 5), ("check-a", 4), ("check-a", 1), ("check-b", 4), ("check-c", 4), ("check-c", 4), ("check-a-b", 4)):
+                for check, days in (("check-a", 5), ("check-a", 4), ("check-a", 1), ("check-b", 4), ("check-c", 4), ("check-c", 3.5), ("check-a-b", 4)):
                     h.write("%s\t%s\tt\tLinux\tx\n" % (check, time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(T - days * 86400))))
-            count = lambda repo, cache: {f["check"]: f["n"] for f in collect_gates({"failures": reg, "repo": repo, "main": "main"}, T, cache)[1]}
+            count = lambda repo, cache: {f["check"]: f["n"] for f in collect_gates({"failures": reg, "repo": repo, "main": "main"}, T, cache)[1] or []}
             every, notes = {"check-a": 3, "check-b": 1, "check-c": 2, "check-a-b": 1}, {}
             ok += [("a failure from before its check's fix reached main is not counted, one after it is", count(hist, notes) == {"check-a": 1, "check-c": 2, "check-a-b": 1}),
                    ("when a fix reached main is kept, so it is asked of git once", len(notes.get("landed", {})) == 2 and count(hist, notes) == {"check-a": 1, "check-c": 2, "check-a-b": 1}),
                    ("with no repository every failure counts", count("", {}) == every),
-                   ("and when git does not answer", count(os.path.join(d, "trains"), {}) == every)]
+                   ("when git does not answer, and never did, nothing is said of them, not every failure",
+                    collect_gates({"failures": reg, "repo": os.path.join(d, "trains"), "main": "main"}, T, {})[1] is None)]
+            # git too slow for one of its three questions, as on a busy Mac: the fixes as last known
+            real, quiet = subprocess.run, []
+            def slow(cmd, *a, **k):
+                if quiet and quiet[0] in cmd:
+                    raise subprocess.TimeoutExpired(cmd, 10)
+                return real(cmd, *a, **k)
+            with open(reg, "a") as h:
+                h.write("check-new\t%s\tt\tLinux\tx\n" % time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(T - 3600)))
+            subprocess.run, said = slow, []
+            try:
+                for q in ("--no-merges", "--first-parent", "rev-list"):
+                    quiet[:] = [q]
+                    fresh = collect_gates({"failures": reg, "repo": hist, "main": "main"}, T, {})[1]
+                    said.append((fresh, count(hist, dict(notes, landed={}))))
+            finally:
+                subprocess.run = real
+            ok += [("any of git's questions not answered: the fixes last known, a check that failed since left out, and nothing with none known",
+                    said == [(None, {"check-a": 1, "check-c": 2, "check-a-b": 1})] * 3),
+                   ("and all of them again as git answers", count(hist, notes) == {"check-a": 1, "check-c": 2, "check-a-b": 1, "check-new": 1})]
+        # The trains' ends: three green trains on record, 10, 60 and 50 minutes a stage
+        rec, tmp = os.path.join(d, "kept"), os.path.join(d, "tmp")
+        os.makedirs(rec)
+        os.makedirs(tmp)
+
+        now = time.time()
+
+        def gate(name, when, verdict, *took):
+            whats = ("make preflight (macOS)", "make check (macOS): 472 checks", "check-linux in Ubuntu 24.04: make check", "devices in Ubuntu 24.04")
+            with open(os.path.join(rec, name + ".json"), "w", encoding="utf-8") as h:
+                json.dump({"name": name, "when": when, "verdict": verdict, "parts": [{"what": w, "ok": True, "s": t * 60} for w, t in zip(whats, took)]}, h)
+        ends = lambda run, wait, at=now: with_ends(run, wait, {"records": rec, "temp": tmp}, at) or [r for r, _ in run + wait]
+        rail = lambda **more: dict({"since": int(now * 1000), "prs": [1, 2]}, **more)
+        ok.append(("with no green train on record no end is said", ends([(rail(), [])], [(rail(), [])]) == [rail(), rail()]))
+        gate("old", "2026-12-01 10:00", "pass", 90, 90, 90, 9)
+        gate("a", "2026-12-02 10:00", "pass", 9, 60, 46, 4)
+        gate("b", "2026-12-03 10:00", "pass", 10, 70, 47, 3)
+        gate("c", "2026-12-04 10:00", "pass", 11, 50, 48, 5)
+        gate("red", "2026-12-05 10:00", "FAIL", 1, 1, 1, 1)
+        usual = usual_stages(records_of(rec))
+        minutes = lambda r: round(r["eta"] / 60000 - now / 60) if "eta" in r else None
+        at = lambda began: (lambda e: (e[0] and round((e[0] - now) / 60), e[1]))(end_of(usual, [now - m * 60 for m in began], now))
+        ok += [("a stage's usual length is the middle one of the last 3 green trains", usual == [600, 3600, 3000]),
+               ("a train that begins ends after all of them", at([]) == (120, False) and at([0]) == (120, False)),
+               ("and one at work after the rest of its stage and those after it", at([4]) == (116, False) and at([40, 30]) == (round((60 * 1 + 50) * 1 - 30), False)),
+               ("a train that was slow so far stays half as slow", at([14.4, 0]) == (132, False)),
+               ("a stage past its usual length is late, and the end is never in the past", at([15]) == (110, True) and at([71, 61]) == (50, True) and at([200, 190, 130])[0] is None),
+               ("trains that wait start one after another", [minutes(r) for r in ends([], [(rail(), []), (rail(), "merge-train.py --merge --small 1".split())])] == [120, 360]),
+               ("a hold moves the start", [minutes(r) for r in ends([], [(rail(held_until=datetime.datetime.fromtimestamp(now + 3600, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")), [])])] == [180])]
+        if born(tmp) is not None:
+            # The folder of a train of now, on a system that says when a file was made
+            run = os.path.join(tmp, "zyperos-train-x")
+            os.makedirs(run)
+            begun = time.time()
+            for f in ("preflight.log", "make-check.log"):
+                open(os.path.join(run, f), "w").close()
+            ok += [("the running train's stage is the last log it began", stage_of(tmp, [], begun)[0] == "check" and len(stage_of(tmp, [], begun)[1]) == 2),
+                   ("a folder from before the job started is another train's", stage_of(tmp, [], begun + 60) == ("", []))]
+            gate("now", "2026-12-06 10:00", "FAIL", 1, 1)
+            late = ends([({"since": int(begun * 1000), "prs": [1]}, [])], [(rail(), [])], time.time())
+            ok += [("a train that looks for its cause is late with no end, and so is the one behind it", late[0].get("stage") == "cause" and [r.get("late") for r in late] == [True, True] and not any("eta" in r for r in late))]
+            gate("now", "2026-12-06 10:00", "pass", 10, 60, 50, 0)
+            merges = ends([({"since": int(begun * 1000), "prs": [1]}, [])], [(rail(), [])], time.time())
+            ok += [("after a green gate it merges, and the next one starts", merges[0].get("stage") == "merge" and "eta" not in merges[0] and minutes(merges[1]) in range(118, 123))]
         big = cut({"running": [{"what": "r"}], "waiting": [{"what": str(i)} for i in range(150)]})
         ok.append(("a long queue is cut to the oldest rows, with the count of all", len(big["waiting"]) == 99 and big["waiting_total"] == 150 and big["waiting"][0]["what"] == "0"))
         ok.append(("no path of this machine is in the report", "/Users/" not in json.dumps(out) and d not in json.dumps(out)))

@@ -16,6 +16,8 @@
 
 static int fails;
 
+#define NEED_WIFI "Connect to Wi-Fi to download it, or add it to the card with ZyperOS Installer."
+
 #define CHECK(cond, what) do { if (!(cond)) { printf("  FAIL %s\n", what); fails++; } } while (0)
 
 static const su_key *btn(const su_page *p, const char *b)
@@ -59,6 +61,21 @@ static pm_view repair(const char *status, bool running, bool asked)
 	v.asked = asked;
 	snprintf(v.have, sizeof v.have, "2026.11.12-1059");
 	return v;
+}
+
+/* No character of it cut in two */
+static bool utf8_whole(const char *s)
+{
+	const unsigned char *p = (const unsigned char *)s;
+
+	while (*p) {
+		int n = *p < 0x80 ? 0 : *p >= 0xF0 ? 3 : *p >= 0xE0 ? 2 : *p >= 0xC0 ? 1 : -1;
+
+		if (n < 0) return false;
+		for (p++; n > 0; n--, p++)
+			if ((*p & 0xC0) != 0x80) return false;
+	}
+	return true;
 }
 
 static char *slurp(const char *name)
@@ -142,7 +159,51 @@ int main(void)
 	v.network = false;
 	p = page(&v, &nn, notes);
 	CHECK(!btn(&p, "A") && is(&p, "B", "Back", SUA_BACK), "no Install without a network");
-	CHECK(!strcmp(p.line, "Connect to Wi-Fi to download."), "says to connect to Wi-Fi");
+	CHECK(!strcmp(p.line, NEED_WIFI),
+	      "says the two ways to get it");
+
+	/* Opened by A on a port that runs on PortMaster: which one, in full,
+	 * where the points go; Install as ever, and none without a network */
+	v = view("", false);
+	v.needs = "Star Farm";
+	p = page(&v, &nn, notes);
+	CHECK(!strcmp(p.warn, "Star Farm needs PortMaster to run.") && !p.notes && nn == 0, "the port that needs it");
+	CHECK(is(&p, "A", "Install", SUA_DOWNLOAD) && !strcmp(p.line, "It downloads from GitHub over Wi-Fi."),
+	      "and Install");
+	v.network = false;
+	p = page(&v, &nn, notes);
+	CHECK(!strcmp(p.warn, "Star Farm needs PortMaster to run.") && !btn(&p, "A") && p.line[0],
+	      "and the ways to get it without a network");
+	v = view("state downloading\ntotal 24121702\ndone 6100000\n", true);
+	v.needs = "Star Farm";
+	p = page(&v, &nn, notes);
+	CHECK(p.bar && !p.warn[0] && p.notes && nn == 2 && !strcmp(notes[0], "Star Farm needs PortMaster to run."),
+	      "while it installs, the port that waits for it is the first point");
+	v = view("state error\nerror network\n", false);
+	v.needs = "Star Farm";
+	p = page(&v, &nn, notes);
+	CHECK(!strncmp(p.warn, "Could not reach GitHub", 22), "a problem is said over it");
+	/* The longest name a shelf holds, cut between its characters */
+	{
+		char name[256];
+		int k;
+
+		for (k = 0; k + 3 < (int)sizeof name; k += 3) memcpy(name + k, "\xE3\x82\xB9", 3);
+		name[k] = 0;
+		for (int l = 0; l < LANG_COUNT; l++) {
+			i18n_set((lang)l);
+			v = view("state checking\n", true);
+			v.needs = name;
+			p = page(&v, &nn, notes);
+			CHECK(strlen(notes[0]) < 120 && strstr(notes[0], "PortMaster") && utf8_whole(notes[0]),
+			      "a long name cut whole, the sentence kept (a point)");
+			v = view("", false);
+			v.needs = name;
+			p = page(&v, &nn, notes);
+			CHECK(strstr(p.warn, "PortMaster") && utf8_whole(p.warn), "and in the reason");
+		}
+		i18n_set(LANG_EN);
+	}
 
 	/* A system with no Python: the system needs updating first */
 	v = view("", false);
@@ -234,7 +295,7 @@ int main(void)
 		      "the room it needs, in MB");
 		v.network = false;
 		p = page(&v, &nn, notes);
-		CHECK(!btn(&p, "A") && p.warn[0] && !strcmp(p.line, "Connect to Wi-Fi to download."),
+		CHECK(!btn(&p, "A") && p.warn[0] && !strcmp(p.line, NEED_WIFI),
 		      "no Try Again without a network, and why");
 	}
 
@@ -282,7 +343,7 @@ int main(void)
 	      "a file cut short or damaged, said in full, Try Again");
 	v.offline = false;
 	p = page(&v, &nn, notes);
-	CHECK(!btn(&p, "A") && !strcmp(p.line, "Connect to Wi-Fi to download."),
+	CHECK(!btn(&p, "A") && !strcmp(p.line, NEED_WIFI),
 	      "the file gone and no network: no Try Again, and why");
 	v = repair("", false, false);
 	v.network = false;
@@ -342,7 +403,7 @@ int main(void)
 	CHECK(!strcmp(p.line, "It downloads from GitHub over Wi-Fi."), "where the reinstall comes from");
 	v.network = false;
 	p = page(&v, &nn, notes);
-	CHECK(!btn(&p, "A") && !strcmp(p.line, "Connect to Wi-Fi to download."), "no Reinstall without a network");
+	CHECK(!btn(&p, "A") && !strcmp(p.line, NEED_WIFI), "no Reinstall without a network");
 	v = repair("", false, false);
 	v.python = false;
 	p = page(&v, &nn, notes);
@@ -362,7 +423,7 @@ int main(void)
 	CHECK(!p.notes && nn == 0 && is(&p, "A", "Reinstall", SUA_DOWNLOAD), "Reinstall offered there");
 	v.network = false;
 	p = page(&v, &nn, notes);
-	CHECK(!btn(&p, "A") && !strcmp(p.line, "Connect to Wi-Fi to download.") && p.warn[0],
+	CHECK(!btn(&p, "A") && !strcmp(p.line, NEED_WIFI) && p.warn[0],
 	      "with no network, that it needs one in the log line's place");
 	v.network = true;
 	v.failed[0] = 0;

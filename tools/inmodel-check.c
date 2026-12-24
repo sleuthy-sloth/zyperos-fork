@@ -478,6 +478,24 @@ static void codes(const device_profile *p)
 	ck(!ie_key(&r.e, &r.sk, 0x2ff, 1) && ie_code(p, 0x2ff) == IN_NONE, "%s: a code it has none for is nothing",
 	   p->id);
 
+	/* A flush under held keys: the let-go read after it is no edge, but
+	 * POWER's, which the state behind the turn-off waits for (platform.c,
+	 * g_power) */
+	for (i = 0; i < p->input.n_keys; i++) {
+		const in_button k = as_worn(p, p->input.keys[i].b);
+
+		if (k != IN_POWER && k != IN_ACCEPT) continue;
+		rig_init(&r, p);
+		key(&r, p->input.keys[i].code, 1);
+		ie_forget(&r.e);
+		key(&r, p->input.keys[i].code, 0);
+		ck(r.st.down[k] == (k != IN_POWER), "%s: %s let go after a flush is %s", p->id, in_info_of(k)->name,
+		   k == IN_POWER ? "said" : "no edge");
+		r.st.down[k] = false;
+		key(&r, p->input.keys[i].code, 1);
+		ck(r.presses[k] == 2, "%s: and the next press of %s is one", p->id, in_info_of(k)->name);
+	}
+
 	/* MENU and a volume key: brightness where it has no keys for it */
 	rig_init(&r, p);
 	key(&r, menu_code(p), 1);
@@ -787,6 +805,8 @@ static void tutorial(const device_profile *p)
 			 * where brightness is MENU with it */
 			if (s == TOUR_LOCK && (b == IN_L2 || b == IN_MENU)) ext = menu;
 			if (s == TOUR_LOCK && b == IN_MENU) ext = "L2";
+			if (s == TOUR_SHOT && b == IN_L1) ext = menu;
+			if (s == TOUR_SHOT && b == IN_MENU) ext = "L1";
 			if (s == TOUR_QUIT && b == IN_X) ext = menu;
 			if (s == TOUR_MOVE) ext = "LEFT or RIGHT";
 			if (s == TOUR_BRIGHT && fn && (b == IN_VOLUP || b == IN_VOLDN || b == IN_MENU)) {
@@ -825,7 +845,7 @@ static void tutorial(const device_profile *p)
 		tour_on(&r, (tour_step)s);
 		chord(&r, IN_L1);
 		snprintf(what, sizeof what, "%s+L1", menu);
-		answered(&r, (tour_step)s, what, s == TOUR_MENU ? X_DONE : X_QUIET, "", NULL);
+		answered(&r, (tour_step)s, what, s == TOUR_MENU || s == TOUR_SHOT ? X_DONE : X_QUIET, "", NULL);
 		ck(g_shots == 1, "%s: %s in %s takes the screenshot", p->id, what, tour_step_info((tour_step)s)->title);
 		if (fn) {
 			rig_init(&r, p);

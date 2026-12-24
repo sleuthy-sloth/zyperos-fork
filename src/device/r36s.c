@@ -38,6 +38,7 @@
 #define RK_DC_ONLINE     "/sys/class/power_supply/dc-charger/online"
 #define RK_LEVELS_H      "r36s_levels.h"
 #define RK_JACK          0
+#define RK_DC_ENDS_OFF   1
 
 #include "pixel2.c"
 

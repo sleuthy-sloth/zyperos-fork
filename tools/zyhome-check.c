@@ -106,6 +106,38 @@ static void home_key(const char *name, const dev_input *in, int home)
 	CHECK(homes == (home < 0 ? 0 : 1), m);
 }
 
+/* START+SELECT held ZYRESCUE_MS (zyrescue): once a hold, the two alone */
+static void rescue(void)
+{
+	zyrescue r;
+
+	zyrescue_init(&r);
+	CHECK(zyrescue_wait(&r, 0) == -1, "rescue: nothing held, no limit to the poll");
+	zyrescue_key(&r, IN_SELECT, true, 100);
+	CHECK(!zyrescue_due(&r, 100 + 2 * ZYRESCUE_MS), "rescue: SELECT alone, however long, is nothing");
+	zyrescue_key(&r, IN_START, true, 1000);
+	CHECK(zyrescue_wait(&r, 1000) == ZYRESCUE_MS && !zyrescue_due(&r, 1000 + ZYRESCUE_MS - 1), "rescue: not before its time");
+	CHECK(zyrescue_due(&r, 1000 + ZYRESCUE_MS), "rescue: START+SELECT held is due");
+	CHECK(!zyrescue_due(&r, 1000 + 3 * ZYRESCUE_MS) && zyrescue_wait(&r, 1000 + 3 * ZYRESCUE_MS) == -1, "rescue: once a hold");
+	zyrescue_key(&r, IN_START, false, 50000);
+	zyrescue_key(&r, IN_START, true, 50100);
+	CHECK(!zyrescue_due(&r, 55000) && zyrescue_due(&r, 50100 + ZYRESCUE_MS), "rescue: again after one was let go");
+	/* The soft reset, and a button that comes under them */
+	zyrescue_init(&r);
+	zyrescue_key(&r, IN_ACCEPT, true, 0);
+	zyrescue_key(&r, IN_START, true, 0);
+	zyrescue_key(&r, IN_SELECT, true, 0);
+	CHECK(!zyrescue_due(&r, 5 * ZYRESCUE_MS), "rescue: A with them is the game's combo");
+	zyrescue_key(&r, IN_ACCEPT, false, 60000);
+	CHECK(!zyrescue_due(&r, 60000 + ZYRESCUE_MS - 1) && zyrescue_due(&r, 60000 + ZYRESCUE_MS), "rescue: counted from A's let-go");
+	zyrescue_init(&r);
+	zyrescue_key(&r, IN_START, true, 0);
+	zyrescue_key(&r, IN_SELECT, true, 0);
+	zyrescue_key(&r, IN_VOLUP, true, 5000);
+	CHECK(zyrescue_due(&r, ZYRESCUE_MS), "rescue: a volume key with them changes nothing");
+	CHECK(ZYRESCUE_MS >= 2 * 5000, "rescue: well past Hold to Unlock's longest, 5 s");
+}
+
 int main(void)
 {
 	zychord c;
@@ -116,6 +148,8 @@ int main(void)
 	                g350_img = G350_IMAGE_INPUT, sp_img = SMARTPRO_IMAGE_INPUT;
 	size_t i, j;
 	int carried = 0, k, l;
+
+	rescue();
 
 	for (i = 0; i < sizeof HANDHELDS / sizeof HANDHELDS[0]; i++) {
 		const device_profile *p = HANDHELDS[i];

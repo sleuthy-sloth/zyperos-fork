@@ -77,14 +77,20 @@ int main(void)
 	memset(&b, 0, sizeof b);
 	CHECK(!lastboot_due(&b, &keep, now, &a), "no report at all is said");
 
+	/* A reset as a USB adapter's Wi-Fi came up: its own word, kept in the
+	 * card's copy; any other value, or none, is not it */
+	CHECK(lastboot_parse("reason=W\nstage=H\nkernel_time=4.9\nwifi=usb\n", &a) && a.wifi, "wifi=usb not read");
+	CHECK(lastboot_parse("reason=W\nstage=H\nkernel_time=4.9\n", &a) && !a.wifi, "no wifi= read as one");
+	CHECK(lastboot_parse("reason=W\nstage=H\nwifi=\n", &a) && !a.wifi, "an empty wifi= read as one");
+
 	/* The card's copy: written whole, read back the same report with its day */
-	lastboot_parse("reason=W\nstage=K1\nkernel_time=0.62\ntime=2026-11-23 22:14:05\nversion=1.1.0\ndevice=px2\nlast=[    0.620000] mmc0: x\n", &a);
+	lastboot_parse("reason=W\nstage=K1\nkernel_time=0.62\ntime=2026-11-23 22:14:05\nversion=1.1.0\ndevice=px2\nwifi=usb\nlast=[    0.620000] mmc0: x\n", &a);
 	lastboot_due(&a, &b, now, &keep);
 	CHECK(mkdtemp(path) != NULL, "no scratch folder");
 	snprintf(file, sizeof file, "%s/%s", path, LASTBOOT_FILE);
 	CHECK(lastboot_write(file, &keep), "the copy was not written");
 	CHECK(lastboot_read(file, &b), "the copy does not read back");
-	CHECK(lastboot_same(&b, &a) && b.seen == now && !strcmp(b.version, "1.1.0") &&
+	CHECK(lastboot_same(&b, &a) && b.wifi && b.seen == now && !strcmp(b.version, "1.1.0") &&
 	      !strcmp(b.device, "px2") && !strcmp(b.last, "[    0.620000] mmc0: x"),
 	      "the copy read back is another report");
 	snprintf(file + strlen(file), sizeof file - strlen(file), ".new");
@@ -103,8 +109,37 @@ int main(void)
 	memset(&a, 0, sizeof a);
 	CHECK(!lastboot_row(&a, now), "a row with no copy");
 
+	/* A crash of ZyperOS itself: "HC", no time in the code, not a freeze;
+	 * the same record is the same report, a later one is another; its copy
+	 * on the card reads back as it */
+	{
+		lastboot c, c2, kept;
+		char got[48];
+
+		lastboot_crash(&c, "2026-12-22 10:00:05", "1.1.3", "pixel2");
+		lastboot_code(&c, got, sizeof got);
+		CHECK(c.valid && !strcmp(got, "HC"), "a crash's code is \"%s\", wanted \"HC\"", got);
+		CHECK(lastboot_crashed(&c) && !lastboot_froze(&c), "a crash read as a freeze, or not as a crash");
+		lastboot_parse("reason=P\nstage=H\nkernel_time=1834.2\n", &a);
+		CHECK(!lastboot_crashed(&a), "a panic read as a crash of ZyperOS");
+		CHECK(lastboot_parse("reason=crash\nstage=home\ntime=2026-12-22 10:00:05\n", &c2) && lastboot_same(&c, &c2),
+		      "a crash in words is not the crash in letters");
+		memset(&kept, 0, sizeof kept);
+		CHECK(lastboot_due(&c, &kept, now, &kept), "a new crash is not said");
+		CHECK(!lastboot_due(&c, &kept, now + 60, &c2), "the same crash's record said twice");
+		lastboot_crash(&c2, "2026-12-22 10:07:41", "1.1.3", "pixel2");
+		CHECK(lastboot_due(&c2, &kept, now + 600, &a), "a second crash is not said");
+		snprintf(path, sizeof path, "/tmp/lastboot-check.XXXXXX");
+		CHECK(mkdtemp(path) != NULL, "no scratch folder");
+		snprintf(file, sizeof file, "%s/lastboot.txt", path);
+		CHECK(lastboot_write(file, &kept) && lastboot_read(file, &a) && lastboot_crashed(&a) && lastboot_same(&a, &c),
+		      "a crash's copy does not read back");
+		remove(file);
+		rmdir(path);
+	}
+
 	if (fails) { printf("lastboot-check: %d failed\n", fails); return 1; }
-	printf("lastboot-check: the summary in letters and words, the code, said once, the card's copy, the About row's %d days\n",
+	printf("lastboot-check: the summary in letters and words, the code, a crash of ZyperOS, said once, the card's copy, the About row's %d days\n",
 	       LASTBOOT_KEEP_DAYS);
 	return 0;
 }

@@ -79,6 +79,54 @@ grep -qx "ONLINE=$ONLINE" $B/rootfs-overlay/etc/default/lastoff &&
 	ok "lastoff reads the DC port ($B/rootfs-overlay/etc/default/lastoff)" ||
 	bad "board/r36s's etc/default/lastoff does not say ONLINE=$ONLINE"
 
+# The whole last step, run with its own words and stand-ins for what it
+# calls: the cable in restarts the handheld, out turns it off, and a charge
+# that is over (the launcher's CHG_STAY_OFF) turns it off with the cable in
+L=plastron/buildroot/package/zyperos/zyperos-lastoff
+STAY=$(sed -n 's/^#define CHG_STAY_OFF[[:space:]]*"\(.*\)"/\1/p' src/powerscreens.c)
+T=$(mktemp -d "${TMPDIR:-/tmp}/lastoff.XXXXXX")
+mkdir -p "$T/bin" "$T/tmp" "$T/etc/default" "$T$(dirname "$ONLINE")"
+cp $B/rootfs-overlay/etc/default/lastoff "$T/etc/default/lastoff"
+for c in umount reboot poweroff; do printf '#!/bin/sh\necho %s >> "%s/did"\n' $c "$T" > "$T/bin/$c"; chmod +x "$T/bin/$c"; done
+sed "s#/tmp/#$T/tmp/#g; s#/sys/#$T/sys/#g; s#/etc/#$T/etc/#g" $L > "$T/lastoff"
+sed -i.bak "s#/sys/#$T/sys/#g" "$T/etc/default/lastoff"
+last() { # ONLINE FILE...: what the last step ends in
+	echo "$1" > "$T$ONLINE"; shift
+	rm -f "$T/did" "$T"/tmp/*
+	for f in "$@"; do : > "$T$f"; done
+	PATH="$T/bin:$PATH" sh "$T/lastoff" 2>/dev/null
+	sed -n 2p "$T/did"
+}
+is() { [ "$1" = "$2" ] && ok "the last step: $3" || bad "the last step: $3: it did \"$1\", not \"$2\""; }
+is "$(last 1 /tmp/zyperos_poweroff)" reboot "a charger in by the end restarts the handheld onto the charging screen"
+is "$(last 0 /tmp/zyperos_poweroff)" poweroff "no charger: off"
+[ -n "$STAY" ] || bad "src/powerscreens.c has no CHG_STAY_OFF"
+is "$(last 1 /tmp/zyperos_poweroff "$STAY")" poweroff "the charge over: off, the charger still in"
+is "$(last 1 /tmp/zyperos_reboot "$STAY")" "" "a restart asked for is init's own, whatever else is there"
+rm -rf "$T"
+grep -q "^#define LASTOFF[[:space:]]*\"/usr/lib/zyperos/lastoff\"" src/powerscreens.c &&
+	grep -q 'zyperos-lastoff $(TARGET_DIR)/usr/lib/zyperos/lastoff' plastron/buildroot/package/zyperos/zyperos.mk &&
+	ok "the launcher asks the last step the image installs" ||
+	bad "src/powerscreens.c's LASTOFF is not where zyperos.mk installs zyperos-lastoff"
+
+# A charge that is over turns the handheld off on both, whose DC charger
+# cannot end one while it is on: the rule is pixel2.c's, for a board that
+# says so; the charging screen and the home dark on the cable both ask it
+for d in r36s g350; do
+	grep -q '^#define RK_DC_ENDS_OFF[[:space:]]*1$' src/device/$d.c &&
+		ok "the $d says its DC charger cannot end a charge (RK_DC_ENDS_OFF)" ||
+		bad "src/device/$d.c does not set RK_DC_ENDS_OFF to 1"
+done
+fn 'bool plat_charge_over(' | grep -q 'RK_DC_ENDS_OFF && read_int(RK817_ONLINE) != 1' &&
+	ok "plat_charge_over is that charger's alone, never the RK817's" ||
+	bad "pixel2.c's plat_charge_over does not ask RK_DC_ENDS_OFF and the RK817's own input"
+awk '/case CHARGE_GO_DARK:/ { on = 1 } on { print } /case CHARGE_WAKE:/ { exit }' src/main.c > "${TMPDIR:-/tmp}/dark.$$"
+grep -q 'charge_dark_began();' "${TMPDIR:-/tmp}/dark.$$" &&
+	grep -q 'charge_dark_over(&a, long_task_busy() ||' "${TMPDIR:-/tmp}/dark.$$" &&
+	ok "the home dark on the cable asks it, and not under a job" ||
+	bad "main.c's dark home does not ask charge_dark_over"
+rm -f "${TMPDIR:-/tmp}/dark.$$"
+
 # 5. No Charge Limit: both the R36S's DC port and the BatleXP G350's single
 # USB-C port feed a standalone charger IC beside the RK817 (proven on real
 # hardware for both: dc-charger/online=1 while rk817-charger/online=0 and

@@ -53,6 +53,28 @@ static int same(const ds_theme *a, const ds_theme *b)
 	       a->scrim_menu == b->scrim_menu && a->scrim_game == b->scrim_game;
 }
 
+/* The look.* rows a card holds, as look_keep writes them and look_load reads
+ * them (a row with no word reads as it ships) */
+static struct { char key[24], word[16]; } g_kept[16];
+static int g_kept_n;
+
+static void put(void *ctx, const char *key, const char *word)
+{
+	int i;
+
+	(void)ctx;
+	for (i = 0; i < g_kept_n && strcmp(g_kept[i].key, key); i++) ;
+	if (i == g_kept_n) g_kept_n++;
+	snprintf(g_kept[i].key, sizeof g_kept[i].key, "%s", key);
+	snprintf(g_kept[i].word, sizeof g_kept[i].word, "%s", word);
+}
+
+static const char *kept(const char *key)
+{
+	for (int i = 0; i < g_kept_n; i++) if (!strcmp(g_kept[i].key, key)) return g_kept[i].word;
+	return NULL;
+}
+
 int main(void)
 {
 	int t, ac, tn, n = 0;
@@ -128,14 +150,15 @@ int main(void)
 	ck(look_folder_parse("teal") == 3 && !strcmp(look_folder_word(3), "teal") &&
 	   !strcmp(look_folder_word(0), "system") && !strcmp(look_folder_word(LOOK_FOLDERS), "system"),
 	   "Folder Color's words read back as its choice");
-	/* Highlight (the focus lab, 2026-11-19): Bar as it ships, from no word
-	 * and from one of another release; each word back as its choice; and
-	 * no part of the look a card is painted with (look_id keeps) */
-	ck(LOOK_DEFAULT.focus == LOOK_FOCUS_BAR && look_focus_parse(NULL) == LOOK_FOCUS_BAR &&
-	   look_focus_parse("glow") == LOOK_FOCUS_BAR, "Highlight ships as Bar, and reads so from any other word");
-	ck(look_focus_parse("border") == LOOK_FOCUS_BORDER && look_focus_parse("lift") == LOOK_FOCUS_LIFT &&
+	/* Highlight (the focus lab, 2026-11-19): Lift as it ships (Bar up to
+	 * 1.1.2), from no word and from one of another release; each word back
+	 * as its choice; and no part of the look a card is painted with
+	 * (look_id keeps) */
+	ck(LOOK_DEFAULT.focus == LOOK_FOCUS_LIFT && look_focus_parse(NULL) == LOOK_FOCUS_LIFT &&
+	   look_focus_parse("glow") == LOOK_FOCUS_LIFT, "Highlight ships as Lift, and reads so from any other word");
+	ck(look_focus_parse("bar") == LOOK_FOCUS_BAR && look_focus_parse("border") == LOOK_FOCUS_BORDER && look_focus_parse("lift") == LOOK_FOCUS_LIFT &&
 	   look_focus_parse("none") == LOOK_FOCUS_NONE && !strcmp(look_focus_word(LOOK_FOCUS_LIFT), "lift") &&
-	   !strcmp(look_focus_word(LOOK_FOCUSES), "bar"), "Highlight's words read back as its choice");
+	   !strcmp(look_focus_word(LOOK_FOCUSES), "lift"), "Highlight's words read back as its choice");
 	l = LOOK_DEFAULT;
 	look_set(&l);
 	{
@@ -146,7 +169,7 @@ int main(void)
 		ck(look_focus() == LOOK_FOCUS_NONE && look_id() == before, "Highlight is set and paints no card again");
 		l.focus = 99;
 		look_set(&l);
-		ck(look_focus() == LOOK_FOCUS_BAR, "a Highlight out of range is Bar");
+		ck(look_focus() == LOOK_FOCUS_LIFT, "a Highlight out of range is Lift");
 	}
 	l = LOOK_DEFAULT;
 	look_set(&l);
@@ -167,6 +190,29 @@ int main(void)
 		l.folder = LOOK_FOLDERS + 4;
 		look_set(&l);
 		ck(look_now()->folder == 0 && look_id() == shipped, "a folder color out of range is System Colors");
+	}
+	/* Highlight chosen or not (look_keep): a player who changed other rows
+	 * has no word for it and gets Lift; one who picked Bar has it kept, and
+	 * keeps it as other rows change */
+	{
+		look a = LOOK_DEFAULT, b = a;
+
+		b.accent = 3; b.tone[DS_DARK] = 1; b.square = true; b.folder = 2; b.zyper_off = true;
+		look_keep(&a, &b, put, NULL);
+		ck(!kept("look.focus") && look_focus_parse(kept("look.focus")) == LOOK_FOCUS_LIFT,
+		   "a Highlight never changed has no word on the card, whatever other rows did, and is Lift");
+		ck(kept("look.accent") && !strcmp(kept("look.accent"), DS_ACCENT_ID[3]) &&
+		   kept("look.dark") && !strcmp(kept("look.dark"), DS_TONE_ID[DS_DARK][1]) && !kept("look.light") &&
+		   kept("look.corners") && !strcmp(kept("look.corners"), "square") &&
+		   kept("look.zyper") && !strcmp(kept("look.zyper"), "off") &&
+		   kept("look.folders") && look_folder_parse(kept("look.folders")) == 2,
+		   "the rows changed are kept, and only those");
+		a = b; b.focus = LOOK_FOCUS_BAR;
+		look_keep(&a, &b, put, NULL);
+		a = b; b.accent = 0;
+		look_keep(&a, &b, put, NULL);
+		ck(kept("look.focus") && look_focus_parse(kept("look.focus")) == LOOK_FOCUS_BAR,
+		   "Bar picked is kept as Bar, and stays as another row changes");
 	}
 	/* Every look a number of its own, within LOOK_IDS */
 	{

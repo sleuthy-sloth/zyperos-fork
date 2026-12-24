@@ -62,6 +62,9 @@ typedef struct {
 	bool (*take)(in_button b);
 	/* L2 and R2 together, where battery_chord: the lights show the level */
 	void (*battery)(void);
+	/* The handheld's own MENU key went down, itself and not its stand-in;
+	 * NULL for nobody to tell */
+	void (*own)(void);
 
 	uint8_t   src[IN_COUNT];        /* 1 << IE_SRC_* holding each */
 	bool      menu, menu_chorded;   /* MENU held, and a chord made under it */
@@ -126,7 +129,8 @@ void ie_poll_begin(inengine *e, const ie_sink *s);
  * the handheld's own key alone; IN_R3 or IN_L3, that stick's press MENU's
  * too, held as MENU and never its own button; IN_SELECT, SELECT alone held
  * MB_HOLD_MS MENU (menubutton.h says the rule). Kept by ie_forget, cleared
- * by ie_init. A change lets go of what the old one held. */
+ * by ie_init. A change lets go of what the old one held; a stick held
+ * through one is let go as what it went down as. */
 void ie_menu_as(inengine *e, const ie_sink *s, in_button as);
 /* The clock, in ms, at each poll's start before its events: SELECT's hold
  * becomes MENU here once held long enough, and its events are stamped with
@@ -153,7 +157,8 @@ int ie_home_hold(const inengine *e, uint32_t now_ms);
 /* At its end: the chord taken, to carry out, IN_NONE for none */
 in_button ie_due(inengine *e);
 /* Everything held forgotten, no edge said: a flush, whose let-gos are
- * never read. Where the axes are stays. */
+ * never read. Where the axes are stays. POWER's let-go, read after it, is
+ * said all the same. */
 void ie_forget(inengine *e);
 
 /* The sticks read as they are, by a screen that draws them (the sticks'

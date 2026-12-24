@@ -1,23 +1,26 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* A port's output on its loading screen (DESIGN.md 11.11), checked with
  * plastron's own code for it: splash/src/portout.h, which splash --still
- * draws the line with on the Pixel 2.
+ * draws the line with on every panel it holds the screen on.
  *
  *   portout-check                      the reader and the drawing, on letters
  *                                      made here (make check-portout)
- *   portout-check --atlas FILE         a file the launcher wrote
- *                                      (--portload with ZYPEROS_PORTLOAD_OUT):
- *                                      it reads, its box is on the screen's
+ *   portout-check --atlas FILE W H CW CH
+ *                                      a file the launcher wrote
+ *                                      (--portload with ZYPEROS_PORTLOAD_OUT)
+ *                                      for a W x H panel, landscape, and its
+ *                                      CW x CH canvas: it reads, it is that
+ *                                      panel's, its box is on the picture's
  *                                      foot clear of Zyper's frame, and it has
  *                                      every printable ASCII letter
- *   portout-check --follow FILE STILL LOG OUT SECONDS
+ *   portout-check --follow FILE STILL LOG OUT turned|flat SECONDS
  *                                      splash's ticks without the display: the
- *                                      still (raw, the panel's 480x640, turned,
+ *                                      still (raw, the panel's own size and turn,
  *                                      as the launcher saves it), LOG followed
  *                                      from its end every 250 ms for SECONDS,
  *                                      and each change of the line written as
  *                                      OUT-NN.ppm, the screen turned back to
- *                                      640x480, its line on stdout
+ *                                      landscape, its line on stdout
  *                                      (tools/portout-shots.sh)
  *
  * The reader is a terminal's view of the bytes: a carriage return starts the
@@ -28,6 +31,7 @@
  * ellipsis inside the box. Turned, a landscape pixel (x, y) is the panel's
  * row W - 1 - x, column y, as src/device/pixel2.c turns the screen. */
 #include "../plastron/buildroot/package/splash/src/portout.h"
+#include "../src/canvasfit.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -348,14 +352,20 @@ static uint8_t *slurp(const char *path, size_t *n)
 	return p;
 }
 
-/* The launcher's file: reads, sits on the foot of 640 x 480 under Zyper's
- * frame (src/portload.c: 504, 528, 192 x 186 units, x 0.625), and has every
+/* The launcher's file for a `w` x `h` panel (landscape) and its `c` canvas:
+ * reads, says that panel's size, or splash draws none of it, sits on the
+ * foot of the picture under Zyper's frame (src/portload.c: 504, 528, 192 x
+ * 186 units in the 4:3 block, at the picture's scale), and has every
  * printable ASCII letter */
-static int atlas_check(const char *path)
+static int atlas_check(const char *path, int w, int h, canvasfit_size c)
 {
+	const canvasfit_box pic = canvasfit_place(c, w, h);
+	const float k = canvasfit_scale(c, w, h);
+	const unsigned foot = (unsigned)(pic.y + pic.h);
+	unsigned zyper_bottom = (unsigned)((float)pic.y + (float)((c.h - CANVAS_H) / 2 + 528 + 186) * k + 0.5f);
+	unsigned missing = 0;
 	size_t n = 0;
 	uint8_t *p = slurp(path, &n);
-	unsigned zyper_bottom = (unsigned)((528 + 186) * 0.625 + 0.5), missing = 0;
 
 	if (!p || portout_load(p, n, &A) < 0) {
 		printf("FAIL %s: not a file splash reads\n", path);
@@ -363,9 +373,17 @@ static int atlas_check(const char *path)
 	}
 	printf("  %s: %u letters, the box %ux%u at %u,%u of %ux%u, ink #%06x\n", path, A.count, A.w, A.h,
 	       A.x, A.y, A.land_w, A.land_h, A.ink);
-	CHECK(A.land_w == 640 && A.land_h == 480, "the screen %ux%u, not 640x480", A.land_w, A.land_h);
-	CHECK(A.y + A.h <= 480 && A.y + A.h > 440, "the box ends at %u, not on the foot", A.y + A.h);
-	CHECK(A.w >= 400, "the box only %u wide", A.w);
+	CHECK((int)A.land_w == w && (int)A.land_h == h, "the screen %ux%u, not the panel's %dx%d", A.land_w,
+	      A.land_h, w, h);
+	CHECK(A.y + A.h <= foot && (float)(A.y + A.h) > (float)foot - 64.0f * k,
+	      "the box ends at %u, not on the foot (%u)", A.y + A.h, foot);
+	/* From the cover's left edge to the column's right: 912 units on 4:3 */
+	CHECK((float)A.w >= 640.0f * k, "the box only %u wide", A.w);
+	CHECK((int)A.x > pic.x && (int)(A.x + A.w) < pic.x + pic.w, "the box %u to %u, outside the picture %d to %d",
+	      A.x, A.x + A.w, pic.x, pic.x + pic.w);
+	/* **support**'s 28 units at the picture's scale: the font's height */
+	CHECK((float)A.h > 28.0f * k && (float)A.h < 28.0f * k * 1.6f, "the line %u high, for letters of %.1f px",
+	      A.h, 28.0f * k);
 	for (uint32_t c = 0x21; c < 0x7F; c++)
 		if (!portout_glyph_of(&A, c)) missing++;
 	CHECK(!missing, "%u printable ASCII letters missing", missing);
@@ -393,16 +411,18 @@ static double now_s(void)
 	return t.tv_sec + t.tv_nsec / 1e9;
 }
 
-/* The turned panel's buffer as the screen it is, 640 x 480, a PPM */
-static int write_ppm(const char *path, const uint32_t *buf)
+/* The panel's buffer as the screen it is, landscape, a PPM: turned, a
+ * landscape pixel (x, y) is the buffer's row W - 1 - x, column y */
+static int write_ppm(const char *path, const uint32_t *buf, int turned)
 {
+	const unsigned w = A.land_w, h = A.land_h;
 	FILE *f = fopen(path, "wb");
 
 	if (!f) return -1;
-	fprintf(f, "P6\n640 480\n255\n");
-	for (unsigned y = 0; y < 480; y++)
-		for (unsigned x = 0; x < 640; x++) {
-			uint32_t p = buf[(size_t)(640 - 1 - x) * 480 + y];
+	fprintf(f, "P6\n%u %u\n255\n", w, h);
+	for (unsigned y = 0; y < h; y++)
+		for (unsigned x = 0; x < w; x++) {
+			uint32_t p = turned ? buf[(size_t)(w - 1 - x) * h + y] : buf[(size_t)y * w + x];
 
 			fputc(p >> 16 & 0xff, f);
 			fputc(p >> 8 & 0xff, f);
@@ -411,20 +431,21 @@ static int write_ppm(const char *path, const uint32_t *buf)
 	return fclose(f);
 }
 
-static int follow(const char *atlas, const char *still, const char *log, const char *out, double secs)
+static int follow(const char *atlas, const char *still, const char *log, const char *out, double secs,
+                  int turned)
 {
 	size_t an = 0, sn = 0;
 	uint8_t *ap = slurp(atlas, &an), *sp = slurp(still, &sn);
 	uint32_t *buf = (uint32_t *)sp, *under, *px, now[PORTOUT_CHARS], shown[PORTOUT_CHARS];
-	size_t shown_n = 0, k;
+	size_t shown_n = 0, k, pitch;
 	int fd, frame = 0, at4 = 0, at6 = 0;
 	portout_reader R;
 	portout_wait W;
 	double start, end;
 	char path[1024];
 
-	if (!ap || portout_load(ap, an, &A) < 0 || !sp || sn != 480 * 640 * 4 ||
-	    A.land_w != 640 || A.land_h != 480) {
+	if (!ap || portout_load(ap, an, &A) < 0 || !sp ||
+	    sn != (size_t)A.land_w * A.land_h * 4) {
 		fprintf(stderr, "portout-check: %s or %s is not what splash reads\n", atlas, still);
 		return 2;
 	}
@@ -435,14 +456,15 @@ static int follow(const char *atlas, const char *still, const char *log, const c
 	lseek(fd, 0, SEEK_END);
 	under = malloc((size_t)A.w * A.h * 4);
 	px = malloc((size_t)A.w * A.h * 4);
-	portout_get_box(&A, buf, 480, 1, under);
+	pitch = turned ? A.land_h : A.land_w;
+	portout_get_box(&A, buf, pitch, turned, under);
 	memset(&R, 0, sizeof R);
 	/* The screen on the panel from the start, as splash puts it there */
 	start = now_s();
 	portout_wait_init(&W);
 	portout_wait_tick(&W, 1, 0.0);
 	snprintf(path, sizeof path, "%s-%02d.ppm", out, frame++);
-	write_ppm(path, buf);
+	write_ppm(path, buf, turned);
 	printf("%s: 0.0 s (nothing yet)\n", path);
 	for (end = start + secs; now_s() < end;) {
 		uint8_t chunk[4096];
@@ -464,21 +486,21 @@ static int follow(const char *atlas, const char *still, const char *log, const c
 			snprintf(path, sizeof path, "%s-at%ds.ppm", out, six ? 6 : 4);
 			if (k != shown_n || memcmp(now, shown, k * sizeof now[0])) {
 				portout_compose(&A, under, now, k, px);
-				portout_put_box(&A, px, buf, 480, 1);
+				portout_put_box(&A, px, buf, pitch, turned);
 				memcpy(shown, now, k * sizeof now[0]);
 				shown_n = k;
 			}
-			write_ppm(path, buf);
+			write_ppm(path, buf, turned);
 			printf("%s: %.1f s, %s\n", path, el, shown_n ? "the line" : "no line");
 			continue;
 		}
 		if (k == shown_n && !memcmp(now, shown, k * sizeof now[0])) continue;
 		portout_compose(&A, under, now, k, px);
-		portout_put_box(&A, px, buf, 480, 1);
+		portout_put_box(&A, px, buf, pitch, turned);
 		memcpy(shown, now, k * sizeof now[0]);
 		shown_n = k;
 		snprintf(path, sizeof path, "%s-%02d.ppm", out, frame++);
-		write_ppm(path, buf);
+		write_ppm(path, buf, turned);
 		printf("%s: %.1f s, ", path, el);
 		for (size_t i = 0; i < k; i++) {
 			if (now[i] < 0x80) putchar((int)now[i]);
@@ -493,9 +515,11 @@ static int follow(const char *atlas, const char *still, const char *log, const c
 
 int main(int argc, char **argv)
 {
-	if (argc == 3 && !strcmp(argv[1], "--atlas")) return atlas_check(argv[2]);
-	if (argc == 7 && !strcmp(argv[1], "--follow"))
-		return follow(argv[2], argv[3], argv[4], argv[5], atof(argv[6]));
+	if (argc == 7 && !strcmp(argv[1], "--atlas"))
+		return atlas_check(argv[2], atoi(argv[3]), atoi(argv[4]),
+		                   (canvasfit_size){ atoi(argv[5]), atoi(argv[6]) });
+	if (argc == 8 && !strcmp(argv[1], "--follow"))
+		return follow(argv[2], argv[3], argv[4], argv[5], atof(argv[7]), !strcmp(argv[6], "turned"));
 	make_atlas(640, 480, 400, 4);
 	if (portout_load(made, made_n, &A) < 0) {
 		printf("FAIL the letters made here would not read\n");

@@ -285,6 +285,11 @@ bool usblink_wants_ask(db *dev, unsigned now_ms)
 	return look(dev, now_ms, false);
 }
 
+void usblink_first_look(db *dev, unsigned now_ms)
+{
+	if (g_peer == -2) look(dev, now_ms, false);
+}
+
 void usblink_hold(bool on)
 {
 	g_asked = true;

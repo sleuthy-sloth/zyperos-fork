@@ -1293,6 +1293,11 @@ static void ctl_event(const SDL_Event *e, in_state *st)
 		ok = ok && stick_put(st, i, 0, x) && stick_put(st, i, 1, y);
 		g_dirty = true;
 		reply(fd, ok ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"stick l|r X Y (-1800..1800), on a handheld with that stick\"}");
+	} else if (!strcmp(verb, "power-clock") && (*a1 == '0' || *a1 == '1')) {
+		/* POWER's hold stands still at 0 and goes on at 1 (plat_power_clock) */
+		plat_power_clock(*a1 == '1');
+		g_dirty = true;
+		reply(fd, "{\"ok\":true}");
 	} else if (!strcmp(verb, "quit")) {
 		SDL_Event q;
 		SDL_zero(q);
@@ -1302,7 +1307,7 @@ static void ctl_event(const SDL_Event *e, in_state *st)
 	} else {
 		reply(fd, "{\"ok\":false,\"error\":\"state | press|release|tap BUTTON[+BUTTON] [MS] | latency BUTTON | "
 		          "shot FILE.png [window] | wait-frames N | stats | zoom N | frame 0|1 | hints [0|1] | help [0|1] | "
-		          "stick l|r X Y | quit\"}");
+		          "stick l|r X Y | power-clock 0|1 | quit\"}");
 	}
 	free(line);
 }
@@ -1475,10 +1480,12 @@ void desk_flush(void)
 			if (!(e.key.keysym.mod & (KMOD_GUI | KMOD_CTRL))) {
 				in_button b = keymap_button(e.key.keysym.scancode);
 				if (b != IN_NONE) g_held &= ~(1u << b);
+				plat_flushed_up(b);
 			}
 			break;
 		case SDL_MOUSEBUTTONUP:
 			if (g_mouse != IN_NONE) g_held &= ~(1u << g_mouse);
+			plat_flushed_up(g_mouse);
 			g_mouse = IN_NONE;
 			break;
 		case SDL_CONTROLLERBUTTONUP: {

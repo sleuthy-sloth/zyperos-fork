@@ -42,7 +42,7 @@
 # would keep every later start and stop waiting for as long as it ran
 # (wifi-dhcp's lock had that bug: its DHCP client kept it).
 #
-# WIFI_RUN, WIFI_NET, WIFI_WATCH and WIFI_DHCP are for
+# WIFI_RUN, WIFI_NET, WIFI_WATCH, WIFI_DHCP, WIFI_KMSG and WIFI_SETTLE are for
 # tools/wifi-start-check.sh, which runs this on a computer with stand-ins
 # for the supplicant, wpa_cli, ifconfig, the watcher and wifi-dhcp.
 DATA=${USERDATA_PATH:-/mnt/SDCARD/.userdata/pixel2}
@@ -55,6 +55,40 @@ LOCK=$RUN/wpa_supplicant.lock
 WATCH=${WIFI_WATCH:-/usr/lib/zyperos/wifi-watch}
 WATCH_PID=$RUN/wifi-watch.pid
 DHCP=${WIFI_DHCP:-/usr/lib/zyperos/wifi-dhcp}
+KMSG=${WIFI_KMSG:-/dev/kmsg}
+SETTLE=${WIFI_SETTLE:-30}
+SETTLE_PID=$RUN/wifi-settle.pid
+
+# A USB adapter's Wi-Fi in the kernel's log, which a reset keeps (pstore): as
+# it comes up, once it has been up for SETTLE seconds, and as it goes down. A
+# handheld whose power chip resets it as the adapter comes up leaves the
+# first line as the last of the three, crashlog says so in its summary
+# (wifi=usb), and launch.sh leaves Wi-Fi off at the start after, so the
+# handheld does not go round in resets (an R36S, 2026-12-23, five in a row).
+# Not for a radio of the handheld's own.
+usb_adapter() {
+	case $(readlink -f "$NET/wlan0/device" 2> /dev/null) in
+	*/usb[0-9]*/*) return 0 ;;
+	esac
+	return 1
+}
+
+settle_stop() {
+	p=$(cat $SETTLE_PID 2> /dev/null)
+	[ -n "$p" ] && kill "$p" 2> /dev/null
+	rm -f $SETTLE_PID
+}
+
+settle_start() {
+	settle_stop
+	usb_adapter || return 0
+	echo "wifi: a USB adapter comes up" 2> /dev/null >> "$KMSG"
+	( trap 'kill $! 2> /dev/null; exit 0' TERM
+	  sleep "$SETTLE" & wait $!
+	  rm -f $SETTLE_PID
+	  echo "wifi: a USB adapter up for $SETTLE s" 2> /dev/null >> "$KMSG" ) < /dev/null > /dev/null 2>&1 8>&- &
+	echo $! > $SETTLE_PID
+}
 
 watch_start() {
 	[ -x "$WATCH" ] || return 0
@@ -75,6 +109,7 @@ start() {
 		[ -d "$NET/wlan0" ] && break
 		sleep 0.1
 	done
+	settle_start
 	ifconfig wlan0 up || return 1
 	mkdir -p "${CONF%/*}"
 	[ -f "$CONF" ] ||
@@ -113,6 +148,8 @@ supplicant_stop() {
 }
 
 stop() {
+	settle_stop
+	usb_adapter && echo "wifi: a USB adapter goes down" 2> /dev/null >> "$KMSG"
 	watch_stop
 	# The DHCP client's owner and the client first, by their PID files, not
 	# every udhcpc by name: the phone's tethering has a udhcpc of its own

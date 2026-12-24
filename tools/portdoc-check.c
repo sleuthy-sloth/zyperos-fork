@@ -305,10 +305,25 @@ static void the_menu_over_ports(void)
 	CHECK(!strcmp(PORT_MENU_OOM, "1000"), "the menu is the first the kernel takes when memory runs out");
 }
 
+/* Which scripts run on PortMaster (pd_on_portmaster): the line every one of
+ * its ports starts with, and no script that only talks of it */
+static void on_portmaster(void)
+{
+	CHECK(pd_on_portmaster("#!/bin/bash\ncontrolfolder=\"/roms/ports/PortMaster\"\n\nsource $controlfolder/control.txt\nget_controls\n"),
+	      "a port sources control.txt");
+	CHECK(pd_on_portmaster("#!/bin/bash\r\n\tif true; then . \"$controlfolder/Control.TXT\"; fi\r\n"),
+	      "indented, in a Windows file, cased another way");
+	CHECK(pd_on_portmaster("source /roms/ports/PortMaster/control.txt"), "the last line, with no end");
+	CHECK(!pd_on_portmaster("#!/bin/bash\n# no control.txt here\n   #source control.txt\n./game\n"), "only in comments");
+	CHECK(!pd_on_portmaster("#!/bin/bash\n./game --controls controls.txt\n"), "another file's name");
+	CHECK(!pd_on_portmaster(""), "an empty script");
+}
+
 int main(void)
 {
 	printf("check-portdoc:\n");
 	i18n_set(LANG_EN);
+	on_portmaster();
 	fixtures();
 	readers();
 	the_menu_over_ports();

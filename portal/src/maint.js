@@ -10,17 +10,18 @@ import { urgentField } from "./urgent.js";
 import { award, giveToy, revokeAll } from "./bones.js";
 import { problemAccepted, waitingReports } from "./runs.js";
 import { html, redirect, done } from "./http.js";
-import { now, requestById, setStatus, addEvent, identitiesOf, VOTES, createRequest } from "./db.js";
+import { now, requestById, setStatus, addEvent, identitiesOf, createRequest } from "./db.js";
 import { linkPr, settle } from "./github.js";
 import { inboxSeen } from "./discord.js";
 import { currentPerson } from "./auth/session.js";
 import { similar, versions, handhelds, cutTitle, BODY_MAX, BOARD_GROUPS, pickBoard } from "./requests.js";
 import { notify } from "./notify.js";
-import { dropClaim, leaveAllClaims } from "./claims.js";
+import { dropClaim, leaveAllClaims, designAgreed, waitingClaims } from "./claims.js";
 import { zyper } from "./pages/zyper.js";
 import { page, notFound } from "./pages/layout.js";
 import { STATUS, KIND, hhName } from "./pages/parts.js";
 import { tr, tk, en, trStored } from "./i18n.js";
+import { zone, dayStart } from "./zone.js";
 import { mergeInterest } from "./imports.js";
 import { botPart, didList, dropDrafts, stoppedLine } from "./zyperbot.js";
 import { reviewStates } from "./zyperbot-queue.js";
@@ -53,9 +54,12 @@ ${onReporter.length ? html`<section class="mesec"><h2>${tr("Waiting on the repor
   // Reporters who ask to close a request others share
   const asks = (await env.DB.prepare("SELECT id, title FROM requests WHERE close_ask IS NOT NULL AND +status IN ('new', 'accepted', 'progress') ORDER BY close_ask_at").all()).results;
   const reps = await waitingReports(env.DB);
+  // and developers who ask to work on one: a maintainer approves it on its page
+  const claims = p.roles.has("maint") ? await waitingClaims(env.DB) : [];
+  const claimList = claims.length ? html`<section class="mesec"><h2>${tr("Asks to work on an item")} <span class="cnt">${claims.length}</span></h2><ul class="minis">${claims.map(x => html`<li><a class="mini" href="${`/board/${x.id}`}"><span class="ti">${x.title}</span><span class="minimeta">#${x.id} · ${tr("{names} asked to work on it", { names: x.names })} · ${tr("{age} ago", { age: ago(x.at) })}</span></a></li>`)}</ul></section>` : "";
   const prList = p.roles.has("maint") ? await unlinkedList(env) : "";
   const repList = reps.length ? html`<section class="mesec"><h2>${tr("Test reports without logs")} <span class="cnt">${reps.length}</span></h2><ul class="minis">${reps.map(x => html`<li><a class="mini" href="${`/board/t/${x.version}/report/${x.id}`}"><span class="ti">${x.name}: ${x.board || x.handheld}</span><span class="minimeta">${x.version} · ${tr("check it, then count its bones")}</span></a></li>`)}</ul></section>` : "";
-  const askList = html`${prList}${repList}${asks.length ? html`<section class="mesec"><h2>${tr("Asks to close")} <span class="cnt">${asks.length}</span></h2><ul class="minis">${asks.map(x => html`<li><a class="mini" href="${`/board/${x.id}`}"><span class="ti">${x.title}</span><span class="minimeta">#${x.id} · ${tr("the reporter asks to close it")}</span></a></li>`)}</ul></section>` : ""}`;
+  const askList = html`${prList}${claimList}${repList}${asks.length ? html`<section class="mesec"><h2>${tr("Asks to close")} <span class="cnt">${asks.length}</span></h2><ul class="minis">${asks.map(x => html`<li><a class="mini" href="${`/board/${x.id}`}"><span class="ti">${x.title}</span><span class="minimeta">#${x.id} · ${tr("the reporter asks to close it")}</span></a></li>`)}</ul></section>` : ""}`;
   const drafts = (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE status = 'draft'").first()).n;
   const draftLink = drafts ? html`<p><a class="btn" href="/board/inbox?drafts=1">${tr("Drafts to publish · {n}", { n: drafts })}</a></p>` : "";
   // A maintainer's coding tools' public changes, waiting for them (src/mcp/drafts.js)
@@ -64,7 +68,7 @@ ${onReporter.length ? html`<section class="mesec"><h2>${tr("Waiting on the repor
     : sess === 0 ? html`<p><a class="small" href="/board/inbox/sessions">${tr("From your sessions")}</a></p>` : ""}${await stoppedLine(env, p)}`;
   // What ZyperBot did itself, each with an Undo (src/zyperbot.js)
   const did = await didList(env, p);
-  if (!ready.length) return page({ title: tr("To review"), person: p, crumb: tr("To review"), body: html`<h1>${tr("To review")}</h1>${sessLink}${draftLink}${botList}${did}${askList}${asks.length || reps.length || sess > 0 || prList || withBot.length || onReporter.length ? "" : html`<div class="lone">${zyper("hop")}<p class="sub">${tr("Nothing to review. Every request is sorted.")}</p></div>`}` });
+  if (!ready.length) return page({ title: tr("To review"), person: p, crumb: tr("To review"), body: html`<h1>${tr("To review")}</h1>${sessLink}${draftLink}${botList}${did}${askList}${asks.length || claims.length || reps.length || sess > 0 || prList || withBot.length || onReporter.length ? "" : html`<div class="lone">${zyper("hop")}<p class="sub">${tr("Nothing to review. Every request is sorted.")}</p></div>`}` });
   // Every waiting post at once, oldest first, each with its own buttons
   const cards = await Promise.all(ready.slice(0, REVIEW_MAX).map(x => reviewCard(env, p, x.id)));
   return page({ title: tr("To review"), person: p, crumb: tr("To review"), body: html`<h1>${tr("To review")}</h1>
@@ -77,22 +81,22 @@ async function reviewCard(env, p, id) {
   const r = await requestById(env.DB, id);
   const who = r.person_id ? await env.DB.prepare("SELECT * FROM people WHERE id = ?").bind(r.person_id).first() : null;
   const via = who ? (await identitiesOf(env.DB, who.id)).map(x => tr(NAMES[x.provider])).join(", ") : r.origin_provider ? tr(NAMES[r.origin_provider]) : "";
-  const day = who ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE person_id = ? AND created_at > ?").bind(who.id, now() - 86400000).first()).n : 0;
+  const day = who ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE person_id = ? AND created_at >= ?").bind(who.id, dayStart(now(), zone())).first()).n : 0;
   const burst = who ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE person_id = ? AND created_at > ?").bind(who.id, r.created_at - 600000).first()).n : 0;
-  // A post that asked to join an item: that one; else the most similar
-  const wants = r.merged_into ? await env.DB.prepare("SELECT id, title, (SELECT COUNT(*) FROM votes WHERE request_id = requests.id) AS votes FROM requests WHERE id = ?").bind(r.merged_into).first() : null;
-  // ZyperBot read the nearest items and the whole Board: its step stands for "Looks like"
+  // A post that asked to join an item: that one. What any other looks like is
+  // on the page to merge it, where it is searched for: a search reads every
+  // item's words, too much to do for each card
+  const wants = r.merged_into ? await env.DB.prepare("SELECT id, title FROM requests WHERE id = ?").bind(r.merged_into).first() : null;
   const bot = await botPart(env, r.id, p);
-  const like = wants || (bot.reviewed ? null : (await findSimilar(env, r.title + " " + r.body, r.handheld, { exclude: r.id, includeNew: false }))[0]);
   const a = path => `/board/inbox/${r.id}/${path}`;
   return html`<article class="ibx"><p class="meta">${tr(KIND[r.kind])} · ${hhName(r.handheld)}${r.board ? html` · ${r.board}` : ""}${r.found_on ? html` · ${r.found_on}` : ""} · <a href="${`/board/${r.id}`}">#${r.id}</a>${p.roles.has("maint") ? html` · <a href="${`/board/${r.id}/edit?from=inbox`}">${tr("Edit")}</a>` : ""}</p>
 <h2>${r.title}</h2>${r.body ? html`<p class="body">${r.body}</p>` : ""}
 <p class="from"><span><b>${who ? who.name : r.origin_name || tr("someone")}</b>${via ? html` ${tr("via {via}", { via })}` : ""}</span>
 ${who ? html`<span>${who.discord_created_at ? tr("Discord account {age} old", { age: ago(who.discord_created_at) }) : tr("on the board for {age}", { age: ago(who.created_at) })}</span><span class="${burst >= 3 ? "flag" : ""}">${burst >= 3 ? tr("{n} posts in 10 minutes", { n: burst }) : tr("{n} posts today", { n: day })}</span>` : ""}</p>
-${wants ? html`<p class="looks">${tr("Wants to join #{id}: {title}.", { id: wants.id, title: html`<b>${wants.title}</b>` })}</p>` : like ? html`<p class="looks">${tr("Looks like {item} ({votes}).", { item: html`<b>#${like.id} ${like.title}</b>`, votes: votes(like.votes) })}</p>` : ""}
+${wants ? html`<p class="looks">${tr("Wants to join #{id}: {title}.", { id: wants.id, title: html`<b>${wants.title}</b>` })}</p>` : ""}
 ${bot.line}
 <div class="ibtn">${bot.main}${p.roles.has("maint") && !(bot.main && bot.action === "accept") ? html`<form method="post" action="${a("accept")}"><button class="${bot.main ? "btn full" : "btn pri full"}">${tr("Accept")}</button></form>` : ""}
-${like ? html`<form method="post" action="${a("merge/" + like.id)}"><button class="btn full">${tr("Merge into #{id}", { id: like.id })}</button></form>`
+${wants ? html`<form method="post" action="${a("merge/" + wants.id)}"><button class="btn full">${tr("Merge into #{id}", { id: wants.id })}</button></form>`
   : html`<a class="btn" href="${a("merge")}">${bot.main && bot.action === "merge" ? tr("Merge elsewhere…") : tr("Merge into…")}</a>`}
 ${await closePick(env, r.id)}<form method="post" action="${a("hide")}"><button class="btn full">${tr("Hide")}</button></form></div>
 ${burst >= 3 && who && p.roles.has("maint") ? html`<form method="post" action="${a("block")}"><button class="btn quiet warn full">${tr("Hide all from {name} and block", { name: who.name })}</button></form>` : ""}
@@ -324,12 +328,16 @@ export async function mergeSearch(req, env, id, url) {
   const num = q.match(/^#?(\d+)$/);
   let rows = [];
   if (num) {
-    const hit = await env.DB.prepare(`SELECT r.id, r.title, r.status, r.handheld, ${VOTES} AS votes FROM requests r WHERE r.id = ? AND r.id != ? AND r.status IN ${BOARD}`).bind(Number(num[1]), id).first();
+    const hit = await env.DB.prepare(`SELECT r.id, r.title, r.status, r.handheld, r.votes_n AS votes FROM requests r WHERE r.id = ? AND r.id != ? AND r.status IN ${BOARD}`).bind(Number(num[1]), id).first();
     if (hit) rows.push(hit);
   }
   for (const s of await findSimilar(env, q && !num ? q : r.title + " " + r.body, r.handheld, { exclude: id, includeNew: false })) if (!rows.some(x => x.id === s.id)) rows.push(s);
+  // The nearest to a new post is one press away; any other is compared first
+  const like = !q && r.status === "new" ? rows[0] : null;
   return page({ title: tr("Merge into"), body: html`<a class="back" href="/board/inbox">${tr("‹ To review")}</a><h1>${tr("Merge \"{title}\" into…", { title: r.title })}</h1>
 <p class="sub">${tr("Its votes and followers move. The reporter hears where it went.")}</p>
+${like ? html`<p class="looks">${tr("Looks like {item} ({votes}).", { item: html`<b>#${like.id} ${like.title}</b>`, votes: votes(like.votes) })}</p>
+<form method="post" action="${`/board/inbox/${id}/merge/${like.id}`}">${back ? html`<input type="hidden" name="back" value="1">` : ""}<button class="btn pri full">${tr("Merge into #{id}", { id: like.id })}</button></form>` : ""}
 <form method="get" class="stack" role="search">${back ? html`<input type="hidden" name="back" value="1">` : ""}<label for="q">${tr("Find by words or by number (#41)")}</label><input id="q" name="q" value="${q}" autocomplete="off" autofocus></form>
 <ul class="simlist">${rows.length ? rows.map(s => html`<li><span><b>#${s.id} ${s.title}</b><small>${tr(STATUS[s.status])} · ${votes(s.votes)} · ${hhName(s.handheld)}</small></span><a class="btn" href="${`/board/inbox/${id}/merge/${s.id}${back}`}">${tr("Pick")}</a></li>`) : html`<li class="small">${tr("Nothing found. Try other words or a number.")}</li>`}</ul>` });
 }
@@ -367,11 +375,12 @@ export async function block(req, env, ctx, id) {
 }
 
 // On a request's page
-export async function toggleDesign(req, env, id) {
+export async function toggleDesign(req, env, ctx, id) {
   const p = await maint(req, env);
   if (!p) return notFound();
   const r = await env.DB.prepare("UPDATE requests SET needs_design = 1 - needs_design WHERE id = ? RETURNING needs_design").bind(id).first();
-  if (r) await addEvent(env.DB, id, r.needs_design ? en("Needs design") : en("Design is agreed"), p.id);
+  if (r && r.needs_design) await addEvent(env.DB, id, en("Needs design"), p.id);
+  else if (r) await designAgreed(env, ctx, id, p);
   return done(`/board/${id}`, "saved");
 }
 // A bug that was a crash: its reporter finds the secret Squeaky Duck

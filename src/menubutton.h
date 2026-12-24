@@ -30,8 +30,18 @@
  * comes makes SELECT a plain press at once, but the d-pad and a stick, which
  * a hand holds to play.
  *
+ * A unit with no such key, whatever its profile prints (2026-12-22): an R36S
+ * clone or another handheld on the R36S's card may have no FN, and nothing it
+ * sends says so. The tutorial's MENU lesson finds out (src/tour.h's
+ * TOUR_OTHER_MS): the player answers it with another button, and from then on
+ * the unit is one with no MENU key (mb_no_key), as the R36H is: its own key
+ * is no choice, and MENU is drawn and named as the button chosen. A press of
+ * the key itself, ever, says it is there after all (src/menukeys_screen.c).
+ *
  * Kept in the device database as MB_DB_KEY, the choice's word; no key when it
- * is the handheld's first choice. Pure: no SDL, no database, so
+ * is the handheld's first choice; and MB_NO_KEY_DB, 1 on a unit with no MENU
+ * key, whose choice is always kept as its word, as portkeys and an older
+ * ZyperOS read the word alone. Pure: no SDL, no database, so
  * tools/menubutton-check.c holds every profile's answers. */
 #include <stdbool.h>
 #include <stddef.h>
@@ -44,6 +54,15 @@ typedef enum { MB_OWN, MB_R3, MB_L3, MB_SELECT, MB_COUNT } mb_choice;
 /* How long SELECT alone is held to be MENU */
 #define MB_HOLD_MS 1000
 #define MB_DB_KEY  "menubutton"
+#define MB_NO_KEY_DB "menubutton.nokey"
+
+/* This unit has no MENU key, though its profile prints one: every answer
+ * below is then as on a profile that prints none. Off from the start */
+void mb_no_key(bool none);
+/* The stick's press that can be MENU on `p`: R3, else L3, MB_COUNT for a
+ * handheld that prints neither. With SELECT held, what the tutorial offers a
+ * player whose unit has no MENU key */
+mb_choice mb_stick(const device_profile *p);
 
 /* Whether `p` offers `c`: its own key where it prints one, a stick's press
  * where it prints that stick, SELECT held always */
@@ -63,7 +82,8 @@ bool mb_of_word(const char *word, mb_choice *out);
 /* A word read back for `p`: its choice where `p` offers it, else `p`'s first
  * (an empty word, a card moved to a handheld without that stick) */
 mb_choice mb_parse(const device_profile *p, const char *word);
-/* What is kept for `c` on `p`: its word, or "" when it is `p`'s first */
+/* What is kept for `c` on `p`: its word, or "" when it is `p`'s first (its
+ * word too on a unit with no MENU key: mb_no_key) */
 void mb_store(const device_profile *p, mb_choice c, char *out, size_t n);
 
 /* The button that is MENU for `c`: IN_MENU for the handheld's own, else
@@ -76,7 +96,7 @@ in_button mb_stand_in(mb_choice c);
 /* The choice the launcher shows MENU as, on its glyphs, its drawing and in
  * its words: `p`'s own key wherever it has one, as that key opens MENU
  * whatever the choice (and MENU's own row and words stay MENU's); `c` on a
- * handheld with none */
+ * handheld with none, or a unit without it (mb_no_key) */
 mb_choice mb_shown(const device_profile *p, mb_choice c);
 /* The word that names the button that opens MENU, as printed: `p`'s own
  * key's (dev_menu_word: MENU, FN), "R3", "L3", or "SELECT" for the hold, which

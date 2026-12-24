@@ -5,12 +5,12 @@
 // on the website.
 import { findSimilar } from "../meaning.js";
 import { now, createRequest, addEvent } from "../db.js";
-import { similar, handhelds, cutTitle, addVote } from "../requests.js";
+import { similar, handhelds, cutTitle, addVote, TITLE_MAX, BODY_MAX } from "../requests.js";
 import { act } from "./act.js";
 import * as claims from "../claims.js";
 import * as maint from "../maint.js";
 import * as asks from "../asks.js";
-import { postComment } from "../comments.js";
+import { postComment, COMMENT_MAX } from "../comments.js";
 import { works, broken } from "../requests.js";
 import { setPlan } from "../plans.js";
 import { sendNew } from "../pages/new.js";
@@ -19,6 +19,7 @@ import { unlimited } from "../limits.js";
 import { STATUS } from "../pages/parts.js";
 import { saveDraft } from "../imports.js";
 import { markUrgent, WHY_MAX } from "../urgent.js";
+import { recount } from "../kept.js";
 
 const MAX_WAITING = 200;
 const OPEN = ["new", "accepted", "progress", "ready"];
@@ -26,6 +27,13 @@ const STEP = { works: ["ready", "released"], still_broken: ["ready", "released"]
   claim: ["accepted", "progress"], join: ["accepted", "progress"], plan_version: OPEN, done_item: [...OPEN, "released"] };
 const n = v => { const x = Number(v); return Number.isInteger(x) && x > 0 && x < 1e9 ? x : 0; };
 const s = (v, max) => String(v ?? "").slice(0, max);
+// How long a text of a change may be: for a comment and a post, what the page
+// that runs it keeps. One place for the tool, its draft and the approve page,
+// so a draft never shows words that are not saved
+export const maxOf = (name, k) => k === "body" ? (name === "post" ? BODY_MAX : COMMENT_MAX) : { title: TITLE_MAX, reason: 120, note: 300, version: 40, add: 200 }[k];
+// A longer comment or post is refused, never cut with no word
+const tooLong = (name, a) => { const max = maxOf(name, "body"), len = typeof a.body === "string" ? a.body.trim().length : 0;
+  return len > max ? { error: `The text has ${len} characters, and a ${name === "post" ? "post" : "comment"} keeps ${max}. Shorten it${name === "post" ? "" : ", or send it as two comments"}.` } : null; };
 const ID = { id: { type: "integer", minimum: 1 } };
 const obj = (props, req = ["id"]) => ({ type: "object", properties: props, required: req, additionalProperties: false });
 
@@ -59,10 +67,10 @@ export const DEFS = {
     web: a => [(r, e) => setPlan(r, e, a.id), `/board/${a.id}/plan`, { planned_for: s(a.version, 12) }] },
   set_area: { maint: true, input: obj({ ...ID, area: { type: "string", enum: ["firmware", "site", "discord"] } }), title: "Area", description: "Firmware, site or Discord. An item whose fix is merged shows as released at once when it moves to site or Discord, and its followers are told.",
     web: a => [(r, e, c) => maint.setArea(r, e, c, a.id), `/board/${a.id}/area`, { area: s(a.area, 10) }] },
-  needs_design: { maint: true, input: obj(ID), title: "Needs design", description: "Turn Needs design on or off.", web: a => [(r, e) => maint.toggleDesign(r, e, a.id), `/board/${a.id}/needs-design`, {}] },
+  needs_design: { maint: true, input: obj(ID), title: "Needs design", description: "Turn Needs design on or off. Off, the claim of a maintainer that waited for it starts at once, and the item is in progress.", web: a => [(r, e, c) => maint.toggleDesign(r, e, c, a.id), `/board/${a.id}/needs-design`, {}] },
   // Public: people read these, or they message people
-  comment: { public: true, input: obj({ ...ID, body: { type: "string", maxLength: 3000 } }, ["id", "body"]), title: "Comment", description: "Comment on it.",
-    web: a => [(r, e, c) => postComment(r, e, a.id, c), `/board/${a.id}/comment`, { body: s(a.body, 3000) }], text: ["body"] },
+  comment: { public: true, input: obj({ ...ID, body: { type: "string", maxLength: COMMENT_MAX } }, ["id", "body"]), title: "Comment", description: "Comment on it.",
+    web: a => [(r, e, c) => postComment(r, e, a.id, c), `/board/${a.id}/comment`, { body: s(a.body, COMMENT_MAX) }], text: ["body"] },
   works: { public: true, input: obj(ID), title: "Works for me", description: "The test build fixed it for you.", web: a => [(r, e) => works(r, e, a.id), `/board/${a.id}/works`, {}] },
   still_broken: { public: true, input: obj(ID), title: "Still broken", description: "The test build did not fix it for you.", web: a => [(r, e, c) => broken(r, e, c, a.id), `/board/${a.id}/broken`, {}] },
   accept: { public: true, maint: true, input: obj(ID), title: "Accept", description: "Put a New request on the board. On a Draft (moved here from Discord or GitHub) it publishes it, as the Drafts page does.", web: a => [(r, e, c) => maint.accept(r, e, c, a.id), `/board/inbox/${a.id}/accept`, {}] },
@@ -87,7 +95,7 @@ export async function runCall(env, ctx, person, client, name, a) {
   if (name === "post" && a.for) return postFor(env, person, a);
   if (name === "post") {
     const r = await act(env, ctx, person, client, (rq, e) => sendNew(rq, e, new URL(env.ORIGIN + "/board/new")), "/board/new",
-      { kind: a.kind === "bug" ? "bug" : "idea", title: s(a.title, 120), body: s(a.body, 5000), handheld: handhelds().includes(a.handheld) ? a.handheld : "Every handheld",
+      { kind: a.kind === "bug" ? "bug" : "idea", title: s(a.title, TITLE_MAX), body: s(a.body, BODY_MAX), handheld: handhelds().includes(a.handheld) ? a.handheld : "Every handheld",
         found_on: s(a.version || "I don't know", 40), confirm: "new" }, loc => /^\/board\/\d+\?sent=1$/.test(loc));
     const id = r.ok && (r.location.match(/^\/board\/(\d+)/) || [])[1];
     return id ? { done: true, url: `${env.ORIGIN}/board/${id}` } : { error: r.error || "It could not be posted." };
@@ -120,7 +128,7 @@ export function clean(name, a) {
   const o = {};
   if (a.id !== undefined) o.id = n(a.id);
   if (a.into !== undefined) o.into = n(a.into);
-  for (const [k, max] of [["title", 120], ["body", name === "post" ? 5000 : 3000], ["reason", 120], ["note", 300], ["version", 40], ["add", 200]]) if (a[k] !== undefined) o[k] = s(a[k], max);
+  for (const k of ["title", "body", "reason", "note", "version", "add"]) if (a[k] !== undefined) o[k] = s(a[k], maxOf(name, k));
   if (a.other !== undefined) o.other = oneLine(a.other);
   if (a.tick !== undefined) o.tick = n(a.tick);
   if (Array.isArray(a.needs)) o.needs = a.needs.filter(k => NEEDS[k]);
@@ -147,7 +155,7 @@ async function postFor(env, person, a) {
   if (err) return { error: err };
   const db = env.DB, f = a.for;
   const who = await db.prepare("SELECT person_id FROM identities WHERE provider = ? AND provider_id = ?").bind(f.provider, f.id).first();
-  const id = await createRequest(db, { kind: a.kind === "bug" ? "bug" : "idea", title: cutTitle(a.title), body: s(a.body, 5000), status: "accepted",
+  const id = await createRequest(db, { kind: a.kind === "bug" ? "bug" : "idea", title: cutTitle(a.title), body: s(a.body, BODY_MAX), status: "accepted",
     handheld: handhelds().includes(a.handheld) ? a.handheld : "Every handheld", found_on: a.version ? s(a.version, 40) : undefined,
     person_id: who ? who.person_id : null, origin_provider: f.provider, origin_id: f.id, origin_name: s(f.name, 60), origin_url: s(f.url, 300) });
   if (who) await addVote(db, id, who.person_id);
@@ -177,6 +185,8 @@ const tool = (name, d) => ({ name, title: d.title, description: d.description + 
   scope: "write", maint: d.maint, dev: d.dev,
   async run({ env, ctx, person, client, args }) {
     if (!n(args.id)) return { error: "Give the item's number (id)." };
+    const long = tooLong(name, args);
+    if (long) return long;
     const pub = typeof d.public === "function" ? d.public(args) : d.public;
     if (pub && person.roles.has("maint")) return draftIt(env, person, client, name, args);
     return runCall(env, ctx, person, client, name, args);
@@ -194,6 +204,14 @@ export const WRITES = [
       if (typeof args.on !== "boolean") return { error: "on is true or false." };
       return markUrgent(env, person, client, n(args.id), args.on, args.why);
     } },
+  // Nothing that people read as words, and nobody is told: at once too
+  { name: "recount", title: "Count an item again", scope: "write", maint: true,
+    description: "Maintainers: count an item's votes and its step's date again from its votes and events, and keep the right numbers; for every item with no id. For the alarm kept. Note first what was wrong: the answer names each number that was mended (kept, counted), and a wrong one means a way to write that the triggers miss.",
+    input: obj({ ...ID }, []),
+    async run({ env, args }) {
+      if (args.id !== undefined && !n(args.id)) return { error: "Give the item's number (id), or none for every item." };
+      return recount(env.DB, n(args.id) || null);
+    } },
   { name: "drop_draft", title: "Drop a draft", scope: "write", maint: true,
     description: "Maintainers: drop one of your tools' drafts that still waits for your OK (the id from drafts), so it never runs.",
     input: { type: "object", properties: { id: { type: "integer", minimum: 1 } }, required: ["id"], additionalProperties: false },
@@ -207,20 +225,22 @@ export const WRITES = [
     } },
   { name: "post", title: "Post a bug or idea", scope: "write",
     description: "Post a bug or an idea to New. First call shows similar items; call again with confirm: true to post. A maintainer's post waits for their OK as a draft. A maintainer can post in someone else's name with for (their Discord or GitHub account): approved, it goes on the board as Accepted and is theirs when they sign in.",
-    input: { type: "object", properties: { kind: { type: "string", enum: ["bug", "idea"] }, title: { type: "string", maxLength: 120 }, body: { type: "string", maxLength: 5000 },
+    input: { type: "object", properties: { kind: { type: "string", enum: ["bug", "idea"] }, title: { type: "string", maxLength: TITLE_MAX }, body: { type: "string", maxLength: BODY_MAX },
       handheld: { type: "string" }, version: { type: "string", maxLength: 40 }, confirm: { type: "boolean" },
       for: { type: "object", description: "Maintainers only: post it in someone else's name, so it is theirs when they sign in.",
         properties: { provider: { type: "string", enum: ["discord", "github"] }, id: { type: "string", description: "Their account's number there" },
           name: { type: "string", maxLength: 60 }, url: { type: "string", description: "An https link to where they asked for it" } },
         required: ["provider", "id", "name", "url"], additionalProperties: false } }, required: ["kind", "title"], additionalProperties: false },
     async run({ env, ctx, person, client, args }) {
+      const long = tooLong("post", args);
+      if (long) return long;
       if (args.for) {
         if (!person.roles.has("maint")) return { error: "Only a maintainer posts in someone else's name." };
         const err = forError(args.for);
         if (err) return { error: err };
       }
       if (!args.confirm) {
-        const sim = await findSimilar(env, `${s(args.title, 120)} ${s(args.body, 5000)}`, handhelds().includes(args.handheld) ? args.handheld : "");
+        const sim = await findSimilar(env, `${s(args.title, TITLE_MAX)} ${s(args.body, BODY_MAX)}`, handhelds().includes(args.handheld) ? args.handheld : "");
         if (sim.length) return { similar: sim.map(x => ({ id: x.id, title: x.title, url: `${env.ORIGIN}/board/${x.id}` })), next: "If none of these is it, call post again with confirm: true." };
       }
       if (person.roles.has("maint")) return draftIt(env, person, client, "post", args);

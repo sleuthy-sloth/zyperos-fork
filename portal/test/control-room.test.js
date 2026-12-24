@@ -7,7 +7,8 @@ import { wipe, call, signedIn, request } from "./helpers.js";
 import { toolToken, session, tool } from "./oauth-helpers.js";
 import { checkPayload, newMachine, tokenHash, machinesNow, LIMITS, SILENT_MS } from "../src/machines.js";
 import { githubState } from "../src/github.js";
-import { line, snapshot, stageOf, nextVersion, STATION_IDS } from "../src/control-room.js";
+import { line, snapshot, stageOf, nextVersion, endOf, STATION_IDS } from "../src/control-room.js";
+import { relBlocks } from "../src/pages/control-room.js";
 
 beforeEach(wipe);
 afterEach(() => vi.restoreAllMocks());
@@ -177,13 +178,14 @@ const answer = (open, o = {}) => ({ data: { repository: { open: { pageInfo: { ha
   merged: { nodes: [{ number: 900, title: "Merged one", createdAt: "2026-12-22T01:00:00Z", mergedAt: "2026-12-22T07:00:00Z" }, { number: 899, title: "Older", createdAt: "2026-12-20T00:00:00Z", mergedAt: "2026-12-21T12:00:00Z" }] },
   releases: { nodes: [{ tagName: "v1.1.2", isPrerelease: false, isDraft: false, publishedAt: "2026-12-18T21:14:48Z" }, { tagName: "test/v1.1.2-clones.2", isPrerelease: true, isDraft: false, publishedAt: "2026-12-22T15:00:00Z" },
     { tagName: "test/v1.1.2-clones.1", isPrerelease: true, isDraft: false, publishedAt: "2026-12-21T15:00:00Z" }, { tagName: "v1.1.3-rc.1", isPrerelease: true, isDraft: true, publishedAt: null }] } },
-  ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`d${i}`, { issueCount: i + 1 }])), ...o } });
+  // The first page of the merges, of two
+  out: { pageInfo: { hasNextPage: true, endCursor: "c" }, nodes: ["2026-12-22T02:35:00Z", "2026-12-15T02:35:00Z"].map(mergedAt => ({ mergedAt })) }, ...o } });
 function github(open, { fail = false } = {}) {
   const calls = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init = {}) => {
     calls.push(String(url));
     if (fail) throw new Error("GitHub is down");
-    if (String(url).endsWith("/graphql")) return Response.json(init.body.includes("timelineItems") ? { data: { repository: Object.fromEntries(open.map(p => ["p" + p.number, p])) } } : answer(open));
+    if (String(url).endsWith("/graphql")) return Response.json(init.body.includes("after: ") ? { data: { repository: { id: "r" }, out: { pageInfo: { hasNextPage: false }, nodes: [{ mergedAt: "2026-12-21T23:00:00Z" }] } } } : init.body.includes("timelineItems") ? { data: { repository: Object.fromEntries(open.map(p => ["p" + p.number, p])) } } : answer(open));
     if (String(url).includes("/actions/runs")) return Response.json({ total_count: String(url).includes("in_progress") ? 11 : 4 });
     return new Response("?", { status: 404 });
   });
@@ -199,17 +201,39 @@ describe("GitHub's read", () => {
     expect(g).toMatchObject({ at: T, failed: false, runs: { running: 11, queued: 4 } });
     expect(g.open.map(p => [p.n, p.draft, p.mergeable, p.ci, p.outside, p.bot, p.author])).toEqual([[1, false, "MERGEABLE", "green", false, false, "tarikbc"], [2, true, "CONFLICTING", "red", true, false, "ana"],
       [3, false, "MERGEABLE", null, false, true, "dependabot"], [4, false, "MERGEABLE", "running", false, false, "tarikbc"]]);
-    expect(g.days.map(d => d.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(g.days.at(-1).d).toBe("2026-12-22");
-    expect(g.days[0].d).toBe("2026-12-16");
+    // Each merge's time, of eight days of UTC, so the seven of any zone are in it
+    expect(g.out.map(x => new Date(x).toISOString().slice(5, 16))).toEqual(["12-22T02:35", "12-15T02:35", "12-21T23:00"]);
     expect(g.merged[0]).toEqual({ n: 900, title: "Merged one", created: Date.parse("2026-12-22T01:00:00Z"), merged: Date.parse("2026-12-22T07:00:00Z") });
     // A draft release is not out
     expect(g.releases.map(r => r.tag)).toEqual(["v1.1.2", "test/v1.1.2-clones.2", "test/v1.1.2-clones.1"]);
-    // One more, for what was said on the contributor's
-    expect(calls.filter(u => u.endsWith("/graphql"))).toHaveLength(2);
+    // One more for the second page of the merges, and one for what was said on the contributor's
+    expect(calls.filter(u => u.endsWith("/graphql"))).toHaveLength(3);
     const n = calls.length;
     expect((await githubState(E(), T + 59000)).at).toBe(T);
     expect(calls).toHaveLength(n);
+  });
+  it("asks for the merges of the days that the last read did not have whole, and keeps the others", async () => {
+    const asked = [], at = s => Date.parse(s), found = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init = {}) => {
+      if (!String(url).endsWith("/graphql")) return Response.json({ total_count: 0 });
+      if (found[0] === "fail") throw new Error("GitHub is down");
+      asked.push(init.body.match(/merged:>=([\d-]+)/)[1]);
+      return Response.json({ data: { ...answer([]).data, out: { pageInfo: { hasNextPage: false }, nodes: found.map(mergedAt => ({ mergedAt })) } } });
+    });
+    const read = async (now, ...merges) => { found.splice(0, found.length, ...merges); return (await githubState(E(), at(now))).out.map(x => new Date(x).toISOString().slice(5, 16)); };
+    expect(await read("2026-12-22T12:00:00Z", "2026-12-15T09:00:00Z", "2026-12-21T10:00:00Z", "2026-12-22T11:00:00Z")).toEqual(["12-15T09:00", "12-21T10:00", "12-22T11:00"]);
+    // The same day: its own merges only, each once
+    expect(await read("2026-12-22T12:02:00Z", "2026-12-22T11:00:00Z", "2026-12-22T12:01:00Z")).toEqual(["12-15T09:00", "12-21T10:00", "12-22T11:00", "12-22T12:01"]);
+    // The first of the next day asks for both: the last read had the 22nd to 12:02 only. The 15th is no day of any zone's week now
+    expect(await read("2026-12-23T00:10:00Z", "2026-12-22T11:00:00Z", "2026-12-22T12:01:00Z", "2026-12-22T23:59:00Z")).toEqual(["12-21T10:00", "12-22T11:00", "12-22T12:01", "12-22T23:59"]);
+    // For an hour a day that is over is asked for still: the search can be late
+    await read("2026-12-23T01:05:00Z", "2026-12-22T11:00:00Z", "2026-12-22T12:01:00Z", "2026-12-22T23:59:00Z");
+    // No answer: what the last read had
+    expect(await read("2026-12-23T03:00:00Z", "fail")).toEqual(["12-21T10:00", "12-22T11:00", "12-22T12:01", "12-22T23:59"]);
+    await read("2026-12-23T03:02:00Z");
+    // After a long time with no read, all eight days
+    await read("2027-02-01T12:00:00Z");
+    expect(asked).toEqual(["2026-12-15", "2026-12-22", "2026-12-22", "2026-12-22", "2026-12-23", "2027-01-25"]);
   });
   it("when GitHub does not answer, the kept read stands, marked, with its own time", async () => {
     github([pull(1)]);
@@ -233,10 +257,10 @@ describe("GitHub's read", () => {
 const item = (id, o = {}) => ({ id, kind: "bug", title: "Item " + id, status: "accepted", hh: "GKD Pixel 2", plan: null, asked: false, askedAt: null, design: false, created: T - 3 * DAY, updated: T - DAY, votes: 0, who: [], act: null, warned: false, prs: [], ...o });
 const many = (n, o = {}, from = 1) => Array.from({ length: n }, (_, i) => item(from + i, typeof o === "function" ? o(i) : o));
 const machine = (state, o = {}) => ({ id: 1, person_id: 1, name: "Mac", owner: "tarik", seen_at: T - 20000, silent: false, state, ...o });
-const ghRead = (o = {}) => ({ at: T - 30000, failed: false, open: [], merged: [], days: Array.from({ length: 7 }, (_, i) => ({ d: "d" + i, n: 0 })), releases: [], runs: { running: 0, queued: 0 }, ...o });
+const ghRead = (o = {}) => ({ at: T - 30000, failed: false, open: [], merged: [], form: 2, out: [], releases: [], runs: { running: 0, queued: 0 }, ...o });
 const openPr = (n, o = {}) => ({ n, title: "PR " + n, draft: false, mergeable: "MERGEABLE", ci: "green", created: T - DAY, updated: T, author: "tarikbc", outside: false, bot: false, branch: "b", ...o });
 const snap = (o = {}) => ({ now: T, viewer: { id: 1, login: "tarikbc" }, items: [], states: new Map(), linked: new Set(), bot: { day: 3, cap: 40, stopped: false, week: 10, acted: 6, undone: 1 }, drafts: 0, reports: 0,
-  posts: Array.from({ length: 7 }, (_, i) => ({ d: "d" + i, n: 0 })), today: { bugs: 0, ideas: 0, top: null, tickets: 0 }, planned: [], final: "1.1.2", gh: ghRead(), machines: [], events: [], ...o });
+  posts: [], lastDay: { bugs: 0, ideas: 0, tickets: 0 }, planned: [], final: "1.1.2", gh: ghRead(), machines: [], events: [], ...o });
 const lanes = (waiting, o = {}) => ({ lanes: [{ name: "Build slots", kind: "build", slots: 3, running: [], waiting: Array.from({ length: waiting }, (_, i) => job({ who: "w" + i })) },
   { name: "Merge trains", kind: "train", running: [], waiting: [] }], ...o });
 const st = (s, id) => line(s).by[id];
@@ -269,7 +293,7 @@ describe("the line", () => {
     expect(r.stations.map(s => s.id)).toEqual(STATION_IDS);
     expect(r.autoN).toBe(3);
     expect(r.stations.filter(s => s.mode === "auto").map(s => s.id)).toEqual(["reports", "slots", "main"]);
-    expect(r.alarms).toHaveLength(17);
+    expect(r.alarms).toHaveLength(19);
   });
   it("Triage: amber at 12 posts, red at 25, its level against 25", () => {
     const at = n => st(snap({ items: many(n, { status: "new" }) }), "triage");
@@ -318,6 +342,15 @@ describe("the line", () => {
       machines: [machine({ lanes: [{ name: "Merge trains", kind: "train", running: [job({ what: "train e", since: T - 300 * MIN, prs: [1009] })], waiting: [] }] })] });
     expect(st(running, "train")).toMatchObject({ n: 1, lamp: "ok", lvl: 0 });
     expect(st(running, "work").f.train).toBe(1);
+  });
+  it("Merge train: counts the trains when none says its pull requests, never 0 while one runs", () => {
+    const rail = (running, waiting) => st(snap({ machines: [machine({ lanes: [{ name: "Merge trains", kind: "train",
+      running: running.map(prs => job({ what: "Train a", since: T - 5 * MIN, prs })), waiting: waiting.map(prs => job({ what: "Train b", since: T - 5 * MIN, prs })) }] })] }), "train");
+    expect(rail([[]], [[]])).toMatchObject({ n: 1, f: { byTrain: "run", trains: 2 } });
+    expect(rail([], [[], []])).toMatchObject({ n: 2, f: { byTrain: "wait" } });
+    // One that says them is enough for their count, and no train at all is 0
+    expect(rail([[]], [[1009, 1005]])).toMatchObject({ n: 2, f: { byTrain: "" } });
+    expect(rail([], [])).toMatchObject({ n: 0, f: { byTrain: "" } });
   });
   it("main: amber once, when more than half of the open pull requests have red checks", () => {
     const red = n => snap({ gh: ghRead({ open: Array.from({ length: 10 }, (_, i) => openPr(i + 1, { ci: i < n ? "red" : "green" })) }) });
@@ -412,9 +445,9 @@ describe("the snapshot", () => {
     await request({ status: "accepted", origin_provider: "github", origin_id: "79", origin_url: "https://github.com/tarikbc/ZyperOS/pull/951" });
     const s = await snapshot(env, { id: me, github: "tarikbc" });
     expect(s.viewer).toEqual({ id: me, login: "tarikbc" });
-    expect(s.posts).toHaveLength(7);
-    expect(s.posts.at(-1)).toEqual({ d: new Date().toISOString().slice(0, 10), n: 4 });
-    expect(s.today).toMatchObject({ bugs: 1, ideas: 3 });
+    expect(line(s).top.posts).toHaveLength(7);
+    expect(line(s).top.posts.at(-1)).toEqual({ d: new Date().toISOString().slice(0, 10), n: 4 });
+    expect(s.lastDay).toMatchObject({ bugs: 1, ideas: 3 });
     expect(s.linked.has(77)).toBe(true);
     const r = line(s);
     expect(r.rows.backlog.map(x => x.id)).toContain(free);
@@ -437,10 +470,10 @@ describe("the page", () => {
     // The bar's pill too
     expect(await (await call("/board", { cookie: mod })).text()).not.toContain("/board/control-room");
     const [c] = await maint();
-    // The team's links are one group, so that a phone can give them a row of their own
-    expect(await (await call("/board", { cookie: c })).text()).toMatch(/<span class="mtools"><a class="pill crp" href="\/board\/control-room">Control Room<\/a><a class="pill" href="\/board\/inbox">To review[^<]*(<b>\d+<\/b>)?<\/a><\/span>/);
-    expect(await (await call("/board/inbox", { cookie: c })).text()).toContain('<a class="pill crp" href="/board/control-room">Control Room</a>');
-    expect(await (await call("/board", { cookie: mod })).text()).toMatch(/<span class="mtools"><a class="pill" href="\/board\/inbox">/);
+    // The team's places are one group, so that a phone can give them a line of their own
+    expect(await (await call("/board", { cookie: c })).text()).toMatch(/<div class="places"><a class="pill" href="\/board\/control-room">Control Room<\/a><a class="pill" href="\/board\/inbox">To review[^<]*(<b>\d+<\/b>)?<\/a>/);
+    expect(await (await call("/board/inbox", { cookie: c })).text()).toContain('<a class="pill" href="/board/control-room">Control Room</a>');
+    expect(await (await call("/board", { cookie: mod })).text()).toMatch(/<div class="places"><a class="pill" href="\/board\/inbox">/);
     expect(await (await call("/board/inbox", { cookie: mod })).text()).not.toContain("/board/control-room");
   });
   it("draws on an empty Board: every station, every alarm, and no number made up", async () => {
@@ -450,13 +483,13 @@ describe("the page", () => {
     expect(r.headers.get("cache-control")).toBe("no-store");
     const t = await r.text();
     for (const name of ["Reports", "Triage", "Backlog", "Work", "Pull requests", "Build slots", "Merge train", "main", "Test builds", "Testers", "Release"]) expect(t, name).toContain(`<span class="nm">${name}</span>`);
-    expect(t.match(/class="al[ "]/g)).toHaveLength(17);
+    expect(t.match(/class="al[ "]/g)).toHaveLength(19);
     expect(t).toContain("3 of 11 stations run alone.");
     expect(t).toContain("GitHub did not answer yet.");
     expect(t).toContain("No machine reports its build slots.");
     expect(t).toContain("No version is planned after the newest release.");
     expect(t).not.toMatch(/NaN|undefined|Infinity|\[object/);
-    expect(t).toContain('<a class="pill crp on" href="/board/control-room"');
+    expect(t).toContain('<a class="pill" href="/board/control-room" aria-current="page"');
     // A station's mark on whole cells: 2 px a cell on its card, 3 in its sheet, with its shaded tone
     expect(t).toMatch(/<span class="hd"><svg class="sx" width="30" height="22" viewBox="0 0 15 11"[^>]*><path fill="currentColor" d="[^"]+"\/><path fill="currentColor" fill-opacity=".55" d="[^"]+"\/><\/svg><span class="nm">Reports<\/span>/);
     expect(t).toContain('<span class="xg ok"><svg class="sx" width="45" height="33" viewBox="0 0 15 11"');
@@ -475,7 +508,7 @@ describe("the page", () => {
     expect(t.match(/data-sheet="\w+" hidden/g)).toHaveLength(10);
     expect(t).toContain('href="/board/control-room" data-st="triage" aria-expanded="true"');
     expect(t).toContain("Waits for a look");
-    expect(t).toContain('<a class="btn small" href="/board/inbox">Open To review</a>');
+    expect(t).toContain('<a class="btn small" href="/board/inbox" target="_blank" rel="noopener">Open To review<span class="sr"> Opens in a new tab</span></a>');
     // A station nobody knows opens nothing
     expect((await (await call("/board/control-room?open=nope", { cookie: c })).text()).match(/data-sheet="\w+" hidden/g)).toHaveLength(11);
   });
@@ -487,7 +520,7 @@ describe("the page", () => {
       { name: "Build slots", kind: "build", slots: 3, running: [{ what: "make <b>preflight</b>", who: "app-shelf", since: now - 9 * MIN, slots: 3 }], waiting: [{ what: "sh train-e.sh", who: "", since: now - 200 * MIN, slots: 3 }] },
       { name: "Merge trains", kind: "train", running: [], waiting: [{ what: "train e", who: "gate", since: now - 200 * MIN, prs: [1009, 1005] }] }], gauges: { disk_free_gb: 212, folders: 40, folders_changed: 3 }, gates: [{ at: now - 3600000, ok: false, prs: 2 }] });
     await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify(ghRead({ at: now - 20000, open: [openPr(1009, { ci: "red" }), openPr(12, { author: "ana", outside: true, title: "From <ana>", waits: [{ what: "review", since: now - 3600000 }] })],
-      merged: [{ n: 900, title: "Merged one", created: now - DAY, merged: now - 3600000 }], days: Array.from({ length: 7 }, (_, i) => ({ d: "d" + i, n: i })), releases: [{ tag: "v1.1.2", pre: false, at: now - 4 * DAY }] })));
+      merged: [{ n: 900, title: "Merged one", created: now - DAY, merged: now - 3600000 }], form: 2, out: [], releases: [{ tag: "v1.1.2", pre: false, at: now - 4 * DAY }] })));
     const t = await (await call("/board/control-room?open=slots", { cookie: c })).text();
     expect(t).not.toContain("<script>alert(1)</script>");
     expect(t).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -500,6 +533,47 @@ describe("the page", () => {
     expect(t).toContain("Pull request #900 merged");
     // Its owner may remove it
     expect(t).toMatch(/action="\/board\/control-room\/machines\/\d+\/remove"/);
+  });
+  it("says that a train runs when nobody knows its pull requests", async () => {
+    const [c, id] = await maint();
+    const { token } = await newMachine(env, id, "Mac");
+    await send(token, { lanes: [{ name: "Merge trains", kind: "train", running: [{ what: "Train a", who: "gate", since: Date.now() - 9 * MIN, prs: [] }], waiting: [] }] });
+    const t = await (await call("/board/control-room?open=train", { cookie: c })).text();
+    expect(t).toMatch(/<span class="nm">Merge train<\/span>.*?<b>1<\/b><span class="u">train runs<\/span>/s);
+    expect(t).toContain("Its pull requests are not known.");
+    expect(t).not.toContain("0 pull requests");
+    // A report with no end says none
+    expect(t).not.toMatch(/Ends about|Later than usual/);
+  });
+  it("lists the trains first in their station, each with its state, its end and its pull requests", async () => {
+    const [c, id] = await maint(), { token } = await newMachine(env, id, "Mac"), now = Date.now(), eta = now + 47 * MIN, next = now + 170 * MIN;
+    await run("INSERT INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify(ghRead({ at: now - 20000, open: [openPr(1009, { title: "A <b>fix</b>" }), openPr(1005)] })));
+    const r = await send(token, { lanes: [{ name: "Merge trains", kind: "train", running: [{ what: "Train a", since: now - 40 * MIN, prs: [1009, 77], stage: "check", eta }],
+      waiting: [{ what: "Train b", since: now - 9 * MIN, prs: [1005], eta: next }, { what: "Train c", since: now - 5 * MIN, prs: [], late: true }] }] });
+    expect(r.status).toBe(200);
+    const t = await (await call("/board/control-room?open=train", { cookie: c })).text(), sheet = t.split('data-sheet="train"')[1].split("</section>")[0], clock = at => `<time datetime="${new Date(at).toISOString()}" data-clock>`;
+    expect(sheet.indexOf("Train a")).toBeGreaterThan(0);
+    for (const [first, then] of [["<h3>Trains", "<h3>Readouts"], ["Train a", "Train b"], ["Train b", "Train c"], ["Train c", "<h3>Readouts"]]) expect(sheet.indexOf(first), first).toBeLessThan(sheet.indexOf(then));
+    expect(sheet).toContain("runs for 40 minutes, all checks");
+    expect(sheet).toContain(`Ends about ${clock(eta)}`);
+    expect(sheet).toContain(`Ends about ${clock(next)}`);
+    expect(sheet).toMatch(/href="https:\/\/github.com\/tarikbc\/ZyperOS\/pull\/1009"[^>]*><span class="trn">#1009<\/span><span>A &lt;b&gt;fix&lt;\/b&gt;<\/span>/);
+    // One that GitHub's read does not have is a link with its number alone
+    expect(sheet).toContain('pull/77"');
+    expect(sheet.split("Train c")[1]).toContain("Later than usual");
+  });
+  it("never shows an end that is past, and refuses a wrong one", async () => {
+    expect(endOf({ eta: T + 1 }, T)).toEqual({ eta: T + 1 });
+    expect(endOf({ eta: T + 1, late: true }, T)).toEqual({ eta: T + 1, late: true });
+    expect(endOf({ eta: T - MIN }, T)).toEqual({ late: true });
+    expect(endOf({ late: true }, T)).toEqual({ late: true });
+    expect(endOf({}, T)).toEqual({});
+    const [, id] = await maint(), { token } = await newMachine(env, id, "Mac");
+    for (const bad of [{ eta: "soon" }, { eta: Date.now() + 8 * DAY }, { stage: "lunch" }, { late: 1 }])
+      expect((await send(token, { lanes: [{ name: "Merge trains", kind: "train", running: [job({ since: Date.now() - MIN, ...bad })], waiting: [] }] })).status, JSON.stringify(bad)).toBe(400);
+  });
+  it("draws the release in 20 blocks, however many items it has", async () => {
+    expect([[0, 0], [0, 128], [1, 128], [41, 128], [127, 128], [128, 128], [1, 1], [0, 1], [10, 20], [499, 500]].map(([a, b]) => relBlocks(a, b))).toEqual([0, 0, 1, 6, 19, 20, 20, 0, 10, 19]);
   });
   it("still shows when GitHub does not answer, and says how old its read is", async () => {
     const [c] = await maint();
@@ -540,7 +614,7 @@ describe("the MCP's control_room", () => {
     expect(r.data.stations[1]).toMatchObject({ id: "triage", name: "Triage", mode: "Assist", lamp: "ok", value: 1, unit: "post waits" });
     expect(r.data.stations[1].readouts[0]).toEqual({ label: "Wait for you", value: 1 });
     expect(r.data.stations.find(x => x.id === "slots")).toMatchObject({ lamp: "off", value: null, line: "No machine reports its build slots." });
-    expect(r.data.alarms).toHaveLength(17);
+    expect(r.data.alarms).toHaveLength(19);
     expect(r.data).toMatchObject({ line: "The line runs", runs_alone: 3, machines: [], sources: { github: null } });
     const [dev] = await signedIn("dev", { github: "dev" });
     const dtok = await toolToken(dev), ds = await session(dtok);

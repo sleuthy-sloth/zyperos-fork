@@ -7,16 +7,21 @@
 // Three sources: the Board's own rows, GitHub in one kept read
 // (src/github.js) and what each maintainer's machine reports
 // (src/machines.js). snapshot() reads them; line() is pure and turns one
-// snapshot into stations, alarms and rows. A source that gave nothing leaves
-// its stations with no number and a lamp that is off: no number is made up.
+// snapshot into stations, alarms and rows, with the viewer's days
+// (src/zone.js). A source that gave nothing leaves its stations with no number
+// and a lamp that is off: no number is made up.
 // The words are the page's (src/pages/control-room.js).
-import { now, getSetting, putSetting, keptVotes, inMain } from "./db.js";
+import { wrongIn } from "./kept.js";
+import { READS, dayKey, readsNow } from "./reads.js";
+import { now, getSetting, putSetting, inMain } from "./db.js";
 import { reviewRows, statesOf, conf, isOn } from "./zyperbot-queue.js";
 import { plannedVersions, newestFinal, cmpVersion } from "./plans.js";
 import { githubState, githubMark, CHANGED } from "./github.js";
 import { machinesNow, SILENT_MS } from "./machines.js";
 import { openAlarms, alarmNotes, writeAlarms } from "./alarms.js";
-import { forYou, forYouSources } from "./for-you.js";
+import { forYou, forYouSources, dutyOf } from "./for-you.js";
+import { zone, dayStart, byDay } from "./zone.js";
+import { newestOf, lapsed, allHolds } from "./pull-holds.js";
 
 const MIN = 60000, DAY = 86400000;
 export const STATION_IDS = ["reports", "triage", "backlog", "work", "prs", "slots", "train", "main", "tests", "testers", "release"];
@@ -44,7 +49,7 @@ export const SPEC = {
 // needs our approval, that turns their alarm red; labels: jobs of one session; askMin, askRedMin:
 // how long a session waits for a person; lostHours: how long one that is gone
 // is said)
-export const ALARM = { queue: 20, queueWarn: 8, trainMin: 120, gates: 3, conflicts: 5, contributors: 1, contributorHours: 24, approveHours: 1, labels: 3, askMin: 15, askRedMin: 120, lostHours: 24, review: 8, flaky: 5, askDays: 7, diskGb: 80, triageWarn: 12 };
+export const ALARM = { queue: 20, queueWarn: 8, trainMin: 120, gates: 3, conflicts: 5, contributors: 1, contributorHours: 24, approveHours: 1, labels: 3, rowMin: 1, askMin: 15, askRedMin: 120, lostHours: 24, review: 8, flaky: 5, askDays: 7, diskGb: 80, triageWarn: 12 };
 export const STAGES = ["none", "claimed", "draft", "review", "train", "merged", "ready"];
 
 // Where an item is on its way. The local train is the gate here, so an open
@@ -77,6 +82,9 @@ export function jobsOf(m, s) {
 // waits for a person too, though it asks nothing. lamp: a wait is amber, then
 // red as its alarm is
 export const forPerson = s => s.state === "waits" || (s.state === "idle" && s.refused > 0);
+// and has for this many minutes: one that is answered at once is nobody's work.
+// The lane's rows (src/for-you.js) after rowMin, the alarm after askMin
+export const waitsFor = (s, t, min) => forPerson(s) && t - s.since >= min * MIN;
 const SESSION_ORDER = ["working", "idle", "gone"];
 function sessionRows(live, open, t) {
   const pull = b => (b && b !== "main" ? open.find(p => p.branch === b && !p.outside) || open.find(p => p.branch === b) : null);
@@ -113,6 +121,9 @@ export function atOnce(l, t) {
   for (const r of l.running || []) { const h = times.find(x => x.u === holds(r)); if (h) { h.from = Math.min(h.from, r.since); h.to = t; } }
   return times.filter(a => times.some(b => a !== b && a.from < b.to && b.from < a.to)).map(x => x.u);
 }
+// When a train should end, as its machine last said. A time that went by since
+// is no time any more: the train is later than usual
+export const endOf = (r, t) => (r.eta && r.eta > t ? { eta: r.eta, ...(r.late ? { late: true } : {}) } : r.late || r.eta ? { late: true } : {});
 // The build queue's classes, in its order; 0 is a job that declared nothing
 const CLASSES = [1, 2, 3, 5, 0];
 // A report of the older script has no class; its priority lane was for trains
@@ -145,8 +156,10 @@ const most = list => { const m = new Map(); for (const x of list) m.set(x, (m.ge
 const avg3 = days => (days.length >= 4 ? Math.round(days.slice(-4, -1).reduce((a, d) => a + d.n, 0) / 3) : null);
 const oldest = (list, key) => list.reduce((m, x) => (x[key] && (m == null || x[key] < m) ? x[key] : m), null);
 
-export function line(snap) {
-  const t = snap.now, gh = snap.gh || null, me = snap.viewer || {};
+// zone: whose days it counts, of the viewer (src/zone.js). The snapshot has
+// times, so one that is kept gives each viewer their own days
+export function line(snap, zone = "UTC") {
+  const t = snap.now, gh = snap.gh || null, me = snap.viewer || {}, reads = snap.reads || null;
   // ---- the machines that report now
   const live = snap.machines.filter(m => !m.silent && m.state);
   const lanes = kind => live.flatMap(m => m.state.lanes.filter(l => l.kind === kind));
@@ -156,6 +169,9 @@ export function line(snap) {
   const busy = running.reduce((a, r) => a + (r.slots || 1), 0), slotsTotal = build.reduce((a, l) => a + (l.slots || 0), 0);
   const trains = rails.flatMap(l => [...l.running.map(r => ({ ...r, state: "running" })), ...l.waiting.map(r => ({ ...r, state: "waiting" }))]);
   const trainPrs = new Set(trains.flatMap(r => r.prs || []));
+  // With no pull request known in any train, the station counts the trains: those that run, else those that wait
+  const railsRun = trains.filter(r => r.state === "running").length;
+  const byTrain = trains.length && !trainPrs.size ? (railsRun ? "run" : "wait") : "";
   const oldJob = oldest(waiting, "since"), oldTrain = oldest(trains.filter(r => r.state === "waiting"), "since");
   const gates = live.flatMap(m => m.state.gates || []).sort((a, b) => a.at - b.at).slice(-14);
   let failRun = 0;
@@ -181,17 +197,21 @@ export function line(snap) {
   const ready = fresh.filter(it => state(it) === "review").length, withBot = fresh.filter(it => state(it) === "bot").length, onReporter = fresh.filter(it => state(it) === "reporter").length;
   const oldNew = oldest(fresh, "created"), oldAsk = oldest(asked, "askedAt");
   const mergedWait = open.filter(it => it.stage === "merged");
-  const posts = snap.posts, postsNow = posts.length ? posts.at(-1).n : 0;
+  const posts = byDay(snap.posts.map(p => p.at), t, zone), postsNow = posts.at(-1).n, midnight = dayStart(t, zone);
   const bot = snap.bot;
 
   // ---- GitHub
   const prs = gh ? gh.open : [], outside = prs.filter(p => p.outside && !p.draft), conflict = prs.filter(p => p.mergeable === "CONFLICTING");
-  // What contributors wait for from us (waitsOf in src/github.js), the oldest wait first
-  const theirs = prs.flatMap(p => (p.waits || []).map(w => ({ pr: p.n, title: p.title, author: p.author, waits_for: w.what, since: w.since }))).sort((a, b) => a.since - b.since);
-  const theirPrs = new Set(theirs.map(w => w.pr)), theirN = what => theirs.filter(w => w.waits_for === what).length, hours = at => (t - at) / 3600000;
-  const theirsLate = theirs.some(w => hours(w.since) >= (w.waits_for === "run" ? ALARM.approveHours : ALARM.contributorHours));
+  // What contributors wait for from us (waitsOf in src/github.js), the oldest wait first.
+  // held: a maintainer said Not yet to it, and that counts (src/pull-holds.js)
+  const holdsNow = snap.holds || [], isHeld = p => holdsNow.some(h => h.pr === p.n && !lapsed(h, newestOf(p.waits), t));
+  const theirs = prs.flatMap(p => (p.waits || []).map(w => ({ pr: p.n, title: p.title, author: p.author, waits_for: w.what, since: w.since, last: newestOf([w]), held: isHeld(p) }))).sort((a, b) => a.since - b.since);
+  const theirPrs = new Set(theirs.map(w => w.pr)), undecided = theirs.filter(w => !w.held), theirN = what => undecided.filter(w => w.waits_for === what).length, hours = at => (t - at) / 3600000;
+  const theirsLate = undecided.some(w => hours(w.since) >= (w.waits_for === "run" ? ALARM.approveHours : ALARM.contributorHours));
   const red = prs.filter(p => p.ci === "red").length, drafts = prs.filter(p => p.draft).length;
-  const merges = gh ? gh.days : [], mergesNow = merges.length ? merges.at(-1).n : 0;
+  // When GitHub does not answer, the days are those of its last read: nobody
+  // knows the merges of a day that it was not asked about
+  const merges = gh ? byDay(gh.out, gh.failed ? gh.at : t, zone) : [], mergesNow = merges.length ? merges.at(-1).n : 0;
   const week = gh ? gh.merged.filter(p => t - p.merged < 7 * DAY && p.created).map(p => p.merged - p.created).sort((a, b) => a - b) : [];
   const cycleH = week.length ? Math.round(week[Math.floor(week.length / 2)] / 360000) / 10 : null;
   // Test cards: the releases tagged test/v<version>-<name>.<n>, the newest of each name
@@ -206,7 +226,7 @@ export function line(snap) {
   const mins = oldTrain ? (t - oldTrain) / MIN : 0;
   const S = {
     reports: { n: postsNow, lamp: "ok",
-      f: { avg: avg3(posts), bugs: snap.today.bugs, ideas: snap.today.ideas, trend: posts.slice(-5).map(p => p.n), top: snap.today.top, tickets: snap.today.tickets } },
+      f: { avg: avg3(posts), bugs: snap.lastDay.bugs, ideas: snap.lastDay.ideas, trend: posts.slice(-5).map(p => p.n), top: most(snap.posts.filter(p => p.at >= midnight).map(p => p.handheld || "Every handheld")), tickets: snap.lastDay.tickets } },
     triage: { n: fresh.length, lamp: fresh.length >= SPEC.triage.limit ? "bad" : fresh.length >= ALARM.triageWarn ? "warn" : "ok", hands: ready,
       f: { day: bot.day, cap: bot.cap, ready, withBot, onReporter, acted: bot.acted, week: bot.week, undone: bot.undone, left: Math.max(0, bot.cap - bot.day), oldNew, drafts: snap.drafts } },
     backlog: { n: free.length, lamp: "ok",
@@ -214,15 +234,15 @@ export function line(snap) {
         design: free.filter(it => it.design).length, votes: free.length ? Math.max(...free.map(it => it.votes)) : null, top: most(free.map(it => it.hh)) } },
     work: { n: work.length, lamp: "ok",
       f: { nopr: workN("claimed") + workN("none"), draft: workN("draft"), review: workN("review"), train: workN("train"), merged: workN("merged"),
-        today: work.filter(it => it.act && t - it.act < DAY).length, quiet: work.filter(it => it.act && t - it.act >= 5 * DAY).length, changed: changed.length ? changed.reduce((a, b) => a + b, 0) : null } },
-    prs: gh ? { n: prs.length, lamp: conflict.length >= ALARM.conflicts ? "warn" : "ok", hands: theirPrs.size,
-      f: { drafts, conflicts: conflict.length, outside: theirPrs.size, mine: conflict.filter(p => me.login && p.author === me.login).length, train: rails.length ? trainPrs.size : null,
+        today: work.filter(it => it.act >= midnight).length, quiet: work.filter(it => it.act && t - it.act >= 5 * DAY).length, changed: changed.length ? changed.reduce((a, b) => a + b, 0) : null } },
+    prs: gh ? { n: prs.length, lamp: conflict.length >= ALARM.conflicts ? "warn" : "ok", hands: new Set(undecided.map(w => w.pr)).size,
+      f: { drafts, conflicts: conflict.length, outside: theirPrs.size, held: new Set(theirs.filter(w => w.held).map(w => w.pr)).size, mine: conflict.filter(p => me.login && p.author === me.login).length, train: rails.length ? trainPrs.size : null,
         noItem: prs.filter(p => !snap.linked.has(p.n)).length, oldest: oldest(prs, "created") } } : { n: null, lamp: "off", f: {} },
     slots: build.length ? { n: waitN, lamp: waitN >= ALARM.queue ? "bad" : waitN >= ALARM.queueWarn ? "warn" : "ok",
       f: { busy, total: slotsTotal, oldJob, all: waiting.filter(j => j.slots > 1).length, late: waiting.filter(j => (t - j.since) / MIN >= 120).length, noname: waiting.filter(j => !j.who && !j.folder).length, disk } } : { n: null, lamp: "off", f: {} },
-    train: rails.length ? { n: trainPrs.size, lamp: mins > ALARM.trainMin || failRun >= ALARM.gates ? "bad" : "ok", lvl: mins / SPEC.train.limit,
-      f: { trains: trains.length, held: oldTrain, failRun, pass: gates.filter(g => g.ok).length, gates: gates.length, flaky: flaky[0] || null,
-        list: trains.map(r => ({ what: r.what, prs: (r.prs || []).length, since: r.since, state: r.state })) } } : { n: null, lamp: "off", f: {} },
+    train: rails.length ? { n: byTrain ? railsRun || trains.length : trainPrs.size, lamp: mins > ALARM.trainMin || failRun >= ALARM.gates ? "bad" : "ok", lvl: mins / SPEC.train.limit,
+      f: { trains: trains.length, byTrain, held: oldTrain, failRun, pass: gates.filter(g => g.ok).length, gates: gates.length, flaky: flaky[0] || null,
+ } } : { n: null, lamp: "off", f: {} },
     main: gh ? { n: mergesNow, lamp: red * 2 > prs.length ? "warn" : "ok",
       f: { avg: avg3(merges), trend: merges.slice(-5).map(d => d.n), red, open: prs.length, cycleH, running: gh.runs ? gh.runs.running : null } } : { n: null, lamp: "off", f: {} },
     tests: gh ? { n: cardList.length, lamp: "ok", f: { wait: mergedWait.length, version, rc: rcs.length ? Math.max(...rcs) : null } } : { n: null, lamp: "off", f: {} },
@@ -239,7 +259,7 @@ export function line(snap) {
   stations.forEach((s, i) => { const next = stations[i + 1]; s.out = s.lamp === "bad" || (next && next.lamp === "bad") ? "held" : s.pipe; });
   const by = Object.fromEntries(stations.map(s => [s.id, s]));
 
-  // ---- the alarms: seventeen fixed tiles, each on at its own line. machine is
+  // ---- the alarms: nineteen fixed tiles, each on at its own line. machine is
   // the one whose report lights it; the Board's and GitHub's have none
   const from = f => (live.find(f) || {}).id ?? null;
   const waits = m => m.state.lanes.filter(l => l.kind === "build").reduce((a, l) => a + (l.waiting_total ?? l.waiting.length), 0), most1 = Math.max(0, ...live.map(waits));
@@ -251,7 +271,7 @@ export function line(snap) {
   const unplanned = work.filter(it => !it.plan).sort((a, b) => a.id - b.id);
   // The sessions that wait for a person, and those that stopped at work with no end said
   const sessions = sessionRows(live, prs, t), named = s => ({ title: s.title || s.folder || s.branch, since: s.since });
-  const asking = sessions.filter(s => forPerson(s) && t - s.since >= ALARM.askMin * MIN);
+  const asking = sessions.filter(s => waitsFor(s, t, ALARM.askMin));
   const lost = sessions.filter(s => s.state === "gone" && s.why !== "idle" && t - s.seen < ALARM.lostHours * 3600000);
   // The handhelds that two sessions used at once
   const names = sessionNames(snap.machines);
@@ -262,7 +282,7 @@ export function line(snap) {
     { key: "gates", on: failRun >= ALARM.gates, level: "bad", st: "train", f: { n: failRun }, machine: from(m => (m.state.gates || []).some(g => g === gates.at(-1))) },
     { key: "checks", on: !!gh && red * 2 > prs.length, level: "warn", st: "main", f: { red, open: prs.length } },
     { key: "conflicts", on: conflict.length >= ALARM.conflicts, level: "warn", st: "prs", f: { n: conflict.length } },
-    { key: "contributors", on: theirs.length >= ALARM.contributors, level: theirsLate ? "bad" : "warn", st: "prs", f: { runs: theirN("run"), reviews: theirN("review"), answers: theirN("answer"), since: theirs.length ? theirs[0].since : null } },
+    { key: "contributors", on: undecided.length >= ALARM.contributors, level: theirsLate ? "bad" : "warn", st: "prs", f: { runs: theirN("run"), reviews: theirN("review"), answers: theirN("answer"), since: undecided.length ? undecided[0].since : null } },
     { key: "review", on: ready + snap.drafts >= ALARM.review, level: "warn", st: "triage", f: { ready, drafts: snap.drafts } },
     { key: "flaky", on: !!flaky[0] && flaky[0].n >= ALARM.flaky, level: "warn", st: "train", f: flaky[0] || {}, machine: from(m => (m.state.flaky || []).some(f => f.check === flaky[0].check)) },
     { key: "bot", on: bot.stopped || bot.day >= bot.cap, level: "bad", st: "triage", f: {} },
@@ -274,6 +294,10 @@ export function line(snap) {
     { key: "asks", on: asking.length > 0, level: asking.length && t - asking[0].since >= ALARM.askRedMin * MIN ? "bad" : "warn", st: "work", f: { n: asking.length, since: asking.length ? asking[0].since : null, sessions: asking.map(s => ({ ...named(s), kind: s.state === "waits" ? "asks" : "refused" })) }, machine: (asking[0] || {}).machine },
     { key: "lost", on: lost.length > 0, level: "warn", st: "work", f: { n: lost.length, sessions: lost.map(named) }, machine: (lost[0] || {}).machine },
     { key: "device", on: shared.length > 0, level: "warn", st: "slots", f: { n: shared.length, name: shared.length ? shared[0].name : null, sessions: shared.length ? shared[0].uses.map(u => ({ title: nameOf(names, u) || u.folder, since: Date.parse(u.last) })) : [] }, machine: (shared[0] || {}).machine },
+    // A number kept on an item is not what its tables say (src/kept.js)
+    { key: "kept", on: !!(snap.wrong || []).length, level: "warn", st: "backlog", f: { wrong: snap.wrong || [] } },
+    // The Board's own rows read today, near its first step or past it (src/reads.js)
+    { key: "reads", on: !!reads && reads.rows >= READS.warn * READS.careful, level: reads && reads.mode ? "bad" : "warn", st: "reports", f: { rows: reads ? reads.rows : 0 } },
   ];
   // Since when each is on and who handles it (src/alarms.js)
   const kept = snap.alarms || new Map();
@@ -283,7 +307,8 @@ export function line(snap) {
   // ---- what waits for the viewer (src/for-you.js); with none (the timer, a
   // machine's report) there is no lane. A post waits since it was ready
   const posted = fresh.filter(it => state(it) === "review").map(it => ({ id: it.id, at: Math.min(t, (snap.states.get(it.id) || {}).at || it.created) }));
-  const lane = me.id && snap.forYou ? forYou({ me, sources: snap.forYou, posts: posted, theirs, alarms, notes: snap.notes || [], sessions, trains, prs, machines: snap.machines }) : [];
+  const duty = me.id ? dutyOf(me, snap.machines, t) : null;
+  const lane = me.id && snap.forYou ? forYou({ now: t, me, duty, sources: snap.forYou, holds: holdsNow, items: open, posts: posted, theirs, alarms, notes: snap.notes || [], sessions, trains, prs, machines: snap.machines }) : [];
 
   // ---- what is in each station now, five rows at most, and every
   // contributor who waits (20 at most)
@@ -305,6 +330,7 @@ export function line(snap) {
   const classes = CLASSES.map(c => { const jobs = waiting.filter(j => classOf(j) === c); return { class: c, n: jobs.length, since: oldest(jobs, "since"), jobs: together(jobs, serves).slice(0, 4) }; }).filter(c => c.n);
   // The holds in force: jobs that keep their place and do not start before a time
   const holds = waiting.filter(j => j.held_until && Date.parse(j.held_until) > t).map(j => ({ ...whose(j), ...serves(j), what: j.what, until: Date.parse(j.held_until) })).sort((a, b) => a.until - b.until);
+  const titles = new Map([...(gh ? gh.merged : []), ...prs].map(p => [p.n, p.title]));
   const pick = (it, more = {}) => ({ id: it.id, title: it.title, ...more });
   const rows = {
     reports: open.slice().sort((a, b) => b.created - a.created).slice(0, 5).map(it => pick(it, { at: it.created })),
@@ -314,7 +340,8 @@ export function line(snap) {
     prs: [...theirs.slice(0, 20), ...others.map(p => ({ pr: p.n, title: p.title, author: p.author })),
       ...conflict.filter(p => !theirPrs.has(p.n) && !others.includes(p)).slice(0, 2).map(p => ({ pr: p.n, title: p.title, conflict: true }))],
     slots: [...running.map(r => ({ ...whose(r), ...serves(r), what: r.what, slots: r.slots || 1, since: r.since })), ...together(waiting).slice(0, 4)],
-    train: [...trains.slice(0, 4).map(r => ({ what: r.what, prs: r.prs || [], since: r.since, state: r.state, session: r.session || "", lane: r.lane || "", held: r.held_by || null })), ...flaky.slice(0, 3).map(f => ({ check: f.check, n: f.n }))],
+    train: [...trains.slice(0, 12).map(r => ({ what: r.what, prs: r.prs || [], pulls: (r.prs || []).map(n => ({ n, title: titles.get(n) || "" })), since: r.since, state: r.state, session: r.session || "", lane: r.lane || "", held: r.held_by || null,
+      ...(r.stage ? { stage: r.stage } : {}), ...endOf(r, t) })), ...flaky.slice(0, 3).map(f => ({ check: f.check, n: f.n }))],
     main: gh ? gh.merged.slice(0, 5).map(p => ({ pr: p.n, title: p.title, at: p.merged })) : [],
     tests: cardList.slice(0, 5).map(c => ({ card: c.name, at: c.at })),
     testers: asked.slice().sort((a, b) => (a.askedAt || 0) - (b.askedAt || 0)).slice(0, 5).map(it => pick(it, { at: it.askedAt })),
@@ -324,10 +351,10 @@ export function line(snap) {
   // ---- the log: the Board's last steps and the last merges, newest first
   const log = [...snap.events.map(e => ({ t: e.t, id: e.id, text: e.text })), ...(gh ? gh.merged.slice(0, 8).map(p => ({ t: p.merged, pr: p.n })) : [])].sort((a, b) => b.t - a.t).slice(0, 10);
 
-  return { now: t, version, final: snap.final, stations, by, held: stations.find(s => s.lamp === "bad") || null, warned: stations.some(s => s.lamp === "warn"), forYou: lane,
+  return { now: t, version, final: snap.final, stations, by, held: stations.find(s => s.lamp === "bad") || null, warned: stations.some(s => s.lamp === "warn"), forYou: lane, duty,
     autoN: stations.filter(s => s.mode === "auto").length, alarms, rows, unplanned: unplanned.slice(0, 50).map(it => ({ id: it.id, title: it.title, kind: it.kind })), sessions, names, classes, holds, unlisted: waitN - waiting.length, contributors: theirs, first: firstWork(items, version, prs), notes: (snap.notes || []).map(n => ({ ...n, st: (tiles.find(a => a.key === n.key) || {}).st })),
     top: { posts, merges: gh ? merges : null, rel: rel.map(it => ({ id: it.id, stage: it.stage })), done: relDone },
-    machines: snap.machines, gates, log, sources: { github: gh ? { at: gh.at, failed: !!gh.failed } : null } };
+    machines: snap.machines, gates, log, reads, sources: { github: gh ? { at: gh.at, failed: !!gh.failed } : null } };
 }
 
 const OPEN = "('new', 'accepted', 'progress', 'ready')";
@@ -340,8 +367,9 @@ const POSTED = "r.status NOT IN ('draft', 'hidden') AND (r.origin_provider IS NU
 
 // ---- the Board's own tables, kept as one value. Reading them is thousands of
 // rows, for a page that is read each minute and more, and D1 counts each row.
-// changes.n goes up with every write to them (triggers, migrations/0038), so a
-// reader compares one number and reads the tables only when it is another.
+// changes has two counts that go up with every write to them (triggers,
+// migrations/0038 and 0043): what visitors' pages show too, and what only the
+// line reads. A reader compares their sum and reads the tables only when it is another.
 //
 // The value has only what the database holds, with its times: whatever
 // depends on the time now (a day's posts, ZyperBot's day, where a new post is,
@@ -350,17 +378,22 @@ const POSTED = "r.status NOT IN ('draft', 'hidden') AND (r.origin_provider IS NU
 // see (New posts, Urgent), so this file is the only one that reads it, and
 // each way in is a maintainer's: the page and its stamp, the MCP's tool, and
 // the timer's and a report's own answer.
-const BOARD = "control_room_board", BOARD_FORM = 2;
+const BOARD = "control_room_board", BOARD_FORM = 4;
+const ITEM = "r.id, r.kind, r.title, r.status, r.handheld, r.planned_for, r.asked, r.asked_at, r.needs_design, r.urgent, r.created_at, r.updated_at, r.votes_n";
 async function readBoard(env, t) {
-  const db = env.DB, all = async (sql, ...b) => (await db.prepare(sql).bind(...b).all()).results, from = t - 8 * DAY;
-  const [reqs, votes, claims, links, posts, reviews, tries, sent, fresh, reports, events, planned] = await Promise.all([
-    all(`SELECT r.id, r.kind, r.title, r.status, r.handheld, r.planned_for, r.asked, r.asked_at, r.needs_design, r.urgent, r.created_at, r.updated_at
-      FROM requests r WHERE r.status IN ${OPEN} OR (r.status = 'released' AND r.planned_for IS NOT NULL AND r.released_in IS NULL)`),
-    keptVotes(env, t),
-    all("SELECT cp.request_id, cp.person_id, c.last_activity, c.warned FROM claim_people cp JOIN claims c ON c.request_id = cp.request_id"),
+  const db = env.DB, all = async (sql, ...b) => (await db.prepare(sql).bind(...b).all()).results,
+    // The last seven days of any zone begin after this
+    from = t - 8 * DAY;
+  const [reqs, claims, links, made, tickets, reviews, tries, sent, fresh, reports, events, planned] = await Promise.all([
+    // The released ones by their own index, which is empty but for a release's day
+    all(`SELECT ${ITEM} FROM requests r WHERE r.status IN ${OPEN} UNION ALL SELECT ${ITEM} FROM requests r INDEXED BY requests_out
+      WHERE r.status = 'released' AND r.planned_for IS NOT NULL AND r.released_in IS NULL`),
+    all("SELECT cp.request_id, cp.person_id, c.last_activity FROM claim_people cp JOIN claims c ON c.request_id = cp.request_id"),
     // All of them, once: fewer rows than the open items' own, found item by item
     all("SELECT number, request_id, rel, state FROM prs ORDER BY number, request_id"),
-    all(`SELECT r.created_at AS at, r.kind, r.handheld, r.id IN (SELECT request_id FROM tickets WHERE request_id IS NOT NULL) AS ticket FROM requests r WHERE r.created_at >= ? AND ${POSTED}`, from),
+    all(`SELECT r.id, r.created_at AS at, r.kind, r.handheld FROM requests r WHERE r.created_at >= ? AND ${POSTED}`, from),
+    // Which of them came from a handheld: the tickets once, not one for each post
+    all("SELECT request_id AS id FROM tickets WHERE request_id IS NOT NULL"),
     all("SELECT created_at AS at, acted_at IS NOT NULL AND undone_at IS NULL AS acted, undone_at IS NOT NULL AS undone FROM bot_reviews WHERE created_at > ?", from),
     all("SELECT created_at AS at FROM bot_tries WHERE created_at > ?", from),
     db.prepare("SELECT COUNT(*) AS n FROM bot_sent").first(),
@@ -369,18 +402,18 @@ async function readBoard(env, t) {
     all("SELECT e.created_at AS t, e.request_id AS id, e.text FROM events e JOIN requests r ON r.id = e.request_id WHERE r.status NOT IN ('hidden', 'draft', 'new') ORDER BY e.created_at DESC, e.id DESC LIMIT 10"),
     plannedVersions(db),
   ]);
-  const who = new Map(), prs = new Map();
-  for (const c of claims) { const x = who.get(c.request_id) || { who: [], act: c.last_activity, warned: !!c.warned }; x.who.push(c.person_id); who.set(c.request_id, x); }
+  const who = new Map(), prs = new Map(), asked = new Set(tickets.map(x => x.id)), posts = made.map(({ id, ...p }) => ({ ...p, ticket: asked.has(id) }));
+  for (const c of claims) { const x = who.get(c.request_id) || { who: [], act: c.last_activity }; x.who.push(c.person_id); who.set(c.request_id, x); }
   for (const p of links) { const x = prs.get(p.request_id) || []; x.push({ n: p.number, rel: p.rel, state: p.state }); prs.set(p.request_id, x); }
-  const items = reqs.map(r => { const c = who.get(r.id) || { who: [], act: null, warned: false };
+  const items = reqs.map(r => { const c = who.get(r.id) || { who: [], act: null };
     return { id: r.id, kind: r.kind, title: r.title, status: r.status, hh: r.handheld || "Every handheld", plan: r.planned_for || null, asked: !!r.asked, askedAt: r.asked_at || null,
-      design: !!r.needs_design, urgent: !!r.urgent, created: r.created_at, updated: r.updated_at, votes: votes[r.id] || 0, who: c.who, act: c.act, warned: c.warned, prs: prs.get(r.id) || [] }; });
+      design: !!r.needs_design, urgent: !!r.urgent, created: r.created_at, updated: r.updated_at, votes: r.votes_n, who: c.who, act: c.act, prs: prs.get(r.id) || [] }; });
   return { items, linked: [...new Set(links.filter(p => p.state === "open" || p.state === "draft").map(p => p.number))], posts, reviews, tries: tries.map(x => x.at), sent: sent.n, fresh, reports: reports.n, events, planned };
 }
 // old: how old it may be when a table changed since, for a caller that looks
 // each few minutes anyway
 async function keptBoard(env, t, old = 0) {
-  const r = await env.DB.prepare("SELECT (SELECT n FROM changes WHERE id = 1) AS n, (SELECT value FROM settings WHERE key = ?) AS value").bind(BOARD).first();
+  const r = await env.DB.prepare("SELECT (SELECT SUM(n) FROM changes) AS n, (SELECT value FROM settings WHERE key = ?) AS value").bind(BOARD).first();
   let kept = null;
   try { kept = JSON.parse(r.value); } catch {}
   if (kept && kept.form === BOARD_FORM && (kept.n === r.n || (t >= kept.at && t - kept.at < old))) return kept.board;
@@ -391,55 +424,56 @@ async function keptBoard(env, t, old = 0) {
 }
 
 // The three sources, read once
-export async function snapshot(env, person, t = now(), old = 0) {
-  const db = env.DB, day0 = Math.floor(t / DAY) - 6;
-  const [board, sets, drafts, final, gh, machines, alarms, notes, waiting] = await Promise.all([
+export async function snapshot(env, person, t = now(), old = 0, asKept = false) {
+  const db = env.DB;
+  const [board, sets, drafts, final, gh, machines, alarms, notes, waiting, holds] = await Promise.all([
     keptBoard(env, t, old),
-    db.prepare("SELECT key, value FROM settings WHERE key IN ('zyperbot_stopped', 'zyperbot_person')").all(),
+    db.prepare("SELECT key, value FROM settings WHERE key IN ('zyperbot_stopped', 'zyperbot_person', 'kept_checked', ?)").bind(dayKey(t)).all(),
     // With no viewer (the timer, a machine's report): the most that wait for
     // one maintainer, so an alarm that any of them sees is on
     person ? null
       : db.prepare(`SELECT COALESCE(MAX(n), 0) AS n FROM (SELECT (SELECT COUNT(*) FROM mcp_drafts d WHERE d.person_id = i.person_id AND d.status = 'waiting') AS n
           FROM role_cache rc JOIN identities i ON i.provider = 'github' AND i.provider_id = rc.github_id WHERE rc.role = 'maint')`).first(),
     newestFinal(env),
-    githubState(env, t),
+    githubState(env, t, asKept),
     machinesNow(env, t),
     openAlarms(db),
     // Shown on the page only: an answer with no viewer has none
     person ? alarmNotes(db, t) : [],
     person ? forYouSources(env, person, t) : null,
+    // Not in the kept part: a few rows, and with no viewer too, for the alarm
+    allHolds(db),
   ]);
   const set = Object.fromEntries(sets.results.map(x => [x.key, x.value])), { daily, max } = conf(env), key = await isOn(env);
   const after = (list, ms) => list.filter(x => (x.at ?? x) > t - ms), week = after(board.reviews, 7 * DAY);
   const used = after(board.reviews, DAY).length + after(board.tries, DAY).length + board.sent, stopped = !!set.zyperbot_stopped || !key;
   const states = statesOf(board.fresh, { on: !stopped && used < daily, bot: Number(set.zyperbot_person) || 0, max, t });
-  const today = after(board.posts, DAY), byDay = new Map();
-  for (const p of board.posts) { const d = Math.floor(p.at / DAY); byDay.set(d, (byDay.get(d) || 0) + 1); }
-  const posts = Array.from({ length: 7 }, (_, i) => ({ d: new Date((day0 + i) * DAY).toISOString().slice(0, 10), n: byDay.get(day0 + i) || 0 }));
-  const top = most(today.map(x => x.handheld || "Every handheld")), sum = k => week.reduce((a, x) => a + (x[k] ? 1 : 0), 0);
+  const lastDay = after(board.posts, DAY), sum = k => week.reduce((a, x) => a + (x[k] ? 1 : 0), 0);
   return { now: t, viewer: person ? { id: person.id, name: person.name, login: person.github || null } : {}, items: board.items, states, linked: new Set(board.linked),
     bot: { day: used, cap: daily, stopped, week: week.length, acted: sum("acted"), undone: sum("undone") },
-    drafts: waiting ? waiting.drafts.length : drafts.n, forYou: waiting, reports: board.reports, posts, today: { bugs: today.filter(x => x.kind === "bug").length, ideas: today.filter(x => x.kind === "idea").length, top, tickets: today.filter(x => x.ticket).length },
-    planned: board.planned, final, gh, machines, events: board.events, alarms, notes };
+    drafts: waiting ? waiting.drafts.length : drafts.n, forYou: waiting, reports: board.reports, posts: board.posts, lastDay: { bugs: lastDay.filter(x => x.kind === "bug").length, ideas: lastDay.filter(x => x.kind === "idea").length, tickets: lastDay.filter(x => x.ticket).length },
+    planned: board.planned, final, gh, machines, events: board.events, alarms, notes, holds, wrong: wrongIn(set.kept_checked), reads: readsNow(env, set[dayKey(t)], t) };
 }
 
 // A short string that changes when what the page shows can have changed. An
 // open page asks for it each 15 seconds, so it is a few rows: the count of
-// changes in the Board's own tables, the newest alarm and note, this viewer's
-// drafts and the last step of their decisions, each machine's last report and which are silent now
+// changes in the Board's own tables (the drafts are in it), the newest
+// alarm and note, how many alarms are on, the last step of this viewer's decisions, what anyone said Not yet to, each machine's last report and which are silent now
 export async function stamp(env, person, t = now()) {
   const [r, machines] = await Promise.all([
-    env.DB.prepare(`SELECT (SELECT n FROM changes WHERE id = 1) AS c, (SELECT MAX(id) FROM alarms) AS a,
-      (SELECT COUNT(*) FROM alarms WHERE off_at IS NULL) AS o, (SELECT MAX(id) FROM alarm_notes) AS n, (SELECT COUNT(*) FROM mcp_drafts WHERE person_id = ?1 AND status = 'waiting') AS d,
-      (SELECT MAX(id) FROM decision_steps WHERE person_id = ?1) AS s`).bind(person.id).first(),
+    env.DB.prepare(`SELECT (SELECT SUM(n) FROM changes) AS c, (SELECT MAX(id) FROM alarms) AS a,
+      (SELECT COUNT(*) FROM alarms WHERE off_at IS NULL) AS o, (SELECT MAX(id) FROM alarm_notes) AS n,
+      (SELECT MAX(id) FROM decision_steps WHERE person_id = ?1) AS s,
+      (SELECT MAX(id) FROM pull_holds) AS h`).bind(person.id).first(),
     env.DB.prepare("SELECT id, seen_at FROM machines ORDER BY id").all()]);
-  return [r.c, r.a, r.o, r.n, r.d, r.s, ...machines.results.map(m => `${m.id}:${m.seen_at || 0}${m.seen_at && t - m.seen_at > SILENT_MS ? "s" : ""}`)].map(v => v ?? 0).join(".");
+  return [r.c, r.a, r.o, r.n, r.s, r.h, ...machines.results.map(m => `${m.id}:${m.seen_at || 0}${m.seen_at && t - m.seen_at > SILENT_MS ? "s" : ""}`)].map(v => v ?? 0).join(".");
 }
 // The whole one: the Board's part and GitHub's. The page takes the first
 // before it reads and the second after, since its own read can be the new one
-export const wholeStamp = async (env, person, t = now(), board = stamp(env, person, t)) => `${await board}|${await githubMark(env, t)}`;
+// The viewer's zone is in it: the page's days are another zone's when it changes
+export const wholeStamp = async (env, person, t = now(), board = stamp(env, person, t)) => `${await board}|${await githubMark(env, t)}|${zone()}`;
 
-export const controlRoomData = async (env, person, t = now()) => line(await snapshot(env, person, t));
+export const controlRoomData = async (env, person, t = now(), asKept = false, zone = "UTC") => line(await snapshot(env, person, t, 0, asKept), zone);
 
 const KEPT = "control_room_alarms", KEPT_MS = 5 * MIN, KEPT_LEAST_MS = MIN;
 // The alarms as they are now, with no viewer, and what changed written down;

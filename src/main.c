@@ -5458,6 +5458,32 @@ static void start_reached_home(void)
  * be said, 2 said or nothing to say. */
 static int      g_lb_state;
 static lastboot g_lb_say;
+/* The launcher before this one crashed (src/crashrec.h's record, found at
+ * this one's start): its summary, "HC", said when the handheld itself did
+ * not restart this start. The record's own time makes the same record the
+ * same report, so a record that stays in /run is said once. */
+static lastboot g_lb_crash;
+
+/* Where the launcher's own crash is recorded (src/crashrec.h), or
+ * $ZYPEROS_CRASHREC on a computer, as $ZYPEROS_LASTBOOT_RUN is the summary's
+ * (tools/restartkey-check.py crashes a launcher and starts the next) */
+static const char *crashrec_path(void)
+{
+	const char *p = getenv("ZYPEROS_CRASHREC");
+
+	return p && *p ? p : CRASHREC_PATH;
+}
+
+static void lastboot_crash_seen(const char *record)
+{
+	struct stat st;
+	struct tm tm;
+	char when[24] = "";
+
+	if (stat(record, &st) == 0 && localtime_r(&st.st_mtime, &tm))
+		strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);
+	lastboot_crash(&g_lb_crash, when, ZYPEROS_VERSION, plat_profile()->id);
+}
 
 static void lastboot_watch(void)
 {
@@ -5469,7 +5495,12 @@ static void lastboot_watch(void)
 		lastboot run, kept;
 
 		g_lb_state = 2;
-		if (!lastboot_read(run_path && *run_path ? run_path : LASTBOOT_RUN, &run)) return;
+		if (!lastboot_read(run_path && *run_path ? run_path : LASTBOOT_RUN, &run)) {
+			/* No restart of the handheld: a crash of ZyperOS itself, if
+			 * the launcher before this one left its record */
+			if (!g_lb_crash.valid) return;
+			run = g_lb_crash;
+		}
 		lastboot_read(path, &kept);
 		if (!lastboot_due(&run, &kept, (long)time(NULL), &g_lb_say)) {
 			fprintf(stderr, "lastboot: %s%c said before\n", run.stage, run.reason);
@@ -6947,7 +6978,7 @@ void copy_file(const char *from, const char *to)
 const char *const TOUR_STEP_NAMES[TOUR_STEPS] = {
 	[TOUR_LANG] = "lang", [TOUR_WELCOME] = "welcome", [TOUR_MOVE] = "move", [TOUR_A] = "a",
 	[TOUR_B] = "b", [TOUR_X] = "x", [TOUR_Y] = "y", [TOUR_MENU] = "menu",
-	[TOUR_QUIT] = "quit", [TOUR_LOCK] = "lock", [TOUR_UNLOCK] = "unlock",
+	[TOUR_QUIT] = "quit", [TOUR_SHOT] = "shot", [TOUR_LOCK] = "lock", [TOUR_UNLOCK] = "unlock",
 	[TOUR_SELECT] = "select", [TOUR_VOL] = "vol", [TOUR_BRIGHT] = "bright",
 	[TOUR_POWER] = "power", [TOUR_STICKS] = "sticks", [TOUR_THEME] = "theme", [TOUR_HOME] = "home",
 	[TOUR_SOUNDS] = "sounds", [TOUR_MUSIC] = "music", [TOUR_FINISH] = "finish" };
@@ -7400,7 +7431,7 @@ int main(int argc, char *argv[])
 	/* A crash says where it was, in the log and in a record the next start
 	 * makes a report of (src/crashrec.h), in every one of this binary's
 	 * modes */
-	crashrec_install(CRASHREC_PATH, ZYPEROS_VERSION);
+	crashrec_install(crashrec_path(), ZYPEROS_VERSION);
 	/* The handheld the boot names, where the image carries more than one
 	 * (the R36S's carries the R36S Plus: src/profile.c), first: the canvas
 	 * is its screen's, and every mode below lays out on it */
@@ -7416,11 +7447,18 @@ int main(int argc, char *argv[])
 	if (argc > 1 && !strcmp(argv[1], ALSA_TRY_ARG)) return alsa_try_main(argc, argv);
 	/* The launcher before this one crashed: its record made a report, as a
 	 * kernel panic's is, by plastron's crashlog (the Pixel 2's) */
-	if (crashrec_waiting(CRASHREC_PATH) && access(CRASHLOG, X_OK) == 0) {
-		char *cl[] = { CRASHLOG, "--launcher", CRASHREC_PATH, NULL };
+	if (crashrec_waiting(crashrec_path())) {
+		/* ...and Zyper says it on the home, with its code (lastboot_watch);
+		 * read before crashlog takes the record away */
+		lastboot_crash_seen(crashrec_path());
+		if (access(CRASHLOG, X_OK) == 0) {
+			char *cl[] = { CRASHLOG, "--launcher", (char *)crashrec_path(), NULL };
 
-		fprintf(stderr, "crash: the launcher before this one crashed: %s\n",
-		        plat_spawn_detached(cl, NULL, "/") ? "its record handed to crashlog" : "crashlog would not start");
+			fprintf(stderr, "crash: the launcher before this one crashed: %s\n",
+			        plat_spawn_detached(cl, NULL, "/") ? "its record handed to crashlog" : "crashlog would not start");
+		} else {
+			fprintf(stderr, "crash: the launcher before this one crashed: its record is in this log\n");
+		}
 	}
 #if defined(__linux__) && !defined(ZYPEROS_DESK)
 	/* The risky parts' lines in the kernel's log too, which outlives a
@@ -7609,8 +7647,10 @@ int main(int argc, char *argv[])
 		/* Delete Screenshot's question on the Screenshots shelf (DESIGN.md 11.68) */
 		else if (!strcmp(argv[i], "--shots-delete")) shot_shots_delete = 1;
 		else if (!strcmp(argv[i], "--shots-said")) shot_shots_said = 1;
+		else if (!strcmp(argv[i], "--shot-unread")) shot_unread = true;
 		else if (!strcmp(argv[i], "--shots-delete-now")) shot_shots_delete_now = 1;
 		else if (!strcmp(argv[i], "--zip-said")) shot_zip_said = 1;
+		else if (!strcmp(argv[i], "--zip-damaged")) shot_zip_said = 2;
 		else if (!strcmp(argv[i], "--info-art")) shot_info_art = true;
 		/* The Buttons page a game with its own buttons opens from its details */
 		else if (!strcmp(argv[i], "--info-buttons")) shot_info = 4;
@@ -7900,6 +7940,7 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--tour-music")) shot_tour_music = true;
 		else if (!strcmp(argv[i], "--tour-ids")) shot_tour_ids = true;
 		else if (!strcmp(argv[i], "--tour-held") && i + 1 < argc) shot_tour_held = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--tour-other") && i + 1 < argc) shot_tour_other = !strcmp(argv[++i], "stick");
 		/* --port-waiting: with --gamemenu N port, the menu over a program
 		 * still starting (Keep Waiting) */
 		else if (!strcmp(argv[i], "--port-waiting")) g_port_waiting = true;
@@ -7921,7 +7962,8 @@ int main(int argc, char *argv[])
 		else if (!strcmp(argv[i], "--portmaster")) {
 			/* The Install PortMaster page, as ZYPEROS_PM_STATUS's file
 			 * says, with any of running, nonet, nopython, installed, card
-			 * (PortMaster's file in Roms/Ports/PortMaster-offline); and
+			 * (PortMaster's file in Roms/Ports/PortMaster-offline), needs
+			 * (opened by A on a port, ZYPEROS_PM_NEEDS or Star Farm); and
 			 * Reinstall PortMaster's with repair, or failed (the error
 			 * ZYPEROS_PM_WHY says, a missing module when it says none) */
 			g_pm_shot = 0;
@@ -7934,6 +7976,7 @@ int main(int argc, char *argv[])
 				if (strstr(w, "repair"))    g_pm_shot |= PM_SHOT_REPAIR;
 				if (strstr(w, "failed"))    g_pm_shot |= PM_SHOT_FAILED;
 				if (strstr(w, "card"))      g_pm_shot |= PM_SHOT_CARD;
+				if (strstr(w, "needs"))     g_pm_shot |= PM_SHOT_NEEDS;
 			}
 		}
 		else if (!strcmp(argv[i], "--storage-sort") && i + 1 < argc) {
@@ -8116,6 +8159,8 @@ int main(int argc, char *argv[])
 		/* The MENU Button for the shot (src/menubutton.h): menu, r3, l3,
 		 * select; one the handheld does not offer is its first */
 		else if (!strcmp(argv[i], "--menu-button") && i + 1 < argc) shot_menu_button = argv[++i];
+		/* A unit without the MENU key its profile prints (mb_no_key) */
+		else if (!strcmp(argv[i], "--no-menu-key")) shot_no_menu_key = true;
 		/* The sticks' calibration at a stage (SCS_*), and the card's
 		 * calibration kept or not (src/stickcal_screen.h) */
 		else if (!strcmp(argv[i], "--stickcal") && i + 1 < argc) shot_stickcal = atoi(argv[++i]);
@@ -9046,8 +9091,6 @@ int main(int argc, char *argv[])
 		/* A full charge asked for ends with the cable out, here too */
 		if (!on_charger()) remove(CHG_FULL_ONCE);
 		charge_limit_apply();
-		g_throttle_c = throttle_load();
-		throttle_apply();
 		g_aout_policy = aout_load();
 		g_channels = channels_load();
 
@@ -9123,7 +9166,7 @@ int main(int argc, char *argv[])
 		/* --look's, for a shot: ACCENT,LIGHT,DARK,CORNERS,ZYPER as the
 		 * database keeps them ("blue,cool,deepblue,square,off"), and
 		 * FOLDERS and HIGHLIGHT after them if given (",teal,border";
-		 * System Colors and Bar without) */
+		 * System Colors and Lift without) */
 		if (shot_path && shot_look) {
 			char w[7][16] = { "", "", "", "", "", "", "" };
 			look l;
@@ -9228,6 +9271,10 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 	t_mark("video");
+	/* After the screen, which picks the profile's panel_twin
+	 * (plat_profile_panel) and so its default */
+	g_throttle_c = throttle_load();
+	throttle_apply();
 	a.r = plat_renderer();
 	tour_hint_draw_set(keyhints_width, tour_hint);
 	t_mark("renderer");
@@ -9237,7 +9284,8 @@ int main(int argc, char *argv[])
 	plat_input_init();
 	/* MENU's chords on every screen: a screenshot, the lock */
 	mk_init(&a);
-	if (shot_menu_button) mk_wear_menu_button(mb_parse(plat_profile(), shot_menu_button));
+	if (shot_no_menu_key) mb_no_key(true);
+	if (shot_menu_button || shot_no_menu_key) mk_wear_menu_button(mb_parse(plat_profile(), shot_menu_button));
 	t_mark("input");
 	/* Nothing is handed in any more. The two-tier lookup this replaces - a
 	 * shipped default and the player's saved level - is one key each in the
@@ -9725,7 +9773,9 @@ int main(int argc, char *argv[])
 			                         on_charger(), mp4c_playing())) {
 			case CHARGE_GO_DARK:
 				saver_stop(&a, "the screen went dark on the cable");
-				snap_off(); plat_backlight(false, "charger dark"); continue;
+				snap_off(); plat_backlight(false, "charger dark");
+				charge_dark_began();
+				continue;
 			case CHARGE_DARK:
 				/* Dark on the cable, and still moving files behind it */
 				/* Developer Mode on a release image holds its link and its
@@ -9737,6 +9787,12 @@ int main(int argc, char *argv[])
 				if (!usblink_dev_image() && usblink_developer(db_dev()))
 					usblink_follow(db_dev(), plat_now_ms());
 				dev_ssh_tick();
+				/* A charge that is over on a charger that cannot end it
+				 * with the handheld on: off, as the charging screen does
+				 * in the dark. Not under a job, a File Transfer or
+				 * Developer Mode's link */
+				if (charge_dark_over(&a, long_task_busy() || g_xs.on || link_desk_holds_idle() ||
+				                         usblink_dev_image() || usblink_developer(db_dev()))) continue;
 				/* ...and the Downloads lanes go on: the dark is the
 				 * screen's, not the jobs'. A pass here draws nothing, so
 				 * tick_theme, which steps them as a screen draws, never
@@ -9834,6 +9890,26 @@ int main(int argc, char *argv[])
 		up_news_watch();
 		ra_news_watch();
 		dl_news_watch();
+		/* While he waits with the restart's key row (11.70): X opens Report
+		 * a Bug, whose link has the code; any other press puts him away and
+		 * still does its own job below, so he never holds the home up */
+		if (g_heatpop.on && g_heatpop.wait) {
+			int b;
+
+			if (a.in.pressed[IN_X]) {
+				g_heatpop.on = false;
+				fprintf(stderr, "lastboot: X opened Report a Bug\n");
+				uisound_play(DS_SOUND_ACCEPT);
+				report_screen(&a);
+				continue;
+			}
+			for (b = 0; b < IN_COUNT; b++)
+				if (a.in.pressed[b]) {
+					fprintf(stderr, "lastboot: put away by a press\n");
+					heatpop_away(plat_now_ms());
+					break;
+				}
+		}
 
 		/* SELECT is MP4, on the shelf and on every screen but a running
 		 * game - see mp4_open. Before the shelf's own keys, which do not use

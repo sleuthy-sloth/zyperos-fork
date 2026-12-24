@@ -11,6 +11,7 @@ import { zyper } from "./zyper.js";
 import { ready } from "../auth/oauth.js";
 import { px } from "./pixel.js";
 import { tr, tk, lang, locale } from "../i18n.js";
+import { dateSay } from "../when.js";
 import { DISCORD, GITHUB, GOOGLE, APPLE } from "./brands.js";
 
 const minis = rows => html`<ul class="minis">${rows.map(r => html`<li><a class="mini" href="${`/board/${r.id}`}"><span class="ti">${r.title}</span><span class="minimeta">#${r.id} ${chip(r)}</span></a></li>`)}</ul>`;
@@ -33,7 +34,7 @@ export async function mePage(req, env) {
   const empty = (msg, link) => html`<div class="empty">${zyper("", "small")}<span>${msg} ${link || ""}</span></div>`;
   return page({ title: tr("You"), person: p, crumb: tr("You"), body: html`<div class="profile"><i class="av big" aria-hidden="true">${[...p.name][0].toUpperCase()}</i>
 <div><h1>${p.name}</h1><p class="small">${role ? html`<span class="chip role">${role}</span> ` : ""}${tr("Signs in with {via}", { via })}</p>
-${p.seasoned_at === null || p.seasoned_at > Date.now() ? html`<p class="small">${p.seasoned_at && p.seasoned_at < 9e15 ? tr("Your votes and bones count from {date}.", { date: new Date(p.seasoned_at).toLocaleDateString(locale(lang()), { day: "numeric", month: "short", timeZone: "UTC" }) }) : tr("Your votes and bones count once your account is a little older.")} ${tr("New accounts wait, so nobody can make many to win votes.")}</p>` : ""}</div></div>
+${p.seasoned_at === null || p.seasoned_at > Date.now() ? html`<p class="small">${p.seasoned_at && p.seasoned_at < 9e15 ? tr("Your votes and bones count from {date}.", { date: dateSay(p.seasoned_at) }) : tr("Your votes and bones count once your account is a little older.")} ${tr("New accounts wait, so nobody can make many to win votes.")}</p>` : ""}</div></div>
 ${await packBlock(env, p.id, { own: true })}
 <div class="megrid"><div>
 ${mine.some(r => r.asked) ? html`<section class="mesec waitme"><h2>${tr("Waiting for your answer")} <span class="cnt">${mine.filter(r => r.asked).length}</span></h2>${minis(mine.filter(r => r.asked))}</section>` : ""}

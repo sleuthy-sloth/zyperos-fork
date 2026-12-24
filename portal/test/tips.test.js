@@ -356,6 +356,18 @@ describe("the site's list", () => {
     expect(l).toHaveLength(10);
     expect(l[0]).toMatchObject({ name: "P14", day: "2026-12-14" });
   });
+  it("says of a tip its day and never its time, named or anonymous", async () => {
+    const t = Date.parse("2026-12-20T01:07:42.123Z");
+    for (let n = 1; n <= 4; n++) await show(n);
+    await env.DB.prepare("UPDATE tips SET paid_at = ?, session_id = 'cs_' || id, answered_at = ?, seen_at = ?").bind(t, t, t).run();
+    await env.DB.prepare("UPDATE tips SET anonymous = 1, name = NULL WHERE name = 'P4'").run();
+    const said = await (await call("/board/tips/latest.json")).text(), l = JSON.parse(said).tips;
+    expect(l.map(x => x.anonymous)).toEqual([false, false, false, true]);
+    for (const x of l) expect(Object.keys(x)).toEqual(["name", "anonymous", "words", "amount", "currency", "monthly", "day"]);
+    expect(l.map(x => x.day)).toEqual(Array(4).fill("2026-12-20"));
+    // No clock, and no number of milliseconds or seconds
+    expect(said).not.toMatch(/\d:\d|T\d\d|\d{9}/);
+  });
 });
 
 describe("anonymous tips and the count", () => {
@@ -465,14 +477,17 @@ describe("the owner's page", () => {
     expect(t).toContain("1 came without this site&#39;s cookie");
     expect(t).toContain("<b>Anonymous</b>");
   });
-  it("has a button in the Control Room, for the owner alone, with the names that wait", async () => {
+  it("has a place in the bar on every page, for the owner alone, with the names that wait", async () => {
     const [me] = await signedIn("tarik", { github: "tarikbc", maint: true }), [maint] = await signedIn("m", { github: "other", maint: true });
     const read = async (cookie, path = "/board/control-room") => { const r = await call(path, { cookie }); expect(r.status).toBe(200); return r.text(); };
-    expect(await read(me)).toContain('<a class="btn small" href="/board/inbox/tips">Tips</a>');
+    for (const at of ["/board/control-room", "/board", "/board/inbox", "/board/me"]) expect(await read(me, at), at).toContain('<a class="pill" href="/board/inbox/tips">Tips</a></div>');
     await show(1, { state: "asked", name: "Ana" });
-    expect(await read(me)).toContain('<a class="btn small" href="/board/inbox/tips">Tips <b class="cnt">1</b></a>');
-    expect(await read(maint)).not.toContain("/board/inbox/tips");
-    expect(await read(me, "/board/inbox")).not.toContain("/board/inbox/tips");
+    const room = await read(me);
+    expect(room).toContain('<a class="pill" href="/board/inbox/tips">Tips <b>1</b></a>');
+    // Not in the page as well, and not in To review's count as well
+    expect(room.split("/board/inbox/tips")).toHaveLength(2);
+    expect(room).toContain('<a class="pill" href="/board/inbox">To review</a>');
+    for (const at of ["/board/control-room", "/board"]) expect(await read(maint, at)).not.toContain("/board/inbox/tips");
   });
   it("is his alone: not another maintainer's, not a visitor's", async () => {
     await show(1, { state: "asked", name: "Ana" });

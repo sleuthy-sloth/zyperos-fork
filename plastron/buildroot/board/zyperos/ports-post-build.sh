@@ -36,6 +36,16 @@ for py in "$TARGET_DIR"/usr/lib/python3.*; do
 	rm -rf "$py/ensurepip" "$py/turtledemo" "$py/turtle.pyc" "$py/turtle.py"
 done
 
+# A font where fontconfig looks for one (/usr/share/fonts, its own fonts.conf):
+# the menu's, Lexend, which the image has in its ZyperOS folder, by a link.
+# Java draws its text with a system font, and with none it stops: UniCiv, on
+# PortMaster's Java, ended at its start with "Error: No fonts found".
+SEED=usr/share/zyperos/card/ZyperOS
+if [ -e "$TARGET_DIR/usr/lib/libfontconfig.so.1" ] && [ -f "$TARGET_DIR/$SEED/menu.ttf" ]; then
+	mkdir -p "$TARGET_DIR/usr/share/fonts/zyperos"
+	ln -sfn "../../../../$SEED/menu.ttf" "$TARGET_DIR/usr/share/fonts/zyperos/menu.ttf"
+fi
+
 # /roms, the folder every port script and PortMaster itself names
 # (/roms/ports/PortMaster, ZyperOS's res/portmaster/control.txt): the card's
 # Roms. The card is exFAT, which matches names without regard to case, so

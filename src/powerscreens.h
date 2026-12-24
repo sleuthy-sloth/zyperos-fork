@@ -27,6 +27,7 @@ extern lowbatt_view g_lb;
 typedef struct {
 	ch_screen  s;
 	ch_eta     eta;
+	ch_over    over;
 	ch_reading r;
 	ch_kind_wait kind;
 	bool       valid;
@@ -48,5 +49,10 @@ void chg_draw(app *a, unsigned now, float dim, float k);
 bool charge_boot_gate(app *a);
 /* At a power-off: the charging screen in place of black, on the charger */
 bool charge_instead(app *a);
+/* The home, dark on the cable: as it goes dark, then once a pass. True when
+ * the charge was over for its ten minutes and the handheld is turning off;
+ * `busy` holds that back, a job behind the dark. */
+void charge_dark_began(void);
+bool charge_dark_over(app *a, bool busy);
 
 #endif

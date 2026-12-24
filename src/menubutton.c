@@ -10,6 +10,11 @@ static const char *const WORD[MB_COUNT] = { "menu", "r3", "l3", "select" };
 /* The printed button for each choice; SELECT held needs none of its own */
 static const in_button BUTTON[MB_COUNT] = { IN_MENU, IN_R3, IN_L3, IN_SELECT };
 
+/* This unit has no MENU key, whatever its profile prints (mb_no_key) */
+static bool g_no_key;
+
+void mb_no_key(bool none) { g_no_key = none; }
+
 /* Whether `p` prints `b` (its buttons table; src/profile.c's dev_button_of,
  * which portkeys does not link) */
 static bool prints(const device_profile *p, in_button b)
@@ -25,7 +30,13 @@ bool mb_offered(const device_profile *p, mb_choice c)
 {
 	if ((unsigned)c >= MB_COUNT) return false;
 	if (c == MB_SELECT) return true;
+	if (c == MB_OWN && g_no_key) return false;
 	return prints(p, BUTTON[c]);
+}
+
+mb_choice mb_stick(const device_profile *p)
+{
+	return mb_offered(p, MB_R3) ? MB_R3 : mb_offered(p, MB_L3) ? MB_L3 : MB_COUNT;
 }
 
 int mb_options(const device_profile *p, mb_choice out[MB_COUNT])
@@ -86,7 +97,7 @@ void mb_store(const device_profile *p, mb_choice c, char *out, size_t n)
 {
 	if (!n) return;
 	out[0] = '\0';
-	if (mb_offered(p, c) && c != mb_default(p)) snprintf(out, n, "%s", WORD[c]);
+	if (mb_offered(p, c) && (g_no_key || c != mb_default(p))) snprintf(out, n, "%s", WORD[c]);
 }
 
 in_button mb_button(mb_choice c)

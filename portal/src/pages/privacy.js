@@ -22,6 +22,7 @@ export function privacyPage() {
 <li>${tr("If you leave a tip: the amount, the day, Stripe's number for the payment, and when your browser first opened the thank-you page. Stripe keeps the payment itself; your email and card never reach us.")} ${tr("Your name and words only if you choose to show them. As Anonymous, only the amount and the day show. A private tip shows nowhere: it only counts in the number of tips.")}</li>
 <li>${tr("Two cookies for two days when you go to pay a tip: one opens your thank-you page, the other lets the site remind you of it.")}</li>
 <li>${tr("A cookie that keeps you signed in for 90 days.")}</li>
+<li>${tr("When you are signed in, a cookie with the name of your browser's time zone, for example Europe/Rome, so the days on a page are yours. It is not kept with your account.")}</li>
 </ul>
 <h2>${tr("Messages")}</h2>
 <p>${tr("You get a message when something you follow moves. Turn them off on {page}.", { page: html`<a href="/board/me">${tr("your page")}</a>` })}</p>
@@ -60,6 +61,7 @@ export async function deleteAccount(req, env) {
     // What their tools asked them, with the words of others in it
     db.prepare("DELETE FROM decision_steps WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM decisions WHERE person_id = ?").bind(p.id),
+    db.prepare("DELETE FROM pull_holds WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM updates WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM follows WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM claim_people WHERE person_id = ?").bind(p.id),

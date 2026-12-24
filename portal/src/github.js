@@ -314,12 +314,13 @@ export async function webhook(req, env, ctx) {
 
 // The Control Room's read of GitHub (src/control-room.js): the open pull
 // requests with their checks, what each contributor's one waits for, the last
-// merges, the merges of each of the last 7 days, the releases, and the checks
-// that run now. One read, kept for a minute in settings, so a page that
-// reloads each minute for several maintainers asks GitHub once. When GitHub
+// merges, when each merge of the last days was (the page counts them by its
+// reader's days), the releases, and the checks that run now. One read, kept
+// for a minute in settings, so a page that reloads each minute for several maintainers asks GitHub once. When GitHub
 // does not answer, the kept read stands, marked failed, with its own time;
 // with none kept, null.
-const STATE_KEY = "control_room_github", STATE_MS = 60000;
+export const STATE_KEY = "control_room_github", STATE_FORM = 2;
+const STATE_MS = 60000;
 const CI = { FAILURE: "red", ERROR: "red", SUCCESS: "green", PENDING: "running", EXPECTED: "running" };
 const utcDay = t => new Date(t).toISOString().slice(0, 10);
 const PR_FIELDS = "number title isDraft mergeable createdAt updatedAt authorAssociation headRefName author { login __typename } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }";
@@ -339,7 +340,8 @@ async function graphql(env, query) {
 }
 const nodes = x => (x && x.nodes) || [];
 const ms = v => Date.parse(v) || 0;
-// What a contributor's pull request waits for from us, each with since when:
+// What a contributor's pull request waits for from us, each with since when,
+// and last, the newest of what they did that waits:
 // "run", checks that GitHub holds until a maintainer approves them, and
 // "review" or "answer", when the last word is the contributor's. Their words
 // are the opening, a push, a comment or a review reply, a review request and
@@ -353,7 +355,7 @@ const ms = v => Date.parse(v) || 0;
 function waitsOf(p, who) {
   const last = (nodes(p.commits)[0] || {}).commit || {}, suites = nodes(last.checkSuites), out = [];
   const held = suites.filter(s => s.conclusion === "ACTION_REQUIRED" && s.workflowRun).map(s => ms(s.createdAt));
-  if (held.length) out.push({ what: "run", since: Math.min(...held) });
+  if (held.length) out.push({ what: "run", since: Math.min(...held), last: Math.max(...held) });
   if (p.isDraft) return out;
   const said = [...nodes(p.comments).map(c => ({ ...c, at: ms(c.createdAt) })), ...nodes(p.reviews).map(r => ({ ...r, at: ms(r.submittedAt) }))].filter(x => x.at && x.author);
   const asks = nodes(p.timelineItems).filter(e => e.actor && e.actor.login === who).map(e => ({ at: ms(e.createdAt), kind: "review", ready: e.__typename === "ReadyForReviewEvent" }));
@@ -366,7 +368,7 @@ function waitsOf(p, who) {
   const theirs = [{ at: opened, kind: "review" }, { at: pushed, kind: "review" }, ...asks, ...said.filter(x => x.author.login === who).map(x => ({ at: x.at, kind: "answer" }))]
     .filter(x => x.at >= opened && x.at > ours).sort((a, b) => a.at - b.at);
   // One that nobody here ever answered waits for its review, whatever was said last
-  if (theirs.length) out.push({ what: ours ? theirs.at(-1).kind : "review", since: theirs[0].at });
+  if (theirs.length) out.push({ what: ours ? theirs.at(-1).kind : "review", since: theirs[0].at, last: theirs.at(-1).at });
   return out;
 }
 const openPull = p => {
@@ -376,14 +378,25 @@ const openPull = p => {
     created: Date.parse(p.createdAt) || 0, updated: Date.parse(p.updatedAt) || 0, author: p.author ? String(p.author.login) : "", bot,
     outside, branch: String(p.headRefName || ""), waits: [] };
 };
-async function readGithub(env, t) {
+// The merges are asked for from the day of UTC (GitHub's search counts so) that
+// the last read, last, may not have had whole: an hour is left for the search to
+// learn of one. The days before it are finished, so they are taken from that
+// read. With none, or an old one, all eight days are asked for: they hold the
+// last seven of any zone
+async function readGithub(env, t, last) {
   const repo = env.REPO || "tarikbc/ZyperOS", [owner, name] = repo.split("/"), q = JSON.stringify;
-  const days = Array.from({ length: 7 }, (_, i) => utcDay(t - (6 - i) * 86400000));
+  const first8 = ms(utcDay(t - 7 * 86400000)), from = Math.max(first8, last ? ms(utcDay(last.at - 3600000)) : 0);
+  const merges = after => `out: search(query: ${q(`repo:${repo} is:pr is:merged merged:>=${utcDay(from)}`)}, type: ISSUE, first: 100${after ? `, after: ${q(after)}` : ""}) { pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { mergedAt } } }`;
   const pulls = after => `open: pullRequests(states: OPEN, first: 100, orderBy: { field: CREATED_AT, direction: ASC }${after ? `, after: ${q(after)}` : ""}) { pageInfo { hasNextPage endCursor } nodes { ${PR_FIELDS} } }`;
   const first = await graphql(env, `query { repository(owner: ${q(owner)}, name: ${q(name)}) { ${pulls()}
     merged: pullRequests(states: MERGED, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number title createdAt mergedAt } }
     releases(first: 40, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { tagName isPrerelease isDraft publishedAt } } }
-    ${days.map((d, i) => `d${i}: search(query: ${q(`repo:${repo} is:pr is:merged merged:${d}`)}, type: ISSUE) { issueCount }`).join(" ")} }`);
+    ${merges()} }`);
+  const out = last ? last.out.filter(x => x >= first8 && x < from) : [];
+  for (let part = first.out; part;) {
+    out.push(...part.nodes.map(p => ms(p.mergedAt)));
+    part = part.pageInfo.hasNextPage ? (await graphql(env, `query { repository(owner: ${q(owner)}, name: ${q(name)}) { id } ${merges(part.pageInfo.endCursor)} }`)).out : null;
+  }
   const open = [...first.repository.open.nodes];
   // 100 a page, 300 open pull requests at most
   for (let info = first.repository.open.pageInfo, page = 1; info.hasNextPage && page < 3; page++) {
@@ -398,9 +411,8 @@ async function readGithub(env, t) {
   }
   const running = await timedGet(env, "/actions/runs?status=in_progress&per_page=1"), queued = await timedGet(env, "/actions/runs?status=queued&per_page=1");
   const count = x => (x && Number.isInteger(x.total_count) ? x.total_count : null);
-  return { at: t, open: pullsNow,
+  return { form: STATE_FORM, at: t, open: pullsNow, out,
     merged: first.repository.merged.nodes.filter(p => p.mergedAt).map(p => ({ n: p.number, title: String(p.title || "").slice(0, 200), created: Date.parse(p.createdAt) || 0, merged: Date.parse(p.mergedAt) || 0 })).sort((a, b) => b.merged - a.merged),
-    days: days.map((d, i) => ({ d, n: first[`d${i}`].issueCount })),
     releases: first.repository.releases.nodes.filter(x => !x.isDraft && x.publishedAt).map(x => ({ tag: x.tagName, pre: !!x.isPrerelease, at: Date.parse(x.publishedAt) || 0 })),
     runs: count(running) == null || count(queued) == null ? null : { running: count(running), queued: count(queued) } };
 }
@@ -411,11 +423,16 @@ export async function githubMark(env, t = now()) {
   const r = await env.DB.prepare(`SELECT json_extract(value, '$.at') AS at, (SELECT json_extract(value, '$.read') FROM settings WHERE key = ?) AS changed FROM settings WHERE key = ?`).bind(CHANGED, STATE_KEY).first();
   return r ? `${r.at}${r.changed > r.at && t - r.at >= STATE_MS ? "+" : ""}` : "";
 }
-export async function githubState(env, t = now()) {
-  let kept = null;
-  try { kept = JSON.parse((await getSetting(env.DB, STATE_KEY)) || "null"); } catch {}
-  if (kept && t - kept.at < STATE_MS) return { ...kept, failed: false };
-  const read = env.GITHUB_TOKEN ? await readGithub(env, t).catch(e => { console.error("control room: GitHub", e && e.message || e); return null; }) : null;
+// The kept read, with no question to GitHub
+export async function keptGithub(env) {
+  try { return JSON.parse((await getSetting(env.DB, STATE_KEY)) || "null"); } catch { return null; }
+}
+// asKept: the kept read whatever its age, for a page that is read again only
+// because of an answer on it
+export async function githubState(env, t = now(), asKept = false) {
+  const last = await keptGithub(env), kept = last && last.form === STATE_FORM ? last : null;
+  if (kept && (asKept || t - kept.at < STATE_MS)) return { ...kept, failed: false };
+  const read = env.GITHUB_TOKEN ? await readGithub(env, t, kept).catch(e => { console.error("control room: GitHub", e && e.message || e); return null; }) : null;
   if (!read) return kept ? { ...kept, failed: true } : null;
   await putSetting(env.DB, STATE_KEY, JSON.stringify(read));
   return { ...read, failed: false };
