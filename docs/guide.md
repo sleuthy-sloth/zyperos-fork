@@ -2171,7 +2171,7 @@ A port that does not start usually says why in its own log, `log.txt` in its fol
 
 <img align="right" width="320" src="../res/readme/ports-controls.png" alt="Controls over a port: the d-pad, A, B, X, L1/R1 and START+SELECT as its README says them">
 
-**MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back. On the Pixel 2 and, from 1.1.1, the Brick.
+**MENU** over a port, or over PortMaster, pauses it under the same in-game menu as in any game, with its **Game**, **Display** and **Controls** tabs: **Game** has **Continue** and **Quit**, back to the Ports shelf; **Display** has **Screen Colors**; **Controls** has **All Controls**. **X** quits from any tab, as in every in-game menu. The game stops where it is and nothing you press in the menu reaches it. **All Controls** reads the port's own files: what its README says each button does, the keyboard key each button types for it (its gptokeyb keymap), the buttons that work in every port (**MENU**, **MENU** then **X** to quit, the volume keys, **MENU + VOL** for brightness, **SELECT + START**, PortMaster's own way to end a port, and **POWER**), and, last, what its PortMaster entry says to copy where. Over PortMaster it lists PortMaster's own buttons: **Up/Down** move, **L1/R1** a page, **A** chooses, **B** goes back, **X** filters the list, **Y** uninstalls a port. **Quit** ends the port, its helpers and the runtime it mounted, then the shelf comes back. On every handheld that has ports.
 
 <br clear="right">
 
@@ -3057,7 +3057,10 @@ over the loading screen. After a minute, the screen says that a first start
 can install for hours, and how to leave: hold **MENU** and **START**. **MENU**
 opens the port's menu over the loading screen, with **Keep Waiting** and
 **Quit** on its Game tab. Everything a port prints is also in File Transfer's
-**Download logs**. On the Pixel 2 and, from 1.1.1, the Brick and the Smart Pro.
+**Download logs**. Ports are on every handheld but the Anbernic RG35XX SP. The
+line at the foot and the screen after a minute are on the GKD Pixel 2, the R36S
+(and the handhelds on its card), the BatleXP G350 and the TrimUI Smart Pro S;
+the TrimUI Brick and the TrimUI Smart Pro do not have them yet.
 
 ## Coming from EmulationStation
 
@@ -3138,7 +3141,10 @@ game's own name, never matched by a pattern; a file another game on the card
 still uses stays, a BIOS set such as `neogeo.zip` is never deleted, and a
 sheet that names a file outside the game's folder stops the whole delete. The
 shelf moves to the next game, or the one before at the end; a shelf left with
-no games goes from the home. Ports have no Delete Game.
+no games goes from the home. A port goes with its script, the folders its
+`port.json` or its script names that no other port uses, and its cover and
+video; its saves are in those folders. PortMaster itself stays, and so does a
+port that nothing names a folder for.
 
 Card art comes from, in order:
 

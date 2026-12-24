@@ -44,7 +44,7 @@ describe("a report's handhelds and processor", () => {
 });
 
 describe("the alarm for two sessions on one handheld", () => {
-  const alarm = (lanes, o = {}) => line({ now: T, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: null, gh: null, events: [],
+  const alarm = (lanes, o = {}) => line({ now: T, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [], lastDay: {}, planned: [], final: null, gh: null, events: [],
     machines: [{ id: 1, name: "Mac", silent: false, state: { lanes, sessions: [ses()] }, ...o }] }).alarms.find(a => a.key === "device");
   const other = use({ session: "0123abcd-2", host: "", folder: "other", last: iso(T - 2 * MIN) });
   it("is on, amber, with both named, and off with one, or with a person's own terminal beside it", () => {
@@ -122,7 +122,7 @@ describe("the Machines panel", () => {
     expect(unit("R36S")).toContain("1 call, 1 minute ago");
     expect(unit("Brick")).toContain("connected, last used 3 hours ago by Mend &lt;the&gt; lamp");
     expect(unit("Own")).toContain("in use by a terminal");
-    expect(unit("Idle")).toContain("connected, not used today");
+    expect(unit("Idle")).toContain("connected, not used in the last day");
     expect(unit("Away")).toContain("not connected");
     expect(unit("Locked")).toContain("held by a test for 5 minutes");
     expect(["GKD Pixel 2", "R36S", "Brick", "Idle", "Away", "Locked"].map(lamp)).toEqual(["unit ok", "unit warn", "unit idle", "unit idle", "unit idle", "unit ok"]);

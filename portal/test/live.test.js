@@ -79,7 +79,7 @@ describe("the kept answers", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async url => {
       if (!String(url).endsWith("/graphql")) return Response.json({ total_count: 0 });
       asked.push(url);
-      return Response.json({ data: { repository: { open: { pageInfo: {}, nodes: [] }, merged: { nodes: [] }, releases: { nodes: [] } }, ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ["d" + i, { issueCount: 0 }])) } });
+      return Response.json({ data: { repository: { open: { pageInfo: {}, nodes: [] }, merged: { nodes: [] }, releases: { nodes: [] } }, out: { pageInfo: { hasNextPage: false }, nodes: [] } } });
     });
     await githubState(E, T);
     for (let s = 1; s < 60; s++) { await mark(T + s * 1000, T + s * 1000); await githubState(E, T + s * 1000); }

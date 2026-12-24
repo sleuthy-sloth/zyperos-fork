@@ -5,9 +5,11 @@
 //
 // No sum ever adds two currencies: each has its own figure and its own graph,
 // on its own scale. A refunded tip is in the list and in no sum. A tip whose
-// day is not known is in the sums and in no graph. Days and months are UTC's.
+// day is not known is in the sums and in no graph. Days and months are those of
+// the zone z, the reader's (src/zone.js).
 import { html, raw } from "../http.js";
 import { zyperSide } from "./zyper.js";
+import { dayStart, monthStart, yearOf, monthOf, dateOf } from "../zone.js";
 
 const DAY = 86400000;
 export const DAYS = 31;            // the graph by days: a month and today
@@ -23,21 +25,20 @@ export const cash = (amount, currency) => {
   return new Intl.NumberFormat("en", { style: "currency", currency: currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 };
 const nameOf = c => new Intl.DisplayNames(["en"], { type: "currency" }).of(c.toUpperCase());
-const date = (t, o) => new Date(t).toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
-const day = t => date(t, { day: "numeric", month: "short" }), monthName = t => date(t, { month: "long" });
+const date = (t, z, o) => new Date(t).toLocaleDateString("en-GB", { timeZone: z, ...o });
+const day = (t, z) => date(t, z, { day: "numeric", month: "short" }), monthName = (t, z) => date(t, z, { month: "long" });
 const many = (n, one, more = one + "s") => `${n.toLocaleString("en")} ${n === 1 ? one : more}`;
-const month0 = (t, back = 0) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1); };
 const sum = l => l.reduce((n, r) => n + r.amount, 0);
 // The middle one: one big tip does not move it. Fewer than three say nothing
 export const usual = l => { if (l.length < 3) return null; const v = l.map(r => r.amount).sort((a, b) => a - b), m = v.length >> 1; return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2); };
 
 // Every number of the page, from the rows. The currency with the most tips is
 // first: amounts of two currencies cannot be put in order
-export function tipNumbers(rows, now) {
+export function tipNumbers(rows, now, z) {
   const live = rows.filter(r => !r.refunded_at), dated = live.filter(r => r.day_known), tips = live.filter(r => !r.later);
-  const start = month0(now), before = month0(now, 1);
-  // The same days of last month: up to this moment in it, or its last one
-  const same = Math.min(before + (now - start), start);
+  const start = monthStart(now, z), before = monthStart(now, z, -1);
+  // The same days of last month: up to this time of the same day in it, or its end
+  const same = Math.min(dayStart(before, z, dateOf(now, z) - 1) + (now - dayStart(now, z)), start);
   const by = new Map();
   for (const r of rows) by.set(r.currency, [...(by.get(r.currency) || []), r]);
   const currencies = [...by].map(([code, all]) => {
@@ -57,15 +58,14 @@ export function tipNumbers(rows, now) {
 // ---- the graph
 
 // The columns: [start, end, label under it, name in full]
-function spans(by, now, first) {
+function spans(by, now, first, z) {
   if (by === "days") {
-    const today = Math.floor(now / DAY) * DAY;
-    return Array.from({ length: DAYS }, (_, i) => { const at = today - (DAYS - 1 - i) * DAY, back = DAYS - 1 - i; return { at, end: at + DAY, label: back % 7 ? "" : back ? day(at) : "Today", name: date(at, { weekday: "long", day: "numeric", month: "long" }) }; });
+    return Array.from({ length: DAYS }, (_, i) => { const back = DAYS - 1 - i, at = dayStart(now, z, -back); return { at, end: dayStart(now, z, 1 - back), label: back % 7 ? "" : back ? day(at, z) : "Today", name: date(at, z, { weekday: "long", day: "numeric", month: "long" }) }; });
   }
-  const a = new Date(first ?? now), b = new Date(now), has = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth() + 1;
+  const since = first ?? now, has = (yearOf(now, z) - yearOf(since, z)) * 12 + monthOf(now, z) - monthOf(since, z) + 1;
   const n = Math.min(MONTHS, Math.max(6, has));
-  return Array.from({ length: n }, (_, i) => { const back = n - 1 - i, at = month0(now, back), jan = new Date(at).getUTCMonth() === 0;
-    return { at, end: month0(now, back - 1), label: n > 8 && back % 2 ? "" : date(at, { month: "short" }).slice(0, 3) + (jan ? ` ${date(at, { year: "numeric" })}` : ""), name: date(at, { month: "long", year: "numeric" }) + (back ? "" : ", so far") }; });
+  return Array.from({ length: n }, (_, i) => { const back = n - 1 - i, at = monthStart(now, z, -back), jan = monthOf(at, z) === 0;
+    return { at, end: monthStart(now, z, 1 - back), label: n > 8 && back % 2 ? "" : date(at, z, { month: "short" }).slice(0, 3) + (jan ? ` ${date(at, z, { year: "numeric" })}` : ""), name: date(at, z, { month: "long", year: "numeric" }) + (back ? "" : ", so far") }; });
 }
 // The scale's top: a round number, with a round half
 const roundTop = v => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 4, 6, 8, 10].map(k => k * p).find(k => k >= v); };
@@ -98,13 +98,14 @@ const table = (have, live, cols) => html`<details class="td-table"><summary>As a
 
 const figures = l => html`<div class="td-fig">${l.map(x => html`<b>${x}</b>`)}</div>`;
 const nth = d => d + (d % 10 === 1 && d !== 11 ? "st" : d % 10 === 2 && d !== 12 ? "nd" : d % 10 === 3 && d !== 13 ? "rd" : "th");
-// This month beside the same days of the last one, and all of it
+// This month beside the same days of the last one, to its last day when it is
+// the shorter one, and all of it
 const month = c => html`${cash(c.month, c.code)}${c.month === c.same ? "" : html` <i class="${c.month > c.same ? "up" : "down"}" role="img" aria-label="${c.month > c.same ? "more than last month" : "less than last month"}"></i>`}`;
 const sums = (l, k) => l.map(c => cash(c[k], c.code)).join("\u00a0· ");
-const strip = (n, now, have) => html`<section class="td-top">
-<div class="cell"><h2>All money in</h2>${figures(have.map(c => cash(c.total, c.code)))}<p>${n.first ? `Since ${date(n.first, { day: "numeric", month: "long", year: "numeric" })}` : "No day is known"}${n.refunded ? `. ${many(n.refunded, "refund")} left out` : ""}.</p></div>
-<div class="cell"><h2>${monthName(now)} so far</h2>${figures(have.map(month))}<p>${monthName(month0(now, 1))} by the ${nth(new Date(now).getUTCDate())}: ${sums(have, "same")}</p><p>All of ${monthName(month0(now, 1))}: ${sums(have, "last")}</p></div>
-<div class="cell"><h2>Tips</h2>${figures([n.n.toLocaleString("en")])}<p>${n.monthN ? `${n.monthN} in ${monthName(now)}. ` : ""}${have.some(c => c.usual) ? `The usual one: ${have.filter(c => c.usual).map(c => cash(c.usual, c.code)).join(", ")}.` : "Too few yet to say what is usual."}</p></div>
+const strip = (n, now, have, z) => html`<section class="td-top">
+<div class="cell"><h2>All money in</h2>${figures(have.map(c => cash(c.total, c.code)))}<p>${n.first ? `Since ${date(n.first, z, { day: "numeric", month: "long", year: "numeric" })}` : "No day is known"}${n.refunded ? `. ${many(n.refunded, "refund")} left out` : ""}.</p></div>
+<div class="cell"><h2>${monthName(now, z)} so far</h2>${figures(have.map(month))}<p>${monthName(monthStart(now, z, -1), z)} by the ${nth(Math.min(dateOf(now, z), dateOf(monthStart(now, z) - 1, z)))}: ${sums(have, "same")}</p><p>All of ${monthName(monthStart(now, z, -1), z)}: ${sums(have, "last")}</p></div>
+<div class="cell"><h2>Tips</h2>${figures([n.n.toLocaleString("en")])}<p>${n.monthN ? `${n.monthN} in ${monthName(now, z)}. ` : ""}${have.some(c => c.usual) ? `The usual one: ${have.filter(c => c.usual).map(c => cash(c.usual, c.code)).join(", ")}.` : "Too few yet to say what is usual."}</p></div>
 <div class="cell"><h2>One-time and monthly</h2>${figures([html`${n.n - n.monthly} <small>one-time</small>`, html`${n.monthly} <small>monthly</small>`])}<span class="td-split" aria-hidden="true">${n.n - n.monthly ? html`<i style="flex:${n.n - n.monthly} 0 0"></i>` : ""}${n.monthly ? html`<i class="m" style="flex:${n.monthly} 0 0"></i>` : ""}</span><p>${!n.monthly ? "Nobody gives each month yet." : n.later ? `${many(n.later, "later month")} paid so far.` : "No later month is paid yet."}</p></div>
 </section>`;
 
@@ -117,22 +118,22 @@ ${n.currencies.map(c => html`<tr><th scope="row">${c.code.toUpperCase()}</th><td
 
 const act = (r, to, word, cls = "") => html`<form method="post" action="${`/board/inbox/tips/${r.id}`}"><button class="btn small ${cls}" name="to" value="${to}">${word}</button></form>`;
 const STATE = { asked: ["progress", "Waits for you"], shown: ["accepted", "Can show"], hidden: ["new", "Hidden"], refunded: ["new", "Refunded"] };
-function row(r, asks) {
+function row(r, z, asks) {
   const s = r.refunded_at ? "refunded" : r.state, who = r.anonymous ? "Anonymous" : r.state === "private" ? "Private" : r.name;
   const more = r.later ? "A later month of a monthly tip." : r.words || (r.state === "private" && r.stripe ? r.answered_at ? "Asked to keep it private, or sent no name." : "Did not answer the thank-you page." : "");
-  return html`<li class="${r.name && !r.anonymous && r.state !== "private" ? "td-r" : "td-r q"}${r.refunded_at ? " gone" : ""}"><span class="d">${r.day_known ? day(r.paid_at) : "Day not known"}</span><span class="w"><b>${who}</b>${more ? html`<small>${more}</small>` : ""}</span>
+  return html`<li class="${r.name && !r.anonymous && r.state !== "private" ? "td-r" : "td-r q"}${r.refunded_at ? " gone" : ""}"><span class="d">${r.day_known ? day(r.paid_at, z) : "Day not known"}</span><span class="w"><b>${who}</b>${more ? html`<small>${more}</small>` : ""}</span>
 <span class="a"><b>${cash(r.amount, r.currency)}</b>${r.monthly ? html`<small>monthly</small>` : ""}</span><span class="s">${s === "private" || (r.later && s !== "refunded") ? "" : html`<span class="chip ${STATE[s][0]}">${STATE[s][1]}</span>`}</span>
 <span class="td-do">${r.refunded_at || r.later || r.state === "private" ? "" : r.state === "shown" ? act(r, "hidden", "Hide") : r.state === "hidden" ? act(r, "shown", "Show it") : asks === true ? html`${act(r, "shown", "Show it", "pri")}${act(r, "hidden", "Do not show")}` : ""}</span></li>`;
 }
 
-const waiting = l => l.length ? html`<section class="panel td-wait"><h2>${l.length === 1 ? "A name waits for you" : `${l.length} names wait for you`}</h2><ul class="td-list">${l.map(r => row(r, true))}</ul></section>` : "";
+const waiting = (l, z) => l.length ? html`<section class="panel td-wait"><h2>${l.length === 1 ? "A name waits for you" : `${l.length} names wait for you`}</h2><ul class="td-list">${l.map(r => row(r, z, true))}</ul></section>` : "";
 
 // Each month with its own sums; the tips with no known day are last
-function list(rows, all, n, by) {
+function list(rows, all, n, by, z) {
   const l = [...rows].sort((a, b) => b.day_known - a.day_known || b.paid_at - a.paid_at || b.id - a.id), shown = all ? l : l.slice(0, LIST), groups = [];
-  for (const r of shown) { const k = r.day_known ? month0(r.paid_at) : 0; if (!groups.length || groups[groups.length - 1].k !== k) groups.push({ k, l: [] }); groups[groups.length - 1].l.push(r); }
-  const total = k => n.currencies.map(c => [c.code, sum(rows.filter(r => !r.refunded_at && r.currency === c.code && (k ? r.day_known && month0(r.paid_at) === k : !r.day_known)))]).filter(([, v]) => v).map(([c, v]) => cash(v, c)).join("\u00a0· ");
-  return html`<section class="panel" id="all"><h2>Every tip</h2>${groups.map(g => html`<h3><span>${g.k ? date(g.k, { month: "long", year: "numeric" }) : "Day not known"}</span><span>${total(g.k)}</span></h3><ul class="td-list">${g.l.map(r => row(r))}</ul>`)}
+  for (const r of shown) { const k = r.day_known ? monthStart(r.paid_at, z) : 0; if (!groups.length || groups[groups.length - 1].k !== k) groups.push({ k, l: [] }); groups[groups.length - 1].l.push(r); }
+  const total = k => n.currencies.map(c => [c.code, sum(rows.filter(r => !r.refunded_at && r.currency === c.code && (k ? r.day_known && monthStart(r.paid_at, z) === k : !r.day_known)))]).filter(([, v]) => v).map(([c, v]) => cash(v, c)).join("\u00a0· ");
+  return html`<section class="panel" id="all"><h2>Every tip</h2>${groups.map(g => html`<h3><span>${g.k ? date(g.k, z, { month: "long", year: "numeric" }) : "Day not known"}</span><span>${total(g.k)}</span></h3><ul class="td-list">${g.l.map(r => row(r, z))}</ul>`)}
 ${shown.length < l.length ? html`<a class="btn small td-more" href="?by=${by}&amp;all=1#all">Show all ${l.length.toLocaleString("en")}</a>` : ""}</section>`;
 }
 
@@ -143,21 +144,21 @@ ${n.noDay ? html`<li>${many(n.noDay, "tip")} with no known day: in the sums, not
 
 // tips and months: every row of the two tables. by: "days" or "months"; none is
 // the one that fits. all: the whole list. setup: what the forms under it need
-export function tipsBody(tips, months, { now, by, all = false, setup }) {
+export function tipsBody(tips, months, { now, zone: z = "UTC", by, all = false, setup }) {
   const of = new Map(tips.map(r => [r.id, r]));
   const rows = [...tips, ...months.map(m => { const t = of.get(m.tip_id); return { ...m, id: t.id, later: true, monthly: 1, day_known: 1, name: t.name, anonymous: t.anonymous, state: t.state }; })], extra = formsPart(setup);
-  const n = tipNumbers(rows, now), live = rows.filter(r => !r.refunded_at), paid = n.currencies.filter(c => c.total), have = paid.length ? paid : n.currencies;
+  const n = tipNumbers(rows, now, z), live = rows.filter(r => !r.refunded_at), paid = n.currencies.filter(c => c.total), have = paid.length ? paid : n.currencies;
   if (!["days", "months"].includes(by)) by = n.first && now - n.first > 92 * DAY ? "months" : "days";
   const head = html`<div class="td-head"><div><h1>Tips</h1><p class="sub">Only you see this page.</p></div>${rows.length ? zyperSide("stand") : ""}</div>`;
   if (!rows.length) return html`<div class="td">${head}<section class="panel td-none">${zyperSide("fly")}<h2>No tip yet</h2><p class="sub">The first one shows here as soon as Stripe says that it is paid.</p><a class="btn" href="https://zyperos.com/tip/">See the tip page</a></section><div class="td-foot">${extra}</div></div>`;
-  const cols = spans(by, now, n.first), older = live.filter(r => r.day_known && r.paid_at < cols[0].at).length, tab = (id, word) => html`<a href="?by=${id}"${by === id ? raw(' aria-current="true"') : ""}>${word}</a>`;
+  const cols = spans(by, now, n.first, z), older = live.filter(r => r.day_known && r.paid_at < cols[0].at).length, tab = (id, word) => html`<a href="?by=${id}"${by === id ? raw(' aria-current="true"') : ""}>${word}</a>`;
   const graphs = html`<div class="td-graphs">${have.map(c => [false, true].map(total => graph(c, live, cols, total)))}</div>`;
-  return html`<div class="td">${head}${strip(n, now, have)}${waiting(tips.filter(r => r.state === "asked" && !r.refunded_at))}
+  return html`<div class="td">${head}${strip(n, now, have, z)}${waiting(tips.filter(r => r.state === "asked" && !r.refunded_at), z)}
 <div class="td-grid"><section class="panel"><div class="td-gh"><h2>Money over time</h2>${live.some(r => r.monthly) ? html`<span class="td-key"><span><i></i>One-time</span><span><i class="m"></i>Monthly</span></span>` : ""}<nav class="td-by" aria-label="The graph's time">${tab("days", "31 days")}${tab("months", "Months")}</nav></div>
 ${graphs}
 ${older ? html`<p class="small">${many(older, "payment")} ${older === 1 ? "is" : "are"} older than this graph.${by === "days" ? ` Months has ${older === 1 ? "it" : "them"}.` : ""}</p>` : ""}${table(have, live, cols)}</section>
 <div class="td-side">${byCurrency(n)}${thanks(n.page)}</div></div>
-${list(rows, all, n, by)}
+${list(rows, all, n, by, z)}
 <div class="td-foot">${leaves(n)}${extra}</div></div>`;
 }
 

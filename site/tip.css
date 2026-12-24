@@ -32,9 +32,10 @@
 /* Zyper from the side, a strip of frames with a pixel for a cell (design/tools/genzyperside.py),
    --k pixels a cell */
 .zyper-side { --k: 3; display: block; flex: none; --w: 39px; width: calc(var(--w) * var(--k)); height: calc(var(--h) * var(--k)); background: var(--strip) 0 0 / calc(var(--w) * var(--n) * var(--k)) 100% no-repeat; image-rendering: pixelated; animation: zyper-side var(--t) steps(var(--n)) infinite; }
-/* Walking on the row of tips: a frame for each cell the row goes by under his
-   paws, so a step takes 12 cells at the row's 48px a second (tip.js) */
-.zyper-side.walks { --strip: url(/pixel/zyper-side/walk.png); --n: 12; --w: 38px; --h: 27px; --t: calc(12s * var(--k) / 48); }
+/* Walking and running on the row of tips: a frame for each cell the row goes by
+   under his paws (tip.js) */
+.zyper-side.walks { --strip: url(/pixel/zyper-side/walk.png); --n: 12; --w: 38px; --h: 27px; }
+.zyper-side.runs { --strip: url(/pixel/zyper-side/run.png); --n: 26; --w: 40px; --h: 29px; }
 .zyper-side.stands { --strip: url(/pixel/zyper-side/stand.png); --n: 8; --h: 28px; --t: 720ms; }
 .zyper-side.flies { --strip: url(/pixel/zyper-side/fly.png); --n: 6; --h: 34px; --t: 480ms; }
 @keyframes zyper-side { to { background-position-x: calc(-1 * var(--w) * var(--n) * var(--k)); } }
@@ -89,18 +90,27 @@
 .tip-card .tip-fine { font-size: 13px; line-height: 1.6; color: var(--text-dim); margin: 12px 0 0; }
 .tip-card .tip-same { font-size: 15px; line-height: 1.6; color: var(--text-soft); margin: 16px 0 0; padding-top: 18px; border-top: 1px solid var(--edge); }
 /* The latest tips: one moving row of pixel-edged cards */
-.tip-wall { background: var(--surface); padding-block: 44px 40px; overflow: hidden; overflow: clip; }
+.tip-wall { background: var(--surface); padding-block: 44px 37px; overflow: hidden; overflow: clip; }
 .tip-wall-head { display: flex; align-items: center; gap: 18px; }
 .tip-wall h2 { font-size: 35px; letter-spacing: -.045em; margin: 0; }
 .tip-wall-head p { margin: 6px 0 0; font-size: 17px; color: var(--text-soft); }
 .tip-wall-head p b { font-weight: 600; color: var(--text); }
 .tip-hold { flex: none; min-height: 44px; margin-left: auto; padding: 0 14px; border: 0; background: none; color: var(--text); font: 600 14px var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: 5px; }
 .tip-hold[aria-pressed="true"] { background: var(--raised); border-radius: 12px; }
-.tip-belt { display: flex; width: max-content; margin-top: 26px; padding-block: 6px; animation: tip-belt 42s linear infinite; }
-.tip-belt:hover, .tip-belt.held, .tip-wall:has(.tip-belt:hover, .tip-belt.held) .walks { animation-play-state: paused; }
-/* His paws on the cards' edge: the row's margin and padding, less the edge */
-.tip-wall-head .walks { align-self: flex-end; margin-bottom: -28px; }
-@keyframes tip-belt { to { transform: translateX(-50%); } }
+.tip-belt { margin-top: 23px; padding-block: 9px; cursor: grab; touch-action: pan-y pinch-zoom; }
+.tip-belt:focus-visible { outline-offset: -3px; }
+.tip-belt.pulled { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+.tip-belt > div { display: flex; width: max-content; will-change: transform; }
+/* His paws on the cards' edge: the row's margin and padding, less the edge. His
+   strip moves inside him, by tip.js as he goes. Standing and running, he is a
+   cell wider at the back, running at the front too, and turns round the same
+   middle */
+.tip-wall-head .zyper-side { align-self: flex-end; margin-bottom: -28px; overflow: hidden; background: none; animation: none; }
+.tip-wall-head .stands, .tip-wall-head .runs { margin-left: calc(-1px * var(--k)); transform-origin: calc(20px * var(--k)) 0; }
+.tip-wall-head .runs { margin-right: calc(-1px * var(--k)); }
+.tip-wall-head .zyper-side > i { display: block; width: calc(var(--w) * var(--n) * var(--k)); height: 100%; background: var(--strip) 0 0 / 100% 100% no-repeat; will-change: transform; }
+.tip-wall-head .stands > i { animation: zyper-stands var(--t) steps(var(--n)) infinite; }
+@keyframes zyper-stands { from { transform: none; } to { transform: translateX(-100%); } }
 .tip-belt ul { display: flex; align-items: stretch; list-style: none; margin: 0; padding: 0; }
 .tip-belt li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; align-content: center; flex: none; box-sizing: border-box; width: 312px; margin: 0 12px; padding: 16px 18px; background: var(--ground); box-shadow: 0 -4px var(--edge), 0 4px var(--edge), -4px 0 var(--edge), 4px 0 var(--edge); }
 .tip-belt img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
@@ -208,6 +218,7 @@
 @media (prefers-reduced-motion: reduce) {
   .tip-page *, .tip-page *::before, .tip-page *::after { animation: none !important; transition: none !important; }
   .tip-up { opacity: 1; }
-  .tip-belt { width: auto; overflow-x: auto; }
+  .tip-belt { overflow-x: auto; cursor: auto; touch-action: auto; }
+  .tip-belt > div, .tip-wall-head .zyper-side > i { transform: none !important; }
   .tip-belt ul[aria-hidden], .tip-hold { display: none; }
 }
