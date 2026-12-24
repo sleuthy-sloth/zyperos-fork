@@ -12,7 +12,7 @@ pins: versions, commits and sha256 sums.
   patches/linux/                     ROCKNIX's H700 patch stack (patches/linux/README)
   dts/                               the two device trees (dts/README)
   firmware/                          the panel descriptors the kernel embeds
-  u-boot/                            the U-Boot fragment and its two patches
+  u-boot/                            the U-Boot fragment and its patches
   bootloader/                        u-boot-sunxi-with-spl.bin, TF-A + U-Boot, built
   boot-prelude.cmd, boot-slot.cmd    the boot script
   genimage.cfg, post-image.sh        the card
@@ -151,16 +151,32 @@ U-Boot built around it, from
   `aa1793fff49a1b5a6a877c278a0df0a188e2b1f2`, BSD-3-Clause, `PLAT=sun50i_h616`;
 - U-Boot v2026.04, commit `88dc2788777babfd6322fa655df549a019aa1e69`,
   GPL-2.0-or-later, `anbernic_rg35xx_h700_defconfig` with
-  `u-boot/u-boot-rg35xxsp.fragment`, and two patches
-  (`u-boot/patches/0001-h700-dram.patch`, from ROCKNIX's H700 U-Boot package,
-  and `0002-axp717-charge-only-boot.patch`), both GPL-2.0-or-later as U-Boot
-  is.
+  `u-boot/u-boot-rg35xxsp.fragment`, and the patches in `u-boot/patches`
+  (`0001-h700-dram.patch`, from ROCKNIX's H700 U-Boot package,
+  `0002-axp717-charge-only-boot.patch`, and `0003` to `0005`, the two
+  memories below), all GPL-2.0-or-later as U-Boot is.
 
 The committed blob is 639521 bytes, sha256
 `72acd0ca79bf66352060c713274ce7ec1b97a3e25d59775be5fcbf582eaf524e`.
 `scripts/build-rg35xxsp-bootloader.sh` builds it with both commits and their
 sha256 sums pinned; `THIRD-PARTY.md` credits them. `make rg35xxsp-bootloader`
 rebuilds it.
+
+### The two memories
+
+The SP is built with LPDDR4, whose supply is 1.1 V, or with LPDDR3 at 1.2 V.
+U-Boot has one memory type per build, and with the wrong one nothing comes on,
+not even the light. So before it sets a supply, SPL reads the four pins the
+H700's own boot0 tells the boards apart by, PH6, PH7, PH8 and PH10
+(`0003-h700-lpddr3-by-strap.patch`): PH6 alone low, ten times in a row, is
+LPDDR3, and any other answer is LPDDR4 at 1.1 V, as before 1.1.3. 1.2 V is too
+much for LPDDR4, so a board the pins do not tell clearly never gets it.
+
+U-Boot's tree (`0005`) and Linux's (`dts/`) give the memory's supply a range
+from 1.1 V to 1.2 V, so neither changes what SPL set. A system from before 1.1.3
+has 1.1 V alone: it must not run on an SP with LPDDR3. The log's
+`rg35xxsp: memory supply` line says which one a unit has. `make
+check-rg35xxsp-memory` runs the choice on made-up pins.
 
 ## The patches
 

@@ -61,7 +61,7 @@ command -v "$CROSS_COMPILE"gcc >/dev/null 2>&1 || {
 	exit 1
 }
 command -v patch >/dev/null 2>&1 || {
-	echo "rg35xxsp-bootloader: no patch(1): the board's two U-Boot patches are applied with it" >&2
+	echo "rg35xxsp-bootloader: no patch(1): the board's U-Boot patches are applied with it" >&2
 	exit 1
 }
 command -v swig >/dev/null 2>&1 || {
@@ -136,9 +136,10 @@ make -s ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" "$UBOOT_DEFCONFIG"
 scripts/kconfig/merge_config.sh -m -O . .config \
 	"$BOARD/u-boot/u-boot-rg35xxsp.fragment" >/dev/null
 make -s ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
-# The lines the boot budget and the charge-only patch stand on: a config that
-# lost one is not this board's.
-for want in CONFIG_AXP_DISABLE_BOOT_ON_POWERON=y CONFIG_BOOTDELAY=0; do
+# The lines the boot budget, the charge-only patch and the two memories stand
+# on: a config that lost one is not this board's.
+for want in CONFIG_AXP_DISABLE_BOOT_ON_POWERON=y CONFIG_BOOTDELAY=0 \
+	CONFIG_SUNXI_DRAM_H616_LPDDR4=y CONFIG_SUNXI_DRAM_H700_STRAP=y CONFIG_AXP_DCDC3_VOLT=1100; do
 	grep -qx "$want" .config || {
 		echo "rg35xxsp-bootloader: .config lost $want" >&2
 		exit 1

@@ -55,6 +55,10 @@ board. The file says only what the chain does not.
                                 amux-count 0, rumble on &pwm channel 2
                                 (pwm-names "enable", rumble boosts), and
                                 poll-interval 10 for input_setup_polling().
+  reg_dcdc3 (vdd-dram)          2024.dts, whose 1.1 V alone the ZyperOS tree
+                                makes 1.1 V to 1.2 V: LPDDR4's and LPDDR3's,
+                                and the boot loader sets the unit's own
+                                (../README.md, "The two memories").
   gpio-keys-lid                 inherited: sun50i-h700-anbernic-rg35xx-sp.dts
                                 (PE7, SW_LID, wakeup-source).
   gpio-keys-volume              inherited: 2024.dts (volume up/down on PE1/PE2).
