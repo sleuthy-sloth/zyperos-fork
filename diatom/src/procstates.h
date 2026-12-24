@@ -13,8 +13,8 @@
 /* Whether this handheld can save a game that is a process of its own, a
  * Java phone game's (diatom/src/procstate.h): it has CRIU, and a kernel with
  * process number spaces and checkpoints (/proc/PID/timers comes with
- * CONFIG_CHECKPOINT_RESTORE). A handheld without them, as those on a 4.9
- * kernel are, has none of those states. One answer for the two that ask:
+ * CONFIG_CHECKPOINT_RESTORE). A handheld whose image is made without CRIU
+ * has none of those states. One answer for the two that ask:
  * Diatom, before it takes such a state, and the launcher (src/controls.c,
  * ctl_has_states), for the rows and hotkeys it shows. */
 
