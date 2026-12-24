@@ -35,8 +35,8 @@ class Hush:
 
     def words(self, text):
         out = []
-        for m in re.finditer(r'"([^"]*)"|(\S+)', text):
-            out.append(self.expand(m.group(1) if m.group(1) is not None else m.group(2)))
+        for m in re.finditer(r'"([^"]*)"|\'([^\']*)\'|(\S+)', text):
+            out.append(m.group(2) if m.group(2) is not None else self.expand(m.group(1) if m.group(1) is not None else m.group(3)))
         return out
 
     @staticmethod
@@ -139,7 +139,7 @@ class Hush:
                 pend = s + ' '
                 continue
             pend = ''
-            out += [t.strip() for t in re.split(r';\s+(?=(?:[^"]*"[^"]*")*[^"]*$)', s) if t.strip()]
+            out += [t.strip() for t in re.split(r';\s+(?=(?:[^"\']|"[^"]*"|\'[^\']*\')*$)', s) if t.strip()]
         return out
 
     def run(self, text):

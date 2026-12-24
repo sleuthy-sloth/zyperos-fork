@@ -98,7 +98,7 @@ A start that reaches the home and then fails at once is not a good start. So the
 | The `ZyperOS` folder (the launcher, Diatom, the cores) | The file `.trial` in that folder | A script of the system, before `launch.sh` starts |
 | The system (the kernel, the device tree, the system partition) | `bootstate.txt` on the boot partition | The script in U-Boot, at step 3 |
 
-A kernel or a device tree that U-Boot cannot start needs no count. The script tries it once more and then starts the other system at once. If there is no other system that starts, the TrimUI handhelds and the RG35XX SP turn off. On the others the screen stays dark: hold **POWER** for ten seconds. Then write the card again.
+A kernel or a device tree that U-Boot cannot start needs no count. The script tries it once more and then starts the other system at once. If there is no other system that starts, the handheld turns off: write the card again.
 
 ## How long it takes
 
