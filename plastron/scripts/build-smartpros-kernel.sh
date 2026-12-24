@@ -43,7 +43,16 @@ BSP_SHA256=237af614d0556a820ec7b9fc0e52414644155c922f3d26054b2d16ba5208463f
 KDIR=${KERNEL_DIR:-/work/$DEV-kernel}
 SRC=${KERNEL_SRC:-$KDIR/linux}
 OUT=${KERNEL_OUT:-$KDIR/out}
-export KBUILD_BUILD_VERSION=${KBUILD_BUILD_VERSION:-1}
+# What it states about apps (board/$DEV/linux/apps-level), as a word of its
+# version text: "#1 zyapps=1 SMP ...". Not in the release, which the modules
+# carry; no file, no word
+APPS_LEVEL=
+f=/src/buildroot/board/$DEV/linux/apps-level
+if [ -f "$f" ]; then
+	APPS_LEVEL=$(sed '/^#/d' "$f")
+	echo "$APPS_LEVEL" | grep -qxE '[1-9][0-9]{0,3}' || { echo "$(basename "$0"): $f has no number from 1 to 9999" >&2; exit 1; }
+fi
+export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-1}${APPS_LEVEL:+ zyapps=$APPS_LEVEL}"
 export KBUILD_BUILD_TIMESTAMP=${KBUILD_BUILD_TIMESTAMP:-Wed Oct 14 00:00:00 UTC 2026}
 export KBUILD_BUILD_USER=${KBUILD_BUILD_USER:-plastron}
 export KBUILD_BUILD_HOST=${KBUILD_BUILD_HOST:-plastron}
@@ -129,4 +138,6 @@ done
 if [ "$DEV" = smartpros ]; then
 	python3 -I /src/scripts/smartpros-motor-check.py --dtb "$IMAGES/$DEV.dtb" --dtc "$OUT/scripts/dtc/dtc"
 fi
+[ -z "$APPS_LEVEL" ] || strings "$IMAGES/Image" | grep "^Linux version" | grep -q " zyapps=$APPS_LEVEL " ||
+	{ echo "$(basename "$0"): the kernel does not state zyapps=$APPS_LEVEL" >&2; exit 1; }
 strings "$IMAGES/Image" | grep -m1 "^Linux version"
