@@ -153,6 +153,7 @@
 #include <unistd.h>
 
 #include "libretro.h"
+#include "diatom_rate.h"
 
 #define BASE_W 256
 #define BASE_H 224
@@ -573,6 +574,73 @@ static void frame_late(void)
 	spend_us(us);
 }
 
+/* STUBCORE_RATE=period:kind:drawn:undrawn,...: the stub as ZyperOS's PPSSPP
+ * with Frame Rate on Auto (src/diatom_rate.h), from each of the game's
+ * refreshes on: kind 60 for a game that shows a picture at every one, 30 for
+ * a film that shows one at every second one by itself; `drawn` and `undrawn`
+ * are what a picture costs drawn and left out, us. A picture left out and
+ * the drawn one after it come in one call. STUBCORE_RATE_OWN=1: a God of
+ * War, whose own wait makes the 30. STUBCORE_RATE_LOG=path: a line a call,
+ * the refresh it began at, how many it lasted, the pictures left out (a for
+ * the frontend's late one, l for the limit's, - for none) and the limit. */
+static struct { long from, kind, drawn, undrawn; } rate_at[8];
+static int rate_n, rate_own, rate_gap;
+static long rate_period;
+static diatom_rate *rate_shared;
+static FILE *rate_log;
+
+static void rate_load(void)
+{
+	const char *e = getenv("STUBCORE_RATE"), *l = getenv("STUBCORE_RATE_LOG");
+
+	rate_n = rate_gap = 0;
+	rate_period = 0;
+	rate_shared = NULL;
+	if (rate_log) fclose(rate_log);
+	rate_log = l && *l ? fopen(l, "w") : NULL;
+	while (e && *e && rate_n < 8 &&
+	       sscanf(e, "%ld:%ld:%ld:%ld", &rate_at[rate_n].from, &rate_at[rate_n].kind,
+	              &rate_at[rate_n].drawn, &rate_at[rate_n].undrawn) == 4) {
+		rate_n++;
+		e = strchr(e, ',');
+		if (e) e++;
+	}
+	if (!rate_n) return;
+	rate_own = getenv("STUBCORE_RATE_OWN") != NULL;
+	if (!env || !env(DIATOM_ENVIRONMENT_GET_RATE, &rate_shared)) rate_shared = NULL;
+}
+
+/* A call's cost, and in `span` the refreshes it lasts */
+static long rate_run(void)
+{
+	int i = 0;
+	long cost;
+	char out = '-';
+	bool limit;
+
+	while (i + 1 < rate_n && rate_period >= rate_at[i + 1].from) i++;
+	limit = rate_shared && __atomic_load_n(&rate_shared->limit, __ATOMIC_RELAXED);
+	if (rate_shared) {
+		__atomic_store_n(&rate_shared->judged, 1, __ATOMIC_RELAXED);
+		__atomic_store_n(&rate_shared->own_wait, rate_own, __ATOMIC_RELAXED);
+	}
+	if (limit && !rate_own && rate_gap == 1) {
+		out = 'l';
+		__atomic_add_fetch(&rate_shared->left_out, 1, __ATOMIC_RELAXED);
+	} else if (frame_unshown) {
+		out = 'a';
+	}
+	rate_gap = rate_at[i].kind == 30 || (limit && rate_own) ? 2 : 1;
+	cost = rate_at[i].drawn + (out != '-' ? rate_at[i].undrawn : 0);
+	span = (unsigned)(rate_gap * (out != '-' ? 2 : 1));
+	if (rate_log) {
+		fprintf(rate_log, "%ld %u %c %d\n", rate_period, span, out, limit);
+		fflush(rate_log);
+	}
+	rate_period += span;
+	return cost;
+}
+
 static void frame_cost(void)
 {
 	struct timespec d;
@@ -581,6 +649,7 @@ static void frame_cost(void)
 	for (int i = 0; i < cost_at_n; i++)
 		if ((long)frame >= cost_at_frame[i]) frame_cost_us = cost_at_us[i];
 	cost = drawn_cost_us > 0 && !frame_unshown ? drawn_cost_us : frame_cost_us;
+	if (rate_n) cost = rate_run();
 	if (cost <= 0) { frame_late(); return; }
 	/* On the test clock, exactly the cost, precise or not */
 	if (tclock_spend) {
@@ -736,6 +805,7 @@ bool retro_load_game(const struct retro_game_info *game)
 	}
 	{
 		const char *e = getenv("STUBCORE_SHOWN_LOG");
+		rate_load();
 		if (shown_log) fclose(shown_log);
 		shown_log = e && *e ? fopen(e, "w") : NULL;
 	}

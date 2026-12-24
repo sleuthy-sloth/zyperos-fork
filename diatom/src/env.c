@@ -23,6 +23,7 @@
 #include "mic.h"
 #include "player2.h"
 #include "stick.h"
+#include "autorate.h"
 
 /* Experimental commands carry 0x10000, and the same command reads the same
  * with or without it. ONLY that bit: RetroArch's private commands sit at
@@ -564,6 +565,12 @@ static bool env_cb(unsigned cmd, void *data)
 		g_frame_status = cb ? cb->callback : NULL;
 		return true;
 	}
+
+	/* A core that can hold a game at 30 (diatom_rate.h) */
+	case DIATOM_ENVIRONMENT_GET_RATE:
+		if (!data) return false;
+		*(diatom_rate **)data = autorate_shared();
+		return true;
 
 	/* ---- paths - supplied by the host, never by the port ----------------- */
 	/* Handed out of buffers of Diatom's own, PATH_MAX long and zero past the

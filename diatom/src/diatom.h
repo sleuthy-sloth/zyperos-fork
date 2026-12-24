@@ -480,6 +480,9 @@ typedef struct {
 	 * paced by its sound (PPSSPP) is late by its turns' work against the
 	 * sound they brought, not by the schedule (main.c, sound_debt_us). */
 	char frameskip[16];
+	/* RUN: 30 for a PSP game Frame Rate's Auto starts at an even 30, as it
+	 * was the last time; anything else is up to 60 (autorate.h) */
+	int  framerate;
 	/* RUN: "medium" or "light" caps the clocks for a system that keeps its
 	 * speed under them; empty or anything else is full. See diatom_port_power. */
 	char power[16];

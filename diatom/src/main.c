@@ -22,6 +22,7 @@
 #include <sys/stat.h>
 #include <zlib.h>
 
+#include "autorate.h"
 #include "cheats.h"
 #include "cheevos.h"
 #include "chord.h"
@@ -78,6 +79,7 @@ typedef struct diatom_session {
 	/* RUN frameskip=steady: as late, but while frames run late exactly
 	 * every second one is drawn (no launcher sends it now; see diatom.h) */
 	bool          late_steady;
+	int           framerate;  /* RUN framerate=: 30, or up to 60 (autorate.h) */
 	bool          stylus;     /* --stylus: start with stylus mode on (tests) */
 	/* RUN power=: the clock ceiling the system keeps its speed under, a
 	 * DIATOM_POWER_ level. See diatom_port_power and power_trouble. */
@@ -1257,6 +1259,7 @@ static void usage(void)
 		"              [--layout stacked|focus|single] [--swap] [--stylus]\n"
 		"              [--frameskip late|steady]  leave a late frame undrawn, at 1x too;\n"
 		"                                  steady: every second one while late\n"
+		"              [--framerate 30]    a PSP game on Frame Rate's Auto starts at 30\n"
 		"              [--power light|medium]  run under that clock ceiling\n"
 		"              [--pace smooth]     the display's rate where close, one frame a refresh\n"
 		"              [--controller <n>]  libretro controller type for port 0\n"
@@ -2709,6 +2712,7 @@ static void bg_report(bool wait, bool apply)
 		break;
 	case DIATOM_BG_LOAD:
 		if (apply && ok) diatom_rumble_forget();
+		if (apply && ok) autorate_moved();
 		/* A state may carry the core's codes away: handed again */
 		if (apply && ok) diatom_cheats_apply(g_core);
 		if (apply)
@@ -2753,6 +2757,7 @@ static bool game_msg(const diatom_msg *m)
 		}
 		if (diatom_state_load(g_core, m->path)) {
 			diatom_rumble_forget();
+			autorate_moved();
 			diatom_cheats_apply(g_core);
 			diatom_proto_send("LOADED\tpath=%s", m->path);
 		} else {
@@ -2768,6 +2773,7 @@ static bool game_msg(const diatom_msg *m)
 		 * the title screen and nothing in progress survived. */
 		diatom_cheevos_runtime_reset();
 		diatom_rumble_forget();
+		autorate_moved();
 		/* A core may clear its codes with the reset: handed again */
 		diatom_cheats_apply(g_core);
 		diatom_proto_send("RESETDONE");
@@ -3332,6 +3338,7 @@ static int run_session_inner(const diatom_session *sn)
 			diatom_proto_send("ERROR\tcode=core_missing\tmsg=%s", sn->core);
 		return 3;
 	}
+	autorate_load(sn->framerate);
 	diatom_env_bind(g_core, &g_policy, &g_caps);
 
 	g_core->get_system_info(&si);
@@ -3730,6 +3737,7 @@ static int run_session_inner(const diatom_session *sn)
 	diatom_now_begin(sn->core, sn->rom, av.timing.fps);
 	emumeter_begin(&em, av.timing.fps, core_sound_rate, frames,
 	               __atomic_load_n(&g_sound_made, __ATOMIC_RELAXED), g_pictures, 0);
+	autorate_begin(av.timing.fps);
 	hud_hide();
 
 	g_hold_sn = sn;
@@ -3801,6 +3809,7 @@ static int run_session_inner(const diatom_session *sn)
 		                                          (double)g_present_frames
 		                                        : FAST_PRESENT_GUESS_US);
 		int ran = 0;
+		double turn_busy = 0.0, turn_made = 0.0;   /* autorate_turn's */
 
 		g_frame_fresh = false;
 		g_audio_fast = fast;
@@ -4364,6 +4373,7 @@ static int run_session_inner(const diatom_session *sn)
 					next_us = (double)diatom_port_now_us();
 					g_turn_sound = 0;
 					sound_debt_us = 0.0;
+					autorate_pause();
 					{
 						/* The window's clock restarts where the game's now is
 						 * (the menu's time is in paused_us), and the sound a
@@ -4451,6 +4461,8 @@ static int run_session_inner(const diatom_session *sn)
 				const double busy = (double)(diatom_port_now_us() - batch_t0) -
 				                    (double)(diatom_audio_held_us() - held_us0);
 
+				turn_busy = busy;
+				turn_made = us;
 				sound_debt_us += busy - us;
 				if (sound_debt_us < 0.0) sound_debt_us = 0.0;
 				if (sound_debt_us > frame_us * 4.0) sound_debt_us = frame_us * 4.0;
@@ -4551,6 +4563,8 @@ static int run_session_inner(const diatom_session *sn)
 
 			step_us += turn_us;
 			if (fast) fast_us += turn_us;
+			if (turn_made > 0.0) autorate_turn(turn_us, turn_busy, turn_made, !last_shown);
+			else autorate_pause();
 		}
 	}
 
@@ -4569,6 +4583,7 @@ static int run_session_inner(const diatom_session *sn)
 	 * resets the hold). */
 	diatom_rumble_hold(true);
 	diatom_audio_hold(false);
+	autorate_end();
 	diatom_port_fast_clock(false, false);
 	diatom_port_power(DIATOM_POWER_FULL);
 	/* And player 2's file goes now, before EXIT, so it is gone by the time
@@ -4774,6 +4789,7 @@ int main(int argc, char **argv)
 	const char *channels = "stereo";
 	bool list_options = false, stylus = false, vk_check = false;
 	const char *frameskip = "";
+	int framerate = 60;
 	const char *power = "";
 	const char *pace = "";
 	unsigned controller = 0;
@@ -4838,6 +4854,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--screens") && i + 1 < argc)
 			screens = (int)strtol(argv[++i], NULL, 10);
 		else if (!strcmp(argv[i], "--frameskip") && i + 1 < argc) frameskip = argv[++i];
+		else if (!strcmp(argv[i], "--framerate") && i + 1 < argc) framerate = (int)strtol(argv[++i], NULL, 10);
 		else if (!strcmp(argv[i], "--power") && i + 1 < argc) power = argv[++i];
 		else if (!strcmp(argv[i], "--pace") && i + 1 < argc) pace = argv[++i];
 		else if (!strcmp(argv[i], "--sgb") && i + 1 < argc) diatom_sgb_set(diatom_sgb_parse(argv[++i]));
@@ -5050,6 +5067,7 @@ int main(int argc, char **argv)
 			sn.screens    = m.screens;
 			sn.late_skip  = !strcmp(m.frameskip, "late") || !strcmp(m.frameskip, "steady");
 			sn.late_steady = !strcmp(m.frameskip, "steady");
+			sn.framerate  = m.framerate;
 			sn.power      = !strcmp(m.power, "light")  ? DIATOM_POWER_LIGHT
 			              : !strcmp(m.power, "medium") ? DIATOM_POWER_MEDIUM
 			              : DIATOM_POWER_FULL;
@@ -5106,7 +5124,7 @@ int main(int argc, char **argv)
 			.strength = start_strength,
 			.list_only = list_options, .screens = screens,
 			.late_skip = !strcmp(frameskip, "late") || !strcmp(frameskip, "steady"),
-			.late_steady = !strcmp(frameskip, "steady"), .stylus = stylus,
+			.late_steady = !strcmp(frameskip, "steady"), .framerate = framerate, .stylus = stylus,
 			.power = !strcmp(power, "light")  ? DIATOM_POWER_LIGHT
 			       : !strcmp(power, "medium") ? DIATOM_POWER_MEDIUM
 			       : DIATOM_POWER_FULL,
