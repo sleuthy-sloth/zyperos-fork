@@ -20,10 +20,10 @@
  *     writing those;
  *   - the unit: a joypad that reads its sticks from an ADC (its node's
  *     io-channels) reads millivolts (plastron's
- *     9-px2-joypad-stick-millivolts), so reaches kept with no unit, the
- *     ADC's count, are converted once at the start and given, and deleted
- *     only where they cannot be; a calibration kept now says "mV" and is given; Reset deletes the unit; without
- *     io-channels (brick-pad) reaches with no unit are given as before;
+ *     9-px2-joypad-stick-millivolts), whose reaches have keys of their own
+ *     (stick.mv.*): the ADC's count's are converted into them once and stay
+ *     as they were for an older version, and Reset deletes both; without
+ *     io-channels (brick-pad) the first keys are given as before;
  *   - the measure (the lab's rules): no spin before both sticks rest, a
  *     stick held pushed never rests; the left stick spun round its edge
  *     done once every way counts and the outline has held still 1 s, then
@@ -540,81 +540,70 @@ int main(void)
 		}
 	}
 
-	/* The unit (rocknix_sticks.c's unit): without io-channels, brick-pad's,
-	 * reaches kept with no unit are given and kept with none; with them,
-	 * the ADC's joypad's, reaches with no unit are the ADC's count, 1024/1800
-	 * of a millivolt read: converted once at the start; kept now,
-	 * "mV", and given */
+	/* The unit (rocknix_sticks.c's unit and mv_of_count) */
 	{
 		static const int reach[STICKCAL_DIRS] = { 652, 900, 831, 707, 900, 615, 817, 788 };
 		static const int four[4] = { 1150, 1580, 1460, 1240 };
-		char path[128], kept[16];
+		/* The driver's own numbers for these pushes read in millivolts
+		 * (its integer arithmetic, dead zone 64), to 1 in 100 */
+		static const int mv[STICKCAL_DIRS] = { 1196, 1632, 1511, 1293, 1632, 1131, 1486, 1435 };
+		static const char *const mvkey[STICKCAL_DIRS] = {
+			"stick.mv.x.neg", "stick.mv.x.pos", "stick.mv.y.neg", "stick.mv.y.pos",
+			"stick.mv.rx.neg", "stick.mv.rx.pos", "stick.mv.ry.neg", "stick.mv.ry.pos",
+		};
+		char path[128];
 
 		files_fresh();
 		for (i = 0; i < STICKCAL_DIRS; i++) db_set_int(d, stickcal_key(i), reach[i]);
-		db_del(d, "stick.unit");
 		n = apply_at(d, dir);
-		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "no io-channels: reaches with no unit given to %d", n);
-		stickcal_keep(d, 0, four);
-		CHECK(!db_has(d, "stick.unit"), "no io-channels: a unit kept");
-
-		/* The driver's own numbers for these pushes read in millivolts
-		 * (its integer arithmetic, dead zone 64, a stick spun at each
-		 * length), to 1 in 100; the second start leaves them as they are */
-		static const int mv[STICKCAL_DIRS] = { 1196, 1632, 1511, 1293, 1632, 1131, 1486, 1435 };
-		int once[STICKCAL_DIRS];
+		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "no io-channels: the first unit's reaches given to %d", n);
+		for (i = 0; i < STICKCAL_DIRS; i++)
+			CHECK(!db_has(d, mvkey[i]), "no io-channels: %s kept", mvkey[i]);
 
 		prop("io-channels", 1);
 		prop("button-adc-deadzone", 64);
 		files_fresh();
-		for (i = 0; i < STICKCAL_DIRS; i++) db_set_int(d, stickcal_key(i), reach[i]);
-		db_del(d, "stick.unit");
 		n = apply_at(d, dir);
-		db_get_str(d, "stick.unit", kept, sizeof kept, "");
-		CHECK(n == STICKCAL_DIRS && !strcmp(kept, "mV"), "io-channels: the count's reaches given to %d, unit \"%s\"", n, kept);
+		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "io-channels: the count's reaches given to %d", n);
 		for (i = 0; i < STICKCAL_DIRS; i++) {
-			once[i] = db_get_int(d, stickcal_key(i), 0);
-			CHECK(abs(once[i] - mv[i]) * 100 <= mv[i], "io-channels: %s %d became %d, not %d",
-			      stickcal_name(i), reach[i], once[i], mv[i]);
-			CHECK(atoi(file(i)) == stickcal_gain(once[i]), "io-channels: %s given %s", stickcal_name(i), file(i));
+			int now = db_get_int(d, mvkey[i], 0);
+
+			CHECK(abs(now - mv[i]) * 100 <= mv[i], "io-channels: %s %d became %d, not %d",
+			      stickcal_name(i), reach[i], now, mv[i]);
+			CHECK(atoi(file(i)) == stickcal_gain(now), "io-channels: %s given %s", stickcal_name(i), file(i));
+			CHECK(db_get_int(d, stickcal_key(i), 0) == reach[i],
+			      "io-channels: %s changed, which an older version reads", stickcal_key(i));
 		}
-		apply_at(d, dir);
-		for (i = 0; i < STICKCAL_DIRS; i++)
-			CHECK(db_get_int(d, stickcal_key(i), 0) == once[i], "io-channels: %s converted twice", stickcal_name(i));
 
-		/* A push the millivolts take past full scale is full scale; one
-		 * that is no reach, or a unit nobody knows, deletes them all */
-		db_set_int(d, stickcal_key(0), 1100);
-		db_del(d, "stick.unit");
-		apply_at(d, dir);
-		CHECK(db_get_int(d, stickcal_key(0), 0) == STICKCAL_FULL, "io-channels: 1100 is not full scale");
-		db_set_int(d, stickcal_key(0), 0);
-		db_del(d, "stick.unit");
-		files_fresh();
-		n = apply_at(d, dir);
-		CHECK(n == 0 && !stickcal_kept(d) && !db_has(d, "stick.unit"), "io-channels: a reach of 0 kept, or given to %d", n);
-		db_set_int(d, stickcal_key(0), 900);
-		db_set_str(d, "stick.unit", "furlongs");
-		apply_at(d, dir);
-		CHECK(!stickcal_kept(d) && !db_has(d, "stick.unit"), "a unit nobody knows left kept");
-
+		/* A calibration made now is the one given, and an older version's
+		 * stays its own: one made there later does not replace it */
 		stickcal_keep(d, 0, four);
 		stickcal_keep(d, 1, four);
-		db_get_str(d, "stick.unit", kept, sizeof kept, "");
-		CHECK(!strcmp(kept, "mV"), "io-channels: kept in \"%s\", not mV", kept);
+		db_set_int(d, stickcal_key(0), 500);
 		files_fresh();
 		n = apply_at(d, dir);
-		CHECK(n == STICKCAL_DIRS && stickcal_kept(d), "io-channels: reaches kept in mV given to %d", n);
-		for (i = 0; i < STICKCAL_DIRS; i++) {
-			char want[16];
+		CHECK(n == STICKCAL_DIRS, "io-channels: reaches kept in millivolts given to %d", n);
+		for (i = 0; i < STICKCAL_DIRS; i++)
+			CHECK(db_get_int(d, mvkey[i], 0) == four[i % 4] && atoi(file(i)) == stickcal_gain(four[i % 4]),
+			      "io-channels: %s kept as %d, given %s", mvkey[i], db_get_int(d, mvkey[i], 0), file(i));
+		CHECK(db_get_int(d, stickcal_key(0), 0) == 500, "io-channels: the older version's reach changed");
 
-			snprintf(want, sizeof want, "%d\n", stickcal_gain(four[i % 4]));
-			CHECK(!strcmp(file(i), want), "io-channels, mV: %s \"%s\", not %s", stickcal_name(i), file(i), want);
-		}
-		files_fresh();
+		/* Reset takes both away, so the next start converts nothing */
 		reset_at(d, dir);
-		CHECK(!stickcal_kept(d) && !db_has(d, "stick.unit"), "Reset left the reaches or their unit");
+		files_fresh();
+		n = apply_at(d, dir);
+		CHECK(n == 0 && !stickcal_kept(d) && !db_has(d, stickcal_key(0)), "Reset came back: %d given", n);
 
+		/* Past full scale is full scale; no reach is left out alone */
+		db_set_int(d, stickcal_key(0), 1100);
+		db_set_int(d, stickcal_key(1), 0);
+		apply_at(d, dir);
+		CHECK(db_get_int(d, mvkey[0], 0) == STICKCAL_FULL && !db_has(d, mvkey[1]),
+		      "io-channels: 1100 became %d, and 0 %d", db_get_int(d, mvkey[0], 0), db_get_int(d, mvkey[1], -1));
+		reset_at(d, dir);
+
+		snprintf(path, sizeof path, "%s/of_node/button-adc-deadzone", dir);
+		unlink(path);
 		snprintf(path, sizeof path, "%s/of_node/io-channels", dir);
 		unlink(path);
 	}

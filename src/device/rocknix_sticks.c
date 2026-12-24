@@ -178,7 +178,7 @@ int rocknix_sticks_own(const char *dir)
 	return rocknix_sticks_write(dir, g);
 }
 
-/* What a read at the measure counts in: "mV" for a joypad that reads its
+/* What a read at the measure counts in: "mv" for a joypad that reads its
  * sticks from an ADC (its node's io-channels: rocknix-singleadc-joypad,
  * which read the ADC's count, 1024/1800 of the millivolts, until
  * 9-px2-joypad-stick-millivolts); NULL, the first unit, for brick-pad's
@@ -189,7 +189,7 @@ static const char *unit_of_dir(const char *dir)
 
 	if (!*dir) return NULL;
 	snprintf(path, sizeof path, "%s/of_node/io-channels", dir);
-	return access(path, F_OK) == 0 ? "mV" : NULL;
+	return access(path, F_OK) == 0 ? "mv" : NULL;
 }
 
 /* A reach measured at gain 100 when the joypad read the ADC's count, as the
