@@ -601,6 +601,15 @@ static bool env_cb(unsigned cmd, void *data)
 	case MASK(RETRO_ENVIRONMENT_SET_VARIABLES):
 		diatom_options_define_vars(data);
 		return true;
+	case MASK(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY):
+		diatom_options_display(data);
+		return true;
+	case MASK(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK): {
+		const struct retro_core_options_update_display_callback *cb = data;
+
+		diatom_options_on_display(cb ? cb->callback : NULL);
+		return true;
+	}
 	case MASK(RETRO_ENVIRONMENT_GET_VARIABLE): {
 		struct retro_variable *v = data;
 		if (!v) return false;

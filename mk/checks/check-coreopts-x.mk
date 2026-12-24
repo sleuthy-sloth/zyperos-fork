@@ -15,7 +15,9 @@ CHECKS += check-coreopts-x
 #| the NES shelf's own menu (quiet with no pick, live after one, A asks first, Reset forgets it), and
 #| the shelf's question after a start that ended before its first frame (the stub's test setting
 #| dies as the game loads): asked on Cancel, not again for the same picks, again for changed ones;
-#| Reset forgets them and the game starts
+#| Reset forgets them and the game starts. And once, as the Pixel 2, the options a core hides: no
+#| row, the cursor staying on the option that was changed as rows over it come and go, a hidden
+#| option's pick kept, sent at the next start and forgotten by Reset
 
 # X on the in-game menu's pages end to end (tools/coreopts-x-check.py): Diatom
 # and its stub built first. Skipped without SDL2.

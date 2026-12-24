@@ -19,6 +19,9 @@
  *     Settings had nothing to step to on the DS, the N64 and the Saturn,
  *     and SETOPT took any value at all.
  *
+ *   - What a core shows and hides (SET_CORE_OPTIONS_DISPLAY): hidden= on
+ *     every line once it has said so, and none for a core that never does.
+ *
  * Offline and instant: it links src/options.c alone, with the protocol's
  * send and the log stubbed here.
  *
@@ -266,6 +269,101 @@ static void legacy(void)
 	check(!diatom_options_get("dsperate_jit"), "legacy: a forgotten core has no options");
 }
 
+/* What a core shows and hides (SET_CORE_OPTIONS_DISPLAY and its callback), as
+ * PPSSPP and Mupen64Plus-Next do it */
+static int g_asked;
+static bool ask_core(void)
+{
+	struct retro_core_option_display d = { "wordy", true };
+
+	/* The core shows Wordy where Short is enabled */
+	g_asked++;
+	d.visible = diatom_options_get("short") && !strcmp(diatom_options_get("short"), "enabled");
+	diatom_options_display(&d);
+	return true;
+}
+
+static bool says(const char *key, const char *hidden)
+{
+	char f[16];
+	const char *l = option_line(key), *got = l ? field(l, "hidden", f, sizeof f) : NULL;
+
+	return l && (hidden ? got && !strcmp(got, hidden) : !got);
+}
+
+static void listed(void)
+{
+	g_n = 0;
+	diatom_options_ask_display();
+	diatom_options_emit();
+}
+
+static void shown(void)
+{
+	static int core_a, core_b;
+	struct retro_core_option_display d = { "short", false };
+	char v[1100], l[1100];
+	int more;
+
+	diatom_options_bind(&core_a);
+	diatom_options_define_v2(&opts);
+	diatom_options_on_display(ask_core);
+	g_asked = 0;
+	listed();
+	check(says("short", NULL) && says("wordy", NULL), "a core that hides nothing: no hidden= on any line");
+	check(!g_asked, "and it is not asked, though it gave a callback");
+
+	diatom_options_display(&d);
+	listed();
+	check(says("short", "1"), "a hidden option says hidden=1");
+	check(says("odd", "0"), "and the others hidden=0, so the launcher knows this core hides");
+	check(g_asked == 1 && says("wordy", "1"), "the core is asked before the list goes out");
+	check(!strcmp(g_line[0], "OPTIONS\tcount=5"), "a hidden option is still listed and counted");
+	check(gather("gambatte_gb_internal_palette", v, l, sizeof v, &more) >= 1 && strstr(v, "PixelShift - Pack 1"),
+	      "a long list is whole with hidden= on its line");
+	check(!g_long, "and no line is too long");
+
+	check(diatom_options_set("short", "enabled") && !strcmp(diatom_options_get("short"), "enabled"),
+	      "a hidden option takes a value and the core reads it");
+	listed();
+	check(says("wordy", "0"), "a change in one option brings another back");
+	d.visible = true;
+	diatom_options_display(&d);
+	listed();
+	check(says("short", "0"), "and the core shows its own again");
+
+	d.key = "nothing_like_it";
+	diatom_options_display(&d);
+	diatom_options_display(NULL);
+	d.key = NULL;
+	diatom_options_display(&d);
+	listed();
+	check(!strcmp(g_line[0], "OPTIONS\tcount=5"), "a key the core never declared changes nothing");
+
+	d.key = "short";
+	d.visible = false;
+	diatom_options_display(&d);
+	diatom_options_define_v2(&opts);
+	listed();
+	check(says("short", "0"), "declared again, an option is shown until the core says otherwise");
+
+	diatom_options_bind(&core_b);
+	diatom_options_define_v2(&opts);
+	g_asked = 0;
+	listed();
+	check(says("short", NULL) && !g_asked, "another core's options are its own");
+
+	/* The core's code is gone after forget: its callback must be too */
+	diatom_options_forget(&core_a);
+	diatom_options_bind(&core_a);
+	diatom_options_define_v2(&opts);
+	d.visible = false;
+	diatom_options_display(&d);
+	g_asked = 0;
+	listed();
+	check(!g_asked && says("short", "1"), "a core opened again is not asked through its last callback");
+}
+
 int main(void)
 {
 	static char vals[20000], labs[20000], want[20000];
@@ -347,6 +445,7 @@ int main(void)
 	check(!strncmp(g_line[g_n - 1], "OPTION\tkey=wordy\t", 17), "and the lines end with the last option");
 
 	legacy();
+	shown();
 
 	printf("options: %d passed, %d failed\n", g_pass, g_fail);
 	return g_fail ? 1 : 0;

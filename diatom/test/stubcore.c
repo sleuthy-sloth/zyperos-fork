@@ -226,6 +226,37 @@ static struct retro_core_option_v2_definition mgba_defs[] = {
 	{ NULL, NULL, NULL, NULL, NULL, NULL, { { NULL, NULL } }, NULL },
 };
 static struct retro_core_options_v2 mgba_opts = { NULL, mgba_defs };
+/* STUBCORE_DISPLAY: the probe between two options its value shows and hides
+ * (SET_CORE_OPTIONS_DISPLAY): Under while it is probe-default, Above while
+ * it is any other, said at each load and in the callback, as PPSSPP says
+ * its own */
+static struct retro_core_option_v2_definition display_defs[] = {
+	{ "stubcore_above", "Above", NULL, NULL, NULL, NULL,
+	  { { "off", NULL }, { "on", NULL }, { NULL, NULL } }, "off" },
+	{ "stubcore_probe", "Probe", NULL, NULL, NULL, NULL,
+	  { { "probe-default", NULL }, { "probe-other", NULL }, { "probe-third", NULL },
+	    { "probe-fourth", NULL }, { "probe-fifth", NULL }, { NULL, NULL } },
+	  "probe-default" },
+	{ "stubcore_under", "Under", NULL, NULL, NULL, NULL,
+	  { { "off", NULL }, { "on", NULL }, { NULL, NULL } }, "off" },
+	{ NULL, NULL, NULL, NULL, NULL, NULL, { { NULL, NULL } }, NULL },
+};
+static struct retro_core_options_v2 display_opts = { NULL, display_defs };
+static bool display_update(void)
+{
+	struct retro_variable v = { "stubcore_probe", NULL };
+	struct retro_core_option_display d;
+	bool other;
+
+	other = env(RETRO_ENVIRONMENT_GET_VARIABLE, &v) && v.value && strcmp(v.value, "probe-default");
+	d.key = "stubcore_above";
+	d.visible = other;
+	env(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &d);
+	d.key = "stubcore_under";
+	d.visible = !other;
+	env(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, &d);
+	return true;
+}
 /* STUBCORE_MESSAGE "F:text": the core says `text` on frame F with
  * RETRO_ENVIRONMENT_SET_MESSAGE, as FCEUmm says what an FDS disk did */
 static long message_at = -1;
@@ -242,6 +273,12 @@ void retro_set_environment(retro_environment_t cb)
 	cb(RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME, &no_game);
 	/* As real cores declare theirs, from inside this call */
 	cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, getenv("STUBCORE_MGBA") ? &mgba_opts : &probe_opts);
+	if (getenv("STUBCORE_DISPLAY")) {
+		struct retro_core_options_update_display_callback up = { display_update };
+
+		cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, &display_opts);
+		cb(RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK, &up);
+	}
 	if (np && *np) {
 		int n = atoi(np);
 
@@ -440,6 +477,13 @@ static void report_load(const struct retro_game_info *game)
 
 	if (!env || !env(RETRO_ENVIRONMENT_GET_VARIABLE, &v)) v.value = NULL;
 	fprintf(stderr, "stubcore: probe=%s\n", v.value ? v.value : "(none)");
+	if (getenv("STUBCORE_DISPLAY")) {
+		struct retro_variable u = { "stubcore_under", NULL };
+
+		display_update();
+		if (!env(RETRO_ENVIRONMENT_GET_VARIABLE, &u)) u.value = NULL;
+		fprintf(stderr, "stubcore: under=%s\n", u.value ? u.value : "(none)");
+	}
 	if (getenv("STUBCORE_MGBA")) {
 		struct retro_variable m = { "mgba_gb_model", NULL }, b = { "mgba_sgb_borders", NULL };
 

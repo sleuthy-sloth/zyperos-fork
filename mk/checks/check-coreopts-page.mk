@@ -7,4 +7,4 @@ CHECKS += check-coreopts-page
 #| value; a long list carried on in OPTMORE lines (an OPTION line's more=, Gambatte's Internal
 #| Palette whole to Special 3 and past it), a value too long to keep left out and not cut with the
 #| labels still on their values, and 127 values with labels through the cache on lines it reads
-#| whole
+#| whole; and the rows of a core that hides some of its options (Diatom's hidden=)

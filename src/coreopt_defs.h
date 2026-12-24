@@ -42,6 +42,11 @@ typedef struct {
 	/* OPTMORE lines still to come for this option (its OPTION line's
 	 * more=), each adding values with codef_parse_more */
 	int  more;
+	/* The core's word on the row (Diatom's hidden=): `hides` where this core
+	 * shows and hides its options at all, `hidden` where it hides this one
+	 * now. The option is the same either way: its pick is kept and sent, and
+	 * Reset Core Settings takes it back. */
+	bool hides, hidden;
 	/* Which of the values= fields each value was: one Diatom could not
 	 * take back is left out, so labels= is matched by this */
 	unsigned char src[CODEFS_VALUES_MAX];
@@ -111,6 +116,23 @@ int codefs_load_allow(const char *path, const char *core,
  * one; dropped options free their blob. */
 void codefs_filter(codefs *io,
                    const char allow[][CODEFS_KEY_MAX], int n_allow);
+
+/* Whether the core shows and hides its options as others change, so the page
+ * asks for the list again after a change. */
+bool codefs_hides(const codefs *s);
+
+/* The options that have a row, in order: their places in `s` into `opt`
+ * (CODEFS_MAX of them). How many. */
+int codefs_rows(const codefs *s, int *opt);
+
+/* The row of `s->opt[i]`; where it has none now, the next one's shown, else
+ * the last. 0 with no rows. */
+int codefs_row_of(const codefs *s, int i);
+
+/* Takes what is hidden from `now`, the core's list asked for again, by key;
+ * an option `now` does not have stays as it is. True when some row came or
+ * went. */
+bool codefs_follow(codefs *s, const codefs *now);
 
 /* Index of `value` in `o->vals`, or -1. */
 int codef_value_index(const codef *o, const char *value);

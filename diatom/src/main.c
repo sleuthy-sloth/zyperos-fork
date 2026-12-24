@@ -2770,6 +2770,7 @@ static bool game_msg(const diatom_msg *m)
 		diatom_proto_send("RESETDONE");
 		return true;
 	case DIATOM_MSG_OPTIONS:
+		diatom_options_ask_display();
 		diatom_options_emit();
 		return true;
 	/* Auto Off's count (idle_note_input), here and not in the frame loop

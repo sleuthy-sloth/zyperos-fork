@@ -283,6 +283,12 @@ bool        diatom_options_set(const char *key, const char *value);
 bool        diatom_options_take_update(void);   /* consumes the flag */
 void        diatom_options_list(void);
 void        diatom_options_emit(void);   /* over the protocol, for a menu */
+/* What the core shows and hides (SET_CORE_OPTIONS_DISPLAY), its callback that
+ * brings that up to date (..._UPDATE_DISPLAY_CALLBACK), and calling it: with
+ * a game loaded and between its frames only - see options.c. */
+void        diatom_options_display(const struct retro_core_option_display *d);
+void        diatom_options_on_display(retro_core_options_update_display_callback_t fn);
+void        diatom_options_ask_display(void);
 /* Drop values the launcher set for a game that is now over - see options.c. */
 void        diatom_options_clear_pending(void);
 

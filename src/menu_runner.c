@@ -285,6 +285,13 @@ static menu_exit menu_run_body(app *a, const menu_style *st,
 		if (n > cap) n = cap;
 		if (n <= 0) return MENU_LEFT_GONE;
 
+		/* A build whose rows came or went moves the cursor with the row it
+		 * was on (Core Settings, menu_cursor_to), before anything reads it */
+		if (g_menu_sel_to >= 0) {
+			sel = g_menu_sel_to;
+			g_menu_sel_to = -1;
+		}
+
 		/* The list is rebuilt every frame and can shrink under the cursor -
 		 * a rescan finding fewer networks, a row going away. Clamp first,
 		 * then land on something live. */

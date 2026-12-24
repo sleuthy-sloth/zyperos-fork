@@ -22,6 +22,14 @@ typedef struct {
 	char            core[40];
 	codefs          defs;
 	int             sel;
+	/* The options with a row, by row: those the core does not hide now
+	 * (codefs_rows), as the last build had them */
+	int             opt[CODEFS_MAX];
+	int             nopt;
+	/* A value was sent since the core was last asked what it hides, and the
+	 * option it was, which keeps the cursor; -1 for Reset Core Settings */
+	bool            sent;
+	int             sent_at;
 	unsigned char   sound[CODEFS_MAX + 4];
 	menu_choice     choice[CODEFS_MAX + 4];
 	const char     *labels[CODEFS_MAX][CODEFS_VALUES_MAX];

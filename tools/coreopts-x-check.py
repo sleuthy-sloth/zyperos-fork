@@ -40,6 +40,12 @@ setting start-crash (STUBCORE_MGBA's stubcore_start) dies as the game loads;
 the shelf asks, on Cancel; B keeps the pick and a second start that dies the
 same way asks nothing; a pick more and it asks again, Reset forgets both, and
 the game starts.
+
+And before all of it, once, as the Pixel 2 (the page is one on every
+handheld), rows the core hides (STUBCORE_DISPLAY): an option with no row now
+is left out; the cursor stays on the option that was changed as the rows
+over it come and go, from its list too; a hidden option keeps its pick, the
+next start has it, and Reset forgets it. `--display` runs that part alone.
 """
 import importlib.machinery
 import importlib.util
@@ -488,7 +494,105 @@ def pick_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
     wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
 
 
-def run(desk, tmp, device):
+def display_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
+    """Rows a core hides (STUBCORE_DISPLAY): Under has a row while the Probe
+    is at its default, Above while it is not, and Above is over the Probe, so
+    the Probe's own row moves as its value does"""
+    page, reset = 'Core Settings', 'Reset Core Settings'
+
+    def open_page():
+        loads = said('stubcore: under=', dlog_path)
+        open_game(ctl, game, core)
+        end = time.time() + 15
+        while time.time() < end and said('stubcore: under=', dlog_path) <= loads:
+            time.sleep(0.05)
+        time.sleep(1.5)
+        ask(sock, 'tap menu')
+        time.sleep(1.2)
+        for _ in range(16):
+            if ask(sock, 'state').get('focus', '') == page:
+                break
+            ask(sock, 'tap down')
+            time.sleep(0.25)
+        ask(sock, 'tap a')
+        wait_state(sock, lambda s: s.get('screen') == page)
+
+    def rows():
+        """Down once round the page: the rows it lands on, from the cursor's"""
+        seen = [ask(sock, 'state').get('focus', '')]
+        for _ in range(8):
+            f = focus_after(sock, 'down').get('focus', '')
+            if f == seen[0]:
+                break
+            seen.append(f)
+        return seen
+
+    def leave():
+        ask(sock, 'tap x')
+        wait_state(sock, lambda s: s.get('screen') in ('games', 'systems'), 15)
+
+    open_page()
+    got = rows()
+    check(got == ['Probe', 'Under'], f'{device}: the page leaves out the option the core hides ({got})')
+    focus_after(sock, 'down', 'Under')
+    focus_after(sock, 'right')
+    check(nes_rows(card).get('coreopt.NES.stubcore_under') == 'on', f'{device}: a pick of Under is kept')
+    focus_after(sock, 'up', 'Probe')
+
+    # From its list, two steps away: the first step already moves the rows
+    ask(sock, 'tap a')
+    time.sleep(0.6)
+    for _ in range(2):
+        ask(sock, 'tap down')
+        time.sleep(0.3)
+    st = focus_after(sock, 'a', 'Probe')
+    picks = nes_rows(card)
+    check(st.get('screen') == page and st.get('focus') == 'Probe',
+          f'{device}: a pick from the Probe\'s list leaves the cursor on it, its row one lower '
+          f'(on "{st.get("focus")}")')
+    check(picks == {'coreopt.NES.stubcore_probe': 'probe-third', 'coreopt.NES.stubcore_under': 'on'},
+          f'{device}: both steps went to the Probe, and the hidden Under keeps its pick ({picks})')
+    got = rows()
+    check(got == ['Probe', reset, 'Above'], f'{device}: Above has come and Under gone ({got})')
+
+    # Left and Right, there and back
+    for _ in range(2):
+        st = focus_after(sock, 'left')
+    check(st.get('focus') == 'Probe', f'{device}: Left to the default, the cursor still on the Probe '
+          f'(on "{st.get("focus")}")')
+    got = rows()
+    check(got == ['Probe', 'Under', reset], f'{device}: Under is back and Above gone ({got})')
+    st = focus_after(sock, 'right')
+    check(st.get('focus') == 'Probe', f'{device}: Right, the same (on "{st.get("focus")}")')
+
+    # A hidden option's pick goes to the core at the next start
+    leave()
+    on = said('stubcore: under=on', dlog_path)
+    open_page()
+    check(said('stubcore: under=on', dlog_path) > on, f'{device}: the next start has the hidden Under\'s pick')
+    got = sorted(rows())
+    check(got == sorted(['Above', 'Probe', reset]), f'{device}: and the page opens with Above and no Under ({got})')
+
+    # Reset takes the hidden pick too
+    for _ in range(4):
+        if ask(sock, 'state').get('focus', '') == reset:
+            break
+        focus_after(sock, 'down')
+    focus_after(sock, 'a', 'Cancel')
+    focus_after(sock, 'right', 'Reset')
+    ask(sock, 'tap a')
+    check(wait_log(llog_path, 'coreopts: Reset Core Settings, 2 rows of NES forgotten', 5) and not nes_rows(card),
+          f'{device}: {reset} forgets both, the hidden one\'s too ({nes_rows(card)})')
+    check(wait_log(llog_path, 'coreopts: stubcore_under back to off', 2),
+          f'{device}: and the running core has the hidden one\'s default')
+    st = wait_state(sock, lambda s: s.get('screen') == page and s.get('focus') == 'Under')
+    check(st.get('focus') == 'Under', f'{device}: {reset} quiet again, the cursor on the last option, Under, '
+          f'which is back (on "{st.get("focus")}")')
+    leave()
+
+
+def run(desk, tmp, device, display=False):
+    tmp = tmp / ('display' if display else 'rows')
     card = tmp / device / 'card'
     desk.make_card(card, device, False)
     desk.card_sounds(card)
@@ -519,20 +623,22 @@ def run(desk, tmp, device):
     # The Pixel 2 as the USB-C cable's joiner: its Link Cable row is live
     if device == 'pixel2':
         env.update(ZYPEROS_DESK_LINK_CABLE='1')
+    stub = {'STUBCORE_DISPLAY': '1'} if display else {'STUBCORE_MGBA': '1'}
     dlog_path, llog_path = tmp / device / 'diatom.log', tmp / device / 'launcher.log'
     dlog = open(dlog_path, 'w')
     dp = subprocess.Popen([str(DIATOM), '--socket', str(dsock), '--cores', str(cores),
                            '--save', str(card / 'Saves'), '--system', str(card / 'Bios')],
-                          env=dict(env, SDL_VIDEODRIVER='dummy', STUBCORE_MGBA='1'), stdout=dlog,
+                          env=dict(env, SDL_VIDEODRIVER='dummy', **stub), stdout=dlog,
                           stderr=subprocess.STDOUT)
     flags = tmp / device / 'flags'
     flags.mkdir()
     # The Diatom the launcher starts again after a crash declares the same
-    env.update(STUBCORE_MGBA='1')
+    env.update(stub)
     env.update(SDL_VIDEODRIVER='dummy', ZYPEROS_DESK_FORCE='1', ZYPEROS_DESK_SOCK=str(sock),
                ZYPEROS_FLAG_DIR=str(flags), ZYPEROS_CTL_DIR=str(ctl))
     env.pop('ZYPEROS_HEADLESS', None)
-    seed_pick(card)
+    if not display:
+        seed_pick(card)
     llog = open(llog_path, 'w')
     p = subprocess.Popen([str(BINARY), '--device', device], env=env, stdout=llog, stderr=subprocess.STDOUT)
     try:
@@ -540,6 +646,9 @@ def run(desk, tmp, device):
         while time.time() < end and not sock.exists() and p.poll() is None:
             time.sleep(0.05)
         wait_state(sock, lambda s: s.get('screen'), 30)
+        if display:
+            display_walk(sock, ctl, card, llog_path, dlog_path, device, nes, 'fceumm')
+            return
         page_x(sock, ctl, llog_path, dlog_path, device, nes, 'fceumm', 'Core Settings',
                'coreopts: X on the page, Quit')
         page_x(sock, ctl, llog_path, dlog_path, device, nes, 'fceumm', 'Player 2',
@@ -586,7 +695,9 @@ def main():
     desk = desk_module()
     tmp = Path(tempfile.mkdtemp(prefix='zyperos-coreoptsx-'))
     try:
-        for device in ids():   # every handheld in config/handhelds
+        print('pixel2, rows the core hides:')
+        run(desk, tmp, 'pixel2', display=True)
+        for device in [] if '--display' in sys.argv[1:] else ids():   # every handheld in config/handhelds
             print(f'{device}:')
             run(desk, tmp, device)
     finally:

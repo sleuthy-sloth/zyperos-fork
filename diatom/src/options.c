@@ -57,6 +57,7 @@ typedef struct {
 	const char *desc;               /* borrowed; see the note above */
 	const struct retro_core_option_value *values;   /* borrowed, NULL-terminated */
 	int         nvalues;
+	bool        hidden;             /* the core's word: see diatom_options_display */
 } diatom_option;
 
 typedef struct {
@@ -64,6 +65,9 @@ typedef struct {
 	diatom_option opt[MAX_OPTS];
 	int           n;
 	bool          dirty;            /* a value changed since the core last asked */
+	bool          displays;         /* the core has shown or hidden an option */
+	/* The core's own, which brings what it shows up to date; NULL for none */
+	retro_core_options_update_display_callback_t on_display;
 	/* The oldest format's descriptions and values, split from the core's
 	 * strings (diatom_options_define_vars); NULL for the other formats */
 	char         *legacy;
@@ -122,6 +126,8 @@ void diatom_options_forget(const void *owner)
 		if (g_tables[i].owner == owner) {
 			empty_table(&g_tables[i]);
 			g_tables[i].dirty = false;
+			g_tables[i].displays = false;
+			g_tables[i].on_display = NULL;
 		}
 }
 
@@ -488,6 +494,41 @@ bool diatom_options_take_update(void)
 	return d;
 }
 
+/* What the core shows and hides (SET_CORE_OPTIONS_DISPLAY): the options that
+ * do nothing in this game, or under another option's value. It is a word to
+ * the menu alone. A hidden option keeps its value, takes SETOPT and is read
+ * by the core as any other, and OPTIONS still lists it, with hidden=1, so a
+ * launcher can leave its row out and still put its pick back to default.
+ *
+ * Every option is shown until the core says otherwise, and again when it
+ * declares its options anew (add). */
+void diatom_options_display(const struct retro_core_option_display *d)
+{
+	diatom_option *o = d ? find(d->key) : NULL;
+
+	if (!o) return;
+	o->hidden = !d->visible;
+	g_active->displays = true;
+}
+
+void diatom_options_on_display(retro_core_options_update_display_callback_t fn)
+{
+	if (g_active) g_active->on_display = fn;
+}
+
+/* Before OPTIONS is answered: a paused core has not run since the last
+ * SETOPT, so it has not said what that value shows or hides. Its callback
+ * says it now. It is code of the core's, called from the frame loop or the
+ * open menu, never while the core runs and never with no game loaded
+ * (FBNeo's goes through its game's DIP switches).
+ *
+ * Only a core that has shown or hidden something is asked. ScummVM gives a
+ * callback and hides nothing: its callback only takes changed options up
+ * early, and it does the same itself on its next frame. */
+void diatom_options_ask_display(void)
+{
+	if (g_active && g_active->displays && g_active->on_display) (void)g_active->on_display();
+}
 
 /* One line per option, for a launcher building a menu. Values are pipe-joined
  * because the protocol is tab-separated, so a tab inside a field would be
@@ -508,6 +549,10 @@ bool diatom_options_take_update(void)
  * Internal Palette ended in "Sp", half of "Special 3", and picking it was
  * ERROR code=bad_option. An older launcher ignores OPTMORE (an unknown
  * verb) and offers the first line's values, every one of them whole.
+ *
+ * hidden=1 is an option the core hides now and hidden=0 one it shows, on
+ * every line of a core that hides any (diatom_options_display); a core that
+ * never does has no such field.
  *
  * A value is offered only when it comes back: one Diatom can hold (value[]
  * and SETOPT's pending value[] are 128 bytes) with no pipe, tab or newline in
@@ -625,8 +670,9 @@ void diatom_options_emit(void)
 
 		/* Head: key, value, default; then the first values; then desc
 		 * (cut to fit, at a character's start), more= and labels= */
-		used = (size_t)snprintf(line, sizeof line, "OPTION\tkey=%s\tvalue=%s\tdefault=%s",
-		                        o->key, o->value, o->deflt);
+		used = (size_t)snprintf(line, sizeof line, "OPTION\tkey=%s\tvalue=%s\tdefault=%s%s",
+		                        o->key, o->value, o->deflt,
+		                        !g_active->displays ? "" : o->hidden ? "\thidden=1" : "\thidden=0");
 		snprintf(tail, sizeof tail, "\tdesc=");
 		cut = (int)strlen(tail);
 		if (o->desc) {
