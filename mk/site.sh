@@ -35,6 +35,10 @@ cp -R "$ROOT/site/fix" "$OUT/fix"
 # The pixel art: the icons design/tools/site-pixel-icons.py draws, and the handhelds'
 # shelf and the night room the videos draw (video/src/site-art)
 cp -R "$ROOT/site/pixel" "$OUT/pixel"
+# The YouTube creators' pictures, and the X of the popup their videos play in
+cp -R "$ROOT/site/creators" "$OUT/creators"
+mkdir -p "$OUT/pixel/glyphs"
+cp "$ROOT/design/export/web/glyphs/x@3x.png" "$OUT/pixel/glyphs/"
 # Lexend, with its licence
 mkdir -p "$OUT/fonts"
 cp "$ROOT"/design/fonts/web/*.woff2 "$OUT/fonts/"
@@ -45,9 +49,10 @@ cp -R "$ROOT/design/illustrations/zyper-side" "$OUT/pixel/zyper-side"
 # icons design/tools/site-art.sh draws, robots.txt, llms.txt, the
 # web manifest, the IndexNow key, Cloudflare's _headers, and the blog's
 # style sheet and script (site/blog/, the posts, is a folder: mk/blog.py
-# reads it; devices.json and release.json are data the scripts read)
+# reads it; devices.json, release.json and videos.json are data
+# the scripts read)
 for f in "$ROOT"/site/*; do
-	case "${f##*/}" in devices.json|release.json) continue ;; esac
+	case "${f##*/}" in devices.json|release.json|videos.json) continue ;; esac
 	if [ -f "$f" ]; then cp "$f" "$OUT/"; fi
 done
 # The Pixel 2 for pixel2.js's own default;
@@ -136,9 +141,9 @@ day=$(git -C "$ROOT" log -1 --format=%cs -- site/index.html 2>/dev/null || true)
 [ -n "$day" ] || day=$(date -u +%Y-%m-%d)
 python3 "$ROOT/mk/blog.py" --out "$OUT" --home-lastmod "$day"
 # The developer docs (mk/docs.py, python3's standard library): the pages
-# docs/nav.txt lists, under /docs/. They are not announced yet: a page opens
-# by its address, says noindex, and stays out of the header's menu, the
-# sitemap and llms.txt. They take the shared header below.
+# docs/nav.txt lists, under /docs/, added to the sitemap that mk/blog.py just
+# wrote. They take the shared header below, whose Developers entry leads to
+# them.
 python3 "$ROOT/mk/docs.py" --out "$OUT"
 # The 404 page in each language, before the header: each gets it in its words
 python3 "$ROOT/mk/site_i18n.py" --out "$OUT" --lost
@@ -147,6 +152,8 @@ python3 "$ROOT/mk/site_header.py" --out "$OUT"
 # The home page in each of ZyperOS's languages, /<dir>/ (site/i18n/), from
 # the English one as it is served, its header in
 python3 "$ROOT/mk/site_i18n.py" --out "$OUT"
+# The YouTube videos on the home page of each language (site/videos.json)
+python3 "$ROOT/mk/site_videos.py" --out "$OUT"
 # A share picture's address carries a version of its content (?v=), so apps
 # that keep one for an address (Discord, X) fetch the new one when it changes
 python3 - "$OUT" <<'PY'

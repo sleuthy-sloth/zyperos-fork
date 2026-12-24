@@ -86,7 +86,10 @@ kbd.key.round { width: 1.75em; padding: 0; }
 .shell.kind-tutorial { grid-template-columns: 248px minmax(0, 1fr); }
 .shell.kind-tutorial article { max-width: 1040px; margin: 0; }
 
-.side { position: sticky; top: var(--bar); max-height: calc(100vh - var(--bar)); overflow-y: auto; padding: 28px 8px 40px 0; font-size: 15px; scrollbar-width: thin; }
+/* The list scrolls, so it cuts what stands outside it: its left padding is
+   the room a row's box takes to the left of its text (the row's own negative
+   margin), and the list moves left by as much, so the text stays in line */
+.side { position: sticky; top: var(--bar); max-height: calc(100vh - var(--bar)); overflow-y: auto; margin-left: -10px; padding: 28px 8px 40px 10px; font-size: 15px; scrollbar-width: thin; }
 .side-book { margin-bottom: 6px; font-size: 17px; font-weight: 600; }
 .side-book a { text-decoration: none; }
 .side-group { margin: 22px 0 6px; font-size: 13.5px; font-weight: 600; color: var(--text-dim); }
@@ -113,7 +116,10 @@ kbd.key.round { width: 1.75em; padding: 0; }
 .crumbs a { color: var(--text-soft); }
 
 .page-head { display: grid; gap: 14px; margin: 18px 0 30px; }
-.kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* A page with no translation yet says so beside its kind (mk/site_docs_i18n.py) */
+.in-english { font-size: 14.5px; color: var(--text-dim); }
+.in-english a { color: var(--text-soft); }
 h1 { margin: 0; font: 600 40px/1.12 var(--font); text-wrap: balance; }
 .lead { max-width: 62ch; font-size: 20px; line-height: 1.55; color: var(--text-soft); text-wrap: pretty; }
 /* What a reader should know before the first step: a row of small facts */
@@ -270,6 +276,7 @@ figcaption { font-size: 14.5px; color: var(--text-dim); line-height: 1.45; max-w
 .refs li { box-shadow: 0 0 0 1px var(--edge); }
 .refs a { display: grid; gap: 2px; align-content: start; height: 100%; padding: 16px 22px; text-decoration: none; }
 .refs a:hover { background: var(--surface); }
+.refs img { display: block; width: 40px; height: 40px; image-rendering: pixelated; margin-bottom: 2px; }
 .refs b { font-weight: 600; }
 .refs span { font-size: 15px; color: var(--text-soft); line-height: 1.45; }
 .refs .n { font-size: 13.5px; color: var(--accent-ink); font-weight: 600; }
@@ -377,7 +384,7 @@ dialog.search::backdrop { background: var(--scrim); }
   .search-open kbd { display: none; }
   .shell, .shell.kind-tutorial { display: block; padding: 0 20px; }
   .shell > main { padding: 20px 0 56px; }
-  .side { display: none; position: fixed; inset: var(--bar) 0 0 0; z-index: 8; max-height: none; padding: 18px 24px 40px; background: var(--ground); font-size: 16.5px; }
+  .side { display: none; position: fixed; inset: var(--bar) 0 0 0; z-index: 8; max-height: none; margin-left: 0; padding: 18px 24px 40px; background: var(--ground); font-size: 16.5px; }
   .side.open { display: block; }
   .side li a { padding: 9px 12px; margin-left: -12px; }
   .shell.kind-tutorial .toc-inline { display: block; }
@@ -392,6 +399,10 @@ dialog.search::backdrop { background: var(--scrim); }
   .table-wrap th, .table-wrap td { padding: 10px 12px; }
   .table-wrap tr > :first-child { padding-left: 20px; }
   .table-wrap th:first-child { min-width: 7em; }
+  /* a phone has no room for a long path or a command on one line: it may break, so no table runs out sideways */
+  .table-wrap th:first-child:has(code) { min-width: 9.5em; }
+  .table-wrap.checks td { overflow-wrap: anywhere; }
+  .table-wrap tbody th code, .table-wrap td code, .table-wrap td code.nb { white-space: normal; overflow-wrap: anywhere; }
   .step { padding: 26px 0 0 0; }
   .step-top, .step.no-screen .step-top { display: block; }
   .step .step-head { padding-left: 46px; font-size: 22px; min-height: 34px; }

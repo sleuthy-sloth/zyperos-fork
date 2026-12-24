@@ -10,11 +10,12 @@ import { currentPerson } from "./auth/session.js";
 import { canSee } from "./requests.js";
 import { touch } from "./claims.js";
 import { answered } from "./asks.js";
+import { notify } from "./notify.js";
 import { page, notFound } from "./pages/layout.js";
 import { checkPicture, checkVideo, storeCommentPictures, videoTag, fileKind, checkLogs, keepLogs, LOG_ACCEPT } from "./media.js";
 import { unsaved } from "./pages/parts.js";
 import { COUNTS_NOW } from "./trust.js";
-import { tr } from "./i18n.js";
+import { tr, en } from "./i18n.js";
 
 const PICS = 3;
 
@@ -75,10 +76,21 @@ async function keepComment(env, ctx, p, r, f, said) {
   ctx.waitUntil(translateComment(env, cid).catch(() => {}));
   if (isDev) await touch(env.DB, id, p.id);
   // The comment is kept, so it answers, even when its files did not save
-  await answered(env, ctx, r, p);
-  const logsKept = !ready || !(await keepLogs(env, ctx, p, r, ready, cid)).stop;
+  const asker = await answered(env, ctx, r, p);
+  const kept = ready ? await keepLogs(env, ctx, p, r, ready, cid) : { kept: 0, stop: null }, logsKept = !kept.stop;
+  await tell(env, ctx, r, p, { isDev, asker, logs: kept.kept });
   if (pics.length && !(await storeCommentPictures(env, p, id, cid, pics))) return done(`/board/${id}#c-last`, "commented-no-pics");
   return done(`/board/${id}#c-last`, logsKept ? "commented" : "commented-no-logs");
+}
+
+// Who hears of a comment: the one who posted the item and the developers on it,
+// and everyone who follows it when a developer wrote it. One person's comments
+// in an hour are one line. Left out: the asker, told it is answered, and the
+// developers when logs came with it, told of those.
+async function tell(env, ctx, r, p, { isDev, asker, logs }) {
+  const id = r.id, said = n => n === 1 ? en("{name} commented on #{id}.", { name: p.name, id }) : en("{name} wrote {n} comments on #{id}.", { name: p.name, n, id });
+  const to = ["reporter", ...(isDev ? ["followers"] : []), ...(logs ? [] : ["claimers"])];
+  await notify(env, ctx, id, said(1), { to, actor: p.id, skip: asker ? [asker] : [], join: { key: `comment:${p.id}`, text: said } });
 }
 
 // Helpful: one vote a person, never on your own comment; only votes of

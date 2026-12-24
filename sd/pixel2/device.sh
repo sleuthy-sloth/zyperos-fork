@@ -64,8 +64,7 @@ wifi_follow() {
 		if [ -d /sys/class/net/wlan0 ]; then
 			if [ -z "$had" ]; then
 				had=1
-				boot_env
-				[ "$WIFI" = 1 ] && wifi_on &
+				wifi_adapter_on &
 			fi
 		elif [ -n "$had" ]; then
 			had=

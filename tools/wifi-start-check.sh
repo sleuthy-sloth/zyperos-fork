@@ -301,6 +301,39 @@ ${CC:-cc} -std=gnu11 -D_GNU_SOURCE -Wall -Wextra -Werror -o "$CABLEID" tools/cab
 echo "wifi start and stop, the Pixel 2's and the R36S's (board/px2 init.d/wpa_supplicant):"
 setup px2 "$ROOT/plastron/buildroot/board/px2/rootfs-overlay/etc/init.d/wpa_supplicant"
 common px2
+# A USB adapter's Wi-Fi in the kernel's log (WIFI_KMSG): coming up, up for
+# WIFI_SETTLE seconds, going down, which crashlog reads after a reset
+# (check-crashlog); a radio of the handheld's own says none of them
+: > "$T/kmsg"
+said_kmsg() { sed 's/ for .*//' "$T/kmsg" | tr '\n' ','; }
+mkdir -p "$T/usb.dev/usb1/1-1/1-1:1.0"
+rm -rf "$T/net/wlan0/device"
+ln -s "$T/usb.dev/usb1/1-1/1-1:1.0" "$T/net/wlan0/device"
+export WIFI_KMSG="$T/kmsg" WIFI_SETTLE=1
+svc start
+[ "$(said_kmsg)" = "wifi: a USB adapter comes up," ] && ok "a USB adapter: said as it comes up" ||
+	bad "a USB adapter coming up said '$(said_kmsg)'"
+sleep 1.6
+[ "$(said_kmsg)" = "wifi: a USB adapter comes up,wifi: a USB adapter up," ] && [ ! -e "$T/run/wifi-settle.pid" ] &&
+	ok "a USB adapter up for its time: said" || bad "a USB adapter that stayed up said '$(said_kmsg)'"
+svc stop
+: > "$T/kmsg"
+svc start
+svc stop
+sleep 1.6
+[ "$(said_kmsg)" = "wifi: a USB adapter comes up,wifi: a USB adapter goes down," ] &&
+	ok "a USB adapter stopped before its time: down, and never up for it" ||
+	bad "a USB adapter stopped before its time said '$(said_kmsg)'"
+rm -f "$T/net/wlan0/device"
+mkdir -p "$T/usb.dev/mmc_host/mmc1/mmc1:0001"
+ln -s "$T/usb.dev/mmc_host/mmc1/mmc1:0001" "$T/net/wlan0/device"
+: > "$T/kmsg"
+svc start
+svc stop
+[ ! -s "$T/kmsg" ] && ok "a radio of the handheld's own: nothing said" ||
+	bad "a radio of the handheld's own said '$(said_kmsg)'"
+rm -f "$T/net/wlan0/device"
+unset WIFI_KMSG WIFI_SETTLE
 
 echo "wifi start and stop, the Brick's and the Smart Pro's (board/brick init.d/wpa_supplicant):"
 setup brick "$ROOT/plastron/buildroot/board/brick/rootfs-overlay/etc/init.d/wpa_supplicant"

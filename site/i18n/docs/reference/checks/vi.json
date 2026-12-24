@@ -1,0 +1,12 @@
+{
+ "Every check of ZyperOS, and what it holds. Run one with make and its name.": "Mọi bài kiểm tra của ZyperOS và điều nó đảm bảo. Chạy một bài bằng make và tên của nó.",
+ "Every check of ZyperOS, and what it holds. Run one with <code class=\"nb\">make</code> and its name. This table is made from the checks' own files each time the website is built, so the newest checks can be a few merges away.": "Mọi bài kiểm tra của ZyperOS và điều nó đảm bảo. Chạy một bài bằng <code class=\"nb\">make</code> và tên của nó. Bảng này được tạo từ chính các tệp của bài kiểm tra mỗi lần trang web được build, nên những bài mới nhất có thể còn cách vài lần merge.",
+ "How to use it": "Cách dùng",
+ "All of them": "Tất cả các bài",
+ "Type a word in the field to find the checks that read what you changed: a file's name, a screen, a handheld.": "Gõ một từ vào ô để tìm các bài kiểm tra đọc phần bạn đã sửa: tên một tệp, một màn hình, một máy cầm tay.",
+ "Terminal": "Terminal",
+ "Before a pull request, run <code class=\"nb\">make preflight</code>. <a href=\"/docs/contributing/pull-requests/\">Contributing to ZyperOS</a> says what else a pull request needs.": "Trước khi mở pull request, hãy chạy <code class=\"nb\">make preflight</code>. <a href=\"/docs/contributing/pull-requests/\">Đóng góp cho ZyperOS</a> cho biết pull request còn cần gì.",
+ "Filter the checks": "Lọc các bài kiểm tra",
+ "Check": "Bài kiểm tra",
+ "What it holds": "Điều nó đảm bảo"
+}

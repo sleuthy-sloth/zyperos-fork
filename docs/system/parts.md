@@ -45,7 +45,7 @@ It never asks which handheld it runs on. Each handheld has a profile, a file of 
 
 ## Diatom
 
-Diatom is the program that loads an emulator core and runs a game with it. It is started one time, when the handheld starts, and then waits. When you press **A** on a game, the launcher gives it the screen and one line of text: which core, which game, which save state. So a game starts with no program to load first.
+Diatom is the program that loads an emulator core and runs a game with it. It is started one time, when the handheld starts, and then waits. When you press **A** on a game, the launcher gives it the screen and tells it over a socket which core, which game and which save state. So a game starts with no program to load first. [How a game starts](game-start.md) follows it step by step.
 
 The cores themselves are not in this repository. The build fetches each one at a set version. Diatom has its own license, the Mozilla Public License 2.0, and its own Makefile.
 

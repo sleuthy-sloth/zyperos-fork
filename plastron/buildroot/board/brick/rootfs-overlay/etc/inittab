@@ -28,6 +28,11 @@
 # Brick, so from the start's and the session's markers and the PMIC (the
 # Pixel 2's crashlog, its settings in /etc/default/crashlog)
 ::sysinit:/usr/sbin/crashlog
+# The battery's level, its voltage and the power chip's word on it at about
+# 1, 10, 60 and 300 s, then at each jump of the level, into the logs
+# (package/zyperos's battlog, this board's /etc/default/battlog). After
+# crashlog, the other reader of the chip's register file; in the background
+::sysinit:/usr/lib/zyperos/battlog start
 # The loopback, 127.0.0.1, where Sync's Syncthing serves its API to ZyperOS
 # alone (src/syncd.c): the image's own S40network (ifup -a, its
 # /etc/network/interfaces has lo alone), as rcS runs it on the Pixel 2 and

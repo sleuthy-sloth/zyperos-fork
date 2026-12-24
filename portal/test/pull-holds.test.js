@@ -15,7 +15,7 @@ const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const run = (sql, ...b) => env.DB.prepare(sql).bind(...b).run();
 const iso = ms => new Date(ms).toISOString().replace(/\.\d+Z$/, "Z");
 const pull = (n, waits, o = {}) => ({ n, title: "PR " + n, branch: "b" + n, author: "helper", outside: true, created: Date.now() - 9 * DAY, waits, ...o });
-const github = (open, at = Date.now() - 1000) => run("INSERT OR REPLACE INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at, merged: [], releases: [], days: Array.from({ length: 7 }, () => ({ n: 0 })), open }));
+const github = (open, at = Date.now() - 1000) => run("INSERT OR REPLACE INTO settings (key, value) VALUES ('control_room_github', ?)", JSON.stringify({ at, merged: [], releases: [], form: 2, out: [], open }));
 const readAt = async () => JSON.parse((await env.DB.prepare("SELECT value FROM settings WHERE key = 'control_room_github'").first()).value).at;
 const holds = async () => (await env.DB.prepare("SELECT person_id, pr, note FROM pull_holds WHERE undone = 0 ORDER BY pr").all()).results.map(h => [h.person_id, h.pr, h.note]);
 
@@ -159,8 +159,8 @@ describe("who may say it, and to what", () => {
 
 describe("the rest of the Control Room", () => {
   const T = Date.UTC(2026, 11, 22, 12);
-  const room = (waits, holds, t = T) => line({ now: t, viewer: {}, forYou: null, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [{ n: 0 }], today: {}, planned: [], final: "1.1.2", machines: [], events: [], holds,
-    gh: { at: t, merged: [], days: [], releases: [], open: [{ n: 5, title: "Hers", author: "ana", branch: "b", outside: true, created: 1, waits }] } });
+  const room = (waits, holds, t = T) => line({ now: t, viewer: {}, forYou: null, items: [], states: new Map(), linked: new Set(), bot: { day: 0, cap: 40 }, drafts: 0, reports: 0, posts: [], lastDay: {}, planned: [], final: "1.1.2", machines: [], events: [], holds,
+    gh: { at: t, merged: [], form: 2, out: [], releases: [], open: [{ n: 5, title: "Hers", author: "ana", branch: "b", outside: true, created: 1, waits }] } });
   const W = last => [{ what: "review", since: T - 30 * HOUR, last }], H = (o = {}) => ({ person_id: 7, pr: 5, note: null, seen: T - HOUR, at: T - HOUR, ...o });
   it("the alarm leaves out a held one, whoever held it, until a new word or 14 days", () => {
     const tile = (...a) => room(...a).alarms.find(a => a.key === "contributors");

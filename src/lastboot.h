@@ -48,6 +48,11 @@
  *               last step, W when U-Boot read the chip's own reset, else X,
  *               and no kernel time)
  *
+ * wifi=usb: a USB adapter's Wi-Fi was coming up as the reset came
+ * (/etc/init.d/wpa_supplicant's lines in the kernel's log). Its power can be
+ * what reset the handheld, so launch.sh leaves Wi-Fi off this start
+ * (wifi_adapter_on), and the bubble says that in place of the freeze.
+ *
  * The time: one decimal under 10 s, whole seconds from there, "." whatever
  * the language (a code, not a number to read).
  *
@@ -74,6 +79,7 @@ typedef struct {
 	char   version[32];
 	char   device[16];
 	char   last[128];      /* the kernel's last line, for the log */
+	bool   wifi;           /* wifi=usb: Wi-Fi is left off this start */
 	long   seen;           /* the card's copy: when it was first said (epoch s), 0 none */
 } lastboot;
 

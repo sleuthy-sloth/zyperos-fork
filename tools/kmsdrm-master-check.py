@@ -21,6 +21,14 @@ frame's mode is set. From the patch alone, no SDL source and no build of it:
     rule (one master at a time, and only it sets a mode), fails while the
     splash holds the display and works at the first frame after it; without
     its drmSetMaster, as SDL had it, it never does;
+  - 0006 keeps the frame a program drew after it went fullscreen or set its
+    size: KMSDRM_UpdateSurfaces, run the same way, makes new surfaces for
+    another display mode only, and made anew each time, as SDL had it, they
+    lose the frame (FreeCiv draws its menu once, and was black);
+  - 0007 shows a turned panel's last frame: that swap never waits, and holds a
+    frame that comes while a flip is under way. The look at the events gives
+    it to the display (KMSDRM_RotatorPump, run the same way), never while the
+    drawing thread has the lock, and never in SDL's own waiting swap;
   - every handheld's image with SDL2's KMSDRM (its flavor's defconfig and
     fragments), and the 32-bit libraries' build, takes board/zyperos/patches.
 """
@@ -35,6 +43,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BR = os.path.join(ROOT, "plastron", "buildroot")
 PATCH = os.path.join(BR, "board", "zyperos", "patches", "sdl2",
                      "0005-kmsdrm-ask-for-the-display-as-the-first-frame-goes-up.patch")
+PATCH_KEEP = os.path.join(BR, "board", "zyperos", "patches", "sdl2",
+                          "0006-kmsdrm-keep-the-drawn-frame-when-the-mode-stays.patch")
+PATCH_LAST = os.path.join(BR, "board", "zyperos", "patches", "sdl2",
+                          "0007-kmsdrm-a-turned-panel-shows-the-last-frame.patch")
 KMS = "src/video/kmsdrm/"
 
 HARNESS = r"""
@@ -90,6 +102,100 @@ int main(void)
 }
 """
 
+# A window that goes fullscreen draws one frame and swaps: with the panel's one
+# mode the frame stays, with another mode the surfaces are made anew
+KEEP = r"""
+#include <stdio.h>
+#include <string.h>
+#define _THIS void *_this
+#define SDL_memcmp memcmp
+#define SDL_FALSE 0
+#define SDL_TRUE 1
+typedef struct { int w, h; } drmModeModeInfo;
+typedef struct { void *gs; int egl_surface_dirty; int drawn; } SDL_WindowData;
+typedef struct { drmModeModeInfo mode; } SDL_DisplayData;
+typedef struct { void *driverdata; } SDL_VideoDisplay;
+typedef struct { void *driverdata; SDL_VideoDisplay *display; drmModeModeInfo want; } SDL_Window;
+static SDL_VideoDisplay *SDL_GetDisplayForWindow(SDL_Window *w) { return w->display; }
+static void KMSDRM_GetModeToSet(SDL_Window *w, drmModeModeInfo *m) { *m = w->want; }
+static int KMSDRM_CreateSurfaces(_THIS, SDL_Window *w)
+{
+    SDL_WindowData *d = w->driverdata;
+    (void)_this;
+    ((SDL_DisplayData *)w->display->driverdata)->mode = w->want;
+    d->gs = d;
+    d->drawn = 0;               /* a new surface is an empty one */
+    d->egl_surface_dirty = SDL_FALSE;
+    return 0;
+}
+%s
+int main(void)
+{
+    SDL_DisplayData disp = { { 640, 480 } };
+    SDL_VideoDisplay display = { &disp };
+    SDL_WindowData d = { &d, SDL_TRUE, 1 };
+    SDL_Window w = { &d, &display, { 640, 480 } };
+
+    KMSDRM_UpdateSurfaces(NULL, &w);
+    if (!d.drawn || d.egl_surface_dirty) {
+        puts("the frame drawn after going fullscreen is lost");
+        return 2;
+    }
+    w.want.w = 320;
+    d.egl_surface_dirty = SDL_TRUE;
+    KMSDRM_UpdateSurfaces(NULL, &w);
+    if (d.drawn || disp.mode.w != 320 || d.egl_surface_dirty) {
+        puts("another mode, and the surfaces are still the old mode's");
+        return 1;
+    }
+    return 0;
+}
+"""
+
+# A turned panel's program has drawn its last frame, held for a flip under way,
+# and now only asks for its events
+LAST = r"""
+#include <stdio.h>
+#define _THIS SDL_VideoDevice *_this
+typedef struct { void *driverdata; } SDL_VideoDevice;
+typedef struct { int held; } SDL_mutex;
+typedef struct { SDL_mutex *lock; int started, ready; } KMSDRM_Rotator;
+typedef struct { KMSDRM_Rotator *rotator; } SDL_WindowData;
+typedef struct { void *driverdata; } SDL_Window;
+typedef struct { SDL_Window **windows; int num_windows; } SDL_VideoData;
+static int shown = -1;
+static int SDL_TryLockMutex(SDL_mutex *m) { if (m->held) return 1; m->held = 1; return 0; }
+static void SDL_UnlockMutex(SDL_mutex *m) { m->held = 0; }
+static int rot_flip(_THIS, SDL_Window *w)
+{
+    KMSDRM_Rotator *r = ((SDL_WindowData *)w->driverdata)->rotator;
+    (void)_this;
+    shown = r->ready;
+    r->ready = -1;
+    return 1;
+}
+%s
+int main(void)
+{
+    SDL_mutex lock = { 1 };
+    KMSDRM_Rotator r = { &lock, 1, 2 };
+    SDL_WindowData flat = { NULL }, turned = { &r };
+    SDL_Window a = { &flat }, b = { &turned }, *all[2] = { &a, &b };
+    SDL_VideoData vid = { all, 2 };
+    SDL_VideoDevice dev = { &vid };
+
+    KMSDRM_RotatorPump(&dev);
+    if (shown != -1) { puts("a frame taken while another thread draws it"); return 1; }
+    lock.held = r.started = 0;
+    KMSDRM_RotatorPump(&dev);
+    if (shown != -1 || lock.held) { puts("a flip in SDL's own waiting swap"); return 1; }
+    r.started = 1;
+    KMSDRM_RotatorPump(&dev);
+    if (shown != 2 || lock.held) { puts("the last frame is never shown"); return 2; }
+    return 0;
+}
+"""
+
 failures = []
 
 
@@ -138,11 +244,11 @@ def images():
     return out
 
 
-def run(code):
+def run(code, harness=HARNESS):
     with tempfile.TemporaryDirectory() as d:
         src, exe = os.path.join(d, "t.c"), os.path.join(d, "t")
         with open(src, "w") as f:
-            f.write(HARNESS % code)
+            f.write(harness % code)
         cc = subprocess.run(["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-o", exe, src],
                             capture_output=True, text=True)
         if cc.returncode:
@@ -182,6 +288,40 @@ def main():
             fail("without its drmSetMaster, as SDL had it, the stand-in does not show the fault")
         else:
             print("  ok: as SDL had it, refused for good (1.1.2)")
+    with open(PATCH_KEEP) as f:
+        changed = files(f.read())
+    added, removed = ("\n".join(x) for x in changed.get(KMS + "SDL_kmsdrmopengles.c", ([], [])))
+    if "KMSDRM_UpdateSurfaces(" not in added or "KMSDRM_CreateSurfaces(" not in removed:
+        fail("the swap still makes new surfaces whatever the mode")
+    added = "\n".join(changed.get(KMS + "SDL_kmsdrmvideo.c", ([], []))[0]) + "\n"
+    m = re.search(r"^void KMSDRM_UpdateSurfaces\(.*?^\}\n", added, re.M | re.S)
+    if not m:
+        fail("no KMSDRM_UpdateSurfaces in SDL_kmsdrmvideo.c")
+    else:
+        status, said = run(m.group(0), KEEP)
+        if status:
+            fail("KMSDRM_UpdateSurfaces: " + (said or "exit %d" % status))
+        else:
+            print("  ok: going fullscreen in the panel's mode keeps the frame just drawn; another mode gets new surfaces")
+        before = re.sub(r"    if \(windata->gs &&.*?\n    \}\n", "    (void)windata; (void)dispdata;\n", m.group(0), flags=re.S)
+        if before == m.group(0) or run(before, KEEP)[0] != 2:
+            fail("making them anew each time, as SDL had it, the stand-in does not show the fault")
+        else:
+            print("  ok: as SDL had it, that frame is lost (FreeCiv's menu, drawn once)")
+    with open(PATCH_LAST) as f:
+        changed = files(f.read())
+    if "    KMSDRM_RotatorPump(_this);" not in changed.get(KMS + "SDL_kmsdrmevents.c", ([], []))[0]:
+        fail("the look at the events does not show a turned panel's held frame")
+    added = "\n".join(changed.get(KMS + "SDL_kmsdrmrotate.c", ([], []))[0]) + "\n"
+    m = re.search(r"^void KMSDRM_RotatorPump\(.*?^\}\n", added, re.M | re.S)
+    if not m:
+        fail("no KMSDRM_RotatorPump in SDL_kmsdrmrotate.c")
+    else:
+        status, said = run(m.group(0), LAST)
+        if status:
+            fail("KMSDRM_RotatorPump: " + (said or "exit %d" % status))
+        else:
+            print("  ok: a turned panel's last frame goes out at the next look at the events")
     n = 0
     for name, parts in images():
         conf = ""

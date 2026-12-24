@@ -31,6 +31,10 @@
       } catch { return null; }
     },
     clearDraft(store) { try { store.removeItem(KEY); } catch {} },
+    // The height that shows all of a text box's words, or null when the box
+    // is not drawn: in a row that is closed it has no size to measure, and its
+    // text would count as 0 high, which hides the box when the row opens
+    boxHeight(x) { return x.getClientRects().length ? x.scrollHeight + x.offsetHeight - x.clientHeight + "px" : null; },
     similarHtml(list) {
       if (!list || !list.length) return "";
       return `<p class="small">${esc(T("Is it one of these? Your vote counts more than a second post."))}</p><ul class="simlist">${list.map(s =>
@@ -76,12 +80,32 @@
       } catch { return ""; }
     },
     // Each clock time of a page, or of a part put in it later: the reader's
-    // time in the text, the UTC one on its title
+    // time in the text, the UTC one on its title. A day in words has its time there
     clocks(root, lang, zone) {
       for (const el of root.querySelectorAll("time[data-clock]")) {
         const own = !el.title && ZB.localTime(el.getAttribute("datetime"), lang, zone);
         if (own) { el.title = el.textContent; el.textContent = own; }
       }
+      for (const el of root.querySelectorAll("time[data-day]")) {
+        const iso = el.getAttribute("datetime"), own = ZB.dayWords(iso, zone);
+        if (own) { el.title = ZB.localTime(iso, lang, zone); el.textContent = own; }
+      }
+    },
+    // A day in words, by the reader's own days, as dayTag() in src/when.js
+    dayWords(iso, zone, now = new Date()) {
+      try {
+        const say = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric" });
+        const at = d => { const p = Object.fromEntries(say.formatToParts(d).map(x => [x.type, Number(x.value)])); return Date.UTC(p.year, p.month - 1, p.day); };
+        const n = Math.round((at(now) - at(new Date(iso))) / 864e5);
+        return Number.isNaN(n) ? "" : n <= 0 ? T("today") : n === 1 ? T("yesterday") : T("{n} days ago", { n });
+      } catch { return ""; }
+    },
+    // The browser's zone, for the pages of a person who is signed in
+    // (src/zone.js): its cookie, when that does not say the zone yet. Only the
+    // name is in it. This page stays as it is: the next one has the days of
+    // the zone. A visitor's pages have no days of a zone, so they get no cookie
+    zoneCookie(signedIn, kept, zone) {
+      return !signedIn || !zone || !/^[\w+/-]+$/.test(zone) || `; ${kept}; `.includes(`; zy_zone=${zone}; `) ? "" : `zy_zone=${zone}; Path=/board; Max-Age=31536000; Secure; SameSite=Lax`;
     },
     // A part that scrolls, kept where it was while it is moved or put in place
     // again: find gives it before and after
@@ -99,15 +123,16 @@
     },
     // An open page kept live. Each tick, while the page shows: ask for the
     // Board's stamp, and swap when it is not the page's; with none, or the
-    // same for a minute, swap once a minute as before. Never two at once
-    watcher({ hidden, busy, stamp, ask, swap, now = Date.now, every = 60000 }) {
+    // same for a minute, swap once a minute as before. Never two at once.
+    // until(): the time to which the Board asks for nothing (it saves its reads)
+    watcher({ hidden, busy, stamp, ask, swap, until = () => 0, now = Date.now, every = 60000 }) {
       let last = now(), at = false;
       return async () => {
-        if (at || hidden() || busy()) return;
+        if (at || hidden() || busy() || now() < until()) return;
         at = true;
         try {
           const s = await ask().catch(() => null);
-          if (hidden() || busy()) return;
+          if (hidden() || busy() || now() < until()) return;
           if ((s && s !== stamp()) || now() - last >= every) { last = now(); await swap(); }
         } finally { at = false; }
       };
@@ -121,6 +146,11 @@
   globalThis.ZB = ZB;
   if (typeof document === "undefined") return;
   ZB.clocks(document);
+  try {
+    // Only a signed-in person's page has the bell (src/pages/layout.js)
+    const own = ZB.zoneCookie(!!document.querySelector(".bbar .bell"), document.cookie, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    if (own) document.cookie = own;
+  } catch { /* the connection's zone stands */ }
 
   const store = (() => { try { return window.localStorage; } catch { return null; } })();
   const flags = (() => { try { return window.sessionStorage; } catch { return null; } })();
@@ -304,8 +334,9 @@
   // among them and the buttons that move and remove it, and one button under
   // the last that adds one there. The form sends the boxes in their order
   const boxesIn = g => [...g.querySelectorAll("textarea")], valuesOf = g => boxesIn(g).map(x => x.value);
-  // The height of its text, where the styles cannot say so (field-sizing)
-  const grow = x => { if (CSS.supports("field-sizing", "content")) return; x.style.height = "auto"; x.style.height = x.scrollHeight + x.offsetHeight - x.clientHeight + "px"; };
+  // The height of its text, where the styles cannot say so (field-sizing). A
+  // box that is not drawn keeps the rows the Board gave it (ZB.boxHeight)
+  const grow = x => { if (CSS.supports("field-sizing", "content")) return; x.style.height = "auto"; const h = ZB.boxHeight(x); if (h) x.style.height = h; };
   let boxN = 0;
   function newBox(g, value = "") {
     const m = document.createElement("div"), x = document.createElement("textarea");
@@ -793,6 +824,7 @@
         ZB.keepScroll(content, () => {
           cr.innerHTML = next.innerHTML;
           cr.dataset.stamp = next.dataset.stamp || "";
+          cr.dataset.until = next.dataset.until || "";
           ZB.clocks(cr);
           messageGroups(cr);
           show(open);
@@ -830,7 +862,12 @@
       // Not under a name being typed, and not under an answer on its way
       busy: () => !!cr.querySelector("form:focus-within, .busy"),
       stamp: () => cr.dataset.stamp,
-      ask: async () => { const r = await fetch("/board/control-room/stamp", { credentials: "same-origin", cache: "no-store" }); return r.ok ? r.text() : null; },
+      until: () => Number(cr.dataset.until) || 0,
+      ask: async () => {
+        const r = await fetch("/board/control-room/stamp", { credentials: "same-origin", cache: "no-store" }), until = r.headers.get("x-board-paused-until");
+        if (until) { cr.dataset.until = until; cr.querySelector("[data-paused]").hidden = false; cr.querySelector("[data-live]").hidden = true; }
+        return r.ok ? r.text() : null;
+      },
       swap,
     });
     setInterval(tick, 15000);

@@ -33,6 +33,7 @@ mk/docs.py
 docs/index.md
 docs/nav.txt
 docs/contributing/*
+docs/porting/*
 docs/system/*
 docs/reference/*
 CONTRIBUTING.md

@@ -2,7 +2,9 @@
 # order. mk/docs.py reads this file; `make check-docs` holds it.
 #
 #   home FILE                 the docs' first page
-#   book ID "TAB" "TITLE"     a book: its id is in its pages' addresses
+#   book ID "TAB" "TITLE"     a book: its id is in its pages' addresses. A fourth
+#                             word, unannounced, keeps its pages out of the
+#                             sitemap and asks search engines not to list them
 #   group "NAME"              a heading in the book's list of pages
 #   page SLUG KIND FILE       a page: /docs/<book>/<slug>/, made from FILE
 #   fact NAME = TEXT          a row of small facts under the page's title
@@ -24,6 +26,21 @@ fact Handheld = GKD Pixel 2, with the others at the end
 fact Kernel = Linux 7.1
 fact Loader = U-Boot 2025.10
 page words reference docs/system/words.md
+
+group "The pieces"
+page card system docs/system/card.md
+page running system docs/system/running.md
+page game-start system docs/system/game-start.md
+page saves system docs/system/saves.md
+page ports system docs/system/ports.md
+
+book porting "Porting" "Port to a handheld"
+group "The path"
+page before-you-start guide docs/porting/before-you-start.md
+page the-order guide docs/porting/the-order.md
+group "A finished port"
+page one-handheld reference docs/porting/one-handheld.md
+page whole guide docs/porting/whole.md
 
 book contributing "Contributing" "Contribute"
 group "Your first hour"

@@ -112,8 +112,7 @@ def main():
             shoot('xfer-locked.png')
         finally:
             if browser:
-                browser.terminate()
-                browser.wait()
+                rs.end_chrome(browser, profile)
             server.stdin.close()
             server.wait(timeout=10)
 

@@ -1,0 +1,44 @@
+# Which handheld each row of ZyperOS Installer's Board list is
+# (installer/src-tauri/src/r36s.rs, BOARDS). One line a handheld: its id,
+# then its rows' ids. make check-port-complete reads it, and fails on a row
+# that no line here has.
+#
+# This is where a board is told from a handheld. A panel, a revision or a
+# clone board of a handheld already here goes on that handheld's line, and
+# asks for nothing more. A handheld with a case and a name of its own is a
+# new handheld, even when it starts another's image as it is: it gets a line
+# of its own, and then the check asks for its model, its page and the rest
+# (docs/porting.md, "What a complete port has"). The rows "By panel" name a
+# panel and no handheld, so they are not here.
+#
+# Most ids are config/handhelds'. A handheld that wears another's profile
+# (the R36XX is an R36S to the launcher) is not in that list, so a line here
+# names it first:
+#
+#     handheld <id> <the profile it wears> <its name>
+#
+# A "coming" line is the same for a handheld whose board was merged first and
+# whose other parts follow in a pull request of their own. The check says what
+# it lacks and lets it pass until config/handhelds has it, and from then on
+# asks for every part. It needs the maintainer's word: COMING in
+# tools/port-complete.py names the same ones.
+#
+#     coming <id> <the profile it wears until then> <its name>
+
+handheld r36xx r36s R36XX
+handheld k36 r36s K36
+handheld r36ultra r36s R36 Ultra
+coming r36hpromax r46h R36H Pro Max
+
+r36s not-sure v12-panel4 v12-panel0 v21 v21-2537 v22 v22-2534 v30 y02 rk3326-d3
+# the R36S's clone boards: the R36S-V12 and EE clones, the G80C-MB and G80CA-MB, the Y3506
+r36s v1p3a v1p8a v2p1 v2p1a v3p3 v3pa g80p8 g80p9 eep1 eep4
+r36s ss2551 ss2601 ssp1 ssp2 ssp4 ss2548
+r36splus plus-v20
+rgb20s rgb20s
+r36h hl-r36h-v20 hl-r36h-v21
+r46h hl-r46h-v20 hl-r46h-v22
+r36hpromax hl-r45h-v22
+r36xx r36xx-v21
+k36 k36p1 k36p4
+r36ultra ultrav1 ultrav2

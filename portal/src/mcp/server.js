@@ -10,6 +10,7 @@ import { TOOLS, NOTE } from "./tools.js";
 import { answerElicit } from "./approve.js";
 import { EVENTS_EXT, eventsList, eventsPoll, eventsStream } from "./events.js";
 import { unlimited } from "../limits.js";
+import { saving, SAVES } from "../reads.js";
 
 const MAX_BODY = 256 * 1024;
 const VERSIONS = ["2025-06-18", "2025-11-25", "2025-03-26"];
@@ -133,6 +134,7 @@ export const mcp = {
 // A tool's call, for both eras: its result, or a Response it made itself
 async function callTool(env, ctx, person, name, session, scope, t, p, rpcId) {
   try {
+    if (t.polled && await saving(env)) return { isError: true, content: [{ type: "text", text: SAVES }] };
     const out = await t.run({ env, ctx, person, client: name, session, scope, args: p.arguments && typeof p.arguments === "object" ? p.arguments : {}, rpcId });
     if (out instanceof Response) return out;
     if (out && out.error) return { isError: true, content: [{ type: "text", text: out.error }] };
