@@ -15,6 +15,10 @@ Their commits are the best examples there are:
     git log --reverse --oneline -i --grep=r36s
     git log --reverse --oneline -i --grep=rg35xx
 
+["What a complete port has"](#what-a-complete-port-has) is the whole list, so
+look at it before you start: it asks for a 3D model and a page as well as a
+card that starts.
+
 Read [CONTRIBUTING.md](../CONTRIBUTING.md) first. Its rule, root cause and
 not workarounds, holds for a port as for any change, and a port meets it
 more than most: a value guessed for a handheld (a key code, a voltage, a
@@ -26,6 +30,51 @@ with its chip, its boards and its stock firmware, and say what already works
 on a real unit. Then come to the
 [ZyperOS Discord](https://discord.gg/Ust8sE22Tm): each handheld in testing
 gets a channel of its own, where its test cards are passed round.
+
+## What a complete port has
+
+Every new handheld comes with all of these, whether it has an image of its
+own or starts another's. `make check-port-complete` reads this table and
+says what is missing, part by part. It takes a second:
+
+    python3 tools/port-complete.py
+
+| Part | What it is | Where | For |
+|---|---|---|---|
+| `profile` | what the handheld is: its own profile, or the one it wears | `src/device/<profile>_profile.c` | every handheld |
+| `drawing` | the launcher's drawing of it, for the tutorial and Controls (step 5) | `src/device/<profile>_model.c` | every handheld |
+| `build` | its build and its card's script (step 1) | `src/device/<id>_build.c`, `sd/<id>/device.sh` | its own image |
+| `model` | the 3D model with its poster, thumbnail and music picture, and the script that makes them (step 5) | `design/handhelds/models/<id>.glb`, `<id>-poster.webp`, `<id>-thumb.png`, `<id>-music.png`, `tools/build-<id>-model.py` | every handheld |
+| `page` | its page on zyperos.com: what works, how to install it, questions (step 9) | `site/handhelds/<page>.html` | every handheld |
+| `card` | the picture a link to its page shows in each of the site's languages (`tools/site-og.py` draws them) | `site/og/<language>/<page>.jpg` | every handheld |
+| `row` | its row on the site's list, with its screenshots (step 9) | `site/devices.json`, `res/readme/<id>/` | its own image |
+| `place` | its place on the site's list: a row of its own, or its name in the `home` line of the handheld it sits with | `site/devices.json` | another's image |
+| `readme` | its name under "The handhelds" | `README.md` | every handheld |
+| `guide` | its name in the user guide, with what its owner needs to know | `docs/guide.md` | every handheld |
+| `blog` | its name in a post, or in the draft of the release's (`site/blog/drafts/`) | `site/blog/` | every handheld |
+| `llms` | its line under "Hardware notes" | `site/llms.txt` | every handheld |
+| `notes` | its notes for developers: a page of its own, or a heading of its own in its image's | `docs/devices/<id>.md`, `docs/devices/<image>.md` | every handheld |
+| `installer` | its button in ZyperOS Installer, or its boards in the Board list (step 8) | `installer/src-tauri/src/cards.rs` and `installer/ui/app.js`, or `installer/src-tauri/src/r36s.rs` | every handheld |
+| `android` | the same in the Android app (`make installer-data` writes it) | `android/app/src/main/assets/installer-data.json` | every handheld |
+
+**A board or a handheld?** A panel, a revision or a clone board of a
+handheld already here is a row of the installer's and nothing more. A
+handheld with a case and a name of its own is a new handheld, even when it
+starts another's image with that one's profile. `config/family-boards` says
+which one each row of the Board list is, and the check stops at a row it
+does not name.
+
+**You don't have to do it alone.** A pull request can open as a draft with
+parts missing: say which in it. The 3D model and the page are the parts we
+help with most, so ask there or on the
+[ZyperOS Discord](https://discord.gg/Ust8sE22Tm). Good photos of each side
+and the size in millimetres are a fine start for the model.
+
+What the handhelds from before this table still lack is in
+`config/port-gaps`, each with its reason. That list only gets shorter: a new
+handheld joins it only with the maintainer's word. So does a `coming` line in
+`config/family-boards`, for a handheld whose board was merged first: the check
+says what it lacks, and asks for all of it once `config/handhelds` has it.
 
 ## The pieces, and where each one lives
 
@@ -85,7 +134,7 @@ may come from different ones.
 | Rockchip RK3326 on a mainline kernel (ROCKNIX's) | `r36s` or `g350` (the Pixel 2's system and boot loader, their own kernel fragment, device trees and boot partition) | `src/device/r36s.c` or `g350.c`, and the Diatom port of the same name: each sets the `RK_*` switches and includes the Pixel 2's file |
 | Allwinner H700 on a mainline kernel (ROCKNIX's H700 patches) | `rg35xxsp` (its own kernel config, patches and device trees, mainline U-Boot, an initramfs) | `src/device/rg35xxsp.c`, a platform file of its own on the Pixel 2's display and input path, and `diatom/port/rg35xxsp.c`, which sets the `RK_*` switches and includes the Pixel 2's file |
 | Allwinner A133 or A133P on Allwinner's 4.9 kernel, PowerVR GPU | `smartpro` (the Brick's files with its own device tree, boot loader and panel) | `brick` (the Smart Pro runs the Brick's files: `ZYDEV_BACKEND = brick`) |
-| Allwinner A523 on Allwinner's 5.15 BSP, its display on DRM/KMS, ARM's Mali driver | `smartpros` (its own board: the BSP kernel and device tree, mainline U-Boot with the A523's BL31, the Brick's card layout and post scripts) | `src/device/smartpros.c` and `diatom/port/smartpros.c`: each sets the Pixel 2's file's switches by feature (`RK_BATTERY`, `RK_MUTE_SW`, `RK_WIFI_CHIP`, `RK_POWER`, `RK_CPUFREQ2`, ...) and includes it; the motor is whichever input device rumbles, the pad's own first |
+| Allwinner A523 on Allwinner's 5.15 BSP, its display on DRM/KMS, ARM's Mali driver | `smartpros` (its own board: the BSP kernel and device tree, mainline U-Boot with the A523's BL31, the Brick's card layout and post scripts) | `src/device/smartpros.c` and `diatom/port/smartpros.c`: each sets the Pixel 2's file's switches by feature (`RK_BATTERY`, `RK_FN_SW`, `RK_WIFI_CHIP`, `RK_POWER`, `RK_CPUFREQ2`, ...) and includes it; the motor is whichever input device rumbles, the pad's own first |
 | Another chip on a mainline kernel with DRM/KMS and Panfrost | a new board, laid out as `rg35xxsp` is (a defconfig, a kernel config and fragment, the device tree, `boot-slot.cmd`, `genimage.cfg`, `post-image.sh`), with the chip's own U-Boot | the Pixel 2's display, GPU and input path (KMS, GBM, EGL, evdev) fits; its sound, backlight and battery are the RK817's, so a new `src/device/<id>.c` that copies what fits is cleaner than `#include "pixel2.c"` with new switches, as `rg35xxsp.c` is |
 
 A switch inside a platform file names a feature (`RK_JACK`, `RK_STICKS`,
@@ -146,6 +195,13 @@ driver's OpenGL ES alone and no desktop OpenGL, so a port that needs desktop
 GL and brings no gl4es does not start there. A new Mesa board sets the same
 option, and `make check-portlibs` holds its config to
 `board/px2/ports-libs.txt`.
+
+A port that brings gl4es keeps it, Mesa or not, unless
+`res/portmaster/libgl_ZyperOS.txt` names its folder: those use Mesa's own
+desktop OpenGL, which costs the GPU less. A handheld says it has desktop
+OpenGL with `PM_DESKTOP_GL=1` in its `sd/<id>/portmaster.txt`. A port goes
+on the list once it was played both ways on a handheld; `make check-pmlibgl`
+runs the file for each handheld.
 
 **Ports' other needs.** `board/zyperos/ports-libs.txt` lists the libraries
 ports load from the system, and a board adds its GPU's in its own
@@ -418,7 +474,13 @@ never guesses, each with where it came from.
   and GPU cores, one speaker or two, an FN switch, rumble, Screen Colors,
   Player 2 and the Link Cable. A feature is on when it was tried on one, not
   before.
-- **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`.
+- **Power:** `thermal_zones` by the device tree's names, `batt_empty_mv`,
+  `pwron`, the power chip that keeps how long POWER is held to turn the
+  handheld on (section 4), and `throttle`, the trip of those zones that the
+  tree's cooling maps hang on, its degrees and Slow Down At's default
+  (`DEV_THROTTLE_PX30(85)` on an RK3326, whose trees all take px30.dtsi's
+  zones), which MENU > System > Slow Down At moves 5 or 10 C up; leave it out
+  (no row) where the tree's trips are other.
 - **Card slots:** `card_slots`, 1, or 2 where a second microSD slot holds
   games beside the system card, and then `slot2_name`, the second slot's
   name as the case prints it ("TF2"). A second slot also needs its image's
@@ -577,6 +639,35 @@ say how each was found):
   that its kernel leaves off defines `plat_lights_power`, as the Brick's
   `src/device/brick_hw.c` does for PD11. The other handhelds need nothing:
   its default says the lights are powered.
+- **POWER, to turn it on:** a handheld that is off is started by its power
+  chip, which waits for POWER to be down for a time of its own and keeps
+  that time for as long as it has a battery. ZyperOS sets the chip's
+  shortest at every start, for the next one, and **MENU > Power Button >
+  Turn On** gives the chip's longer times back (`src/pwron.h`). The
+  profile's `.pwron` names the chip, from `src/device/pwron_chips.h`: the
+  RK817's (0xF7, bit 7: 500 ms or 100 ms) and the AXP717's, which
+  Allwinner's kernels call AXP2202 (0x26, bits 1:0: 128 ms, 512 ms, 1 s,
+  2 s). A handheld with one of those needs:
+  - the line in its profile;
+  - a kernel with the I2C bus's device file (`CONFIG_I2C_CHARDEV`): the
+    register is read and written there, beside the kernel's own driver for
+    the chip, as no kernel here has a file for this time;
+  - the chip's kernel device named with one of the entry's words
+    (`cat /sys/bus/i2c/devices/*/name` on a unit), at the entry's address.
+
+  A handheld on another chip adds an entry, from the chip's datasheet: the
+  register, the time's bits in it, and each time with its bits, the
+  shortest first, with its case in `tools/pwron-check.c`. Try it on a unit
+  before the profile names it: read the register (`i2cget -f -y <bus>
+  <address> <register>`), write the shortest time's bits with the others
+  as read, turn the handheld off, and start it with a press. Without
+  `.pwron`, or where the chip is not reached, the page has no Turn On row
+  and the chip keeps the time it came with.
+  Under Allwinner's kernels the key's own driver sets the time too, at its
+  probe, from the device tree's `pmu_powkey_on_time` (the stock kernels
+  take 512 as one second); ZyperOS writes after it at every start, so the
+  time in force is ZyperOS's. A boot loader may set it as well, as the
+  Brick's does (`board/brick/u-boot/patches/0008`).
 - **The hardware watchdog:** a freeze with no panic must end in a restart,
   not a screen frozen until POWER is held. Every handheld's image pets its
   chip's watchdog with plastron's `hwdog` (`plastron/buildroot/package/hwdog`),
@@ -651,8 +742,8 @@ is used. Copy the mechanism the stock firmware uses, as CONTRIBUTING.md
 says.
 
 Checks: `make check-battempty`, `make check-hwdog-devices`,
-`make check-pklayer`, `make check-devices`, and on Linux `make
-check-device-compile`.
+`make check-pklayer`, `make check-pwron`, `make check-devices`, and on
+Linux `make check-device-compile`.
 
 ## 5. The 3D model and the drawing
 
@@ -773,7 +864,8 @@ its card is that image, written with `zy_handheld=<id>` in `brick-boot.txt`
 image with its device tree (`a/<id>.dtb`) and refuses an older one. One on
 an image whose boards are picked (the Powkiddy RGB20S on the R36S's) is that
 image's board of the same id in its module (`r36s.rs`): its card gets that
-board's lines, and an image with no overlays for them is refused.
+board's lines, and an image with no overlays for them is refused. Each row
+of that list goes on a handheld's line in `config/family-boards` too.
 
 A handheld whose units come with one of a few panels has a row of them in
 `installer/src-tauri/src/panels.rs`, named in its row's `panels`: the page
@@ -805,6 +897,12 @@ file is stale), and the Rust tests (`cargo test --locked` in
 
 ## 9. The site and the README
 
+- `site/handhelds/<page>.html`: its page (`mk/blog.py` says each key, at
+  "One page for each handheld"). Copy the one of the handheld closest to
+  yours. `make check-blog` builds it and asks for its texts in every language
+  (`site/i18n/`): we can help with those too.
+- `site/og/<language>/<page>.jpg`: the picture a link to the page shows, in
+  each language, which `tools/site-og.py` draws from the page and its poster.
 - `site/devices.json`: one entry a handheld, with `"test": true` until a
   release carries it. Copy the R36S's: its name, size, color, model and
   pictures, captures, facts, what it is missing and why, and its own lines.
@@ -812,6 +910,8 @@ file is stale), and the Rust tests (`cargo test --locked` in
   and opens it in headless Chrome at a computer's and a phone's width.
 - `README.md`: its line under the handhelds, saying plainly what works and
   what does not yet.
+- `docs/guide.md`, `site/llms.txt` and a post of the blog: its name, and what
+  its owner needs to know.
 - `docs/devices/<id>.md`: its page, laid out as
   [docs/devices/r36s.md](devices/r36s.md) is: tried on a real unit (a
   table, part by part), what is done, which boards there are, the hardware
@@ -861,6 +961,7 @@ in [docs/building.md](building.md)). For a new handheld:
 
 | Check | What it holds |
 |---|---|
+| `check-port-complete` | every part of ["What a complete port has"](#what-a-complete-port-has) is there, and each row of the Board list says which handheld it is |
 | `check-devices` | the profile whole, its own answers, no interface smaller than the Pixel 2's nor larger than the R36S's, and no device by name in shared code |
 | `check-devicegen` | `config/device/<id>.*` is what its `_build.c` says, and `config/handhelds` agrees with every other list |
 | `check-platform-hooks` | the platform layer defines every required hook |
@@ -946,6 +1047,9 @@ yet. Each is said here so a port does not take it for a rule.
   race, no retry loop, no restart watch, no value lowered by guess.
 - **Modular device code.** Its own files behind the shared hooks; no
   device name in a shared condition. `make check-devices` passes.
+- **It is complete.** Every part of
+  ["What a complete port has"](#what-a-complete-port-has) is in:
+  `make check-port-complete` passes.
 - **Every check that goes over the handhelds passes.** `make
   check-handhelds` runs each check that reads `config/handhelds` or goes
   over every handheld (each says `#@ handhelds` in its `mk/checks` file),
@@ -989,4 +1093,5 @@ yet. Each is said here so a port does not take it for a rule.
 
 A port can come in parts, each a pull request that leaves every handheld
 building: the board and a first test card, then the profile and the input,
-then Diatom, then the drawing, and so on.
+then Diatom, then the drawing, and so on. Until the last part is in, they are
+drafts: a handheld joins main complete.

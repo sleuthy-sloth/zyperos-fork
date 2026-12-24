@@ -74,7 +74,7 @@ typedef enum {
 	TOUR_LANG,
 	TOUR_WELCOME,
 	TOUR_MOVE, TOUR_A, TOUR_B, TOUR_X, TOUR_Y,
-	TOUR_MENU, TOUR_QUIT, TOUR_LOCK, TOUR_UNLOCK,
+	TOUR_MENU, TOUR_QUIT, TOUR_SHOT, TOUR_LOCK, TOUR_UNLOCK,
 	TOUR_SELECT, TOUR_VOL, TOUR_BRIGHT, TOUR_POWER,
 	TOUR_STICKS,
 	TOUR_THEME, TOUR_HOME, TOUR_SOUNDS, TOUR_MUSIC,
@@ -94,14 +94,14 @@ typedef enum {
  * reaches it (tour_lang_focus) and saves tour_lang_kept. */
 #define TOUR_LANGS LANG_COUNT
 
-/* The thirteen steps that teach a button, or two pressed one after the
- * other (Leave a Game, MENU then X), together (Lock the Screen, MENU and
- * L2) or held together (Unlock the Screen, SELECT and START). */
+/* The fourteen steps that teach a button, or two pressed one after the
+ * other (Leave a Game, MENU then X), together (Take a Screenshot, MENU and
+ * L1; Lock the Screen, MENU and L2) or held together (Unlock the Screen, SELECT and START). */
 #define TOUR_FIRST_LESSON TOUR_MOVE
 #define TOUR_LESSONS      (TOUR_POWER - TOUR_MOVE + 1)
 
 /* The four that ask, after them, and the sticks step between where the
- * handheld has it. The progress strip counts them all: 17, or 16 on a card
+ * handheld has it. The progress strip counts them all: 18, or 17 on a card
  * with no menu music, and one more with the sticks step. */
 #define TOUR_FIRST_CHOICE TOUR_THEME
 #define TOUR_CHOICES      (TOUR_MUSIC - TOUR_THEME + 1)
@@ -236,6 +236,13 @@ const tour_info *tour_step_info(tour_step s);
  * closes and the lesson starts over, MENU first (the Pixel 2 test of
  * 1.1.1-test.3) */
 #define TOUR_QUIT_WAIT_MS  3000
+/* Take a Screenshot's: a game plays, MENU down at TOUR_SHOT_MENU_AT, its
+ * button at TOUR_SHOT_KEY_AT and the pop-up of a saved picture at the
+ * stage's foot, gone at TOUR_SHOT_GONE_AT. */
+#define TOUR_SHOT_LOOP_MS  3400
+#define TOUR_SHOT_MENU_AT   450
+#define TOUR_SHOT_KEY_AT    700
+#define TOUR_SHOT_GONE_AT  2600
 /* Lock the Screen's: MENU down at TOUR_LOCK_MENU_AT, its button at
  * TOUR_LOCK_KEY_AT and the stage goes dark; the lock's panel shows at
  * TOUR_LOCK_SHOW_AT, and the stage comes back at TOUR_LOCK_BACK_AT. */
@@ -258,17 +265,30 @@ const tour_info *tour_step_info(tour_step s);
  * which have no glyph of the tutorial's) */
 tour_part tour_part_of(in_button b);
 
-/* MENU's chords on every screen (src/menukeys.h), the MENU lesson's note:
- * the screenshot's and the lock's buttons with MENU, IN_L1 and IN_L2 until
- * the caller says others (MENU > System > Hotkeys), and their names as the
- * note writes them ("MENU+L1"). The handheld lights MENU alone: lit with
- * the shoulders it turned to show them and hid MENU's dots. */
+/* MENU's chords on every screen (src/menukeys.h): the screenshot's and the
+ * lock's buttons with MENU, IN_L1 and IN_L2 until the caller says others
+ * (MENU > System > Hotkeys), and their names as printed ("MENU+L1"). Each
+ * is its own lesson's; the screenshot's lands the MENU lesson too, as MENU
+ * alone does. */
 void tour_menu_keys(in_button shot, in_button lock, const char *shot_said, const char *lock_said);
 in_button tour_menu_key(int i);
 /* How long SELECT and START are held to unlock (MENU > System > Hotkeys'
  * Hold to Unlock), for the unlock lesson's line and its hold; 2000 until
  * the caller says */
 void tour_lock_hold(unsigned ms);
+
+/* Settings on a unit with no MENU key (2026-12-22). An R36S clone may have no
+ * FN though the R36S prints one, and nothing it sends says so: its player had
+ * no way on from this lesson but START, and no way to open MENU after it. So
+ * where the profile prints a MENU key and MENU is that key, the lesson offers
+ * another button once it has waited this long with no MENU pressed: its note
+ * asks for the stick's press, where the handheld has one, or SELECT held.
+ * Either lands the lesson, and is the unit's MENU Button from then on
+ * (src/menubutton.h's mb_no_key, the caller's to keep). Until the offer both
+ * are wrong presses, as in any lesson, so a player whose key is there is not
+ * led off it; and a wrong press brings the offer at once, as it is what a
+ * player with no such key does. */
+#define TOUR_OTHER_MS 5000
 
 /* The little shelf on the stage: five systems by their systems.cfg names
  * and accents, the third (SNES) the one in focus, which opens. Content, not
@@ -339,6 +359,7 @@ typedef struct {
 	int       pick[TOUR_CHOICES];
 	int       kept[TOUR_CHOICES];
 	bool      music;         /* the card has menu music: tour_set_music */
+	bool      empty;         /* the card has no games: tour_set_empty */
 	/* The language step (TOUR_LANG): the one under the cursor and the one
 	 * kept; whether the welcome came from it */
 	int       lang_pick, lang_kept;
@@ -355,6 +376,15 @@ typedef struct {
 	 * the stick measured, 0 the left */
 	bool      sticks;
 	int       sticks_stage, sticks_stick;
+	/* Settings with no MENU key: whether another button is offered
+	 * (tour_set_other), the stick's press among them (TK_KEYS for none),
+	 * and the one the player answered with (IN_NONE until then) */
+	bool      other;
+	tour_key  other_stick;
+	in_button other_took;
+	/* A wrong press brought the offer before its time, and when */
+	bool      other_early;
+	uint32_t  other_at;
 } tour;
 
 /* The language that was on when the tutorial started, which the cursor
@@ -375,6 +405,35 @@ void tour_menu_word(const char *w);
 /* MENU is opened by holding that key (the MENU Button's Hold SELECT,
  * src/menubutton.h): the lines that say to press it say to hold it */
 void tour_menu_held(bool held);
+
+/* Whether Settings offers another button than MENU's own key after
+ * TOUR_OTHER_MS, for a unit that may not have it: `stick`, the stick's press
+ * it offers with SELECT held, IN_NONE for a handheld with none. Said once as
+ * the tutorial starts; off until then */
+void tour_set_other(tour *t, bool offers, in_button stick);
+/* The handheld's own MENU key was pressed: it has one, and nothing else is
+ * offered from here on */
+void tour_own_menu(tour *t);
+/* Whether the offer is up: the caller makes SELECT held MENU while it is
+ * (plat_menu_as), so its hold, its pill and its press are the real ones, and
+ * a MENU that comes is SELECT's */
+bool tour_other_up(const tour *t, uint32_t now);
+/* When the offer came up, or will: TOUR_OTHER_MS into the step, or at the
+ * first wrong press before it */
+uint32_t tour_other_at(const tour *t);
+/* The button the player answered it with, the stick's press or IN_SELECT:
+ * the unit's MENU Button from now on, the caller's to keep. IN_NONE until
+ * then */
+in_button tour_other(const tour *t);
+/* The step's note as it is now: the offer while it is up, else the step's
+ * own (tour_info), or the one it has once its press landed */
+const char *tour_note(const tour *t, uint32_t now);
+/* The line under its title as it is now: Settings answered with another
+ * button says that button opens settings from now on, its note where that is
+ * changed, and holds both longer than a reward (tour-told, not
+ * tour-reward), as nothing else in the tutorial says it */
+const char *tour_line(const tour *t);
+int tour_reward_ms(const tour *t);
 
 /* One press. Returns the sound it plays (a ds_sound, src/design.h), or
  * TOUR_QUIET for none. VOL and BRIGHT are the levels' keys, which the caller
@@ -420,6 +479,11 @@ void tour_choices_from(tour *t, const int at[TOUR_CHOICES]);
 /* Whether the card has menu music, so whether the Menu Music step comes:
  * said every pass, as the folder is read on a thread of its own. */
 void tour_set_music(tour *t, bool has);
+/* Whether the card has no games, so the finish offers to add them, which the
+ * empty home after it shows, and not to start playing */
+void tour_set_empty(tour *t, bool empty);
+/* What A does on the finish, in the language that is on */
+const char *tour_finish_go(const tour *t);
 /* Whether the sticks step comes: the handheld's sticks can be calibrated
  * (plat_stick_tuning_here), said once as the tutorial starts */
 void tour_set_sticks(tour *t, bool has);
@@ -524,6 +588,9 @@ void tour_pose_pick(tour *t, int pick, uint32_t now, int ms);
 /* And the player's first half `ms` ago: Leave a Game's MENU pressed (its
  * check on, the menu open), Unlock the Screen's SELECT and START held. */
 void tour_pose_held(tour *t, uint32_t now, int ms);
+/* And Settings landed by another button than MENU: SELECT held, or, `stick`,
+ * the stick's press it offers (SELECT where the handheld has no stick). */
+void tour_pose_other(tour *t, bool stick);
 
 /* ---- the setting ------------------------------------------------------------- */
 

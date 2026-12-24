@@ -1713,7 +1713,7 @@ static void saved_path(char *out, size_t n)
 
 bool g_pm_offer;
 
-static bool pm_installer_here(void)
+bool pm_can_install(void)
 {
 	char p[LIB_PATH];
 
@@ -1736,10 +1736,22 @@ bool pm_on_card(const char *folder)
 	return access(p, R_OK) == 0;
 }
 
+bool pm_runs_ports(const char *folder)
+{
+	static const char *const HAS[] = { PM_PROGRAM, PM_KEYS };
+	char p[LIB_PATH];
+
+	for (size_t i = 0; i < sizeof HAS / sizeof *HAS; i++) {
+		snprintf(p, sizeof p, "%s/%s/%s/%s", P_ROMS, folder, PM_FOLDER, HAS[i]);
+		if (access(p, R_OK) == 0) return true;
+	}
+	return false;
+}
+
 bool pm_offer_refresh(const app *a)
 {
 	g_pm_offer = false;
-	if (!pm_installer_here()) return false;
+	if (!pm_can_install()) return false;
 	/* Ports off the home too: its entry may be on Favorites or Recents */
 	for (int i = 0; i < sys_kept(a); i++)
 		if (is_ports(&a->sys.systems[i])) {
@@ -1747,6 +1759,18 @@ bool pm_offer_refresh(const app *a)
 			break;
 		}
 	return g_pm_offer;
+}
+
+bool pm_card2_offered(const app *a)
+{
+	const card2_state *st = card2_now();
+
+	if (!card2_offered() || st->state != CARD2_MOUNTED ||
+	    card2_use(db_dev(), st->serial) != CARD2_USE_ON)
+		return false;
+	for (int i = 0; i < sys_kept(a); i++)
+		if (is_ports(&a->sys.systems[i])) return pm_on_card(a->sys.systems[i].folder);
+	return false;
 }
 
 bool pm_is_offer(const app *a, int sys, const game_entry *g)
@@ -1923,7 +1947,7 @@ static bool saved_take_es(saved_lib *saved, const system_cfg *sc, char *folder, 
 int scan_all_from(app *a, saved_lib *saved, bool save)
 {
 	int from_saved = 0;
-	bool pm_installer = pm_installer_here();
+	bool pm_installer = pm_can_install();
 	bool splore = splore_here();
 	roms_dirs dirs = { 0 };
 

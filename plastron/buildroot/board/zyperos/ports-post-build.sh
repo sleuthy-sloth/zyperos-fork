@@ -9,6 +9,15 @@
 set -eu
 TARGET_DIR=${1:?usage: ports-post-build.sh TARGET_DIR}
 
+# The system's shell ends its wait when what started it blocks SIGCHLD, as a
+# LOVE port's thread does (patches/busybox): the ash just built, run here, in
+# the build container, which is aarch64 as the handhelds are. Elsewhere it
+# cannot run, and make check-ashwait looks at the patch alone.
+if [ "$(uname -m)" = aarch64 ] && [ -x "$TARGET_DIR/bin/busybox" ]; then
+	python3 "${0%/*}/../../../scripts/ash-wait-check.py" "$TARGET_DIR/lib/ld-linux-aarch64.so.1" \
+		--library-path "$TARGET_DIR/lib:$TARGET_DIR/usr/lib" "$TARGET_DIR/bin/busybox" sh
+fi
+
 # PortMaster's LOVE 11.5 runtime was linked against libtheora 1.1, whose
 # decoder is libtheoradec.so.1. Buildroot's libtheora is 1.2.0, which renamed
 # it libtheoradec.so.2 because its implementation changed, not its interface:
@@ -26,6 +35,16 @@ for py in "$TARGET_DIR"/usr/lib/python3.*; do
 	[ -d "$py" ] || continue
 	rm -rf "$py/ensurepip" "$py/turtledemo" "$py/turtle.pyc" "$py/turtle.py"
 done
+
+# A font where fontconfig looks for one (/usr/share/fonts, its own fonts.conf):
+# the menu's, Lexend, which the image has in its ZyperOS folder, by a link.
+# Java draws its text with a system font, and with none it stops: UniCiv, on
+# PortMaster's Java, ended at its start with "Error: No fonts found".
+SEED=usr/share/zyperos/card/ZyperOS
+if [ -e "$TARGET_DIR/usr/lib/libfontconfig.so.1" ] && [ -f "$TARGET_DIR/$SEED/menu.ttf" ]; then
+	mkdir -p "$TARGET_DIR/usr/share/fonts/zyperos"
+	ln -sfn "../../../../$SEED/menu.ttf" "$TARGET_DIR/usr/share/fonts/zyperos/menu.ttf"
+fi
 
 # /roms, the folder every port script and PortMaster itself names
 # (/roms/ports/PortMaster, ZyperOS's res/portmaster/control.txt): the card's

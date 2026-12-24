@@ -106,6 +106,9 @@ typedef struct {
 	 * this game paused (true) or going on (false), said to the other
 	 * handheld's core. NULL for every other core. */
 	void   (*link_pause)(bool);
+	/* The last start was refused because the game's zip is damaged, for the
+	 * launcher's ERROR line (main.c) */
+	bool     zip_damaged;
 } diatom_core;
 
 /* zip.c - launcher libraries arrive zipped, one ROM per archive */
@@ -117,10 +120,20 @@ bool diatom_zip_is(const char *path);
 void diatom_zip_on_progress(void (*fn)(double frac));
 bool diatom_zip_load(const char *path, void **out, size_t *out_len,
                      char *name, size_t name_n);
+/* After a diatom_zip_load that refused its file: whether the file is damaged,
+ * cut short or changed since it was made (its CRC-32), rather than one of a
+ * method this cannot read, or gone */
+bool diatom_zip_damaged(void);
 
 /* core.c */
 bool diatom_core_open(diatom_core *c, const char *path);
 bool diatom_core_start(diatom_core *c, const char *rom_path);
+/* The kinds of file the game's shelf lists ("sms,zip"; RUN kinds=, --kinds),
+ * for the next diatom_core_start, NULL or "" for none said: what a zip's
+ * entry is when its own name does not say (core.c, kind_by_shelf) */
+void diatom_core_shelf_kinds(const char *kinds);
+/* Whether the running game's kind came from its shelf that way */
+bool diatom_core_kind_from_shelf(void);
 void diatom_core_stop(diatom_core *c);
 
 /* Open once and keep. Returns the same core for the same path, so a repeat
@@ -340,6 +353,8 @@ typedef enum {
 	DIATOM_MSG_SETSCREENS, /* set it: `layout`, `swap` = 1 | 0 */
 	DIATOM_MSG_STYLUS,     /* report whether stylus mode is on */
 	DIATOM_MSG_SETSTYLUS,  /* turn it on or off: `on` = 1 | 0 */
+	DIATOM_MSG_SETMENU,    /* RUN's menu= for the game running: `menu`, with
+	                        * no answer */
 	DIATOM_MSG_SETHOTKEYS, /* SELECT's hotkeys: `hotkeys` (sent as `keys=`),
 	 * chord.h's chord_keys_parse form, and `ffspeed`; answered HOTKEYS ok=1|0 */
 	DIATOM_MSG_SETSTICK,   /* the d-pad as the stick: `dmode` (sent as `mode=`)
@@ -454,6 +469,9 @@ typedef struct {
 	/* RUN: "games", the Super Game Boy for this game when its header says
 	 * it is made for one (src/sgb.h); empty or anything else, none */
 	char sgb[8];
+	/* RUN: the kinds of file the game's shelf lists, with commas ("sms,zip"),
+	 * for a zip whose entry's name does not say what it is (core.c) */
+	char kinds[256];
 	/* SETBORDER: "1", the game's own picture blurred around it (src/border.h) */
 	char blur[4];
 	/* SETBORDER: "WxH+X+Y", where the game goes in the picture's frame,

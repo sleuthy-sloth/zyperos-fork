@@ -20,7 +20,8 @@
 #define PORT_RETURN  "/tmp/zyperos_port_return"
 
 enum { PM_SHOT_RUNNING = 1, PM_SHOT_NONET = 2, PM_SHOT_NOPYTHON = 4, PM_SHOT_INSTALLED = 8,
-       PM_SHOT_REPAIR = 16, PM_SHOT_FAILED = 32, PM_SHOT_CARD = 64 };
+       PM_SHOT_REPAIR = 16, PM_SHOT_FAILED = 32, PM_SHOT_CARD = 64,
+       PM_SHOT_NEEDS = 128 };
 
 /* What main.c uses of it; each is described where it is defined */
 extern int g_pm_shot;
@@ -36,6 +37,10 @@ void pm_install_screen(app *a, const system_cfg *s, bool repair, const char *fai
                        bool crashed);
 void pm_after_run(app *a);
 void launch(app *a);
+/* A resume that will not be gone on from, kept from the auto state the game
+ * writes as it ends: one the start does not hand Diatom, or one its core
+ * refused (Diatom's REFUSED, on_game_tick) */
+void keep_refused_resume(const char *st);
 /* The launch's core was named for it (px2-open's open, ctl_open_now): a
  * game's own core (core_game_get) does not stand in for it */
 extern bool g_launch_core_named;

@@ -1208,12 +1208,8 @@ static int ports_claimed(const char *dir, const st_game_in *g, int n, const char
 
 	if (max > 0) snprintf(out[m++], PI_NAME, "PortMaster");
 	for (k = 0; k < n && ports && m < max; k++) {
-		const char *slash = strchr(g[k].file, '/');
-
 		if (strcmp(g[k].folder, folder)) continue;
-		/* A folder the shelf lists as a game of its own is that game's */
-		if (slash) snprintf(out[m++], PI_NAME, "%.*s", (int)(slash - g[k].file), g[k].file);
-		else m += pi_folders(dir, ports, np, g[k].file, out + m, max - m);
+		m += pi_folders(dir, ports, np, g[k].file, out + m, max - m);
 	}
 	free(ports);
 	return m;
@@ -2463,12 +2459,28 @@ static void refresh2(st_store *w, const job2 *j)
 	if (!w->cancel) atomic_fetch_add(&g_walks2, 1);
 }
 
+#ifdef ZYPEROS_DESK
+/* The walk of the second card held at its beginning while the file
+ * ZYPEROS_STORAGE_HOLD names is there, or until it is stopped: the card
+ * pulled out while it is read, at no chance of the walk ending first
+ * (tools/storage-walk-check.py) */
+static void walk_held(const st_store *w)
+{
+	const char *hold = getenv("ZYPEROS_STORAGE_HOLD");
+
+	while (hold && *hold && !w->cancel && !access(hold, F_OK)) usleep(5000);
+}
+#endif
+
 static void *worker2(void *arg)
 {
 	job2 *j = arg;
 	st_store *w = j->w;
 
 	walk_behind();
+#ifdef ZYPEROS_DESK
+	walk_held(w);
+#endif
 	refresh2(w, j);
 	job2_free(j);
 	walk_done(w);

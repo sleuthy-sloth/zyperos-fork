@@ -10,8 +10,8 @@ Every fix goes at the root cause, done the way the platform does it.
 1. **Prove the cause first.** A log line, a measurement, a trace or the code
    path that shows what goes wrong. Say whether it is proven or only likely.
 2. **Look at how others do it.** Upstream Linux and its drivers, the
-   handheld's stock firmware, and the other firmwares for it (NextUI, MinUI,
-   Knulli, ROCKNIX, muOS). Copy the proper mechanism, not a guess.
+   handheld's stock firmware, and another firmware for it. Copy the proper
+   mechanism, not a guess.
 3. **Fix that cause.** One owner for each job, the right order of events,
    the right version of a driver or firmware.
 
@@ -78,3 +78,9 @@ checks of each step, and what makes a port mergeable. Post it on the
 [ZyperOS Board](https://zyperos.com/board) first, with its chip, its boards
 and its stock firmware, and say what already works on a real unit. Every hardware fact in a port says where it
 comes from, and its device code stays in its own files.
+
+The guide's table ["What a complete port
+has"](docs/porting.md#what-a-complete-port-has) lists every part a new
+handheld comes with, the 3D model, the page and the README line among them,
+and `make check-port-complete` says which are missing. A draft with some
+missing is welcome, and we help with them.

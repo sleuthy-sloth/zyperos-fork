@@ -148,8 +148,10 @@ static void heard_hotkey(const char *key, const char *path)
 
 /* What it says to the Nth command line it reads, after READY */
 static const char *const ANSWERS[] = {
-	/* SETPLAYER2 on=1: a picture first, then the answer */
-	"PREVIEW\tpath=/tmp/resident-check.png\nPLAYER2\ton=1\tbuttons=0x01FD\tplayers=2\n",
+	/* SETPLAYER2 on=1: a picture first, a state the core refused (REFUSED,
+	 * as a game starts), then the answer */
+	"PREVIEW\tpath=/tmp/resident-check.png\nREFUSED\tpath=/tmp/Game One.auto.state\n"
+	"PLAYER2\ton=1\tbuttons=0x01FD\tplayers=2\n",
 	/* SETPLAYER2 on=1 again: the game ended first */
 	"EXIT\treason=user\n",
 	/* the third: nothing at all */
@@ -157,7 +159,7 @@ static const char *const ANSWERS[] = {
 	/* SETSTICK from the Controls tab: its answer; then RESUME, and R2 turns
 	 * the d-pad back in the game before MENU pauses it again */
 	"STICK\ton=1\n",
-	"STICK\ton=0\nPAUSED\n",
+	"STICK\ton=0\nREFUSED\tpath=/tmp/Game Two.auto.state\nPAUSED\n",
 	/* SETSTICK again, its answer taken by a paused reader on its way to the
 	 * line it waits for, said after it; then RESUME and R2's turn */
 	"STICK\ton=0\nNOPE\tthere\n",
@@ -298,6 +300,8 @@ static void option_line(const char *line, void *ctx)
 /* What the fake below says to a STEP line (a check's own, no command of
  * Diatom's): nothing, unless a check sets it before the fork */
 static const char *refusing_later = "";
+/* It dies right after its answer to a RUN, as a crash does (_exit) */
+static bool refusing_dies;
 
 /* A Diatom whose core would not load: it answers a RUN with the ERROR its
  * real one sends (diatom/src/corefail.h), a STEP with refusing_later, and
@@ -321,6 +325,7 @@ static void fake_refusing(int listener, const char *error)
 
 			if (!strncmp(buf, "RUN\t", 4)) {
 				if (write(c, error, strlen(error)) != (ssize_t)strlen(error)) _exit(1);
+				if (refusing_dies) _exit(0);
 			} else if (!strncmp(buf, "STEP\n", 5)) {
 				if (*refusing_later &&
 				    write(c, refusing_later, strlen(refusing_later)) != (ssize_t)strlen(refusing_later))
@@ -356,7 +361,8 @@ static void drew_loading(const char *path, int w, int h, unsigned seq, const cha
 }
 
 /* A game sent to a Diatom that answers with `error`, and what the launcher read: mode 0 waits
- * and takes the reason, 1 waits and leaves it, 2 only sends and takes */
+ * and takes the reason, 1 waits and leaves it, 2 only sends and takes, 3 waits once Diatom is
+ * gone and a line sent to it has failed, 4 waits once Diatom is gone */
 static int refused_by(const char *error, plat_start_error *e, bool *got, int mode)
 {
 	char path[64];
@@ -384,10 +390,22 @@ static int refused_by(const char *error, plat_start_error *e, bool *got, int mod
 	run.core = "/mnt/SDCARD/ZyperOS/cores/bsnes_libretro.so";
 	run.rom = "/mnt/SDCARD/Roms/SNES/Game.sfc";
 	if (!plat_resident_send(&run)) { printf("FAIL: the game was not sent\n"); failures++; r = -1; }
-	else r = mode == 2 ? -2 : plat_resident_wait();
+	else {
+		if (mode >= 3) {
+			waitpid(pid, NULL, 0);
+			pid = -1;
+		}
+		if (mode == 3) {
+			plat_resident_quiet(true);
+			plat_resident_quiet(false);
+		}
+		r = mode == 2 ? -2 : plat_resident_wait();
+	}
 	*got = mode == 1 ? false : plat_resident_start_error(e);
-	kill(pid, SIGTERM);
-	waitpid(pid, NULL, 0);
+	if (pid > 0) {
+		kill(pid, SIGTERM);
+		waitpid(pid, NULL, 0);
+	}
 	unlink(path);
 	return r;
 }
@@ -420,6 +438,9 @@ int main(void)
 	      !strcmp(out, "PLAYER2\ton=1\tbuttons=0x01FD\tplayers=2"), "the answer is the line asked for");
 	CHECK(!strcmp(plat_resident_last_preview(), "/tmp/resident-check.png"),
 	      "and the picture on the way is noted, as the other readers note it");
+	CHECK(plat_resident_refused(out, sizeof out) && !strcmp(out, "/tmp/Game One.auto.state"),
+	      "and a resume the core refused, on the way, is kept for the launcher");
+	CHECK(!plat_resident_refused(out, sizeof out), "  ...given once");
 
 	printf("a game that ended before the answer:\n");
 	CHECK(plat_resident_line("SETPLAYER2\ton=1\tbuttons=0x01FD\tplayers=2"), "the line goes");
@@ -445,6 +466,8 @@ int main(void)
 	CHECK(plat_resident_wait() == RES_PAUSED, "the game is paused again");
 	CHECK(stick_calls == 1 && !stick_last,
 	      "the answer reached no callback (no pop-up); R2's turn back did");
+	CHECK(plat_resident_refused(out, sizeof out) && !strcmp(out, "/tmp/Game Two.auto.state"),
+	      "a REFUSED in the game is kept by the wait loop too, never taken as a line");
 	CHECK(plat_resident_set_stick("toggle"), "SETSTICK again");
 	/* Its answer before the line waited for, so the reader has read past it
 	 * when it returns: a wait of 200 ms for a line never sent left it
@@ -565,6 +588,11 @@ int main(void)
 		memset(&e, 0, sizeof e);
 		r = refused_by("ERROR\tcode=core_missing\tmsg=no core given\n", &e, &got, 0);
 		CHECK(r == RES_DEAD && !got, "another refusal is the log's: nothing to take");
+		r = refused_by("ERROR\tcode=rom_unreadable\tmsg=core refused the rom\n", &e, &got, 0);
+		CHECK(r == RES_DEAD && !got, "a game its core refused: the log's too");
+		r = refused_by("ERROR\tcode=rom_unreadable\tmsg=the zip is damaged\twhy=damaged\n", &e, &got, 0);
+		CHECK(r == RES_DEAD && got && !strcmp(e.code, "rom_unreadable") && !strcmp(e.why, "damaged"),
+		      "a game whose zip is damaged: there to take");
 		r = refused_by("ERROR\tcode=core_load\tmsg=/c/y_libretro.so\twhy=machine\tname=\tversion=\n", &e, &got, 0);
 		CHECK(r == RES_DEAD && got && !strcmp(e.why, "machine") && e.name[0] == '\0', "another machine: no name");
 		/* a game sent again forgets what was not taken */
@@ -572,6 +600,37 @@ int main(void)
 		CHECK(r == RES_DEAD, "a refusal, left untaken");
 		r = refused_by("", &e, &got, 2);
 		CHECK(!got, "a new game starts with nothing left over from the last");
+		CHECK(!strcmp(plat_resident_error(), ""), "and no refusal's code");
+	}
+
+	/* A core that dies as its game loads: Diatom's last line, then its end
+	 * of the socket closed. The launcher still sends the levels then, and
+	 * draws the loading picture: a send that failed, and the end of the
+	 * file seen by plat_resident_load_over, threw away the line that said
+	 * why, so the shelf never asked about the player's core settings. */
+	printf("a core that dies as its game loads:\n");
+	{
+		plat_start_error e;
+		bool got;
+		int r;
+
+		r = refused_by("ERROR\tcode=crash\tmsg=SIGSEGV\n", &e, &got, 0);
+		CHECK(r == RES_DEAD && !plat_resident_ready(),
+		      "its connection is let go while it still ends, so a new Diatom is started");
+		refusing_dies = true;
+		r = refused_by("ERROR\tcode=crash\tmsg=SIGSEGV\n", &e, &got, 3);
+		CHECK(r == RES_DEAD && !strcmp(plat_resident_error(), "crash"),
+		      "its last line is read after a send to it failed");
+		r = refused_by("RUNNING\nEXIT\treason=crash\tsignal=SIGSEGV\n", &e, &got, 3);
+		CHECK(r == RES_EXIT && plat_resident_started() && plat_resident_crashed(),
+		      "a game that ran and died is over, not one that never started");
+		plat_resident_on_loading(drew_loading);
+		r = refused_by("LOADING\tpath=/tmp/loading.dtld\tw=640\th=480\tseq=9\tstage=load\n"
+		               "ERROR\tcode=crash\tmsg=SIGSEGV\n", &e, &got, 4);
+		plat_resident_on_loading(NULL);
+		CHECK(r == RES_DEAD && !strcmp(plat_resident_error(), "crash"),
+		      "and after the loading picture saw the socket's end");
+		refusing_dies = false;
 	}
 
 	/* A load that failed after its LOADING (src/loadstate.h): the ERROR ends

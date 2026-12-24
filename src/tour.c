@@ -43,6 +43,7 @@
  * TOUR_LOCK_*, which src/tourdraw.c's stages follow */
 #define QUIT_LOOP_MS   TOUR_QUIT_LOOP_MS
 #define LOCK_LOOP_MS   TOUR_LOCK_LOOP_MS
+#define SHOT_LOOP_MS   TOUR_SHOT_LOOP_MS
 #define UNLOCK_LOOP_MS TOUR_UNLOCK_LOOP_MS
 
 /* ---- the steps ------------------------------------------------------------ */
@@ -118,11 +119,10 @@ static const step_def STEPS[TOUR_STEPS] = {
 	 * pops is the one a favorite gets. */
 	[TOUR_Y]       = { S_TOUR_Y_TITLE, S_TOUR_Y_LINE,
 	                   NO_TEXT, NO_TEXT, NO_TEXT, TG_FACE, "Y", NO_TEXT, "Y", NULL, &LOOP_Y },
-	/* MENU's chords on every screen as its note (2026-11-22: in the
-	 * tutorial too), as the shoulders ride on Move Around and Music; the
-	 * handheld lights MENU alone, so it stays turned to MENU */
+	/* No note of its own (2026-12-22: the screenshot's went): the line
+	 * says what MENU does, and the note's row is the offer's */
 	[TOUR_MENU]    = { S_TOUR_MENU_TITLE, S_TOUR_MENU_LINE,
-	                   NO_TEXT, S_TOUR_MENU_NOTE, NO_TEXT, TG_PILL, "MENU", NO_TEXT, "MENU", NULL,
+	                   NO_TEXT, NO_TEXT, NO_TEXT, TG_PILL, "MENU", NO_TEXT, "MENU", NULL,
 	                   &LOOP_MENU },
 	/* MENU's two other jobs, after it (the Pixel 2 test of 1.1.1-test.2):
 	 * leaving a game, MENU and then X, as the in-game menu's Quit does from
@@ -133,6 +133,11 @@ static const step_def STEPS[TOUR_STEPS] = {
 	 * Loops of their own. */
 	[TOUR_QUIT]    = { S_TOUR_QUIT_TITLE, S_TOUR_QUIT_LINE,
 	                   NO_TEXT, S_TOUR_QUIT_NOTE, NO_TEXT, TG_KEYS, "MENU, X", NO_TEXT, "MENU", NULL,
+	                   NULL },
+	/* The screenshot, after the game it is mostly wanted in (2026-12-22: it
+	 * was a note under Settings). The launcher takes it, as on any screen */
+	[TOUR_SHOT]    = { S_TOUR_SHOT_TITLE, S_TOUR_SHOT_LINE,
+	                   NO_TEXT, S_TOUR_LOCK_NOTE, NO_TEXT, TG_KEYS, "MENU+L1", NO_TEXT, "MENU+L1", NULL,
 	                   NULL },
 	[TOUR_LOCK]    = { S_TOUR_LOCK_TITLE, S_TOUR_LOCK_LINE,
 	                   NO_TEXT, S_TOUR_LOCK_NOTE, NO_TEXT, TG_KEYS, "MENU+L2", NO_TEXT, "MENU+L2", NULL,
@@ -221,7 +226,13 @@ static const char *with_menu(char *buf, size_t n, str_id id)
 }
 
 static const char *key_said(tour_key k);
-static const char *lock_key_name(void);
+static const char *chord_key_name(tour_step s);
+
+/* The lessons of MENU's chords: which of tour_menu_keys' two it is, or -1 */
+static int chord_of(tour_step s)
+{
+	return s == TOUR_SHOT ? 0 : s == TOUR_LOCK ? 1 : -1;
+}
 
 const tour_info *tour_step_info(tour_step s)
 {
@@ -231,19 +242,20 @@ const tour_info *tour_step_info(tour_step s)
 	static tour_info info[TOUR_STEPS];
 	/* The words that name the MENU key, said with its word */
 	static char line[TOUR_STEPS][192], line_fn[TOUR_STEPS][192], want_fn[TOUR_STEPS][24];
-	static char lock_label[24], lock_want[24], unlock_line[192];
+	static char chord_label[2][24], chord_want[2][24], unlock_line[192];
 	const step_def *d;
 	const char *wk, *wf;
+	int c;
 
 	if (s < 0 || s >= TOUR_STEPS) s = TOUR_WELCOME;
 	d = &STEPS[s];
 	wk = d->want_key && !strcmp(d->want_key, "MENU") ? g_menu_word : d->want_key;
-	if (s == TOUR_LOCK) {
-		/* The lock's button as MENU > System > Hotkeys has it: the glyph
+	if ((c = chord_of(s)) >= 0) {
+		/* The chord's button as MENU > System > Hotkeys has it: the glyph
 		 * by its name ("MENU+L2"), the words with the key's own word */
-		snprintf(lock_label, sizeof lock_label, "MENU+%s", lock_key_name());
-		snprintf(lock_want, sizeof lock_want, "%s+%s", g_menu_word, lock_key_name());
-		wk = lock_want;
+		snprintf(chord_label[c], sizeof chord_label[c], "MENU+%s", chord_key_name(s));
+		snprintf(chord_want[c], sizeof chord_want[c], "%s+%s", g_menu_word, chord_key_name(s));
+		wk = chord_want[c];
 	}
 	wf = d->want_fn;
 	if (wf && !strncmp(wf, "MENU+", 5)) {
@@ -271,17 +283,10 @@ const tour_info *tour_step_info(tour_step s)
 		                 : stick ? S_STICKS_HOLD_SAVE : S_STICKS_HOLD_NEXT);
 		info[s].label = stick ? "R3" : "L3";
 	}
-	if (s == TOUR_MENU) {
-		static char note[200], shot[24];
-
-		snprintf(shot, sizeof shot, "%s+%s", g_menu_word, key_said(tour_key_of(g_mk_key[0])));
-		snprintf(note, sizeof note, T(S_TOUR_MENU_NOTE), shot);
-		info[s].note = note;
-	}
-	if (s == TOUR_LOCK) {
-		snprintf(line[s], sizeof line[s], T(d->line), g_menu_word, lock_key_name());
+	if (c >= 0) {
+		snprintf(line[s], sizeof line[s], T(d->line), g_menu_word, chord_key_name(s));
 		info[s].line = line[s];
-		info[s].label = lock_label;
+		info[s].label = chord_label[c];
 	}
 	if (s == TOUR_UNLOCK) {
 		/* Hold to Unlock's seconds, "0.5" or "0,5" as the language writes */
@@ -292,6 +297,37 @@ const tour_info *tour_step_info(tour_step s)
 		info[s].line = unlock_line;
 	}
 	return &info[s];
+}
+
+const char *tour_note(const tour *t, uint32_t now)
+{
+	static char note[200];
+	const tour_info *st = tour_step_info(t->step);
+
+	if (t->done && t->other_took != IN_NONE) return T(S_TOUR_MENU_NOW_NOTE);
+	if (t->done && st->note_done) return st->note_done;
+	if (!tour_other_up(t, now)) return st->note;
+	if (t->other_stick == TK_KEYS) snprintf(note, sizeof note, T(S_TOUR_MENU_OTHER_HOLD), g_menu_word);
+	else snprintf(note, sizeof note, T(S_TOUR_MENU_OTHER), g_menu_word, key_said(t->other_stick));
+	return note;
+}
+
+const char *tour_line(const tour *t)
+{
+	static char line[200];
+	const tour_info *st = tour_step_info(t->step);
+
+	if (t->step == TOUR_MENU && t->done && t->other_took != IN_NONE) {
+		snprintf(line, sizeof line, T(t->other_took == IN_SELECT ? S_TOUR_MENU_NOW_HOLD : S_TOUR_MENU_NOW),
+		         key_said(tour_key_of(t->other_took)));
+		return line;
+	}
+	return t->bright == DEV_BRIGHT_MENU_VOL && st->line_fn ? st->line_fn : st->line;
+}
+
+int tour_reward_ms(const tour *t)
+{
+	return t->step == TOUR_MENU && t->other_took != IN_NONE ? DS_MS_TOUR_TOLD : DS_MS_TOUR_REWARD;
 }
 
 void tour_menu_keys(in_button shot, in_button lock, const char *shot_said, const char *lock_said)
@@ -390,12 +426,14 @@ static const char *key_said(tour_key k)
 	return KEY_NAME[k] ? KEY_NAME[k] : T(KEY_WORDS[k]);
 }
 
-/* The lock's button with MENU, as printed: L2 until Hotkeys says another */
-static const char *lock_key_name(void)
+/* A chord lesson's button with MENU, as printed: the screenshot's L1 and the
+ * lock's L2 until Hotkeys says others */
+static const char *chord_key_name(tour_step s)
 {
-	const tour_key k = tour_key_of(g_mk_key[1]);
+	const int c = chord_of(s);
+	const tour_key k = tour_key_of(g_mk_key[c < 0 ? 0 : c]);
 
-	return k >= 0 && k < TK_KEYS && KEY_NAME[k] ? KEY_NAME[k] : "L2";
+	return k >= 0 && k < TK_KEYS && KEY_NAME[k] ? KEY_NAME[k] : c == 1 ? "L2" : "L1";
 }
 
 /* ---- the launcher's buttons ------------------------------------------------ */
@@ -627,12 +665,15 @@ static float demo_press(const tour *t, tour_part p, uint32_t now)
 		return p == TP_MENU ? press_window(tl, TOUR_QUIT_MENU_AT, TOUR_QUIT_MENU_AT + 160)
 		     : p == TP_X    ? press_window(tl, TOUR_QUIT_X_AT, TOUR_QUIT_X_AT + 160) : 0.0f;
 	}
-	if (t->step == TOUR_LOCK) {
-		/* MENU held over its button's press (tourdraw's lock_stage) */
-		tl = tour_loop_time(t, LOCK_LOOP_MS, now);
-		if (p == TP_MENU) return press_window(tl, TOUR_LOCK_MENU_AT, TOUR_LOCK_KEY_AT + 500);
-		if (p == tour_part_of(g_mk_key[1]))
-			return press_window(tl, TOUR_LOCK_KEY_AT, TOUR_LOCK_KEY_AT + 160);
+	if (chord_of(t->step) >= 0) {
+		/* MENU held over its button's press (tourdraw's shot_stage and
+		 * lock_stage) */
+		const bool shot = t->step == TOUR_SHOT;
+		const int key_at = shot ? TOUR_SHOT_KEY_AT : TOUR_LOCK_KEY_AT;
+
+		tl = tour_loop_time(t, shot ? SHOT_LOOP_MS : LOCK_LOOP_MS, now);
+		if (p == TP_MENU) return press_window(tl, shot ? TOUR_SHOT_MENU_AT : TOUR_LOCK_MENU_AT, key_at + 500);
+		if (p == tour_part_of(g_mk_key[chord_of(t->step)])) return press_window(tl, key_at, key_at + 160);
 		return 0.0f;
 	}
 	if (t->step == TOUR_UNLOCK) {
@@ -892,9 +933,45 @@ void tour_set_music(tour *t, bool has)
 	t->music = has;
 }
 
+void tour_set_empty(tour *t, bool empty)
+{
+	t->empty = empty;
+}
+
+const char *tour_finish_go(const tour *t)
+{
+	return T(t->empty ? S_TOUR_FINISH_GO_EMPTY : S_TOUR_FINISH_GO);
+}
+
 void tour_set_sticks(tour *t, bool has)
 {
 	t->sticks = has;
+}
+
+void tour_set_other(tour *t, bool offers, in_button stick)
+{
+	t->other = offers;
+	t->other_stick = stick == IN_R3 || stick == IN_L3 ? tour_key_of(stick) : TK_KEYS;
+}
+
+void tour_own_menu(tour *t)
+{
+	t->other = false;
+}
+
+bool tour_other_up(const tour *t, uint32_t now)
+{
+	return t->other && t->step == TOUR_MENU && !t->done && !t->over && since(now, tour_other_at(t)) >= 0;
+}
+
+uint32_t tour_other_at(const tour *t)
+{
+	return t->other_early ? t->other_at : t->step_at + TOUR_OTHER_MS;
+}
+
+in_button tour_other(const tour *t)
+{
+	return t->other_took;
 }
 
 void tour_sticks_at(tour *t, int stage, int stick)
@@ -923,6 +1000,8 @@ void tour_start(tour *t, uint32_t now, const dev_chords *c, const td_model *mode
 	t->bright = c->bright;
 	t->menu_release = c->menu_on_release;
 	t->model = model;
+	t->other_stick = TK_KEYS;
+	t->other_took = IN_NONE;
 	zr_init(&t->zy, now, ZYPER_SEED);
 	t->rise = (tour_rise){ 1.0f, 1.0f, now, 0, TC_OUT };
 	enter(t, TOUR_LANG, now);
@@ -1019,9 +1098,9 @@ static int missed(tour *t, tour_key k, uint32_t now)
 		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_FIRST), key_said(k), g_menu_word);
 	else if (t->step == TOUR_QUIT)
 		snprintf(t->hint, sizeof t->hint, T(wrong), key_said(k), t->moves ? "X" : g_menu_word);
-	else if (t->step == TOUR_LOCK && k == TK_MENU)
-		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_CHORD_KEY), g_menu_word, lock_key_name());
-	else if (t->step == TOUR_LOCK && k == tour_key_of(g_mk_key[1]))
+	else if (chord_of(t->step) >= 0 && k == TK_MENU)
+		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_CHORD_KEY), g_menu_word, chord_key_name(t->step));
+	else if (chord_of(t->step) >= 0 && k == tour_key_of(g_mk_key[chord_of(t->step)]))
 		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_HOLD_KEY), key_said(k), g_menu_word);
 	else if (t->step == TOUR_BRIGHT && k == TK_VOL && chord)
 		snprintf(t->hint, sizeof t->hint, T(S_TOUR_WRONG_HOLD_MENU), g_menu_word);
@@ -1031,6 +1110,12 @@ static int missed(tour *t, tour_key k, uint32_t now)
 		snprintf(t->hint, sizeof t->hint, T(wrong), key_said(k), want);
 	t->wrong = true;
 	t->wrong_at = now;
+	/* Settings, and not its button: a player looking for a key that is not
+	 * there. The offer comes now, beside the answer, sooner than it would */
+	if (t->step == TOUR_MENU && t->other && !tour_other_up(t, now)) {
+		t->other_early = true;
+		t->other_at = now;
+	}
 	/* His answer to a failure, the menu's (section 10): the tongue in and
 	 * the head cocked, held, then settled. Up from the bottom edge for it
 	 * in a step, but in the power step, whose Zyper is the stage's: there
@@ -1046,6 +1131,19 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 	int in_step = since(now, t->step_at);
 
 	if (k < 0 || k >= TK_KEYS || t->over) return TOUR_QUIET;
+
+	/* Settings with its other buttons offered: the stick's press is one,
+	 * and MENU is the other, as SELECT held is MENU while they are (its own
+	 * key would have taken the offer down: tour_own_menu), a chord of it
+	 * too. SELECT let go too soon is no wrong press: it is what was asked,
+	 * and the pill showed how far it got. */
+	if (tour_other_up(t, now)) {
+		if (k == TK_SELECT) return TOUR_QUIET;
+		if (k == t->other_stick || k == TK_MENU || k == TK_SHOT) {
+			t->other_took = k != t->other_stick ? IN_SELECT : k == TK_L3 ? IN_L3 : IN_R3;
+			return landed(t, now);
+		}
+	}
 
 	/* The levels' keys keep working in every step, as on every screen; the
 	 * caller has turned the level already. */
@@ -1065,11 +1163,11 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 		return landed(t, now);
 	}
 	/* The screenshot, taken by the launcher as on any screen: MENU was
-	 * pressed for it, which is what Settings asks for, and its note names
-	 * the chord, so it lands Settings as MENU alone does; nothing in any
-	 * other step, never a wrong press */
+	 * pressed for it, which is what Settings asks for, so it lands Settings
+	 * as MENU alone does, and its own lesson; nothing in any other step,
+	 * never a wrong press */
 	if (k == TK_SHOT) {
-		if (t->step != TOUR_MENU || t->done || in_step < DEAF_MS) return TOUR_QUIET;
+		if ((t->step != TOUR_MENU && t->step != TOUR_SHOT) || t->done || in_step < DEAF_MS) return TOUR_QUIET;
 		return landed(t, now);
 	}
 	/* Unlock the Screen: SELECT and START are its hold (tour_hold), so
@@ -1165,10 +1263,11 @@ int tour_press(tour *t, tour_key k, uint32_t now)
 	 * it skips that stick (the caller's, tour_sticks_skipped) and is no
 	 * wrong press */
 	if (t->step == TOUR_STICKS) return k == TK_Y && t->sticks_stage != 0 ? TOUR_QUIET : missed(t, k, now);
-	/* Lock the Screen: every press that reaches the step is a wrong one,
-	 * the chord itself coming as TK_LOCK (above); Unlock the Screen's is
+	/* Take a Screenshot and Lock the Screen: every press that reaches the
+	 * step is a wrong one, the chord itself coming as TK_SHOT or TK_LOCK
+	 * (above); Unlock the Screen's is
 	 * a hold (tour_hold), and any press is a wrong one there too */
-	if (t->step == TOUR_LOCK || t->step == TOUR_UNLOCK) return missed(t, k, now);
+	if (chord_of(t->step) >= 0 || t->step == TOUR_UNLOCK) return missed(t, k, now);
 	/* Move Around's L1/R1, which its note names: they jump the little shelf
 	 * 3 cards as on the home (HOME_JUMP), as far as it has cards, the edge's
 	 * sound at its end, and are no wrong press; but no move, which LEFT and
@@ -1239,7 +1338,7 @@ void tour_tick(tour *t, uint32_t now)
 		t->moves = 0;
 		t->moved_at = now;
 	}
-	if (t->done && since(now, t->done_at) >= DS_MS_TOUR_REWARD && t->step < TOUR_FINISH)
+	if (t->done && since(now, t->done_at) >= tour_reward_ms(t) && t->step < TOUR_FINISH)
 		enter(t, next_step(t, t->step), now);
 }
 
@@ -1352,6 +1451,11 @@ void tour_pose_held(tour *t, uint32_t now, int ms)
 	} else if (t->step == TOUR_UNLOCK) {
 		t->unlock_from = now - (uint32_t)ms;
 	}
+}
+
+void tour_pose_other(tour *t, bool stick)
+{
+	t->other_took = !stick || t->other_stick == TK_KEYS ? IN_SELECT : t->other_stick == TK_L3 ? IN_L3 : IN_R3;
 }
 
 void tour_pose_pick(tour *t, int pick, uint32_t now, int ms)

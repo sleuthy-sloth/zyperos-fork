@@ -20,6 +20,11 @@
  * name=<it> version=<it>` (corefail.h): why is machine, library, version,
  * symbol or other, name the library's file or the function's, so the launcher
  * can say it on the screen. An older launcher reads the ERROR and no more.
+ * A game whose zip is damaged is `ERROR code=rom_unreadable why=damaged`.
+ *
+ * A state RUN hands over that the core refuses is `REFUSED path=<it>`: the
+ * game starts without it, and the launcher keeps that file from the auto
+ * state the game writes as it ends. An older launcher ignores the line.
  *
  * One connection at a time, and THE NEWEST WINS. A connect while one is held
  * displaces it, and the old one is reported as a hangup.
@@ -243,6 +248,7 @@ static void parse_line(char *line, diatom_msg *out)
 	else if (!strcmp(field, "SETSTICK"))   out->kind = DIATOM_MSG_SETSTICK;
 	else if (!strcmp(field, "SETLSTICK"))  out->kind = DIATOM_MSG_SETLSTICK;
 	else if (!strcmp(field, "SETHOTKEYS")) out->kind = DIATOM_MSG_SETHOTKEYS;
+	else if (!strcmp(field, "SETMENU"))    out->kind = DIATOM_MSG_SETMENU;
 	else if (!strcmp(field, "PLAYER2"))    out->kind = DIATOM_MSG_PLAYER2;
 	else if (!strcmp(field, "SETPLAYER2")) out->kind = DIATOM_MSG_SETPLAYER2;
 	else if (!strcmp(field, "SAME"))       out->kind = DIATOM_MSG_SAME;
@@ -336,6 +342,8 @@ static void parse_line(char *line, diatom_msg *out)
 			snprintf(out->pace, sizeof out->pace, "%s", v);
 		else if (!strcmp(field, "sgb"))
 			snprintf(out->sgb, sizeof out->sgb, "%s", v);
+		else if (!strcmp(field, "kinds"))
+			snprintf(out->kinds, sizeof out->kinds, "%s", v);
 		else if (!strcmp(field, "blur"))
 			snprintf(out->blur, sizeof out->blur, "%s", v);
 		else if (!strcmp(field, "rect"))
@@ -573,6 +581,10 @@ diatom_msg_kind diatom_proto_poll(diatom_msg *out, int timeout_ms, bool running)
 		 * held a second is MENU (chord.h). Additive: an old Diatom ignores
 		 * it and the handheld's own MENU is MENU, as ever; an old launcher
 		 * sends none, and nothing changes. */
+		/* SETMENU menu= (later): RUN's menu= for the game running, from the
+		 * next poll on, for a player who makes SELECT held MENU in a game.
+		 * Additive: an old Diatom ignores the verb and has it from the
+		 * next RUN. */
 		/* RUN menumark= (later, with menu=select): MENU's key as the
 		 * launcher writes it, on the settings pill that fills over SELECT's
 		 * hold; "" or absent, its three dots, else its word. Additive: an

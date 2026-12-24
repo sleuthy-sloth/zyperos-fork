@@ -76,6 +76,15 @@ bool usblink_follow(db *dev, unsigned now_ms);
  * is a new plug. */
 bool usblink_wants_ask(db *dev, unsigned now_ms);
 
+/* The start's first look, from Developer Mode's SSH tick, for a start with no
+ * shelf yet: one straight back into a game runs the shelf's loop only once
+ * that game ends. A port that is a host by default is kept for SSH over USB
+ * after usblink_release_dev has asked for the link, which it could not take
+ * then, so only a look binds it; and with no link the gadget controller never
+ * says a computer is there, and SSH waits for one. The question stays the
+ * shelf's. Nothing once anything has looked. */
+void usblink_first_look(db *dev, unsigned now_ms);
+
 /* The link for this plug, from the question's answer: on until the cable
  * comes out (Developer (SSH)), or off (Charge Only). File Transfer's comes
  * and goes with its screen (usblink_for_transfer, usblink_after_transfer). */

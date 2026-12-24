@@ -91,15 +91,23 @@ void system_order_apply(systems_cfg *s);
  * ZyperOS has the installer and PortMaster is not on the card, as the last
  * scan or pm_offer_refresh found, so A on the shelf's PortMaster opens the
  * page that installs it. pm_on_card: PortMaster whole in that Ports folder,
- * its program and its script, asked of the card now. pm_is_offer: whether
+ * its program and its script, asked of the card now. pm_runs_ports: whether
+ * that folder has what ports run on, its entry's script there or not.
+ * pm_can_install: the card's ZyperOS has the installer. pm_is_offer: whether
  * `g`, a game of system `sys`, is that entry while it is offered;
  * pm_shelf_offers: 1 when shelf `sys` holds it so, else 0 (for a count of
  * games, which it is not); pm_only_offer: whether it is all the shelf holds,
  * a shelf with no ports on it yet, which the empty home does not count. */
 extern bool g_pm_offer;
 bool pm_on_card(const char *folder);
+bool pm_runs_ports(const char *folder);
+bool pm_can_install(void);
 bool pm_offer_refresh(const app *a);
 bool pm_is_offer(const app *a, int sys, const game_entry *g);
+/* Whether the card in the second slot can be PortMaster's (card2_pm,
+ * src/card2.h): PortMaster on the system card, and a second card mounted
+ * with its games in the library, whose ports the shelf then shows. */
+bool pm_card2_offered(const app *a);
 int  pm_shelf_offers(const app *a, int sys);
 bool pm_only_offer(const app *a, int sys);
 /* PortMaster's own cover (the card's portmaster/, DESIGN.md 11.33): whether

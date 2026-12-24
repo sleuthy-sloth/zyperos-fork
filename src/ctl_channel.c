@@ -7,6 +7,7 @@
 #include "gamefile.h"
 #include "ctl.h"
 #include "panel.h"
+#include "menukeys_screen.h"
 #include "platform.h"
 #include "shelfbuild.h"
 #include "launch_screen.h"
@@ -285,6 +286,11 @@ bool ctl_poll(app *a, int at)
 		return false;
 	}
 	fprintf(stderr, "ctl: %s\n", line);
+	if (c.verb == CTL_MENU_SELECT) {
+		mk_rescue(at == CTL_AT_GAME);
+		ctl_answer(cfd, "ok");
+		return false;
+	}
 	if (c.verb == CTL_QUIT) {
 		if (!g_ctl_game.on) {
 			ctl_answer(cfd, "error\tcode=not-running\tmsg=no game is running");

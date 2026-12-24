@@ -2,7 +2,8 @@
 
 Every ZyperOS version is one release on GitHub, tagged `v<version>`, with
 these files for each device in [`config/devices`](../../config/devices)
-(`<id>` is its id: `pixel2`, `brick`, `r36s` and `smartpro`):
+(`<id>` is its id: `pixel2`, `brick`, `r36s`, `smartpro`, `g350`, `smartpros`
+and `rg35xxsp`):
 
 | File | What |
 |---|---|
@@ -92,6 +93,13 @@ Thanks.
    `python3 tools/readme-art.py --version <version>` draws its banner and
    Download button again with the new number (`res/readme/hero-*`,
    `btn-download-*`). Merge them with the notes.
+   Then the developer docs' translations (`site/i18n/docs/`):
+   `python3 mk/site_docs_i18n.py --todo` lists, for each language, the texts
+   with no translation and the rows that no text uses any more. Translate
+   what is missing, take the unused rows out with
+   `python3 mk/site_docs_i18n.py --prune`, and merge that. A text with no
+   translation shows in English on its page, so this pass holds no release
+   back.
 3. On the Mac, in the main checkout on main, with plastron's checkout on its
    main: `make release` builds each listed device's image from this commit
    with plastron's release build (clean, so it takes a while, holding

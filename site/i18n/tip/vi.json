@@ -1,4 +1,5 @@
 {
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. Firmware tùy chỉnh cho máy chơi game cầm tay retro. Miễn phí và mã nguồn mở.",
   "Support ZyperOS | Leave a tip": "Ủng hộ ZyperOS | Bao nhiêu cũng quý",
   "ZyperOS is free. If it made your handheld more fun, you can leave a tip, once or each month. See what it takes, and meet Zyper, the dog behind the name.": "ZyperOS miễn phí. Nếu nhờ nó mà máy của bạn vui hơn, bạn có thể ủng hộ một lần hoặc hằng tháng. Gặp cả Zyper, chú chó đứng sau cái tên.",
   "ZyperOS is free. Enjoy it.": "ZyperOS miễn phí. Cứ thoải mái chơi.",
@@ -13,6 +14,7 @@
   "Guide": "Hướng dẫn",
   "Handhelds": "Máy cầm tay",
   "Blog": "Blog",
+  "Developers": "Nhà phát triển",
   "Board": "Board",
   "Support": "Ủng hộ",
   "Download <span aria-hidden=\"true\">↓</span>": "Tải về <span aria-hidden=\"true\">↓</span>",
@@ -79,8 +81,12 @@
   "Play the next version before it is released, and tell me how it feels.": "Chơi phiên bản tiếp theo trước khi phát hành, rồi kể mình nghe bạn thấy thế nào.",
   "Report what breaks": "Báo lỗi",
   "One clear report on the Board can fix it for everyone.": "Một báo cáo rõ ràng trên Board có thể giúp sửa lỗi cho tất cả mọi người.",
-  "Tell a friend": "Kể cho bạn bè",
-  "Somebody you know has one of these in a drawer.": "Chắc bạn quen ai đó đang để một chiếc máy như vậy trong ngăn kéo.",
+  "Give it a star": "Tặng một ngôi sao",
+  "A star on GitHub takes a second, and it helps other people find ZyperOS.": "Tặng sao trên GitHub chỉ mất một giây và giúp nhiều người khác tìm thấy ZyperOS.",
+  "Spread the word": "Lan truyền giúp mình",
+  "Talk about it with a friend, in a group or in a post. Somebody you know has one of these in a drawer.": "Kể với bạn bè, trong nhóm, trong một bài đăng. Chắc bạn quen ai đó đang để một chiếc máy như vậy trong ngăn kéo.",
+  "Ask a YouTuber to try it": "Nhờ một YouTuber dùng thử",
+  "Is there a channel or a creator you follow for handhelds? Ask them to give ZyperOS a try.": "Bạn có theo dõi kênh hay nhà sáng tạo nào về máy chơi game cầm tay không? Hãy nhờ họ dùng thử ZyperOS.",
   "Meet the people who build ZyperOS with me <span aria-hidden=\"true\">↗</span>": "Gặp những người cùng mình làm ZyperOS <span aria-hidden=\"true\">↗</span>",
   "Thanks for being here.": "Cảm ơn bạn đã ghé qua.",
   "Footer": "Chân trang",
@@ -96,9 +102,10 @@
   "Give {amount} a month": "Ủng hộ {amount} mỗi tháng",
   "Leave a {amount} tip": "Ủng hộ {amount}",
   "Choose the amount on Stripe": "Chọn số tiền trên Stripe",
-  "today": "hôm nay",
-  "yesterday": "hôm qua",
   "each month": "hằng tháng",
   "Close": "Đóng",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Your tip arrived. Show your name?": "Đã nhận khoản ủng hộ của bạn. Hiển thị tên bạn chứ?",
+  "Anonymous": "Ẩn danh",
+  "{count} tips so far.": "Đến nay đã có {count} lượt ủng hộ."
 }

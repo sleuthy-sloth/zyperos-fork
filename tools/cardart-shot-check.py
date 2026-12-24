@@ -165,16 +165,26 @@ def edges(im, box):
     return sum(abs(p[x + 1, y] - p[x, y]) for y in range(h) for x in range(w - 1)) / (w * h)
 
 CARD_MID = (430, 250, 590, 520)      # inside the focused card
-# Round the card (384-639 x 212-539 on the 1024 x 768 shot): just outside
-# its rect at its four corners, and inside the rect where its round corners
-# leave the shelf showing
+# Round the card: just outside its rect at its four corners, and inside the
+# rect where its round corners leave the shelf showing. At 384-639 x 212-539
+# on the 1024 x 768 shot with Highlight's Bar; with Lift the card rises RISE
+# (src/games.c), and its light and these places with it.
+RISE = {'bar': 0, 'lift': 12}
 ROUND = [(370, 198, 384, 212), (640, 198, 654, 212), (370, 540, 384, 554), (640, 540, 654, 554),
          (384, 212, 388, 215), (636, 212, 640, 215), (384, 537, 388, 540), (636, 537, 640, 540)]
+for hl, rise in RISE.items():
+    look = ('--look', f'lime,warm,black,rounded,on,system,{hl}')
+    still = shot(base, env, f'fx-still-{hl}', 'MD', 'Zeta Run (Homebrew).md', 'dark', *look)
+    lit = shot(base, env, f'fx-sheen-{hl}', 'MD', 'Zeta Run (Homebrew).md', 'dark', *look, '--sheen', '0.5')
+    # the card's top edge where RISE says: the shelf over it, the card under
+    edge = 212 - rise
+    over, under = (mean(still, (500, y, 524, y + 2)) for y in (edge - 2, edge))
+    need(max(under) > max(over) + 40, f'{hl}: the card starts at y {edge} ({over}, {under})')
+    need(stat(lit, CARD_MID)[0] > stat(still, CARD_MID)[0] + 2, f'{hl}: the sheen lights the card')
+    for x0, y0, x1, y1 in ROUND:
+        b = (x0, y0 - rise, x1, y1 - rise)
+        need(abs(stat(lit, b)[0] - stat(still, b)[0]) < 1.5, f'{hl}: the sheen lights nothing round the card {b}')
 still = shot(base, env, 'fx-still', 'MD', 'Zeta Run (Homebrew).md', 'dark')
-lit = shot(base, env, 'fx-sheen', 'MD', 'Zeta Run (Homebrew).md', 'dark', '--sheen', '0.5')
-need(stat(lit, CARD_MID)[0] > stat(still, CARD_MID)[0] + 2, 'the sheen lights the card')
-for b in ROUND:
-    need(abs(stat(lit, b)[0] - stat(still, b)[0]) < 1.5, f'the sheen lights nothing round the card {b}')
 blurred = shot(base, env, 'fx-sharp0', 'MD', 'Sonic The Hedgehog 2 (USA).md', 'dark', '--sharp', '0')
 sharp = shot(base, env, 'fx-sharp1', 'MD', 'Sonic The Hedgehog 2 (USA).md', 'dark', '--sharp', '1')
 need(edges(sharp, CARD_MID) > edges(blurred, CARD_MID) * 1.2, 'a played card turns sharp')

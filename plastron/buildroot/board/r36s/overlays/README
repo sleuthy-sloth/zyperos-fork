@@ -8,7 +8,7 @@ without an overlays/mipi-panel.dtbo, the card uses panel-4.dtbo
 Each panel-NAME.dts is what plastron/scripts/r36s-panel.py writes from that
 panel's stock device tree, and panel-NAME.dtbo is dtc's build of it. The
 facts each one holds (the panel's init sequence, its mode, its size, its DSI
-lanes and flags) come from the stock device trees in lcdyk0517/arkos4clone
+lanes and flags, the backlight's PWM period) come from the stock device trees in lcdyk0517/arkos4clone
 (MIT), commit 94d5431f070857736ae2ebe40e567608a08db47d,
 boot/dArkOS/consoles/:
 
@@ -52,8 +52,9 @@ itself out for the Plus's square screen (board/r36s/boot-prelude.cmd).
 And the R46H's two, from its boards' stock trees (rk3326-r46h-linux.dtb,
 read as data, by board and date):
 
-  panel-r46h     board HL-R46H-V20 2025-09-09   1024x768 at 60 MHz, its
-                 controller unknown (its pages selected by EE 01 to EE 0F)
+  panel-r46h     board HL-R46H-V20 2025-09-09   1024x768, 60 MHz in its
+                 tree, its controller unknown (its pages selected by EE 01 to
+                 EE 0F)
   panel-r46hv22  board HL-R46H-V22 2026-03-12   640x480 at 26.4 MHz, an
                  NV3051D (FF 30 / FF 52 / FF 01) with an init sequence of its
                  own, none of the panels above
@@ -61,6 +62,15 @@ read as data, by board and date):
 Their trees give the R36S's 52 x 70 mm; r36s-panel.py's PANEL_SIZE gives
 81 x 61, a 4.0 in 4:3 glass. The board HL-R40PRO-MAX-V12 2025-09-18's tree is
 HL-R46H-V20's byte for byte but its name, so panel-r46h is its panel too.
+A unit sold with an HL-R46H-V22 has that panel as well, by its own stock tree
+(its back porch 60, not 86; the rest of its panel the same).
+panel-r46h does not take the tree's mode: the panel stays dark on mainline's
+DSI driver, which runs the high-speed clock while the init sequence goes out.
+The vendor's driver keeps the clock lane in LP-11 then, and so does plastron's
+kernel for a panel with zyperos,init-lp-clock
+(9-dw-mipi-dsi-panel-init-lp-clock.patch). With that, the stock flags (0xa03) and
+52.272 MHz (60.0 Hz), the same panel on an HL-R45H-V22 lit; r36s-panel.py's
+VENDOR_LINK holds the three.
 The V22's tree writes its init sequence as 32-bit cells, which r36s-panel.py
 reads as the same bytes.
 
@@ -72,6 +82,8 @@ panel 4v22 in sudowaffles/dtb-r36s-v30-20251811, dts/rk3326-r36s-linux.dts
 board R36S-V12's panel 4 (r36s-panel.py says which). Panel 5 (an ST7703
 with other timings) has none yet: no stock tree for it under a license
 that lets it be copied.
+
+clone-v1p8a keeps its stock tree's flags and its 58.5 Hz mode (STOCK_LINK there).
 
 To make one again:
 
@@ -105,14 +117,18 @@ The trees of G80C-MB V1.1-20250319 and G80CA-MB V1.2-20250423 (Panel 8 and
 
 Two more handhelds run on the same clone board, from their own stock trees
 (their vendors', rk3326-evb-lp3-v12-linux.dtb on their stock cards, read as
-data, by board and folder), and one more R36S clone on the K36's board (its
-stock card's rf3536k3ka.dtb, the same way):
+data, by board and folder), and the R36S clones on the K36's board (their
+stock cards' rf3536k3ka.dtb, the same way):
 
   clone-eep1     the R36S-V12 EE clone, Panel 1: R36S EE-Clone, Stock (P1)
                  [E93995] (2025), its board printed R36S-V12 2023-08-18;
                  Stock (P1) [Indian] gives the same overlay
   clone-k36p1    the K36, Panel 1: K36, Stock (Panel1); its Stock
                  (Panel1 V2) and Stock (Panel1 2TF) give the same overlay
+  clone-eep4     the R36S EE clone, Panel 4: R36S EE-Clone, Stock (P4)
+                 [E93995-2022] (2025); Stock (P4) [E93995-2020] and the
+                 stock tree of a unit printed R36S-V20 2025-05-18 give the
+                 same overlay
   clone-k36p4    the K36, Panel 4: K36, Stock (Panel4)
   clone-ultrav1  the R36 Ultra: R36 Ultra, Stock
   clone-ultrav2  the R36 Ultra: R36 Ultra, Stock V2 (the same 720x720
@@ -128,6 +144,8 @@ commit de38c910be11d9de9e287db0e80eecab5523ca24, boot/dArkOS/consoles/:
   r36ultra/rk3326-r36ultra-linux.dtb    channels 2 3 1 0, the left turned
   clone type1 panel1/rk3326-r36s-type1-panel1-linux.dtb
                                         channels 2 3 1 0, the left turned
+  clone type1 panel2/rk3326-r36s-type1-panel2-linux.dtb
+                                        channels 2 3 1 0, the left turned
 
 whose sticks' lines are the stock trees' (r36s-panel.py refuses them
 otherwise). A K36 on 1.1.2-rc.1, its left stick turned alone, ran its right
@@ -138,14 +156,23 @@ as its K36 tree), the same lines and channels, and nothing on the board
 tells them apart. An R36S-V12 clone that ran clone-k36p1 on 1.1.2-rc.2 ran
 its right stick the wrong way on both axes; the same unit, its left stick
 turned alone, ran it right on 1.1.2-rc.1. So clone-eep1 turns the left
-alone, and the owner picks the one whose right stick runs right.
+alone, and the owner picks the one whose right stick runs right. The same
+for Panel 4: arkos4clone's "clone type1 panel2" is the R36S clone on this
+board with the K36 Panel 4's panel (the same 151 init commands, byte for
+byte, on the same reset, power and sticks' lines, and the EE clone's
+battery), the left stick turned alone, and an R36S clone printed R36S-V20
+2025-05-18, whose stock tree is the EE clone's Panel 4 one, ran its right
+stick the wrong way on both axes on clone-k36p4 (1.1.2). So clone-eep4
+turns the left alone.
 
 Each board's sound card is where its stock kernel plays the speaker (the
 clone tree's dts says why): the card with the amplifier fed from the
-headphone output where the codec names use-ext-amplifier (Variant 1,
-Variant 2 Panel 1 A), the class D behind the amplifier line where it names
-the line alone (Variant 3, the K36, the R36 Ultra), the class D alone where
-it names no line (Variant 2 Panel 1, the G80 boards).
+headphone output where the codec names use-ext-amplifier (Variant 1
+Panel 3 A, Variant 2 Panel 1 A), the class D behind the amplifier line where
+it names the line alone (Variant 3, the K36, the R36 Ultra), the class D
+alone where it names no line (Variant 2 Panel 1, the G80 boards). Variant 1
+Panel 8 A names use-ext-amplifier, but its speaker plays on the class D
+(r36s-panel.py's SPEAKER_FROM_SPKO).
 
 A board with no second card slot has its sdio off, unless its stock tree
 names an RK915 Wi-Fi chip there (wireless-wlan, wifi_chip_type "rk915"):
@@ -153,6 +180,9 @@ then the overlay sets the slot up for the chip as
 board/r36s/dts/rk3326-rk915.dtsi does (the R36 Ultra's two), its enable
 line as the slot's power sequence and its interrupt the stock tree's
 host-wake line (docs/devices/r36s.md, "Built-in Wi-Fi: the RK915 clones").
+
+The R36 Ultra's two have a blue light as well, blue:status, beside the clone
+tree's red one, from their stock trees' charge_blue_gpio.
 
 To make one again (NAME only for an overlay that serves several boards, or
 names a board its tree does not; --sticks for a vendor's tree):
@@ -180,7 +210,9 @@ the class D alone; the class D's with its amplifier line on gpio3 PC4; or
 an amplifier on that line fed from the headphone output) with its jack's
 polarity, and its battery. Each is what plastron/scripts/r36s-panel.py --y3506 writes from
 the board's own stock device tree, read as data, which it refuses when its
-lines are not the Y3506 tree's:
+lines are not the Y3506 tree's. A board whose jack a log proves has
+zyperos,jack-proven at its root (JACK_PROVEN there): only then is a speaker
+on the headphone output turned off while headphones are in:
 
   clone-ss2551   Y3506_V05_20251215, marked 2551: the stock tree that unit
                  came with (rk3326-r35s-linux.dtb on its stock card); 51
@@ -236,6 +268,11 @@ of it (dtc -@ -I dts -O dtb):
                always on, from lcdyk0517/arkos4clone (MIT), commit
                984506ce201e1433aafacba87409a9969fab1943,
                boot/dArkOS/consoles/r36xx/rk3326-r36xx-linux.dtb
+  board-v30    the R36S-V30's Wi-Fi chip: the same LDO9 lines, from the
+               board's own tree (R36S-V30 2025-11-18 2603, djparentx/
+               dArkOSen-R36S at 28f5427f7ae953ee6e813618705baf569fef0f27,
+               boot/dtb/r36s/), and no model. The card's zy_board_id=v30
+               picks it, no zy_board= line
   board-rgb20s the Powkiddy RGB20S's rumble motor on GPIO0_B7: vcc_host
                off, the OTG controller on a fixed 5 V with no switch
                (vbus_otg), PWM0 on and the joypad's rumble on it, from
@@ -247,7 +284,8 @@ of it (dtc -@ -I dts -O dtb):
   board-r46h   the R46H on board HL-R46H-V20 2025-09-09: its motor on GPIO2_C5
                as the joypad's force feedback (rumble-gpios, plastron's
                kernel patch 9-px2-joypad-gpio-rumble.patch), from its stock
-               tree's gpio-motor node
+               tree's gpio-motor node, and LDO9 on for its Wi-Fi chip
+               (vcc_cam, its stock U-Boot tree's)
   board-r46hv22  the R46H on board HL-R46H-V22 2026-03-12: its motor on
                GPIO0_A0 (its stock joypad's rumble line), and its battery's
                capacity and curve, 3140 mAh, as its stock tree has them

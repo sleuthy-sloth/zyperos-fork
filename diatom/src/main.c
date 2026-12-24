@@ -124,6 +124,7 @@ typedef struct diatom_session {
 
 static bool game_msg(const diatom_msg *m);
 static void hotkeys_set(const char *spec, bool say);
+static void menu_button_live(const char *word, const char *mark);
 static void bg_report(bool wait, bool apply);
 static void levels_forget(void);
 static void apply_display(int mode, diatom_filter filter);
@@ -1238,6 +1239,7 @@ static void usage(void)
 	fprintf(stderr,
 		"usage: diatom --core <core.so> --rom <file> [--system <dir>] [--save <dir>]\n"
 		"              [--saves <dir>]     the game's battery save there, not in --save (RUN saves=)\n"
+		"              [--kinds <a,b>]     the kinds of file its shelf lists (RUN kinds=)\n"
 		"              [--display <mode>] [--filter nearest|sharp|shimmerless]\n"
 		"              [--strength 0-100]  an old screen's filter, percent (crt, scanlines, lcd)\n"
 		"              [--channels stereo|mono|left|right]\n"
@@ -2605,6 +2607,7 @@ static bool state_plane_msg(const diatom_msg *m)
 			diatom_proto_send("ERROR\tcode=bad_stick\tmsg=%s", m->dmode);
 		return true;
 	case DIATOM_MSG_SETLSTICK:  diatom_input_set_lstick(!strcmp(m->lstick, "dpad")); return true;
+	case DIATOM_MSG_SETMENU:    menu_button_live(m->menu, m->menumark); return true;
 	case DIATOM_MSG_SETHOTKEYS: ffspeed_set(m->ffspeed); hotkeys_set(m->hotkeys, true); return true;
 	case DIATOM_MSG_SETFFWD:    g_ffwd_set = m->on != 0; return true;
 	case DIATOM_MSG_SETSCREEN:  diatom_port_screen_again(); return true;
@@ -3031,6 +3034,15 @@ static void menu_button_set(const char *word, const char *mark)
 	}
 }
 
+/* SETMENU, the game running: SELECT begins again from the pad as it is, so
+ * the SELECT and START still held from asking for it are not the new MENU's
+ * hold, nor MENU+START's way Home */
+static void menu_button_live(const char *word, const char *mark)
+{
+	menu_button_set(word, mark);
+	sel_reset(g_sel_pad);
+}
+
 /* The launcher's MENU chords (RUN menukeys=): "" none, MENU's buttons the
  * game's as ever */
 static void menukeys_set(const char *spec)
@@ -3177,6 +3189,16 @@ static bool start_paused(const diatom_session *sn)
 	diatom_port_fast_clock(false, false);
 	diatom_port_power(DIATOM_POWER_FULL);
 	return menu_pause(sn);
+}
+
+/* The state the game was to go on from, refused by the core: the game
+ * starts as it would with none, and the launcher hears which (REFUSED), so
+ * the auto state this game writes as it ends does not go over the one
+ * refused, and where it was left with it */
+static void state_refused(const char *path)
+{
+	printf("diatom: no usable state at %s; starting the game normally\n", path);
+	diatom_proto_send("REFUSED\tpath=%s", path);
 }
 
 static int run_session_inner(const diatom_session *sn)
@@ -3369,9 +3391,12 @@ static int run_session_inner(const diatom_session *sn)
 
 	if (!diatom_core_start(g_core, sn->rom)) {
 		load_refused();
+		/* A damaged zip, in the word the launcher puts on the screen */
+		if (g_core->zip_damaged)
+			diatom_proto_send("ERROR\tcode=rom_unreadable\tmsg=the zip is damaged\twhy=damaged");
 		/* Say the firmware was found, so a launcher that reports this does not
 		 * send someone hunting for a BIOS they already have. */
-		if (sn->firmware && *sn->firmware)
+		else if (sn->firmware && *sn->firmware)
 			diatom_proto_send("ERROR\tcode=rom_unreadable"
 			                  "\tmsg=core refused the rom (%s was present)",
 			                  sn->firmware);
@@ -3423,8 +3448,7 @@ static int run_session_inner(const diatom_session *sn)
 	 * warmup, below. */
 	if (sn->state_load && !diatom_hw_active()) diatom_loading_stage(LOADPIC_RESTORE);
 	if (sn->state_load && !diatom_hw_active() && !diatom_state_load(g_core, sn->state_load))
-		printf("diatom: no usable state at %s; starting the game normally\n",
-		       sn->state_load);
+		state_refused(sn->state_load);
 
 	/* Standalone's install. Socket mode did this in terminate_init before it
 	 * ever listened, and re-doing it here is idempotent; standalone has no
@@ -3651,8 +3675,7 @@ static int run_session_inner(const diatom_session *sn)
 	if (sn->state_load && diatom_hw_active() && diatom_state_load(g_core, sn->state_load))
 		diatom_cheats_apply(g_core);
 	else if (sn->state_load && diatom_hw_active())
-		printf("diatom: no usable state at %s; starting the game normally\n",
-		       sn->state_load);
+		state_refused(sn->state_load);
 	/* A core that keeps no state (FreeJ2ME-Plus, ScummVM) has no quick save
 	 * or load, so under SELECT its R1 and L1 are its own. Asked after the
 	 * warmup, when a core whose machine runs on a thread (flycast2021) has a
@@ -4803,6 +4826,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--power") && i + 1 < argc) power = argv[++i];
 		else if (!strcmp(argv[i], "--pace") && i + 1 < argc) pace = argv[++i];
 		else if (!strcmp(argv[i], "--sgb") && i + 1 < argc) diatom_sgb_set(diatom_sgb_parse(argv[++i]));
+		else if (!strcmp(argv[i], "--kinds") && i + 1 < argc) diatom_core_shelf_kinds(argv[++i]);
 		else if (!strcmp(argv[i], "--controller") && i + 1 < argc)
 			controller = (unsigned)strtoul(argv[++i], NULL, 10);
 		else if (!strcmp(argv[i], "--stick") && i + 1 < argc) {
@@ -5016,6 +5040,8 @@ int main(int argc, char **argv)
 			sn.pace_smooth = !strcmp(m.pace, "smooth");
 			/* The Super Game Boy, if the game's header says it can be one */
 			diatom_sgb_set(diatom_sgb_parse(m.sgb));
+			/* The shelf's kinds of file, for a zip that does not say */
+			diatom_core_shelf_kinds(m.kinds);
 			/* Black around a new game until the launcher says otherwise */
 			border_off();
 			sn.hotkeys = m.hotkeys;

@@ -353,6 +353,27 @@ static void headset_holder(void)
 	}
 }
 
+/* What a port plays into: the headset by a game's rule, and never where MP4
+ * plays on over the program */
+static void a_port(void)
+{
+	int p, w, u, b;
+
+	for (p = 0; p < AOUT_POLICY_COUNT; p++)
+		for (w = 0; w < 2; w++)
+			for (u = 0; u < 2; u++)
+				for (b = 0; b < 3; b++) {
+					aout_state s = st((aout_policy)p, w != 0, b == 2 ? BT : b ? "" : NULL);
+					bool bt;
+
+					s.usb = u != 0;
+					bt = p == AOUT_AUTO && !w && !u && b == 2;
+					ck(!strcmp(aout_port_headset(&s, false), bt ? BT : ""),
+					   "a port plays on the headset exactly when a game does");
+					ck(!aout_port_headset(&s, true)[0], "never over MP4, whose it is");
+				}
+}
+
 int main(void)
 {
 	priority();
@@ -367,6 +388,7 @@ int main(void)
 	the_measured_case();
 	ladder();
 	headset_holder();
+	a_port();
 	if (fails) { printf("\n%d audio output check(s) failed\n", fails); return 1; }
 	printf("\nok: sound goes where it should\n");
 	return 0;

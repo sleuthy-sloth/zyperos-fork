@@ -357,7 +357,7 @@ report=$(mktemp) || exit 0
 	else
 		echo "The handheld was reset before this start without the kernel's own restart ($now)."
 	fi
-	[ -n "$zyreset" ] && [ -z "$lost" ] && echo "U-Boot read the reset as: $zyreset (the chip's own: its watchdog or its thermal cut-off)."
+	[ -n "$zyreset" ] && [ -z "$lost" ] && echo "U-Boot read the reset as: $zyreset (the chip's own: its watchdog, its thermal cut-off, or a drop of its supply)."
 	[ -n "$pmic_on" ] && echo "The PMIC said: $(pmic_words) (power-on status $(printf '0x%02x' "$pmic_on"), power-off status $(printf '0x%02x' "$pmic_off"))."
 	[ -r /etc/zyperos/system ] && sed -n 's/^version /System version: /p' /etc/zyperos/system
 	echo "Kernel: $(uname -r)"
@@ -394,6 +394,7 @@ report=$(mktemp) || exit 0
 #           said ("zyboot: stage=", from datapart and zyperos.init); before
 #           any, C1 once init ran, K2 once the card was found, else K1; and H
 #           for a console past two minutes with none of them left in it
+#   wifi    usb when a USB adapter's Wi-Fi was coming up as the reset came
 #   kernel_time  the kernel's clock at its last line; last, that line;
 #   report  the report's name in CRASH_DIR
 # Beside the report on PX2BOOT too (zyperos-lastboot.txt), for a computer.
@@ -437,11 +438,22 @@ if [ -n "$text" ]; then
 		kt=
 		if [ -n "$chipreset" ]; then why=W; else why=X; fi
 	fi
+	# A reset nobody asked for, not a panic's nor the launcher's watchdog's,
+	# within seconds of a USB adapter's Wi-Fi coming up
+	# (/etc/init.d/wpa_supplicant's lines): launch.sh leaves it off this
+	# start, and Zyper's bubble says so
+	wifi=
+	if [ -n "$reset" ] && ! grep -q 'zyperos: watchdog: .*an emergency sync, and a restart' "$text"; then
+		case $(grep 'wifi: a USB adapter ' "$text" | tail -n 1) in
+		*"adapter comes up") wifi=usb ;;
+		esac
+	fi
 	last=$(grep -v '^ *$' "$text" | tail -n 1 | cut -c1-120)
 	{
 		echo "reason=$why"
 		echo "stage=$stage"
 		[ -n "$kt" ] && echo "kernel_time=$kt"
+		[ -n "$wifi" ] && echo "wifi=$wifi"
 		echo "time=$now"
 		[ -r /etc/zyperos/system ] && sed -n 's/^version /version=/p; s/^device /device=/p' /etc/zyperos/system
 		echo "last=$last"

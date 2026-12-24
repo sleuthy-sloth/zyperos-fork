@@ -13,7 +13,8 @@
 # after a warm restart, H X after a power-off the PMIC made, nothing for a
 # battery that ran out; and a console that lost its power-off line in the RAM
 # is no reset after a clean stop (zyperos.init's shutdown.txt, let go at the
-# start after). The boot partition is the device's, so not here. Runs with
+# start after). A reset as a USB adapter's Wi-Fi came up says so in the
+# summary (wifi=usb). The boot partition is the device's, so not here. Runs with
 # the computer's sh; the device's is busybox 1.37's ash.
 set -u
 CRASHLOG=plastron/buildroot/board/px2/rootfs-overlay/usr/sbin/crashlog
@@ -252,6 +253,32 @@ printf '[  10.0] zyboot: stage=L1\n[  30.0] reboot: Restarting system\n' > "$T/p
 run
 [ "$(reports)" = 0 ] && [ ! -f "$T/lastboot" ] && ok "a console that ends in a restart says nothing, zyreset or not" ||
 	bad "a report after a restart asked for"
+
+echo "a USB adapter's Wi-Fi, as the reset came"
+usb_reset() {   # what, the summary's wifi= line or none, the console's lines after the home
+	fresh
+	echo 'root=/dev/mmcblk0p2 zyperos.slot=a zyreset=chip' > "$T/cmdline"
+	printf "[    4.451000] zyperos: first frame at 4.451 s\n$3" > "$T/pstore/console-ramoops-0"
+	run
+	got=$(sed -n '/^wifi=/p' "$T/lastboot" 2> /dev/null)
+	[ -f "$T/lastboot" ] && [ "$got" = "$2" ] && ok "$1: ${2:-no wifi=}" ||
+		bad "$1: '$got', wanted '$2': $(cat "$T/lastboot" 2> /dev/null)"
+}
+UP='[    4.700000] wifi: a USB adapter comes up\n[    4.924275] RTW: Invalid Channel 0 of Band 0\n'
+usb_reset "a reset as it comes up" wifi=usb "$UP"
+usb_reset "a reset once it was up for its time" "" "$UP"'[   34.700000] wifi: a USB adapter up for 30 s\n'
+usb_reset "a reset after it went down" "" "$UP"'[   20.000000] wifi: a USB adapter goes down\n'
+usb_reset "a reset as it comes up a second time" wifi=usb \
+	"$UP"'[   20.000000] wifi: a USB adapter goes down\n[   40.000000] wifi: a USB adapter comes up\n'
+usb_reset "a reset with no adapter" "" '[    9.000000] rk817: battery 87\n'
+usb_reset "the launcher's own watchdog as it comes up" "" \
+	"$UP"'[  121.000000] zyperos: watchdog: the loop has not come round for 60 s: the screen off, an emergency sync, and a restart\n'
+fresh
+printf '<0>[    4.9] Kernel panic - not syncing: Fatal exception\n' > "$T/pstore/dmesg-ramoops-0"
+printf "[    4.451000] zyperos: first frame at 4.451 s\n$UP" > "$T/pstore/console-ramoops-0"
+run
+[ -f "$T/lastboot" ] && ! grep -q '^wifi=' "$T/lastboot" && ok "a panic as it comes up is the panic's: no wifi=" ||
+	bad "a panic as it comes up: $(cat "$T/lastboot" 2> /dev/null)"
 
 echo "the start's marker, for a reset that took the RAM"
 fresh

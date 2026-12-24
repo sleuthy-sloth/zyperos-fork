@@ -562,6 +562,13 @@ bool plat_save_screen(const char *path)
 	return ok;
 }
 
+bool plat_still_size(SDL_Point *size)
+{
+	if (panel_w <= 0 || panel_h <= 0) return false;
+	*size = panel_turn ? (SDL_Point){ panel_h, panel_w } : (SDL_Point){ panel_w, panel_h };
+	return true;
+}
+
 /* The still portkeys saves (src/portmenu.h): "ZPST", the width and the
  * height, then the panel's rows as it showed them. On the turned panel a
  * landscape pixel (x, y) is the panel's (y, W - 1 - x), W the landscape width,
@@ -864,7 +871,8 @@ static void drain(int fd)
 {
 	struct input_event ev;
 
-	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev) { }
+	while (fd >= 0 && read(fd, &ev, sizeof ev) == (ssize_t)sizeof ev)
+		if (ev.type == EV_KEY && ev.value == 0) plat_flushed_up(ie_code(plat_profile(), ev.code));
 }
 
 /* Throw away everything that queued up while a game owned the screen. */
@@ -2087,6 +2095,28 @@ static pid_t phone_dhcp_running(void)
 	return pid > 0 && kill(pid, 0) == 0 ? pid : 0;
 }
 
+/* The phone's network is gone: its client ended, and its name server taken
+ * out of /etc/resolv.conf, which the client, ended by SIGTERM or stopped by
+ * the interface going, leaves there (gone-links says what that did). Asked
+ * for a phone that went under a port or a game too, whose launcher is
+ * another one now, so the files say whether there is anything to do. */
+static void phone_gone(void)
+{
+	char resolv[1024];
+	pid_t pid = phone_dhcp_running();
+
+	if (pid) {
+		kill(pid, SIGTERM);
+		unlink(PHONE_DHCP_PID);
+		fprintf(stderr, "usb: the phone's network went\n");
+	}
+	if (read_small("/etc/resolv.conf", resolv, sizeof resolv) && phonelink_left(resolv)) {
+		char *argv[] = { "/bin/sh", PHONELINK_GONE, "deconfig", NULL };
+
+		fprintf(stderr, "usb: the phone's name server taken out (%d)\n", spawn_capture(argv, NULL, 0, 3));
+	}
+}
+
 static void phone_dhcp_start(const char *ifname)
 {
 	pid_t pid = fork();
@@ -2144,13 +2174,7 @@ bool plat_phone_link(bool act, char *ifname, size_t in, char *ip, size_t n)
 	}
 	if (d) closedir(d);
 	if ((k = phonelink_pick(np, dp, count)) < 0) {
-		pid_t pid = act ? phone_dhcp_running() : 0;
-
-		if (pid) {
-			kill(pid, SIGTERM);
-			unlink(PHONE_DHCP_PID);
-			fprintf(stderr, "usb: the phone's network went\n");
-		}
+		if (act) phone_gone();
 		return false;
 	}
 	snprintf(name, sizeof name, "%s", names[k]);

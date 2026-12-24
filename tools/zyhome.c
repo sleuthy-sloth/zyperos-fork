@@ -26,7 +26,11 @@
  * which the launcher leaves beside its socket (src/ctl.h's CTL_MENU_NAME),
  * read again at each press, as the player may change it while this runs.
  * HOME, where a handheld has a key of its own for it (the Brick Pro's),
- * does the same at its press (tools/zychord.h). */
+ * does the same at its press (tools/zychord.h).
+ *
+ * And START+SELECT held ten seconds, for a handheld whose MENU key is not
+ * there or does nothing: SELECT held is the MENU Button from then on
+ * (tools/zychord.h's zyrescue, menu_select below). */
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -37,6 +41,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
 #include "../src/ctl.h"
@@ -179,6 +186,36 @@ static in_button menu_as(void)
 	return IN_NONE;
 }
 
+/* SELECT held is the MENU Button from here on: said to the launcher, which
+ * keeps it, says so on screen and tells the game (CTL_MENU_SELECT). With no
+ * launcher to hear it (a port runs, or it is stuck) it is left for the next
+ * one, CTL_MENU_FLAG, and MENU+START has it at once. */
+static void menu_select(void)
+{
+	struct sockaddr_un sa = { .sun_family = AF_UNIX };
+	const struct timeval tv = { 2, 0 };
+	char ans[64] = "";
+	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	FILE *f;
+
+	snprintf(sa.sun_path, sizeof sa.sun_path, "%s/%s", ctl_dir(), CTL_SOCK_NAME);
+	if (fd >= 0) {
+		setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+		if (connect(fd, (struct sockaddr *)&sa, sizeof sa) == 0 && write(fd, "menu-select\n", 12) == 12 &&
+		    read(fd, ans, sizeof ans - 1) < 0)
+			ans[0] = '\0';
+		close(fd);
+	}
+	if (!strncmp(ans, "ok", 2)) {
+		fprintf(stderr, "zyhome: START+SELECT held: SELECT held is MENU\n");
+		return;
+	}
+	if (menu_as() == IN_SELECT) return;   /* and the next launcher has it already */
+	fprintf(stderr, "zyhome: START+SELECT held: SELECT held is MENU, for the next launcher\n");
+	if ((f = fopen(CTL_MENU_FLAG, "w"))) fclose(f);
+	ctl_menu_write(ctl_dir(), "select");
+}
+
 int main(void)
 {
 	struct pollfd fds[MAX_PADS];
@@ -186,6 +223,7 @@ int main(void)
 	DIR *d = opendir("/dev/input");
 	struct dirent *e;
 	zychord c;
+	zyrescue r;
 	int i;
 
 	signal(SIGPIPE, SIG_IGN);
@@ -217,22 +255,26 @@ int main(void)
 	}
 
 	zychord_init(&c);
+	zyrescue_init(&r);
 	in_button as = menu_as();
 
 	for (;;) {
 		struct input_event ev[32];
 		int wait = zychord_wait(&c, now_ms());
+		const int rescue = zyrescue_wait(&r, now_ms());
 
+		if (rescue >= 0 && (wait < 0 || rescue < wait)) wait = rescue;
 		if (poll(fds, n, wait) < 0 && errno != EINTR) return 1;
 		for (i = 0; i < n; i++) {
-			ssize_t r;
+			ssize_t got;
 
 			if (!(fds[i].revents & POLLIN)) continue;
-			while ((r = read(fds[i].fd, ev, sizeof ev)) > 0)
-				for (size_t k = 0; k < (size_t)r / sizeof ev[0]; k++) {
+			while ((got = read(fds[i].fd, ev, sizeof ev)) > 0)
+				for (size_t k = 0; k < (size_t)got / sizeof ev[0]; k++) {
 					zychord_btn b;
 
 					if (ev[k].type != EV_KEY || ev[k].value == 2) continue;
+					zyrescue_key(&r, dev_button_of_code(&g_input, ev[k].code), ev[k].value != 0, now_ms());
 					/* A press: the MENU Button as it is now; a change
 					 * drops a SELECT hold under way */
 					if (ev[k].value == 1) {
@@ -255,5 +297,8 @@ int main(void)
 				}
 		}
 		if (zychord_due(&c, now_ms())) go_home();
+		/* SELECT held already MENU too: the launcher says so, or a player
+		 * who holds the two learns nothing */
+		if (zyrescue_due(&r, now_ms())) menu_select();
 	}
 }

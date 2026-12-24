@@ -173,7 +173,7 @@ live('fast-shelf', ('PS1', 'Castlevania - Symphony of the Night (USA).chd'),
      [400, 'b', 500, 'right', 300, 'right', 600, 'a', 700] + ['right'] * 3 + [600], gap=260)
 # The Scraper fetching covers: its states (src/main.c, --scraper)
 shots('scraper', [(PS1, ['--scraper', str(k)], 600) for k in range(6)] +
-      [(PS1, ['--art', 'Super Metroid (USA)'], 1400)])
+      [(PS1, [], 1400)])
 # SELECT+R1: the quick save's pop-up over the game, and the load
 shots('quicksave', [(GEN, ['--screen', 'games', '--popup', 'saved', '--backdrop', SONIC_SNAP], 1400),
                     (GEN, ['--screen', 'games', '--popup', 'loaded', '--backdrop', SONIC_SNAP], 1400)])
@@ -1051,6 +1051,26 @@ live('sp-gpu', ('SHOT', ''),
      [150, 'right', 480] + ['right'] * 3 + [480] + ['right'] * 4 + [480] + ['right'] * 2 + [480] +
      ['right'] * 4 + [480, 'right', 600, 'left', 200, 'a', 800], tail=300, gap=150, card='gpu', device=SP)
 
+
+# ---- The 1.1.2 Reddit video (src/r112) ------------------------------------------
+# Part one is the TrimUI launch video's takes (brick-*, sp-*), recorded on 1.1.2.
+# Its 1.1.2 screens come from video/footage/r112-shots.py. Here: System Update on
+# a Brick on 1.1.1 offered 1.1.2 (System and ZyperOS, the size of 1.1.2's
+# brick-system.zpk), installed and checked, then 1.1.2 up to date
+UP_111 = 'installed 1.1.1\nversion 1.1.2\nkind system\n'
+shots('brick-up112', [(PS1, ['--update'], 2000, update_state('1.1.1', 'state available\ndownload 375290691\n' + UP_111)),
+                      (PS1, ['--update'], 1700, update_state('1.1.1', 'state ready\n' + UP_111)),
+                      (PS1, ['--update'], 2200, update_state('1.1.2', 'state uptodate\ninstalled 1.1.2\nother 1.1.1\nkind system\n'))],
+      card=V11, device=BRICK)
+
+# The R36S 1.1.2 video (src/r36-112): Wi-Fi File Transfer on an R36S with a USB
+# Wi-Fi adapter (the Brick's take on the R36S's profile), and System Update on
+# an R36S on 1.1.1 offered 1.1.2 (the size of 1.1.2's r36s-system.zpk)
+TAKES['r36-hare'] = {**TAKES['brick-wifi'], 'device': R36}
+shots('r36-up112', [(PS1, ['--update'], 2000, update_state('1.1.1', 'state available\ndownload 410853720\n' + UP_111)),
+                    (PS1, ['--update'], 1700, update_state('1.1.1', 'state ready\n' + UP_111)),
+                    (PS1, ['--update'], 2200, update_state('1.1.2', 'state uptodate\ninstalled 1.1.2\nother 1.1.1\nkind system\n'))],
+      card=V11, device=R36)
 
 # ---- running them --------------------------------------------------------------
 def write_last(card, tag, game):

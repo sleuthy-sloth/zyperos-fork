@@ -1,10 +1,12 @@
 // Test helpers: an empty database before each test, and quick people and requests.
 import { env } from "cloudflare:workers";
 import { createPerson, createRequest, setStatus } from "../src/db.js";
+import { newIsolate } from "../src/reads.js";
 
-const TABLES = ["alarm_notes", "alarms", "machines", "tips", "bot_sent", "bot_batches", "bot_tries", "bot_reviews", "edits", "mcp_activity", "interest", "log_links", "log_reads", "unlinked_prs", "past_credits", "pending_interest", "mcp_grants", "hits", "comment_votes", "mcp_elicits", "mcp_drafts", "mcp_sessions", "mcp_rate", "tickets", "answers", "reports", "tests", "runs", "bones", "toys", "shouts", "founding", "works", "updates", "events", "prs", "claim_people", "claims", "done_items", "media", "comments", "follows", "votes",
+const TABLES = ["pull_holds", "decision_steps", "decisions", "urgent_marks", "alarm_notes", "alarms", "machines", "tip_months", "tips", "bot_sent", "bot_batches", "bot_tries", "bot_reviews", "edits", "mcp_activity", "interest", "log_links", "log_reads", "unlinked_prs", "past_credits", "pending_interest", "mcp_grants", "hits", "comment_votes", "mcp_elicits", "mcp_drafts", "mcp_sessions", "mcp_rate", "tickets", "answers", "reports", "tests", "runs", "bones", "toys", "shouts", "founding", "works", "updates", "events", "prs", "claim_people", "claims", "done_items", "media", "comments", "follows", "votes",
   "requests", "login_links", "sessions", "identities", "role_cache", "settings", "webhook_deliveries", "people"];
 export async function wipe() {
+  newIsolate();
   await env.DB.batch(TABLES.map(t => env.DB.prepare(`DELETE FROM ${t}`)));
 }
 // A person whose votes and bones count, unless o.young (src/trust.js)
@@ -24,7 +26,7 @@ export async function vote(requestId, personId) {
 
 // Call the Worker as Cloudflare would, with bindings the test can replace
 import worker from "../src/index.js";
-export function call(path, { method = "GET", form, body: raw, headers = {}, cookie, envOver = {} } = {}) {
+export function call(path, { method = "GET", form, body: raw, headers = {}, cookie, cf, envOver = {} } = {}) {
   const h = new Headers(headers);
   if (method !== "GET" && !h.has("Origin")) h.set("Origin", "https://zyperos.com");
   if (cookie) h.set("Cookie", cookie);
@@ -33,7 +35,7 @@ export function call(path, { method = "GET", form, body: raw, headers = {}, cook
   const waits = [];
   const ctx = { waitUntil: p => waits.push(p), passThroughOnException() {} };
   const e = { ...env, ORIGIN: "https://zyperos.com", TURNSTILE_SECRET: "t", ...envOver };
-  return worker.fetch(new Request("https://zyperos.com" + path, { method, headers: h, body, redirect: "manual" }), e, ctx)
+  return worker.fetch(new Request("https://zyperos.com" + path, { method, headers: h, body, redirect: "manual", ...(cf ? { cf } : {}) }), e, ctx)
     .then(async r => { await Promise.all(waits); return r; });
 }
 // The session cookie a response sets, ready for the next call

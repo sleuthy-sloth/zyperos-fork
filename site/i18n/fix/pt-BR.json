@@ -9,6 +9,7 @@
  "Put the card in your computer and open ZyperOS Installer.": "Coloque o cartão no computador e abra o ZyperOS Installer.",
  "Pick your handheld, then the card, then <strong>Update card</strong>. Your games, music and saves stay.": "Escolha seu portátil, depois o cartão, depois <strong>Update card</strong> (Atualizar cartão no Android). Seus jogos, músicas e saves continuam.",
  "Put the card back and turn the handheld on.": "Coloque o cartão de volta e ligue o portátil.",
+ "If the Installer says it can’t update this card, pick <strong>Erase and install</strong>. It erases the whole card, your games and saves too, so copy your saves off first if the computer still shows them.": "Se o Installer disser que não pode atualizar este cartão, escolha <strong>Erase and install</strong> (Apagar e instalar no Android). Isso apaga o cartão inteiro, inclusive seus jogos e saves, então copie seus saves antes se o computador ainda os mostrar.",
  "Download ZyperOS Installer": "Baixar o ZyperOS Installer",
  "TrimUI Smart Pro S: a card from ZyperOS Installer shows nothing at all": "TrimUI Smart Pro S: um cartão do ZyperOS Installer não mostra nada",
  "A few Smart Pro S units don’t start from the Installer’s card yet. Add yours to its item on the Board, with your card’s size and brand: it helps find the cause.": "Alguns Smart Pro S ainda não iniciam com o cartão do Installer. Adicione o seu ao item dele no Board, com o tamanho e a marca do seu cartão: isso ajuda a achar a causa.",
@@ -19,7 +20,7 @@
  "Still stuck?": "Ainda não funcionou?",
  "Post it on the Board. If the handheld never starts, add the file zyperos-no-start.txt from the card’s ZYPEROS drive: it says what the start saw.": "Publique no Board. Se o portátil nunca iniciar, adicione o arquivo zyperos-no-start.txt da unidade ZYPEROS do cartão: ele diz o que a inicialização viu.",
  "The ZyperOS Board": "O Board do ZyperOS",
- "ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on": "ZyperOS, firmware customizado para portáteis retrô: “Ligou, jogou. Sem travar.”, ao lado de cinco portáteis que rodam o sistema",
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. Firmware customizado para portáteis retrô. Grátis e de código aberto.",
  "Skip to content": "Pular para o conteúdo",
  "Site": "Site",
  "ZyperOS home": "Página inicial do ZyperOS",
@@ -30,6 +31,7 @@
  "Guide": "Guia",
  "Handhelds": "Portáteis",
  "Blog": "Blog",
+ "Developers": "Desenvolvedores",
  "Board": "Board",
  "Support": "Apoiar",
  "Download <span aria-hidden=\"true\">↓</span>": "Baixar <span aria-hidden=\"true\">↓</span>",
@@ -38,5 +40,6 @@
  "About": "Sobre",
  "License": "Licença",
  "Close": "Fechar",
- "Menu": "Menu"
+ "Menu": "Menu",
+ "Your tip arrived. Show your name?": "Seu apoio chegou. Quer mostrar seu nome?"
 }

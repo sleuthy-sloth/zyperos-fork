@@ -4,6 +4,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, signedIn, request } from "./helpers.js";
 import { toolToken, session, tool } from "./oauth-helpers.js";
+import { COMMENT_MAX } from "../src/comments.js";
+import { BODY_MAX } from "../src/requests.js";
 
 beforeEach(wipe);
 const one = (sql, ...b) => env.DB.prepare(sql).bind(...b).first();
@@ -46,6 +48,36 @@ describe("public changes", () => {
     const id = await request({ status: "accepted" });
     expect((await tool(tok, s.id, "comment", { id, body: "Same on my Brick." })).isError).toBeFalsy();
     expect((await one("SELECT body FROM comments")).body).toBe("Same on my Brick.");
+  });
+  it("a comment as long as the Board keeps is saved whole; a longer one is refused, never cut", async () => {
+    const { m, tok, sid } = await maintTool();
+    const id = await request({ status: "accepted" });
+    const whole = "a".repeat(COMMENT_MAX - 4) + " end";
+    const long = await tool(tok, sid, "comment", { id, body: whole + "!" });
+    expect(long.isError).toBe(true);
+    expect(JSON.stringify(long)).toContain(`has ${COMMENT_MAX + 1} characters, and a comment keeps ${COMMENT_MAX}`);
+    expect((await one("SELECT COUNT(*) AS n FROM mcp_drafts")).n).toBe(0);
+    const r = await tool(tok, sid, "comment", { id, body: whole });
+    // The approve page's box takes as many characters as the comment, no more
+    expect(await (await call("/board/inbox/sessions", { cookie: m })).text()).toContain(`maxlength="${COMMENT_MAX}">`);
+    await call(`/board/inbox/sessions/${r.data.draft}`, { method: "POST", cookie: m, form: { action: "approve" } });
+    expect((await one("SELECT body FROM comments")).body).toBe(whole);
+    // A contributor's goes live at once, so it is refused as well
+    const [c] = await signedIn("joshua");
+    const ct = await toolToken(c); const cs = await session(ct);
+    expect((await tool(ct, cs.id, "comment", { id, body: whole + "!" })).isError).toBe(true);
+    expect((await one("SELECT COUNT(*) AS n FROM comments")).n).toBe(1);
+  });
+  it("a post longer than the Board keeps is refused, and its draft's box takes a whole post", async () => {
+    const { m, tok, sid } = await maintTool();
+    const long = await tool(tok, sid, "post", { kind: "idea", title: "A long idea", body: "b".repeat(BODY_MAX + 1), confirm: true });
+    expect(long.isError).toBe(true);
+    expect(JSON.stringify(long)).toContain(`a post keeps ${BODY_MAX}`);
+    const r = await tool(tok, sid, "post", { kind: "idea", title: "A long idea", body: "b".repeat(BODY_MAX), confirm: true });
+    expect(r.data.draft).toBeTruthy();
+    expect(await (await call("/board/inbox/sessions", { cookie: m })).text()).toContain(`maxlength="${BODY_MAX}">`);
+    await call(`/board/inbox/sessions/${r.data.draft}`, { method: "POST", cookie: m, form: { action: "approve" } });
+    expect((await one("SELECT length(body) AS n FROM requests WHERE title = 'A long idea'")).n).toBe(BODY_MAX);
   });
   it("a step that no longer applies names the status as people read it", async () => {
     const [c] = await signedIn("joshua");

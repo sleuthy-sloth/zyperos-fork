@@ -10,9 +10,15 @@
  * key=value): why (reason), where it stopped (stage), when (kernel_time,
  * the kernel's clock at its last line, and the date). This reads it.
  *
- * Said once, by Zyper's bubble on the home (11.23's, with the code), and kept
- * for LASTBOOT_KEEP_DAYS in a row of About ZyperOS's first page, so the code
- * a helper on the Discord asks for is still there after the bubble has gone.
+ * Said once, by Zyper's bubble on the home (11.23's, with the code and X for
+ * Report a Bug, whose link carries the code to the Board), and kept for
+ * LASTBOOT_KEEP_DAYS in a row of About ZyperOS's first page, so the code is
+ * still there after the bubble has gone, with A for Report a Bug.
+ *
+ * A crash of ZyperOS itself (src/crashrec.h's record, found by the launcher
+ * that starts next) is said the same way, as "HC": after the home, a crash,
+ * no kernel time. The handheld did not restart, so there is no summary of
+ * crashlog's; lastboot_crash makes one from the record's time.
  * The summary is copied onto the card (P_USERDATA/LASTBOOT_FILE) the first
  * time it is seen, with the day it was seen: the same report in /run again (a
  * launcher started again after a game) is not said again.
@@ -34,11 +40,18 @@
  *           P   a kernel panic (a lockup and an RCU stall panic too)
  *           T   a task stuck (hung_task)
  *           R   the card was not found (rootwait)
+ *           C   ZyperOS itself crashed (a signal) and started again; the
+ *               handheld did not restart
  *           X   a reset after the home with no report of its own; or one
  *               that took the RAM with it during a start, which only the
  *               start's marker on the card tells (crashlog's ZYSTART: its
  *               last step, W when U-Boot read the chip's own reset, else X,
  *               and no kernel time)
+ *
+ * wifi=usb: a USB adapter's Wi-Fi was coming up as the reset came
+ * (/etc/init.d/wpa_supplicant's lines in the kernel's log). Its power can be
+ * what reset the handheld, so launch.sh leaves Wi-Fi off this start
+ * (wifi_adapter_on), and the bubble says that in place of the freeze.
  *
  * The time: one decimal under 10 s, whole seconds from there, "." whatever
  * the language (a code, not a number to read).
@@ -60,12 +73,13 @@
 typedef struct {
 	bool   valid;
 	char   stage[4];       /* "K1" .. "L1", "H" */
-	char   reason;         /* 'W', 'P', 'T', 'R', 'X' */
+	char   reason;         /* 'W', 'P', 'T', 'R', 'X', 'C' */
 	double kernel_time;    /* seconds, the kernel's clock at its last line */
 	char   time[24];       /* "2026-11-23 22:14:05", or "" */
 	char   version[32];
 	char   device[16];
 	char   last[128];      /* the kernel's last line, for the log */
+	bool   wifi;           /* wifi=usb: Wi-Fi is left off this start */
 	long   seen;           /* the card's copy: when it was first said (epoch s), 0 none */
 } lastboot;
 
@@ -84,6 +98,15 @@ bool lastboot_same(const lastboot *a, const lastboot *b);
 
 /* A freeze while playing (stage H) rather than a start that did not finish */
 bool lastboot_froze(const lastboot *lb);
+
+/* ZyperOS itself crashed and started again (reason C): the handheld did not
+ * restart */
+bool lastboot_crashed(const lastboot *lb);
+
+/* A summary for a crash of ZyperOS itself: "HC", no kernel time, `time` the
+ * record's ("2026-11-23 22:14:05", so the same record is the same report),
+ * with the version and the device. */
+void lastboot_crash(lastboot *out, const char *time, const char *version, const char *device);
 
 /* The card's copy, with its seen day, written whole then renamed */
 bool lastboot_write(const char *path, const lastboot *lb);

@@ -66,6 +66,16 @@ export async function askReporter(env, ctx, by, r, ks, rawNote, { origin = false
   return true;
 }
 
+// When the reporter was last asked for logs, or null. requests.asked is the
+// newest ask only, and is gone with its answer: the item's history keeps each,
+// as askReporter writes it ("{name} asked for {list}"). Only a line whose whole
+// end is things from NEEDS is one, so no name can pass for it
+export async function lastLogsAsk(env, id) {
+  const rows = (await env.DB.prepare("SELECT text, created_at FROM events WHERE request_id = ? AND text LIKE '% asked for %' ORDER BY created_at DESC, id DESC").bind(id).all()).results;
+  const all = Object.values(NEEDS).map(n => n.ask), hit = rows.find(e => { const list = e.text.split(" asked for ").at(-1).split(", "); return list.includes(NEEDS.logs.ask) && list.every(w => all.includes(w)); });
+  return hit ? hit.created_at : null;
+}
+
 const voters = async (env, id) => (await env.DB.prepare("SELECT person_id AS id FROM votes WHERE request_id = ?").bind(id).all()).results.map(x => x.id);
 
 // Who answers an ask: the ask goes to the reporter and to everyone who voted
@@ -79,9 +89,10 @@ async function mayAnswer(env, r, p) {
   return !(await env.DB.prepare("SELECT 1 FROM claim_people WHERE request_id = ? AND person_id = ?").bind(r.id, p.id).first());
 }
 
-// A comment or a file from someone the ask went to answers what was asked
+// A comment or a file from someone the ask went to answers what was asked.
+// Gives the asker's id when they were told so
 export async function answered(env, ctx, r, p) {
-  if (!r.asked || !(await mayAnswer(env, r, p))) return;
+  if (!r.asked || !(await mayAnswer(env, r, p))) return null;
   await env.DB.prepare("UPDATE requests SET asked = NULL, asked_note = NULL WHERE id = ?").bind(r.id).run();
   await addEvent(env.DB, r.id, en("{name} answered", { name: p.name }), p.id);
   if (r.asked_by) await notify(env, ctx, r.id, en("{name} answered on #{id}.", { name: p.name, id: r.id }), { to: r.asked_by, actor: p.id });
@@ -90,6 +101,7 @@ export async function answered(env, ctx, r, p) {
   // instead: anyone can vote, so others' words never steer its steps
   if (p.id === r.person_id) await env.DB.prepare(`UPDATE bot_reviews SET requeued_at = ? WHERE request_id = ? AND action = 'ask_reporter' AND round = 1 AND requeued_at IS NULL
     AND ? = (SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'zyperbot_person')`).bind(now(), r.id, r.asked_by || 0).run();
+  return r.asked_by || null;
 }
 
 // The developer saw the answer somewhere else (a vote's comment, Discord)

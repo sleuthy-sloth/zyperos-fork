@@ -34,6 +34,24 @@ device_boot_mount() {
 }
 device_boot_unmount() { umount /tmp/zyperos-boot 2> /dev/null; }
 
+# This boot's facts in its log: the model, the kernel's line (its slot, its
+# panel's root), the memory, the kernel's lines on the panel, the power chip
+# and the card, the input devices and the power supplies. In the background,
+# so nothing waits on it.
+device_log() {
+	{
+		echo "rg35xxsp: model $(tr -d '\0' < /proc/device-tree/model 2> /dev/null)"
+		echo "rg35xxsp: cmdline $(cat /proc/cmdline 2> /dev/null)"
+		grep -E '^(MemTotal|MemAvailable):' /proc/meminfo 2> /dev/null | sed 's/^/rg35xxsp: /'
+		dmesg 2> /dev/null | grep -iE 'panel|drm|axp|mmc[0-9]|dcdc|rtw|gpio-keys|frame buffer device' |
+			sed 's/^/kernel: /'
+		grep -E '^(N|H):' /proc/bus/input/devices 2> /dev/null | sed 's/^/rg35xxsp: input /'
+		for f in /sys/class/power_supply/*/uevent; do
+			sed "s|^|rg35xxsp: $(basename "$(dirname "$f")") |" "$f"
+		done 2> /dev/null
+	} >> "$LOG" 2>&1 &
+}
+
 WIFI_DOWN="the radio did not come up"
 
 # The radio is built in, so it is there at every start; what is not is whether

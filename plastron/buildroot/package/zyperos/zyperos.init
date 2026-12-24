@@ -106,7 +106,8 @@ setup_end() {
 	cpu_was=
 }
 
-# Only ever adds: ZyperOS keeps its own state in ZyperOS/ (where it was, what
+# A new card's copy, or one cut short: there is no launch.sh to keep. Only
+# ever adds: ZyperOS keeps its own state in ZyperOS/ (where it was, what
 # was playing), and the Roms, Bios and Saves folders may already hold the
 # player's files, so nothing on the card is removed but the one retired file
 # below, and nothing is replaced but ZyperOS's own files. launch.sh goes last, after a sync, so a copy cut
@@ -128,17 +129,142 @@ seed() {
 		cp -R "$d" "$CARD/" || return 1
 	done
 	setup_mark "copied; writing it all to the card (sync)"
-	# The files an older version left that this one doesn't: its notice, which
-	# moved to Licenses/ in 2.0.0, and the names cards had before ZyperOS had
-	# its own (Licenses/ZyperOS.md was another name), which a card updated
-	# from them would otherwise keep beside the new ones, and MP4's daemon
-	# by its old name (mp4d was muse until 1.1.0)
-	rm -f "$CARD/ZyperOS/THIRD-PARTY-LICENSES.md" "$CARD/Licenses/TortOS.md" \
-		"$CARD/ZyperOS/portmaster/libgl_TortOS.txt" "$CARD/ZyperOS/muse"
+	retired
 	sync
 	cp "$SEED/ZyperOS/launch.sh" "$LAUNCH" || return 1
 	sync
 	echo "zyperos: ZyperOS copied onto the card" > /dev/kmsg
+}
+
+# The files an older version left that this one doesn't: its notice, which
+# moved to Licenses/ in 2.0.0, and the names cards had before ZyperOS had
+# its own (Licenses/ZyperOS.md was another name), which a card updated
+# from them would otherwise keep beside the new ones, and MP4's daemon
+# by its old name (mp4d was muse until 1.1.0)
+retired() {
+	rm -f "$CARD/ZyperOS/THIRD-PARTY-LICENSES.md" "$CARD/Licenses/TortOS.md" \
+		"$CARD/ZyperOS/portmaster/libgl_TortOS.txt" "$CARD/ZyperOS/muse"
+}
+
+# "size path" of every file under $1. ls, as this BusyBox has no stat.
+sizes() {
+	( cd "$1" && find . -type f -exec ls -ln {} + ) 2> /dev/null |
+		awk '{ s = $5; for (i = 0; i < 8; i++) sub(/^ *[^ ]+ +/, ""); print s, $0 }'
+}
+kb_of() { [ -e "$1" ] && du -sk "$1" 2> /dev/null | awk '{ print $1 }' || echo 0; }
+
+# Whether the image's ZyperOS has room on the card, asked before anything on
+# the card is touched: $1 is "stage", a second folder beside the card's, or
+# "over", each file written beside the one it replaces and renamed over it.
+# A full card used to lose its launch.sh to a copy that then found no room,
+# and never started again. In KB: ROOM_NEED, what has to be free, and
+# ROOM_HAS, what is, ZyperOS.next and the folders in $2... counted as free,
+# since they go first. A file takes whole clusters (128 KB on a big exFAT
+# card), the size a small file has on this card. Over: what each file grows
+# by, and the biggest of the card's once more, there until the new one is
+# whole; between two copies of one version only files missing or of another
+# size count, as the rest are the same. A new version leaves 4 MB for the
+# settings and the log.
+room_for() {
+	local mode=$1 clus same=0 f d
+	shift
+	# Half a file of a copy the power was cut in (put_file), never the
+	# player's: it would count as taken for good
+	rm -f "$CARD/ZyperOS/.seed-new"
+	clus=$(kb_of "$CARD/ZyperOS/VERSION")
+	[ "$clus" -gt 0 ] && [ "$clus" -le 1024 ] || clus=32
+	ROOM_HAS=$(df -k "$CARD" | awk 'END { print $(NF - 2) }')
+	for d in "$CARD/ZyperOS.next" "$@"; do
+		ROOM_HAS=$((ROOM_HAS + $(kb_of "$d")))
+	done
+	cmp -s "$SEED/ZyperOS/VERSION" "$CARD/ZyperOS/VERSION" 2> /dev/null && same=1
+	ROOM_NEED=$({
+		[ "$mode" = over ] && sizes "$CARD/ZyperOS" | sed 's/^/C /'
+		sizes "$SEED/ZyperOS" | sed 's/^/S /'
+		find "$SEED" -type d | sed 's/.*/D/'
+		# The other folders' files are notices and the like, never rewritten
+		# bigger: only the ones the card has not count
+		for d in "$SEED/"*; do
+			[ "${d##*/}" = ZyperOS ] && continue
+			find "$d" -type f | while read -r f; do
+				[ -f "$CARD/${f#"$SEED/"}" ] || ls -ln "$f" | awk '{ print "X", $5 }'
+			done
+		done
+	} | awk -v c="$clus" -v mode="$mode" -v same="$same" '
+		function kb(n) { return int((n + c * 1024 - 1) / (c * 1024)) * c }
+		{ path = $0; sub(/^[A-Z] +[0-9]+ /, "", path) }
+		$1 == "C" { had[path] = $2; next }
+		$1 == "D" { if (mode == "stage") need += c; next }
+		$1 == "X" { need += kb($2); next }
+		{
+			if (mode == "stage" || !(path in had)) { need += kb($2); next }
+			if (same && had[path] == $2) next
+			if (kb($2) > kb(had[path])) need += kb($2) - kb(had[path])
+			if (kb(had[path]) > big) big = kb(had[path])
+		}
+		END { printf "%d\n", need + big + (same ? 0 : 4096) }')
+	[ "$ROOM_HAS" -ge "$ROOM_NEED" ]
+}
+
+# One file of the image's, $1 from the card's top, whole or not at all: the
+# card's stays until the new one is written, and an equal one is left alone
+put_file() {
+	local new=$CARD/ZyperOS/.seed-new
+	cmp -s "$SEED/$1" "$CARD/$1" 2> /dev/null && return 0
+	cp "$SEED/$1" "$new" && mv -f "$new" "$CARD/$1" && return 0
+	rm -f "$new"
+	return 1
+}
+
+# The image's ZyperOS over the card's, file by file, launch.sh and all never
+# missing in between (room_for over, first). The next start has to see a copy
+# cut short: VERSION goes last, which newer_seed reads, and of the launcher
+# and its systems.cfg one that is missing goes after everything else but it.
+seed_over() {
+	local f list=/tmp/zyperos-seed.list last=
+	splash_copy "$1"
+	rm -rf "$CARD/ZyperOS.next" "$CARD/ZyperOS/.seed-new"
+	setup_mark "copying ZyperOS over the card's, file by file"
+	( cd "$SEED" && find . -type d ) > "$list" || return 1
+	while read -r f; do
+		[ -d "$CARD/$f" ] || mkdir -p "$CARD/$f" || return 1
+	done < "$list"
+	( cd "$SEED" && find . -type f ) > "$list" || return 1
+	while read -r f; do
+		case $f in
+		./ZyperOS/VERSION) continue ;;
+		./ZyperOS/zyperos.elf | ./ZyperOS/systems.cfg)
+			[ -f "$CARD/$f" ] || { last="$last ${f#./}"; continue; } ;;
+		esac
+		put_file "${f#./}" || return 1
+	done < "$list"
+	rm -f "$list"
+	retired
+	sync
+	for f in $last; do
+		put_file "$f" || return 1
+	done
+	sync
+	[ ! -f "$SEED/ZyperOS/VERSION" ] || put_file ZyperOS/VERSION || return 1
+	sync
+	echo "zyperos: ZyperOS copied over the card's" > /dev/kmsg
+}
+
+# No room for the image's ZyperOS: the card's own goes on, and says why in
+# System Update's words (ZyperOS's src/main.c, up_no_room)
+no_room() {
+	local want=
+	[ -f "$SEED/ZyperOS/VERSION" ] && read -r want < "$SEED/ZyperOS/VERSION"
+	echo "zyperos: no room for the image's ZyperOS ($ROOM_NEED KB needed, $ROOM_HAS KB free); the card's stays" > /dev/kmsg
+	echo "$want $ROOM_NEED $ROOM_HAS" > /tmp/zyperos-no-room
+}
+
+# The card has what a start needs: launch.sh, the launcher and its
+# systems.cfg. An image with no ZyperOS of its own asks for launch.sh alone.
+card_whole() {
+	[ -f "$LAUNCH" ] || return 1
+	[ -f "$SEED/ZyperOS/zyperos.elf" ] || return 0
+	[ -f "$CARD/ZyperOS/zyperos.elf" ] && [ -f "$CARD/ZyperOS/systems.cfg" ]
 }
 
 # The version in file $1 as one number in $v, or false when there is no file
@@ -232,10 +358,10 @@ seed_staged() {
 	fi
 	for d in "$SEED/"*; do
 		[ "${d##*/}" = ZyperOS ] && continue
-		cp -R "$d" "$CARD/" || return 1
+		cp -R "$d" "$CARD/" || { rm -rf "$next"; return 1; }
 	done
 	sync
-	cp "$SEED/ZyperOS/VERSION" "$next/.ready" && sync || return 1
+	cp "$SEED/ZyperOS/VERSION" "$next/.ready" && sync || { rm -rf "$next"; return 1; }
 	sh /usr/lib/zyperos/update-apply.sh "$CARD"
 	[ -f "$LAUNCH" ]
 }
@@ -315,16 +441,29 @@ start() {
 		stage U1
 		sh /usr/lib/zyperos/update-apply.sh "$CARD"
 	fi
-	# launch.sh there, but not the launcher or its systems.cfg: the card check
-	# after a power-off (datapart) took a damaged file away, or a copy by hand
-	# was cut short. ZyperOS goes on again as on a card without it, below:
-	# only its own files are replaced. Two stats on every start.
-	if [ -f "$LAUNCH" ] && [ -f "$SEED/ZyperOS/zyperos.elf" ] &&
-	   { [ ! -f "$CARD/ZyperOS/zyperos.elf" ] || [ ! -f "$CARD/ZyperOS/systems.cfg" ]; }; then
-		echo "zyperos: ZyperOS's own files are missing from the card; copying it again" > /dev/kmsg
-		rm -f "$LAUNCH"
-	fi
-	if [ ! -f "$LAUNCH" ] && [ -f "$SEED/ZyperOS/launch.sh" ]; then
+	if [ -f "$LAUNCH" ] && ! card_whole; then
+		# launch.sh there, but not the launcher or its systems.cfg: the card
+		# check after a power-off (datapart) took a damaged file away, or a
+		# copy by hand was cut short. ZyperOS's own files go on again, only
+		# what is missing or different. Two stats on every start. On a card
+		# too full for that the version before (Roll Back's) makes way: this
+		# one starts nothing as it is.
+		echo "zyperos: ZyperOS's own files are missing from the card; copying them again" > /dev/kmsg
+		hung_panic_off
+		setup_begin setup
+		if ! room_for over && room_for over "$CARD/ZyperOS.prev"; then
+			rm -rf "$CARD/ZyperOS.prev"
+		fi
+		if [ "$ROOM_HAS" -lt "$ROOM_NEED" ]; then
+			no_room
+			setup_end "no room on the card for ZyperOS's missing files"
+		elif seed_over setup; then
+			setup_end "done, ZyperOS is on the card"
+		else
+			echo "zyperos: couldn't copy ZyperOS onto the card" > /dev/kmsg
+			setup_end "the copy failed"
+		fi
+	elif [ ! -f "$LAUNCH" ] && [ -f "$SEED/ZyperOS/launch.sh" ]; then
 		echo "zyperos: no ZyperOS on the card; copying it from the image" > /dev/kmsg
 		hung_panic_off
 		setup_begin setup
@@ -341,15 +480,18 @@ start() {
 		# switched in, the card's kept as ZyperOS.prev, on trial. So a new
 		# system that does not start, and goes back to the one before
 		# (U-Boot's boot count, docs/updates.md), gets the folder that went
-		# with it back too. A card with no room for a second folder, or a
-		# copy that fails, gets it in place as before.
+		# with it back too. A card with no room for a second folder gets it
+		# over its own, file by file, and one with no room for that keeps its
+		# own, which starts as before; the next start looks again.
 		setup_begin update
-		if seed_staged; then
+		if room_for stage && seed_staged; then
 			setup_end "done, the image's ZyperOS is on the card"
+		elif ! room_for over; then
+			no_room
+			setup_end "no room on the card; its own ZyperOS stays"
 		else
-			rm -f "$LAUNCH"
-			setup_mark "staged update not possible; copying in place"
-			if seed update; then
+			setup_mark "no staged update; copying over the card's"
+			if seed_over update; then
 				setup_end "done, the image's ZyperOS is on the card"
 			else
 				echo "zyperos: couldn't copy ZyperOS onto the card" > /dev/kmsg
@@ -358,13 +500,13 @@ start() {
 		fi
 	fi
 	hung_panic_off
-	if [ -f "$LAUNCH" ]; then
+	if card_whole; then
 		stage L1
 		sh "$LAUNCH" < /dev/null > /dev/null 2>&1 &
 		echo $! > $PID
 		steady_memory < /dev/null > /dev/null 2>&1 &
 	else
-		echo "zyperos: no $LAUNCH; the splash stays and power works" > /dev/kmsg
+		echo "zyperos: no whole ZyperOS on the card; the splash stays and power works" > /dev/kmsg
 		[ -x /usr/sbin/powerkey ] &&
 			/usr/sbin/powerkey < /dev/null > /dev/null 2>&1 &
 	fi
@@ -421,6 +563,11 @@ stop() {
 	fi
 	killall -TERM zyperos.elf mp4d diatom 2>/dev/null
 	for i in $(seq 1 20); do pidof diatom > /dev/null || break; sleep 0.1; done
+	# The battery's line at the power-off, with the game gone and the card
+	# still there (plastron's battlog; nothing on a board without its
+	# /etc/default/battlog): the level, the voltage and the power chip's word
+	# as the handheld goes off, beside the start's lines after it
+	[ -x /usr/lib/zyperos/battlog ] && /usr/lib/zyperos/battlog off
 	# A clean stop is no start left unfinished (a power-off from the charging
 	# screen, before the home): no marker for crashlog to find. Nor a session
 	# that ended some other way: the session's marker, on a board whose

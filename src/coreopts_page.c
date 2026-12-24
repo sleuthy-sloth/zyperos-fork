@@ -93,6 +93,15 @@ static void gather(coreopts_ui *ui)
 
 	if (plat_resident_ready())
 		plat_resident_options(on_option_line, &ui->defs, 400);
+	/* Every option the core declared, before the page's list cuts it to
+	 * coreopts-show.cfg's: which of the system's picks are this core's, for
+	 * the system's menu and a start that fails, when it does not run
+	 * (coreopts_core_picks) */
+	if (ui->defs.n > 0) {
+		const char *keys[CODEFS_MAX];
+
+		coreopts_keys_note(db_lib(), ui->core, keys, opt_keys(ui, keys));
+	}
 
 	snprintf(path, sizeof path, "%s/coreopts-show.cfg", P_ROOT);
 	n_allow = codefs_load_allow(path, ui->core, allow, CODEFS_ALLOW_MAX);
@@ -335,6 +344,70 @@ bool coreopts_page(app *a, const system_cfg *s, SDL_Texture *bg)
 	free(pg);
 	if (quit) fprintf(stderr, "coreopts: X on the page, Quit\n");
 	return quit;
+}
+
+/* ---- with no game running (DESIGN.md 11.65) ---------------------------- */
+
+int coreopts_shelf_picks(const system_cfg *s, char (*picks)[COREOPTS_KEY], int max)
+{
+	char others[8][CFG_STR], alt[CFG_STR];
+	const char *op[8];
+	int i, k = 0, n;
+
+	if (!s || !s->core[0] || !strncmp(s->core, "run:", 4)) return 0;
+	/* The shelf's other cores with options: its Core row's other choices,
+	 * a program of its own ("run:") not among them */
+	n = core_offered_count(s);
+	for (i = 0; i < n && k < 8; i++)
+		if (core_offered_at(s, i, alt, sizeof alt) && strcmp(alt, s->core) && strncmp(alt, "run:", 4)) {
+			snprintf(others[k], sizeof others[k], "%s", alt);
+			op[k] = others[k];
+			k++;
+		}
+	return coreopts_core_picks(db_lib(), s->tag, s->core, op, k, picks, max);
+}
+
+/* The picks forgotten, so each option goes back to what the game gets with
+ * no row, as coreopts_ui_reset does with no core to send them to: its next
+ * game is sent the defaults */
+static int forget(const system_cfg *s, char (*picks)[COREOPTS_KEY], int n)
+{
+	const char *keys[COREOPTS_PICKS];
+	int i, gone;
+
+	for (i = 0; i < n && i < COREOPTS_PICKS; i++) keys[i] = picks[i];
+	gone = coreopts_reset(db_lib(), s->tag, keys, i);
+	plat_coreopts_invalidate();
+	fprintf(stderr, "coreopts: Reset Core Settings with no game, %d rows of %s (%s) forgotten\n",
+	        gone, s->tag, s->core);
+	return gone;
+}
+
+bool coreopts_shelf_reset(app *a, const system_cfg *s)
+{
+	static char picks[COREOPTS_PICKS][COREOPTS_KEY];
+	char q[512];
+	int n = coreopts_shelf_picks(s, picks, COREOPTS_PICKS);
+
+	if (n <= 0) return false;
+	cq_text(CQ_COREOPTS_RESET_SHELF, q, sizeof q, s->name);
+	if (!confirm_ask(a, CQ_COREOPTS_RESET_SHELF, q)) return false;
+	return forget(s, picks, n) > 0;
+}
+
+bool coreopts_start_failed(app *a, const system_cfg *s)
+{
+	static char picks[COREOPTS_PICKS][COREOPTS_KEY];
+	char q[512];
+	int n = coreopts_shelf_picks(s, picks, COREOPTS_PICKS);
+
+	if (!coreopts_start_asks(db_lib(), s->tag, s->core, picks, n)) return false;
+	fprintf(stderr, "coreopts: %s ended before its first frame with %d picks of %s: asked\n",
+	        s->core, n, s->tag);
+	cq_text(CQ_COREOPTS_START, q, sizeof q, s->name);
+	if (confirm_ask(a, CQ_COREOPTS_START, q)) forget(s, picks, n);
+	else coreopts_start_kept(db_lib(), s->tag, s->core, picks, n);
+	return true;
 }
 
 /* Host shots only: load the fixture cache so the page can be drawn without

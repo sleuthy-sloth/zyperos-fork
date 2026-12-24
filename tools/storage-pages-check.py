@@ -64,7 +64,7 @@ VIDEOS_BY_SIZE = ["Sintel", "Nature Walks", "Tears of Steel", "Big Buck Bunny", 
 BOOKS_BY_SIZE = ["Pride and Prejudice", "The Time Machine"]
 # The second card's stand-in (src/storage_screen.c, store_fixture_second):
 # its own rows first, then by size
-CARD2_TOP = ["Use for Games", "Eject", "Games on Both Cards"]
+CARD2_TOP = ["Use for Games", "Use for PortMaster", "Eject", "Games on Both Cards"]
 CARD2_BY_SIZE = ["PlayStation", "PSP", "Dreamcast", "Nintendo DS", "Nintendo 64", "SNES", "Other",
                  "Game Boy Advance"]
 
@@ -180,9 +180,9 @@ def main():
                     continue
                 if said != label:
                     fail("%s/card2/%s: the hint says %r, not %r" % (theme, order, said, label))
-                if names[:3] != CARD2_TOP:
+                if names[:len(CARD2_TOP)] != CARD2_TOP:
                     fail("%s/card2/%s: its own rows are not first: %s" % (theme, order, names[:4]))
-                rest = names[3:]
+                rest = names[len(CARD2_TOP):]
                 if order in ("size", "last") and rest != CARD2_BY_SIZE:
                     fail("%s/card2/%s: %s" % (theme, order, rest))
                 if order == "az" and (not az(rest) or sorted(rest) != sorted(CARD2_BY_SIZE)):

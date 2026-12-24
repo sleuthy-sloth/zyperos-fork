@@ -30,6 +30,7 @@ import http.server
 import importlib.util
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -43,6 +44,7 @@ spec = importlib.util.spec_from_file_location("readme_shots", ROOT / "tools/read
 shots_tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shots_tool)
 DevTools = shots_tool.DevTools
+end_chrome = shots_tool.end_chrome
 
 FAKE_NAMES = [("testone", "Test Handheld One", "Test One", [80, 128]),
               ("testtwo", "Test Two", "Test Two", [58, 92]),
@@ -147,6 +149,13 @@ def fakes(count):
 COMMUNITY = json.dumps({"cards": "3.7k", "discord": 379, "stars": 93, "contributors": 10, "at": 0}).encode()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # Python lets five connections wait to be taken. Chrome opens six at once,
+    # each picture a new one, and macOS resets a connection past the line's end:
+    # the picture then does not load. As long a line as the system gives.
+    request_queue_size = socket.SOMAXCONN
+
+
 def serve(folder):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
@@ -165,7 +174,7 @@ def serve(folder):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
+    server = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(folder)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -238,8 +247,7 @@ def run(chrome, extra, shots):
                 if opened != last:
                     problems.append(f"{count} handhelds at {width}: ?device={last} opened {opened}")
         finally:
-            browser.terminate()
-            browser.wait(timeout=10)
+            end_chrome(browser, base / "chrome")
             server.shutdown()
     return problems
 

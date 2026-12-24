@@ -15,6 +15,7 @@
         "thumb": "models/brick-thumb.png",
         "music": "models/brick-music.png",
         "poster_px": [800, 1100],
+        "screen_px": [[102, 107], [662, 86], [662, 534], [103, 535]],
         "frame_mm": 124.9,
         "video_tall": 1.45,
         "label": "Purple TrimUI Brick",
@@ -47,6 +48,7 @@
         "thumb": "models/brickpro-thumb.png",
         "music": "models/brickpro-music.png",
         "poster_px": [880, 1280],
+        "screen_px": [[80, 103], [770, 78], [770, 628], [81, 629]],
         "frame_mm": 145.33,
         "label": "Light grey TrimUI Brick Pro",
         "studio": { "env": 0.96, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }
@@ -78,6 +80,7 @@
         "thumb": "models/smartpro-thumb.png",
         "music": "models/smartpro-music.png",
         "poster_px": [1720, 880],
+        "screen_px": [[366, 160], [1334, 147], [1334, 726], [366, 713]],
         "frame_mm": 99.92,
         "label": "Black TrimUI Smart Pro",
         "studio": { "env": 0.98, "tone": 0.48, "softbox": 0.35, "coat": 0.2 }
@@ -107,6 +110,7 @@
         "thumb": "models/smartpros-thumb.png",
         "music": "models/smartpros-music.png",
         "poster_px": [1720, 880],
+        "screen_px": [[366, 160], [1334, 148], [1334, 726], [366, 713]],
         "frame_mm": 99.92,
         "label": "Yellow TrimUI Smart Pro S",
         "studio": { "env": 0.5, "tone": 0.8, "softbox": 0.2, "coat": 0.05 }
@@ -136,6 +140,7 @@
         "thumb": "models/r36s-thumb.png",
         "music": "models/r36s-music.png",
         "poster_px": [880, 1200],
+        "screen_px": [[106, 89], [714, 65], [715, 551], [106, 554]],
         "frame_mm": 136.25,
         "video_tall": 1.4,
         "label": "White R36S",
@@ -149,7 +154,7 @@
       "missing": {},
       "lines": {
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter. A computer can use a USB cable and keyboard: open Player 2, then plug it in.",
-        "wifi-faq": "For Wi-Fi, yes: most R36S boards have none built in, and take a USB Wi-Fi adapter in the OTG port, which gives Wi-Fi and its own hotspot. File Transfer also works over the USB cable, and USB tethering from an Android phone gives it the internet with no adapter."
+        "wifi-faq": "For Wi-Fi, yes: most R36S boards have none built in, and take a USB Wi-Fi adapter in the OTG port, which gives Wi-Fi and its own hotspot. File Transfer also works over the USB cable, and USB tethering from an Android phone gives it the internet too, with a USB-C to USB-A adapter in that port and the phone's own USB-A cable."
       }
     },
     {
@@ -166,6 +171,7 @@
         "thumb": "models/pixel2-thumb.png",
         "music": "models/pixel2-music.png",
         "poster_px": [800, 960],
+        "screen_px": [[179, 184], [599, 169], [599, 503], [179, 503]],
         "frame_mm": 109,
         "video_tall": 1.2,
         "label": "Green GKD Pixel 2",
@@ -190,6 +196,7 @@
         "thumb": "models/rgb20s-thumb.png",
         "music": "models/rgb20s-music.png",
         "poster_px": [880, 1200],
+        "screen_px": [[117, 130], [721, 109], [721, 591], [117, 591]],
         "frame_mm": 136.25,
         "label": "Black Powkiddy RGB20S",
         "studio": { "env": 0.98, "tone": 0.48, "softbox": 0.35, "coat": 0.2 }
@@ -219,6 +226,7 @@
         "thumb": "models/g350-thumb.png",
         "music": "models/g350-music.png",
         "poster_px": [880, 1280],
+        "screen_px": [[116, 126], [719, 104], [719, 586], [116, 588]],
         "frame_mm": 145.33,
         "label": "Retro grey BatleXP G350",
         "studio": { "env": 0.96, "tone": 0.62, "softbox": 0.35, "coat": 0.2 }
@@ -228,9 +236,7 @@
         "controls-tab": "The in-game Controls tab with button remapping and a BatleXP G350 drawing that highlights the selected buttons."
       },
       "hidden_systems": [],
-      "missing": {
-        "player2": "not tried on one yet"
-      },
+      "missing": {},
       "lines": {
         "p2-adapter": "Phone play needs a USB Wi-Fi adapter on its USB-C port, turned on in MENU > Connections > USB Accessories.",
         "wifi-faq": "For Wi-Fi, yes: the BatleXP G350 has none built in, and takes a USB Wi-Fi adapter on its USB-C port (MENU > Connections > USB Accessories). File Transfer also works over a USB-A to USB-C cable from your computer."
@@ -250,6 +256,7 @@
         "thumb": "models/rg35xxsp-thumb.png",
         "music": "models/rg35xxsp-music.png",
         "poster_px": [1040, 1500],
+        "screen_px": [[291, 224], [862, 207], [854, 655], [279, 659]],
         "frame_mm": 170.31,
         "label": "Silver Anbernic RG35XX SP",
         "studio": { "env": 0.96, "tone": 0.58, "softbox": 0.35, "coat": 0.2 }

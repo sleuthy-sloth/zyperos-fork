@@ -1,0 +1,67 @@
+# Every path of the repository that the website's build reads: mk/site.sh
+# and the programs it runs. One path a line, as Cloudflare writes a build
+# watch path: a * stands for anything, folders too.
+#
+# Cloudflare Pages builds zyperos.com from main only when a change touches
+# one of its project's build watch paths (Workers & Pages > zyperos >
+# Settings > Build > Build watch paths, the include paths). The lines below
+# are those include paths, line for line. The setting is in the Cloudflare
+# account, so nothing here can read it: when a line here changes, change the
+# setting too. A path that is here and not there is a change that is merged
+# and never reaches the site: three pages of the docs did that on 2026-12-23.
+#
+# The free plan counts builds, so a line is no wider than what the build
+# reads: the docs' pages by their folders, never docs/* whole.
+#
+# `make check-site-paths` builds the site from a copy that holds only these
+# paths and fails if the result differs from the whole tree's. A program
+# that starts to read a new file, or a docs page in a new folder, fails there
+# until its path is a line here.
+
+# The page, its pictures and its texts
+site/*
+
+# The programs
+mk/site.sh
+mk/site_*.py
+mk/blog.py
+mk/blog_i18n.py
+mk/docs.py
+
+# The developer docs: the list of pages and the pages (docs/nav.txt names
+# each one's file)
+docs/index.md
+docs/nav.txt
+docs/contributing/*
+docs/porting/*
+docs/system/*
+docs/reference/*
+CONTRIBUTING.md
+
+# /legal/
+LICENSE
+NOTICE
+TRADEMARK.md
+THIRD-PARTY-LICENSES.md
+
+# Pictures and fonts that stay where the README and the design keep them
+design/fonts/*
+design/brand/*
+design/platforms/*
+design/export/web/*
+design/handhelds/*
+design/illustrations/zyper-side/*
+design/systems/original/animations/*
+res/readme/*
+res/web/icon.svg
+res/web/zyper.svg
+
+# The handhelds' boards, as the installer lists them (mk/site_devices.py)
+android/app/src/main/assets/installer-data.json
+
+# Read by the build, and not a watch path, on purpose. The line starts with
+# "unwatched". docs/building.md holds the table of checks that
+# /docs/reference/checks/ is made from, and most pull requests add a row to
+# it: watched, it would build the site on almost every merge. So that page
+# shows the table as it was at the website's last build.
+unwatched docs/building.md

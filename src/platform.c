@@ -20,6 +20,7 @@
 #include "menubutton.h" /* SELECT held as MENU: its hold and its mark */
 #include "osdbar.h" /* the volume and brightness bar, drawn here and elsewhere */
 #include "powerhold.h"
+#include "pwron.h"
 #include "rumble.h" /* the motor's tap as a hold is done, at MENU's Rumble */
 #include "theme.h"  /* which theme the bar is drawn in */
 #include "wdog.h"   /* fed while a program has the screen */
@@ -217,9 +218,26 @@ unsigned plat_now_ms(void) { return SDL_GetTicks(); }
 static powerhold g_power;
 static bool      g_power_pill;      /* the pill shows this hold */
 
+/* The hold's clock: SDL's, except where desk mode stopped it (platform.h) */
+static bool     g_power_stopped;
+static unsigned g_power_stop_at, g_power_behind;
+
+static unsigned power_ms(void)
+{
+	return (g_power_stopped ? g_power_stop_at : SDL_GetTicks()) - g_power_behind;
+}
+
+void plat_power_clock(bool runs)
+{
+	if (runs != g_power_stopped) return;
+	if (runs) g_power_behind += SDL_GetTicks() - g_power_stop_at;
+	else g_power_stop_at = SDL_GetTicks();
+	g_power_stopped = !runs;
+}
+
 static void power_pill(void)
 {
-	int pm = powerhold_permille(&g_power, SDL_GetTicks());
+	int pm = powerhold_permille(&g_power, power_ms());
 
 	if (pm >= 0) {
 		/* Said once a hold, as POWER pressed is (klog.h) */
@@ -256,7 +274,7 @@ bool plat_power_event(bool down)
 	const bool music = down && !g_power.down && g_power_music && g_power_music();
 	/* The button test: a hold whatever the mode, as with music playing,
 	 * and its click locks nothing (forgotten below) */
-	bool off = powerhold_key_music(&g_power, down, SDL_GetTicks(), music || g_capture);
+	bool off = powerhold_key_music(&g_power, down, power_ms(), music || g_capture);
 
 	if (music) fprintf(stderr, "power: music playing: a click locks, a hold turns off\n");
 	if (g_capture && !down) powerhold_clicked(&g_power);
@@ -277,13 +295,75 @@ bool plat_music_plays(void) { return g_power_music && g_power_music(); }
 
 bool plat_power_due(void)
 {
-	bool due = powerhold_due(&g_power, SDL_GetTicks());
+	bool due = powerhold_due(&g_power, power_ms());
 
 	power_pill();
 	return due;
 }
 
-int plat_power_hold(void) { return powerhold_permille(&g_power, SDL_GetTicks()); }
+int plat_power_hold(void) { return powerhold_permille(&g_power, power_ms()); }
+
+/* POWER's time to turn the handheld on (platform.h, src/pwron.h): the
+ * profile's chip, opened the first time it is asked for and kept */
+static pwron_bus g_pwron;
+static int g_pwron_state;   /* 0 not tried, 1 open, -1 none here */
+static unsigned char g_pwron_fake;
+
+static int pwron_fake_get(void *ctx, unsigned char reg) { (void)reg; return *(unsigned char *)ctx; }
+static int pwron_fake_set(void *ctx, unsigned char reg, unsigned char v)
+{
+	(void)reg;
+	*(unsigned char *)ctx = v;
+	return 0;
+}
+
+static const pwron_chip *pwron_here(void)
+{
+	const pwron_chip *c = plat_profile()->pwron;
+
+	if (!c) return NULL;
+	if (!g_pwron_state) {
+		const char *fake = getenv("ZYPEROS_PWRON_REG");
+
+		if (fake && *fake) {
+			g_pwron_fake = (unsigned char)strtoul(fake, NULL, 16);
+			g_pwron = (pwron_bus){ pwron_fake_get, pwron_fake_set, &g_pwron_fake };
+			g_pwron_state = 1;
+		} else {
+			g_pwron_state = pwron_open(c, &g_pwron) ? 1 : -1;
+		}
+	}
+	return g_pwron_state > 0 ? c : NULL;
+}
+
+int plat_pwron_count(void)
+{
+	const pwron_chip *c = pwron_here();
+
+	return c ? c->n : 0;
+}
+
+unsigned plat_pwron_ms(int i)
+{
+	const pwron_chip *c = pwron_here();
+
+	return c && i >= 0 && i < c->n ? c->times[i].ms : 0;
+}
+
+int plat_pwron_at(void)
+{
+	const pwron_chip *c = pwron_here();
+	unsigned ms;
+
+	return c && pwron_get(c, &g_pwron, &ms) ? pwron_index(c, ms) : -1;
+}
+
+bool plat_pwron_set(unsigned ms)
+{
+	const pwron_chip *c = pwron_here();
+
+	return c && pwron_set(c, &g_pwron, ms);
+}
 void plat_power_consume(void) { powerhold_consume(&g_power); power_pill(); }
 
 static void press(in_state *st, in_button b);
@@ -296,7 +376,7 @@ void plat_power_poll(in_state *st)
 unsigned plat_power_wait(unsigned ms)
 {
 	/* The pill's next segment, or the end of the hold */
-	int left = powerhold_next_ms(&g_power, SDL_GetTicks(), OSDBAR_POWER_STEPS);
+	int left = powerhold_next_ms(&g_power, power_ms(), OSDBAR_POWER_STEPS);
 
 	return left >= 0 && (unsigned)left < ms ? (unsigned)left : ms;
 }
@@ -334,6 +414,7 @@ static bool (*g_menu_take)(in_button b);
 static void (*g_menu_run)(in_state *st, in_button b);
 static inengine g_in;
 static void (*g_battery)(void);
+static void (*g_own_menu)(void);
 /* MENU's stand-in (plat_menu_as), kept for an engine made again */
 static in_button g_menu_as = IN_NONE;
 
@@ -350,6 +431,12 @@ void plat_in_battery(void (*fn)(void))
 	g_in.battery = fn;
 }
 
+void plat_in_own_menu(void (*fn)(void))
+{
+	g_own_menu = fn;
+	g_in.own = fn;
+}
+
 /* The engine for the profile in force: the host build's can change with
  * --device before the first poll */
 static inengine *engine(void)
@@ -357,6 +444,7 @@ static inengine *engine(void)
 	if (g_in.p != plat_profile()) {
 		g_in.take = g_menu_take;
 		g_in.battery = g_battery;
+		g_in.own = g_own_menu;
 		ie_init(&g_in, plat_profile());
 		g_in.menu_as = g_menu_as;
 	}
@@ -461,6 +549,13 @@ void plat_menu_as(in_button as)
 void plat_menu_forget(void)
 {
 	ie_forget(engine());
+}
+
+void plat_flushed_up(in_button b)
+{
+	if (b != IN_POWER) return;
+	powerhold_let_go(&g_power);
+	power_pill();
 }
 
 static bool g_menu_again;

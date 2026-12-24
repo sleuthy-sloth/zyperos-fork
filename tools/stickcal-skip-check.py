@@ -113,7 +113,7 @@ def left_skipped(s, card):
     w.press('a')
     if not skip_at(s, LEFT, name):
         return
-    check('Skip Stick' in w.drawn(), f'{name}: the foot says Skip Stick')
+    check(tc.drew(w, 'Skip Stick'), f'{name}: the foot says Skip Stick')
     check(tc.drew(w, RIGHT), f'{name}: the right stick is next')
     spin(s, 'r')
     check(dw.until(lambda: w.at('Try It') or w.proc.poll() is not None) and w.at('Try It'),
@@ -207,14 +207,16 @@ def tutorial(binary, desk, tmp, base, both):
         dw.ask(s.sock, 'tap menu 40')
         time.sleep(0.4)
         dw.ask(s.sock, 'tap x 40')
-        to('lock')
-        time.sleep(0.4)
-        dw.ask(s.sock, 'press menu')
-        time.sleep(0.2)
-        dw.ask(s.sock, 'tap l2 40')
-        time.sleep(0.2)
-        dw.ask(s.sock, 'release menu')
-        to('unlock')
+        to('shot')
+        # Take a Screenshot, then Lock the Screen: MENU held, and its button
+        for key, then in (('l1', 'lock'), ('l2', 'unlock')):
+            time.sleep(0.4)
+            dw.ask(s.sock, 'press menu')
+            time.sleep(0.2)
+            dw.ask(s.sock, f'tap {key} 40')
+            time.sleep(0.2)
+            dw.ask(s.sock, 'release menu')
+            to(then)
         time.sleep(0.5)
         dw.ask(s.sock, 'press select+start')
         to('select', 6.4)
@@ -230,7 +232,7 @@ def tutorial(binary, desk, tmp, base, both):
         # Y at the rest is a wrong press: the step stays and the foot has no
         # Skip Stick yet; the spin's line comes once the sticks are at rest
         check(tc.drew(w, LEFT), f'{name}: the left stick\'s spin')
-        check('Skip Stick' in w.drawn(), f'{name}: the foot says Skip Stick')
+        check(tc.drew(w, 'Skip Stick'), f'{name}: the foot says Skip Stick')
         dw.ask(s.sock, 'tap y 40')
         if both:
             check(tc.drew(w, RIGHT), f'{name}: the left skipped, the right is next')

@@ -33,6 +33,11 @@
 # ("No module named '_bz2'", 1.1.1). ZyperOS's make check-portlibs runs this
 # over roots of its own making.
 #
+# And bash must not load libreadline from the system: ports carry older ones.
+# A root with fontconfig must have its settings (/etc/fonts/fonts.conf) and a
+# font in /usr/share/fonts, or a program that draws with a system font, as
+# Java does, finds none.
+#
 # A root with the 32-bit ARM loader (/lib/ld-linux-armhf.so.3, plastron's
 # lib32) must have every armhf library its 32-bit ports load
 # (board/zyperos/ports-libs-armhf.txt) in its /usr/lib32, the same way.
@@ -118,6 +123,16 @@ if [ "$c" -eq 0 ]; then
 	echo "ports-libs: $CMDS lists no command" >&2
 	exit 2
 fi
+# bash takes no readline from outside: a port's older one, first in its
+# LD_LIBRARY_PATH, stopped every bash script the port ran
+# (buildroot/package/bash/bash.mk)
+for f in "$TARGET/bin/bash" "$TARGET/usr/bin/bash"; do
+	if [ -f "$f" ] && LC_ALL=C grep -q 'libreadline\.so' "$f"; then
+		echo "ports-libs: ${f#"$TARGET"} loads libreadline.so, and a port's own older one would stop it (buildroot/package/bash)" >&2
+		missing=$((missing + 1))
+		break
+	fi
+done
 
 m=0
 while read -r mod pkg opt who; do
@@ -153,6 +168,22 @@ if [ -e "$TARGET/lib/ld-linux-armhf.so.3" ]; then
 	if [ "$a" -eq 0 ]; then
 		echo "ports-libs: $LIST32 lists no library" >&2
 		exit 2
+	fi
+fi
+# fontconfig finds a font: its own settings, and a font in the folder they
+# name (/usr/share/fonts, board/zyperos/ports-post-build.sh)
+if [ -e "$TARGET/usr/lib/libfontconfig.so.1" ]; then
+	if [ ! -f "$TARGET/etc/fonts/fonts.conf" ]; then
+		echo "ports-libs: no /etc/fonts/fonts.conf for fontconfig: UniCiv's Java finds no font" >&2
+		missing=$((missing + 1))
+	fi
+	font=
+	for f in "$TARGET"/usr/share/fonts/*/*.[ot]tf; do
+		[ -f "$f" ] && font=1
+	done
+	if [ -z "$font" ]; then
+		echo "ports-libs: no font in /usr/share/fonts: UniCiv's Java stops at its start (\"No fonts found\")" >&2
+		missing=$((missing + 1))
 	fi
 fi
 [ "$missing" -eq 0 ] || exit 1
