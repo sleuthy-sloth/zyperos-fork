@@ -118,6 +118,9 @@ class Handheld:
         self.d = subprocess.Popen([str(DIATOM), '--socket', str(place / 'diatom'), '--cores', str(cores),
                                    '--save', str(card / 'Saves'), '--system', str(card / 'Bios')],
                                   env=env, stdout=open(self.dlog, 'w'), stderr=subprocess.STDOUT)
+        # The launcher starts a Diatom of its own, and waits for it, where none
+        # listens yet
+        check(wait_count(self.dlog, 'proto: listening on', 0, 60), f'{device}: Diatom listens')
         env.update(ZYPEROS_DESK_FORCE='1', ZYPEROS_DESK_SOCK=str(self.sock))
         env.pop('ZYPEROS_HEADLESS', None)
         self.p = subprocess.Popen([str(BINARY), '--device', device], env=env, stdout=open(self.llog, 'w'),
