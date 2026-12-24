@@ -463,7 +463,8 @@ folder like any other game: `Roms/SNES`, `Roms/Genesis`, `Roms/Sega CD`,
 Beehive, Genesis Plus GX Beehive, Beetle SuperGrafx Beehive and YabaSanshiro
 Beehive, on those shelves' Core row ([the system menu](#the-system-menu)).
 Each shelf keeps its own default core. On the TurboGrafx-16 a pack starts on
-Beetle SuperGrafx Beehive by itself, whichever core the shelf is set to. On
+Beetle SuperGrafx Beehive by itself, whichever core the shelf is set to, and
+on the Saturn a pack or an `.m3u` starts on YabaSanshiro Beehive. On
 the other shelves choose the Beehive core before starting a pack, since the
 shelf's default core cannot open one. A Beehive core plays the shelf's
 other games the same as the stock core, so it can stay chosen. An MSU-MD pack and a Sega CD pack need the Sega CD BIOS in `Bios/`,
