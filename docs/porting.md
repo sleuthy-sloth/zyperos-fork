@@ -765,9 +765,12 @@ has its own. A handheld of one of those shapes adds its `td_art` name and
 its measures; another shape needs an art of its own there. Then
 `make handhelds` writes the Simulator's copy.
 
-The kept boxes are how big each kept texture must be: the tutorial's, from
-the screen's corner, and the Controls tab's, from the pose's middle
-(`keep_tour` and `keep_tab`). The one camera is a mild perspective, so the
+The kept boxes are how big each kept texture must be: the tutorial's
+(`keep_tour`), in the model's own sizes about the point (138, 262), and the
+Controls tab's (`keep_tab`), from the pose's middle. The tutorial draws every
+handheld as large as its column holds, from `keep_tour` alone (`tourdev_fit`
+in `src/tourdevice.c`), so a new handheld needs no size of its own there, and
+a box larger than it needs makes it smaller on the screen. The one camera is a mild perspective, so the
 nearer side of a turning handheld grows past its flat drawing. Measure the
 boxes on the built launcher, not by eye (the two checks below run it
 headless, as `tools/tour-shot-check.py` shows):
@@ -777,8 +780,9 @@ headless, as `tools/tour-shot-check.py` shows):
 
 `--handheld-box` (no word measures both) draws the handheld in every pose
 and every frame of every turn, prints a `HANDHELD-BOX:` line for each pose
-that leaves its box, and a count at the end. Make each box fit the reach
-with a little to spare, until none is out. A box that is too small cuts the
+that leaves its box, and a count at the end. For the tutorial it also prints
+the smallest `keep_tour` that holds every pose, as the model writes it. Make
+each box fit the reach with a little to spare, until none is out. A box that is too small cuts the
 figure off, on the handheld and on the host alike.
 
 Checks: `make check-model` (every key once, the views, the kept boxes; add

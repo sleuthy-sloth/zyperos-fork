@@ -332,9 +332,6 @@ static void r36h(void)
 	   view_is(m->back, m->front.deg, m->front.s, m->front.pitch),
 	   "r36h: tilted back for the top edge's keys, level otherwise, its back view the front");
 	ck(m->right.deg > 0.0f && m->left.deg < 0.0f, "r36h: its sides' turns, for how far it may turn");
-	/* A 4:3 canvas's tutorial column: the lesson's stage starts at x 276 */
-	ck(m->front.s * m->body_w < 276.0f - 2.0f * 22.0f && m->keep_tour.l + m->keep_tour.w <= 276,
-	   "r36h: as wide in the tutorial as the column a 4:3 canvas leaves it, halos too");
 	ck(m->flat && m->keep_tour.w > 0 && m->keep_tour.h > 0 && m->keep_tab.w > 0 && m->keep_tab.h > 0,
 	   "r36h: drawn flat, its kept boxes (--handheld-box holds them)");
 }
@@ -392,9 +389,6 @@ static void r46h(void)
 	   view_is(m->back, m->front.deg, m->front.s, m->front.pitch),
 	   "r46h: tilted back for the top edge's keys, level otherwise, its back view the front");
 	ck(m->right.deg > 0.0f && m->left.deg < 0.0f, "r46h: its sides' turns, for how far it may turn");
-	/* A 4:3 canvas's tutorial column: the lesson's stage starts at x 276 */
-	ck(m->front.s * m->body_w < 276.0f - 2.0f * 22.0f && m->keep_tour.l + m->keep_tour.w <= 276,
-	   "r46h: as wide in the tutorial as the column a 4:3 canvas leaves it, halos too");
 	ck(m->flat && m->keep_tour.w > 0 && m->keep_tour.h > 0 && m->keep_tab.w > 0 && m->keep_tab.h > 0,
 	   "r46h: drawn flat, its kept boxes (--handheld-box holds them)");
 }
@@ -819,7 +813,7 @@ static void pixel2(void)
 	ck(view_is(m->front, 10.0f, 3.55f, 0.0f) && view_is(m->right, 52.0f, 3.95f, 0.0f) &&
 	   view_is(m->left, -52.0f, 3.95f, 0.0f) && view_is(m->both, 0.0f, 3.45f, 0.0f) &&
 	   view_is(m->top, 10.0f, 3.55f, TD_PITCH_DEG), "pixel2: the tutorial's five views");
-	ck(m->keep_tour.l == 0 && m->keep_tour.t == 66 && m->keep_tour.w == 304 && m->keep_tour.h == 382,
+	ck(m->keep_tour.l == -12 && m->keep_tour.t == 78 && m->keep_tour.w == 293 && m->keep_tour.h == 364,
 	   "pixel2: the tutorial's kept box");
 	ck(m->keep_tab.l == 128 && m->keep_tab.t == 176 && m->keep_tab.w == 261 && m->keep_tab.h == 336,
 	   "pixel2: the Controls tab's kept box");

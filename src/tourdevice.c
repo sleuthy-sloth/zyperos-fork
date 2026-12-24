@@ -3384,9 +3384,6 @@ void td_keep_free(td_keep *k)
 
 static td_keep g_tour_keep;
 
-/* The tutorial's kept texture, in `m`'s box for it, moved with the column
- * as the figure is (tourdev_pose: right by canvas_col_x on a wider canvas,
- * down by canvas_row_y on a taller one) */
 td_view td_view_for(const td_model *m, unsigned keys)
 {
 	const td_view none = { 0.0f, 0.0f, 0.0f };
@@ -3419,6 +3416,8 @@ bool td_key_spot(const td_pose *p, td_key k, SDL_FRect *out)
 	return true;
 }
 
+/* The tutorial's kept texture, in `m`'s box for it at the size and the place
+ * the figure is drawn (tourdev_fit) */
 static td_keep *tour_keep(const td_model *m)
 {
 	float cx, cy, k;
@@ -3456,10 +3455,30 @@ void tourdev_free(void)
 	td_keep_free(&g_tour_keep);
 }
 
+/* Grows `all` (w -1 empty) to hold what `p` reaches, off the screen too */
+static void reach_grow(SDL_FRect *all, const td_pose *p)
+{
+	SDL_FRect b;
+	float ex, ey;
+
+	td_bounds(p, &b);
+	if (b.w < 0.0f) return;
+	if (all->w < 0.0f) {
+		*all = b;
+		return;
+	}
+	ex = fmaxf(all->x + all->w, b.x + b.w);
+	ey = fmaxf(all->y + all->h, b.y + b.h);
+	all->x = fminf(all->x, b.x);
+	all->y = fminf(all->y, b.y);
+	all->w = ex - all->x;
+	all->h = ey - all->y;
+}
+
 int tourdev_box_check(const td_model *m, int *measured)
 {
 	static const dev_bright BRIGHT[2] = { DEV_BRIGHT_MENU_VOL, DEV_BRIGHT_KEYS };
-	SDL_FRect reach = { 0.0f, 0.0f, -1.0f, -1.0f };
+	SDL_FRect reach = { 0.0f, 0.0f, -1.0f, -1.0f }, all = reach;
 	/* Where a spinning last lesson can be as the next comes on: still, half
 	 * way round, on its back, half way back */
 	static const int PHASE[4] = { 0, DS_MS_HOLD_SPIN + DS_MS_SPIN / 2,
@@ -3469,7 +3488,8 @@ int tourdev_box_check(const td_model *m, int *measured)
 	tour t;
 	td_pose p;
 	char what[96];
-	int b, s, ph, ms, bad = 0;
+	float cx, cy, k;
+	int b, s, ph, ms, l, top, bad = 0;
 
 	*measured = 0;
 	if (!m) return 0;
@@ -3492,6 +3512,7 @@ int tourdev_box_check(const td_model *m, int *measured)
 					snprintf(what, sizeof what, "the tutorial's lesson %d at %d ms from phase %d%s",
 					         s - TOUR_FIRST_LESSON + 1, ms, ph, b ? " (brightness keys)" : "");
 					bad += !td_box_holds(what, &p, box, &reach);
+					reach_grow(&all, &p);
 					(*measured)++;
 				}
 			}
@@ -3501,11 +3522,20 @@ int tourdev_box_check(const td_model *m, int *measured)
 				snprintf(what, sizeof what, "the tutorial's lesson %d at %d ms%s",
 				         s - TOUR_FIRST_LESSON + 1, ms, b ? " (brightness keys)" : "");
 				bad += !td_box_holds(what, &p, box, &reach);
+				reach_grow(&all, &p);
 				(*measured)++;
 			}
 		}
 	fprintf(stderr, "handheld-box: the tutorial's reaches x %.1f to %.1f, y %.1f to %.1f of its %d x %d box\n",
 	        reach.x, reach.x + reach.w, reach.y, reach.y + reach.h, box.w, box.h);
+	/* The same in the model's own sizes, as its keep_tour is written: the
+	 * smallest that holds every pose, whatever the box is now */
+	k = tourdev_fit(m, &cx, &cy);
+	l = (int)floorf(TOURDEV_X + (all.x - cx) / k);
+	top = (int)floorf(TOURDEV_Y + (all.y - cy) / k);
+	fprintf(stderr, "handheld-box: the model's keep_tour holds every pose from { %d, %d, %d, %d }\n", l, top,
+	        (int)ceilf(TOURDEV_X + (all.x + all.w - cx) / k) - l,
+	        (int)ceilf(TOURDEV_Y + (all.y + all.h - cy) / k) - top);
 	return bad;
 }
 

@@ -171,9 +171,10 @@ typedef struct td_model {
 	/* The Controls tab's front pose: its turn and its size (its pitch 0);
 	 * its leans are off it (ct_lean) */
 	td_view     tab;
-	/* The kept textures' boxes: the tutorial's (from the screen's corner,
-	 * as it stands still in its column) and the Controls tab's (from the
-	 * pose's middle) */
+	/* The kept textures' boxes: the tutorial's, in this model's own sizes
+	 * about TOURDEV_X, TOURDEV_Y (src/tourdevice.h), which the tutorial
+	 * scales to fill its column, and the Controls tab's, from the pose's
+	 * middle */
 	td_box      keep_tour, keep_tab;
 	/* The handheld drawn flat (above), NULL where it has none yet: desk
 	 * mode then shows the screen alone, and the Simulator cannot draw it */
