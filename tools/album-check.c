@@ -821,11 +821,14 @@ static void recordings(void)
 	put_bytes(PART3, b, n);
 	alb_count(g_card, SYS, 3, 2);
 	ck(!on_card(PART3) && on_card(WHOLE), "a whole recording that had no name yet gets it");
+	ck(alb_kept(p, sizeof p) && !strcmp(p, WHOLE), "and is said to have been kept");
+	ck(!alb_kept(p, sizeof p), "once");
 	put_bytes(PART3, b, n);
 	put_bytes(WHOLE, b, n / 2);
 	alb_count(g_card, SYS, 3, 2);
 	snprintf(p, sizeof p, "%s/%s", g_card, WHOLE);
 	ck(stat(p, &st) == 0 && (size_t)st.st_size == n / 2, "and never in place of a file that has the name");
+	ck(!alb_kept(t, sizeof t), "nor said to have been kept");
 	unlink(p);
 	snprintf(p, sizeof p, "%s/%s", g_card, PART3);
 	unlink(p);
@@ -857,6 +860,7 @@ static void recordings(void)
 			na = alb_count(g_card, SYS, 3, 2);
 			ck(na == c + as[i].whole, "and counted in the same look");
 			ck(on_card(PART3) == as[i].part && on_card(LIST3) == as[i].part && on_card(WHOLE) == as[i].whole, as[i].what);
+			ck(alb_kept(p, sizeof p) == as[i].whole && (!as[i].whole || !strcmp(p, WHOLE)), "and what was kept is said");
 			for (int k = 0; k < 3; k++) {
 				snprintf(p, sizeof p, "%s/%s", g_card, k == 0 ? PART3 : k == 1 ? LIST3 : WHOLE);
 				unlink(p);

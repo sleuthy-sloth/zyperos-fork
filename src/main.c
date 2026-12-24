@@ -7259,7 +7259,7 @@ static int port_played_main(void)
 	return 0;
 }
 
-/* --port-recording FOLDER (src/portmenu.h): a recording's five pop-ups, for
+/* --port-recording FOLDER (src/portmenu.h): a recording's six pop-ups, for
  * portkeys to show over the program, in the player's language and look. No
  * display and no input: the port has both. */
 static int port_rec_main(const char *folder)
@@ -7270,6 +7270,7 @@ static int port_rec_main(const char *folder)
 		{ "big",    S_HOTKEYS_REC_SAVED,  S_HOTKEYS_REC_BIG,  true },
 		{ "none",   S_HOTKEYS_REC_FAILED, S_HOTKEYS_REC_FULL, false },
 		{ "failed", S_HOTKEYS_REC_FAILED, -1,                 false },
+		{ "half",   S_HOTKEYS_REC_HALF,   S_HOTKEYS_REC_HALF_WHY, false },
 	};
 	char dev[CFG_STR * 2], lib[CFG_STR * 2], env[CFG_STR * 2], lc[16], path[128], tmp[140];
 	size_t i;
@@ -9988,6 +9989,8 @@ int main(int argc, char *argv[])
 		heat_watch();
 		/* ...and that ZyperOS had to restart the last start, once */
 		lastboot_watch();
+		/* ...and that a recording cut short was kept, once */
+		sysrec_kept();
 		up_news_watch();
 		ra_news_watch();
 		dl_news_watch();

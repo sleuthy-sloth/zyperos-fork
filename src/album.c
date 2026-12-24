@@ -11,6 +11,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -255,6 +256,27 @@ static bool one_shot(DIR *d, const char *dir, const char *rel, const char *name,
 	return true;
 }
 
+/* alb_kept's: the page looks off the frame, and the home asks */
+static struct { pthread_mutex_t lock; char rel[600]; } g_kept = { .lock = PTHREAD_MUTEX_INITIALIZER };
+
+static void kept(const char *rel, const char *name)
+{
+	pthread_mutex_lock(&g_kept.lock);
+	if (!g_kept.rel[0]) snprintf(g_kept.rel, sizeof g_kept.rel, "%s/%s", rel, name);
+	pthread_mutex_unlock(&g_kept.lock);
+}
+
+bool alb_kept(char *rel, size_t n)
+{
+	bool is;
+
+	pthread_mutex_lock(&g_kept.lock);
+	is = g_kept.rel[0] && snprintf(rel, n, "%s", g_kept.rel) < (int)n;
+	g_kept.rel[0] = '\0';
+	pthread_mutex_unlock(&g_kept.lock);
+	return is;
+}
+
 /* One folder of shots, `rel` from the card's root. What a recording left is
  * looked at after the rest: one that gets its name then is in no folder
  * read before, and goes onto the list by it. */
@@ -274,9 +296,10 @@ static void scan_shots(const char *card, const char *rel, bool openbor, int owne
 	if (left && !list_over(l)) {
 		rewinddir(d);
 		while (!list_over(l) && (e = readdir(d)))
-			if (part_left(e->d_name) && part_end(card, dir, dirfd(d), e->d_name, named, sizeof named) &&
-			    !one_shot(d, dir, rel, named, openbor, owner, l))
-				break;
+			if (part_left(e->d_name) && part_end(card, dir, dirfd(d), e->d_name, named, sizeof named)) {
+				kept(rel, named);
+				if (!one_shot(d, dir, rel, named, openbor, owner, l)) break;
+			}
 	}
 	closedir(d);
 }

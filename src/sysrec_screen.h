@@ -25,6 +25,10 @@ void sysrec_off(void);
  * second at the one there is, and says its end */
 void sysrec_poll(void);
 
+/* Once a pass of the home: a recording that a dead battery or a crash cut short,
+ * a game's too, which Album has made whole (alb_kept), is said to be there */
+void sysrec_kept(void);
+
 /* The same two behind a game in Diatom, which has the panel and judges the
  * hold: said over the game. `base` is where the game's screenshots go, with
  * its name ("/mnt/SDCARD/Screenshots/PSP/Wipeout Pure"), and the video with

@@ -603,6 +603,45 @@ it = Il video ha raggiunto 4 GB
 vi = Video đã đạt 4 GB
 ko = 동영상이 4 GB에 도달했습니다
 
+[hotkeys.rec_half]
+note = The pop-up as a recording of the screen begins over a game that needs all of the handheld's graphics chip, first line: the video gets fewer pictures (frames) a second than usual. Under it hotkeys.rec_half_why. Not an error. Short.
+en = Fewer pictures in the video
+zh-Hans = 视频帧数会减少
+es = Menos cuadros en el video
+pt-BR = Menos quadros no vídeo
+fr = Moins d'images dans la vidéo
+de = Weniger Bilder im Video
+ja = ビデオのコマ数が減ります
+it = Meno fotogrammi nel video
+vi = Video sẽ ít khung hình hơn
+ko = 동영상 프레임이 줄어듭니다
+
+[hotkeys.rec_half_why]
+note = The second line, under hotkeys.rec_half: why, so that the game itself runs smoothly. Short.
+en = For a smooth game
+zh-Hans = 让游戏保持流畅
+es = Para que el juego vaya fluido
+pt-BR = Para o jogo ficar fluido
+fr = Pour un jeu fluide
+de = Für ein flüssiges Spiel
+ja = ゲームをなめらかに保つためです
+it = Per un gioco fluido
+vi = Để trò chơi chạy mượt
+ko = 게임이 부드럽게 돌아가도록
+
+[hotkeys.rec_kept]
+note = The pop-up on the home as the handheld starts again after its battery ran out during a recording, first line: the video was not lost and is in Album (album.name). Under it the game's name. Short.
+en = Your recording is in Album
+zh-Hans = 你的录像在相册中
+es = Tu grabación está en Álbum
+pt-BR = Sua gravação está no Álbum
+fr = Votre enregistrement est dans Album
+de = Deine Aufnahme ist im Album
+ja = 録画はアルバムにあります
+it = La tua registrazione è in Album
+vi = Bản ghi của bạn nằm trong Album
+ko = 녹화는 앨범에 있습니다
+
 [hotkeys.rec_not_on]
 note = The pop-up over the game when the screenshot's buttons are held to record a game of a system this handheld does not record: the first line, beside the screenshot the hold took instead, small; under it where that went (Screenshots/PlayStation), as hotkeys.shot_saved. No longer than English.
 en = Recording is not on for this system

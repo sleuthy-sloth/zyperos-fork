@@ -2,6 +2,7 @@
 /* See sysrec.h. zyrec's end of what is said is src/zyrec/ctl.h. */
 #include "sysrec.h"
 #include "capshare.h"
+#include "design.h"
 #include "spawn.h"
 
 #include <errno.h>
@@ -14,6 +15,10 @@
 #include <unistd.h>
 
 #define START_MS 5000               /* a program that never came to its door */
+/* When sysrec_fewer says it: after the pill's words, one thing at a time, and
+ * for as long as whoever looks a few times a second cannot miss */
+#define FEWER_FROM (DS_MS_HOLD_REC_WORDS + DS_MS_QUICK)
+#define FEWER_TO   (FEWER_FROM + 4000)
 
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0              /* macOS: SO_NOSIGPIPE on the socket */
@@ -23,6 +28,7 @@ static const char *g_capture = CAP_SOCK, *g_door = SYSREC_DOOR;
 static int     g_fd = -1;
 static bool    g_told;              /* its REC line is read */
 static bool    g_half;              /* its HALF line, or its REC line's word */
+static bool    g_fewer;             /* sysrec_fewer said it */
 static bool    g_hidden;            /* its last HIDDEN line, or its REC line's word */
 static bool    g_stop;              /* asked for before it was there to hear it */
 static int64_t g_began;             /* on this clock, ms */
@@ -50,7 +56,7 @@ static void shut(void)
 {
 	if (g_fd >= 0) close(g_fd);
 	g_fd = -1;
-	g_told = g_stop = g_half = g_hidden = false;
+	g_told = g_stop = g_half = g_fewer = g_hidden = false;
 	g_asked = 0;
 }
 
@@ -195,6 +201,12 @@ void sysrec_look(sysrec *r)
 	r->hidden = g_hidden;
 	r->ms = g_told ? (long)(now - g_began) : 0;
 	snprintf(r->path, sizeof r->path, "%s", g_path);
+}
+
+bool sysrec_fewer(const sysrec *r)
+{
+	if (g_fewer || r->state != SYSREC_ON || !r->half || r->ms < FEWER_FROM || r->ms >= FEWER_TO) return false;
+	return g_fewer = true;
 }
 
 void sysrec_stop(void)

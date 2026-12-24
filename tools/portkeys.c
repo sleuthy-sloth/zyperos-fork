@@ -3927,6 +3927,7 @@ static int rec_tick(long now, int64_t keys_ms)
 			if (r.state == SYSREC_ON) rec_popups_make();
 			else RC.runs = false;
 			pill_set(RC.runs, r.hidden, r.ms, now);
+			if (sysrec_fewer(&r)) rec_popup("half");
 			if (r.state == SYSREC_ENDED) {
 				fprintf(stderr, "portkeys: the recording: %s, %ld ms%s%s%s\n",
 				        r.saved ? "saved" : r.cut ? "cut short" : "not saved", r.ms,

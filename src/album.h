@@ -88,7 +88,7 @@ typedef struct { const char *folder; } alb_sys;
  * A recording cut short by a power-off or a crash (src/recproto.h, RECP_PART),
  * with no zyrec holding it any more, is made whole by the card's zyrec as its
  * folder is read, and listed with the rest, or taken off the card where there
- * is too little of it. The home counts the pictures as the
+ * is too little of it. alb_kept says which. The home counts the pictures as the
  * launcher starts, so that is when.
  *
  * It takes as long as the card has pictures (10,000 in Pictures/ are half a
@@ -99,6 +99,9 @@ int alb_scan(const char *card, const alb_sys *sys, int nsys, int openbor, const 
 /* How many alb_scan would list: the folders' names alone, no file looked at
  * and nothing sorted */
 int alb_count(const char *card, const alb_sys *sys, int nsys, int openbor);
+/* The path of a recording that one of these looks gave its name, from the
+ * card's root: true once for each look's, the first of more */
+bool alb_kept(char *rel, size_t n);
 /* A picture into a list alb_scan made, at its place in the order (Restore):
  * that place, or -1 with no memory and the list as it was */
 int alb_put_in(alb_item **it, int *n, const alb_item *x);

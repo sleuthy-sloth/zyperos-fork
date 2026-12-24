@@ -2,6 +2,7 @@
 /* See sysrec_screen.h. */
 #include "sysrec_screen.h"
 
+#include "album.h"
 #include "app.h"
 #include "capshare.h"
 #include "i18n.h"
@@ -129,6 +130,7 @@ static void poll(bool over)
 	if (!sysrec_can() || (g_due && (Sint32)(now - g_due) < 0)) return;
 	g_due = now + LOOK_MS ? now + LOOK_MS : 1;
 	sysrec_look(&g_now);
+	if (sysrec_fewer(&g_now)) say(over, false, T(S_HOTKEYS_REC_HALF), T(S_HOTKEYS_REC_HALF_WHY), NULL);
 	if (g_now.state != SYSREC_ENDED) return;
 	fprintf(stderr, "sysrec: %s: %s, %ld ms%s%s%s\n", g_now.path, g_now.saved ? "saved" : g_now.cut ? "cut short" : "not saved", g_now.ms,
 	        g_now.big ? ", its file at 4 GB" : g_now.full ? ", the card is full" : "", g_now.why[0] ? ": " : "", g_now.why);
@@ -136,7 +138,8 @@ static void poll(bool over)
 		say(over, false, T(S_HOTKEYS_REC_SAVED), g_now.big ? T(S_HOTKEYS_REC_BIG) : g_now.full ? T(S_HOTKEYS_REC_FULL) : NULL, g_now.path);
 		shots_taken();
 	} else if (g_now.cut) {
-		/* Album finds what there is of it, makes it whole and lists it */
+		/* Album finds what there is of it, makes it whole and lists it, and
+		 * the home says so (sysrec_kept) */
 		shots_taken();
 	} else if (g_now.full) {
 		say(over, true, T(S_HOTKEYS_REC_FAILED), T(S_HOTKEYS_REC_FULL), NULL);
@@ -144,6 +147,20 @@ static void poll(bool over)
 		failed(over, g_now.path);
 	}
 	if (!over) redraw_now();
+}
+
+void sysrec_kept(void)
+{
+	char rel[600], path[1100], game[256];
+	const char *base;
+	long when;
+
+	if (!alb_kept(rel, sizeof rel)) return;
+	base = strrchr(rel, '/');
+	if (!shot_parse(base ? base + 1 : rel, game, sizeof game, &when)) return;
+	snprintf(path, sizeof path, "%s/%s", P_CARD, rel);
+	fprintf(stderr, "sysrec: %s: cut short, and made whole\n", path);
+	mk_note_long(T(S_HOTKEYS_REC_KEPT), game, path);
 }
 
 void sysrec_poll(void)

@@ -46,6 +46,7 @@
 #define MK_SHOT_FOLDER SHOT_LAUNCHER_DIR
 /* The notice, as long as a game's screenshot notice is up (main.c, on_hotkey) */
 #define MK_NOTICE_MS 1500
+#define MK_NOTICE_LONG_MS 4000
 
 static mk_table g_mk;
 /* The player's MENU Button (src/menubutton.h), for the profile in force */
@@ -145,7 +146,7 @@ static SDL_Renderer *g_note_r;
 static int g_note_w, g_note_h;
 static Uint32 g_note_until;
 /* One to be made at the next frame, which has the renderer (mk_note) */
-static struct { bool due; char head[96], body[160], picture[600]; } g_say;
+static struct { bool due; Uint32 ms; char head[96], body[160], picture[600]; } g_say;
 /* The chord held: a recording of the whole system (src/sysrec_screen.h). The
  * press's frame waits for what the press was */
 static struct {
@@ -333,11 +334,18 @@ static void hold_look(void)
 void mk_note(const char *head, const char *body, const char *picture)
 {
 	g_say.due = true;
+	g_say.ms = MK_NOTICE_MS;
 	snprintf(g_say.head, sizeof g_say.head, "%s", head);
 	if (body) snprintf(g_say.body, sizeof g_say.body, "%s", body);
 	else snprintf(g_say.body, sizeof g_say.body, "%s/%s", SHOT_DIR, MK_SHOT_FOLDER);
 	snprintf(g_say.picture, sizeof g_say.picture, "%s", picture ? picture : "");
 	redraw_now();
+}
+
+void mk_note_long(const char *head, const char *body, const char *picture)
+{
+	mk_note(head, body, picture);
+	g_say.ms = MK_NOTICE_LONG_MS;
 }
 
 /* The notice made from its file: "Screenshot saved" over Screenshots/ZyperOS,
@@ -406,7 +414,7 @@ void mk_overlay(SDL_Renderer *r)
 	}
 	if (g_say.due) {
 		note_make(r);
-		g_note_until = now + MK_NOTICE_MS;
+		g_note_until = now + g_say.ms;
 	}
 	if (!g_note || g_note_r != r) return;
 	if ((Sint32)(now - g_note_until) >= 0) {
