@@ -30,6 +30,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "../cableid.h"
 #include "../linkowner.h"
 #include "../usbpeer.h"
 
@@ -62,6 +63,7 @@ void rg35xxsp_usb_paths(const char *carrier, const char *online, const char *own
 usb_peer rg35xxsp_owner_peer(linkowner_state *st, bool *have);
 const char *rg35xxsp_owner_dir(void);
 bool rg35xxsp_cable_attached_now(void);
+const cable_id *plat_cable_id(void);   /* shared: platform.c */
 bool plat_cable_link(char *addr, size_t n);
 bool plat_cable_way(char *addr, size_t n);
 

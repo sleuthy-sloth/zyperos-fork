@@ -13,7 +13,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#define CABLE_ADDR     "10.42.0.1"
+#define CABLE_ADDR     (plat_cable_id()->addr)   /* its own (cableid.h) */
 #define CABLE_CARRIER  "/sys/class/net/usb0/carrier"
 #define CABLE_ONLINE   "/sys/class/power_supply/axp20x-usb/online"
 
@@ -68,8 +68,8 @@ bool rg35xxsp_cable_attached_now(void)
 	return rg35xxsp_cable_attached(usb_read_int(carrier_path), usb_read_int(online_path));
 }
 
-/* Files over the cable: the address plastron's S40usbgadget gives usb0 and
- * udhcpd hands the computer beside (10.42.0.1/30). */
+/* Files over the cable: the unit's own address, as S40usbgadget and
+ * cable_netdev_up give it to usb0, the computer's beside it from udhcpd */
 bool plat_cable_link(char *addr, size_t n)
 {
 	if (!rg35xxsp_cable_attached_now()) return false;

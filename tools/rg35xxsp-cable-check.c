@@ -30,6 +30,11 @@
 
 static int fails;
 
+/* The unit's own place on its cable's network, as the launcher's
+ * plat_cable_id makes it (src/cableid.c), on the test serial */
+static cable_id own;
+const cable_id *plat_cable_id(void) { return &own; }
+
 static void ck(int cond, const char *what)
 {
 	printf("  %s %s\n", cond ? "ok  " : "FAIL", what);
@@ -106,12 +111,12 @@ static bool computer(void)
 	ck(!plat_cable_link(NULL, 0), "and the link is not up before the host enumerates");
 	owner(1, "computer", 1);
 	ck(peer_now() == USB_PEER_COMPUTER, "the owner's probe found a computer: a computer");
-	ck(plat_cable_way(addr, sizeof addr) && !strcmp(addr, "10.42.0.1") && !plat_cable_link(NULL, 0),
-	   "a computer, its link not up yet: the cable is the way, at 10.42.0.1");
+	ck(plat_cable_way(addr, sizeof addr) && !strcmp(addr, own.addr) && !plat_cable_link(NULL, 0),
+	   "a computer, its link not up yet: the cable is the way, at the unit's own address");
 	addr[0] = '\0';
 	put(SYS_CARRIER, "1\n");
-	ck(plat_cable_link(addr, sizeof addr) && !strcmp(addr, "10.42.0.1"),
-	   "the real plat_cable_link: carrier and VBUS -> 10.42.0.1");
+	ck(plat_cable_link(addr, sizeof addr) && !strcmp(addr, own.addr),
+	   "the real plat_cable_link: carrier and VBUS -> the unit's own address");
 	put(SYS_CARRIER, "0\n");
 	owner(1, "computer", 0);
 	ck(!plat_cable_link(NULL, 0) && plat_cable_way(NULL, 0),
@@ -148,6 +153,8 @@ int main(void)
 	const char *heading;
 
 	stub_make();
+	ck(cableid_make("rg35xxsp", CABLEID_TEST_SERIAL, &own) && strcmp(own.addr, "10.42.0.1"),
+	   "the unit has an address of its own on the cable, not the old fixed one");
 	rg35xxsp_usb_paths(SYS_CARRIER, SYS_ONLINE, SYS_OWNER);
 	ck(!strcmp(RG35XXSP_LINK_OWNER, "/run/usbrole"), "the launcher asks the owner in usbrole's folder");
 
@@ -166,7 +173,7 @@ int main(void)
 	 * is its own (usb_shared_port false: no adapter to unplug). */
 	memset(&s, 0, sizeof s);
 	s.shared_port = false;
-	snprintf(s.cable_addr, sizeof s.cable_addr, "%s", "10.42.0.1");
+	snprintf(s.cable_addr, sizeof s.cable_addr, "%s", own.addr);
 	s.ok[EH_USB] = comp;
 	eh_words(&s, EH_USB, &t, buf, sizeof buf);
 	ck(!t.why && !strcmp(t.step[1], "Press A"),

@@ -20,7 +20,13 @@
 #    names LINK_GADGET (Developer Mode told to usbrole instead), and the card
 #    script runs no usbdrive (HAS_USBDRIVE=0);
 # 4. the launcher (src/device/rg35xxsp.c) asks usbrole in its own folder and
-#    gives its link an owner, so it never writes the gadget's UDC file.
+#    gives its link an owner, so it never writes the gadget's UDC file;
+# 5. the cable's network the launcher brings up is the one the image is set up
+#    for: the unit's own address (src/cableid.h) and the udhcpd file the start
+#    script writes. It gave usb0 the old fixed 10.42.0.1 and started udhcpd on
+#    /etc/udhcpd.conf, which no image has had since each handheld has its own
+#    address, so no computer got one and File Transfer's page never opened
+#    over the cable. Up only on the player's answer, down when it is let go.
 set -u
 cd "$(dirname "$0")/.."
 B=plastron/buildroot
@@ -93,6 +99,30 @@ own=$(cdef src/device/rg35xxsp_usb.h RG35XXSP_LINK_OWNER)
 grep -q 'after_bind, plat_now_ms, rg35xxsp_owner_dir() });' src/device/rg35xxsp.c &&
 	ok "the launcher's link has its owner (gadget_cfg.owner): it never writes the gadget's UDC file" ||
 	bad "src/device/rg35xxsp.c's gadget_init gives its link no owner: the launcher would write the controller beside usbrole"
+
+# 5. The cable's network
+S=src/device/rg35xxsp.c
+sfn() { awk -v f="$1" 'index($0, f) == 1 { on = 1 } on { print } on && /^}/ { exit }' $S; }
+conf=$(cdef src/cableid.h CABLEID_UDHCPD_CONF)
+grep -q '^#define CABLE_ADDR  *(plat_cable_id()->addr)' src/device/rg35xxsp_usb.c &&
+	grep -q '^#define CABLE_PEER (plat_cable_id()->peer)$' $S &&
+	sfn 'static void cable_netdev_up(void)' | grep -q 'snprintf(cidr, sizeof cidr, "%s/" CABLEID_PREFIX, CABLE_ADDR);' &&
+	! grep -q '10\.42\.0\.[12]' $S src/device/rg35xxsp_usb.c &&
+	ok "usb0 gets the unit's own address (plat_cable_id), the one File Transfer shows" ||
+	bad "the launcher gives usb0 or shows an address that is not the unit's own (src/cableid.h)"
+[ -n "$conf" ] && grep -q '^#define CABLE_DHCPD_CONF CABLEID_UDHCPD_CONF$' $S &&
+	[ "$(grep -c '"/usr/sbin/udhcpd", CABLE_DHCPD_CONF, NULL' $S)" = 2 ] &&
+	! grep -q '/etc/udhcpd\.conf' $S && code "$sg" | grep -q "^CABLE_CONF=$conf\$" &&
+	ok "the computer's address comes from the file the start script writes ($conf)" ||
+	bad "the launcher starts udhcpd on a file the image has not ('$conf' is the start script's): the computer gets no address"
+sfn 'static void after_bind(void)' | grep -q 'if (link_on) net_ask(NET_UP);' &&
+	sfn 'bool plat_cable_sense(link_sense *o)' | grep -q 'if (o->configured && link_on &&' &&
+	sfn 'bool plat_cable_sense(link_sense *o)' | grep -q 'if (!o->address && link_on &&' &&
+	sfn 'bool plat_usb_link(int op)' | grep -q 'if (op == 0) net_ask(NET_DOWN);' &&
+	sfn 'static void cable_netdev_down(void)' | grep -q '"/sbin/ip", "link", "set", "usb0", "down"' &&
+	sfn 'static void cable_netdev_down(void)' | grep -q 'if ((pid = cable_dhcpd_pid()) > 0 && kill(pid, SIGTERM) == 0)' &&
+	ok "usb0 comes up only on the link the player asked for, and goes down with its udhcpd when it is let go" ||
+	bad "usb0 comes up on the probe's bind, or stays up with udhcpd answering after the link is let go"
 
 echo "rg35xxsp-owner: $fails failed"
 [ "$fails" = 0 ]
