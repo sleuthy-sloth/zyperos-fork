@@ -1,0 +1,148 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tarik Caramanico <tarikcaramanico@gmail.com>
+Subject: [PATCH] AXP2202: the gauge's coulomb counter, its high word, in the
+ log at the start and every 10 minutes, with the level and the voltage, and
+ in a root-only gauge_word file beside the battery's capacity for the
+ power-off's line. Read as TrimUI's own kernel reads it every 10 s (firmware
+ 1.1.1, its newer axp2202_battery driver): 0x2e written to FG_ADDR, the
+ battery model's mark and FG_ADDR read back, then FG_DATA_H and _L, under the
+ driver's lock. 0x0000 and 0xffff are a counter in range; TrimUI's kernel
+ resets the gauge for any other word, and this one only says it. A Brick's
+ level fell 3 points in a 35-minute game where its other games took 7, then
+ 19 while it was off: a counter that ran over would do that. Nothing else is
+ written, and nothing else in the kernel uses FG_ADDR
+
+---
+--- a/drivers/power/supply/axp2202_charger.c
++++ b/drivers/power/supply/axp2202_charger.c
+@@ -151,6 +151,8 @@ struct axp2202_device_info {
+ 	/* plastron: the USB node's pmu_usb_typec_used, for the Type-C state
+ 	 * (axp2202_get_cc_status) */
+ 	bool                       typec_used;
++	/* plastron: the gauge's counter said in the log (axp2202_fg_word) */
++	struct delayed_work        fg_log;
+ };
+ 
+ static enum power_supply_property axp2202_props[] = {
+@@ -1627,6 +1629,93 @@ err_read:
+ }
+ 
+ 
++/*
++ * plastron: the gauge's coulomb counter, its high word, for the logs. TrimUI's
++ * own kernel (firmware 1.1.1, its newer axp2202_battery driver) reads it every
++ * 10 s: the counter's address, 0x2e, written to FG_ADDR, the battery model's
++ * mark (GAUGE_CONFIG bit 4) and FG_ADDR read back, then FG_DATA_H and _L.
++ * 0x0000 and 0xffff are a counter in range; any other word is one that ran
++ * over, which TrimUI's kernel answers by resetting the gauge and this one does
++ * not. A Brick's level that falls too little under a game and then steps down
++ * while it is off may be that. Here the word is only read and said: the one
++ * write is TrimUI's, and nothing else is written. Nothing else in the kernel
++ * uses FG_ADDR, and the driver's lock is held from the write to the last
++ * read, so none of the driver's own reads comes between them.
++ */
++#define AXP2202_FG_MCOUL_H	0x2e
++#define AXP2202_FG_LOG_MS	(10 * 60 * MSEC_PER_SEC)
++
++static int axp2202_fg_word(struct axp2202_device_info *di, unsigned int *word)
++{
++	unsigned int cfg = 0, addr = 0;
++	uint8_t d[2];
++	int ret;
++
++	mutex_lock(&di->limit_lock);
++	ret = regmap_write(di->regmap, AXP2202_GAUGE_FG_ADDR, AXP2202_FG_MCOUL_H);
++	if (!ret)
++		ret = regmap_read(di->regmap, AXP2202_GAUGE_CONFIG, &cfg);
++	if (!ret && !(cfg & AXP2202_CFG_UPDATE_MARK))
++		ret = -ENODATA;
++	if (!ret)
++		ret = regmap_read(di->regmap, AXP2202_GAUGE_FG_ADDR, &addr);
++	if (!ret && addr != AXP2202_FG_MCOUL_H)
++		ret = -EIO;
++	if (!ret)
++		ret = regmap_bulk_read(di->regmap, AXP2202_GAUGE_FG_DATA_H, d, 2);
++	mutex_unlock(&di->limit_lock);
++	if (!ret)
++		*word = (d[0] << 8) | d[1];
++	return ret;
++}
++
++/* One line: the word, the level the gauge gives and the battery's voltage */
++static void axp2202_fg_say(struct axp2202_device_info *di, const char *when)
++{
++	unsigned int word = 0, soc = 0, mv;
++	uint8_t v[2] = { 0, 0 };
++	int ret = axp2202_fg_word(di, &word);
++
++	regmap_read(di->regmap, AXP2202_GAUGE_SOC, &soc);
++	regmap_bulk_read(di->regmap, AXP2202_VBAT_H, v, 2);
++	mv = ((v[0] & 0x3fu) << 8) | v[1];
++	if (ret)
++		pr_info("axp2202: the gauge's counter %s: not read (%d), level %u%%, %u mV\n",
++			when, ret, soc, mv);
++	else
++		pr_info("axp2202: the gauge's counter %s: 0x%04x (%s), level %u%%, %u mV\n",
++			when, word, word == 0x0000 || word == 0xffff ? "in range" : "ran over",
++			soc, mv);
++}
++
++/* At the start, when the first battery check reads the level (500 ms after
++ * the probe, the gauge's own wait), then every 10 minutes */
++static void axp2202_fg_log_work(struct work_struct *work)
++{
++	struct axp2202_device_info *di =
++		container_of(work, typeof(*di), fg_log.work);
++	static bool said;
++
++	axp2202_fg_say(di, said ? "every 10 minutes" : "at the start");
++	said = true;
++	schedule_delayed_work(&di->fg_log, msecs_to_jiffies(AXP2202_FG_LOG_MS));
++}
++
++/* The word for the power-off's line in the battery's log, which the kernel's
++ * own log at the power-off never reaches the card to say: root only, one read
++ * each time it is read */
++static ssize_t gauge_word_show(struct device *dev,
++			       struct device_attribute *attr, char *buf)
++{
++	struct axp2202_device_info *di =
++		power_supply_get_drvdata(dev_get_drvdata(dev));
++	unsigned int word;
++	int ret = axp2202_fg_word(di, &word);
++
++	return ret ? ret : sprintf(buf, "0x%04x\n", word);
++}
++static DEVICE_ATTR(gauge_word, 0400, gauge_word_show, NULL);
++
+ static int axp2202_charger_probe(struct platform_device *pdev)
+ {
+ 	int ret = 0;
+@@ -1700,6 +1789,10 @@ static int axp2202_charger_probe(struct platform_device *pdev)
+ 	platform_set_drvdata(pdev, di);
+ 	INIT_DELAYED_WORK(&di->bat_chk, battery_chk_online);
+ 	schedule_delayed_work(&di->bat_chk, msecs_to_jiffies(500));
++	INIT_DELAYED_WORK(&di->fg_log, axp2202_fg_log_work);
++	schedule_delayed_work(&di->fg_log, msecs_to_jiffies(500));
++	if (device_create_file(&di->bat->dev, &dev_attr_gauge_word))
++		dev_warn(di->dev, "the gauge_word file not made\n");
+ 
+ 	return ret;
+ 
+@@ -1715,6 +1808,8 @@ static int axp2202_charger_remove(struct platform_device *pdev)
+ 	struct axp2202_device_info *di = platform_get_drvdata(pdev);
+ 
+ 	dev_dbg(&pdev->dev, "==============AXP2202 unegister==============\n");
++	cancel_delayed_work_sync(&di->fg_log);
++	device_remove_file(&di->bat->dev, &dev_attr_gauge_word);
+ 	axp2202_teardown_battery(di);
+ 	dev_dbg(&pdev->dev, "axp210x teardown battery dev\n");
+ 
+@@ -1790,6 +1885,7 @@ static void axp2202_shutdown(struct platform_device *p)
+ 
+ 	/* plastron: the limit let go, so a Brick that is off charges full */
+ 	cancel_delayed_work_sync(&di->bat_chk);
++	cancel_delayed_work_sync(&di->fg_log);
+ 	mutex_lock(&di->limit_lock);
+ 	di->limit_end = 100;
+ 	axp2202_limit_let_go(di);

@@ -50,7 +50,7 @@ STAMP += -e PLASTRON_CLEAN=$(CLEAN) -e PLASTRON_DEV=$(filter 0 1,$(DEV))
 # on, and the build goes on with nothing waiting for it
 DOCKER_RUN := docker run --rm -t --init $(STAMP) -v $(CURDIR):/src:ro $(SOURCES) -v $(VOLUME):/work $(IMAGE)
 
-.PHONY: gauge-check charge-limit-check start-soc-check push all builder volume cores image base lib32 qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader smartpros smartpros-fetch smartpros-inputs smartpros-kernel smartpros-bootloader brick-probe r36s r36s-kernel rg35xxsp rg35xxsp-kernel rg35xxsp-bootloader kernel-config kernel-config-check g350 g350-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-r36s release-g350 release-smartpros release-rg35xxsp release-qemu third-party third-party-r36s third-party-g350 third-party-smartpros third-party-rg35xxsp
+.PHONY: gauge-check charge-limit-check gauge-word-check start-soc-check push all builder volume cores image base lib32 qemu sdk brick brick-fetch brick-inputs brick-kernel smartpro smartpro-kernel brick-bootloader smartpro-bootloader smartpros smartpros-fetch smartpros-inputs smartpros-kernel smartpros-bootloader brick-probe r36s r36s-kernel rg35xxsp rg35xxsp-kernel rg35xxsp-bootloader kernel-config kernel-config-check g350 g350-kernel bootloader shell linux-rebuild copy-out clean-output release release-pixel2 release-brick release-r36s release-g350 release-smartpros release-rg35xxsp release-qemu third-party third-party-r36s third-party-g350 third-party-smartpros third-party-rg35xxsp
 
 all: image
 
@@ -565,6 +565,24 @@ charge-limit-check:
 		cc -std=c11 -Wall -Wextra -Werror -O1 -I$(CHARGE_LIMIT_OUT) -o $(CHARGE_LIMIT_OUT)/brick-check \
 			buildroot/board/brick/charge-limit-check.c && \
 		$(CHARGE_LIMIT_OUT)/brick-check
+
+# The AXP2202 gauge's counter word in the log (board/brick/gauge-word-check.c):
+# axp2202_fg_word and axp2202_fg_say taken out of its kernel patch as they
+# stand, with AXP2202_FG_MCOUL_H, and run on this computer against a power
+# chip of registers: TrimUI's one write, the FG registers under the driver's
+# lock, the line. No Docker, no kernel, no device. Into out/, as above.
+GAUGE_WORD_PATCH := buildroot/board/brick/linux/patches/0074-AXP2202-the-gauge-s-counter-word-in-the-log.patch
+GAUGE_WORD_OUT := out/gauge-word-check
+gauge-word-check:
+	@mkdir -p $(GAUGE_WORD_OUT) && \
+		{ sed -n 's/^+\(#define AXP2202_FG_MCOUL_H\)/\1/p' $(GAUGE_WORD_PATCH) && \
+		  for f in axp2202_fg_word axp2202_fg_say; do \
+			sed -n "/^+static [a-z]* $$f(/,/^+}/s/^+//p" $(GAUGE_WORD_PATCH); \
+		  done; \
+		} > $(GAUGE_WORD_OUT)/rule.c && \
+		cc -std=c11 -Wall -Wextra -Werror -O1 -I$(GAUGE_WORD_OUT) -o $(GAUGE_WORD_OUT)/check \
+			buildroot/board/brick/gauge-word-check.c && \
+		$(GAUGE_WORD_OUT)/check
 
 # The Pixel 2's battery level at a start (board/px2/start-soc-check.c): the
 # voltage at rest and where a start's level comes from, taken out of its
