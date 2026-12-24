@@ -17,6 +17,7 @@
 #include "artscrape.h"
 #include "artshrink.h"
 #include "artsrc.h"
+#include "mediafetch.h"
 #include "db.h"
 #include "fileio.h"
 #include "i18n.h"
@@ -413,7 +414,7 @@ static int run_step(void)
 			art_source as = { .src = AS_SS, .kind = AK_BOX };
 
 			snprintf(as.region, sizeof as.region, "%s", g_run.got.art_region);
-			artsrc_set(g_run.folder, g_run.stem, &as);
+			mf_file_record(g_run.folder, g_run.stem, g_run.dest, &as);
 		}
 
 		if (start_video(0)) return 1;

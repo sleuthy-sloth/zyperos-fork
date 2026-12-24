@@ -127,7 +127,9 @@ bool mf_before_path(const char *roms, const char *folder, const char *stem,
                     char *out, int n);
 /* Use as Cover and Put Back on the card, which mf_use and mf_put_back are
  * for the page's game: `from` copied in as <stem>.png, the cover there was
- * to .before, the records with them (src/mediafile.c) */
+ * to .before, the records with them (src/mediafile.c). But a cover of the
+ * player's own that is there stays there while the one replaced can be had
+ * again, from its source or from Screenshots: no source has the player's. */
 bool mf_file_use(const char *roms, const char *folder, const char *stem, const char *from,
                  const art_source *as, char *dest, int destn);
 bool mf_file_put_back(const char *roms, const char *folder, const char *stem);
@@ -142,6 +144,12 @@ bool mf_file_use_own(const char *roms, const char *folder, const char *stem, con
  * none: the record's, while the cover is still the file that was recorded
  * (one put there by hand since has another size) */
 long mf_file_own_when(const char *roms, const char *folder, const char *stem);
+/* The game had no cover before the screenshot: it has none again. False when
+ * the cover is no screenshot. */
+bool mf_file_own_off(const char *roms, const char *folder, const char *stem);
+/* A cover fetched by a run, at `path` already: where it came from, with the
+ * file's size, before or after art_shrink had it */
+void mf_file_record(const char *folder, const char *stem, const char *path, const art_source *as);
 /* art_shrink's last step, on its own thread: `tmp`, made of the file `was`
  * at `path`, takes its place, its size in the record before it does. False,
  * nothing changed, when `path` is another file by now: a cover picked, or put

@@ -143,7 +143,7 @@ static void use_and_put_back(void)
 	      "a deleted game's records go");
 }
 
-/* A screenshot of the game as its cover (Album): however many are
+/* A screenshot of the game as its cover (its details, Album): however many are
  * tried, the way back is to the cover from before them */
 static void own_shots(void)
 {
@@ -167,7 +167,7 @@ static void own_shots(void)
 		put(from, "us-box");
 		CHECK(mf_file_use(roms, "SNES", "Own", from, &us, dest, sizeof dest), "a cover to start from");
 	}
-	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1, "which is no screenshot");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1 && !mf_file_own_off(roms, "SNES", "Own"), "which is no screenshot");
 	CHECK(mf_file_use_own(roms, "SNES", "Own", one, 1000, dest, sizeof dest), "the first shot is the cover");
 	CHECK(holds(dest, "shot-one") && holds(before, "us-box"), "the box is Before");
 	CHECK(mf_file_own_when(roms, "SNES", "Own") == 1000, "and it is known as that shot");
@@ -223,6 +223,46 @@ static void own_shots(void)
 	CHECK(mf_file_use_own(roms, "SNES", "Bare", one, 1000, dest, sizeof dest), "a game with no cover");
 	CHECK(mf_before_path(roms, "SNES", "Bare", before, sizeof before) && stat(before, &st) != 0, "has nothing Before");
 	CHECK(mf_file_use_own(roms, "SNES", "Bare", two, 2000, dest, sizeof dest) && stat(before, &st) != 0, "nor after a second");
+	CHECK(mf_file_own_off(roms, "SNES", "Bare") && stat(dest, &st) != 0, "and goes back to none");
+	CHECK(!artsrc_get("SNES", "Bare", &got) && holds(two, "the-second-shot"), "no record left, the screenshot where it was");
+}
+
+/* A cover the player put there, which no source can give again */
+static void hand_kept(void)
+{
+	char roms[600], dest[1600], before[1600], from[700];
+	art_source us = { .src = AS_SS, .kind = AK_BOX, .region = "us" }, lr = { .src = AS_LR, .kind = AK_BOX, .by = "Game" }, got;
+	struct stat st;
+
+	printf("a cover the player put there:\n");
+	snprintf(roms, sizeof roms, "%s/Roms", root);
+	snprintf(from, sizeof from, "%s/offer.img", root);
+	CHECK(mf_media_path(roms, "SNES", "Hand", ".png", dest, sizeof dest) &&
+	      mf_before_path(roms, "SNES", "Hand", before, sizeof before), "its paths");
+	put(dest, "the player's own");
+	put(from, "us-box");
+	CHECK(mf_file_use(roms, "SNES", "Hand", from, &us, dest, sizeof dest) && holds(before, "the player's own"), "a source's in its place: it is Before");
+	put(from, "lr-cover");
+	CHECK(mf_file_use(roms, "SNES", "Hand", from, &lr, dest, sizeof dest) && holds(dest, "lr-cover") && holds(before, "the player's own"),
+	      "a second source's: it is Before still");
+	CHECK(artsrc_get("SNES", "Hand", &got) && artsrc_same(&got, &lr) && !artsrc_get_before("SNES", "Hand", &got), "the shelf's record the second's, Before with none");
+	CHECK(mf_file_put_back(roms, "SNES", "Hand") && holds(dest, "the player's own") && holds(before, "lr-cover"), "Put Back is the player's");
+	CHECK(mf_file_use(roms, "SNES", "Hand", from, &us, dest, sizeof dest) && holds(before, "the player's own"), "and from there it is Before again");
+
+	/* Another of the player's own, put over the source's by hand since */
+	put(dest, "a newer one of the player's");
+	CHECK(mf_file_use(roms, "SNES", "Hand", from, &us, dest, sizeof dest) && holds(before, "a newer one of the player's"),
+	      "one put over the source's by hand is not taken for it");
+	CHECK(!artsrc_get_before("SNES", "Hand", &got), "nor does the source's record go with it");
+
+	/* A record from before sizes were kept, and a run's */
+	artsrc_set("SNES", "Hand", &us);
+	CHECK(artsrc_get("SNES", "Hand", &got) && got.size == 0 && mf_file_use(roms, "SNES", "Hand", from, &lr, dest, sizeof dest) &&
+	      holds(before, "a newer one of the player's"), "an older record is taken at its word");
+	put(dest, "a run's cover");
+	mf_file_record("SNES", "Hand", dest, &lr);
+	CHECK(stat(dest, &st) == 0 && artsrc_get("SNES", "Hand", &got) && got.size == (long long)st.st_size &&
+	      mf_file_use(roms, "SNES", "Hand", from, &us, dest, sizeof dest) && holds(before, "a newer one of the player's"), "a run's is a source's too");
 }
 
 static void be32(unsigned char *p, uint32_t v)
@@ -480,6 +520,7 @@ int main(void)
 	records();
 	use_and_put_back();
 	own_shots();
+	hand_kept();
 	lengths();
 	crafted_files();
 	unreachable();

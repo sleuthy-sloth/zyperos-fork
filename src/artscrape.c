@@ -17,6 +17,7 @@
 #include "card2io.h"
 #include "artshrink.h"
 #include "artsrc.h"
+#include "mediafetch.h"
 #include "config.h"
 #include "db.h"
 #include "dlcard2.h"
@@ -2199,7 +2200,7 @@ static void lr_record(const char *stem)
 	art_source as = { .src = AS_LR, .kind = AK_BOX };
 
 	snprintf(as.by, sizeof as.by, "%s", g_asked);
-	if (g_si < g_nsys) artsrc_set(g_sys[g_si].folder, stem, &as);
+	if (g_si < g_nsys) mf_file_record(g_sys[g_si].folder, stem, g_pending, &as);
 }
 
 /* The second card gone mid-run: its request in flight dropped, an image
@@ -2859,11 +2860,12 @@ int art_step(void)
 		if (r == 0) {
 			art_source as = { .src = AS_SG, .kind = AK_FAN };
 
-			artsrc_set(g_sys[g_si].folder, g_roms[g_sg[g_sgi]], &as);
 			g_st.found++;
 			g_st.sg_found++;
-			if (art_paths(dir, g_roms[g_sg[g_sgi]], media, sizeof media, dest, sizeof dest))
+			if (art_paths(dir, g_roms[g_sg[g_sgi]], media, sizeof media, dest, sizeof dest)) {
+				mf_file_record(g_sys[g_si].folder, g_roms[g_sg[g_sgi]], dest, &as);
 				arrived(dest, g_roms[g_sg[g_sgi]], ART_SRC_SG, false);
+			}
 			g_sg_quiet = 0;
 			g_sg_retried = false;
 			look(g_sg[g_sgi]);

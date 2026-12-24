@@ -63,6 +63,24 @@ static void media_dirs(const char *roms, const char *folder)
  * page on the main thread and art_shrink on its own */
 static pthread_mutex_t g_files = PTHREAD_MUTEX_INITIALIZER;
 
+/* The shelf's record is of another file than the cover there, this size: one
+ * was put in its place by hand since, and the record is not to go with it */
+static void drop_stale(const char *folder, const char *stem, long long size)
+{
+	art_source as;
+
+	if (artsrc_get(folder, stem, &as) && as.size > 0 && !artsrc_of(&as, size)) artsrc_set(folder, stem, NULL);
+}
+
+/* The cover on the shelf, this size, is the one a source gave. A record from
+ * before sizes were kept is taken at its word. */
+static bool from_source(const char *folder, const char *stem, long long size)
+{
+	art_source as;
+
+	return artsrc_get(folder, stem, &as) && as.src != AS_OWN && (as.size == 0 || artsrc_of(&as, size));
+}
+
 /* THE PICTURE IS COPIED IN BESIDE THE COVER, THEN RENAMED OVER IT, as a
  * fetch is (net.c's .part): the files it comes from are in RAM, another
  * filesystem, and a power cut during the copy leaves the cover there was.
@@ -84,11 +102,14 @@ bool mf_file_use(const char *roms, const char *folder, const char *stem, const c
 	if (!copy_file(from, pick)) return false;
 	pthread_mutex_lock(&g_files);
 	moved = card2io_stat(dest, &st) == 0 && S_ISREG(st.st_mode);
-	/* A screenshot does not push the cover from before it out of .before: it
-	 * is one of Screenshots, and that cover may be nowhere else */
-	if (moved && mf_file_own_when(roms, folder, stem) >= 0 &&
-	    ((as && as->src == AS_OWN) || card2io_stat(before, &st) == 0))
-		moved = false;
+	if (moved) drop_stale(folder, stem, (long long)st.st_size);
+	/* What can be had again does not push a cover out of .before that may be
+	 * nowhere else: a screenshot, which is one of Screenshots, none at all;
+	 * a source's, none with no record, the player's own */
+	if (moved && mf_file_own_when(roms, folder, stem) >= 0)
+		moved = !(as && as->src == AS_OWN) && card2io_stat(before, &st) != 0;
+	else if (moved && from_source(folder, stem, (long long)st.st_size))
+		moved = artsrc_get_before(folder, stem, &rec) || card2io_stat(before, &st) != 0;
 	if (moved && card2io_rename(dest, before) != 0) {
 		pthread_mutex_unlock(&g_files);
 		card2io_unlink(pick);
@@ -175,6 +196,31 @@ bool mf_file_use_own(const char *roms, const char *folder, const char *stem, con
 	return mf_file_use(roms, folder, stem, from, &as, dest, destn);
 }
 
+void mf_file_record(const char *folder, const char *stem, const char *path, const art_source *as)
+{
+	art_source rec = *as;
+	struct stat st;
+
+	pthread_mutex_lock(&g_files);
+	rec.size = card2io_stat(path, &st) == 0 ? (long long)st.st_size : 0;
+	rec.small = 0;
+	artsrc_set(folder, stem, &rec);
+	pthread_mutex_unlock(&g_files);
+}
+
+bool mf_file_own_off(const char *roms, const char *folder, const char *stem)
+{
+	char dest[MF_FILE_PATH];
+	bool ok;
+
+	pthread_mutex_lock(&g_files);
+	ok = mf_file_own_when(roms, folder, stem) >= 0 && mf_media_path(roms, folder, stem, ".png", dest, sizeof dest) &&
+	     card2io_unlink(dest) == 0;
+	if (ok) artsrc_set(folder, stem, NULL);
+	pthread_mutex_unlock(&g_files);
+	return ok;
+}
+
 static bool put_back(const char *roms, const char *folder, const char *stem)
 {
 	char dest[MF_FILE_PATH], before[MF_FILE_PATH], swap[MF_FILE_PATH];
@@ -186,6 +232,7 @@ static bool put_back(const char *roms, const char *folder, const char *stem)
 		return false;
 	if (card2io_stat(before, &st) != 0) return false;
 	if (card2io_stat(dest, &st) == 0) {
+		drop_stale(folder, stem, (long long)st.st_size);
 		if (card2io_rename(dest, swap) != 0) return false;
 		if (card2io_rename(before, dest) != 0) { card2io_rename(swap, dest); return false; }
 		card2io_rename(swap, before);
