@@ -22,7 +22,10 @@
  * or every source asked gave no answer, as on a Pixel 2 with no Wi-Fi
  * adapter whose USB cable's network is up.
  *
- * Links src/mediafile.c, src/artsrc.c and src/db.c, and not SDL or the
+ * And the power that goes at each step of a change of covers: the one from
+ * before the screenshots is never lost, and never said to be one of them.
+ *
+ * Links src/mediafile.c (by tools/media-cut.c), src/artsrc.c and src/db.c, and not SDL or the
  * network.
  */
 #include "../src/artsrc.h"
@@ -34,6 +37,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 static char root[] = "/tmp/zyperos-media-check-XXXXXX";
@@ -263,6 +267,94 @@ static void hand_kept(void)
 	mf_file_record("SNES", "Hand", dest, &lr);
 	CHECK(stat(dest, &st) == 0 && artsrc_get("SNES", "Hand", &got) && got.size == (long long)st.st_size &&
 	      mf_file_use(roms, "SNES", "Hand", from, &us, dest, sizeof dest) && holds(before, "a newer one of the player's"), "a run's is a source's too");
+}
+
+/* ---- the power ----------------------------------------------------------- */
+
+extern int media_cut;                 /* tools/media-cut.c */
+static const char *g_me;
+
+#define REAL "the real cover, nowhere else"
+
+/* One change of the game Cut's cover, by a program that the power takes */
+static int change(const char *what, int at)
+{
+	char roms[600], from[700], dest[1600];
+	struct stat was;
+
+	snprintf(roms, sizeof roms, "%s/Roms", root);
+	snprintf(from, sizeof from, "%s/%s", root, !strcmp(what, "one") ? "one.png" : !strcmp(what, "two") ? "two.png" : "less.png");
+	if (!mf_media_path(roms, "SNES", "Cut", ".png", dest, sizeof dest)) return 1;
+	media_cut = at;
+	if (!strcmp(what, "back")) return !mf_file_put_back(roms, "SNES", "Cut");
+	if (!strcmp(what, "less")) return stat(dest, &was) != 0 || !mf_file_shrunk(dest, from, &was);
+	if (!strcmp(what, "ss") || !strcmp(what, "lr")) {
+		const art_source as = { .src = !strcmp(what, "ss") ? AS_SS : AS_LR, .kind = AK_BOX };
+
+		snprintf(from, sizeof from, "%s/%s", root, !strcmp(what, "ss") ? "one.png" : "two.png");
+		return !mf_file_use(roms, "SNES", "Cut", from, &as, dest, sizeof dest);
+	}
+	return !mf_file_use_own(roms, "SNES", "Cut", from, !strcmp(what, "one") ? 1000 : 2000, dest, sizeof dest);
+}
+
+/* What was done before, what the power goes in, and what after: the real cover
+ * is there each time, no screenshot, and Put Back's in the end */
+static void power(const char *before_it, const char *what, const char *next, bool again)
+{
+	char roms[600], dest[1600], before[1600], p[1600], cmd[1500];
+	int st, at = 0;
+	art_source as;
+
+	snprintf(roms, sizeof roms, "%s/Roms", root);
+	mf_media_path(roms, "SNES", "Cut", ".png", dest, sizeof dest);
+	mf_before_path(roms, "SNES", "Cut", before, sizeof before);
+	do {
+		at++;
+		unlink(before);
+		mf_media_path(roms, "SNES", "Cut", ".png.swap", p, sizeof p);
+		unlink(p);
+		artsrc_forget("SNES", "Cut");
+		put(dest, REAL);
+		snprintf(p, sizeof p, "%s/one.png", root); put(p, "the first shot");
+		snprintf(p, sizeof p, "%s/two.png", root); put(p, "the second one, larger");
+		snprintf(p, sizeof p, "%s/less.png", root); put(p, "less");
+		if (*before_it && change(before_it, 0)) { CHECK(false, "%s before it", before_it); return; }
+		snprintf(cmd, sizeof cmd, "'%s' --cut %d %s '%s'", g_me, at, what, root);
+		st = system(cmd);
+		st = WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+		CHECK(st == 9 || st == 0, "%s, %d: %d", what, at, st);
+		CHECK(holds(dest, REAL) || holds(before, REAL), "%s after %s, the power gone at %d: the real cover is there", what, before_it, at);
+		if (holds(dest, REAL)) {
+			CHECK(mf_file_own_when(roms, "SNES", "Cut") == -1, "%s, %d: and is no screenshot", what, at);
+			mf_file_settle(roms, "SNES", "Cut");
+			CHECK(!artsrc_get("SNES", "Cut", &as), "%s, %d: nor said to be", what, at);
+		}
+		/* Straight on, by another cover, or by Put Back first */
+		if (again && holds(before, REAL)) CHECK(change("back", 0) == 0 && holds(dest, REAL), "%s, %d: Put Back is the real one", what, at);
+		if (again && st == 9 && stat(before, &(struct stat){ 0 }) == 0) change("back", 0);
+		change(next, 0);
+		CHECK(holds(before, REAL), "%s after %s, %d%s: the next one leaves it Before", what, before_it, at, again ? ", put back and forth" : "");
+		CHECK(change("back", 0) == 0 && holds(dest, REAL), "%s after %s, %d: and Put Back gives it", what, before_it, at);
+	} while (st == 9);
+	CHECK(at > 1, "%s: the power went in it", what);
+}
+
+static void power_cuts(void)
+{
+	printf("the power gone at each step:\n");
+	for (int again = 0; again < 2; again++) {
+		power("", "one", "two", again);
+		power("one", "two", "two", again);
+		power("one", "less", "two", again);
+		power("one", "back", "two", again);
+		/* The same with two sources, and from one to the other */
+		power("", "ss", "lr", again);
+		power("ss", "lr", "ss", again);
+		power("ss", "less", "lr", again);
+		power("ss", "back", "lr", again);
+		power("one", "ss", "lr", again);
+		power("ss", "one", "lr", again);
+	}
 }
 
 static void be32(unsigned char *p, uint32_t v)
@@ -509,18 +601,22 @@ static void unreachable(void)
 	CHECK(!mf_unreachable(&st), "nothing asked at all (no collection, account or key) is not offline");
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
 	char dev[700], lib[700];
 
-	if (!mkdtemp(root)) { perror("mkdtemp"); return 1; }
+	g_me = argv[0];
+	if (argc == 5 && !strcmp(argv[1], "--cut")) snprintf(root, sizeof root, "%s", argv[4]);
+	else if (!mkdtemp(root)) { perror("mkdtemp"); return 1; }
 	snprintf(dev, sizeof dev, "%s/device.db", root);
 	snprintf(lib, sizeof lib, "%s/library.db", root);
 	if (!db_init(dev, lib, NULL)) { printf("FAIL: no database\n"); return 1; }
+	if (argc == 5) return change(argv[3], atoi(argv[2]));
 	records();
 	use_and_put_back();
 	own_shots();
 	hand_kept();
+	power_cuts();
 	lengths();
 	crafted_files();
 	unreachable();

@@ -99,7 +99,7 @@ bool mf_want_full(int i);
 bool mf_get_video(void);
 
 /* Candidate `i` becomes the game's cover: the one there was goes to
- * .media/.before/<stem>.png, and the records with them (artsrc_swap). The
+ * .media/.before/<stem>.png, and the records with them (artsrc_records). The
  * shelf's art_shrink is the caller's, as the page knows when. False with
  * nothing changed when it could not be copied. */
 bool mf_use(int i, char *dest, int destn);
@@ -150,6 +150,10 @@ bool mf_file_own_off(const char *roms, const char *folder, const char *stem);
 /* A cover fetched by a run, at `path` already: where it came from, with the
  * file's size, before or after art_shrink had it */
 void mf_file_record(const char *folder, const char *stem, const char *path, const art_source *as);
+/* The two records go with the covers they are of, by the files' sizes: after a
+ * power cut in the middle of a change, or a cover put there by hand, one may
+ * be of the other's file or of none. Before they are read to be shown. */
+void mf_file_settle(const char *roms, const char *folder, const char *stem);
 /* art_shrink's last step, on its own thread: `tmp`, made of the file `was`
  * at `path`, takes its place, its size in the record before it does. False,
  * nothing changed, when `path` is another file by now: a cover picked, or put

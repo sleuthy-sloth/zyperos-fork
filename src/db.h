@@ -205,6 +205,10 @@ bool db_key_move(db *d, const char *from, const char *to);
  * then each write commits on its own, as without it. */
 bool db_begin(db *d);
 bool db_commit(db *d);
+/* The same, and on the card before db_commit_kept is back: for the few rows
+ * that a file's place depends on. An fsync, so never for a setting. */
+bool db_begin_kept(db *d);
+bool db_commit_kept(db *d);
 
 /* Inspectable without being editable. Nothing on the device can read a
  * database - there is no sqlite3 binary - and losing the ability to SEE what a

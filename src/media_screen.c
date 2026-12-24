@@ -201,6 +201,7 @@ static void media_read_card(media_view *v)
 	if (v->have_before) mt_ask(MK_BEFORE, p, MF_FULL_PX);
 	if (v->own && !v->shot) media_read_own(v);
 	if (!v->shot) {
+		mf_file_settle(v->roms, v->folder, v->stem);
 		artsrc_get(v->folder, v->stem, &v->now_as);
 		artsrc_get_before(v->folder, v->stem, &v->before_as);
 	}
