@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* See devmode.h. */
 #include "devmode.h"
+#include "wipe.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -119,7 +120,7 @@ bool devmode_password(char *out, size_t n)
 		}
 		for (i = 0; i < r && got < DEVMODE_PASSWORD_LEN; i++)
 			if (buf[i] < 8 * ALPHA_N) out[got++] = ALPHABET[buf[i] % ALPHA_N];
-		memset(buf, 0, sizeof buf);
+		wipe(buf, sizeof buf);
 	}
 	close(fd);
 	out[got] = '\0';

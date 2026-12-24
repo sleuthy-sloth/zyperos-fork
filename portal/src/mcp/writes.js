@@ -19,6 +19,7 @@ import { unlimited } from "../limits.js";
 import { STATUS } from "../pages/parts.js";
 import { saveDraft } from "../imports.js";
 import { markUrgent, WHY_MAX } from "../urgent.js";
+import { recount } from "../kept.js";
 
 const MAX_WAITING = 200;
 const OPEN = ["new", "accepted", "progress", "ready"];
@@ -57,9 +58,9 @@ export const DEFS = {
     web: a => [(r, e) => maint.editDone(r, e, a.id), `/board/${a.id}/done`, { ...(a.add ? { add: s(a.add, 200) } : {}), ...(a.tick ? { tick: String(n(a.tick)) } : {}) }] },
   plan_version: { maint: true, input: obj({ ...ID, version: { type: "string", maxLength: 12 } }), title: "Plan for a version", description: "Plan it for a version (1.1.3), or clear with an empty version.",
     web: a => [(r, e) => setPlan(r, e, a.id), `/board/${a.id}/plan`, { planned_for: s(a.version, 12) }] },
-  set_area: { maint: true, input: obj({ ...ID, area: { type: "string", enum: ["firmware", "site", "discord"] } }), title: "Area", description: "Firmware, site or Discord.",
-    web: a => [(r, e) => maint.setArea(r, e, a.id), `/board/${a.id}/area`, { area: s(a.area, 10) }] },
-  needs_design: { maint: true, input: obj(ID), title: "Needs design", description: "Turn Needs design on or off.", web: a => [(r, e) => maint.toggleDesign(r, e, a.id), `/board/${a.id}/needs-design`, {}] },
+  set_area: { maint: true, input: obj({ ...ID, area: { type: "string", enum: ["firmware", "site", "discord"] } }), title: "Area", description: "Firmware, site or Discord. An item whose fix is merged shows as released at once when it moves to site or Discord, and its followers are told.",
+    web: a => [(r, e, c) => maint.setArea(r, e, c, a.id), `/board/${a.id}/area`, { area: s(a.area, 10) }] },
+  needs_design: { maint: true, input: obj(ID), title: "Needs design", description: "Turn Needs design on or off. Off, the claim of a maintainer that waited for it starts at once, and the item is in progress.", web: a => [(r, e, c) => maint.toggleDesign(r, e, c, a.id), `/board/${a.id}/needs-design`, {}] },
   // Public: people read these, or they message people
   comment: { public: true, input: obj({ ...ID, body: { type: "string", maxLength: 3000 } }, ["id", "body"]), title: "Comment", description: "Comment on it.",
     web: a => [(r, e, c) => postComment(r, e, a.id, c), `/board/${a.id}/comment`, { body: s(a.body, 3000) }], text: ["body"] },
@@ -193,6 +194,14 @@ export const WRITES = [
       if (!n(args.id)) return { error: "Give the item's number (id)." };
       if (typeof args.on !== "boolean") return { error: "on is true or false." };
       return markUrgent(env, person, client, n(args.id), args.on, args.why);
+    } },
+  // Nothing that people read as words, and nobody is told: at once too
+  { name: "recount", title: "Count an item again", scope: "write", maint: true,
+    description: "Maintainers: count an item's votes and its step's date again from its votes and events, and keep the right numbers; for every item with no id. For the alarm kept. Note first what was wrong: the answer names each number that was mended (kept, counted), and a wrong one means a way to write that the triggers miss.",
+    input: obj({ ...ID }, []),
+    async run({ env, args }) {
+      if (args.id !== undefined && !n(args.id)) return { error: "Give the item's number (id), or none for every item." };
+      return recount(env.DB, n(args.id) || null);
     } },
   { name: "drop_draft", title: "Drop a draft", scope: "write", maint: true,
     description: "Maintainers: drop one of your tools' drafts that still waits for your OK (the id from drafts), so it never runs.",

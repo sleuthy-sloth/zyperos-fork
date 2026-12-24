@@ -110,7 +110,7 @@ describe("the alarms", () => {
     expect((await tool(tok, s.id, "take_alarm", { key: "asks", note: "Looking" })).data).toMatchObject({ key: "asks", on: true });
     expect((await tool(tok, s.id, "take_alarm", { key: "lost", note: "Looking" })).data).toMatchObject({ key: "lost", on: true });
     const room = (await tool(tok, s.id, "control_room")).data;
-    expect(room.alarms).toHaveLength(17);
+    expect(room.alarms).toHaveLength(18);
     expect(room.alarms.find(a => a.key === "asks")).toMatchObject({ title: "A session waits for you", detail: "1 session, 3 hours", sessions: [{ title: "Mend the lamp", since: new Date(Date.parse(iso(t - 3 * HOUR))).toISOString() }] });
     expect(room.machines[0].sessions[0]).toMatchObject({ state: "waits", why: "question", ask: "Which way?", answers: ["Left", "Right"], blocked: true, recap: "The lamp is mended.", app: "Desk", jobs: { running: 0, waiting: 1 } });
     expect(room.machines[0].sessions[1].jobs).toEqual({ running: 0, waiting: 0 });
@@ -138,7 +138,7 @@ describe("the Sessions panel", () => {
       sessions: [ses({ state: "waits", why: "answer", since: iso(t - 20 * MIN), title: "Mend <the> lamp", recap: "It is <b>mended</b>.", ask: "Push <it>?", answers: ["Push it", "Not <now>"] }, t), ses({ session: "0123abcd-2", host: "", title: "", branch: "", state: "idle", why: "error", ask: "", recap: "" }, t),
         ses({ session: "0123abcd-3", title: "Over", state: "ended", why: "other" }, t), ses({ session: "0123abcd-4", title: "Lost", state: "gone", why: "working" }, t)] });
     const all = await (await call("/board/control-room", { cookie: c })).text(), p = panel(all);
-    expect(p).toContain('<span class="mini warn"><i class="lamp"></i><span class="ti">Mend &lt;the&gt; lamp<span class="tags"><span>Desk</span><span><code class="in">fix/lamp</code></span><a href="https://github.com/tarikbc/ZyperOS/pull/1134">Pull request #1134</a><span>In the build queue: 1 run, 0 wait</span></span>');
+    expect(p).toContain('<span class="mini warn"><i class="lamp"></i><span class="ti">Mend &lt;the&gt; lamp<span class="tags"><span>Desk</span><span><code class="in">fix/lamp</code></span><a href="https://github.com/tarikbc/ZyperOS/pull/1134" target="_blank" rel="noopener">Pull request #1134<span class="sr"> Opens in a new tab</span></a><span>In the build queue: 1 run, 0 wait</span></span>');
     expect(p).toContain("It is &lt;b&gt;mended&lt;/b&gt;.");
     expect(p).toContain("<b>Push &lt;it&gt;?</b> Answers: Push it · Not &lt;now&gt;");
     expect(p).toContain("waits for an answer, 20 minutes");

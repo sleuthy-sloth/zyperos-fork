@@ -63,8 +63,8 @@ for (const f of readdirSync(join(repo, "site/i18n")).sort()) {
     const to = /data-site-link="[^"]+"[^>]*>([^<]+)</.exec(v) || /data-site-menu-label>([^<]+)</.exec(v);
     if (from && to) w[from[1].trim()] = to[1].trim();
   }
-  for (const k of ["Site", "ZyperOS home", "ZyperOS on GitHub", "The ZyperOS Discord", "Close"]) if (typeof cat[k] === "string") w[k] = cat[k];
-  for (const k of ["Explore", "Guide", "Handhelds", "Blog", "Support", "Download", "Menu", "Close", "Site", "ZyperOS home"])
+  for (const k of ["Site", "ZyperOS home", "ZyperOS on GitHub", "The ZyperOS Discord", "Close", "Your tip arrived. Show your name?"]) if (typeof cat[k] === "string") w[k] = cat[k];
+  for (const k of ["Explore", "Guide", "Handhelds", "Blog", "Support", "Download", "Menu", "Close", "Site", "ZyperOS home", "Your tip arrived. Show your name?"])
     if (!w[k]) throw new Error(`gen-header: site/i18n/${f} has no word for the header's "${k}"`);
   headerWords[m[1]] = w;
 }

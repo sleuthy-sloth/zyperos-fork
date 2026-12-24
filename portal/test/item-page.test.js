@@ -10,6 +10,13 @@ const manage = t => { const m = t.match(/<details class="manage">([\s\S]*?)<\/de
 const tarik = () => signedIn("tarik", { github: "tarikbc", maint: true });
 
 describe("item page", () => {
+  it("has its number before the title, in the heading and no second time under it", async () => {
+    const id = await request({ status: "accepted", title: "A photo viewer" }), t = await page(id), art = t.split('<article class="rq1">')[1];
+    expect(art).toContain(`<h1 class="title">A photo viewer</h1>`);
+    expect(art).toContain(` · #${id}</p>\n<h1 class="title">`);
+    expect(art.split('<div class="head">')[0].split(`#${id}`)).toHaveLength(2);
+    expect(t).toContain("<title>A photo viewer");
+  });
   it("the page has no aside", async () => {
     const id = await request({ status: "accepted" });
     const [c] = await tarik();

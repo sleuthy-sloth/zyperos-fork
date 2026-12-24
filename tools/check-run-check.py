@@ -6,10 +6,10 @@
   but the SPLIT ones, in every part; the same parts from the list in any
   order; no part more than the longest check over another; a check the
   table has not met counted as NEW_CHECK
-- check-i18n-shots' own parts (--part I/N): every language on every
-  handheld in one part at least, a part's languages with English on the
-  same handheld, the first part with English on every handheld, and the
-  parts within one Brick run of each other
+- check-i18n-shots' own parts (--part I/N): every shot in one part and no
+  other, each part's shots in its English too, the first part's English with
+  every shot, and the parts as long as each other within a shot in every
+  language on every handheld
 - the heavy slots: never more heavy checks at once than slots, in one run or
   across two; the rest go on while the heavy ones wait for one; a slot held
   by another process is waited for and taken once it ends, however it ends
@@ -717,26 +717,21 @@ def i18n_parts():
         spec.loader.exec_module(s)
     finally:
         sys.argv = argv
-    langs = s.i18n.CODES + [s.i18n.PSEUDO]
-    runs = [(d, c) for d in s.DEVICES for c in langs]
-    for n in (1, 2, 3, 4, 6, 18, 30):
-        parts = [s.part_of(runs, s.DEVICES, i, n) for i in range(1, n + 1)]
-        check(set().union(*map(set, parts)) == set(runs), f'i18n, {n} parts: every language on every handheld')
-        check(all((d, 'en') in p for p in parts for d, _ in p), f'i18n, {n} parts: each with its handhelds\' English')
-        check(all((d, 'en') in parts[0] for d in s.DEVICES), f'i18n, {n} parts: the first with English on each')
-        cost = [sum(s.COST.get(d, 1.0) for d, _ in p) for p in parts]
-        if n <= len(runs) // 2:
-            # The first part has English on every handheld from the start,
-            # which no other part carries, so with enough handhelds that
-            # alone stands more than a Brick run above the rest, and the
-            # deal gives it nothing more: it is held to what it cannot be
-            # without, the others to each other
-            one, english = max(s.COST.values()), sum(s.COST.get(d, 1.0) for d in s.DEVICES)
-            check(max(cost[1:] or cost) - min(cost) <= one and cost[0] <= max(min(cost) + one, english),
-                  f'i18n, {n} parts: within one Brick run of each other, the first by its English runs '
-                  f'({min(cost)} to {max(cost)})')
-        again = [s.part_of(list(runs), s.DEVICES, i, n) for i in range(1, n + 1)]
-        check(again == parts, f'i18n, {n} parts: the same deal again')
+    names = list(s.shot_list())
+    english = len(s.DEVICES)
+    runs = english * len(s.i18n.CODES + [s.i18n.PSEUDO])
+    for n in (1, 2, 3, 4, 6, 8, 18):
+        parts = [s.part_of(names, i, n, runs, english) for i in range(1, n + 1)]
+        check(sorted(x for own, _ in parts for x in own) == sorted(names), f'i18n, {n} parts: every shot in one part, once')
+        check(all(set(own) <= set(en) for own, en in parts), f'i18n, {n} parts: each with its shots\' English')
+        check(parts[0][1] == names, f'i18n, {n} parts: the first with every shot in English')
+        launches = [len(own) * (runs - english) + len(en) * english for own, en in parts]
+        # The first part cannot be without its English, however many parts
+        check(max(launches[1:] or launches) - min(launches) <= 2 * runs and
+              launches[0] <= max(min(launches) + 2 * runs, len(names) * english),
+              f'i18n, {n} parts: as long as each other ({min(launches)} to {max(launches)} launches)')
+        check(parts == [s.part_of(names, i, n, runs, english) for i in range(1, n + 1)],
+              f'i18n, {n} parts: the same deal again')
 
 
 def skips(cr):

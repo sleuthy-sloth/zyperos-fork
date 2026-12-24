@@ -42,6 +42,11 @@
 
 #define XFER_PATH_MAX 1024
 #define XFER_NAME_MAX  255
+/* A path as a URL carries it, before xfer_decode: up to three characters a
+ * byte (%E3), so nine for a Japanese letter. A buffer of XFER_PATH_MAX cut
+ * long names there, and the file was made under what was left. One that is
+ * over this too decodes to more than XFER_PATH_MAX, so it is refused. */
+#define XFER_URL_MAX   (3 * XFER_PATH_MAX + 1)
 
 typedef struct {
 	char name[16];              /* what a URL calls it: "roms" */

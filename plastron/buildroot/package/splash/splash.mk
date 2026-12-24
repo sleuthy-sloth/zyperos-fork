@@ -61,7 +61,11 @@ SPLASH_CFLAGS = -DSPLASH_FIRST_BRIGHT=$(or $(BR2_PACKAGE_SPLASH_FIRST_BRIGHT),0)
 SPLASH_ART = $(if $(SPLASH_PICTURES_DIR),$(SPLASH_PICTURES_DIR)/,)
 SPLASH_LIBS = $$($(PKG_CONFIG_HOST_BINARY) --cflags --libs libdrm) -lz -lm
 # The first start's line and bar over the loop (splash.c, copy_start), in
-# each of ZyperOS's languages (first-start-CODE.bin beside English's), and
+# each of ZyperOS's languages (first-start-CODE.bin beside English's), the
+# missing-files picture where the board's own pictures' folder has one (the
+# Smart Pro S's, closed-missing*.bin, splash.c's NO_START, ZyperOS's
+# design/tools/genclosed.py; the package's top holds the Brick's, which a
+# board with no folder of its own never takes), and
 # Beard's frames and line, for a card whose Appearance asks for them
 # (splash.c, theme_light). And each other panel's the image runs, in a
 # folder named for its size (BR2_PACKAGE_SPLASH_PANELS: the R36S Plus's
@@ -74,6 +78,8 @@ define SPLASH_INSTALL_FIRST_START
 	$(INSTALL) -m 0644 $(SPLASH_PKGDIR)/$(SPLASH_ART)first-start*.bin $(TARGET_DIR)/usr/share/splash/
 	$(INSTALL) -D -m 0644 $(SPLASH_PKGDIR)/$(SPLASH_FRAMES_LIGHT) $(TARGET_DIR)/usr/share/splash/frames-light.bin
 	$(INSTALL) -m 0644 $(SPLASH_PKGDIR)/glyphs.bin $(TARGET_DIR)/usr/share/splash/
+	$(if $(SPLASH_ART),$(if $(wildcard $(SPLASH_PKGDIR)/$(SPLASH_ART)closed-missing*.bin),
+		$(INSTALL) -m 0644 $(SPLASH_PKGDIR)/$(SPLASH_ART)closed-missing*.bin $(TARGET_DIR)/usr/share/splash/))
 	$(foreach p,$(SPLASH_PANELS),
 		$(INSTALL) -d $(TARGET_DIR)/usr/share/splash/$(p)/slow && \
 		$(INSTALL) -m 0644 $(SPLASH_PKGDIR)/$(SPLASH_ART)$(p)/*.bin $(TARGET_DIR)/usr/share/splash/$(p)/ && \

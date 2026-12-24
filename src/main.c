@@ -126,6 +126,7 @@
 #include "menukeys_screen.h"
 #include "mp4resume.h"   /* MP4 back after a power-off (DESIGN.md 11.67) */
 #include "mp4hand.h"     /* MP4 handed over a program of its own (DESIGN.md 11.55) */
+#include "vidplace.h"    /* when a video's place is written (DESIGN.md 11.14) */
 #include "alsatry.h"     /* --alsa-try: a port's ALSA chain opened as PICO-8 opens it */
 #include "topbar.h"
 #include "mp4frame.h"  /* MPF_TOO_BIG, for --video-trouble */
@@ -280,6 +281,28 @@ unsigned t_boot0;
 static void t_mark(const char *what)
 {
 	fprintf(stderr, "boot: %-14s %5u ms\n", what, plat_now_ms() - t_boot0);
+}
+
+/* The start's RCU grace periods, expedited (the kernel's rcu_expedited, its
+ * own switch for a boot: Documentation/admin-guide/kernel-parameters, "for
+ * example for boot speed"), from the launcher's first line to its first
+ * frame. Linux waits out a grace period at every close of an input device
+ * (evdev_release's synchronize_rcu), and SDL's video start opens and closes
+ * each one to see what it is: on a Pixel 2 the main thread stood in close()
+ * for 74 to 104 ms of every start, about 10 ms a device (sampled at each
+ * 0.2 ms, 2026-12-22). Expedited, a grace period is over in well under a
+ * millisecond, at the cost of waking the other cores, which is why it goes
+ * back to the kernel's normal at the first frame and never stays on under a
+ * game. No file (a computer, a kernel without it) or no right to write it:
+ * nothing happens, and the start is as it was. */
+static void start_rcu(bool hurry)
+{
+	int fd = open("/sys/kernel/rcu_expedited", O_WRONLY | O_CLOEXEC);
+
+	if (fd < 0) return;
+	if (write(fd, hurry ? "1" : "0", 1) != 1)
+		fprintf(stderr, "start: the kernel's rcu_expedited not set to %d\n", hurry);
+	close(fd);
 }
 
 /* One number for the way back, because this path keeps being asked how fast it
@@ -1870,10 +1893,9 @@ static struct { int al, index; mu_state st; double at; } g_bk = { -1, -1, MU_OFF
 
 /* A VIDEO'S PLACE, kept the same way for each file: a film runs two hours and
  * is watched in pieces, as a book is listened to. Its own key per file, since
- * a folder of films or episodes is many places, and none kept for the first
- * and last minute - starting a film near its start is starting it, and a
- * place near the end would only replay the credits. my MP4, 2026-11-05. */
-static struct { char track[LIB_PATH]; int index; mu_state st; double at, len; } g_vk = { "", -1, MU_OFF, 0, 0 };
+ * a folder of films or episodes is many places. When it is written and when
+ * a file has none is src/vidplace.h's rule. my MP4, 2026-11-05. */
+static vidplace g_vk;
 
 static void video_key(const char *track, char *out, size_t n)
 {
@@ -1889,40 +1911,24 @@ static double video_place(const char *track)
 	return atof(val) > 0 ? atof(val) : 0;
 }
 
-static void video_write(const char *track, double at, double len)
+static void video_write(const char *track, const char *value)
 {
-	char key[LIB_PATH + 8], val[32] = "";
+	char key[LIB_PATH + 8];
 
 	video_key(track, key, sizeof key);
-	if (at >= 60 && (len <= 0 || at < len - 60)) snprintf(val, sizeof val, "%.1f", at);
-	db_set_str(db_dev(), key, val);
+	db_set_str(db_dev(), key, value);
 }
 
-static void video_keep(bool now, bool ran_out)
+static void video_keep(bool now)
 {
 	const mu_now *mn = mp4c_now();
-	const char *track = mp4c_track(mn->index);
+	const char *track = mp4c_is_videos() ? mp4c_track(mn->index) : NULL;
+	char ended[LIB_PATH];
 
-	if (!mp4c_is_videos() || !track) {
-		g_vk.track[0] = '\0';
-		return;
-	}
-	/* The file before this one, as it was left: a file that played out, or
-	 * that was left in its last minute, starts from the top next time. */
-	if (g_vk.track[0] && strcmp(g_vk.track, track)) {
-		video_write(g_vk.track, ran_out || mn->index != g_vk.index ? g_vk.len : g_vk.at, g_vk.len);
-		g_vk.track[0] = '\0';
-	}
-	if (ran_out) { video_write(track, mn->len, mn->len); g_vk.track[0] = '\0'; return; }
-	if (mn->state != MU_PLAYING && mn->state != MU_PAUSED) return;
-	if (now || strcmp(g_vk.track, track) || mn->state != g_vk.st || fabs(mn->at - g_vk.at) >= 30) {
-		video_write(track, mn->at, mn->len);
-		snprintf(g_vk.track, sizeof g_vk.track, "%s", track);
-		g_vk.index = mn->index;
-		g_vk.st = mn->state;
-	}
-	g_vk.at = mn->at;
-	g_vk.len = mn->len;
+	if (mp4c_take_ended(ended, sizeof ended) && mp4c_is_videos())
+		vidplace_ended(&g_vk, ended, video_write);
+	vidplace_see(&g_vk, track, mn->state == MU_PLAYING || mn->state == MU_PAUSED,
+	             mn->state == MU_PLAYING, mn->at, mn->len, now, video_write);
 }
 
 /* MP4 BACK AFTER A POWER-OFF (src/mp4resume.h, DESIGN.md 11.67): what plays,
@@ -1963,7 +1969,7 @@ void book_keep(bool now)
 	bool ran_out = mp4c_take_ran_out();
 	int al;
 
-	video_keep(now, ran_out);
+	video_keep(now);
 	resume_keep(now, ran_out);
 	if (!mp4c_is_book() || !g_book_done) { g_bk.al = -1; return; }
 	track = mp4c_track(mn->index);
@@ -5329,7 +5335,9 @@ const su_view *up_view(bool now)
 	g_up.test = g_up_test;
 	/* The card's free room beside what the update needs, while it says
 	 * so: the page shows it as it changes */
-	if (g_up.st.state == SU_SPACE) {
+	up_read(plat_flag(SU_ROOM_FILE), text, sizeof text);
+	su_room_parse(text, &g_up);
+	if (g_up.st.state == SU_SPACE || su_no_room(&g_up)) {
 		struct statvfs vfs;
 
 		if (!statvfs(P_CARD, &vfs)) g_up.card_free = (unsigned long long)vfs.f_bavail * vfs.f_frsize;
@@ -5450,6 +5458,32 @@ static void start_reached_home(void)
  * be said, 2 said or nothing to say. */
 static int      g_lb_state;
 static lastboot g_lb_say;
+/* The launcher before this one crashed (src/crashrec.h's record, found at
+ * this one's start): its summary, "HC", said when the handheld itself did
+ * not restart this start. The record's own time makes the same record the
+ * same report, so a record that stays in /run is said once. */
+static lastboot g_lb_crash;
+
+/* Where the launcher's own crash is recorded (src/crashrec.h), or
+ * $ZYPEROS_CRASHREC on a computer, as $ZYPEROS_LASTBOOT_RUN is the summary's
+ * (tools/restartkey-check.py crashes a launcher and starts the next) */
+static const char *crashrec_path(void)
+{
+	const char *p = getenv("ZYPEROS_CRASHREC");
+
+	return p && *p ? p : CRASHREC_PATH;
+}
+
+static void lastboot_crash_seen(const char *record)
+{
+	struct stat st;
+	struct tm tm;
+	char when[24] = "";
+
+	if (stat(record, &st) == 0 && localtime_r(&st.st_mtime, &tm))
+		strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);
+	lastboot_crash(&g_lb_crash, when, ZYPEROS_VERSION, plat_profile()->id);
+}
 
 static void lastboot_watch(void)
 {
@@ -5461,7 +5495,12 @@ static void lastboot_watch(void)
 		lastboot run, kept;
 
 		g_lb_state = 2;
-		if (!lastboot_read(run_path && *run_path ? run_path : LASTBOOT_RUN, &run)) return;
+		if (!lastboot_read(run_path && *run_path ? run_path : LASTBOOT_RUN, &run)) {
+			/* No restart of the handheld: a crash of ZyperOS itself, if
+			 * the launcher before this one left its record */
+			if (!g_lb_crash.valid) return;
+			run = g_lb_crash;
+		}
 		lastboot_read(path, &kept);
 		if (!lastboot_due(&run, &kept, (long)time(NULL), &g_lb_say)) {
 			fprintf(stderr, "lastboot: %s%c said before\n", run.stage, run.reason);
@@ -5542,6 +5581,8 @@ void tick_update_daily(bool in_game)
 	last = t ? t : 1;
 	if (t - t_boot0 < 30000 || !up_have()) return;
 	v = up_view(true);
+	/* The system's newer ZyperOS found no room on the card at this start */
+	if (su_no_room(v)) up_news("update.room_told", T(S_UPDATE_NEWS_ROOM), v->room_version, in_game);
 	if (v->st.state == SU_UNSUPPORTED) return;
 	/* The news: a release found, and one ready */
 	if (!v->running && v->st.state == SU_AVAILABLE)
@@ -7365,17 +7406,32 @@ static int port_menu_main(int argc, char **argv)
  * and its caption) */
 static const char *shot_dmode;
 
+/* The options that ask one thing over SSH or adb, answer it and exit, each
+ * the first argument. Whatever else is on their line, no launcher starts. */
+static bool cli_asks(const char *arg)
+{
+	static const char *const ask[] = {
+		"--wifi", "--set", "--meta", "--titles", "--scrape", "--dump",
+		"--game-rows", "--game-rows-put", "--coreopts",
+	};
+
+	for (int i = 0; arg && i < (int)(sizeof ask / sizeof ask[0]); i++)
+		if (!strcmp(arg, ask[i])) return true;
+	return false;
+}
+
 int main(int argc, char *argv[])
 {
 	app a = { 0 };
 	char path[CFG_STR * 2];
 	char startup[CFG_STR];
 	bool hand_back = false;
+	const bool asks = argc > 1 && cli_asks(argv[1]);
 
 	/* A crash says where it was, in the log and in a record the next start
 	 * makes a report of (src/crashrec.h), in every one of this binary's
 	 * modes */
-	crashrec_install(CRASHREC_PATH, ZYPEROS_VERSION);
+	crashrec_install(crashrec_path(), ZYPEROS_VERSION);
 	/* The handheld the boot names, where the image carries more than one
 	 * (the R36S's carries the R36S Plus: src/profile.c), first: the canvas
 	 * is its screen's, and every mode below lays out on it */
@@ -7391,11 +7447,18 @@ int main(int argc, char *argv[])
 	if (argc > 1 && !strcmp(argv[1], ALSA_TRY_ARG)) return alsa_try_main(argc, argv);
 	/* The launcher before this one crashed: its record made a report, as a
 	 * kernel panic's is, by plastron's crashlog (the Pixel 2's) */
-	if (crashrec_waiting(CRASHREC_PATH) && access(CRASHLOG, X_OK) == 0) {
-		char *cl[] = { CRASHLOG, "--launcher", CRASHREC_PATH, NULL };
+	if (crashrec_waiting(crashrec_path())) {
+		/* ...and Zyper says it on the home, with its code (lastboot_watch);
+		 * read before crashlog takes the record away */
+		lastboot_crash_seen(crashrec_path());
+		if (access(CRASHLOG, X_OK) == 0) {
+			char *cl[] = { CRASHLOG, "--launcher", (char *)crashrec_path(), NULL };
 
-		fprintf(stderr, "crash: the launcher before this one crashed: %s\n",
-		        plat_spawn_detached(cl, NULL, "/") ? "its record handed to crashlog" : "crashlog would not start");
+			fprintf(stderr, "crash: the launcher before this one crashed: %s\n",
+			        plat_spawn_detached(cl, NULL, "/") ? "its record handed to crashlog" : "crashlog would not start");
+		} else {
+			fprintf(stderr, "crash: the launcher before this one crashed: its record is in this log\n");
+		}
 	}
 #if defined(__linux__) && !defined(ZYPEROS_DESK)
 	/* The risky parts' lines in the kernel's log too, which outlives a
@@ -7584,6 +7647,7 @@ int main(int argc, char *argv[])
 		/* Delete Screenshot's question on the Screenshots shelf (DESIGN.md 11.68) */
 		else if (!strcmp(argv[i], "--shots-delete")) shot_shots_delete = 1;
 		else if (!strcmp(argv[i], "--shots-said")) shot_shots_said = 1;
+		else if (!strcmp(argv[i], "--shot-unread")) shot_unread = true;
 		else if (!strcmp(argv[i], "--shots-delete-now")) shot_shots_delete_now = 1;
 		else if (!strcmp(argv[i], "--zip-said")) shot_zip_said = 1;
 		else if (!strcmp(argv[i], "--info-art")) shot_info_art = true;
@@ -8470,6 +8534,13 @@ int main(int argc, char *argv[])
 				shot_slot_mon = 0;
 		}
 		else if (!strcmp(argv[i], "--slot-save")) shot_slot_save = 1;
+		/* An option this build does not have, or one whose value is
+		 * missing, starts nothing: a newer one typed over SSH on an older
+		 * card started a second launcher over the one running */
+		else if (!asks && !strncmp(argv[i], "--", 2)) {
+			fprintf(stderr, "zyperos.elf: no option %s here, or its value is missing\n", argv[i]);
+			return 2;
+		}
 	}
 	/* --status is for a shot, as --theme is: a launcher started
 	 * with it and no --shot draws the device's own corner. And a shot draws
@@ -8505,9 +8576,6 @@ int main(int argc, char *argv[])
 
 	signal(SIGTERM, on_sigterm);
 	signal(SIGINT, on_sigterm);
-	/* SSH sessions a launcher before this one left open, if it died with USB
-	 * File Transfer's SSH running: nothing must outlive that screen. */
-	if (!shot_path) sshlink_stop();
 
 	/* Nothing on the device can read a database - there is no sqlite3 binary -
 	 * so losing the ability to SEE a setting would be a real loss where losing
@@ -8864,7 +8932,19 @@ int main(int argc, char *argv[])
 		return 0;
 	}
 
+	if (asks) {
+		fprintf(stderr, "zyperos.elf: %s needs more than that\n", argv[1]);
+		return 2;
+	}
+
+	/* The launcher starts from here on. SSH sessions a launcher before this
+	 * one left open, if it died with USB File Transfer's SSH running: nothing
+	 * must outlive that screen. Never for the options above, which are typed
+	 * over that very SSH while a launcher runs: --dump ended its own session
+	 * and every other one. */
+	if (!shot_path) sshlink_stop();
 	t_boot0 = plat_now_ms();
+	if (!shot_path) start_rcu(true);
 	paths_init();
 
 	/* Before anything reads a setting. Two databases, because the files this
@@ -9005,8 +9085,6 @@ int main(int argc, char *argv[])
 		/* A full charge asked for ends with the cable out, here too */
 		if (!on_charger()) remove(CHG_FULL_ONCE);
 		charge_limit_apply();
-		g_throttle_c = throttle_load();
-		throttle_apply();
 		g_aout_policy = aout_load();
 		g_channels = channels_load();
 
@@ -9187,6 +9265,10 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 	t_mark("video");
+	/* After the screen, which picks the profile's panel_twin
+	 * (plat_profile_panel) and so its default */
+	g_throttle_c = throttle_load();
+	throttle_apply();
 	a.r = plat_renderer();
 	tour_hint_draw_set(keyhints_width, tour_hint);
 	t_mark("renderer");
@@ -9793,6 +9875,26 @@ int main(int argc, char *argv[])
 		up_news_watch();
 		ra_news_watch();
 		dl_news_watch();
+		/* While he waits with the restart's key row (11.70): X opens Report
+		 * a Bug, whose link has the code; any other press puts him away and
+		 * still does its own job below, so he never holds the home up */
+		if (g_heatpop.on && g_heatpop.wait) {
+			int b;
+
+			if (a.in.pressed[IN_X]) {
+				g_heatpop.on = false;
+				fprintf(stderr, "lastboot: X opened Report a Bug\n");
+				uisound_play(DS_SOUND_ACCEPT);
+				report_screen(&a);
+				continue;
+			}
+			for (b = 0; b < IN_COUNT; b++)
+				if (a.in.pressed[b]) {
+					fprintf(stderr, "lastboot: put away by a press\n");
+					heatpop_away(plat_now_ms());
+					break;
+				}
+		}
 
 		/* SELECT is MP4, on the shelf and on every screen but a running
 		 * game - see mp4_open. Before the shelf's own keys, which do not use
@@ -9847,6 +9949,7 @@ int main(int argc, char *argv[])
 				 * all, and this does nothing. */
 				if (!last_render) {
 					t_mark("first frame");
+					if (!shot_path) start_rcu(false);
 					premap_home_say(&a);
 					start_reached_home();
 				}

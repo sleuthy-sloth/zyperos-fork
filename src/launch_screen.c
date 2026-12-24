@@ -127,7 +127,7 @@ static void respawn_resident(app *a)
  * argument - OpenBOR, which has no libretro core, or the Dreamcast through
  * the standalone Flycast.
  *
- * The request is one line of four fields, a tab between each: the script,
+ * The request is one line of four fields or more, a tab between each: the script,
  * the game it is given (none for a port, whose script is the game), the tag
  * of the system whose in-game menu goes over it (src/portmenu.h), none for a
  * program that has no menu, and the system's Display row (its display.<TAG>
@@ -383,14 +383,23 @@ static void launch_port_core(app *a, const system_cfg *s, const char *file, cons
 	 * the game, and its second field is empty (port_menu_for). The fifth,
 	 * "mp4", is for a program MP4 plays on over (port_keeps_mp4: your
 	 * PICO-8): launch.sh stops MP4 for every other. The sixth, PortMaster's
-	 * alone, is the second card's folder it installs ports in */
-	if (!strncmp(core, RUN_PREFIX, strlen(RUN_PREFIX)))
-		ok = f && fprintf(f, "%s/%s\t%s\t%s\t%s%s%s\n", P_CARD, core + strlen(RUN_PREFIX), path,
-		                  port_menu_for(core) ? s->tag : "", dmode,
-		                  port_keeps_mp4(core) ? "\t" : "", port_keeps_mp4(core) ? PORT_KEEPS_MP4 : "") > 0;
-	else
-		ok = f && fprintf(f, "%s\t\t%s\t%s%s%s\n", path, port_menu_for(core) ? s->tag : "", dmode,
-		                  pm_ports[0] ? "\t\t" : "", pm_ports) > 0;
+	 * alone, is the second card's folder it installs ports in. The seventh is
+	 * the Bluetooth headset the sound goes to (aout_port_headset), which the
+	 * system's default never is: launch.sh makes it the port's */
+	{
+		const aout_state ao = aout_now();
+		const char *headset = aout_port_headset(&ao, port_keeps_mp4(core));
+		char more[LIB_PATH + 160] = "";
+
+		if (port_keeps_mp4(core)) snprintf(more, sizeof more, "\t%s", PORT_KEEPS_MP4);
+		else if (headset[0])      snprintf(more, sizeof more, "\t\t%s\t%s", pm_ports, headset);
+		else if (pm_ports[0])     snprintf(more, sizeof more, "\t\t%s", pm_ports);
+		if (!strncmp(core, RUN_PREFIX, strlen(RUN_PREFIX)))
+			ok = f && fprintf(f, "%s/%s\t%s\t%s\t%s%s\n", P_CARD, core + strlen(RUN_PREFIX), path,
+			                  port_menu_for(core) ? s->tag : "", dmode, more) > 0;
+		else
+			ok = f && fprintf(f, "%s\t\t%s\t%s%s\n", path, port_menu_for(core) ? s->tag : "", dmode, more) > 0;
+	}
 	if (f && fclose(f) != 0) ok = false;
 	if (!ok || rename(plat_flag(PORT_REQUEST ".tmp"), plat_flag(PORT_REQUEST)) != 0) {
 		fprintf(stderr, "port: couldn't write %s\n", PORT_REQUEST);
@@ -1023,7 +1032,7 @@ static void launch_on(app *a)
 	 * --pace (1.0.6), then two per core option. Sized off the loader's own cap so the two cannot drift apart:
 	 * the previous 20 was already 18 full, and a silent bound check would
 	 * have dropped every option rather than failing loudly. */
-	char *argv[35 + 2 * 32];
+	char *argv[37 + 2 * 32];
 	bool resident = false, want_menu, link_open = false;
 	/* The game ended before its first frame, not by the player's hand: its
 	 * resident Diatom refused it or died with it before RUNNING, and the
@@ -1085,14 +1094,18 @@ static void launch_on(app *a)
 	 * ever */
 	{
 		char dir[sizeof rom];
+		card2_game_check check;
 
 		snprintf(dir, sizeof dir, "%s/%s", game_roms_root(s, &v->list.items[v->cursor]),
 		         game_folder(s, &v->list.items[v->cursor]));
-		if (card2io_rel(dir) && !card2_game_plain(dir, romfile)) {
+		if (card2io_rel(dir) && (check = card2_game_plain(dir, romfile)) != CARD2_GAME_PLAIN) {
 			fprintf(stderr, "launch: %s refused: %s is no plain file on the second card\n",
 			        s->name, romfile);
 			if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_DENY);
 			result_message(a, v->list.items[v->cursor].title, T(S_LAUNCH_COULDNT_START));
+			/* a game gone from the card since it was listed (or kept, src/card2lib.h):
+			 * the card read again, so its shelf says what is there */
+			if (check == CARD2_GAME_GONE) card2_shelf_reread();
 			return;
 		}
 	}
@@ -1221,6 +1234,11 @@ static void launch_on(app *a)
 		    strlen(keys) + 12 <= sizeof keys)
 			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%ssgb=%s",
 			         keys[0] ? "\t" : "", sgbm_id(sgbm_load(s)));
+		/* The kinds of file the shelf lists: what a zip's .bin is, which
+		 * the core alone takes for a Mega Drive game (Diatom's core.c) */
+		if (s->exts[0] && strlen(keys) + strlen(s->exts) + 8 <= sizeof keys)
+			snprintf(keys + strlen(keys), sizeof keys - strlen(keys), "%skinds=%s",
+			         keys[0] ? "\t" : "", s->exts);
 		/* The player's hotkeys for this game (src/hkstore.h), sent only
 		 * when they are not ZyperOS's own, so a player who never set one
 		 * sends what was always sent; and where a screenshot goes,
@@ -1345,6 +1363,8 @@ static void launch_on(app *a)
 			if (br.state == BIOS_WRONG_SIZE)
 				fprintf(stderr, "launch: %s refused: Bios/%s is %llu bytes, not %u\n", s->name,
 				        br.name, br.have, br.want);
+			else
+				fprintf(stderr, "launch: %s refused: Bios/%s is not on the card\n", s->name, br.name);
 			if (a->in.pressed[IN_ACCEPT]) uisound_play(DS_SOUND_DENY);
 			result_message(a, v->list.items[v->cursor].title, msg);
 			return;
@@ -1876,6 +1896,11 @@ static void launch_on(app *a)
 		if (sgbm_shelf(s->tag, s->core) && sgbm_load(s) != SGBM_OFF) {
 			argv[n++] = (char *)"--sgb";
 			argv[n++] = (char *)sgbm_id(sgbm_load(s));
+		}
+		/* And the shelf's kinds of file, as RUN's kinds= */
+		if (s->exts[0]) {
+			argv[n++] = (char *)"--kinds";
+			argv[n++] = (char *)s->exts;
 		}
 		/* The Auto card's own path here, not the scratch the resident mode
 		 * uses. Standalone has no in-game menu - the launcher is torn down -

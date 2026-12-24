@@ -107,6 +107,28 @@ static void one(const char *text, int want_size)
 	if (ok == 1) read_back++;
 }
 
+/* tools/qrtext, which the boot pictures' code comes from
+ * (design/tools/genclosed.py): its side, then a row of 0 and 1 a line, the
+ * same modules as qr_encode. Run from the tree's root, as make runs this. */
+static void qrtext_same(const char *text)
+{
+	char cmd[300], line[QR_SIZE_MAX + 8], what[160];
+	int size = qr_encode(text, m), side = 0, y = 0, same = 1;
+	FILE *f;
+
+	snprintf(cmd, sizeof cmd, "./build-native/qrtext '%s'", text);
+	if (!(f = popen(cmd, "r"))) { CHECK(0, "qrtext ran"); return; }
+	if (!fgets(line, sizeof line, f) || sscanf(line, "%d", &side) != 1) side = -1;
+	while (side == size && y < size && fgets(line, sizeof line, f)) {
+		for (int x = 0; x < size; x++)
+			if (line[x] != (dark(size, x, y) ? '1' : '0')) same = 0;
+		y++;
+	}
+	pclose(f);
+	snprintf(what, sizeof what, "qrtext prints %s's %d modules a side as qr_encode", text, size);
+	CHECK(side == size && y == size && same, what);
+}
+
 int main(void)
 {
 	char t[256];
@@ -126,6 +148,10 @@ int main(void)
 	}
 	one("WIFI:T:WPA;S:Zyper's Pixel 2;P:kite-moss-48;;", 33);
 	one("http://10.42.1.1/", 25);
+	/* The missing-files screen's code, its longest language's page */
+	one("https://zyperos.com/zh-hans/fix/", 29);
+	qrtext_same("https://zyperos.com/fix/");
+	qrtext_same("https://zyperos.com/zh-hans/fix/");
 	one("", 21);
 	for (v = 1; v <= QR_VERSION_MAX; v++) {
 		memset(t, 0, sizeof t);

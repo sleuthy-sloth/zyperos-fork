@@ -7,9 +7,9 @@
 // (src/mcp/alarms.js). The holder is a person and their tool's name; only
 // the holder writes on it, so a note is always a sign that the holder is at
 // work. After 30 minutes with no note another may take it.
-import { now } from "./db.js";
+import { now, putSetting } from "./db.js";
 
-export const ALARM_KEYS = ["queue", "held", "gates", "checks", "conflicts", "contributors", "review", "flaky", "bot", "reporter", "disk", "machine", "label", "unplanned", "asks", "lost", "device"];
+export const ALARM_KEYS = ["queue", "held", "gates", "checks", "conflicts", "contributors", "review", "flaky", "bot", "reporter", "disk", "machine", "label", "unplanned", "asks", "lost", "device", "kept"];
 // An alarm that comes on again this soon is the same one: a queue that goes
 // between 19 and 20 jobs must not lose its holder each time
 export const AGAIN_MS = 15 * 60000;
@@ -24,9 +24,23 @@ export async function openAlarms(db) {
   return new Map(rows.map(r => [r.key, r]));
 }
 // The last week's notes, newest first, those of an alarm that is off now too:
-// what was done is read after it worked
-export const alarmNotes = async (db, t = now()) => (await db.prepare(`SELECT n.step, n.via, n.note, n.created_at AS at, a.key FROM alarm_notes n JOIN alarms a ON a.id = n.alarm_id
-  WHERE n.created_at > ? ORDER BY n.created_at DESC, n.id DESC LIMIT 200`).bind(t - NOTES_SHOWN_MS).all()).results;
+// what was done is read after it worked. Kept until there is a newer one, since
+// the page reads them each minute and a few are written in a day
+const NOTES = "control_room_notes";
+export async function alarmNotes(db, t = now()) {
+  const r = await db.prepare("SELECT (SELECT MAX(id) FROM alarm_notes) AS id, (SELECT value FROM settings WHERE key = ?) AS value").bind(NOTES).first();
+  let kept = null;
+  try { kept = JSON.parse(r.value); } catch {}
+  if (!kept || kept.id !== r.id) { kept = { id: r.id, notes: await readNotes(db, t) }; await putSetting(db, NOTES, JSON.stringify(kept)); }
+  return kept.notes.filter(n => n.at > t - NOTES_SHOWN_MS);
+}
+async function readNotes(db, t) {
+  const notes = (await db.prepare("SELECT alarm_id, step, via, note, created_at AS at FROM alarm_notes WHERE created_at > ? ORDER BY created_at DESC, id DESC LIMIT 200").bind(t - NOTES_SHOWN_MS).all()).results;
+  if (!notes.length) return [];
+  // Their alarms once each, not one for every note
+  const keys = new Map((await db.prepare(`SELECT id, key FROM alarms WHERE id IN (${[...new Set(notes.map(n => n.alarm_id))].join(",")})`).all()).results.map(a => [a.id, a.key]));
+  return notes.map(({ alarm_id, ...n }) => ({ ...n, key: keys.get(alarm_id) }));
+}
 
 // Write what changed: list is every alarm as the line has it, read at t.
 // Two reads can end in the other order (the timer and a report, two

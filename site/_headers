@@ -34,6 +34,10 @@
   Cache-Control: public, max-age=31536000, immutable
 /pixel2.js
   Cache-Control: public, max-age=31536000, immutable
+/docs.css
+  Cache-Control: public, max-age=31536000, immutable
+/docs.js
+  Cache-Control: public, max-age=31536000, immutable
 /tip.css
   Cache-Control: public, max-age=31536000, immutable
 /tip.js
@@ -60,8 +64,6 @@
 /icon-192.png
   Cache-Control: public, max-age=604800
 /icon-512.png
-  Cache-Control: public, max-age=604800
-/og.png
   Cache-Control: public, max-age=604800
 /og/*
   Cache-Control: public, max-age=604800

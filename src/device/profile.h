@@ -75,6 +75,7 @@ typedef struct {
 
 /* A setting's default a device gives, a library key and its value: a core
  * option tuned on it ("coreopt.<tag>.<option>", src/coreopts.h) */
+struct pwron_chip;   /* src/pwron.h */
 typedef struct { const char *key, *value; } dev_default;
 
 /* A zone of RGB lights a player turns on and off for their colour at rest
@@ -201,6 +202,10 @@ typedef struct device_profile {
 	 * (DESIGN.md 11.26), and no limit set. False, the default, offers it
 	 * wherever the charger's driver has one (plat_charge_limit_supported) */
 	bool no_charge_limit;
+	/* The power chip that keeps how long POWER is held to turn the handheld
+	 * on (src/pwron.h): MENU > Power Button > Turn On's times are the
+	 * chip's. NULL where there is none to set. */
+	const struct pwron_chip *pwron;
 	/* A gamma table between the frame and the panel, per channel, that
 	 * MENU > Display > Screen Colors sets (src/panelgamma.h): the Pixel 2's VOP */
 	bool screen_colors;
@@ -271,7 +276,10 @@ typedef struct device_profile {
 	 * lines, worn when the panel comes up at its mode (plat_profile_panel).
 	 * The R46H's board HL-R46H-V22, 640x480, beside its V20's 1024x768:
 	 * one case, one name, one aspect, so the canvas laid out before the
-	 * panel is known stays the same. NULL for one panel. */
+	 * panel is known stays the same. The R36S's clone board with a 720x720
+	 * panel (the R36 Ultra's), beside its 640x480: another aspect, so the
+	 * launcher makes its canvas again when it wears the twin
+	 * (src/device/pixel2.c). NULL for one panel. */
 	const struct device_profile *panel_twin;
 	/* The same profile with a physical Fn key, if the board declares it. */
 	const struct device_profile *joypad_fn;

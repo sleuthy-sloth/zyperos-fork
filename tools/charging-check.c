@@ -114,6 +114,53 @@ static void full_once(void)
 	CHECK(ch_full_step(&r, 85, true, false, true) == CH_FULL_NONE, "asked for at 99%: still on");
 }
 
+/* A charge that is over, on a charger of the board's own (Board #244) */
+static void over_reading(void)
+{
+	/* An R36S Plus's own readings on its DC charger, turned on, at the end
+	 * of a charge (its kernel log, 2026-12-22): design 4100 mV */
+	ch_reading r = rd(100, 33, 4122, 3200, 3200);
+
+	CHECK(ch_dc_over(&r, 4100), "33 mA going in at 100%: over");
+	r.ma = -12;
+	CHECK(ch_dc_over(&r, 4100), "a few mA under zero, as a full battery reads: over");
+	r.mv = 4060;
+	CHECK(ch_dc_over(&r, 4100), "the voltage settled a little under the design's: over");
+	r = rd(100, 147, 4114, 3200, 3200);
+	CHECK(!ch_dc_over(&r, 4100), "147 mA still going in: not yet, whatever the level says");
+	r = rd(100, -185, 4087, 3200, 3200);
+	CHECK(!ch_dc_over(&r, 4100), "the handheld runs from the battery: not over");
+	r = rd(95, 33, 4122, 3040, 3200);
+	CHECK(!ch_dc_over(&r, 4100), "95%: not over");
+	r = rd(100, 33, 3990, 3200, 3200);
+	CHECK(!ch_dc_over(&r, 4100), "100% at a voltage no full battery has: not over");
+	r = rd(100, 33, 4122, 3200, 3200);
+	CHECK(!ch_dc_over(&r, 0) && !ch_dc_over(&r, -1), "no design voltage read: never");
+	r.ma_known = false;
+	CHECK(!ch_dc_over(&r, 4100), "no current read: never");
+	r = rd(100, 33, 4122, 3200, 3200);
+	r.online = false;
+	CHECK(!ch_dc_over(&r, 4100), "the cable out: never");
+}
+
+static void over_rule(unsigned b)
+{
+	ch_over o = { 0 };
+
+	CHECK(!ch_over_due(&o, b, CS_DARK), "nothing read: not due");
+	ch_over_note(&o, b, true);
+	CHECK(!ch_over_due(&o, b + CH_OVER_MS - 1, CS_DARK), "not before its minutes");
+	ch_over_note(&o, b + CH_OVER_MS / 2, true);
+	CHECK(ch_over_due(&o, b + CH_OVER_MS, CS_DARK), "held for its minutes, dark: due");
+	CHECK(!ch_over_due(&o, b + CH_OVER_MS, CS_LIT), "somebody looks at it: not while lit");
+	CHECK(!ch_over_due(&o, b + CH_OVER_MS, CS_UNPLUGGED), "nor over the unplugged words");
+	ch_over_note(&o, b + CH_OVER_MS, false);
+	CHECK(!ch_over_due(&o, b + CH_OVER_MS, CS_DARK), "charging again: not due");
+	ch_over_note(&o, b + CH_OVER_MS + 1000, true);
+	CHECK(!ch_over_due(&o, b + 2 * CH_OVER_MS, CS_DARK), "and its minutes start over");
+	CHECK(ch_over_due(&o, b + 2 * CH_OVER_MS + 1000, CS_DARK), "then due");
+}
+
 static void rules(unsigned b)
 {
 	ch_screen s;
@@ -293,6 +340,11 @@ int main(void)
 
 	printf("charging: a full charge, held for\n");
 	full_once();
+
+	printf("charging: a charge that is over\n");
+	over_reading();
+	over_rule(1000);
+	over_rule(0xFFFFFFFFu - CH_OVER_MS / 3);
 
 	printf("charging: the screen's rules\n");
 	rules(1000);

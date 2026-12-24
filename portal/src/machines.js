@@ -3,7 +3,8 @@
 // A hosted page cannot read a computer, so a small script on the machine
 // (tools/board-report.py) sends them, once a minute, with the machine's own
 // token. The token is made on the page, shown once, and kept as its SHA-256.
-// The Board keeps each machine's last report and when it came, nothing more.
+// The Board keeps each machine's last report and when it came, nothing more,
+// but for the coordinator it last named: a report with none leaves that one.
 //
 // A report is data from another computer: every field is checked, texts are
 // cut by a limit and shown escaped, and a report past a limit is refused
@@ -16,6 +17,7 @@ import { refreshRole } from "./auth/oauth.js";
 import { page, notFound } from "./pages/layout.js";
 import { tr } from "./i18n.js";
 import { alarmsForReport } from "./control-room.js";
+import { answersWaiting } from "./decisions.js";
 
 // A machine that sent nothing for this long is silent: its numbers leave the
 // stations, and the page says when it was last seen
@@ -102,7 +104,9 @@ function deviceUse(l, t) {
     if (w.error) return w;
     if (!whole(u.n) || u.n < 1) return { error: `a use's "n" is 1 to ${LIMITS.count}` };
     if (!past(u.last, t)) return { error: 'a use\'s "last" is an ISO time in UTC, not in the future' };
-    uses.push({ ...w.ids, n: u.n, last: u.last });
+    // Its first call too, from a reporter that says it
+    if (u.first != null && !(past(u.first, t) && Date.parse(u.first) <= Date.parse(u.last))) return { error: 'a use\'s "first" is an ISO time in UTC, not after its "last"' };
+    uses.push({ ...w.ids, n: u.n, ...(u.first != null ? { first: u.first } : {}), last: u.last });
   }
   let last_use = null;
   if (l.last_use != null) {
@@ -113,6 +117,15 @@ function deviceUse(l, t) {
     last_use = { ...w.ids, at: l.last_use.at };
   }
   return { use: { connected: l.connected, uses, last_use } };
+}
+// The session that coordinates its owner's others on this machine, and when it
+// last said so (its beat). src/for-you.js says what that changes
+function coordinator(c, t) {
+  if (!isObj(c)) return { error: '"coordinator" is an object' };
+  if (!session(c.session) || !c.session) return { error: `the coordinator's "session" is 1 to ${LIMITS.session} letters, digits, _ and -` };
+  if (c.host != null && !session(c.host)) return { error: `the coordinator's "host" is at most ${LIMITS.session} letters, digits, _ and -` };
+  if (!past(c.beat, t)) return { error: 'the coordinator\'s "beat" is an ISO time in UTC, not in the future' };
+  return { coordinator: { session: c.session, host: c.host || "", beat: c.beat } };
 }
 // Who uses the processor: a session with all that it started, or a program by its name
 function usageRow(u) {
@@ -218,6 +231,11 @@ export function checkPayload(x, t = now()) {
     state.sessions = [];
     for (const s of x.sessions) { const c = sessionRow(s, t); if (c.error) return c; state.sessions.push(c.row); }
   }
+  if (x.coordinator != null) {
+    const c = coordinator(x.coordinator, t);
+    if (c.error) return c;
+    state.coordinator = c.coordinator;
+  }
   return { state };
 }
 
@@ -265,7 +283,7 @@ export async function removeMachine(req, env, id) {
 export async function machineReport(req, env) {
   const got = (req.headers.get("Authorization") || "").match(/^Bearer (zbm_[\w-]{20,100})$/);
   if (!got) return json({ error: "no" }, 401);
-  const m = await env.DB.prepare(`SELECT m.id, i.provider_id AS github_id, i.login, rc.checked_at FROM machines m
+  const m = await env.DB.prepare(`SELECT m.id, m.person_id, i.provider_id AS github_id, i.login, rc.checked_at FROM machines m
       JOIN identities i ON i.person_id = m.person_id AND i.provider = 'github' JOIN role_cache rc ON rc.github_id = i.provider_id
     WHERE m.token_hash = ? AND ${OWNER_IS_MAINT}`).bind(await tokenHash(got[1])).first();
   if (!m) return json({ error: "no" }, 401);
@@ -281,13 +299,18 @@ export async function machineReport(req, env) {
   try { x = JSON.parse(body); } catch { return json({ error: "not JSON" }, 400); }
   const c = checkPayload(x, now());
   if (c.error) return json({ error: c.error }, 400);
-  await env.DB.prepare("UPDATE machines SET state = ?, seen_at = ? WHERE id = ?").bind(JSON.stringify(c.state), now(), m.id).run();
+  // The report replaces the kept one, and the coordinator it does not name stays
+  await env.DB.prepare(`UPDATE machines SET seen_at = ?2, state = CASE WHEN json_type(?1, '$.coordinator') IS NULL AND json_type(state, '$.coordinator') IS NOT NULL
+    THEN json_set(?1, '$.coordinator', json_extract(state, '$.coordinator')) ELSE ?1 END WHERE id = ?3`).bind(JSON.stringify(c.state), now(), m.id).run();
   // The answer says which alarms are on and which work goes first, as of 5
   // minutes ago at most, so a watcher and the build queue on the machine ask
   // for nothing more. The report is kept already: a fault here is the Board's,
   // and does not refuse it
   const { alarms, queue } = await alarmsForReport(env).catch(e => { console.error("alarms", e && e.message || e); return {}; });
-  return json({ ok: true, ...(alarms ? { alarms } : {}), ...(queue ? { queue } : {}) });
+  // and which decisions have an answer that waits for its session, so the
+  // watcher can tell that session. Not the answer: its own tool reads it
+  const answered = await answersWaiting(env, m.person_id).catch(e => { console.error("decisions", e && e.message || e); return null; });
+  return json({ ok: true, ...(alarms ? { alarms } : {}), ...(queue ? { queue } : {}), ...(answered ? { decisions: answered } : {}) });
 }
 
 // Every maintainer's machine with its last report, oldest machine first

@@ -199,6 +199,10 @@
   "one": "{n} session stopped at work",
   "other": "{n} sessions stopped at work"
  },
+ "{n} new posts": {
+  "one": "{n} new post",
+  "other": "{n} new posts"
+ },
  "load, on {n} cores": {
   "one": "load, on {n} core",
   "other": "load, on {n} cores"
@@ -206,5 +210,21 @@
  "{n} calls, the last {age} ago": {
   "one": "{n} call, {age} ago",
   "other": "{n} calls, the last {age} ago"
+ },
+ "The exchange, {n} messages": {
+  "one": "The exchange, {n} message",
+  "other": "The exchange, {n} messages"
+ },
+ "There is room for {n} more log files here. A .zip counts as one.": {
+  "one": "There is room for {n} more log file here. A .zip counts as one.",
+  "other": "There is room for {n} more log files here. A .zip counts as one."
+ },
+ "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
+  "one": "There is room for {n} more log file here, and you picked {picked}. Put them in one .zip: it counts as one file.",
+  "other": "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file."
+ },
+ "{n} log files added. Only the developers working on it and maintainers can open them.": {
+  "one": "{n} log file added. Only the developers working on it and maintainers can open it.",
+  "other": "{n} log files added. Only the developers working on it and maintainers can open them."
  }
 }

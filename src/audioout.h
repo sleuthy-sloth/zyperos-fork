@@ -82,6 +82,14 @@ typedef enum {
  * a game's launch until the shelf, its in-game menu included */
 aout_holder aout_headset_holder(bool mp4_heard, bool in_game);
 
+/* The headset's PCM a port plays into, "" for the system's default (the
+ * codec, or its mix with a DAC). A port runs with the launcher and Diatom
+ * gone and MP4 stopped, so the headset is free for it, by the same rule a
+ * game gets it: a cable and Speaker still win. `mp4_stays` is a program MP4
+ * plays on over (your PICO-8): the headset is MP4's there, and one program's
+ * at a time. Never NULL. */
+const char *aout_port_headset(const aout_state *s, bool mp4_stays);
+
 /* Whether the system mixes a device for any number of programs at once: the
  * codec's default ("" or "default", a dmix) and the DAC's AOUT_USB_DEVICE.
  * Anything else is a headset's PCM, one program's at a time. */

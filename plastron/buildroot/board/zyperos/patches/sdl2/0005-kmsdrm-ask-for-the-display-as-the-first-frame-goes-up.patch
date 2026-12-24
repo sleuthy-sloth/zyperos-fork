@@ -1,0 +1,91 @@
+From: ZyperOS
+Subject: [PATCH] kmsdrm: ask for the display as the first frame goes up
+
+SDL asks to be DRM master once, as it makes its window (KMSDRM_GBMInit), and
+sets the display's mode at the first swap. A port's script often shows a
+picture of its own first (tools/splash "splash.png" 4000 &, in most of
+PortMaster's GameMaker ports), an SDL program too, which holds the display
+for those seconds while the game loads beside it. A game whose window was
+made in that time was refused the master and never asked again: every swap
+ended at "Could not set videomode on CRTC.", long after the picture had gone,
+with the game running and heard but never seen (Devolver Bootleg and Shovel
+Knight Pocket Dungeon on the GKD Pixel 2's 1.1.2).
+
+The master is now asked for where it is needed, as the first frame's mode is
+set, so the first swap after the other program let go of the display puts the
+game on it. Once the frame is up it is never asked for again.
+
+And on a panel that is not turned, a first swap that failed left its buffer
+as the front one, so the next swap tried a page flip on a display whose mode
+was never set ("Could not queue pageflip: -13"). That buffer goes back, and
+the next swap sets the mode. The turned output's swap already did.
+---
+--- a/src/video/kmsdrm/SDL_kmsdrmopengles.c
++++ b/src/video/kmsdrm/SDL_kmsdrmopengles.c
+@@ -165,12 +165,14 @@
+         /* On the first swap, immediately present the new front buffer. Before
+            drmModePageFlip can be used the CRTC has to be configured to use
+            the current connector and mode with drmModeSetCrtc */
+-        ret = KMSDRM_drmModeSetCrtc(viddata->drm_fd,
+-                                    dispdata->crtc->crtc_id, fb_info->fb_id, 0, 0,
+-                                    &dispdata->connector->connector_id, 1, &dispdata->mode);
++        ret = KMSDRM_SetFirstFrame(_this, dispdata, fb_info->fb_id);
+ 
+         if (ret) {
+             SDL_LogError(SDL_LOG_CATEGORY_VIDEO, "Could not set videomode on CRTC.");
++            /* Not on the display, so not the front buffer: the next swap is
++               still the first one, and sets the mode, not a page flip */
++            KMSDRM_gbm_surface_release_buffer(windata->gs, windata->next_bo);
++            windata->next_bo = NULL;
+             return 0;
+         }
+     } else {
+--- a/src/video/kmsdrm/SDL_kmsdrmrotate.c
++++ b/src/video/kmsdrm/SDL_kmsdrmrotate.c
+@@ -619,8 +619,7 @@
+         return 0;
+     }
+     if (!r->started) {
+-        if (KMSDRM_drmModeSetCrtc(viddata->drm_fd, dispdata->crtc->crtc_id, fb->fb_id, 0, 0,
+-                                  &dispdata->connector->connector_id, 1, &dispdata->mode)) {
++        if (KMSDRM_SetFirstFrame(_this, dispdata, fb->fb_id)) {
+             SDL_LogError(SDL_LOG_CATEGORY_VIDEO, "Could not set videomode on CRTC.");
+             return 0;
+         }
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.c
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.c
+@@ -1078,6 +1078,24 @@
+     }
+ 
+     viddata->gbm_init = SDL_FALSE;
++}
++
++/* The window's first frame on the display: its mode, and the frame's buffer.
++
++   Setting a mode is the DRM master's, and KMSDRM_GBMInit() asks to be it once,
++   as the window is made. With SDL_KMSDRM_REQUIRE_DRM_MASTER off a window may
++   be made while another program holds the display (the splash a game's script
++   shows as the game loads), and that one request is refused: asked for
++   nowhere else, the display then stayed out of reach after the other program
++   had let go of it. So it is asked for here, where it is needed. The kernel
++   gives it only while nobody holds it, and a program that has it keeps it. */
++int KMSDRM_SetFirstFrame(_THIS, SDL_DisplayData *dispdata, uint32_t fb_id)
++{
++    SDL_VideoData *viddata = (SDL_VideoData *)_this->driverdata;
++
++    KMSDRM_drmSetMaster(viddata->drm_fd);
++    return KMSDRM_drmModeSetCrtc(viddata->drm_fd, dispdata->crtc->crtc_id, fb_id, 0, 0,
++                                 &dispdata->connector->connector_id, 1, &dispdata->mode);
+ }
+ 
+ static void KMSDRM_DestroySurfaces(_THIS, SDL_Window *window)
+--- a/src/video/kmsdrm/SDL_kmsdrmvideo.h
++++ b/src/video/kmsdrm/SDL_kmsdrmvideo.h
+@@ -157,6 +157,7 @@
+ KMSDRM_FBInfo *KMSDRM_FBFromBO(_THIS, struct gbm_bo *bo);
+ KMSDRM_FBInfo *KMSDRM_FBFromBO2(_THIS, struct gbm_bo *bo, int w, int h);
+ SDL_bool KMSDRM_WaitPageflip(_THIS, SDL_WindowData *windata);
++int KMSDRM_SetFirstFrame(_THIS, SDL_DisplayData *dispdata, uint32_t fb_id);
+ 
+ /****************************************************************************/
+ /* SDL_VideoDevice functions declaration                                    */
