@@ -199,3 +199,7 @@ pm_capabilities() {
   export DEVICE_CAPABILITIES="$(printf '%s\n' $caps | sort -u | tr '\n' ' ' | sed 's/[ \t]*$//')"
 }
 pm_capabilities
+
+# The runtimes a port needs and does not have come before it asks for them:
+# as its script mounts one, and before its patch script runs
+source /mnt/SDCARD/ZyperOS/portmaster/port-runtimes.sh

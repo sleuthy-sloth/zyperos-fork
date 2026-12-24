@@ -47,6 +47,7 @@ sed -e "s#/mnt/SDCARD2#$T/card2#g" -e "s#/mnt/SDCARD#$T/card#g" \
 	"$SRC" > "$PM/control.txt"
 : > "$PM/device_info.txt"
 : > "$PM/funcs.txt"
+cp res/portmaster/port-runtimes.sh "$T/card/ZyperOS/portmaster/"
 cat > "$T/card/ZyperOS/portmaster/device.txt" << 'EOF'
 DISPLAY_WIDTH=640
 DISPLAY_HEIGHT=480

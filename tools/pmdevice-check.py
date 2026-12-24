@@ -121,6 +121,8 @@ def control_copy(root, sandbox):
     moves = (
         ('source /mnt/SDCARD/ZyperOS/portmaster/device.txt',
          f'source {sandbox}/device.txt', True),
+        ('source /mnt/SDCARD/ZyperOS/portmaster/port-runtimes.sh',
+         f'source "{root}/res/portmaster/port-runtimes.sh"', True),
         ('controlfolder="/roms/ports/PortMaster"',
          f'controlfolder="{sandbox}/pm"', True),
         ('/proc/cmdline', f'{sandbox}/cmdline', False),

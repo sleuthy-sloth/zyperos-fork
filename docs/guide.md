@@ -2167,6 +2167,8 @@ If PortMaster closes with an error, ZyperOS says so when it comes back, with the
 
 From 1.1.3, on the GKD Pixel 2, the R36S (and the handhelds on its card) and the BatleXP G350, Stardew Valley draws with the handheld's own OpenGL in place of the gl4es it brings, which takes less of the GPU for the same picture. Every other port keeps the one it brings.
 
+**Runtimes.** Many ports run on a runtime, a file PortMaster downloads as it installs them (Mono, Godot, DotNet). From 1.1.3, a port that needs one that is not on the card gets it at its start, over Wi-Fi: PortMaster's window says which one, its size and how far it is, and the port goes on when it is there. That covers the few ports whose list leaves out a runtime their setup needs, such as Hotline Sanzu, a runtime that was deleted, and one a cut download left half-written. With no Wi-Fi, or no room on the card, the window names every one that is missing, and the port's game files stay as they are. And when a port's setup fails, PortMaster's window says so; with some ports it said the setup was complete, and the game did not start.
+
 A port that does not start usually says why in its own log, `log.txt` in its folder under **ROMs > Ports**: a library, a runtime or a screen size it lacks. [Download logs](#sending-the-logs) carries it for the ten ports that ran last, with PortMaster's own log, so you can send it without taking the card out. When a port's first start sets itself up (converting its textures or patching its game files), the setup's own log goes in beside it too, where the step that failed is told.
 
 <img align="right" width="320" src="../res/readme/ports-controls.png" alt="Controls over a port: the d-pad, A, B, X, L1/R1 and START+SELECT as its README says them">
