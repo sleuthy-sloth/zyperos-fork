@@ -253,13 +253,12 @@ const r36hpromax = once("r36hpromax", RX.w, RX.h, (c) => {
   roundKey(c, PX.x(-57.6), PX.y(29.3), 3.1, false, undefined, RED); roundKey(c, PX.x(57.6), PX.y(29.3), 3.1, false, undefined, RED);
   stick(c, PX.x(-64.1), PX.y(-15.2), 11.1, 7.7, "#d3d5dc", RED);
   stick(c, PX.x(64), PX.y(-15.2), 11.1, 7.7, "#d3d5dc", RED);
-  // the speakers' five slots a side, leaning to the middle at their feet, and the light
+  // the speakers' five slots a side, leaning to the middle at their feet
   c.fillStyle = "#3a3b40";
   [-1, 1].forEach((side) => { for (let i = -2; i <= 2; i++) {
     const x = Math.round(PX.x(side * 60.4)) + i * 3, y = Math.round(PX.y(-32.5)) - 2;
     c.fillRect(x + (side > 0 ? 1 : 0), y, 1, 2); c.fillRect(x + (side > 0 ? 0 : 1), y + 2, 1, 2);
   } });
-  c.fillStyle = "#6a2a28"; c.fillRect(Math.round(PX.x(49.1)), Math.round(PX.y(-2)), 1, 1);
 });
 
 export const HANDS: Record<string, Hand> = {
