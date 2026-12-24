@@ -555,6 +555,12 @@ def display_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
     got = rows()
     check(got == ['Probe', reset, 'Above'], f'{device}: Above has come and Under gone ({got})')
 
+    # Above, which has just come, given a value and hidden again below
+    focus_after(sock, 'up', 'Above')
+    focus_after(sock, 'right')
+    check(nes_rows(card).get('coreopt.NES.stubcore_above') == 'on', f'{device}: a pick of Above, just come, is kept')
+    focus_after(sock, 'down', 'Probe')
+
     # Left and Right, there and back
     for _ in range(2):
         st = focus_after(sock, 'left')
@@ -562,6 +568,12 @@ def display_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
           f'(on "{st.get("focus")}")')
     got = rows()
     check(got == ['Probe', 'Under', reset], f'{device}: Under is back and Above gone ({got})')
+    leave()
+    on = said('stubcore: above=on', dlog_path)
+    open_page()
+    got = rows()
+    check(said('stubcore: above=on', dlog_path) > on and got == ['Probe', 'Under', reset],
+          f'{device}: the next start has the pick of Above, which stays hidden ({got})')
     st = focus_after(sock, 'right')
     check(st.get('focus') == 'Probe', f'{device}: Right, the same (on "{st.get("focus")}")')
 
@@ -581,8 +593,8 @@ def display_walk(sock, ctl, card, llog_path, dlog_path, device, game, core):
     focus_after(sock, 'a', 'Cancel')
     focus_after(sock, 'right', 'Reset')
     ask(sock, 'tap a')
-    check(wait_log(llog_path, 'coreopts: Reset Core Settings, 2 rows of NES forgotten', 5) and not nes_rows(card),
-          f'{device}: {reset} forgets both, the hidden one\'s too ({nes_rows(card)})')
+    check(wait_log(llog_path, 'coreopts: Reset Core Settings, 3 rows of NES forgotten', 5) and not nes_rows(card),
+          f'{device}: {reset} forgets all three, the hidden one\'s too ({nes_rows(card)})')
     check(wait_log(llog_path, 'coreopts: stubcore_under back to off', 2),
           f'{device}: and the running core has the hidden one\'s default')
     st = wait_state(sock, lambda s: s.get('screen') == page and s.get('focus') == 'Under')

@@ -479,9 +479,12 @@ static void report_load(const struct retro_game_info *game)
 	fprintf(stderr, "stubcore: probe=%s\n", v.value ? v.value : "(none)");
 	if (getenv("STUBCORE_DISPLAY")) {
 		struct retro_variable u = { "stubcore_under", NULL };
+		struct retro_variable a = { "stubcore_above", NULL };
 
 		display_update();
 		if (!env(RETRO_ENVIRONMENT_GET_VARIABLE, &u)) u.value = NULL;
+		if (!env(RETRO_ENVIRONMENT_GET_VARIABLE, &a)) a.value = NULL;
+		fprintf(stderr, "stubcore: above=%s\n", a.value ? a.value : "(none)");
 		fprintf(stderr, "stubcore: under=%s\n", u.value ? u.value : "(none)");
 	}
 	if (getenv("STUBCORE_MGBA")) {
