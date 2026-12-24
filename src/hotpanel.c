@@ -10,6 +10,7 @@
 #include "ds/panel.h"
 #include "hotpanel.h"
 #include "platform.h"
+#include "private.h"
 #include "qr.h"
 #include "ui.h"
 #include "keyhints.h"
@@ -101,7 +102,7 @@ static void draw_tile(SDL_Renderer *r, int x, int y, int side, int module, int n
 /* The code on its tile, its quiet zone round it. The tile is `side` units,
  * or the code's own with its quiet zone when `side` is 0, the code centred
  * in it. Returns the tile's side. */
-int hotpanel_code_in(SDL_Renderer *r, int x, int y, int side, int module, const char *qr)
+int hotpanel_code_in_open(SDL_Renderer *r, int x, int y, int side, int module, const char *qr)
 {
 	const unsigned char *m;
 	int n = code(qr, &m), own = (n + 2 * HOT_QUIET) * module;
@@ -111,9 +112,15 @@ int hotpanel_code_in(SDL_Renderer *r, int x, int y, int side, int module, const 
 	return side;
 }
 
+int hotpanel_code_in(SDL_Renderer *r, int x, int y, int side, int module, const char *qr)
+{
+	private_mark();
+	return hotpanel_code_in_open(r, x, y, side, module, qr);
+}
+
 /* The code as big as the tile `side` units across lets it: whole units a
  * module, one module of light between the code and the frame */
-void hotpanel_code_fill(SDL_Renderer *r, int x, int y, int side, const char *qr)
+void hotpanel_code_fill_open(SDL_Renderer *r, int x, int y, int side, const char *qr)
 {
 	const unsigned char *m;
 	int n = code(qr, &m), module = n ? (side - 2 * DS_FRAME) / (n + 2) : 1;
@@ -167,6 +174,7 @@ void hotpanel_draw(SDL_Renderer *r, const hotpanel *p, unsigned now_ms)
 	const ds_rgb g = theme()->ground;
 	int side, kx, room;
 
+	private_mark();         /* the network's password and the PIN, with the code or without */
 	/* The whole screen is this one: the ground under everything */
 	SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 	SDL_SetRenderDrawColor(r, g.r, g.g, g.b, 255);

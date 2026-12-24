@@ -241,7 +241,7 @@ static int tb_rows(menu_row *rows)
 		kind = "failed";
 	}
 	snprintf(g_tb.percent, sizeof g_tb.percent, "%d", g_tb.sending ? reportsend_percent() : 0);
-	rows[TR_QR] = (menu_row){ g_tb.link, g_tb.most, false };
+	rows[TR_QR] = (menu_row){ g_tb.link, g_tb.most, !g_tb.ticket[0] };   /* live: open */
 	rows[TR_HEAD] = (menu_row){ last ? T(S_REPORT_TEST_LAST) : T(S_REPORT_TEST_ROW), tb_legend(), false };
 	rows[TR_STEP + 0] = (menu_row){ T(S_REPORT_TEST_SCAN), NULL, !last && !again };
 	rows[TR_STEP + 1] = (menu_row){ T(S_REPORT_TEST_TEST), NULL, false };
@@ -265,6 +265,7 @@ void testbuild_panel(app *a, const menu_row *rows, int n, mm_pose pose)
 	memset(&p, 0, sizeof p);
 	p.qr = rows[TR_QR].label;
 	p.qr_most = rows[TR_QR].value;
+	p.open = rows[TR_QR].live;
 	p.title = rows[TR_HEAD].label;
 	p.legend = rows[TR_HEAD].value;
 	/* the column as wide as Report a Bug's, so the code is as large */

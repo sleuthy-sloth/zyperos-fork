@@ -561,6 +561,7 @@ static void show_screen(void)
 		draw_picture(&dest, true);
 	}
 	SDL_RenderPresent(ren);
+	plat_frame_shown();
 	SDL_SetRenderTarget(ren, screen_tex);
 }
 
@@ -612,6 +613,10 @@ void plat_present(void)
 	}
 	SDL_SetRenderDrawColor(ren, r, g, b, a);
 }
+
+/* SDL's turned swap queues a flip and does not wait for it, so its landing is
+ * asked of the display's own file */
+bool device_frame_landed(int ms) { return displayback_landed(drm_fd, ms); }
 
 void plat_draw_to_screen(void) { SDL_SetRenderTarget(ren, screen_tex); }
 

@@ -3454,8 +3454,9 @@ static void rec_held(void)
 /* What the capture may see here (src/capshare.h): the launcher is gone, and
  * with no program saying the screen may be seen it is hidden. This one is
  * there as long as the port is, and draws no secret of its own. Over a program
- * that is not to be seen it says nothing, which hides. The menu and the lock
- * over the port are the launcher's, which joins by itself. */
+ * that is not to be seen it is there and never says so, which hides whatever
+ * another says: the menu and the lock over it are the launcher's, which joins
+ * by itself, and have the program's picture behind them. */
 #define CAP_ASK_MS 2000             /* one begun from a phone; one from here is known (RC.runs) */
 
 static int cap_tick(long now)
@@ -3463,11 +3464,10 @@ static int cap_tick(long now)
 	static long due;
 	const int every = RC.runs ? REC_LOOK_MS : CAP_ASK_MS;
 
-	if (!menu_tag || !port_seen(menu_tag)) return -1;
 	if (capsay_on()) capsay_look();
 	if (!capsay_on() && (now - due >= 0 || due - now > every)) {
 		due = now + every;
-		if (capsay_open("portkeys") && !capsay_clear()) capsay_close();
+		if (capsay_open("portkeys") && port_seen(menu_tag) && !capsay_clear()) capsay_close();
 	}
 	return capsay_on() ? -1 : due > now ? (int)(due - now) : 0;
 }

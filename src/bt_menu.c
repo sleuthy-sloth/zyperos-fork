@@ -3,6 +3,7 @@
 #include "bt_menu.h"
 #include "i18n.h"
 #include "keyhints.h"
+#include "private.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -61,7 +62,7 @@ int bt_menu_build(const bt_ui *u, menu_row *out, int max, int visible)
 	                           true };
 
 	for (i = u->top; i < u->n && nrows < max - 2 && i < u->top + visible; i++)
-		out[nrows++] = (menu_row){ u->dev[i].name, u->vals[i], true };
+		out[nrows++] = (menu_row){ private_name(u->dev[i].name), u->vals[i], true };
 
 	/* A footer says something about the list rather than offering anything,
 	 * so it sits under a rule - the same reason and the same shape as the key

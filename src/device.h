@@ -33,6 +33,12 @@ void device_levels_forget(void);   /* optional: nothing */
 void device_display_release(void);   /* optional: nothing */
 void device_display_take(void);   /* optional: nothing */
 
+/* Waits up to `ms` for the frame presented last to be on the panel; false
+ * when it is not there by then. Asked only while something captures the
+ * system and a secret has just left the screen (src/private.h). Where a
+ * present waits for the panel itself there is nothing more to wait for. */
+bool device_frame_landed(int ms);   /* optional: true */
+
 /* How long the launcher may wait for Diatom's next line while a game runs, ms
  * the launcher would wait. A device whose panel Diatom draws on returns them;
  * the host's desk mode, which shows the game's frames in its own window

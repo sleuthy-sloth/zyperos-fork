@@ -16,6 +16,7 @@
 #include "../src/bt.h"
 #include "../src/bt_menu.h"
 #include "legend.h"   /* legend_form: DESIGN.md 11.4's one form */
+#include "private.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -191,7 +192,7 @@ static void rows_are_shaped_like_the_others(void)
 	ck(n == 5, "toggle, two devices, a rule and a note");
 	ck(!strcmp(r[0].label, "Bluetooth") && !strcmp(r[0].value, "On"),
 	   "the toggle leads, the way Wi-Fi's does");
-	ck(!strcmp(r[1].label, "Shokz"), "then the devices");
+	ck(!strcmp(private_plain(r[1].label), "Shokz") && r[1].label != private_plain(r[1].label), "then the devices");
 
 	/* A footer says something about the list rather than offering anything,
 	 * so it sits under a rule - the same reason the key legend does. */

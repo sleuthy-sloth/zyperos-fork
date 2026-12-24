@@ -137,6 +137,7 @@
 #include "mp4art.h"
 #include "mp4lib.h"
 #include "sgdb.h"
+#include "private.h"
 #include "snaps.h"
 #include "snapshelf.h"
 #include "snapview.h"
@@ -210,6 +211,7 @@
 #include "ingame_screen.h"
 #include "stickcal_screen.h"
 #include "sysrec_screen.h"
+#include "capjoin.h"
 #include "sysmenu_screen.h"
 #include "launch_screen.h"
 #include "saver_screen.h"
@@ -3467,6 +3469,9 @@ static void on_game_tick(void)
 {
 	char msg[96];
 
+	/* A recording or a stream that began over the game may look, and a
+	 * pop-up from before it goes: it can name a computer */
+	if (capjoin_behind()) plat_resident_line("OVERLAY\tms=0");
 	/* Developer Mode's SSH, which a game does not end (see dev_ssh_tick) */
 	dev_ssh_tick();
 	/* Night Mode's hour behind the game: Diatom loads its table, and this
@@ -3898,6 +3903,14 @@ static void every_overlay(SDL_Renderer *r)
 {
 	replug_overlay(r);
 	mk_overlay(r);
+}
+
+/* Whatever screen polls the buttons: a capture that began, and how a
+ * recording goes */
+static void every_poll(void)
+{
+	capjoin_poll();
+	sysrec_poll();
 }
 
 static void on_hotkey(const char *key, const char *path)
@@ -4725,6 +4738,7 @@ void snap_record(menu_snap *s, int kind, const char *heading,
 	s->side = (void *)g_menu_side;
 	s->side_w = g_menu_side_w;
 	s->pin_foot = g_menu_pin_foot;
+	s->secret = g_menu_secret;
 	if (panel_is_tiles(kind) || kind == PANEL_CONFIRM) {
 		int i;
 
@@ -4746,6 +4760,7 @@ void snap_draw(app *a, mm_pose pose)
 
 	if (!s->ok || !(pose.alpha > 0.0f)) return;
 	g_snap->frame = g_frame_no;
+	if (s->secret) private_mark();
 	if (panel_is_tiles(s->kind)) {
 		tiles_panel(a, s->kind, s->heading, s->rows, s->marks, s->n, s->sel, pose);
 		return;
@@ -4862,6 +4877,7 @@ void panel_show(app *a, int kind, const char *heading,
 	}
 	snap_record(g_snap, kind, heading, rows, n, sel, fixed_w, accent, vcolors,
 	            visits_all, loop_at, heading_note);
+	if (g_menu_secret) private_mark();
 	if (panel_is_tiles(kind)) tiles_panel(a, kind, heading, rows, g_snap->marks, n, sel, f.panel);
 	else if (kind == PANEL_HOT) hot_panel(a, heading, rows, n, f.panel);
 	else if (kind == PANEL_P2) p2_panel(a, heading, rows, n, sel, accent, f.panel);
@@ -4925,6 +4941,7 @@ void menu_draw_styled(app *a, const menu_style *st, const char *heading,
 	g_menu_side = st->side;
 	g_menu_side_w = st->side_w;
 	g_menu_pin_foot = st->pin_foot;
+	g_menu_secret = st->secret;
 	if (st->row_icon) g_row_icon = st->row_icon;
 	menu_draw_ex(a, heading, rows, n, sel, st->fixed_w,
 	             st->follow_tint ? a->tint : st->accent, st->vcolors, st->visits_all, 0);
@@ -4932,6 +4949,7 @@ void menu_draw_styled(app *a, const menu_style *st, const char *heading,
 	g_menu_side = NULL;
 	g_menu_side_w = 0;
 	g_menu_pin_foot = false;
+	g_menu_secret = false;
 	g_menu_header = NULL;
 	g_row_mark = NULL;
 	g_menu_tabs = NULL;
@@ -7333,6 +7351,10 @@ static int port_menu_main(int argc, char **argv)
 	a.r = plat_renderer();
 	tour_hint_draw_set(keyhints_width, tour_hint);
 	plat_input_init();
+	/* Its own word to a capture: portkeys says the port may be seen, not a
+	 * menu with a network's name. Before its first frame, too. */
+	capjoin_poll();
+	plat_each_poll(capjoin_poll);
 	/* The buttons this menu's alone where portkeys cannot empty the
 	 * stopped program's queues of its presses afterwards (platform.h) */
 	plat_input_alone();
@@ -9300,7 +9322,7 @@ int main(int argc, char *argv[])
 	mk_init(&a);
 	/* ...and a recording of the whole system, which can be older than this
 	 * launcher */
-	plat_each_poll(sysrec_poll);
+	plat_each_poll(every_poll);
 	if (shot_menu_button) mk_wear_menu_button(mb_parse(plat_profile(), shot_menu_button));
 	t_mark("input");
 	/* Nothing is handed in any more. The two-tier lookup this replaces - a

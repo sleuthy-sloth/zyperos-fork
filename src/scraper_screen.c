@@ -16,6 +16,7 @@
 #include "mediatex.h"
 #include "net.h"
 #include "panel.h"
+#include "private.h"
 #include "sgdb.h"
 #include "shelfbuild.h"
 #include "signin_screen.h"
@@ -1269,11 +1270,16 @@ static void scp_settings(scp_view *v)
 	int i, c;
 
 	if (!ss_have_dev()) snprintf(ss, sizeof ss, "%s", T(S_SYSMENU_NOT_IN_BUILD));
-	else if (ss_signed_in()) snprintf(ss, sizeof ss, T(S_SYSMENU_SC_LINKED_AS), ss_user());
+	else if (ss_signed_in()) snprintf(ss, sizeof ss, T(S_SYSMENU_SC_LINKED_AS), private_name(ss_user()));
 	else snprintf(ss, sizeof ss, "%s", T(S_SYSMENU_SC_LINK));
 	if (!sgdb_have_key()) snprintf(sg, sizeof sg, "%s", T(S_SYSMENU_SC_LINK));
 	else if (sgdb_key_state() == SGDB_REFUSED) snprintf(sg, sizeof sg, "%s", T(S_SCRAPER_KEY_REFUSED));
-	else sgdb_key_masked(sg, sizeof sg);
+	else {
+		char tail[sizeof sg];
+
+		sgdb_key_masked(tail, sizeof tail);
+		snprintf(sg, sizeof sg, "%s", private_name(tail));   /* the key's end */
+	}
 	for (i = 0; i < v->n; i++) room += v->s[i].vroom;
 	sys_menu_bytes(room, sz, sizeof sz);
 	snprintf(vs, sizeof vs, "%s \xc2\xb7 %s", snaps_play() ? T(S_SCRAPER_ON) : T(S_SCRAPER_OFF), sz);
@@ -2004,7 +2010,7 @@ static int ss_page_build(void *ctx, menu_row *rows, int max, const char **headin
 		snprintf(status, sizeof status, TN(S_SCRAPER_SS_LEFT_TODAY, ss_run_left()),
 		         ss_run_left());
 	else snprintf(status, sizeof status, "%s", T(S_SCRAPER_SS_LINKED));
-	return sys_menu_ss_rows(ss_have_dev(), ss_signed_in() ? ss_user() : NULL, status,
+	return sys_menu_ss_rows(ss_have_dev(), ss_signed_in() ? private_name(ss_user()) : NULL, status,
 	                        rows, ids);
 }
 
@@ -2016,7 +2022,7 @@ static menu_result ss_page_key(app *a, void *ctx, in_button key, int sel)
 	int n;
 
 	if (key != IN_ACCEPT) return MENU_STAY;
-	n = sys_menu_ss_rows(ss_have_dev(), ss_signed_in() ? ss_user() : NULL, NULL, rows, ids);
+	n = sys_menu_ss_rows(ss_have_dev(), ss_signed_in() ? private_name(ss_user()) : NULL, NULL, rows, ids);
 	if (sel < 0 || sel >= n) return MENU_STAY;
 	if (ids[sel] == SSP_ACCOUNT) {
 		r = ss_signin_screen(a);

@@ -494,6 +494,7 @@ void link_panel(app *a, const char *heading, const menu_row *rows, int n, int se
 	for (i = 0; i < LINKPANEL_LINES; i++) p.lines[i] = rows[1 + i].label;
 	p.dots = rows[4].label != NULL;
 	p.code = rows[5].label;
+	p.secret = rows[5].live;
 	if (p.code && !strncmp(p.code, LINKPANEL_QR_MARK, 2)) {
 		p.qr = p.code + 2;
 		p.code = NULL;

@@ -10,6 +10,7 @@
 #include "design.h"
 #include "net.h"
 #include "panel.h"
+#include "private.h"
 #include "rafetch.h"
 #include "sgdb.h"
 #include "ss.h"
@@ -197,7 +198,7 @@ static int ra_build(void *ctx, menu_row *rows, int max, const char **heading)
 	(void)ctx;
 	(void)max;
 	*heading = "RetroAchievements";
-	sys_menu_ra_value(ra_signed_in() ? ra_user() : NULL, g_ra_again, account, sizeof account);
+	sys_menu_ra_value(ra_signed_in() ? private_name(ra_user()) : NULL, g_ra_again, account, sizeof account);
 	return sys_menu_ra_rows(account, chv_progress_popups(), rows, ids);
 }
 
@@ -285,7 +286,7 @@ static int sgdb_build(void *ctx, menu_row *rows, int max, const char **heading)
 	(void)max;
 	*heading = "SteamGridDB";
 	sgdb_key_masked(masked, sizeof masked);
-	return sys_menu_sgdb_rows(sgdb_have_key() ? masked : NULL, sgdb_status_shown(),
+	return sys_menu_sgdb_rows(sgdb_have_key() ? private_name(masked) : NULL, sgdb_status_shown(),
 	                          rows, ids);
 }
 

@@ -52,6 +52,9 @@ typedef struct dt_page_ops {
 	/* A shot of it (devtools_shot): `what` its id, or a state of its own
 	 * ("buttons-test"); false for a name it does not know */
 	bool (*shot)(app *a, const char *what);
+	/* Addresses, network names or raw logs in its body: the page is private
+	 * whole (src/private.h) */
+	bool secret;
 } dt_page_ops;
 
 extern const dt_page_ops devtools_buttons_ops;

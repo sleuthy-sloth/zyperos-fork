@@ -27,6 +27,8 @@ typedef struct {
 	const char *code;                      /* under it, the host's code; NULL for none */
 	const char *qr;                        /* or a QR code of this text in its place (Sync's
 	                                        * Pair From Away: the handheld's device ID) */
+	bool        secret;                    /* its lines are private: a device's ID to compare
+	                                        * (src/private.h); a code of either kind always is */
 	const char *lines[LINKPANEL_LINES];    /* under it, NULL for none */
 	bool        dots;                      /* waiting: three dots, going round */
 	const char *hosts[LINKPANEL_HOSTS];    /* the hosts found, as rows */

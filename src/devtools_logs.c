@@ -497,4 +497,5 @@ static bool shot(app *a, const char *what)
 const dt_page_ops devtools_logs_ops = {
 	.enter = enter, .leave = leave, .keys = keys, .back = back, .body = body, .snap = snap,
 	.line = line, .tick = tick, .wants_run = no_run, .run = NULL, .shot = shot,
+	.secret = true,
 };

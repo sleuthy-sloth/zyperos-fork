@@ -233,7 +233,7 @@ static int report_rows(menu_row *rows)
 		break;
 	case RS_NONE:    break;
 	}
-	rows[RR_QR] = (menu_row){ g_rl.f.link, g_rl.f.most, false };
+	rows[RR_QR] = (menu_row){ g_rl.f.link, g_rl.f.most, !g_rl.f.ticket[0] };   /* live: open */
 	rows[RR_WORDS] = g_rl.idea ? (menu_row){ T(S_REPORT_IDEA_ROW), T(S_REPORT_IDEA_SCAN), false }
 	                           : (menu_row){ T(S_REPORT_ROW), T(S_REPORT_SCAN), false };
 	rows[RR_ADDR] = (menu_row){ REPORT_ADDR, status, !g_rl.idea && reportsend_stage() == RS_SENT };
@@ -252,6 +252,7 @@ void report_panel(app *a, const menu_row *rows, int n, mm_pose pose)
 	memset(&p, 0, sizeof p);
 	p.qr = rows[RR_QR].label;
 	p.qr_most = rows[RR_QR].value;
+	p.open = rows[RR_QR].live;
 	p.title = rows[RR_WORDS].label;
 	p.line = rows[RR_WORDS].value;
 	p.addr = rows[RR_ADDR].label;

@@ -9,6 +9,7 @@
 #include "devmode.h"
 #include "usbport.h"
 #include "hotpanel.h"   /* hotpanel_code: the QR codes on the last page */
+#include "private.h"
 #include "lastboot.h"
 #include "ingame_screen.h"
 #include "levels.h"
@@ -224,7 +225,7 @@ static void support_header(app *a, const SDL_Rect *r)
 	int foot = r->y + (g_sup.side > r->h ? r->h : g_sup.side);
 	int ny = foot - 2 * line, y = r->y;
 
-	hotpanel_code_fill(a->r, r->x, r->y, g_sup.side, g_sup_page ? SUPPORT_TIP_QR : SUPPORT_DISCORD_QR);
+	hotpanel_code_fill_open(a->r, r->x, r->y, g_sup.side, g_sup_page ? SUPPORT_TIP_QR : SUPPORT_DISCORD_QR);
 	for (i = 0; i < p->nlines; i++, y += line)
 		ui_text(a->r, fs, p->lines[i], x, ui_line_y(UI_F_META, y), -1, UI_TEXT_SOFT);
 	/* the name and the address at the tile's foot, or under the words */
@@ -313,7 +314,7 @@ void about_refresh(about_view *v, unsigned now)
 		v->primed = true;
 		v->refreshed = now;
 		snprintf(v->addr, sizeof v->addr, "%s", ws == WIFI_CONNECTED
-		         ? (ip[0] ? ip : T(S_ABOUT_NO_ADDRESS_YET)) : T(S_ABOUT_NOT_CONNECTED));
+		         ? (ip[0] ? private_name(ip) : T(S_ABOUT_NO_ADDRESS_YET)) : T(S_ABOUT_NOT_CONNECTED));
 		about_read(&v->info, P_CARD, plat_battery_info_path());
 		v->ndetails = about_detail_rows(&v->info, v->details, &v->values);
 		/* After the six, on a handheld built with more than one panel

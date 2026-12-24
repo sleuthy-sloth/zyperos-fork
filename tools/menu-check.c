@@ -19,6 +19,7 @@
 #include "../src/sidelights.h"
 #include "../src/fnswitch.h"
 #include "legend.h"   /* legend_form: DESIGN.md 11.4's one form */
+#include "private.h"
 
 #include <stdio.h>
 #include <stdbool.h>
@@ -107,7 +108,7 @@ static void scanning_state(void)
 	printf("scanning, two saved networks:\n");
 	ck(n == 5, "switch, two networks, rule, note");
 	ck(live_count(rows, n) == 3, "switch and both networks are choosable");
-	ck(!strcmp(rows[1].label, "ReinFi"), "the first saved network is listed");
+	ck(!strcmp(private_plain(rows[1].label), "ReinFi") && rows[1].label != private_plain(rows[1].label), "the first saved network is listed");
 	ck(!strcmp(rows[1].value, "Saved"), "no signal word before the scan lands");
 	ck(rule_at(rows, n) == 3, "rule after the networks");
 	ck(!strcmp(rows[4].label, "Scanning..."), "footer says what is happening");

@@ -13,6 +13,7 @@
 #include "hotpanel.h"
 #include "linkpanel.h"
 #include "platform.h"
+#include "private.h"
 #include "ui.h"
 
 /* The panel's air and its gaps, on the grid. As wide as Player 2's page with
@@ -131,6 +132,7 @@ void linkpanel_draw(SDL_Renderer *r, const linkpanel *p, bool lift, unsigned now
 		ui_text(r, ui_font(UI_F_TITLE), g.big[i], cx, ui_line_y(UI_F_TITLE, g.big_y + i * big), 0, UI_TEXT);
 	if (g.nbig > 1) ui_fit_drawn(p->big);
 	/* The code in **title** **accent-ink**, its letters tabular */
+	if (p->secret || (p->code && *p->code)) private_mark();
 	if (p->code && *p->code)
 		ui_text_tabular(r, ui_font(UI_F_TITLE), p->code, cx, ui_line_y(UI_F_TITLE, g.code_y), 0,
 		                ui_col(th->accent_ink, 255));

@@ -59,6 +59,7 @@
 #include "powerhold.h"
 #include "pwron.h"
 #include "powerscreens.h"
+#include "private.h"
 #include "radl_screen.h"
 #include "dl_screen.h"
 #include "dlq.h"
@@ -1270,7 +1271,7 @@ int menu_build(app *a, screen_id screen, int sys,
 	/* Asked once. The cache is why - see menu_wifi - and three rows used to
 	 * ask separately, which is how it got expensive in the first place. */
 	u.wifi  = menu_wifi(ss, sizeof ss);
-	u.ssid  = ss;
+	u.ssid  = private_name(ss);
 	u.games = screen == SCREEN_GAMES;
 	u.developer  = dev_row_on();
 	u.dev_switch = usblink_dev_image();
@@ -1357,10 +1358,10 @@ int menu_build(app *a, screen_id screen, int sys,
 
 		u.ss_no_key = !ss_have_dev();
 		u.ss_in     = ss_signed_in();
-		u.ss_name   = u.ss_in ? ss_user() : NULL;
+		u.ss_name   = u.ss_in ? private_name(ss_user()) : NULL;
 		u.ss_again  = ss_sign_in_again();
 		u.ra_in     = ra_signed_in();
-		u.ra_name   = u.ra_in ? ra_user() : NULL;
+		u.ra_name   = u.ra_in ? private_name(ra_user()) : NULL;
 		u.ra_again  = ra_sign_in_again();
 		/* A check the page started may have ended after it closed */
 		sgdb_try_poll();
@@ -1456,7 +1457,7 @@ int menu_build(app *a, screen_id screen, int sys,
 						}
 				}
 			}
-			u.bt_name = btname[0] ? btname : NULL;
+			u.bt_name = btname[0] ? private_name(btname) : NULL;
 		}
 	}
 	menu_choices(a, sys, u.games);

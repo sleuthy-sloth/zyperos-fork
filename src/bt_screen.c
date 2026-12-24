@@ -8,6 +8,7 @@
 #include "menu.h"
 #include "mp4c.h"
 #include "panel.h"
+#include "private.h"
 #include "ui.h"
 #include "uisound.h"
 #include "zyperdraw.h"
@@ -62,7 +63,7 @@ static bool bt_forget_asked(app *a, const bt_device *d)
 {
 	char q[256];
 
-	cq_text(CQ_BT_FORGET, q, sizeof q, d->name[0] ? d->name : d->mac);
+	cq_text(CQ_BT_FORGET, q, sizeof q, private_name(d->name[0] ? d->name : d->mac));
 	return confirm_ask(a, CQ_BT_FORGET, q);
 }
 

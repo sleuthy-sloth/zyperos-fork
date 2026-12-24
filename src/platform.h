@@ -831,6 +831,10 @@ void plat_set_overlay(void (*fn)(SDL_Renderer *r));   /* shared: platform.c */
 /* The overlay for a frame that skipped plat_draw_osd: each device's
  * plat_present calls it before it shows the frame */
 void plat_overlay_present(SDL_Renderer *r);   /* shared: platform.c */
+/* Each frame a plat_present puts on the panel, right after it is presented:
+ * a capture of the system may look again once the last frame with a secret
+ * has left the panel (src/private.h) */
+void plat_frame_shown(void);   /* shared: platform.c */
 /* The renderer the bar is drawn with is about to be destroyed: its texture
  * goes now, and the next plat_draw_osd makes one on whatever renderer it is
  * given. Each device's plat_video_quit calls this before SDL_DestroyRenderer;
@@ -840,7 +844,8 @@ void plat_osd_forget(void);   /* shared: platform.c */
  * UINT32_MAX while none is showing: the coming frame while it slides in or
  * fades out (src/osdbar.h has its timing), the start of the fade while it
  * holds. A launcher that only redraws when something changes asks this, or
- * the bar would freeze half faded until the next unrelated redraw. */
+ * the bar would freeze half faded until the next unrelated redraw. The coming
+ * frame too while a capture of the system waits for one (src/private.h). */
 Uint32 plat_osd_until(void);   /* shared: platform.c */
 
 /* POWER, a press or a hold (src/powerhold.h), for every loop that reads the

@@ -3,6 +3,7 @@
 #include "displayback.h"
 
 #include <errno.h>
+#include <poll.h>
 #include <stddef.h>
 #include <string.h>
 #include <sys/ioctl.h>
@@ -366,4 +367,11 @@ int displayback_give(displayback_splash *s, int fd, void (*tell)(void),
 
 	if (fd >= 0) displayback_ioctl(fd, DB_DROP_MASTER, NULL);
 	return took;
+}
+
+bool displayback_landed(int fd, int max_ms)
+{
+	struct pollfd p = { .fd = fd, .events = POLLIN };
+
+	return fd >= 0 && poll(&p, 1, max_ms) == 1 && (p.revents & POLLIN);
 }

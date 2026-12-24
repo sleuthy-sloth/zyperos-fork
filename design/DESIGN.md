@@ -13911,3 +13911,31 @@ from `tools/designdef.py`; the pictures from `tools/board-art.py`.
 **Checks.** `portal/test/notify.test.js` (the news, the marks, the language, a
 title that is markup, and nothing a mail program refuses) and
 `portal/test/email.test.js` (the sign-in letter).
+
+### 11.95 Private screens
+
+A recording or a stream of the whole system never holds what lets somebody in,
+or who and where the player is. **A screen with either is hidden whole**: the
+picture is a card and the sound is silence. The handheld's own screen is the
+same with a capture and without, so nobody has to wonder what changed.
+
+**Hidden**: everything typed, on the keyboard and the number pad, as a name is
+typed on the keys a password is; a password, a PIN, a code to compare and a QR
+code that lets somebody in; the names of networks, accounts, computers, phones
+and headsets, and addresses. **Shown**: a QR code of a page anybody may open,
+a handheld's own name in the Link Cable and in Sync, the player's games.
+
+**It is the frame that is hidden, not the page.** MENU is hidden while a row
+with a network's name is in view and is back as it leaves. What draws the
+secret says so as it draws (`private_mark`, src/private.h), and a name carries
+its own mark into whatever text it ends up in (`private_name`). So a panel
+that leaves, a jump to another screen and a message need nothing of their own.
+
+**The order holds at both ends.** The first frame with a secret goes on the
+panel once the capture has said that it is hidden, a tenth of a second at the
+most; with no answer the frame is black, and the next one asks again. The
+capture looks again after three frames without one have reached the panel.
+With no capture all of it costs a test of one variable.
+
+**A new screen** with a secret calls one of the two. `make check-private`
+fails while it does not.

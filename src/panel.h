@@ -162,6 +162,9 @@ typedef struct {
 	 * list sets it, so what the choice under the cursor does stays in view
 	 * (menu_pick); elsewhere a long list's footer goes round with it. */
 	bool     pin_foot;
+	/* A password, a PIN or a code in the rows or the header: every frame
+	 * of the panel is private, as it leaves too (src/private.h) */
+	bool     secret;
 	/* Every row reachable by the cursor, dead ones too, where `live` says
 	 * how a row reads rather than whether it can be chosen: the
 	 * Achievements tab's list, whose unearned rows are quieter and still

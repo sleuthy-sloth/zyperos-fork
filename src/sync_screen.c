@@ -21,6 +21,7 @@
 #include "loadstate.h"
 #include "panel.h"
 #include "platform.h"
+#include "private.h"
 #include "rafetch.h"
 #include "shelfbuild.h"
 #include "stats.h"
@@ -176,6 +177,7 @@ static bool engine_up(app *a, const char *heading)
 typedef struct {
 	const char *big, *lines[3], *code, *legend;
 	bool dots;
+	bool secret;            /* a device's ID in the lines (src/private.h) */
 	const char *rows[LINKPANEL_HOSTS];
 	int nrows, sel;
 } page_view;
@@ -188,7 +190,7 @@ static void page_draw_at(app *a, const char *heading, const page_view *pv, float
 	rows[n++] = (menu_row){ pv->big, NULL, false };
 	for (i = 0; i < 3; i++) rows[n++] = (menu_row){ pv->lines[i], NULL, false };
 	rows[n++] = (menu_row){ pv->dots ? "..." : NULL, NULL, false };
-	rows[n++] = (menu_row){ pv->code, NULL, false };
+	rows[n++] = (menu_row){ pv->code, NULL, pv->secret };
 	for (i = 0; i < pv->nrows && i < LINKPANEL_HOSTS; i++) rows[n++] = (menu_row){ pv->rows[i], NULL, true };
 	rows[n++] = MENU_NOTE(pv->legend ? pv->legend : "");
 	tick_tint(a);
@@ -455,6 +457,7 @@ static bool hub_wait_page(app *a, const syncd_found *f, syncd_job j)
 		syncd_hub_kind hs = syncd_hub_state(name, sizeof name, id, sizeof id);
 		const char *who = name[0] ? name : f->name[0] ? f->name : f->addr[0] ? f->addr : f->short_id;
 
+		who = private_name(who);
 		if (pk == PK_GONE) break;
 		if (syncd_job_now(j) == SYNCD_JOB_FAILED || (confirm && syncd_job_now(confirm) == SYNCD_JOB_FAILED)) {
 			uisound_play(DS_SOUND_DENY);
@@ -479,6 +482,7 @@ static bool hub_wait_page(app *a, const syncd_found *f, syncd_job j)
 			snprintf(idline, sizeof idline, T(S_SYNC_SERVER_CHECK), two);
 			pv.big = big;
 			pv.lines[0] = idline;
+			pv.secret = true;
 			pv.legend = legend2("A", S_SYNC_HINT_SAME, "B", S_KEYHINT_STOP);
 			if (pk == PK_A) {
 				if ((confirm = syncd_hub_confirm())) uisound_play(DS_SOUND_ACCEPT);
@@ -497,6 +501,7 @@ static bool hub_wait_page(app *a, const syncd_found *f, syncd_job j)
 			snprintf(idline, sizeof idline, T(S_SYNC_SERVER_ID), self_short);
 			pv.big = big;
 			pv.lines[0] = idline;
+			pv.secret = true;
 			pv.lines[1] = T(S_SYNC_SERVER_AUTO);
 			pv.lines[2] = T(S_SYNC_SERVER_AUTO2);
 			pv.dots = true;
@@ -547,7 +552,7 @@ static int found_build(void *ctx, menu_row *rows, int max, const char **heading)
 		const char *label = f->name[0] ? f->name : f->addr[0] ? f->addr : f->short_id;
 
 		pg->sound[n] = MENU_SND_OWN;   /* A's sound is the pick's (found_key) */
-		rows[n] = (menu_row){ label, label == f->short_id ? NULL : f->short_id, true };
+		rows[n] = (menu_row){ private_name(label), label == f->short_id ? NULL : private_name(f->short_id), true };
 		snprintf(pg->key[n], SYNCD_ID, "%s", f->id);
 		if (was[0] && !strcmp(was, f->id)) at = n;
 		n++;
@@ -648,7 +653,7 @@ static bool away_page(app *a)
 
 			if (js == SYNCD_JOB_DONE) {
 				uisound_play(DS_SOUND_REWARD);
-				snprintf(big, sizeof big, T(S_SYNC_LINKED), name);
+				snprintf(big, sizeof big, T(S_SYNC_LINKED), private_name(name));
 				page_end(a, lv, heading, big, T(S_SYNC_LINKED_LINE));
 				linked = true;
 				break;
@@ -658,7 +663,7 @@ static bool away_page(app *a)
 				page_end(a, lv, heading, T(S_SYNC_DID_NOT_ANSWER), NULL);
 				break;
 			}
-			snprintf(big, sizeof big, T(S_SYNC_LINKING), name);
+			snprintf(big, sizeof big, T(S_SYNC_LINKING), private_name(name));
 			pv.big = big;
 			pv.dots = true;
 			pv.legend = legend2("B", S_KEYHINT_CLOSE, NULL, S_COUNT);
@@ -673,12 +678,13 @@ static bool away_page(app *a)
 		} else if (asking) {
 			char two[24];
 
-			snprintf(big, sizeof big, T(S_SYNC_ASKS), name);
+			snprintf(big, sizeof big, T(S_SYNC_ASKS), private_name(name));
 			pv.big = big;
 			/* Its ID, to compare with its page: a name is anyone's to tell */
 			id_two_groups(id, two, sizeof two);
 			snprintf(idline, sizeof idline, T(S_SYNC_SERVER_CHECK), two);
 			pv.lines[0] = idline;
+			pv.secret = true;
 			pv.legend = legend2("A", S_SYNC_HINT_ACCEPT, "B", S_KEYHINT_STOP);
 			if (pk == PK_A) {
 				if ((adding = syncd_away_accept(id, name))) uisound_play(DS_SOUND_ACCEPT);
@@ -688,6 +694,7 @@ static bool away_page(app *a)
 		} else {
 			if (text) {
 				pv.lines[0] = groups[0];
+				pv.secret = true;
 				pv.lines[1] = groups[1];
 				pv.lines[2] = T(S_SYNC_AWAY_WAIT);
 			} else {
@@ -813,7 +820,7 @@ static int devices_build(void *ctx, menu_row *rows, int max, const char **headin
 	pg->ndev = syncd_devices(pg->dev, SYNCD_DEVICES);
 	for (i = 0; i < pg->ndev; i++) {
 		pg->sound[n] = 0;
-		rows[n++] = (menu_row){ pg->dev[i].name, device_value(pg, i), true };
+		rows[n++] = (menu_row){ private_name(pg->dev[i].name), device_value(pg, i), true };
 	}
 	if (n) rows[n++] = MENU_RULE;
 	pg->sound[n] = 0;
@@ -833,7 +840,7 @@ static menu_result devices_key(app *a, void *ctx, in_button key, int sel)
 		char q[256];
 
 		if (pg->remove_job) return MENU_STAY;
-		cq_text(CQ_SYNC_STOP, q, sizeof q, pg->dev[sel].name);
+		cq_text(CQ_SYNC_STOP, q, sizeof q, private_name(pg->dev[sel].name));
 		if (confirm_ask(a, CQ_SYNC_STOP, q) && (pg->remove_job = syncd_device_remove(pg->dev[sel].id)))
 			snprintf(pg->removing, sizeof pg->removing, "%s", pg->dev[sel].id);
 		return MENU_CHANGED;
@@ -889,7 +896,7 @@ static int page_build(void *ctx, menu_row *rows, int max, const char **heading)
 	(void)max;
 	*heading = T(S_SYNC_ROW);
 	syncd_value(pg->status, sizeof pg->status);
-	if (nd == 1) snprintf(pg->devices, sizeof pg->devices, "%s", d[0].name);
+	if (nd == 1) snprintf(pg->devices, sizeof pg->devices, "%s", private_name(d[0].name));
 	else if (nd) snprintf(pg->devices, sizeof pg->devices, TN(S_SYNC_DEVICES_COUNT, nd), nd);
 	else snprintf(pg->devices, sizeof pg->devices, "%s", T(S_SYNC_DEVICES_NONE));
 	for (g = 0; g < SG_COUNT; g++) on += (m >> g) & 1;
@@ -1554,6 +1561,7 @@ bool sync_shot(app *a, const char *k)
 			snprintf(idline, sizeof idline, T(S_SYNC_SERVER_CHECK), two);
 			pv.big = big;
 			pv.lines[0] = idline;
+			pv.secret = true;
 			pv.dots = false;
 			pv.legend = legend2("A", S_SYNC_HINT_SAME, "B", S_KEYHINT_STOP);
 		} else if (!strcmp(k, "computer-sharing")) {
@@ -1566,6 +1574,7 @@ bool sync_shot(app *a, const char *k)
 			snprintf(idline, sizeof idline, T(S_SYNC_SERVER_ID), self_short);
 			pv.big = big;
 			pv.lines[0] = idline;
+			pv.secret = true;
 			pv.lines[1] = T(S_SYNC_SERVER_AUTO);
 			pv.lines[2] = T(S_SYNC_SERVER_AUTO2);
 		}
@@ -1601,6 +1610,7 @@ bool sync_shot(app *a, const char *k)
 		snprintf(g1, sizeof g1, "%s", syncd_self_id() + 32);
 		if (!strcmp(k, "away-text")) {
 			pv.lines[0] = g0;
+			pv.secret = true;
 			pv.lines[1] = g1;
 			pv.lines[2] = T(S_SYNC_AWAY_WAIT);
 		} else {
@@ -1616,11 +1626,12 @@ bool sync_shot(app *a, const char *k)
 		char id[SYNCD_ID], two[24];
 
 		syncd_away_pending(id, sizeof id, name, sizeof name);
-		snprintf(big, sizeof big, T(S_SYNC_ASKS), name);
+		snprintf(big, sizeof big, T(S_SYNC_ASKS), private_name(name));
 		pv.big = big;
 		id_two_groups("AIR6LPZ-7K4PTTV-UXQSMUU-CPQ5YWH-OEDFIIQ-JUG777G-2YQXXR5-YD6AWQR", two, sizeof two);
 		snprintf(idline, sizeof idline, T(S_SYNC_SERVER_CHECK), two);
 		pv.lines[0] = idline;
+		pv.secret = true;
 		pv.legend = legend2("A", S_SYNC_HINT_ACCEPT, "B", S_KEYHINT_STOP);
 		page_draw_at(a, T(S_SYNC_AWAY), &pv, 1.0f, false);
 		return true;

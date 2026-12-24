@@ -1392,7 +1392,9 @@ def check(out, posts):
     for page in pages:
         text = page.read_text(encoding="utf-8")
         rel = page.relative_to(out)
-        if re.search(r'href="https://github\.com/tarikbc/ZyperOS/(?:blob|raw)/[^\"]+\.md(?:[#?][^\"]*)?"', text):
+        # A page of the developer docs is made from a file of the repository
+        # and links to it, and to the files it names: `make check-docs` holds those
+        if rel.parts[0] != "docs" and re.search(r'href="https://github\.com/tarikbc/ZyperOS/(?:blob|raw)/[^\"]+\.md(?:[#?][^\"]*)?"', text):
             problems.append("%s: a GitHub Markdown help link; use an on-site guide" % rel)
         for ld in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S):
             try:
@@ -1402,6 +1404,9 @@ def check(out, posts):
         base = re.search(r'<base href="(/[^"]*)">', text)
         base = base.group(1) if base else None
         for href in re.findall(r'\b(?:href|src|srcset)="([^"]+)"', text):
+            # A link to this site by its whole address is followed as any other
+            if href.startswith(SITE + "/"):
+                href = href[len(SITE):]
             if re.match(r"(https?:|mailto:|data:)", href):
                 continue
             if href.partition("#")[0].partition("?")[0] in redirected:

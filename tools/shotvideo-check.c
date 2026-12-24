@@ -83,6 +83,8 @@ bool sfx_bend_target(SDL_Renderer *r, int w, int h) { (void)r; (void)w; (void)h;
 void wdog_feed(void) { }
 /* The volume bar over the frame: none up */
 void plat_overlay_present(SDL_Renderer *r) { (void)r; }
+/* No capture of the system to tell (src/private.h) */
+void plat_frame_shown(void) { }
 
 static void signal_splash(int sig) { (void)sig; }
 
