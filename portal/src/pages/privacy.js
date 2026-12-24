@@ -60,6 +60,7 @@ export async function deleteAccount(req, env) {
     // What their tools asked them, with the words of others in it
     db.prepare("DELETE FROM decision_steps WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM decisions WHERE person_id = ?").bind(p.id),
+    db.prepare("DELETE FROM pull_holds WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM updates WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM follows WHERE person_id = ?").bind(p.id),
     db.prepare("DELETE FROM claim_people WHERE person_id = ?").bind(p.id),

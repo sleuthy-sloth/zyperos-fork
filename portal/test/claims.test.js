@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, signedIn, request, person } from "./helpers.js";
 import { expireClaims } from "../src/claims.js";
+import { toolToken, session, tool } from "./oauth-helpers.js";
 
 beforeEach(wipe);
 const one = (sql, ...b) => env.DB.prepare(sql).bind(...b).first();
@@ -142,5 +143,91 @@ describe("claims stay honest", () => {
     expect((await act(y, "claim/decline", a)).status).toBe(404);
     await act(y, "claim/decline", m);
     expect(await one("SELECT COUNT(*) AS n FROM claims")).toEqual({ n: 0 });
+  });
+  it("a declined ask hears why: the design while it is needed, the maintainer once it is agreed", async () => {
+    const [a, aid] = await signedIn("kai", { github: "kai-dev" }), [m] = await signedIn("tarik", { github: "tarikbc", maint: true });
+    const x = await request({ status: "accepted" }), y = await request({ status: "accepted" });
+    await env.DB.prepare("UPDATE requests SET needs_design = 1").run();
+    await act(x, "claim", a); await act(y, "claim", a);
+    await act(x, "claim/decline", m);
+    await act(y, "needs-design", m);
+    await act(y, "claim/decline", m);
+    expect(await told(aid)).toEqual([`Not yet: #${x} needs its design agreed before work starts.`, `Not yet: a maintainer did not approve the ask to work on #${y}.`]);
+  });
+});
+
+describe("when the design is agreed", () => {
+  const DESIGN = id => env.DB.prepare("UPDATE requests SET needs_design = 1 WHERE id = ?").bind(id).run();
+  const lines = async id => (await env.DB.prepare("SELECT text, step FROM events WHERE request_id = ? ORDER BY id").bind(id).all()).results.map(e => [e.text, e.step]);
+  const inbox = async cookie => (await call("/board/inbox", { cookie })).text();
+  let m, id;
+  beforeEach(async () => { [m] = await signedIn("tarik", { github: "tarikbc", maint: true }); id = await request({ status: "accepted", title: "The <lamp>" }); await DESIGN(id); });
+  it("a maintainer's own claim starts at once: approved, in progress, one line in the history, and followers hear it once", async () => {
+    const fan = await person("fan");
+    await env.DB.prepare("INSERT INTO follows (request_id, person_id) VALUES (?, ?)").bind(id, fan).run();
+    await act(id, "claim", m);
+    expect(await one("SELECT approved FROM claims WHERE request_id = ?", id)).toEqual({ approved: 0 });
+    const before = (await lines(id)).length;
+    await act(id, "needs-design", m);
+    expect(await one("SELECT status, needs_design FROM requests WHERE id = ?", id)).toEqual({ status: "progress", needs_design: 0 });
+    expect(await one("SELECT approved FROM claims WHERE request_id = ?", id)).toEqual({ approved: 1 });
+    expect((await lines(id)).slice(before)).toEqual([["Design is agreed. tarik works on it", "progress"]]);
+    expect(await told(fan)).toEqual(["tarik is working on it."]);
+    expect(await inbox(m)).not.toContain("Asks to work on an item");
+    expect(await (await call(`/board/${id}`, { headers: { "accept-language": "pt-BR" } })).text()).toContain("Design definido. tarik trabalha nisso");
+  });
+  it("it is the same whichever maintainer agreed the design, and that is one they hear of", async () => {
+    const [b, bid] = await signedIn("ana", { github: "ana", maint: true });
+    await act(id, "claim", b); await act(id, "needs-design", m);
+    expect(await one("SELECT status FROM requests WHERE id = ?", id)).toEqual({ status: "progress" });
+    expect((await lines(id)).at(-1)[0]).toBe("Design is agreed. ana works on it");
+    expect(await told(bid)).toEqual(["ana is working on it."]);
+  });
+  it("another person's claim stays an ask, which To review lists until it is approved", async () => {
+    const [d] = await signedIn("kai", { github: "kai-dev" });
+    await act(id, "claim", d);
+    // Before that it waits for the design, not for an OK
+    expect(await inbox(m)).not.toContain("Asks to work on an item");
+    await act(id, "needs-design", m);
+    expect(await one("SELECT status FROM requests WHERE id = ?", id)).toEqual({ status: "accepted" });
+    expect(await one("SELECT approved FROM claims WHERE request_id = ?", id)).toEqual({ approved: 0 });
+    expect((await lines(id)).at(-1)[0]).toBe("Design is agreed");
+    const t = await inbox(m), list = t.split("Asks to work on an item")[1].split("</section>")[0];
+    expect(list).toContain(`<a class="mini" href="/board/${id}"><span class="ti">The &lt;lamp&gt;</span><span class="minimeta">#${id} · kai asked to work on it · `);
+    expect(t).not.toContain("Nothing to review");
+    expect(await (await call(`/board/${id}`)).text()).toContain("Asked to work on it. It waits for a maintainer's OK.".replace("'", "&#39;"));
+    await act(id, "claim/approve", m);
+    expect(await inbox(m)).not.toContain("Asks to work on an item");
+  });
+  it("with no claim, or turned on, it is its own line and nothing starts", async () => {
+    await act(id, "needs-design", m);
+    expect((await lines(id)).at(-1)[0]).toBe("Design is agreed");
+    await act(id, "needs-design", m);
+    expect((await lines(id)).at(-1)[0]).toBe("Needs design");
+    expect(await one("SELECT status, needs_design FROM requests WHERE id = ?", id)).toEqual({ status: "accepted", needs_design: 1 });
+  });
+  it("claimed again while it waits, the answer says since when it waits, on the page and to the tool", async () => {
+    const [d, did] = await signedIn("kai", { github: "kai-dev" }), [e] = await signedIn("lumen", { github: "lumen" });
+    await act(id, "claim", d);
+    await env.DB.prepare("UPDATE claims SET created_at = ?").bind(Date.UTC(2026, 11, 22, 9)).run();
+    const says = "Your request from 22 Dec waits for a maintainer's approval.";
+    const r = await act(id, "claim", d);
+    expect([r.status, (await r.text()).includes(says.replace("'", "&#39;"))]).toEqual([409, true]);
+    const tok = await toolToken(d), s = await session(tok), a = await tool(tok, s.id, "claim", { id });
+    expect(JSON.stringify(a)).toContain("Your request from 22 Dec waits for a maintainer");
+    expect(JSON.stringify(a)).not.toContain("did not change anything");
+    // Another's claim is not theirs: as before
+    expect((await act(id, "claim", e)).status).toBe(303);
+    expect((await env.DB.prepare("SELECT person_id FROM claim_people").all()).results).toEqual([{ person_id: did }]);
+  });
+  it("an item with no Needs design is claimed as before, by a maintainer and a developer", async () => {
+    const [d] = await signedIn("kai", { github: "kai-dev" });
+    for (const [c, name] of [[m, "tarik"], [d, "kai"]]) {
+      const x = await request({ status: "accepted" });
+      await act(x, "claim", c);
+      expect(await one("SELECT status FROM requests WHERE id = ?", x)).toEqual({ status: "progress" });
+      expect((await lines(x)).slice(-1)).toEqual([[`${name} works on it`, "progress"]]);
+      expect((await act(x, "claim", c)).status).toBe(403);
+    }
   });
 });

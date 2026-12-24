@@ -63,7 +63,12 @@ Add, the extras when nothing can go on that card).
    that has its device tree (`a/brickpro.dtb`). Its card is the Brick's
    image with `zy_handheld=brickpro` in `brick-boot.txt` on the boot
    partition (`src-tauri/src/carried.rs`); a Brick image from before it is
-   refused.
+   refused. A card with that line is the Brick Pro's: it names the Brick
+   Pro here, and its update is the Brick Pro's, which writes the line again.
+   Updated as the Brick's, its boot partition would lose the line and the
+   Brick Pro would start with the Brick's keys, so that is refused, read on
+   the card itself where its boot partition isn't mounted. A Brick card
+   updated as the Brick Pro's becomes one.
    None is chosen at first, unless a card in the computer already
    has ZyperOS: it names its device. An image file dropped on the window on
    this step chooses its device. Each handheld is a card, side by side

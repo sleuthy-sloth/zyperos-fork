@@ -21,6 +21,7 @@
 #include <sys/wait.h>
 #include "battempty.h"
 #include "device/pixel2_levels.h"
+#include "device/profile.h"
 #include "eqdsp.h"
 #include "idle.h"
 #include "osdbar.h"
@@ -29,6 +30,8 @@
 #include "portmenu.h"
 #include "powerhold.h"
 #include "status.h"
+#include "thermal.h"
+#include "throttle.h"
 #ifdef __linux__
 #include <linux/input.h>
 #include <sys/ioctl.h>
@@ -660,8 +663,61 @@ static void hold(void)
 	int m = pkkeys_pass(&K, &e, 1, 0, 0, s, 2);
 	for (int i = 0; i < m; i++) press(&s[i]);
 }
+/* "Getting hot"'s degrees over a port (heat_trip_c), on chip zones made in a
+ * scratch folder. The profile is the one worn as portkeys starts, before its
+ * display names the panel_twin: an R36 Ultra's port then has the R36S's
+ * default, 90 C, where the launcher gave the kernel the Ultra's 85 */
+static const char *const heat_zones[] = { "soc-thermal", "gpu-thermal", NULL };
+static device_profile heat_worn;
+const device_profile *plat_profile(void) { return &heat_worn; }
+#include "portkeys-heat.inc"
+
+static void heat_file(const char *root, int z, const char *name, const char *text)
+{
+	char path[160];
+	FILE *f;
+
+	snprintf(path, sizeof path, "mkdir -p %s/sys/class/thermal/thermal_zone%d", root, z);
+	assert(system(path) == 0);
+	snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone%d/%s", root, z, name);
+	assert((f = fopen(path, "w")));
+	fputs(text, f);
+	fclose(f);
+}
+
+static void heat_trips(void)
+{
+	char root[] = "/tmp/zyperos-pkheat-XXXXXX", rm[64];
+
+	heat_worn.thermal_zones = heat_zones;
+	heat_worn.throttle.trip = 1;
+	heat_worn.throttle.tree_c = 85;
+	heat_worn.throttle.def_c = 90;
+	assert(mkdtemp(root));
+	ck(heat_trip_c(0, root) == 90 && heat_trip_c(95, root) == 95,
+	   "getting hot: no trip to read, the saved degrees or the default");
+	heat_file(root, 0, "type", "soc-thermal\n");
+	heat_file(root, 1, "type", "gpu-thermal\n");
+	heat_file(root, 0, "trip_point_1_temp", "85000\n");
+	heat_file(root, 1, "trip_point_1_temp", "85000\n");
+	ck(heat_trip_c(0, root) == 85,
+	   "getting hot: said where the kernel slows the chip, 85 C on an R36 Ultra, not at the R36S's default");
+	heat_file(root, 0, "trip_point_1_temp", "95000\n");
+	heat_file(root, 1, "trip_point_1_temp", "95000\n");
+	ck(heat_trip_c(0, root) == 95 && heat_trip_c(95, root) == 95, "getting hot: the trip the launcher gave the kernel");
+	heat_file(root, 1, "trip_point_1_temp", "85000\n");
+	ck(heat_trip_c(95, root) == 85, "getting hot: a zone that kept its own trip slows first");
+	heat_file(root, 0, "trip_point_1_temp", "72000\n");
+	ck(heat_trip_c(0, root) == 90, "getting hot: a trip Slow Down At has no choice for, the default");
+	heat_worn.throttle.tree_c = 0;
+	ck(heat_trip_c(0, root) == 0, "getting hot: no Slow Down At on this handheld, its own degrees left as they are");
+	snprintf(rm, sizeof rm, "rm -r %s", root);
+	assert(system(rm) == 0);
+}
+
 int main(void)
 {
+	heat_trips();
 	for (int pad = 0; pad < 2; pad++) {
 		int vol = 1 - pad;
 		reset(); ready = 1 << vol; has_menu[pad] = has_vol[vol] = true;

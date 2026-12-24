@@ -29,67 +29,106 @@ it = Aggiornamento di ZyperOS su questa scheda
 vi = Đang cập nhật ZyperOS trên thẻ nhớ này
 ko = 카드의 ZyperOS 업데이트 중
 
-# The TrimUI Brick's start when its closed files are missing from the card
-# (the PowerVR driver and the XR829 firmware, the player's own copy, which
-# the ZyperOS Installer puts in the boot partition's closed/): drawn into
-# pictures by design/tools/genclosed.py, which the Brick's splash shows instead of
-# starting ZyperOS. Two lines on the boot screen's ground, centered.
+# A TrimUI handheld's start when its closed files are missing from the card
+# (the Brick's PowerVR driver and XR829 firmware, the Smart Pro S's Mali
+# library: the player's own copy, which ZyperOS Installer puts in the boot
+# partition's closed/), most often a card written from the image by another
+# tool: drawn into pictures by design/tools/genclosed.py, which the splash
+# shows instead of starting ZyperOS. The heading beside Zyper; the steps in one
+# tile, a QR code to the help page in the other; what POWER does at the foot.
+# "ZyperOS Installer" is the app's own name and stays as it is,
+# and Update card, its button, as its desktop window prints it (in English).
 
-[boot.closed_missing]
-note = The heading: the Brick can't start, as files the installer adds are not on its card. At most 900 of the Brick's 1024 pixels.
-en = This card is missing the Brick's graphics and Wi-Fi files
-zh-Hans = 此存储卡缺少 Brick 的图形和 Wi-Fi 文件
-es = A esta tarjeta le faltan los archivos de gráficos y Wi-Fi del Brick
-pt-BR = Faltam neste cartão os arquivos de gráficos e Wi-Fi do Brick
-fr = Il manque sur cette carte les fichiers graphiques et Wi-Fi du Brick
-de = Auf dieser Karte fehlen die Grafik- und WLAN-Dateien des Brick
-ja = このカードには Brick のグラフィックと Wi-Fi のファイルがありません
-it = In questa scheda mancano i file grafici e Wi-Fi del Brick
-vi = Thẻ nhớ này thiếu tệp đồ họa và Wi-Fi của Brick
-ko = Brick의 그래픽·Wi-Fi 파일이 없습니다
+[boot.closed_needs]
+note = The heading, SemiBold at title size (60) beside Zyper. At most two lines of 752 units on the Brick.
+en = This card needs ZyperOS Installer
+zh-Hans = 此存储卡需要 ZyperOS Installer
+es = Esta tarjeta necesita ZyperOS Installer
+pt-BR = Este cartão precisa do ZyperOS Installer
+fr = Cette carte a besoin de ZyperOS Installer
+de = Diese Karte braucht ZyperOS Installer
+ja = このカードには ZyperOS Installer が必要です
+it = Questa scheda richiede ZyperOS Installer
+vi = Thẻ nhớ này cần ZyperOS Installer
+ko = 이 카드에는 ZyperOS Installer가 필요해요
 
-[boot.closed_missing_do]
-note = Under the heading: what to do. POWER is the button. At most 900 of the Brick's 1024 pixels.
-en = Run the ZyperOS Installer's Update on a computer. POWER turns the Brick off.
-zh-Hans = 请在电脑上运行 ZyperOS 安装程序的“更新”。按 POWER 关闭 Brick。
-es = Ejecuta Actualizar del Instalador de ZyperOS en un ordenador. POWER apaga el Brick.
-pt-BR = Use Atualizar do Instalador do ZyperOS em um computador. POWER desliga o Brick.
-fr = Lancez la mise à jour de l'Installateur ZyperOS sur un ordinateur. POWER éteint le Brick.
-de = Führe das Update im ZyperOS-Installer an einem Computer aus. POWER schaltet den Brick aus.
-ja = パソコンで ZyperOS インストーラーの「アップデート」を実行してください。POWER で Brick の電源が切れます。
-it = Esegui Aggiorna dell'Installer di ZyperOS su un computer. POWER spegne il Brick.
-vi = Hãy chạy Cập nhật trong ZyperOS Installer trên máy tính. Nhấn POWER để tắt Brick.
-ko = PC에서 ZyperOS Installer로 업데이트하세요. POWER를 누르면 Brick이 꺼집니다.
+[boot.closed_step1]
+note = The first of two steps beside the QR code. The app's name is drawn in SemiBold. Two lines of 480 units at meta size (37) on the Brick; short enough for two of 736 at menu size (49) on the Smart Pro and Smart Pro S.
+en = On a computer, open ZyperOS Installer.
+zh-Hans = 在电脑上打开 ZyperOS Installer。
+es = En una computadora, abre ZyperOS Installer.
+pt-BR = Em um computador, abra o ZyperOS Installer.
+fr = Sur un ordinateur, ouvrez ZyperOS Installer.
+de = Öffne ZyperOS Installer an einem Computer.
+ja = パソコンで ZyperOS Installer を開きます。
+it = Su un computer, apri ZyperOS Installer.
+vi = Mở ZyperOS Installer trên máy tính.
+ko = 컴퓨터에서 ZyperOS Installer를 열어요.
 
+[boot.closed_step2]
+note = The second step: Update card is ZyperOS Installer's button, left in English as its desktop window prints it (as POWER is), drawn in SemiBold. As boot.closed_step1; three lines fit on the Brick where the other two texts take two.
+en = Choose this card, then Update card.
+zh-Hans = 选这张存储卡，再选“Update card”。
+es = Elige esta tarjeta y luego Update card.
+pt-BR = Escolha este cartão e depois Update card.
+fr = Choisissez cette carte, puis Update card.
+de = Wähle diese Karte, dann Update card.
+ja = このカードを選んで、「Update card」を選びます。
+it = Scegli questa scheda, poi Update card.
+vi = Chọn thẻ này, rồi chọn Update card.
+ko = 이 카드를 고른 다음 Update card를 눌러요.
 
-# The same on the TrimUI Smart Pro, whose start is the Brick's and needs the
-# same closed files: its own name in both lines (design/tools/genclosed.py, the
-# package's smartpro/), drawn on its 1368-unit canvas
-[boot.closed_missing_smartpro]
-note = The heading on the Smart Pro: as boot.closed_missing, with its name. At most 900 of the canvas's 1368 units.
-en = This card is missing the Smart Pro's graphics and Wi-Fi files
-zh-Hans = 此存储卡缺少 Smart Pro 的图形和 Wi-Fi 文件
-es = A esta tarjeta le faltan los archivos de gráficos y Wi-Fi del Smart Pro
-pt-BR = Faltam neste cartão os arquivos de gráficos e Wi-Fi do Smart Pro
-fr = Il manque sur cette carte les fichiers graphiques et Wi-Fi du Smart Pro
-de = Auf dieser Karte fehlen die Grafik- und WLAN-Dateien des Smart Pro
-ja = このカードには Smart Pro のグラフィックと Wi-Fi のファイルがありません
-it = In questa scheda mancano i file grafici e Wi-Fi dello Smart Pro
-vi = Thẻ nhớ này thiếu tệp đồ họa và Wi-Fi của Smart Pro
-ko = Smart Pro의 그래픽·Wi-Fi 파일이 없습니다
+[boot.closed_step3]
+note = Under the two steps, with a check, not a number: what Update card keeps. As boot.closed_step2.
+en = Your games and saves stay on it.
+zh-Hans = 你的游戏和游戏存档都会保留。
+es = Tus juegos y partidas guardadas se quedan en ella.
+pt-BR = Seus jogos e saves continuam nele.
+fr = Vos jeux et sauvegardes y restent.
+de = Deine Spiele und Spielstände bleiben darauf.
+ja = ゲームとセーブデータはそのまま残ります。
+it = I tuoi giochi e salvataggi restano lì.
+vi = Trò chơi và bản lưu của bạn vẫn còn nguyên.
+ko = 게임과 저장 데이터는 그대로 남아요.
 
-[boot.closed_missing_smartpro_do]
-note = Under the heading on the Smart Pro: what to do, as boot.closed_missing_do, with its name. POWER is the button.
-en = Run the ZyperOS Installer's Update on a computer. POWER turns the Smart Pro off.
-zh-Hans = 请在电脑上运行 ZyperOS 安装程序的“更新”。按 POWER 关闭 Smart Pro。
-es = Ejecuta Actualizar del Instalador de ZyperOS en un ordenador. POWER apaga el Smart Pro.
-pt-BR = Use Atualizar do Instalador do ZyperOS em um computador. POWER desliga o Smart Pro.
-fr = Lancez la mise à jour de l'Installateur ZyperOS sur un ordinateur. POWER éteint le Smart Pro.
-de = Führe das Update im ZyperOS-Installer an einem Computer aus. POWER schaltet den Smart Pro aus.
-ja = パソコンで ZyperOS インストーラーの「アップデート」を実行してください。POWER で Smart Pro の電源が切れます。
-it = Esegui Aggiorna dell'Installer di ZyperOS su un computer. POWER spegne lo Smart Pro.
-vi = Hãy chạy Cập nhật trong ZyperOS Installer trên máy tính. Nhấn POWER để tắt Smart Pro.
-ko = PC에서 ZyperOS Installer로 업데이트하세요. POWER를 누르면 Smart Pro가 꺼집니다.
+[boot.closed_power_brick]
+note = The foot on the Brick: POWER is the button, which turns it off from this screen, drawn as its key where the words name it. One line.
+en = POWER turns the Brick off.
+zh-Hans = 按 POWER 关闭 Brick。
+es = POWER apaga el Brick.
+pt-BR = POWER desliga o Brick.
+fr = POWER éteint le Brick.
+de = POWER schaltet den Brick aus.
+ja = POWER で Brick の電源が切れます。
+it = POWER spegne il Brick.
+vi = Nhấn POWER để tắt Brick.
+ko = POWER를 누르면 Brick이 꺼져요.
+
+[boot.closed_power_smartpro]
+note = As boot.closed_power_brick, on the Smart Pro.
+en = POWER turns the Smart Pro off.
+zh-Hans = 按 POWER 关闭 Smart Pro。
+es = POWER apaga el Smart Pro.
+pt-BR = POWER desliga o Smart Pro.
+fr = POWER éteint le Smart Pro.
+de = POWER schaltet den Smart Pro aus.
+ja = POWER で Smart Pro の電源が切れます。
+it = POWER spegne lo Smart Pro.
+vi = Nhấn POWER để tắt Smart Pro.
+ko = POWER를 누르면 Smart Pro가 꺼져요.
+
+[boot.closed_power_smartpros]
+note = As boot.closed_power_brick, on the Smart Pro S.
+en = POWER turns the Smart Pro S off.
+zh-Hans = 按 POWER 关闭 Smart Pro S。
+es = POWER apaga el Smart Pro S.
+pt-BR = POWER desliga o Smart Pro S.
+fr = POWER éteint le Smart Pro S.
+de = POWER schaltet den Smart Pro S aus.
+ja = POWER で Smart Pro S の電源が切れます。
+it = POWER spegne lo Smart Pro S.
+vi = Nhấn POWER để tắt Smart Pro S.
+ko = POWER를 누르면 Smart Pro S가 꺼져요.
 
 # A start that is taking longer than it should (DESIGN.md 11.20, "Slower than
 # usual"): drawn into pictures by design/tools/genbootslow.py, one set a language and
