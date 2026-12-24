@@ -13,14 +13,13 @@
 #include <time.h>
 #include <unistd.h>
 
-#define DOOR     "/tmp/zyrec.sock"
 #define START_MS 5000               /* a program that never came to its door */
 
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0              /* macOS: SO_NOSIGPIPE on the socket */
 #endif
 
-static const char *g_capture = CAP_SOCK, *g_door = DOOR;
+static const char *g_capture = CAP_SOCK, *g_door = SYSREC_DOOR;
 static int     g_fd = -1;
 static bool    g_told;              /* its REC line is read */
 static bool    g_stop;              /* asked for before it was there to hear it */

@@ -12,6 +12,8 @@
 
 #define SYSREC_MOST_MS (5 * 60 * 1000)     /* as a game's own (diatom/src/rec.h) */
 
+#define SYSREC_DOOR "/tmp/zyrec.sock"
+
 typedef enum {
 	SYSREC_NONE,
 	SYSREC_ON,                  /* `ms` and `path` */

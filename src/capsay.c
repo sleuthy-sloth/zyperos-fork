@@ -17,10 +17,13 @@
 #define MSG_NOSIGNAL 0          /* macOS: SO_NOSIGPIPE on the socket */
 #endif
 
+static const char *g_sock = CAP_SOCK;
 static int      g_fd = -1;
 static uint32_t g_said;         /* the last one sent */
 static unsigned g_owed;         /* sent and not answered yet, in their order */
 static bool     g_told;         /* why it could not be joined, once in the log */
+
+void capsay_at(const char *sock) { g_sock = sock; }
 
 bool capsay_on(void) { return g_fd >= 0; }
 
@@ -116,11 +119,11 @@ bool capsay_open(const char *name)
 	if (fd < 0) return false;
 	/* A capture too busy to take one more fails this, and is not waited on */
 	fcntl(fd, F_SETFL, O_NONBLOCK);
-	snprintf(a.sun_path, sizeof a.sun_path, "%s", CAP_SOCK);
+	snprintf(a.sun_path, sizeof a.sun_path, "%s", g_sock);
 	if (connect(fd, (const struct sockaddr *)&a, sizeof a) != 0) {
 		/* No capture: no socket, or the one of a capture that ended */
 		if (errno != ENOENT && errno != ECONNREFUSED && !g_told) {
-			fprintf(stderr, "capture: %s: %s\n", CAP_SOCK, strerror(errno));
+			fprintf(stderr, "capture: %s: %s\n", g_sock, strerror(errno));
 			g_told = true;
 		}
 		close(fd);

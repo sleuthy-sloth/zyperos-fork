@@ -672,7 +672,8 @@ check-sysrec:
 		$(MAKE) -s build-native/sysrec-check build-native/zyrec build-native/zycap-fake && \
 		rm -rf build-native/sysrec-files && mkdir -p build-native/sysrec-files/bin && \
 		cp build-native/zyrec build-native/sysrec-files/bin/zyrec && cp build-native/zycap-fake build-native/sysrec-files/bin/zycap && \
-		./build-native/sysrec-check build-native/sysrec-files 2> build-native/sysrec.log; \
+		./build-native/sysrec-check build-native/sysrec-files 2> build-native/sysrec.log && \
+		$(MAKE) -s native build-native/zyrec-check && '$(PYIMG)' tools/sysrec-launcher-check.py; \
 	else echo "check-sysrec: skipped, no FFmpeg and x264 libraries (pkg-config $(ZYREC_PKGS))"; fi
 
 build-native/sysrec-check: tools/sysrec-check.c src/sysrec.c src/sysrec.h src/spawn.c src/capshare.h FORCE

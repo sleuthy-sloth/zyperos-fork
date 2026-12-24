@@ -240,7 +240,10 @@ static void run(bool stay)
 		said = serve_turn(&Z.door, wait > 0 ? (int)((wait + MS - 1) / MS) : 0);
 		/* Before the answer: what is drawn after it is not read, and not
 		 * heard (this thread reads nothing now) */
-		atomic_store(&Z.hidden, serve_hidden(&Z.door));
+		if (serve_hidden(&Z.door) != atomic_load(&Z.hidden)) {
+			atomic_store(&Z.hidden, !atomic_load(&Z.hidden));
+			fprintf(stderr, "zycap: the screen %s\n", atomic_load(&Z.hidden) ? "is hidden" : "may be seen");
+		}
 		if (!serve_readers(&Z.door)) {
 			if (said) serve_answer(&Z.door, 0, CAP_WHOLE);
 			if (on) {

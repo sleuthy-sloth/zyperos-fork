@@ -24,6 +24,8 @@
  * too with one that did not take it within CAPSAY_WAIT_MS, which is logged
  * once: the capture then stays hidden. */
 bool capsay_open(const char *name);
+/* Another door than CAP_SOCK, for a host's checks; kept, not copied */
+void capsay_at(const char *sock);
 /* The same on a socket already connected, which is this module's from now on
  * (the checks' own capture) */
 bool capsay_take(int fd, const char *name);

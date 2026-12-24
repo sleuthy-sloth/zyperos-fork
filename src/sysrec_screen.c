@@ -3,6 +3,7 @@
 #include "sysrec_screen.h"
 
 #include "app.h"
+#include "capshare.h"
 #include "i18n.h"
 #include "menukeys_screen.h"
 #include "platform.h"
@@ -26,12 +27,16 @@ static Uint32 g_due;
 bool sysrec_can(void)
 {
 	static int can = -1;
+	static char sock[108], door[108];
 	char cap[512], rec[512];
 
 	if (can < 0) {
 		snprintf(cap, sizeof cap, "%s/zycap", P_ROOT);
 		snprintf(rec, sizeof rec, "%s/zyrec", P_ROOT);
 		can = access(cap, X_OK) == 0 && access(rec, X_OK) == 0;
+		snprintf(sock, sizeof sock, "%s", plat_flag(CAP_SOCK));
+		snprintf(door, sizeof door, "%s", plat_flag(SYSREC_DOOR));
+		sysrec_at(sock, door);
 	}
 	return can;
 }

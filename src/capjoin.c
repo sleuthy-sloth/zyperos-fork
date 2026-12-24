@@ -3,11 +3,14 @@
 #include "capjoin.h"
 
 #include "app.h"
+#include "capsay.h"
+#include "capshare.h"
 #include "platform.h"
 #include "private.h"
 
 #define ASK_MS 250
 
+static char   g_sock[108];
 static bool   g_on;
 static Uint32 g_due;
 
@@ -23,6 +26,10 @@ static bool look(void)
 	}
 	if (g_due && (Sint32)(now - g_due) < 0) return false;
 	g_due = now + ASK_MS ? now + ASK_MS : 1;
+	if (!g_sock[0]) {
+		snprintf(g_sock, sizeof g_sock, "%s", plat_flag(CAP_SOCK));
+		capsay_at(g_sock);
+	}
 	g_on = private_begin("launcher");
 	return g_on;
 }
