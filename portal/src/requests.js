@@ -64,29 +64,6 @@ export function canSee(r, viewer) {
   return true;
 }
 
-const STOP = new Set(["with", "that", "this", "when", "after", "from", "have", "does", "what", "they", "there", "would", "could", "should", "please", "also", "just", "like", "some", "into", "your", "about"]);
-export const words = t => [...new Set(String(t || "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/)
-  .filter(w => w.length >= 4 && !STOP.has(w)))];
-
-// Requests that look like this text: title words count twice, body words
-// once, the same handheld one more; the best 5
-export async function similar(db, text, handheld, { exclude = 0, includeNew = true } = {}) {
-  const ws = words(text);
-  if (!ws.length) return [];
-  const rows = (await db.prepare(`SELECT r.id, r.title, r.body, r.status, r.handheld,
-      r.votes_n AS votes
-    FROM requests r WHERE r.status IN ('new', 'accepted', 'progress', 'ready', 'released') AND (? OR r.status != 'new') AND r.id != ? ORDER BY r.id DESC LIMIT 1000`).bind(includeNew ? 1 : 0, exclude).all()).results;
-  const flat = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, "");
-  return rows.map(r => {
-    const t = flat(r.title), b = flat(r.body);
-    let score = 0;
-    for (const w of ws) { if (t.includes(w)) score += 2; else if (b.includes(w)) score += 1; }
-    if (score && handheld && r.handheld === handheld) score += 1;
-    return { id: r.id, title: r.title, status: r.status, votes: r.votes, handheld: r.handheld, score };
-  }).filter(r => r.score >= 2).sort((a, b) => b.score - a.score || b.votes - a.votes).slice(0, 5)
-    .map(({ score, ...r }) => r);
-}
-
 // How many requests a person may post in a day
 export function dayLimit(p) {
   // Maintainers post imports and drafts. (A GitHub sign-in alone is anyone's, so it gets no more.)

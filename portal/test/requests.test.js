@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, signedIn, request, person, vote } from "./helpers.js";
-import { similar, cutTitle } from "../src/requests.js";
+import { cutTitle } from "../src/requests.js";
+import { similar } from "../src/words.js";
 
 beforeEach(wipe);
 const post = (cookie, form) => call("/board/new", { method: "POST", cookie, form: { kind: "bug", handheld: "GKD Pixel 2", found_on: "1.1.1", ...form } });

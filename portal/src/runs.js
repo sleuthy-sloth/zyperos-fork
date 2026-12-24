@@ -11,7 +11,7 @@ import { page, notFound } from "./pages/layout.js";
 import { HANDHELD_IDS } from "./gen/devices.js";
 import { BOARD_IDS } from "./gen/boards.js";
 import { TICKET, takeHeld, askTicket } from "./tickets.js";
-import { handhelds, cutTitle, similar, TEST_VERSION, BOARD_HANDHELDS } from "./requests.js";
+import { handhelds, cutTitle, TEST_VERSION, BOARD_HANDHELDS } from "./requests.js";
 import { award, release, giveToy, takeBack } from "./bones.js";
 import { zyper } from "./pages/zyper.js";
 import { tr, tk, en } from "./i18n.js";

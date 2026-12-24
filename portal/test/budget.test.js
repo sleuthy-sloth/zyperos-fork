@@ -12,6 +12,7 @@ import { checkKept } from "../src/kept.js";
 import { guard, writeReads, newIsolate } from "../src/reads.js";
 import { startSession } from "../src/auth/session.js";
 import { newMachine } from "../src/machines.js";
+import { forgetWords } from "../src/words.js";
 import { controlRoomData, recordAlarms } from "../src/control-room.js";
 
 const HOUR = 3600000, DAY = 24 * HOUR, KEPT = "control_room_board";
@@ -60,7 +61,16 @@ describe("rows read, on a Board of the real one's size", () => {
     expect(fresh).toBe(14);
     await costs("To review, with 14 new posts", 850, page("/board/inbox", c));
     expect(m.top(99)).not.toContain("SELECT r.id, r.title, r.body");
-    await costs("the page to merge one of them", 850, page("/board/inbox/230/merge", c));
+    await costs("the page to merge one of them", 480, page("/board/inbox/230/merge", c));
+    // A search for similar items, as a title is typed: every item's words once, then those of the changed ones
+    await forgetWords();
+    await costs("the first search for similar items in a data centre", 380, page("/board/api/similar?q=words+about+it"));
+    await costs("a search for similar items", 10, page("/board/api/similar?q=words+about+it"));
+    await run("UPDATE requests SET title = 'Another' WHERE id = 7");
+    await costs("a search for similar items, after a change", 12, page("/board/api/similar?q=words+about+it"));
+    // What happened on this person's items: 239 of them are theirs. The first call looks back a week
+    await costs("the tool's activity, a week back", 850, async () => tool(tok, s.id, "activity", {}, { envOver }));
+    await costs("the tool's activity", 60, async () => tool(tok, s.id, "activity", {}, { envOver }));
     await costs("the tool's inbox", 200, async () => tool(tok, s.id, "inbox", {}, { envOver }));
     await costs("a version, for a visitor", 250, page("/board/v/1.1.3"));
     await costs("the README's picture", 25, page("/board/readme.png"));
@@ -81,9 +91,9 @@ describe("a day of the Board", () => {
   // the page asks for the stamp each 15 seconds, and reads itself again each
   // minute, which is the most it does.
   //
-  // 1.62 million. 1.51 is what was measured; the rest are the count of the day's
+  // 1.59 million. 1.51 is what was measured; the rest are the count of the day's
   // reads and the guesses at the end
-  const VISIBLE = 10, LIMIT = 1640000;
+  const VISIBLE = 10, LIMIT = 1610000;
   it("24 busy hours are well under the free plan's rows", async () => {
     await bigBoard();
     const c = "zb_s=" + (await startSession(env, 1)).match(/zb_s=([^;]+)/)[1], { token } = await newMachine(env, 1, "Mac"), m = meter(), envOver = { DB: m.DB };
@@ -139,6 +149,14 @@ describe("a day of the Board", () => {
     await hour("an item, signed in", 20, page("/board/50", c2));
     await hour("a search for a number", 2, page("/board?q=%2350"));
     await hour("To review, with 14 posts", 12, page("/board/inbox", c), 1);
+    // On the live Board 20 searches an hour, on 24 December 2026. The items change now and then, and a data centre begins anew
+    const search = page("/board/api/similar?q=words+about+it");
+    await forgetWords(); await hour("the first search for similar items", 1, search, 4);
+    await run("UPDATE requests SET title = title || '.' WHERE id = 7");
+    await hour("a search for similar items, after a change", 25, search);
+    // The first call of a tool looks back a week, the next ones to the one before
+    await hour("the tool's first activity", 1, mcp("activity"), 4);
+    await hour("the tool's activity", 4, mcp("activity"));
     await hour("the page to merge a post", 12, page("/board/inbox/230/merge", c), 1);
     const logged = () => { const fd = new FormData(); fd.append("body", "It stops here"); fd.append("pics", new File(["boot\n"], "boot.txt")); return call("/board/50/comment", { method: "POST", cookie: c2, body: fd, envOver }).then(r => expect(r.status).toBe(303)); };
     await hour("a comment with a log", 1, logged);
