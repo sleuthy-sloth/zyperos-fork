@@ -17,10 +17,10 @@ Every number below marked GUESS was not measured on the orthographic images
 reference visually; caliper measurements on a real unit replace any GUESS here
 and in src/device/g350_model.c.
 
-Blender coordinates, as tools/build-pixel2-model.py's: x right, -y front,
+Blender coordinates, as design/tools/build-pixel2-model.py's: x right, -y front,
 z up, millimetres, the body's middle at the origin. glTF export converts to
 y-up. The editable .blend and review renders go in build/g350-model/; the
-deployment asset goes in site/models/g350.glb. --render also draws the poster
+deployment asset goes in design/handhelds/models/g350.glb. --render also draws the poster
 and its thumbnail in the Pixel 2 poster's pose and scale (8.807 px a
 millimetre), with the G350's home (res/readme/g350/systems.png, or G350_SCREEN,
 falling back to res/readme/systems.png) on its screen, and the music section's
@@ -765,9 +765,9 @@ root.select_set(True)
 body.select_set(True)
 screen.select_set(True)
 root.scale = (.001,) * 3
-(ROOT / 'site/models').mkdir(parents=True, exist_ok=True)
+(ROOT / 'design/handhelds/models').mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(
-    filepath=str(ROOT / 'site/models/g350.glb'),
+    filepath=str(ROOT / 'design/handhelds/models/g350.glb'),
     export_format='GLB',
     use_selection=True,
     export_apply=True,
@@ -865,21 +865,21 @@ if '--render' in sys.argv:
     settings.file_format = 'WEBP'
     settings.color_mode = 'RGBA'
     settings.quality = 90
-    bpy.data.images['Render Result'].save_render(str(ROOT / 'site/models/g350-poster.webp'))
+    bpy.data.images['Render Result'].save_render(str(ROOT / 'design/handhelds/models/g350-poster.webp'))
     settings.file_format, settings.color_mode, settings.quality = was
     thumb = bpy.data.images.load(str(OUT / 'hero.png'))
     thumb.scale(thumb.size[0] // 4, thumb.size[1] // 4)
-    thumb.filepath_raw = str(ROOT / 'site/models/g350-thumb.png')
+    thumb.filepath_raw = str(ROOT / 'design/handhelds/models/g350-thumb.png')
     thumb.file_format = 'PNG'
     thumb.save()
 
-    # Music section render with Now Playing on the screen
-    default_np = ROOT / 'res/readme/g350/nowplaying.png'
+    # Music section render with Now Playing, in the Cassette look, on the screen
+    default_np = ROOT / 'res/readme/g350/nowplaying-cassette.png'
     if not default_np.is_file():
-        default_np = ROOT / 'res/readme/nowplaying.png'
+        default_np = ROOT / 'res/readme/nowplaying-cassette.png'
     image.image = bpy.data.images.load(str(default_np))
     scene.render.filepath = str(OUT / 'music.png')
     bpy.ops.render.render(write_still=True)
-    bpy.data.images['Render Result'].save_render(str(ROOT / 'site/models/g350-music.png'))
+    bpy.data.images['Render Result'].save_render(str(ROOT / 'design/handhelds/models/g350-music.png'))
 
-print('G350 asset:', ROOT / 'site/models/g350.glb')
+print('G350 asset:', ROOT / 'design/handhelds/models/g350.glb')

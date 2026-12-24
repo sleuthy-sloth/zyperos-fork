@@ -45,14 +45,14 @@ def card():
     rows = [l for l in (ROOT / 'config/systems.cfg').read_text().splitlines()
             if l.startswith('sys|') and l.split('|')[4] == 'SFC']
     (base / 'root/systems.cfg').write_text('\n'.join(rows) + '\n')
-    (base / 'root/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+    (base / 'root/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     for g in GAMES:
         (base / 'Roms/SNES' / g).write_bytes(b'x')
     env = os.environ | {'ZYPEROS_HEADLESS': '1', 'SDL_VIDEODRIVER': 'dummy',
                         'SDL_RENDER_DRIVER': 'software', 'ZYPEROS_ROOT': str(base / 'root'),
                         'ZYPEROS_CARD': str(base), 'ZYPEROS_ROMS': str(base / 'Roms'),
                         'ZYPEROS_USERDATA': str(base / 'userdata'), 'ZYPEROS_SHARED': str(base / 'shared'),
-                        'ZYPEROS_WEB': str(base), 'ZYPEROS_FONT': str(ROOT / 'res/fonts/menu.ttf')}
+                        'ZYPEROS_WEB': str(base), 'ZYPEROS_FONT': str(ROOT / 'design/fonts/menu.ttf')}
     run(env, '--shot', str(base / 'first.png'), '--screen', 'systems', '--status', STATUS)
     # A downloaded name, as MENU > Downloads' Names keeps it
     lib = sqlite3.connect(base / 'shared/.zyperos/library.db')

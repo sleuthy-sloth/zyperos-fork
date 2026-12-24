@@ -441,8 +441,17 @@ publish() {
 	# before the workflow publishes it, is what it is made from
 	TARGET=$HEAD
 	git merge-base --is-ancestor "$HEAD" origin/main 2>/dev/null || TARGET=main
+	# The page's notes: which file to download first (tools/release-labels.py,
+	# from ZyperOS Installer's table), then the release's own
+	PAGE_NOTES=$(mktemp)
+	{ python3 "$ROOT/tools/release-labels.py" "$VERSION" --which-file && echo && cat "$ROOT/$NOTES"; } > "$PAGE_NOTES" ||
+		stop "the release page's notes could not be written"
 	gh release create "$TAG" --repo $REPO --draft $PRERELEASE --target "$TARGET" --title "ZyperOS $VERSION" \
-		--notes-file "$ROOT/$NOTES" $ASSETS
+		--notes-file "$PAGE_NOTES" $ASSETS
+	# The names GitHub shows for its card images (the workflow labels the
+	# Installers it adds): tools/release-labels.py, the files keep their names
+	python3 "$ROOT/tools/release-labels.py" "$VERSION" --apply "$TAG" --repo $REPO ||
+		stop "the card images' labels did not go on the draft"
 	cd "$ROOT"
 	git tag -a "$TAG" -m "ZyperOS $VERSION" "$HEAD"
 	git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin "refs/tags/$TAG"
@@ -812,6 +821,12 @@ if [ $QEMU = 1 ]; then
 	[ "$(tar -tf "$(qemu_image)" | LC_ALL=C sort | tr '\n' ' ')" = "$QEMU_FILES" ] ||
 		stop "$(qemu_image) holds other files than $QEMU_FILES, which fetch takes"
 	qemu_sources_check
+	# ...and its home on QEMU's screen: the image started once, as fetch's
+	# is (tools/qemu-screen-check.sh; skips where there is no QEMU)
+	QEMU_TRY=$(mktemp -d)
+	tar -xf "$(qemu_image)" -C "$QEMU_TRY"
+	sh "$ROOT/tools/qemu-screen-check.sh" "$QEMU_TRY" || { rm -rf "$QEMU_TRY"; stop "QEMU's image shows no home on its screen"; }
+	rm -rf "$QEMU_TRY"
 fi
 shasum -a 256 $RELEASE_FILES $UPDATE_FILES > SHA256SUMS
 printf 'ZyperOS %s (%s), plastron/ included\n' "$VERSION" "$HEAD" > BUILT-FROM

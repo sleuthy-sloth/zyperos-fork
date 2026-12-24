@@ -34,8 +34,8 @@ static void video_view_glide(void)
     assert(r);
     theme_set_file(NULL);
     theme_init(APPEAR_LIGHT);
-    assert(ui_init(r, "res/fonts/menu.ttf"));
-    assert(page_fonts_init("res/fonts/menu.ttf"));
+    assert(ui_init(r, "design/fonts/menu.ttf"));
+    assert(page_fonts_init("design/fonts/menu.ttf"));
     games_reset(&vr, 0, 8, 1000);
     snaprest_reset(&m, 1000);
     assert(vv_draw(&m, &vr, r, &in, no_cover, NULL, 4000, 0) == UINT32_MAX);

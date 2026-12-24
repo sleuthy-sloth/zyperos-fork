@@ -49,7 +49,7 @@ static TTF_Font *open_cut(int set, bool title, int pt)
 {
 	char path[256];
 
-	snprintf(path, sizeof path, "res/fonts/%s", CUTS[set][title]);
+	snprintf(path, sizeof path, "design/fonts/%s", CUTS[set][title]);
 	return ui_face_open(path, pt);
 }
 
@@ -62,7 +62,7 @@ static int width_in(int set, bool title, int pt, const char *s, bool need)
 	TTF_Font *f;
 	int w = -1;
 
-	snprintf(path, sizeof path, "res/fonts/%s", CUTS[set][title]);
+	snprintf(path, sizeof path, "design/fonts/%s", CUTS[set][title]);
 	if (!(f = TTF_OpenFont(path, pt))) {
 		fprintf(stderr, "FAIL %s: %s\n", path, TTF_GetError());
 		fails++;
@@ -152,7 +152,7 @@ int main(void)
 	if (SDL_Init(0) != 0) return 1;
 	surface = SDL_CreateRGBSurfaceWithFormat(0, 64, 64, 32, SDL_PIXELFORMAT_ARGB8888);
 	r = surface ? SDL_CreateSoftwareRenderer(surface) : NULL;
-	if (!r || !ui_init(r, "res/fonts/menu.ttf")) {
+	if (!r || !ui_init(r, "design/fonts/menu.ttf")) {
 		fprintf(stderr, "FAIL the launcher's faces would not open\n");
 		return 1;
 	}

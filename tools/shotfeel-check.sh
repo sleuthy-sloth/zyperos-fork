@@ -48,7 +48,7 @@ pcm.usb { type plug; slave.pcm { type file; slave.pcm "null"; file "$W/usb.raw";
 pcm.game { type plug; slave.pcm { type file; slave.pcm "null"; file "$W/game.raw"; format "raw" } }
 CONF
 	echo "shotfeel: PICO-8's shutter (tools/pkshutter.c) on alsa-lib:"
-	XDG_CONFIG_HOME=$W/xdg HOME=$W ALSA_CONFIG_PATH=$ALSA_CONF "$W/try" "$REPO/res/sounds" "$W"
+	XDG_CONFIG_HOME=$W/xdg HOME=$W ALSA_CONFIG_PATH=$ALSA_CONF "$W/try" "$REPO/design/sounds" "$W"
 fi
 echo "shotfeel: a Diatom game's shot (diatom/test/shotfeel.py):"
 cd "$REPO/diatom" && python3 test/shotfeel.py

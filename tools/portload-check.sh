@@ -82,7 +82,7 @@ for game in Whiteout Blackout Silver Whiteout+later Silver+later Long Long+later
 		ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 		ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
 		ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
-		ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" --shot "$out" --theme "$theme" \
+		ZYPEROS_FONT=design/fonts/menu.ttf "$BIN" --shot "$out" --theme "$theme" \
 			$later --portload "$name" >"$D/one.log" 2>&1
 		st=$?
 		cat "$D/one.log" >>"$D/log"

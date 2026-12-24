@@ -7,3 +7,13 @@
 # Planning notes stay out of the repository
 docs/superpowers/
 .superpowers/
+
+# The page's files from the rest of the repository: tools/design-files.py
+# copies them in before every build, from design/, res/web and site/
+/ui/fonts/
+/ui/3d/
+/ui/zyper.svg
+/ui/zyper-wrong.svg
+/ui/zyper-land.svg
+/ui/mark.svg
+/ui/mark-light.svg

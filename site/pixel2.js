@@ -3,8 +3,8 @@
  * The GLB contains the product geometry and PBR materials. Only the display
  * texture, studio lighting and rotation change here. A slow turntable shows
  * the whole product, and pauses whenever the visitor takes control.
- * ZyperOS Installer runs this same file (installer/tools/site-3d.py copies
- * it): one view there shows each handheld in turn (show()), and turns the
+ * ZyperOS Installer runs this same file (installer/tools/design-files.py
+ * copies it): one view there shows each handheld in turn (show()), and turns the
  * small one in its side at fewer frames (setFrameRate()).
  */
 import * as THREE from "three";
@@ -371,5 +371,7 @@ export async function mount(canvas, { motionAllowed = () => true, screenSource =
 		fit(); showShot(); warm(current); schedule();
 		return true;
 	}
-	return Object.freeze({ updateScreen: showShot, setTurntable, setFrameRate, show });
+	// Make a handheld ahead of its show(), so it swaps in at once
+	function preload(options) { prepare(options).catch(() => {}); }
+	return Object.freeze({ updateScreen: showShot, setTurntable, setFrameRate, show, preload });
 }

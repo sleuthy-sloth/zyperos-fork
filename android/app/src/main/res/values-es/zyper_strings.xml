@@ -78,15 +78,13 @@
     <string name="zy_board_group_other">Otras placas</string>
     <string name="zy_board_group_clone">Placas clon</string>
     <string name="zy_board_group_panel">Por panel</string>
-    <string name="zy_board_clone_hint">Una placa con un solo chip de RAM arriba a la izquierda, junto al chip Rockchip, es un clon, incluso si dice R36S-V12 (una V12 genuina tiene dos). Los nombres son de dArkOS. Ninguna ha ejecutado ZyperOS todavía.</string>
+    <string name="zy_board_clone_hint">Una placa con un solo chip de RAM arriba a la izquierda, junto al chip Rockchip, es un clon, incluso si dice R36S-V12 (una V12 genuina tiene dos). Los nombres son de dArkOS.</string>
     <string name="zy_board_group_motor">Motor de vibración</string>
     <string name="zy_motor_title">Un motor de vibración añadido a esta R36S</string>
     <string name="zy_motor_off">Solo si tú o una tienda le pusisteis uno dentro. Sin esto, funciona todo el tiempo.</string>
     <string name="zy_motor_on">Funciona cuando un juego vibra y se queda quieto el resto del tiempo.</string>
     <string name="zy_board_not_sure">No lo sé</string>
     <string name="zy_board_not_sure_desc">No se escribe nada: la tarjeta maneja el panel %1$s, su valor predeterminado.</string>
-    <string name="zy_board_clone_tested">dArkOS funciona en ella. Aún no se probó con ZyperOS.</string>
-    <string name="zy_board_clone_untested">Aún no se probó con ZyperOS ni con dArkOS.</string>
     <string name="zy_board_hint_black">Si la pantalla queda en negro, elige otra placa e instala de nuevo.</string>
     <string name="zy_panel_title">¿Qué panel de pantalla tiene tu %1$s?</string>
     <string name="zy_panel_sub">Las unidades vienen con uno de dos paneles, y la tarjeta no puede saber cuál tiene la tuya. Si la pantalla queda en negro, instala de nuevo con el otro.</string>
@@ -191,7 +189,7 @@
     <string name="zy_finished_update">La tarjeta está actualizada</string>
     <string name="zy_finished_written">La tarjeta está escrita</string>
     <string name="zy_finished_held">La app conserva el lector de tarjetas, así que el celular deja la tarjeta en paz. Puedes desconectarlo y sacar la tarjeta.</string>
-    <string name="zy_finished_fresh_what">Ponla en %1$s y enciéndela. En el primer inicio se crea la partición ZYPEROS para tus juegos, así que tarda un poco más.</string>
+    <string name="zy_finished_fresh_what">Ponla en %1$s y enciéndela. En el primer inicio se crea la partición ZYPEROS para tus juegos, así que tarda un poco más. Después te muestra cómo añadir juegos.</string>
     <string name="zy_finished_update_what">Ponla en %1$s y enciéndela. Los juegos, la música y las partidas guardadas están como estaban.</string>
     <string name="zy_finished_put_in">Ponla en tu consola y enciéndela.</string>
     <string name="zy_finished_board">Si la pantalla queda en negro, elige otra placa e instala de nuevo.</string>

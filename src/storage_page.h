@@ -20,7 +20,7 @@
 
 typedef enum {
 	SP_ICON_NONE,     /* a game: its name at the row's start */
-	SP_ICON_TEX,      /* a design's still (res/system-icons), 128 square */
+	SP_ICON_TEX,      /* a design's still (design/systems/system-icons), 128 square */
 	SP_ICON_ZYPER,    /* Zyper's face: ZyperOS */
 	SP_ICON_SPARK,    /* a recommendation */
 	SP_ICON_GLYPH     /* a stroke mark (src/ds/glyph.h), 48 square: Eject */

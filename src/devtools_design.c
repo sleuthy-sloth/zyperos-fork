@@ -4,7 +4,7 @@
  * the theme's colors with each one's contrast on the ground, the type's
  * sizes in its own font, the motion's times with A playing each, and every
  * Zyper the launcher has, in a gallery. The same tokens the web mock and
- * the site read (tools/designdef.py), so a color here is the one there. */
+ * the site read (design/tools/designdef.py), so a color here is the one there. */
 #include "devtools_page.h"
 
 #include "devtools.h"
@@ -60,7 +60,7 @@ static const struct {
 	  "then dimmed into the ground" },
 	{ "Charging", ZG_HEAD, ZH_CHARGE, "Charging while off: asleep, his eyes and mouth shut, breathing slowly, "
 	  "his z's going up" },
-	{ "Boot", ZG_HEAD, ZH_BOOT, "The boot (plastron's splash, tools/genboot.py): woken by the name, then "
+	{ "Boot", ZG_HEAD, ZH_BOOT, "The boot (plastron's splash, design/tools/genboot.py): woken by the name, then "
 	  "panting three times a second and blinking" },
 	{ "Tutorial", ZG_HEAD, ZH_HELLO, "The tutorial: his hello with his ears swinging, his bubble, and up from "
 	  "the bottom edge for each step" },
@@ -74,9 +74,9 @@ static const struct {
 	{ "Try It \xc2\xb7 Wake", ZG_BODY, ZB_WAKE, "Try It's secret: waking, the play bow, a yawn, the stretch" },
 	{ "Try It \xc2\xb7 Cape", ZG_BODY, ZB_CAPE, "Try It's secret: his cape, the accent you chose" },
 	{ "Try It \xc2\xb7 Fly", ZG_BODY, ZB_FLY, "Try It's secret: flying in his cape" },
-	{ "Loading", ZG_LOOP, 0, "A port's and a resume's loading loop: res/loading/zyper-00.png to -11.png, "
+	{ "Loading", ZG_LOOP, 0, "A port's and a resume's loading loop: design/illustrations/loading/zyper-00.png to -11.png, "
 	  "12 frames a second" },
-	{ "About", ZG_PHOTO, 0, "About, The Name: the photo of Zyper himself (res/zyper.png)" },
+	{ "About", ZG_PHOTO, 0, "About, The Name: the photo of Zyper himself (design/brand/zyper-photo.png)" },
 };
 #define ZG_N ((int)(sizeof ZYPERS / sizeof ZYPERS[0]))
 #define ZG_FRAMES 12
@@ -193,15 +193,16 @@ static void motion_draw(app *a, const SDL_Rect *box, unsigned now)
 	}
 }
 
-/* A picture of the card's, else the repository's (a computer's shots) */
-static SDL_Texture *picture(app *a, const char *rel)
+/* A picture of the card's, else the repository's in design/ (a computer's
+ * shots) */
+static SDL_Texture *picture(app *a, const char *card, const char *repo)
 {
 	char path[1024];
 	SDL_Texture *t;
 
-	snprintf(path, sizeof path, "%s/%s", P_ROOT, rel);
+	snprintf(path, sizeof path, "%s/%s", P_ROOT, card);
 	if (!(t = IMG_LoadTexture(a->r, path))) {
-		snprintf(path, sizeof path, "res/%s", rel);
+		snprintf(path, sizeof path, "design/%s", repo);
 		t = IMG_LoadTexture(a->r, path);
 	}
 	if (t) SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
@@ -215,12 +216,13 @@ static void pictures_load(app *a)
 	if (g_ds.loaded) return;
 	g_ds.loaded = true;
 	for (i = 0; i < ZG_FRAMES; i++) {
-		char rel[64];
+		char card[64], repo[64];
 
-		snprintf(rel, sizeof rel, "loading/zyper-%02d.png", i);
-		g_ds.loop[i] = picture(a, rel);
+		snprintf(card, sizeof card, "res/loading/zyper-%02d.png", i);
+		snprintf(repo, sizeof repo, "illustrations/loading/zyper-%02d.png", i);
+		g_ds.loop[i] = picture(a, card, repo);
 	}
-	g_ds.photo = picture(a, "zyper.png");
+	g_ds.photo = picture(a, "zyper.png", "brand/zyper-photo.png");
 }
 
 static void pictures_free(void)

@@ -1,11 +1,11 @@
 // Uploads: pictures lose what phones hide in them (place, phone, time) but keep
 // their turn; log archives may not hide programs or paths outside the folder;
-// one person uploads at most 30 files and 60 MB a day
+// a device tree must read as one; one person uploads at most 30 files and 60 MB a day
 import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:workers";
 import worker from "../src/index.js";
 import { wipe, signedIn, request } from "./helpers.js";
-import { jpeg, png, webp, zip, tarGz } from "./fixtures.js";
+import { jpeg, png, webp, zip, tarGz, dtb } from "./fixtures.js";
 
 beforeEach(wipe);
 const post = (path, cookie, f) => { const fd = new FormData(); fd.append("file", f);
@@ -71,6 +71,55 @@ describe("log archives", () => {
     const [c, id] = await mine();
     const b = new Uint8Array(2000); b.set([0x50, 0x4b, 0x03, 0x04]);
     expect((await post(`/board/${id}/logs`, c, new File([b], "x.zip"))).status).toBe(400);
+  });
+});
+
+describe("device trees", () => {
+  const get = (path, cookie) => worker.fetch(new Request("https://zyperos.com" + path, { headers: { Cookie: cookie } }), { ...env, ORIGIN: "https://zyperos.com" }, { waitUntil() {} });
+  it("a board's .dtb or .dtbo is taken as it is, kept with the logs and opened as a download", async () => {
+    const [c, id] = await mine();
+    const t = dtb();
+    expect((await post(`/board/${id}/logs`, c, new File([t], "rk3326-r36s-linux.dtb"))).status).toBe(303);
+    // A copy read off a partition: zeros after the tree
+    expect((await post(`/board/${id}/logs`, c, new File([dtb({ tail: new Array(512).fill(0) })], "panel.dtbo"))).status).toBe(303);
+    const rows = (await env.DB.prepare("SELECT key, name, kind, type FROM media ORDER BY created_at").all()).results;
+    expect(rows.map(r => [r.name, r.kind, r.type])).toEqual([["rk3326-r36s-linux.dtb", "log", "application/octet-stream"], ["panel.dtbo", "log", "application/octet-stream"]]);
+    expect([...await stored()]).toEqual([...dtb({ tail: new Array(512).fill(0) })]);
+    const r = await get("/board/media/" + rows[0].key, c);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-disposition")).toBe('attachment; filename="rk3326-r36s-linux.dtb"');
+    expect([...new Uint8Array(await r.arrayBuffer())]).toEqual([...t]);
+  });
+  it("a logs archive may hold the board's device tree beside the logs", async () => {
+    const [c, id] = await mine();
+    expect((await post(`/board/${id}/logs`, c, new File([zip(["logs/boot.log", "stock/rk3326-r36s-linux.dtb"])], "logs.zip"))).status).toBe(303);
+    expect((await post(`/board/${id}/logs`, c, new File([await tarGz(["zyperos-logs/boot.log", "zyperos-logs/overlays/panel.DTBO"])], "zyperos-logs.tar.gz"))).status).toBe(303);
+    // Only the ending counts: a program named like a tree's folder is still refused
+    const r = await post(`/board/${id}/logs`, c, new File([zip(["logs/boot.log", "stock.dtb/run.sh"])], "x.zip"));
+    expect(r.status).toBe(400);
+    expect(await r.text()).toContain("only log files (.log, .txt) and device trees (.dtb, .dtbo)");
+  });
+  it("a file named .dtb that is not a device tree is refused by its first bytes", async () => {
+    const [c, id] = await mine();
+    const head = dtb(); head[7] += 8; // a size past the file's end
+    const old = dtb(); old[23] = 16; // version 16
+    for (const [f, n] of [[new TextEncoder().encode("boot ok\n"), "a.dtb"], [zip(["logs/boot.log"]), "b.dtb"], [png(), "c.dtbo"],
+      [await tarGz(["zyperos-logs/boot.log"]), "d.dtb"], [dtb({ tail: [0x4d, 0x5a] }), "e.dtb"], [head, "f.dtb"], [old, "g.dtb"]]) {
+      const r = await post(`/board/${id}/logs`, c, new File([f], n));
+      expect(r.status, n).toBe(400);
+      expect(await r.text(), n).toContain("not a device tree");
+    }
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM media").first()).n).toBe(0);
+  });
+  it("a device tree is 1 MB at most, and one with another name is no log", async () => {
+    const [c, id] = await mine();
+    const big = await post(`/board/${id}/logs`, c, new File([dtb({ tail: new Array(1024 * 1024).fill(0) })], "big.dtb"));
+    expect(big.status).toBe(400);
+    expect(await big.text()).toContain("1 MB at most");
+    const other = await post(`/board/${id}/logs`, c, new File([dtb()], "board.bin"));
+    expect(other.status).toBe(400);
+    expect(await other.text()).toContain("or a device tree (.dtb, .dtbo)");
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM media").first()).n).toBe(0);
   });
 });
 

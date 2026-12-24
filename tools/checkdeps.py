@@ -10,11 +10,11 @@ touches.
 A check reads its prerequisites, and theirs for what it builds under
 build-native/ (make -pnq lists them whole: src/ files, headers, tools); the
 files of the repository its recipes name (tools/, plastron/, diatom/, mk/,
-config/, res/, src/, the paths as written); its own mk/checks file; the host
-launcher's sources when it builds or runs build-native/zyperos (make native:
-src/, res/, config/systems.cfg, mk/native.mk), its tools' too; and
-Diatom's when it makes diatom/. A
-changed file a check reads, or one under a folder it reads, touches it.
+config/, res/, design/, src/, the paths as written); its own mk/checks file;
+the host launcher's sources when it builds or runs build-native/zyperos (make
+native: src/, res/, design/, config/systems.cfg, mk/native.mk), its tools'
+too; and Diatom's when it makes diatom/. A changed file a check reads, or one
+under a folder it reads, touches it.
 
 make preflight runs, beside every quick check, the checks the change
 touches, however long they take: a pull request is ready for a train once
@@ -30,10 +30,10 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 DECL_DIR = ROOT / 'mk' / 'checks'
 # A path of the repository as a recipe writes it
-PATH = re.compile(r'(?<![\w/.-])((?:tools|plastron|diatom|mk|config|res|src|docs|installer|site|simulator|android)'
+PATH = re.compile(r'(?<![\w/.-])((?:tools|plastron|diatom|mk|config|res|design|src|docs|installer|site|simulator|android)'
                   r'/[\w.@+-]+(?:/[\w.@+-]+)*/?)')
 # What the host launcher (make native) and Diatom's own build read
-NATIVE = ('src/', 'res/', 'config/systems.cfg', 'mk/native.mk')
+NATIVE = ('src/', 'res/', 'design/', 'config/systems.cfg', 'mk/native.mk')
 # A tool that runs the host launcher, however it names it
 RUNS_NATIVE = re.compile(r'build-native/zyperos\b|["\']build-native["\']\s*[/,)]\s*["\']zyperos["\']|'
                          r'["\']build-native/zyperos["\']')
@@ -62,7 +62,7 @@ def rules():
 
 # A path built from its parts in a tool (ROOT / "src" / "flacdec.c",
 # os.path.join(ROOT, "tools", "x.py"))
-SPLIT = re.compile(r'["\'](src|tools|res|config|diatom|plastron|mk)["\']\s*[/,]\s*["\']([\w.@+-]+)["\']')
+SPLIT = re.compile(r'["\'](src|tools|res|design|config|diatom|plastron|mk)["\']\s*[/,]\s*["\']([\w.@+-]+)["\']')
 
 
 def inputs(check, db, targets=None):

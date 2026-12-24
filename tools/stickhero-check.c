@@ -893,8 +893,41 @@ static void drawing(void)
 	}
 }
 
+/* Walking and running, a whole step in frames of a cell of ground each: his
+ * four legs each in their own time (two legs that swing as one, or a pair
+ * against a pair, draw the step's way back as its way out, so frames repeat),
+ * and, walking, paws on the ground in every frame that go back a cell with it */
+static void gaits(void)
+{
+	static uint8_t c[ZY_WALK_CELLS][ZY_BODY_ROWS][ZY_BODY_COLS];
+	int run, i, j, x, y;
+
+	for (run = 0; run < 2; run++) {
+		for (i = 0; i < ZY_WALK_CELLS; i++) {
+			const zy_body_pose p = { .phase = (float)i * 2.0f / ZY_WALK_CELLS, .gait = run ? ZY_BODY_RUN : ZY_BODY_WALK, .squash = 1.0f };
+
+			zy_body(&p, 0, c[i]);
+			for (j = 0; j < i; j++)
+				CHECK(memcmp(c[i], c[j], sizeof c[i]) != 0, "%s: frames %d and %d of a step are one", run ? "running" : "walking", j, i);
+		}
+		if (run) continue;
+		for (i = 0; i < ZY_WALK_CELLS; i++) {
+			const int n = (i + 1) % ZY_WALK_CELLS;
+			int low = 0, kept = 0;
+
+			for (y = 0; y < ZY_BODY_ROWS; y++)
+				for (x = 0; x < ZY_BODY_COLS; x++)
+					if (c[i][y][x]) low = y;
+			for (x = 1; x < ZY_BODY_COLS; x++) kept += c[i][low][x] && c[n][low][x - 1];
+			CHECK(low == ZY_BODY_ROWS - 2 || low == ZY_BODY_ROWS - 3, "walking: his lowest paw on row %d in frame %d", low, i);
+			CHECK(kept >= 3, "walking: from frame %d to %d his paws slide on the ground (%d cells kept)", i, n, kept);
+		}
+	}
+}
+
 int main(void)
 {
+	gaits();
 	hills();
 	up_and_down();
 	along();

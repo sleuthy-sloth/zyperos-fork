@@ -5,99 +5,146 @@
 .tip-page [hidden] { display: none !important; }
 .tip-skip { position: fixed; top: 10px; left: 10px; z-index: 20; padding: 12px 18px; background: var(--surface); transform: translateY(-160%); }
 .tip-skip:focus { transform: none; }
-.tip-nav { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding-block: 26px; }
-.tip-brand { display: block; width: 162px; }
-.tip-brand img { display: block; width: 100%; height: auto; }
-.tip-nav > div { display: flex; gap: 28px; font-size: 13px; }
-.tip-nav a { text-decoration: none; }
-.tip-nav a:hover { color: var(--accent-ink); }
-.tip-hero { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-areas: 'intro card' 'scene card'; column-gap: 65px; row-gap: 12px; padding-block: 64px 42px; align-items: start; }
+.tip-hero { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-areas: 'intro card' 'scene card'; column-gap: 65px; row-gap: 30px; padding-block: 44px 56px; align-items: start; }
 .tip-intro { grid-area: intro; }
-.tip-purpose { font-size: 13px; color: var(--text-dim); margin: 0 0 22px; }
 .tip-intro h1 { margin: 0; font-size: clamp(48px, 5.1vw, 72px); line-height: 1.06; letter-spacing: -.065em; }
-.tip-lead { font-size: 18px; color: var(--text-soft); line-height: 1.7; max-width: 39ch; margin: 26px 0 0; }
-.tip-scene { grid-area: scene; height: 290px; position: relative; min-width: 0; }
-.tip-device { position: absolute; left: 32%; top: -5%; width: 240px; height: 288px; object-fit: contain; transform: rotate(-10deg); filter: drop-shadow(4px 10px 8px rgb(0 0 0 / .14)); }
-.tip-art-strip { position: absolute; left: -8px; bottom: 25px; display: flex; align-items: center; gap: 6px; transform: rotate(-7deg); }
-.tip-art-strip img { width: 98px; height: 98px; image-rendering: pixelated; }
-.tip-art-strip img:nth-child(2) { transform: translateY(28px); }
-.tip-sticker { position: absolute; right: 0; bottom: 30px; display: flex; align-items: center; gap: 8px; padding: 12px 16px 12px 4px; background: var(--surface); border: 1px solid var(--edge); border-radius: 14px; transform: rotate(7deg); box-shadow: 0 6px 9px -8px rgb(0 0 0 / .25); }
-.tip-sticker > img { width: 60px; height: 58px; }
-.tip-sticker > span { font-size: 11px; line-height: 1.6; }
-.tip-card { grid-area: card; margin-top: 7px; padding: 34px; background: var(--surface); border: 1px solid var(--edge); border-radius: 28px; box-shadow: 0 25px 60px -48px rgb(0 0 0 / .4); }
-.tip-card-heart { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 18px; background: var(--ground); margin-bottom: 26px; transform: rotate(-7deg); }
+.tip-lead { font-size: 18px; color: var(--text-soft); line-height: 1.7; max-width: 44ch; margin: 26px 0 0; }
+/* A few of the handhelds ZyperOS runs on, their posters in a little pile */
+.handheld-group { position: relative; aspect-ratio: 10 / 9; }
+.handheld-group img { position: absolute; height: auto; filter: drop-shadow(4px 10px 8px rgb(0 0 0 / .16)); }
+.hg-smartpro { width: 62%; left: 19%; top: 0; transform: rotate(-4deg); }
+.hg-brick { width: 36%; left: 0; top: 24%; transform: rotate(-9deg); }
+.hg-r36s { width: 37%; left: 63%; top: 20%; transform: rotate(8deg); }
+.hg-pixel2 { width: 40%; left: 30%; top: 40%; transform: rotate(3deg); }
+/* The pixel handhelds, cut from the videos' shelf (/pixel/lineup.webp) at its own
+   size, on one plank; Zyper runs behind them */
+.tip-scene { grid-area: scene; width: 100%; max-width: 600px; min-width: 0; }
+.tip-set { position: relative; width: 600px; height: 392px; }
+.tip-set > * { position: absolute; }
+.tip-px { bottom: 18px; background: url(/pixel/lineup.webp) no-repeat; image-rendering: pixelated; }
+.px-dark { left: 6px; z-index: 2; width: 146px; height: 222px; background-position: -21px -110px; }
+.px-clam { left: 140px; width: 178px; height: 326px; background-position: -1883px -6px; }
+.px-pearl { left: 424px; width: 168px; height: 242px; background-position: -1176px -90px; }
+.px-white { left: 112px; z-index: 3; width: 376px; height: 166px; background-position: -386px -166px; }
+.px-lime { left: 466px; z-index: 3; width: 128px; height: 168px; background-position: -1361px -164px; }
+.zyper-run { display: block; width: 120px; height: 116px; background: url(/pixel/zyper-run.png) 0 0 / 1440px 116px no-repeat; image-rendering: pixelated; animation: zyper-run 960ms steps(12) infinite; }
+@keyframes zyper-run { to { background-position: -1440px 0; } }
+/* Zyper from the side, a strip of frames with a pixel for a cell (design/tools/genzyperside.py),
+   --k pixels a cell */
+.zyper-side { --k: 3; display: block; flex: none; --w: 39px; width: calc(var(--w) * var(--k)); height: calc(var(--h) * var(--k)); background: var(--strip) 0 0 / calc(var(--w) * var(--n) * var(--k)) 100% no-repeat; image-rendering: pixelated; animation: zyper-side var(--t) steps(var(--n)) infinite; }
+/* Walking on the row of tips: a frame for each cell the row goes by under his
+   paws, so a step takes 12 cells at the row's 48px a second (tip.js) */
+.zyper-side.walks { --strip: url(/pixel/zyper-side/walk.png); --n: 12; --w: 38px; --h: 27px; --t: calc(12s * var(--k) / 48); }
+.zyper-side.stands { --strip: url(/pixel/zyper-side/stand.png); --n: 8; --h: 28px; --t: 720ms; }
+.zyper-side.flies { --strip: url(/pixel/zyper-side/fly.png); --n: 6; --h: 34px; --t: 480ms; }
+@keyframes zyper-side { to { background-position-x: calc(-1 * var(--w) * var(--n) * var(--k)); } }
+.tip-set .zyper-run { left: 312px; bottom: 150px; z-index: 1; }
+.tip-plank { left: 0; right: 0; bottom: 0; height: 18px; z-index: 4; background: linear-gradient(#a06a45 0 4px, #8a5a3b 4px 14px, #5e3b26 14px); }
+.tip-say { --line: #1a1c1a; left: 356px; top: 6px; z-index: 4; padding: 10px 16px; background: #f5f4ee; color: #1a1c1a; font-size: 16px; line-height: 1.4; font-weight: 600; box-shadow: 0 -4px var(--line), 0 4px var(--line), -4px 0 var(--line), 4px 0 var(--line); }
+.tip-say::after { content: ""; position: absolute; left: 18px; bottom: -12px; width: 8px; height: 8px; background: var(--line); }
+@media (prefers-color-scheme: dark) { .tip-say::after { bottom: -8px; background: #f5f4ee; } }
+.tip-up { left: 300px; bottom: 240px; z-index: 5; width: 24px; height: 24px; background: url(/pixel/icons/heart.png) center / contain no-repeat; image-rendering: pixelated; opacity: 0; animation: tip-up 4.8s steps(16) infinite; }
+.tip-up + .tip-up { left: 566px; bottom: 236px; animation-delay: 1.6s; }
+.tip-up + .tip-up + .tip-up { left: 326px; bottom: 260px; animation-delay: 3.2s; }
+@keyframes tip-up { 0% { opacity: 0; transform: translateY(20px); } 15%, 55% { opacity: 1; } 80%, 100% { opacity: 0; transform: translateY(-68px); } }
+.tip-card { grid-area: card; margin-top: 7px; padding: 36px 34px; background: var(--surface); border: 1px solid var(--edge); border-radius: 28px; box-shadow: 0 25px 60px -48px rgb(0 0 0 / .4); }
+.tip-card-heart { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 18px; background: var(--ground); flex: none; transform: rotate(-7deg); }
 .tip-card-heart img { width: 48px; height: 48px; image-rendering: pixelated; }
-.tip-card h2 { font-size: 29px; line-height: 1.2; letter-spacing: -.045em; margin: 0; }
-.tip-card > p { font-size: 15px; color: var(--text-soft); margin: 15px 0 0; }
-/* The currency: three pills, the chosen one raised. Each .tip-pay shows only for its
-   currency(ies); a browser without :has() shows them all, one under the other. */
-.tip-currency { margin: 26px 0 0; padding: 0; border: 0; min-width: 0; }
-.tip-currency legend { padding: 0; margin-bottom: 8px; font-size: 12px; color: var(--text-dim); }
-.tip-currency > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 4px; border: 1px solid var(--edge); border-radius: 100px; }
+.tip-card h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.045em; margin: 0; }
+.tip-card-top { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+.tip-card-top p { font-size: 15px; line-height: 1.6; color: var(--text-soft); margin: 4px 0 0; }
+.tip-often { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--edge); border-radius: 16px; }
+.tip-card button { font-family: var(--font); color: var(--text); cursor: pointer; }
+.tip-often button { min-height: 44px; border: 0; border-radius: 12px; background: none; font-size: 15px; font-weight: 600; color: var(--text-soft); }
+.tip-often button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+.tip-amounts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.tip-amounts button { min-height: 62px; padding: 0 4px; border: 0; border-radius: 12px; background: none; font-size: 16px; font-weight: 600; box-shadow: inset 0 0 0 2px var(--edge); transition: transform 80ms var(--ease); }
+.tip-amounts button:active { transform: scale(.97); }
+.tip-amounts button[aria-pressed="true"] { background: var(--ground); box-shadow: inset 0 0 0 3px var(--accent-ink); }
+.tip-checkout.tip-go { justify-content: center; }
+.tip-monthly { font-size: 15px; line-height: 2.2; color: var(--text-soft); margin: 12px 0 0; }
+.tip-monthly a { padding: 6px; }
+/* The currency, a row like the one above it: three cells, the picked one raised */
+.tip-currency { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 4px; margin: 0 0 20px; padding: 4px; border: 1px solid var(--edge); border-radius: 16px; min-width: 0; }
+.tip-currency legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tip-currency label { position: relative; cursor: pointer; }
 .tip-currency input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.tip-currency label > span { display: block; padding: 0 8px; line-height: 40px; text-align: center; white-space: nowrap; border-radius: 100px; font-size: 13px; font-weight: 600; color: var(--text-soft); transition: background 160ms, color 160ms; }
-/* Pix's own symbol, as Banco Central publishes it */
-.tip-pix-mark { display: inline-block; width: 16px; height: 16px; margin-left: 4px; vertical-align: -3px; }
+.tip-currency label > span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 600; white-space: nowrap; color: var(--text-soft); }
+.tip-currency img { width: 21px; height: 21px; image-rendering: pixelated; }
 .tip-currency label:hover > span { color: var(--text); }
 .tip-currency input:checked + span { background: var(--raised); color: var(--text); }
-.tip-currency input:focus-visible + span { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+.tip-currency input:focus-visible + span { outline: 3px solid var(--accent-ink); outline-offset: -3px; }
+/* The chosen currency's own links. A browser without :has() shows them all, one
+   under the other */
 @supports selector(:has(*)) {
   .tip-card .tip-pay { display: none; }
   .tip-card:has(input[value="usd"]:checked) .tip-pay[data-currency~="usd"],
   .tip-card:has(input[value="eur"]:checked) .tip-pay[data-currency~="eur"],
   .tip-card:has(input[value="brl"]:checked) .tip-pay[data-currency~="brl"] { display: block; }
-  .tip-card:has(input[value="usd"]:checked) .tip-payment-note > .tip-pay[data-currency~="usd"],
-  .tip-card:has(input[value="eur"]:checked) .tip-payment-note > .tip-pay[data-currency~="eur"],
-  .tip-card:has(input[value="brl"]:checked) .tip-payment-note > .tip-pay[data-currency~="brl"] { display: inline; }
 }
-.tip-pix-qr { display: block; width: 100%; height: auto; margin-top: 18px; border-radius: 14px; box-shadow: 0 0 0 1px var(--edge); image-rendering: pixelated; }
-.tip-pix-key { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: var(--ground); }
-.tip-pix-key > span { font-size: 11px; color: var(--text-dim); }
-.tip-pix-key > button { grid-column: 2; grid-row: 1; padding: 4px 0; border: 0; background: none; color: var(--text); font: 600 12px/1.4 var(--font); cursor: pointer; }
-.tip-pix-key > button:hover { text-decoration: underline; text-underline-offset: 4px; }
-.tip-pix-key > code { grid-column: 1 / -1; }
-.tip-pix-key code { padding: 0; background: none; font: 600 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--text); overflow-wrap: anywhere; user-select: all; }
-button.tip-checkout { width: 100%; border: 0; font-family: var(--font); cursor: pointer; text-align: left; }
-.tip-pix .tip-checkout { margin-top: 16px; }
-.tip-card .tip-pix-status { margin: 10px 0 0; font-size: 12px; color: var(--text-soft); text-align: center; overflow-wrap: anywhere; }
 .tip-checkout { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 58px; border-radius: 14px; padding: 15px 21px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 16px; text-decoration: none; margin-top: 16px; transition: transform 160ms var(--ease), box-shadow 160ms; }
 .tip-checkout:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--accent-ink); }
 .tip-checkout:active { transform: none; box-shadow: none; }
 .tip-checkout > span { font-size: 23px; }
-.tip-card .tip-checkout-help { text-align: center; font-size: 11px; color: var(--text-dim); line-height: 1.8; margin: 13px 0 0; }
-.tip-promise { border-top: 1px solid var(--edge); margin-top: 26px; padding-top: 22px; }
-.tip-promise b { font-size: 13px; font-weight: 600; }
-.tip-promise p { font-size: 12px; color: var(--text-soft); line-height: 1.8; margin: 7px 0 0; }
-.tip-card > .tip-payment-note { font-size: 11px; color: var(--text-dim); line-height: 1.8; margin-top: 20px; }
-.tip-details { padding-block: 45px 65px; }
-.tip-details h2 { font-size: 31px; letter-spacing: -.04em; margin: 0 0 32px; }
+.tip-card .tip-fine { font-size: 13px; line-height: 1.6; color: var(--text-dim); margin: 12px 0 0; }
+.tip-card .tip-same { font-size: 15px; line-height: 1.6; color: var(--text-soft); margin: 16px 0 0; padding-top: 18px; border-top: 1px solid var(--edge); }
+/* The latest tips: one moving row of pixel-edged cards */
+.tip-wall { background: var(--surface); padding-block: 44px 40px; overflow: hidden; overflow: clip; }
+.tip-wall-head { display: flex; align-items: center; gap: 18px; }
+.tip-wall h2 { font-size: 35px; letter-spacing: -.045em; margin: 0; }
+.tip-wall-head p { margin: 6px 0 0; font-size: 17px; color: var(--text-soft); }
+.tip-wall-head p b { font-weight: 600; color: var(--text); }
+.tip-hold { flex: none; min-height: 44px; margin-left: auto; padding: 0 14px; border: 0; background: none; color: var(--text); font: 600 14px var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: 5px; }
+.tip-hold[aria-pressed="true"] { background: var(--raised); border-radius: 12px; }
+.tip-belt { display: flex; width: max-content; margin-top: 26px; padding-block: 6px; animation: tip-belt 42s linear infinite; }
+.tip-belt:hover, .tip-belt.held, .tip-wall:has(.tip-belt:hover, .tip-belt.held) .walks { animation-play-state: paused; }
+/* His paws on the cards' edge: the row's margin and padding, less the edge */
+.tip-wall-head .walks { align-self: flex-end; margin-bottom: -28px; }
+@keyframes tip-belt { to { transform: translateX(-50%); } }
+.tip-belt ul { display: flex; align-items: stretch; list-style: none; margin: 0; padding: 0; }
+.tip-belt li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 14px; align-items: center; align-content: center; flex: none; box-sizing: border-box; width: 312px; margin: 0 12px; padding: 16px 18px; background: var(--ground); box-shadow: 0 -4px var(--edge), 0 4px var(--edge), -4px 0 var(--edge), 4px 0 var(--edge); }
+.tip-belt img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
+.tip-belt b { display: block; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
+.tip-belt small { display: block; margin-top: 2px; font-size: 13px; color: var(--text-dim); }
+.tip-belt strong { font-size: 25px; font-weight: 600; letter-spacing: -.03em; color: var(--accent-ink); white-space: nowrap; }
+.tip-belt q { grid-column: 1 / -1; margin-top: 10px; font-size: 15px; color: var(--text-soft); overflow-wrap: anywhere; }
+/* What it takes */
+.tip-care { max-width: 62ch; font-size: 20px; line-height: 1.6; color: var(--text-soft); margin: 14px 0 34px; }
+.tip-takes { padding-block: 60px 10px; }
+.tip-takes h2 { font-size: 35px; letter-spacing: -.045em; margin: 0; }
+.tip-takes-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 28px; }
+.tip-takes-grid > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: start; }
+.tip-takes-grid img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+.tip-takes-grid h3 { font-size: 19px; margin: 0; }
+.tip-takes-grid p { margin: 4px 0 0; font-size: 15px; line-height: 1.55; color: var(--text-soft); }
+.tip-details { position: relative; padding-block: 60px; }
+.tip-details .zyper-side { --k: 5; position: absolute; top: 44px; right: 60px; animation: zyper-side var(--t) steps(var(--n)) infinite, zyper-bob 3.2s ease-in-out infinite; }
+@keyframes zyper-bob { 50% { transform: translateY(-14px); } }
+.tip-details h2 { font-size: 31px; letter-spacing: -.04em; margin: 0; }
 .tip-details-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px; }
 .tip-details-grid > div { padding-top: 25px; border-top: 1px solid var(--edge); }
 .tip-details-grid img { display: block; width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; margin-bottom: 20px; }
-.tip-detail-mark { display: grid; place-items: center; width: 55px; height: 55px; border-radius: 50%; border: 3px solid var(--accent-ink); color: var(--accent-ink); font-size: 27px; font-weight: 600; margin: 9px 0 28px; }
-.tip-details-grid h3 { font-size: 19px; letter-spacing: -.025em; margin: 0 0 10px; }
-.tip-details-grid p { font-size: 14px; color: var(--text-soft); max-width: 27ch; margin: 0; }
-.tip-details-grid .tip-credit { font-size: 11px; color: var(--text-dim); margin-top: 15px; max-width: 33ch; }
+.tip-details-grid h3 { font-size: 21px; letter-spacing: -.025em; margin: 0 0 10px; }
+.tip-details-grid p { font-size: 16px; color: var(--text-soft); max-width: 32ch; margin: 0; }
+.tip-details-grid .tip-credit { font-size: 13px; color: var(--text-dim); margin-top: 15px; max-width: 33ch; }
 .tip-credit a { color: var(--accent-ink); }
-.tip-work-note { max-width: 63ch; font-size: 14px; color: var(--text-soft); margin: 36px 0 0; }
 .tip-story { background: var(--surface); padding-block: 58px; }
-.tip-story-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr) 116px; align-items: center; gap: 60px; }
-.tip-photo { width: 208px; padding: 10px 10px 17px; background: #f5f4ee; border: 1px solid #d9d7cc; box-shadow: 0 13px 25px -20px rgb(0 0 0 / .6); transform: rotate(-5deg); }
+.tip-story-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr) 220px; align-items: center; gap: 60px; }
+.tip-photo { box-sizing: border-box; width: 240px; padding: 10px 10px 17px; background: #f5f4ee; border: 1px solid #d9d7cc; box-shadow: 0 13px 25px -20px rgb(0 0 0 / .6); transform: rotate(-5deg); }
 .tip-photo img { display: block; width: 100%; height: auto; }
-.tip-photo figcaption { font-size: 10px; color: #3d403e; text-align: center; margin-top: 15px; }
+.tip-photo figcaption { font-size: 13px; color: #3d403e; text-align: center; margin-top: 15px; }
 .tip-story h2 { font-size: 35px; letter-spacing: -.045em; margin: 0 0 22px; }
-.tip-story p { font-size: 15px; line-height: 1.8; color: var(--text-soft); max-width: 44ch; margin: 0 0 15px; }
-.tip-story-zyper { width: 120px; height: auto; align-self: end; transform: rotate(8deg); }
-.tip-text-link { display: inline-flex; align-items: center; gap: 14px; padding-block: 10px; font-size: 13px; font-weight: 600; text-decoration: none; }
+.tip-story p { font-size: 17px; line-height: 1.8; color: var(--text-soft); max-width: 44ch; margin: 0 0 15px; }
+.tip-story .zyper-side { --k: 5; }
+.tip-text-link { display: inline-flex; align-items: center; gap: 14px; padding-block: 10px; font-size: 15px; font-weight: 600; text-decoration: none; }
 .tip-text-link:hover { text-decoration: underline; }
-.tip-other { display: grid; grid-template-columns: 1.2fr 1fr; gap: 50px; padding-block: 66px; }
-.tip-other h2 { font-size: 29px; letter-spacing: -.035em; margin: 0 0 17px; }
-.tip-other p { font-size: 14px; color: var(--text-soft); margin: 0; }
-.tip-other-actions { align-self: center; }
-.tip-copy { display: flex; align-items: center; gap: 14px; padding: 10px 0; border: 0; background: none; color: var(--text); font: 600 13px/1.6 var(--font); cursor: pointer; }
-.tip-copy:hover { text-decoration: underline; text-underline-offset: 5px; }
-.tip-other .tip-copy-status { margin-top: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.tip-ways { padding-block: 60px 44px; }
+.tip-ways h2 { font-size: 31px; letter-spacing: -.04em; margin: 0; }
+.tip-ways-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin: 28px 0 20px; }
+.tip-ways-grid > div { padding: 22px; background: var(--surface); border: 1px solid var(--edge); border-radius: 22px; }
+.tip-ways-grid img { display: block; width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; margin-bottom: 14px; }
+.tip-ways-grid h3 { font-size: 19px; margin: 0; }
+.tip-ways-grid p { margin: 6px 0 0; font-size: 15px; color: var(--text-soft); }
 .tip-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid var(--edge); padding-block: 27px 34px; }
 .tip-footer p { margin: 0; font-size: 13px; }
 .tip-footer nav { display: flex; gap: 24px; font-size: 12px; }
@@ -107,61 +154,60 @@ button.tip-checkout { width: 100%; border: 0; font-family: var(--font); cursor: 
   .tip-hero { gap: 18px 36px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   .tip-intro h1 { font-size: 57px; }
   .tip-card { padding: 27px; }
-  .tip-sticker { right: -4px; padding-right: 10px; }
-  .tip-sticker > span { font-size: 10px; }
-  .tip-art-strip img { width: 80px; height: 80px; }
-  .tip-device { width: 210px; height: 252px; }
-  .tip-story-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 36px; }
-  .tip-story-zyper { display: none; }
+  .tip-amounts button { min-height: 54px; }
+  .tip-set { zoom: .76; }
+  .tip-takes-grid { grid-template-columns: 1fr 1fr; }
+  .tip-story-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 36px; }
+  .tip-story .zyper-side { display: none; }
+  .tip-details .zyper-side { --k: 4; right: 24px; }
 }
 @media (max-width: 760px) {
   .tip-page .in { padding-inline: 22px; }
-  .tip-nav { padding-block: 22px; }
-  .tip-brand { width: 137px; }
-  .tip-nav > div { gap: 17px; font-size: 11px; }
-  .tip-hero { grid-template-columns: 1fr; grid-template-areas: 'intro' 'card' 'scene'; padding-block: 35px 5px; gap: 30px; }
+  .tip-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'card' 'scene'; padding-block: 14px 40px; gap: 26px; }
   .tip-intro h1 { font-size: clamp(43px, 9vw, 62px); }
-  .tip-purpose { font-size: 12px; margin-bottom: 20px; }
   .tip-lead { font-size: 16px; margin-top: 22px; }
-  .tip-card { width: 100%; max-width: 430px; justify-self: center; padding: 27px; margin-top: 0; }
-  .tip-card-heart { width: 55px; height: 55px; margin-bottom: 20px; }
-  .tip-card h2 { font-size: 27px; }
-  .tip-currency label > span { padding: 0 4px; }
-  .tip-scene { height: 260px; width: min(100%, 440px); justify-self: center; }
-  .tip-device { width: 212px; height: 255px; left: 24%; top: -5px; }
-  .tip-art-strip { left: 0; bottom: 18px; gap: 0; }
-  .tip-art-strip img { width: 77px; height: 77px; }
-  .tip-sticker { right: 0; bottom: 25px; padding: 8px; }
-  .tip-sticker > img { width: 43px; height: 43px; }
-  .tip-sticker > span { font-size: 9px; }
+  .tip-card { box-sizing: border-box; width: 100%; max-width: 430px; justify-self: center; padding: 20px; margin-top: 0; }
+  .tip-card-heart { width: 55px; height: 55px; }
+  .tip-scene { max-width: 346px; justify-self: center; }
+  .tip-set { zoom: .575; }
+  .tip-say { font-size: 20px; }
+  .tip-wall h2, .tip-takes h2 { font-size: 30px; }
+  .tip-wall-head { gap: 12px; }
+  .tip-wall-head .zyper-side { --k: 2; }
+  .tip-details .zyper-side { --k: 3; position: static; margin-bottom: 14px; }
+  .tip-story .zyper-side { --k: 4; display: block; justify-self: center; }
+  .tip-belt li { width: 276px; }
+  .tip-care { font-size: 17px; }
+  .tip-takes { padding-block: 44px; }
+  .tip-takes-grid { grid-template-columns: 1fr; gap: 22px; }
   .tip-details { padding-block: 30px 45px; }
-  .tip-details h2 { font-size: 27px; }
+  .tip-details h2, .tip-ways h2 { font-size: 27px; }
   .tip-details-grid { grid-template-columns: 1fr; gap: 24px; }
-  .tip-details-grid > div { display: grid; grid-template-columns: 64px 1fr; column-gap: 18px; padding-top: 22px; }
-  .tip-details-grid img, .tip-detail-mark { grid-column: 1; grid-row: 1 / 3; width: 58px; height: 58px; margin: 0; }
-  .tip-detail-mark { width: 46px; height: 46px; font-size: 22px; margin: 6px; }
-  .tip-details-grid h3 { grid-column: 2; font-size: 18px; margin-bottom: 7px; }
-  .tip-details-grid p { grid-column: 2; font-size: 13px; max-width: none; }
-  .tip-details-grid .tip-credit { font-size: 11px; margin-top: 12px; }
-  .tip-work-note { font-size: 13px; margin-top: 27px; }
+  .tip-details-grid > div { display: grid; grid-template-columns: 58px 1fr; column-gap: 18px; padding-top: 22px; }
+  .tip-details-grid img { grid-column: 1; grid-row: 1 / 3; width: 58px; height: 58px; margin: 0; }
+  .tip-details-grid h3 { grid-column: 2; font-size: 19px; margin-bottom: 7px; }
+  .tip-details-grid p { grid-column: 2; font-size: 15px; max-width: none; }
   .tip-story { padding-block: 40px; }
   .tip-story-layout { grid-template-columns: 1fr; gap: 36px; }
-  .tip-photo { justify-self: center; width: 194px; }
+  .tip-photo { justify-self: center; width: 210px; }
   .tip-story h2 { font-size: 30px; }
-  .tip-story p { font-size: 14px; }
-  .tip-other { grid-template-columns: 1fr; gap: 22px; padding-block: 45px; }
-  .tip-other h2 { font-size: 26px; }
-  .tip-other p { font-size: 13px; }
+  .tip-story p { font-size: 16px; }
+  .tip-ways { padding-block: 45px 30px; }
+  .tip-ways-grid { grid-template-columns: 1fr; gap: 14px; }
+  .tip-ways-grid > div { display: grid; grid-template-columns: 48px 1fr; column-gap: 16px; padding: 18px; }
+  .tip-ways-grid img { width: 48px; height: 48px; grid-row: 1 / 3; margin: 0; }
   .tip-footer { flex-direction: column; align-items: flex-start; gap: 16px; }
   .tip-footer nav { gap: 22px; }
 }
 @media (max-width: 360px) {
-  .tip-page .in { padding-inline: 18px; }
-  .tip-brand { width: 124px; }
-  .tip-nav > div { gap: 12px; font-size: 10px; }
-  .tip-card { padding: 24px; }
-  .tip-sticker > span { display: none; }
+  .tip-page .in { padding-inline: 16px; }
+  .tip-amounts { grid-template-columns: 1fr 1fr; }
+  .tip-currency label > span { font-size: 14px; gap: 4px; }
+  .tip-set { zoom: .5; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tip-page *, .tip-page *::before, .tip-page *::after { animation: none !important; transition: none !important; }
+  .tip-up { opacity: 1; }
+  .tip-belt { width: auto; overflow-x: auto; }
+  .tip-belt ul[aria-hidden], .tip-hold { display: none; }
 }

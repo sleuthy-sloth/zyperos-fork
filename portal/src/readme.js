@@ -8,24 +8,30 @@
 //   /board/readme-community.png, /board/readme-community-dark.png
 //     (1280 x 230): card images written, people on Discord, GitHub stars
 //     and contributors
+//   /board/readme-community-<cards|discord|stars|contributors>(-dark).png
+//     (305 x 230): one of those tiles alone, so each is its own link
 //
-// The community's numbers come from the README's Downloads badge, Discord
-// and GitHub. The timer asks for them once an hour (refreshCommunity) and
+// The community's numbers come from GitHub (the cards written, counted from
+// its releases, and the stars and contributors) and Discord. The timer asks
+// for them once an hour (refreshCommunity) and
 // keeps them in settings, so a picture never waits on another service; a
 // number not known yet is a dash. Each PNG is kept in storage (MEDIA,
 // readme/*.png) with a hash of what it shows and drawn again only when that
 // changes. GitHub shows the pictures through its image proxy, which asks
 // again after an hour (Cache-Control).
+import { json } from "./http.js";
 import lexend from "./gen/fonts/lexend.ttf";
 import lexendSemi from "./gen/fonts/lexend-semibold.ttf";
 import { ZYPER } from "./gen/zyper.js";
-import { THEMES, STEP_ART } from "./gen/readme-art.js";
+import { THEMES, STEP_ART, COMMUNITY_ART } from "./gen/readme-art.js";
 import { svgPng } from "./card.js";
 import { glyphPath } from "./pages/pixel.js";
 import { KIND } from "./pages/parts.js";
-import { VOTES, getSetting, putSetting } from "./db.js";
+import { getSetting, putSetting, dbRefused } from "./db.js";
+import { lastRemoved } from "./removed.js";
+import { saving } from "./reads.js";
 import { memberCount } from "./discord.js";
-import { repoCounts } from "./github.js";
+import { repoCounts, cardImageDownloads } from "./github.js";
 
 // The pictures' design: a new one draws every kept picture again
 const DESIGN = 1;
@@ -123,12 +129,32 @@ async function hash(s) {
   return [...new Uint8Array(d).slice(0, 8)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+// The last one drawn, when the database refuses or its reads are saved
+// (src/reads.js). titles: it has items' titles,
+// so not one from before something was removed (src/removed.js)
+async function pictureOf(env, ctx, name, svg, titles = false) {
+  const last = async () => {
+    const kept = await env.MEDIA.get(`readme/${name}.png`).catch(() => null);
+    return !kept || (titles && kept.uploaded.getTime() <= await lastRemoved(env).catch(() => Infinity)) ? null : new Response(kept.body, { headers: PNG_HEAD });
+  };
+  // Nobody waits for it to be new
+  const saved = await saving(env) && await last();
+  if (saved) return saved;
+  let s;
+  try { s = await svg(); } catch (e) {
+    const kept = dbRefused(e) && await last();
+    if (!kept) throw e;
+    return kept;
+  }
+  return picture(env, ctx, name, s);
+}
+const PNG_HEAD = { "content-type": "image/png", "cache-control": "public, max-age=3600" };
+
 // Served from storage while it shows the same; drawn again when it does not.
 // An hour in GitHub's image proxy (and a browser) at most.
 async function picture(env, ctx, name, svg) {
   const key = `readme/${name}.png`, v = await hash(`${DESIGN}\u0001${svg}`);
-  const head = { "content-type": "image/png", "cache-control": "public, max-age=3600" };
-  const kept = await env.MEDIA.get(key);
+  const head = PNG_HEAD, kept = await env.MEDIA.get(key);
   if (kept && kept.customMetadata && kept.customMetadata.v === v) return new Response(kept.body, { headers: head });
   let png;
   try { png = await svgPng(svg); } catch (e) {
@@ -143,25 +169,24 @@ async function picture(env, ctx, name, svg) {
 
 // ---- "On the ZyperOS Board now" ----
 
-// When an item came to the step it is in: its first event in that step
-// since the last one in another (or its last change, for one with none)
-const STEP_AT = `COALESCE((SELECT MIN(e.created_at) FROM events e WHERE e.request_id = r.id AND e.step = r.status
-    AND e.created_at >= COALESCE((SELECT MAX(x.created_at) FROM events x WHERE x.request_id = r.id AND x.step IS NOT r.status), 0)), r.updated_at)`;
-
 // What the picture shows, from the public items only, as the Board's own
 // list shows them: the five accepted or in-progress ideas with the most
 // votes; up to four items in progress or ready to test, the newest step
 // first; then the latest released ones, while there is room
 export async function boardNow(db) {
-  const [wanted, going, out] = await Promise.all([
-    db.prepare(`SELECT r.id, r.title, r.handheld, ${VOTES} AS votes FROM requests r
-      WHERE r.kind = 'idea' AND r.status IN ('accepted', 'progress') ORDER BY votes DESC, r.id DESC LIMIT 5`).all(),
-    db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
-      WHERE r.status IN ('progress', 'ready') ORDER BY step_at DESC, r.id DESC LIMIT 4`).all(),
-    db.prepare(`SELECT r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, ${STEP_AT} AS step_at FROM requests r
-      WHERE r.status = 'released' ORDER BY step_at DESC, r.id DESC LIMIT 5`).all(),
+  const all = async sql => (await db.prepare(sql).all()).results, COLS = "r.id, r.kind, r.title, r.status, r.ready_in, r.released_in, r.step_at";
+  // step_at: when the item came to its step (migrations/0043). The newest of
+  // one step is a few rows of the index, so each step is asked for by itself
+  const newest = (status, n) => all(`SELECT ${COLS} FROM requests r WHERE r.status = '${status}' ORDER BY r.step_at DESC, r.id DESC LIMIT ${n}`);
+  // The most voted ideas are the end of their own index. SQLite would take the
+  // status's, and read every open item
+  const [wanted, progress, ready, released] = await Promise.all([
+    all(`SELECT r.id, r.title, r.handheld, r.votes_n AS votes FROM requests r INDEXED BY requests_wanted WHERE r.kind = 'idea' AND r.status IN ('accepted', 'progress')
+      ORDER BY r.votes_n DESC, r.id DESC LIMIT 5`),
+    newest("progress", 4), newest("ready", 4), newest("released", 5),
   ]);
-  return { wanted: wanted.results, going: going.results, released: out.results };
+  const going = [...progress, ...ready].sort((a, b) => b.step_at - a.step_at || b.id - a.id).slice(0, 4);
+  return { wanted, going, released };
 }
 
 const W = 1280, H = 700;
@@ -171,7 +196,7 @@ const TOP = 175, BOTTOM = 625, GAP = 12;
 const TITLE = 21, LINE = 26, META = 15;
 const tileH = (lines, min = 0) => Math.max(min, 50 + 24 * lines);
 const VOTE_TILE = 76;
-// The head of the Board's vote arrow (res/pixel/glyphs/up.txt): its top four rows
+// The head of the Board's vote arrow (design/pixel/glyphs/up.txt): its top four rows
 const UP = glyphPath("up").d.split(/(?=M)/).filter(p => Number(p.match(/^M\d+ (\d+)/)[1]) < 4).join("");
 
 function stepLine(r) {
@@ -253,27 +278,28 @@ ${right.length ? rt : empty(RIGHT, "Nothing on its way yet", c)}
 }
 
 export async function boardNowImage(env, ctx, theme) {
-  return picture(env, ctx, `board-${theme}`, boardNowSvg(await boardNow(env.DB), theme));
+  return pictureOf(env, ctx, `board-${theme}`, async () => boardNowSvg(await boardNow(env.DB), theme), true);
 }
 
 // ---- The community's numbers ----
 
 // What the timer kept: { cards, discord, stars, contributors, at }
 export async function communityNumbers(db) {
-  try { const v = JSON.parse(await getSetting(db, "community")); return v && typeof v === "object" ? v : {}; } catch { return {}; }
+  try { const v = JSON.parse(await getSetting(db, "community")); return v && typeof v === "object" ? v : {}; } catch (e) {
+    // No answer is not no numbers: they would be drawn, and kept, as dashes
+    if (dbRefused(e)) throw e;
+    return {};
+  }
 }
 
-// The README's Downloads badge, which the site's workflow writes
-// (.github/workflows/pages.yml): the card images written, as "3.5k"
+// The card images written (src/github.js counts them from GitHub's releases
+// on this same timer), as "3.5k". They were read from a file a GitHub Actions
+// schedule wrote each hour, which GitHub ran about 2.5 times a day
+// (2026-12-01 to 12-21, gaps up to 26 h): it delays scheduled runs under load
+// and drops some.
 async function cardsWritten(env) {
-  const [owner, name] = (env.REPO || "tarikbc/ZyperOS").split("/");
-  try {
-    const r = await fetch(`https://${owner}.github.io/${name}/downloads.json`, { signal: AbortSignal.timeout(5000) });
-    if (!r.ok) return null;
-    const m = String((await r.json()).message || "").trim();
-    if (/^\d+$/.test(m)) return short(Number(m));
-    return /^\d+(\.\d)?k$/.test(m) ? m : null;
-  } catch { return null; }
+  const n = await cardImageDownloads(env);
+  return n === null ? null : short(n);
 }
 
 // Once an hour, on the Board's timer (at: the tick's time). A number that
@@ -293,25 +319,49 @@ export async function refreshCommunity(env, at = Date.now()) {
   return true;
 }
 
-const CW = 1280, CH = 230, TILE = 305, TGAP = 20;
-export function communitySvg(n, theme = "light") {
+// Each tile: its icon in a column of its own on the left, the number and its
+// label beside it. The icons are the site's pixel icons (4 px a cell),
+// placed on whole pixels so every cell stays square
+const CW = 1280, CH = 230, TILE = 305, TGAP = 20, ART_X = 20, ART_W = 80, TEXT_X = ART_X + ART_W + 18;
+function tileArt(thing, x) {
+  const a = COMMUNITY_ART[thing];
+  return `<image x="${x + ART_X + Math.round((ART_W - a.w) / 2)}" y="${Math.round((CH - a.h) / 2)}" width="${a.w}" height="${a.h}" image-rendering="optimizeSpeed" href="${a.href}"/>`;
+}
+// One tile alone (only: a key of COMMUNITY_TILES) is the README's own picture
+// for that card, so each card is its own link there
+export const COMMUNITY_TILES = ["cards", "discord", "stars", "contributors"];
+export function communitySvg(n, theme = "light", only = null) {
   const c = THEMES[theme] || THEMES.light;
-  const tiles = [[typeof n.cards === "string" ? n.cards : short(n.cards), "Cards written"], [short(n.discord), "On Discord"],
-    [short(n.stars), "GitHub stars"], [short(n.contributors), "Contributors"]];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${CH}" viewBox="0 0 ${CW} ${CH}">
+  const all = [[typeof n.cards === "string" ? n.cards : short(n.cards), "Cards written", "sd"],
+    [short(n.discord), "On Discord", "discord"], [short(n.stars), "GitHub stars", "star"],
+    [short(n.contributors), "Contributors", "paw"]];
+  const tiles = only ? [all[COMMUNITY_TILES.indexOf(only)]] : all, w = only ? TILE : CW;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${CH}" viewBox="0 0 ${w} ${CH}">
 <g font-family="Lexend">
-${tiles.map(([value, label], i) => {
+${tiles.map(([value, label, thing], i) => {
     const x = i * (TILE + TGAP), [, main, k] = String(value || "–").match(/^(.*?)(k?)$/);
-    // A number wider than its tile is drawn smaller
-    const width = measure(main, 76, 600) + (k ? 4 + measure(k, 38, 600) : 0), s = Math.min(1, (TILE - 48) / width);
+    // A number wider than its room is drawn smaller
+    const width = measure(main, 76, 600) + (k ? 4 + measure(k, 38, 600) : 0), s = Math.min(1, (TILE - TEXT_X - 22) / width);
     return `<rect x="${x + 1}" y="1" width="${TILE - 2}" height="${CH - 2}" rx="23" fill="${c.surface}" stroke="${c.edge}" stroke-width="2"/>
-<text x="${(x + (TILE - width * s) / 2).toFixed(1)}" y="125" font-size="${(76 * s).toFixed(1)}" font-weight="600" fill="${value ? c.text : c["text-dim"]}">${esc(main)}${k ? `<tspan dx="${(4 * s).toFixed(1)}" font-size="${(38 * s).toFixed(1)}" fill="${c["accent-ink"]}">${k}</tspan>` : ""}</text>
-<text x="${x + TILE / 2}" y="168" text-anchor="middle" font-size="22" fill="${c["text-soft"]}">${label}</text>`;
+${tileArt(thing, x)}
+<text x="${x + TEXT_X}" y="120" font-size="${(76 * s).toFixed(1)}" font-weight="600" fill="${value ? c.text : c["text-dim"]}">${esc(main)}${k ? `<tspan dx="${(4 * s).toFixed(1)}" font-size="${(38 * s).toFixed(1)}" fill="${c["accent-ink"]}">${k}</tspan>` : ""}</text>
+<text x="${x + TEXT_X + 2}" y="158" font-size="20" fill="${c["text-soft"]}">${label}</text>`;
   }).join("\n")}
 </g>
 </svg>`;
 }
 
-export async function communityImage(env, ctx, theme) {
-  return picture(env, ctx, `community-${theme}`, communitySvg(await communityNumbers(env.DB), theme));
+// The same numbers as data, for zyperos.com's home page (the same site): the
+// buttons under its title and its own row of them. What the timer kept, an
+// hour's cache, as the pictures; a number never counted is null.
+export async function communityJson(env) {
+  const n = await communityNumbers(env.DB);
+  const pick = k => n[k] ?? null;
+  return json({ cards: pick("cards"), discord: pick("discord"), stars: pick("stars"), contributors: pick("contributors"), at: pick("at") },
+    200, { "cache-control": "public, max-age=3600" });
+}
+
+export async function communityImage(env, ctx, theme, only = null) {
+  return pictureOf(env, ctx, only ? `community-${only}-${theme}` : `community-${theme}`,
+    async () => communitySvg(await communityNumbers(env.DB), theme, only));
 }

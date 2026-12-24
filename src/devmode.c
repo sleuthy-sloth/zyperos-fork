@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* See devmode.h. */
 #include "devmode.h"
+#include "wipe.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -15,6 +16,7 @@
 
 #define KEY "devmode"        /* the device database: 1 unlocked, 0 or missing locked */
 #define WIFI_KEY "devmode.wifi" /* 1: SSH over Wi-Fi too (devmode_wifi) */
+#define USB_KEY  "devmode.usb"  /* 1: SSH over USB, the port kept for a computer (devmode_usb) */
 
 /* ---- the unlock ------------------------------------------------------- */
 
@@ -63,7 +65,10 @@ void devmode_set(db *dev, bool on)
 	db_set_int(dev, KEY, on ? 1 : 0);
 	/* Off takes SSH over Wi-Fi with it: the next unlock starts on the
 	 * cable alone, and over Wi-Fi is a choice made again */
-	if (!on) db_set_int(dev, WIFI_KEY, 0);
+	if (!on) {
+		db_set_int(dev, WIFI_KEY, 0);
+		db_set_int(dev, USB_KEY, 0);
+	}
 }
 
 bool devmode_wifi(db *dev)
@@ -74,6 +79,16 @@ bool devmode_wifi(db *dev)
 void devmode_set_wifi(db *dev, bool on)
 {
 	if (dev) db_set_int(dev, WIFI_KEY, on && devmode_unlocked(dev) ? 1 : 0);
+}
+
+bool devmode_usb(db *dev)
+{
+	return devmode_unlocked(dev) && db_get_int(dev, USB_KEY, 0) == 1;
+}
+
+void devmode_set_usb(db *dev, bool on)
+{
+	if (dev) db_set_int(dev, USB_KEY, on && devmode_unlocked(dev) ? 1 : 0);
 }
 
 /* ---- the password ----------------------------------------------------- */
@@ -105,7 +120,7 @@ bool devmode_password(char *out, size_t n)
 		}
 		for (i = 0; i < r && got < DEVMODE_PASSWORD_LEN; i++)
 			if (buf[i] < 8 * ALPHA_N) out[got++] = ALPHABET[buf[i] % ALPHA_N];
-		memset(buf, 0, sizeof buf);
+		wipe(buf, sizeof buf);
 	}
 	close(fd);
 	out[got] = '\0';

@@ -4,7 +4,9 @@
  * its callers. */
 #include "reportsend.h"
 
+#include "atomic.h"
 #include "net.h"
+#include "platform.h"    /* P_CARD, P_USERDATA */
 #include "reportlink.h"
 #include "xfer_screen.h" /* the logs' pack */
 
@@ -39,25 +41,82 @@ static struct {
 	bool on;          /* the thread runs */
 	bool left;        /* its screen was left: the pack is nobody's */
 	bool done, ok;    /* it ended, and how */
-	char pack[96], reply[96];
-} g_rw = { PTHREAD_MUTEX_INITIALIZER, false, false, false, false, "", "" };
+	bool card;        /* the pack goes on the card, with `link` (reportsend_save) */
+	char pack[96], reply[96], link[400];
+} g_rw = { PTHREAD_MUTEX_INITIALIZER, false, false, false, false, false, "", "", "" };
 
 static struct {
 	rs_stage stage;
 	long     bytes;       /* the pack's size, once made */
 	int      percent;     /* a shot's */
 	char     ticket[16];  /* the Board's, "" none */
+	bool     card;        /* this pack is the card's */
 } g_rs;
+
+void reportsend_card_path(char *out, size_t n)
+{
+	snprintf(out, n, "%s/%s", P_CARD, REPORT_CARD_PACK);
+}
+
+static void card_link_path(char *out, size_t n)
+{
+	snprintf(out, n, "%s/%s", P_USERDATA, REPORT_CARD_LINK);
+}
+
+/* The pack copied onto the card, a temporary renamed into place
+ * (src/atomic.h), and the link beside it: on the pack's thread, so the
+ * card's writes cost the screen no frame */
+static bool card_keep(const char *from, const char *link)
+{
+	char to[512], side[512], buf[1 << 15];
+	FILE *in, *out;
+	size_t n;
+	bool ok = true;
+
+	reportsend_card_path(to, sizeof to);
+	card_link_path(side, sizeof side);
+	if (!(in = fopen(from, "rb"))) return false;
+	if (!(out = atomic_open(to, 0644))) {
+		fclose(in);
+		return false;
+	}
+	while (ok && (n = fread(buf, 1, sizeof buf, in)) > 0) ok = fwrite(buf, 1, n, out) == n;
+	if (ferror(in)) ok = false;
+	fclose(in);
+	if (!ok) {
+		atomic_abort(out, to);
+		return false;
+	}
+	if (!atomic_commit(out, to)) return false;
+	if ((out = atomic_open(side, 0644))) {
+		fprintf(out, "%s\n", link);
+		if (!atomic_commit(out, side)) unlink(side);
+	}
+	sync();
+	fprintf(stderr, "report: the logs are on the card, %s\n", REPORT_CARD_PACK);
+	return true;
+}
 
 static void *pack_run(void *arg)
 {
 	xfer_logs_kit *k = arg;
-	bool ok = xfer_logs_build(k, g_rw.pack);
+	bool ok = xfer_logs_build(k, g_rw.pack), card;
+	char link[sizeof g_rw.link];
 
 	xfer_logs_free(k);
 	pthread_mutex_lock(&g_rw.mu);
+	card = g_rw.card;
+	snprintf(link, sizeof link, "%s", g_rw.link);
+	pthread_mutex_unlock(&g_rw.mu);
+	/* The card's: onto it, also when its screen has gone, and nothing left
+	 * in /tmp */
+	if (card) {
+		if (ok) ok = card_keep(g_rw.pack, link);
+		unlink(g_rw.pack);
+	}
+	pthread_mutex_lock(&g_rw.mu);
 	/* Its screen gone, or the pack not made: no file is left behind */
-	if (g_rw.left || !ok) unlink(g_rw.pack);
+	if (!card && (g_rw.left || !ok)) unlink(g_rw.pack);
 	if (!g_rw.left) {
 		g_rw.done = true;
 		g_rw.ok = ok;
@@ -82,7 +141,7 @@ rs_way reportsend_way(void)
 	return metered ? RS_WAY_METERED : RS_WAY_FREE;
 }
 
-void reportsend_start(void)
+static void pack_start(bool card, const char *link)
 {
 	xfer_logs_kit *k;
 	pthread_attr_t at;
@@ -90,9 +149,13 @@ void reportsend_start(void)
 	bool started;
 
 	memset(&g_rs, 0, sizeof g_rs);
+	g_rs.card = card;
 	pthread_mutex_lock(&g_rw.mu);
+	g_rw.card = card;
+	snprintf(g_rw.link, sizeof g_rw.link, "%s", link ? link : "");
 	if (g_rw.on) {
-		/* The last visit's pack, still being made: ours now */
+		/* The last visit's pack, still being made: ours now, for where
+		 * this visit wants it */
 		g_rw.left = false;
 		pthread_mutex_unlock(&g_rw.mu);
 		g_rs.stage = RS_PACKING;
@@ -118,8 +181,56 @@ void reportsend_start(void)
 		g_rs.stage = RS_FAILED;
 		return;
 	}
-	fprintf(stderr, "report: packing the logs for the Board\n");
+	fprintf(stderr, "report: packing the logs for %s\n", card ? "the card" : "the Board");
 	g_rs.stage = RS_PACKING;
+}
+
+void reportsend_start(void)
+{
+	pack_start(false, NULL);
+}
+
+void reportsend_save(const char *link)
+{
+	pack_start(true, link);
+}
+
+bool reportsend_to_card(void)
+{
+	return g_rs.card;
+}
+
+bool reportsend_card_info(char *link, size_t ln, long *bytes, long long *when)
+{
+	char p[512];
+	struct stat st;
+	FILE *f;
+
+	reportsend_card_path(p, sizeof p);
+	if (stat(p, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) return false;
+	if (bytes) *bytes = (long)st.st_size;
+	if (when) *when = (long long)st.st_mtime;
+	if (link && ln) {
+		link[0] = '\0';
+		card_link_path(p, sizeof p);
+		if ((f = fopen(p, "r"))) {
+			if (fgets(link, (int)ln, f)) link[strcspn(link, "\r\n")] = '\0';
+			else link[0] = '\0';
+			fclose(f);
+		}
+	}
+	return true;
+}
+
+void reportsend_card_remove(void)
+{
+	char p[512];
+
+	reportsend_card_path(p, sizeof p);
+	if (unlink(p) == 0) fprintf(stderr, "report: the card's logs removed, sent\n");
+	card_link_path(p, sizeof p);
+	unlink(p);
+	sync();
 }
 
 rs_stage reportsend_step(void)
@@ -137,6 +248,14 @@ rs_stage reportsend_step(void)
 		if (done) g_rw.done = false;
 		pthread_mutex_unlock(&g_rw.mu);
 		if (!done) return g_rs.stage;
+		if (g_rs.card) {
+			char p[512];
+
+			reportsend_card_path(p, sizeof p);
+			g_rs.bytes = ok && stat(p, &st) == 0 ? (long)st.st_size : 0;
+			g_rs.stage = ok ? RS_SAVED : RS_FAILED;
+			return g_rs.stage;
+		}
 		g_rs.bytes = ok && stat(g_rw.pack, &st) == 0 ? (long)st.st_size : 0;
 		snprintf(url, sizeof url, "%s/tickets", report_board_base());
 		was = net_slot_use(NET_SLOT_REPORT);
@@ -241,4 +360,9 @@ void reportsend_pose(rs_stage st, long bytes, const char *ticket, int percent)
 	g_rs.bytes = bytes;
 	g_rs.percent = percent;
 	snprintf(g_rs.ticket, sizeof g_rs.ticket, "%s", ticket ? ticket : "");
+}
+
+void reportsend_pose_card(void)
+{
+	g_rs.card = true;
 }

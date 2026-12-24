@@ -29,19 +29,6 @@ it = Solo\nricarica
 vi = Chỉ\nsạc
 ko = 충전만
 
-[xfer.tile_file_transfer]
-note = A tile, two lines: USB File Transfer, files to and from the computer. tight.
-en = File\nTransfer
-zh-Hans = 文件\n传输
-es = Transferir\narchivos
-pt-BR = Transferir\narquivos
-fr = Transfert de\nfichiers
-de = Datei-\nübertragung
-ja = ファイル\n転送
-it = Trasferisci\nfile
-vi = Truyền\ntệp
-ko = 파일\n전송
-
 [xfer.tile_developer]
 note = A tile, two lines, on a development image or with Developer Mode unlocked (src/devmode.h): a developer's SSH link over the cable. tight. review: pt-BR "Desenvolvedor" is 265 units at meta size, inside the 272 tile but past its margin.
 en = Developer\n(SSH)
@@ -1035,6 +1022,19 @@ ja = USBメモリ
 it = Chiavetta USB
 vi = Ổ USB
 ko = USB 저장 장치
+
+[xfer.ssh_on]
+note = A line under the tiles of Computer Connected while Developer Mode's SSH runs on the cable: what to type on the computer. %s is the handheld's address on the cable, as 10.42.77.229
+en = SSH on: ssh root@%s
+zh-Hans = SSH 已开启：ssh root@%s
+es = SSH activado: ssh root@%s
+pt-BR = SSH ligado: ssh root@%s
+fr = SSH activé : ssh root@%s
+de = SSH an: ssh root@%s
+ja = SSH オン：ssh root@%s
+it = SSH attivo: ssh root@%s
+vi = SSH bật: ssh root@%s
+ko = SSH 켜짐: ssh root@%s
 
 [xfer.mode_portal]
 note = MENU > USB File Transfer's question with a computer on the cable (DESIGN.md 11.18), a list as What did you plug in? is: the first row's name, the File Transfer page in the computer's browser, which the row opened before the question. Its mark is a globe. The other row's name is xfer.tile_usb_drive's (Flash Drive). Title Case in English, as the tiles' names.

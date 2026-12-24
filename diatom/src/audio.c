@@ -306,7 +306,7 @@ static unsigned          g_pop_took;
 static eq_pop            g_pop;
 static int16_t           g_pop_buf[OUT_CHUNK * 2];
 
-/* A WAV as the launcher's sounds are (its tools/gensounds.py): RIFF, PCM,
+/* A WAV as the launcher's sounds are (its design/tools/gensounds.py): RIFF, PCM,
  * one channel, 16-bit, EQ_POP_RATE. Its samples into `out`, at most `max`,
  * and how many; -1 for a file that is not one */
 static int wav_read(const char *path, int16_t *out, int max)

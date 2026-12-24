@@ -1,4 +1,4 @@
-"""The tour video's handhelds: tools/build-pixel2-model.py's Pixel 2,
+"""The tour video's handhelds: design/tools/build-pixel2-model.py's Pixel 2,
 tools/build-brick-model.py's TrimUI Brick or tools/build-r36s-model.py's R36S,
 straight on, with its screen cut out so the launcher's frames show through it.
 

@@ -10,12 +10,11 @@ import lexend from "./gen/fonts/lexend.ttf";
 import lexendSemi from "./gen/fonts/lexend-semibold.ttf";
 import { ZYPER } from "./gen/zyper.js";
 import { glyphPath } from "./pages/pixel.js";
-import { STATUS } from "./pages/parts.js";
+import { STATUS, STEPS } from "./pages/parts.js";
 import { requestById } from "./db.js";
 import { notFound } from "./pages/layout.js";
 
 export const PUBLIC = ["accepted", "progress", "ready", "released"];
-const STEPS = ["new", "accepted", "progress", "ready", "released"];
 const KIND = { bug: "Bug", idea: "Idea" };
 
 // The state the picture shows, as ten hex digits (two FNV-1a hashes)

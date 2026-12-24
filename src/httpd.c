@@ -2,6 +2,7 @@
 /* See httpd.h for why none of this is allowed to block. */
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -53,7 +54,7 @@ struct httpd_req {
 	/* --- request ---------------------------------------------------- */
 	char  method[8];
 	char  path[512];
-	char  query[512];
+	char  query[HEAD_MAX];      /* never cut: it is a part of the request line */
 	char  head[HEAD_MAX];       /* headers, NUL-separated lines, after parsing */
 	long  content_len;
 
@@ -1072,6 +1073,13 @@ void httpd_traffic(unsigned long *in, unsigned long *out)
 	if (out) { *out = g_out; g_out = 0; }
 }
 
+/* Two sizes added, the most there is when that does not fit: a
+ * Content-Length is what the client says, up to all a long holds */
+static long long add_ll(long long a, long long b)
+{
+	return a > LLONG_MAX - b ? LLONG_MAX : a + b;
+}
+
 bool httpd_body_progress(long long *got, long long *total)
 {
 	int i;
@@ -1081,8 +1089,8 @@ bool httpd_body_progress(long long *got, long long *total)
 		const conn *c = &g_conn[i];
 
 		if (c->fd < 0 || c->st != C_BODY || c->r.mode != HTTPD_BODY_FILE) continue;
-		*got += c->r.sink_at + c->r.body_got;
-		*total += c->r.sink_at + c->r.content_len;
+		*got = add_ll(*got, add_ll(c->r.sink_at, c->r.body_got));
+		*total = add_ll(*total, add_ll(c->r.sink_at, c->r.content_len));
 	}
 	return *total > 0;
 }

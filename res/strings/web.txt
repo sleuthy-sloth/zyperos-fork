@@ -2043,6 +2043,138 @@ it = Scarica i log
 vi = Tải nhật ký
 ko = 로그 다운로드
 
+# ---- Report a Bug: the logs Report a Bug saved on the card, sent through this computer ----
+
+[web.report.head]
+note = Over the folders while the card holds the logs Report a Bug saved there (the handheld had no way out): its heading, the handheld's screen's name (report.row)
+en = Report a Bug
+zh-Hans = 报告问题
+es = Informar un error
+pt-BR = Relatar um bug
+fr = Signaler un bug
+de = Fehler melden
+ja = 不具合を報告
+it = Segnala un bug
+vi = Báo lỗi
+ko = 버그 신고
+
+[web.report.text]
+note = Under web.report.head: the first %s is when they were saved ("Dec 19, 22:40"), the second their size ("1.8 MB")
+en = The handheld saved its logs for a bug report on %s (%s). Network, headset and account names are masked.
+zh-Hans = 掌机在 %s 为报告问题保存了日志（%s）。网络、耳机和账户名称会被隐藏。
+es = La consola guardó sus registros para un reporte el %s (%s). Los nombres de redes, auriculares y cuentas se ocultan.
+pt-BR = O console salvou os logs para um relato em %s (%s). Nomes de redes, fones e contas ficam ocultos.
+fr = La console a enregistré ses journaux pour un rapport le %s (%s). Les noms des réseaux, casques et comptes sont masqués.
+de = Die Konsole hat am %s ihre Protokolle für einen Fehlerbericht gespeichert (%s). Namen von Netzwerken, Kopfhörern und Konten werden unkenntlich gemacht.
+ja = 本体が %s に不具合の報告用のログを保存しました（%s）。ネットワーク、ヘッドセット、アカウントの名前は伏せられます。
+it = La console ha salvato i log per una segnalazione il %s (%s). I nomi di reti, auricolari e account sono nascosti.
+vi = Máy đã lưu nhật ký để báo lỗi lúc %s (%s). Tên mạng, tai nghe và tài khoản đã được che.
+ko = 기기가 %s에 오류 신고용 로그를 저장했어요(%s). 네트워크·헤드셋·계정 이름은 가려집니다.
+
+[web.report.send]
+note = The button that sends them to the Board with this computer's internet and opens the Board's form, filled in, with them
+en = Send Logs and Open the Form
+zh-Hans = 发送日志并打开表单
+es = Enviar registros y abrir el formulario
+pt-BR = Enviar logs e abrir o formulário
+fr = Envoyer les journaux et ouvrir le formulaire
+de = Protokolle senden und Formular öffnen
+ja = ログを送信してフォームを開く
+it = Invia i log e apri il modulo
+vi = Gửi nhật ký và mở biểu mẫu
+ko = 로그 보내고 양식 열기
+
+[web.report.download]
+note = The quiet button beside web.report.send: the same file to this computer
+en = Download Them
+zh-Hans = 下载日志
+es = Descargarlos
+pt-BR = Baixar
+fr = Les télécharger
+de = Herunterladen
+ja = ダウンロード
+it = Scaricali
+vi = Tải về
+ko = 다운로드
+
+[web.report.sending]
+note = While they go to the Board, over a bar
+en = Sending the logs to the Board…
+zh-Hans = 正在把日志发送到 Board…
+es = Enviando los registros al Board…
+pt-BR = Enviando os logs para o Board…
+fr = Envoi des journaux au Board…
+de = Sende die Protokolle an das Board …
+ja = Board にログを送信中…
+it = Invio dei log al Board…
+vi = Đang gửi nhật ký tới Board…
+ko = Board로 로그 보내는 중…
+
+[web.report.sent]
+note = Once the Board has them: its form is open in another tab, with them; the handheld removed its copy
+en = The Board has them. Its form is open in a new tab: say what happened there.
+zh-Hans = Board 已收到日志。表单已在新标签页中打开：请在那里说明发生了什么。
+es = El Board ya los tiene. Su formulario está abierto en una pestaña nueva: cuenta ahí qué pasó.
+pt-BR = O Board recebeu. O formulário está aberto em uma nova aba: conte lá o que aconteceu.
+fr = Le Board les a reçus. Son formulaire est ouvert dans un nouvel onglet\u00a0: décrivez-y ce qui s'est passé.
+de = Das Board hat sie. Sein Formular ist in einem neuen Tab offen: Schreib dort, was passiert ist.
+ja = Board がログを受け取りました。新しいタブでフォームが開いています。そこで何が起きたかを書いてください。
+it = Il Board li ha ricevuti. Il modulo è aperto in una nuova scheda: racconta lì cosa è successo.
+vi = Board đã nhận. Biểu mẫu đang mở ở thẻ mới: hãy kể lại chuyện đã xảy ra ở đó.
+ko = Board가 로그를 받았어요. 새 탭에 양식이 열려 있어요. 거기에 무슨 일이 있었는지 적어 주세요.
+
+[web.report.open]
+note = A link under web.report.sent, for a browser that did not open the new tab
+en = Open the Form
+zh-Hans = 打开表单
+es = Abrir el formulario
+pt-BR = Abrir o formulário
+fr = Ouvrir le formulaire
+de = Formular öffnen
+ja = フォームを開く
+it = Apri il modulo
+vi = Mở biểu mẫu
+ko = 양식 열기
+
+[web.report.offline]
+note = When this computer could not reach the Board (no internet, or the Board did not answer)
+en = This computer could not reach the Board. Download the logs and add them to your report on the Board.
+zh-Hans = 这台电脑无法连接 Board。请下载日志，并在 Board 上把它添加到你的报告中。
+es = Esta computadora no pudo llegar al Board. Descarga los registros y agrégalos a tu reporte en el Board.
+pt-BR = Este computador não conseguiu acessar o Board. Baixe os logs e adicione ao seu relato no Board.
+fr = Cet ordinateur n'a pas pu joindre le Board. Téléchargez les journaux et ajoutez-les à votre rapport sur le Board.
+de = Dieser Computer hat das Board nicht erreicht. Lade die Protokolle herunter und füge sie deinem Bericht im Board hinzu.
+ja = このコンピューターから Board に接続できませんでした。ログをダウンロードして、Board のあなたの報告に追加してください。
+it = Questo computer non ha raggiunto il Board. Scarica i log e aggiungili alla tua segnalazione sul Board.
+vi = Máy tính này không kết nối được tới Board. Hãy tải nhật ký về và thêm vào báo cáo của bạn trên Board.
+ko = 이 컴퓨터가 Board에 연결하지 못했어요. 로그를 다운로드해서 Board의 신고에 추가하세요.
+
+[web.report.refused]
+note = When the Board answered but did not take them (anything but its limit)
+en = The Board did not take the logs. Download them and add them to your report on the Board.
+zh-Hans = Board 没有接收日志。请下载日志，并在 Board 上把它添加到你的报告中。
+es = El Board no aceptó los registros. Descárgalos y agrégalos a tu reporte en el Board.
+pt-BR = O Board não aceitou os logs. Baixe e adicione ao seu relato no Board.
+fr = Le Board n'a pas accepté les journaux. Téléchargez-les et ajoutez-les à votre rapport sur le Board.
+de = Das Board hat die Protokolle nicht angenommen. Lade sie herunter und füge sie deinem Bericht im Board hinzu.
+ja = Board がログを受け取りませんでした。ダウンロードして、Board のあなたの報告に追加してください。
+it = Il Board non ha accettato i log. Scaricali e aggiungili alla tua segnalazione sul Board.
+vi = Board không nhận nhật ký. Hãy tải về và thêm vào báo cáo của bạn trên Board.
+ko = Board가 로그를 받지 않았어요. 다운로드해서 Board의 신고에 추가하세요.
+
+[web.report.limit]
+note = The Board's limit: this network sent it too many logs in the last hour (report.limit's words)
+en = Too many reports. Try again later.
+zh-Hans = 报告太多。请稍后再试。
+es = Demasiados reportes. Inténtalo más tarde.
+pt-BR = Relatos demais. Tente mais tarde.
+fr = Trop de rapports. Réessayez plus tard.
+de = Zu viele Berichte. Versuch es später.
+ja = 報告が多すぎます。あとでお試しください。
+it = Troppe segnalazioni. Riprova più tardi.
+vi = Quá nhiều báo cáo. Hãy thử lại sau.
+ko = 신고가 너무 많아요. 나중에 다시 해 보세요.
+
 # ---- Settings: the update over the cable ------------------------------------------------------------
 
 [web.update.head]

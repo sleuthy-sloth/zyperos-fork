@@ -69,4 +69,17 @@ static inline int splash_bright_disp_first(const char *word, int first, unsigned
 	return first;
 }
 
+/* The same for a backlight in /sys/class/backlight (splash.c): `first`, a new
+ * card's level on that handheld (splash.mk), only for "-" and only while the
+ * backlight is at 0 (`now`), so a kernel that lights the panel itself keeps
+ * its own level. `first` 0 (the handheld names none) or above `max`, and a
+ * `now` that could not be read (-1), are none. Any other word is
+ * splash_bright_value's. */
+static inline int splash_bright_sysfs_first(const char *word, int now, int first, int max)
+{
+	if (!word || word[0] != '-' || word[1]) return splash_bright_value(word, max);
+	if (now != 0 || first < 1 || first > max) return -1;
+	return first;
+}
+
 #endif

@@ -34,6 +34,10 @@ void hotpanel_draw(SDL_Renderer *r, const hotpanel *p, unsigned now_ms);
  * page (src/p2panel.c) draws its code with it too. */
 int hotpanel_code(SDL_Renderer *r, int x, int y, int module, const char *qr);
 int hotpanel_code_side(const char *qr, int module);
+/* The code's own squares across, its light around it left out: where its
+ * first and last rows are on a tile (src/reportpanel.c lines words up with
+ * them) */
+int hotpanel_code_modules(const char *qr);
 /* The same on a tile `side` units across (no smaller than the code's own),
  * the code centred in it: two codes of different sizes in tiles of one size
  * (About's last page) */

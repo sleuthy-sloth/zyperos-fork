@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 
 #include "../src/canvas.h"
 #include "../src/device/profile.h"
@@ -295,19 +296,23 @@ static void smartpros(void)
 	ck(p->bluetooth, "smartpros: the AIC8800's Bluetooth, attached over its UART, as the Brick's for headsets and pads");
 	{
 		/* Its motor on pwm-vibrator, and only the options it needs: the
-		 * N64's Rumble Pak in both cores and PrBoom's rumble */
+		 * N64's Rumble Pak in both cores and PrBoom's rumble; and the
+		 * PlayStation's analog switch on its sticks' clicks, as every
+		 * handheld with sticks has it */
 		const dev_default *d;
-		int rumble = 0, other = 0;
+		int rumble = 0, combo = 0, other = 0;
 
 		for (d = p->coreopts; d && d->key; d++) {
 			if ((strstr(d->key, "pak1") && !strcmp(d->value, "rumble")) ||
 			    (strstr(d->key, "prboom-rumble") && !strcmp(d->value, "enabled")))
 				rumble++;
+			else if (!strcmp(d->key, "coreopt.PS1.pcsx_rearmed_analog_combo") && !strcmp(d->value, "l3+r3"))
+				combo++;
 			else
 				other++;
 		}
-		ck(p->rumble && rumble == 3 && !other,
-		   "smartpros: its motor (pwm-vibrator), the N64's Rumble Pak and Doom's rumble its only core options");
+		ck(p->rumble && rumble == 3 && combo == 1 && !other,
+		   "smartpros: its motor (pwm-vibrator), the N64's Rumble Pak and Doom's rumble, and L3+R3 for the PlayStation's analog, its only core options");
 	}
 	ck(p->side_lights == LIGHTS_ALL, "smartpros: its LEDs, as four lights, show every part of LED Lights");
 	ck(p->rgb_lights && p->light_zones && p->light_zones[0].word && !strcmp(p->light_zones[0].word, "center") &&
@@ -369,6 +374,41 @@ static void r36s(void)
 	ck(!strcmp(dev_menu_word(p), "FN") && !strcmp(dev_menu_word(&device_profile_pixel2), "MENU") &&
 	   !strcmp(dev_menu_word(&device_profile_brick), "MENU") && !strcmp(dev_menu_word(NULL), "MENU"),
 	   "the MENU key's word: FN on the R36S, MENU on the others and with no profile");
+	/* A clone board's 720x720 (the R36 Ultra's): its panel_twin, worn when
+	 * the panel comes up at that mode (plat_profile_panel), the R36S in all
+	 * but the screen, the Wi-Fi (its RK915 inside) and Slow Down At's
+	 * default (85 C: nobody measured its board's heat), and the screen the
+	 * R36S Plus's glass; the launcher
+	 * makes its canvas again on it (src/device/pixel2.c) */
+	{
+		const device_profile *t = p->panel_twin, *plus = &device_profile_r36splus;
+		device_profile a, b;
+
+		ck(t && t != p && !t->panel_twin && t->screen.panel_w == 720 && t->screen.panel_h == 720 &&
+		   t->screen.turn == 0 && t->screen.aspect_w == 1 && t->screen.aspect_h == 1 && t->screen.still &&
+		   t->screen.active_w_mm == plus->screen.active_w_mm && t->screen.active_h_mm == plus->screen.active_h_mm,
+		   "r36s: its panel_twin a 720x720 panel, not turned, 1:1, the R36S Plus's 4.0 in of glass");
+		if (t) {
+			whole(t);
+			/* Byte for byte, padding too: both are static, zero-filled */
+			memcpy(&a, p, sizeof a);
+			memcpy(&b, t, sizeof b);
+			memset(&a.screen, 0, sizeof a.screen);
+			memset(&b.screen, 0, sizeof b.screen);
+			a.panel_twin = b.panel_twin = NULL;
+			a.wifi = b.wifi = DEV_WIFI_NONE;
+			a.throttle.def_c = b.throttle.def_c = 0;
+			ck(!memcmp(&a, &b, sizeof a), "r36s: its panel_twin the R36S in all but the screen, the Wi-Fi and Slow Down At's default");
+			ck(p->throttle.def_c == 90 && t->throttle.def_c == 85,
+			   "r36s: Slow Down At's default 90 C, measured on an R36S; its panel_twin's the tree's 85 C");
+			ck(t->wifi == DEV_WIFI_BUILTIN,
+			   "r36s: its panel_twin, the R36 Ultra's board, Wi-Fi inside (its RK915), not an adapter");
+			canvas_init(t);
+			ck(canvas_w == 1056 && canvas_h == 1056,
+			   "r36s: its panel_twin's canvas the R36S Plus's, 1056 x 1056, not the R36S's 4:3");
+			canvas_init(NULL);
+		}
+	}
 }
 
 static void rg35xxsp(void)
@@ -529,6 +569,7 @@ static void r36splus(void)
 	   p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
+	   p->throttle.trip == r->throttle.trip && p->throttle.tree_c == r->throttle.tree_c &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->one_light == r->one_light &&
 	   p->batt_empty_mv == r->batt_empty_mv,
 	   "r36splus: the R36S's chip, sound, power, light, USB and sensors: the same board");
@@ -591,6 +632,7 @@ static void r36h(void)
 	   p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
+	   p->throttle.trip == r->throttle.trip && p->throttle.tree_c == r->throttle.tree_c &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->one_light == r->one_light && p->wifi == r->wifi &&
 	   p->batt_empty_mv == r->batt_empty_mv,
 	   "r36h: the R36S's chip, sound, power, light, USB and sensors: the same board");
@@ -642,7 +684,8 @@ static void rgb20s(void)
 	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && !memcmp(&p->usb_port, &r->usb_port, sizeof p->usb_port) &&
-	   p->no_charge_limit == r->no_charge_limit && p->screen_colors == r->screen_colors &&
+	   p->no_charge_limit == r->no_charge_limit &&
+	   p->throttle.trip == r->throttle.trip && p->throttle.tree_c == r->throttle.tree_c && p->screen_colors == r->screen_colors &&
 	   p->side_lights == r->side_lights && p->one_light == r->one_light && p->wifi == r->wifi && p->batt_empty_mv == r->batt_empty_mv,
 	   "rgb20s: the R36S's chip, sound, power, light, USB and sensors: the same board");
 	ck(p->card_slots == r->card_slots && p->slot2_name && r->slot2_name && !strcmp(p->slot2_name, r->slot2_name),
@@ -711,6 +754,7 @@ static void r46h(void)
 	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job && p->stick_gains == r->stick_gains &&
 	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
+	   p->throttle.trip == r->throttle.trip && p->throttle.tree_c == r->throttle.tree_c &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->one_light == r->one_light && p->wifi == r->wifi &&
 	   p->batt_empty_mv == r->batt_empty_mv && p->card_slots == r->card_slots &&
 	   !strcmp(p->slot2_name, r->slot2_name) && !strcmp(p->usb_5v, r->usb_5v),
@@ -725,12 +769,14 @@ static void r46h(void)
 	   !memcmp(&t->input, &p->input, sizeof t->input) && !memcmp(&t->chords, &p->chords, sizeof t->chords) &&
 	   !memcmp(&t->usb_port, &p->usb_port, sizeof t->usb_port) && t->rumble == p->rumble &&
 	   t->side_lights == p->side_lights && t->one_light == p->one_light && t->wifi == p->wifi && t->card_slots == p->card_slots &&
-	   t->coreopts == p->coreopts && t->thermal_zones == p->thermal_zones && !strcmp(t->userdata, p->userdata) &&
+	   t->coreopts == p->coreopts && t->thermal_zones == p->thermal_zones &&
+	   t->throttle.tree_c == p->throttle.tree_c && !strcmp(t->userdata, p->userdata) &&
 	   t->gpio != p->gpio && t->n_gpio == p->n_gpio,
 	   "r46h: its panel_twin the same handheld but the panel's pixels and the motor's line");
 	for (i = 0; i < N_HANDHELDS; i++)
 		if (HANDHELDS[i].p != p)
-			ck(!HANDHELDS[i].p->panel_twin, "a panel_twin is the R46H's alone so far: a new one gets a row here");
+			ck(!HANDHELDS[i].p->panel_twin || HANDHELDS[i].p == r,
+			   "a panel_twin is the R46H's and the R36S's alone so far: a new one gets a row here");
 }
 
 /* Every handheld's drawing has a MENU key where its buttons have one, and
@@ -818,6 +864,7 @@ static void brickpro(void)
 	   p->rumble == r->rumble && p->player2 == r->player2 &&
 	   p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
 	   p->usb_shared_port == r->usb_shared_port && p->no_charge_limit == r->no_charge_limit &&
+	   p->throttle.trip == r->throttle.trip && p->throttle.tree_c == r->throttle.tree_c &&
 	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->one_light == r->one_light && p->wifi == r->wifi &&
 	   p->batt_empty_mv == r->batt_empty_mv && p->rgb_lights == r->rgb_lights,
 	   "brickpro: the Brick's chip, sound, FN switch, motor, power, lights (RGB), Wi-Fi and sensors");
@@ -1023,7 +1070,7 @@ static bool zones_are(const char *const *z, const char *a, const char *b)
 /* One thermal zone under `root`, as the kernel shows it: its folder, its
  * type and, unless NULL, its temperature in mC. Each path made is kept in
  * `made`, so the scratch folder goes again in the reverse order. */
-static char made[48][128];
+static char made[96][128];
 static int nmade;
 
 static void made_dir(const char *path)
@@ -1106,6 +1153,123 @@ static void thermal(void)
 	rmdir(other);
 	rmdir(root);
 	ck(thermal_max_c(px, root) == -1, "no thermal zones at all: -1");
+}
+
+/* A zone's trip file under `root`, made with `mc`, or read back: -1 for none */
+static void trip_file(const char *root, int zone_i, int trip, const char *mc)
+{
+	char path[128];
+
+	snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone%d/trip_point_%d_temp", root, zone_i, trip);
+	made_file(path, mc);
+}
+
+static long trip_read(const char *root, int zone_i, int trip)
+{
+	char path[128], buf[24];
+	FILE *f;
+	long v = -1;
+
+	snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone%d/trip_point_%d_temp", root, zone_i, trip);
+	if ((f = fopen(path, "r"))) {
+		if (fgets(buf, sizeof buf, f)) v = strtol(buf, NULL, 10);
+		fclose(f);
+	}
+	return v;
+}
+
+static time_t trip_mtime(const char *root, int zone_i, int trip)
+{
+	char path[128];
+	struct stat st;
+
+	snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone%d/trip_point_%d_temp", root, zone_i, trip);
+	return stat(path, &st) == 0 ? st.st_mtime : 0;
+}
+
+static void trip_age(const char *root, int zone_i, int trip, time_t when)
+{
+	char path[128];
+	struct timeval tv[2] = { { when, 0 }, { when, 0 } };
+
+	snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone%d/trip_point_%d_temp", root, zone_i, trip);
+	utimes(path, tv);
+}
+
+/* Where the kernel slows the chip (the profile's throttle, MENU > System >
+ * Slow Down At, src/throttle.h): px30.dtsi's trip 1 at 85 C on every
+ * handheld whose zones are px30.dtsi's, no row on any other; and its trip
+ * set by the zones' type on a sysfs made in a scratch folder: only the trip
+ * named, only the zones named, never a value it holds written again, and a
+ * zone that refuses it said */
+static void throttle_trips(void)
+{
+	const char *const *px = device_profile_pixel2.thermal_zones;
+	char root[] = "/tmp/zyperos-trips-XXXXXX", what[200];
+	const time_t old = 1000000000;
+	int i, w;
+
+	for (i = 0; i < N_HANDHELDS; i++) {
+		const device_profile *p = HANDHELDS[i].p;
+
+		if (zones_are(p->thermal_zones, "soc-thermal", "gpu-thermal")) {
+			snprintf(what, sizeof what, "%s: px30.dtsi's zones, so its slow-down trip is their trip 1, 85 C", p->id);
+			ck(p->throttle.trip == 1 && p->throttle.tree_c == 85, what);
+			snprintf(what, sizeof what, "%s: Slow Down At starts at %d C", p->id, p == &device_profile_r36s ? 90 : 85);
+			ck(p->throttle.def_c == (p == &device_profile_r36s ? 90 : 85), what);
+		} else {
+			snprintf(what, sizeof what, "%s: not px30.dtsi's zones, so no Slow Down At row (throttle.tree_c 0)",
+			         p->id);
+			ck(p->throttle.tree_c == 0, what);
+		}
+	}
+	ck(device_profile_desktop.throttle.tree_c == 0, "desktop: no slow-down trip");
+	if (!mkdtemp(root)) { ck(0, "a scratch folder"); return; }
+
+	/* px30.dtsi's three trips on both zones, and a zone of another type
+	 * with a trip 1 of its own */
+	zone(root, 0, "soc-thermal\n", "61500\n");
+	zone(root, 1, "gpu-thermal\n", "60000\n");
+	zone(root, 2, "cpu_thermal_zone\n", "48000\n");
+	for (i = 0; i < 2; i++) {
+		trip_file(root, i, 0, "70000\n");
+		trip_file(root, i, 1, "85000\n");
+		trip_file(root, i, 2, "115000\n");
+	}
+	trip_file(root, 2, 1, "63000\n");
+	for (i = 0; i < 2; i++) trip_age(root, i, 1, old);
+
+	ck(thermal_trip_set(px, 1, 85000, root, &w) == 2, "the tree's own 85 C: both zones hold it");
+	ck(w == 0 && trip_mtime(root, 0, 1) == old && trip_mtime(root, 1, 1) == old,
+	   "and neither is written: the boot's value stays as it was");
+	ck(thermal_trip_set(px, 1, 95000, root, &w) == 2 && w == 2, "95 C: both zones written");
+	ck(trip_read(root, 0, 1) == 95000 && trip_read(root, 1, 1) == 95000, "both trip 1s read 95000");
+	ck(thermal_trip_c(px, 1, root) == 95 && thermal_trip_c(px, 0, root) == 70 && thermal_trip_c(px, 3, root) == -1 &&
+	   thermal_trip_c(NULL, 1, root) == -1, "read back in degrees; none where there is no such trip, or no types");
+	ck(trip_read(root, 0, 0) == 70000 && trip_read(root, 1, 0) == 70000, "trip 0 left at 70 C");
+	ck(trip_read(root, 0, 2) == 115000 && trip_read(root, 1, 2) == 115000, "the critical trip left at 115 C");
+	ck(trip_read(root, 2, 1) == 63000, "a zone of another type left as it is");
+	ck(thermal_trip_set(px, 1, 85000, root, &w) == 2 && w == 2 && trip_read(root, 0, 1) == 85000 &&
+	   trip_read(root, 1, 1) == 85000, "and back to 85 C");
+	ck(thermal_trip_set(px, 1, 85000, root, NULL) == 2, "and again, with no count asked for");
+	ck(thermal_trip_set(NULL, 1, 85000, root, &w) == -1 && w == 0 && thermal_trip_set(px, -1, 85000, root, NULL) == -1,
+	   "no types, or no trip: -1");
+	ck(thermal_trip_set(px, 3, 90000, root, NULL) == -1, "a trip the zones do not have: -1");
+	if (geteuid() != 0) {
+		char path[128];
+
+		/* A zone that does not take the write, as a kernel without
+		 * writable trips answers */
+		snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone1/trip_point_1_temp", root);
+		chmod(path, 0444);
+		ck(thermal_trip_set(px, 1, 90000, root, &w) == -1 && w == 1, "a zone that refuses it: -1, the other written");
+		ck(trip_read(root, 0, 1) == 90000 && trip_read(root, 1, 1) == 85000, "the other zone takes it all the same");
+		chmod(path, 0644);
+	}
+
+	while (nmade > 0) remove(made[--nmade]);
+	rmdir(root);
+	ck(thermal_trip_set(px, 1, 90000, root, NULL) == -1, "no thermal zones at all: -1");
 }
 
 /* Each device's build and card (src/device/build.h): its own id, the
@@ -1398,7 +1562,7 @@ static void menu_look(void)
 	ck(key_is(px, "MENU", DS_KEY_FACE, DS_KEY_MARK_DOTS, "MENU"), "pixel2: MENU is its three-dot key");
 	ck(key_is(px, "SELECT", DS_KEY_FACE, DS_KEY_MARK_NONE, "SE") &&
 	   key_is(px, "START", DS_KEY_FACE, DS_KEY_MARK_NONE, "ST"),
-	   "pixel2: SELECT and START are round keys printed SE and ST (tools/build-pixel2-model.py)");
+	   "pixel2: SELECT and START are round keys printed SE and ST (design/tools/build-pixel2-model.py)");
 	ck(key_is(px, "A", DS_KEY_FACE, DS_KEY_MARK_NONE, "A") && key_is(px, "L1", DS_KEY_PILL, DS_KEY_MARK_NONE, "L1"),
 	   "pixel2: A is a face, L1 a pill");
 	ck(key_is(dt, "MENU", DS_KEY_FACE, DS_KEY_MARK_DOTS, "MENU") &&
@@ -1709,6 +1873,7 @@ int main(void)
 	places();
 	system_has();
 	thermal();
+	throttle_trips();
 	sdl_pads();
 	builds();
 	menu_look();

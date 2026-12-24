@@ -1,7 +1,0 @@
-# Bugs and ideas live on the ZyperOS Board, where people vote and follow
-# each one to its release. Pull requests stay here.
-blank_issues_enabled: false
-contact_links:
-  - name: Bugs and ideas
-    url: https://zyperos.com/board/new
-    about: Post it on the ZyperOS Board, vote for the ones you want, and follow yours to the release.

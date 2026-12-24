@@ -159,7 +159,7 @@ def env(d):
                 ZYPEROS_DEVTOOLS_ROOT=str(d / "sys-root"),
                 ZYPEROS_ROOT=str(d / "root"), ZYPEROS_CARD=str(d), ZYPEROS_ROMS=str(d / "Roms"),
                 ZYPEROS_USERDATA=str(d / "userdata"), ZYPEROS_SHARED=str(d / "shared"), ZYPEROS_WEB=str(d),
-                ZYPEROS_FONT=str(ROOT / "res" / "fonts" / "menu.ttf"))
+                ZYPEROS_FONT=str(ROOT / "design" / "fonts" / "menu.ttf"))
 
 
 def shot(d, out, name, *args):

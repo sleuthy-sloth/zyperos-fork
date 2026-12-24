@@ -3,8 +3,9 @@ import { findSimilar } from "../meaning.js";
 import { translateRequest } from "../translate.js";
 import { setStatus, addEvent } from "../db.js";
 import { html, redirect } from "../http.js";
+import { tr, tk, en } from "../i18n.js";
 import { currentPerson } from "../auth/session.js";
-import { postRequest, versions, handhelds, votesLabel, TITLE_MAX, BODY_MAX, BOARD_HANDHELDS, BOARD_GROUPS, INSTALLS, TEST_VERSION, cleanRestart } from "../requests.js";
+import { postRequest, versions, handhelds, TITLE_MAX, BODY_MAX, BOARD_HANDHELDS, BOARD_GROUPS, INSTALLS, TEST_VERSION, cleanRestart } from "../requests.js";
 import { HANDHELD_IDS } from "../gen/devices.js";
 import { TICKET } from "../tickets.js";
 import { BOARD_IDS, BOARD_BY_CLONE, BOARD_BY_PANEL } from "../gen/boards.js";
@@ -33,28 +34,33 @@ function fromHandheld(url) {
   const v = String(q.get("v") || "");
   const panel = String(q.get("p") || "");
   const exact = BOARD_IDS[q.get("b")] || BOARD_BY_CLONE[q.get("c")] || (BOARD_BY_PANEL[panel] && BOARD_BY_PANEL[panel].length === 1 ? BOARD_BY_PANEL[panel][0] : "");
-  const fits = !exact && BOARD_BY_PANEL[panel] ? { label: `Boards with panel ${panel}`, names: BOARD_BY_PANEL[panel] } : null;
+  const fits = !exact && BOARD_BY_PANEL[panel] ? { label: tr("Boards with panel {panel}", { panel }), names: BOARD_BY_PANEL[panel] } : null;
   // The link itself, its checked keys only, to come back to after signing in
   const keep = new URLSearchParams(); for (const k of HH_KEYS) if (q.get(k)) keep.set(k, String(q.get(k)).slice(0, 40));
   return { handheld: hh, found_on: TEST_VERSION.test(v) ? v : "", board: BOARD_HANDHELDS.includes(hh) ? exact : "", fits: BOARD_HANDHELDS.includes(hh) ? fits : null,
     restart: cleanRestart(q.get("rs")) || "", t: TICKET.test(String(q.get("t") || "")) ? String(q.get("t")) : "", hhq: keep.toString() };
 }
 import { page } from "./layout.js";
-import { STATUS } from "./parts.js";
+import { STATUS, hhName } from "./parts.js";
 import { px } from "./pixel.js";
 import { zyper } from "./zyper.js";
 
 const COPY = {
-  bug: { title: "What does not work?", body: "What happened? What did you do just before? What did you expect?" },
-  idea: { title: "What do you want ZyperOS to do?", body: "Say more: when would you use it?" },
+  bug: { title: tk("What does not work?"), body: tk("What happened? What did you do just before? What did you expect?") },
+  idea: { title: tk("What do you want ZyperOS to do?"), body: tk("Say more: when would you use it?") },
 };
+// An option keeps its English value when its label is in another language
+const val = (v, label) => label !== v ? html` value="${v}"` : "";
+// How an install is stored (English, requests.js INSTALLS), and its words where shown
+const INSTALL_WORDS = { "Installer: Erase and install": tk("Installer: Erase and install"), "Installer: Update card": tk("Installer: Update card"),
+  "Installer: Update over Flash Drive": tk("Installer: Update over Flash Drive"), "System Update on the handheld": tk("System Update on the handheld") };
 
 // One item the post may be: a card with how close it is, its status, votes
 // and handheld, and This is mine too (the form) with what joining adds
-const meter = m => html`<span class="meter" title="How close it is to your post"><i aria-hidden="true">${[1, 2, 3, 4, 5].map(n => html`<b class="${Math.round(m / 20) >= n ? "on" : ""}"></b>`)}</i>${m}% like yours</span>`;
-export const simCard = (x, form, logs) => html`<li><div class="hd"><a class="t" href="${`/board/${x.id}`}" target="_blank" rel="noopener" title="Opens in a new tab">${x.title}</a>${x.match ? meter(x.match) : ""}</div>
-<p class="m2"><span class="${`chip ${x.status}`}">${STATUS[x.status]}</span><span>#${x.id}</span><span>${votesLabel(x.votes)}</span>${x.handheld ? html`<span>${x.handheld}</span>` : ""}</p>
-${form}<p class="what">Adds your vote${logs ? ", your details and your logs" : " and your details"}</p></li>`;
+const meter = m => html`<span class="meter" title="${tr("How close it is to your post")}"><i aria-hidden="true">${[1, 2, 3, 4, 5].map(n => html`<b class="${Math.round(m / 20) >= n ? "on" : ""}"></b>`)}</i>${tr("{percent}% like yours", { percent: m })}</span>`;
+export const simCard = (x, form, logs) => html`<li><div class="hd"><a class="t" href="${`/board/${x.id}`}" target="_blank" rel="noopener" title="${tr("Opens in a new tab")}">${x.title}</a>${x.match ? meter(x.match) : ""}</div>
+<p class="m2"><span class="${`chip ${x.status}`}">${STATUS[x.status]}</span><span>#${x.id}</span><span>${tr("{n} votes", { n: x.votes })}</span>${x.handheld ? html`<span>${hhName(x.handheld)}</span>` : ""}</p>
+${form}<p class="what">${logs ? tr("Adds your vote, your details and your logs") : tr("Adds your vote and your details")}</p></li>`;
 
 export async function newPage(req, env, url, draft = {}, error = "") {
   const kind = draft.kind || url.searchParams.get("kind");
@@ -62,50 +68,50 @@ export async function newPage(req, env, url, draft = {}, error = "") {
   if (hhd) draft = { ...hhd, ...Object.fromEntries(Object.entries(draft).filter(([, v]) => v)) };
   const p = await currentPerson(req, env);
   if (kind !== "bug" && kind !== "idea") {
-    return page({ title: "Post a bug or idea", person: p || null, body: html`<h1>Post a bug or idea</h1>
-<p class="sub">What is it?</p>
-<div class="tiles"><a class="tile" href="/board/new?kind=bug">${px("bug", "big")}<b>A bug</b><span>Something does not work as it should.</span></a>
-<a class="tile" href="/board/new?kind=idea">${px("idea", "big")}<b>An idea</b><span>Something you want ZyperOS to do.</span></a></div>` });
+    return page({ title: tr("Post a bug or idea"), person: p || null, body: html`<h1>${tr("Post a bug or idea")}</h1>
+<p class="sub">${tr("What is it?")}</p>
+<div class="tiles"><a class="tile" href="/board/new?kind=bug">${px("bug", "big")}<b>${tr("A bug")}</b><span>${tr("Something does not work as it should.")}</span></a>
+<a class="tile" href="/board/new?kind=idea">${px("idea", "big")}<b>${tr("An idea")}</b><span>${tr("Something you want ZyperOS to do.")}</span></a></div>` });
   }
   const vs = await versions(env);
   const c = COPY[kind];
   const other = kind === "bug" ? "idea" : "bug";
   const sel = (id, name, prompt, opts, value, required) => html`<select id="${id}" name="${name}"${required ? " required" : ""}>
-<option value=""${value ? "" : " selected"} disabled>${prompt}</option>${opts.map(o => html`<option${o === value ? " selected" : ""}>${o}</option>`)}</select>`;
-  return page({ title: kind === "bug" ? "Post a bug" : "Post an idea", person: p || null, status: error ? 400 : 200, crumb: kind === "bug" ? "New bug" : "New idea", body: html`<div class="formhead">${px(kind, "mid")}<div><h1>${kind === "bug" ? "Post a bug" : "Post an idea"}</h1>
-<p class="small">${kind === "bug" ? "Not a bug?" : "Not an idea?"} <a href="${`/board/new?kind=${other}`}">${kind === "bug" ? "Post an idea" : "Post a bug"}</a></p>
-<p class="small">Write in any language: the Board shows it in English for everyone, with your words below.</p></div></div>
+<option value=""${value ? "" : " selected"} disabled>${prompt}</option>${opts.map(o => html`<option${val(o, o === "I don't know" ? tr("I don't know") : o)}${o === value ? " selected" : ""}>${o === "I don't know" ? tr("I don't know") : o}</option>`)}</select>`;
+  return page({ title: kind === "bug" ? tr("Post a bug") : tr("Post an idea"), person: p || null, status: error ? 400 : 200, crumb: kind === "bug" ? tr("New bug") : tr("New idea"), body: html`<div class="formhead">${px(kind, "mid")}<div><h1>${kind === "bug" ? tr("Post a bug") : tr("Post an idea")}</h1>
+<p class="small">${kind === "bug" ? tr("Not a bug?") : tr("Not an idea?")} <a href="${`/board/new?kind=${other}`}">${kind === "bug" ? tr("Post an idea") : tr("Post a bug")}</a></p>
+<p class="small">${tr("Write in any language: the Board shows it in English for everyone, with your words below.")}</p></div></div>
 <div class="formgrid">
 <form method="post" action="/board/new" class="form" data-draft>
 <input type="hidden" name="kind" value="${kind}">
 ${draft.restart ? html`<input type="hidden" name="restart" value="${draft.restart}">` : ""}${draft.t ? html`<input type="hidden" name="t" value="${draft.t}">` : ""}${draft.hhq ? html`<input type="hidden" name="hhq" value="${draft.hhq}">` : ""}
-${draft.hhq ? html`<div class="fromhh">${zyper("hop", "small")}<p><b>Filled in from your handheld.</b> <span>${[draft.handheld, draft.board, draft.found_on, draft.restart ? `Last Restart ${draft.restart}` : ""].filter(Boolean).join(" · ")}</span><br><span class="small">${draft.t ? "Your logs come with it. " : ""}Check it, then say what happened.</span></p></div>` : ""}
-<div class="field"><label for="title"><span>${c.title}</span><span class="count" data-count aria-hidden="true">${(draft.title || "").length}/${TITLE_MAX}</span></label>
-<input id="title" name="title" maxlength="${TITLE_MAX}" required value="${draft.title || ""}" autocomplete="off" placeholder="${kind === "bug" ? "The screen stays black after sleep" : "Hide games I finished"}">
+${draft.hhq ? html`<div class="fromhh">${zyper("hop", "small")}<p><b>${tr("Filled in from your handheld.")}</b> <span>${[draft.handheld ? hhName(draft.handheld) : "", draft.board, draft.found_on === "I don't know" ? tr("I don't know") : draft.found_on, draft.restart ? tr("Last Restart {code}", { code: draft.restart }) : ""].filter(Boolean).join(" · ")}</span><br><span class="small">${draft.t ? tr("Your logs come with it.") + " " : kind === "bug" ? html`${tr("If the handheld saved its logs on its card, add {file} once you have sent this.", { file: html`<code>zyperos-logs.tar.gz</code>` })} ` : ""}${tr("Check it, then say what happened.")}</span></p></div>` : ""}
+<div class="field"><label for="title"><span>${tr(c.title)}</span><span class="count" data-count aria-hidden="true">${(draft.title || "").length}/${TITLE_MAX}</span></label>
+<input id="title" name="title" maxlength="${TITLE_MAX}" required value="${draft.title || ""}" autocomplete="off" placeholder="${kind === "bug" ? tr("The screen stays black after sleep") : tr("Hide games I finished")}">
 <div class="similar" data-similar aria-live="polite"></div></div>
-<div class="field"><label for="body"><span>${kind === "bug" ? "What happened" : "Say more"}</span><span class="opt">optional</span></label>
-<textarea id="body" name="body" maxlength="${BODY_MAX}" placeholder="${c.body}">${draft.body || ""}</textarea></div>
-<div class="pair"><div class="field cell-hh"><label for="handheld"><span>Handheld</span>${kind === "bug" ? "" : html`<span class="opt">optional</span>`}</label>
+<div class="field"><label for="body"><span>${kind === "bug" ? tr("What happened") : tr("Say more")}</span><span class="opt">${tr("optional")}</span></label>
+<textarea id="body" name="body" maxlength="${BODY_MAX}" placeholder="${tr(c.body)}">${draft.body || ""}</textarea></div>
+<div class="pair"><div class="field cell-hh"><label for="handheld"><span>${tr("Handheld")}</span>${kind === "bug" ? "" : html`<span class="opt">${tr("optional")}</span>`}</label>
 <select id="handheld" name="handheld"${kind === "bug" ? " required" : ""}>
-<option value=""${draft.handheld ? "" : " selected"} disabled>Pick your handheld</option>${handhelds().map(h => html`<option${BOARD_HANDHELDS.includes(h) ? " data-boards" : ""}${h === "Another handheld" ? " data-other" : ""}${h === draft.handheld ? " selected" : ""}>${h}</option>`)}</select></div>
-${kind === "bug" ? html`<div class="field cell-ver"><label for="found_on"><span>ZyperOS version</span></label>
-${sel("found_on", "found_on", "Pick the version", [...(draft.found_on && !vs.includes(draft.found_on) && draft.found_on !== "I don't know" ? [draft.found_on] : []), ...vs, "I don't know"], draft.found_on, true)}<p class="hint">MENU &gt; About ZyperOS shows it.</p></div>` : ""}
-<div class="field cell-other"><label for="handheld_other"><span>Which handheld?</span></label><input id="handheld_other" name="handheld_other" maxlength="40" value="${draft.handheld_other || ""}" placeholder="Anbernic RG35XX SP" autocomplete="off"></div>
-${kind === "bug" ? html`<div class="field cell-board"><label for="board"><span>Board</span><span class="opt">optional</span></label>
-<select id="board" name="board"><option value=""${draft.board ? "" : " selected"}>Not sure</option>${draft.fits ? html`<optgroup label="${draft.fits.label}">${draft.fits.names.map(n => html`<option>${n}</option>`)}</optgroup>` : ""}${BOARD_GROUPS.map(g => html`<optgroup label="${g.label}">${g.names.map(n => html`<option${n === draft.board ? " selected" : ""}>${n}</option>`)}</optgroup>`)}</select>
-<p class="hint">Printed on the board under the back cover, as ZyperOS Installer's Board step lists it. Not sure? Add a picture of it after you send.</p></div>
-<div class="field cell-inst"><label for="installed"><span>How you installed it</span><span class="opt">optional</span></label>
-<select id="installed" name="installed"><option value=""${draft.installed ? "" : " selected"}>Not sure</option>${INSTALLS.map(o => html`<option${o === draft.installed ? " selected" : ""}>${o}</option>`)}</select></div>` : ""}
+<option value=""${draft.handheld ? "" : " selected"} disabled>${tr("Pick your handheld")}</option>${handhelds().map(h => html`<option${val(h, hhName(h))}${BOARD_HANDHELDS.includes(h) ? " data-boards" : ""}${h === "Another handheld" ? " data-other" : ""}${h === draft.handheld ? " selected" : ""}>${hhName(h)}</option>`)}</select></div>
+${kind === "bug" ? html`<div class="field cell-ver"><label for="found_on"><span>${tr("ZyperOS version")}</span></label>
+${sel("found_on", "found_on", tr("Pick the version"), [...(draft.found_on && !vs.includes(draft.found_on) && draft.found_on !== "I don't know" ? [draft.found_on] : []), ...vs, "I don't know"], draft.found_on, true)}<p class="hint">${tr("MENU > About ZyperOS shows it.")}</p></div>` : ""}
+<div class="field cell-other"><label for="handheld_other"><span>${tr("Which handheld?")}</span></label><input id="handheld_other" name="handheld_other" maxlength="40" value="${draft.handheld_other || ""}" placeholder="Anbernic RG35XX SP" autocomplete="off"></div>
+${kind === "bug" ? html`<div class="field cell-board"><label for="board"><span>${tr("Board")}</span><span class="opt">${tr("optional")}</span></label>
+<select id="board" name="board"><option value=""${draft.board ? "" : " selected"}>${tr("Not sure")}</option>${draft.fits ? html`<optgroup label="${draft.fits.label}">${draft.fits.names.map(n => html`<option>${n}</option>`)}</optgroup>` : ""}${BOARD_GROUPS.map(g => html`<optgroup label="${g.label}">${g.names.map(n => html`<option${n === draft.board ? " selected" : ""}>${n}</option>`)}</optgroup>`)}</select>
+<p class="hint">${tr("Printed on the board under the back cover, as ZyperOS Installer's Board step lists it. Not sure? Add a picture of it after you send.")}</p></div>
+<div class="field cell-inst"><label for="installed"><span>${tr("How you installed it")}</span><span class="opt">${tr("optional")}</span></label>
+<select id="installed" name="installed"><option value=""${draft.installed ? "" : " selected"}>${tr("Not sure")}</option>${INSTALLS.map(o => html`<option${val(o, tr(INSTALL_WORDS[o] || o))}${o === draft.installed ? " selected" : ""}>${tr(INSTALL_WORDS[o] || o)}</option>`)}</select></div>` : ""}
 </div><!-- /pair -->
 ${error ? html`<p class="err" role="alert">${error}</p>` : ""}
-<div class="formfoot"><p class="small">${p ? html`Posting as <b>${p.name}</b>` : "You sign in when you send. No password."}</p><button class="btn pri" type="submit">Send</button></div>
+<div class="formfoot"><p class="small">${p ? tr("Posting as {name}", { name: html`<b>${p.name}</b>` }) : tr("You sign in when you send. No password.")}</p><button class="btn pri" type="submit">${tr("Send")}</button></div>
 </form>
-<aside class="box helps">${zyper("", "small")}<h3>What helps</h3><ul class="checks">${(kind === "bug"
-  ? ["One problem per post", "The steps, one by one", "What you expected instead", "Your handheld and version", "Your logs and pictures, after you send: the page says how"]
-  : ["One idea per post", "When you would use it", "Which handheld, if only one", "Pictures, after you send"]).map(t => html`<li>${px("check")}<span>${t}</span></li>`)}</ul>
-${kind === "bug" ? html`<h3>If it is about</h3><dl class="topics">${[["A game or port", "Its system, and its file name with the type: .gba, .zip."],
-  ["A restart or freeze", "The Last Restart code: MENU > About ZyperOS."], ["The card or the Installer", "The card's brand and size."],
-  ["Wi-Fi", "Built in, or a USB adapter: its name."]].map(([t, d]) => html`<dt>${t}</dt><dd>${d}</dd>`)}</dl>` : ""}</aside>
+<aside class="box helps">${zyper("", "small")}<h3>${tr("What helps")}</h3><ul class="checks">${(kind === "bug"
+  ? [tk("One problem per post"), tk("The steps, one by one"), tk("What you expected instead"), tk("Your handheld and version"), tk("Your logs and pictures, after you send: the page says how")]
+  : [tk("One idea per post"), tk("When you would use it"), tk("Which handheld, if only one"), tk("Pictures, videos and files, after you send")]).map(t => html`<li>${px("check")}<span>${tr(t)}</span></li>`)}</ul>
+${kind === "bug" ? html`<h3>${tr("If it is about")}</h3><dl class="topics">${[[tk("A game or port"), tk("Its system, and its file name with the type: .gba, .zip.")],
+  [tk("A restart or freeze"), tk("The Last Restart code: MENU > About ZyperOS.")], [tk("The card or the Installer"), tk("The card's brand and size.")],
+  [tk("Wi-Fi"), tk("Built in, or a USB adapter: its name.")]].map(([t, d]) => html`<dt>${tr(t)}</dt><dd>${tr(d)}</dd>`)}</dl>` : ""}</aside>
 </div>` });
 }
 
@@ -130,7 +136,7 @@ export async function sendNew(req, env, url, ctx = { waitUntil() {} }) {
     if (offered) {
       // It waits in New, marked to join, until a maintainer or moderator merges it
       await env.DB.prepare("UPDATE requests SET merged_into = ? WHERE id = ?").bind(t.id, out.id).run();
-      await addEvent(env.DB, out.id, `Wants to join #${t.id}`);
+      await addEvent(env.DB, out.id, en("Wants to join #{id}", { id: t.id }));
       await env.DB.batch([
         env.DB.prepare("INSERT OR IGNORE INTO votes (request_id, person_id) VALUES (?, ?)").bind(t.id, p.id),
         env.DB.prepare("INSERT OR IGNORE INTO follows (request_id, person_id) VALUES (?, ?)").bind(t.id, p.id),
@@ -141,15 +147,15 @@ export async function sendNew(req, env, url, ctx = { waitUntil() {} }) {
   if (out.id) return redirect(`/board/${out.id}?sent=1`);
   if (out.similar) {
     const d = out.draft;
-    return page({ title: "Is it one of these?", body: html`<h1>Is it one of these?</h1>
-<p class="sub">Your vote on one of these counts more than a second post, and you follow it to the release.</p>
-<p class="yours">Your post: <b>${d.title}</b></p>
-<ul class="simc">${out.similar.map(x => simCard(x, html`<form method="post" action="/board/new">${Object.entries(d).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}<input type="hidden" name="confirm" value="new"><input type="hidden" name="join" value="${x.id}"><button class="btn pri full" type="submit">This is mine too</button></form>`, !!d.t))}</ul>
-<div class="orline">or</div>
+    return page({ title: tr("Is it one of these?"), body: html`<h1>${tr("Is it one of these?")}</h1>
+<p class="sub">${tr("Your vote on one of these counts more than a second post, and you follow it to the release.")}</p>
+<p class="yours">${tr("Your post: {title}", { title: html`<b>${d.title}</b>` })}</p>
+<ul class="simc">${out.similar.map(x => simCard(x, html`<form method="post" action="/board/new">${Object.entries(d).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}<input type="hidden" name="confirm" value="new"><input type="hidden" name="join" value="${x.id}"><button class="btn pri full" type="submit">${tr("This is mine too")}</button></form>`, !!d.t))}</ul>
+<div class="orline">${tr("or")}</div>
 <form method="post" action="/board/new">${Object.entries(d).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
-<input type="hidden" name="confirm" value="new"><button class="btn full" type="submit">No, mine is new</button></form>
-<p><a class="back" href="${`/board/new?kind=${d.kind}`}">‹ Back to edit</a></p>` });
+<input type="hidden" name="confirm" value="new"><button class="btn full" type="submit">${tr("No, mine is new")}</button></form>
+<p><a class="back" href="${`/board/new?kind=${d.kind}`}">‹ ${tr("Back to edit")}</a></p>` });
   }
   if (out.status === 400) return newPage(req, env, url, { kind, ...Object.fromEntries(["title", "body", "handheld", "handheld_other", "board", "found_on", "installed", "restart", "hhq", "t"].map(k => [k, String(f.get(k) || "")])) }, out.error);
-  return page({ title: "Not now", status: out.status, body: html`<h1>Not now</h1><p class="sub">${out.error}</p><p><a href="/board">Back to the board</a></p>` });
+  return page({ title: tr("Not now"), status: out.status, body: html`<h1>${tr("Not now")}</h1><p class="sub">${out.error}</p><p><a href="/board">${tr("Back to the board")}</a></p>` });
 }

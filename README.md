@@ -1,247 +1,295 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="res/readme/lockup.png">
-    <img src="res/readme/lockup-light.png" width="520" alt="ZyperOS: Zyper, a miniature schnauzer with his head cocked and his tongue out, beside the name">
+    <source media="(prefers-color-scheme: dark)" srcset="res/readme/hero-dark.png">
+    <img src="res/readme/hero-light.png" width="100%" alt="ZyperOS, a fast, light OS for retro handhelds: a GKD Pixel 2, a TrimUI Brick, a TrimUI Smart Pro, an R36S and an Anbernic RG35XX SP, each showing the ZyperOS home">
   </picture>
 </p>
 
-<h3 align="center">A fast, light OS for retro handhelds that plays your whole library.</h3>
-
 <p align="center">
-  <b>One system for the TrimUI Brick, Brick Pro, Smart Pro and Smart Pro S, the R36S and more of its family, the GKD Pixel 2, the Powkiddy RGB20S, the BatleXP G350 and the Anbernic RG35XX SP.</b><br>
-  Your saves follow you from one handheld to the next with Sync, with no server and no account.<br>
-  Turn it off mid-game; turn it on, and you're back where you were. On the Pixel 2 that takes about 2 seconds, where its stock firmware takes 30 to 40.<br>
-  Forty-five systems with their box art, PortMaster ports, RetroAchievements, and your music and videos. Free and open source.
+  <b>One system for 13 handhelds</b>, from the GKD Pixel 2 and the TrimUI Brick to the R36S and its family.<br>
+  It plays your whole library with its box art, keeps your saves the same on every handheld,<br>
+  and starts back in your game after you turn it off.
 </p>
 
 <p align="center">
-  <a href="https://github.com/tarikbc/ZyperOS/releases/latest"><img src="https://img.shields.io/github/v/release/tarikbc/ZyperOS?style=for-the-badge&label=Download&color=476b00" height="34" alt="Download the latest release of ZyperOS"></a>&nbsp;
-  <a href="#install-in-three-steps"><img src="https://img.shields.io/badge/Install-in_three_steps-1a1c1a?style=for-the-badge" height="34" alt="Install in three steps"></a>&nbsp;
-  <a href="https://discord.gg/Ust8sE22Tm"><img src="https://img.shields.io/badge/Discord-Join_us-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="34" alt="Join the ZyperOS Discord"></a>&nbsp;
-  <a href="https://github.com/tarikbc/ZyperOS/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Ftarikbc.github.io%2FZyperOS%2Fdownloads.json&style=for-the-badge" height="34" alt="Card image downloads of every ZyperOS release"></a>
+  <a href="https://zyperos.com/download/"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-download-dark.png"><img src="res/readme/btn-download-light.png" height="48" alt="Download ZyperOS"></picture></a>&nbsp;
+  <a href="https://zyperos.com/board"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-board-dark.png"><img src="res/readme/btn-board-light.png" height="48" alt="Bugs and ideas: the ZyperOS Board"></picture></a>&nbsp;
+  <a href="https://discord.gg/Ust8sE22Tm"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-discord-dark.png"><img src="res/readme/btn-discord-light.png" height="48" alt="Join the ZyperOS Discord"></picture></a>
 </p>
 
 <p align="center">
-  <a href="https://zyperos.com"><b>zyperos.com</b></a> &nbsp;·&nbsp; <a href="#why-zyperos">Why ZyperOS</a> &nbsp;·&nbsp; <a href="#the-handhelds">Handhelds</a> &nbsp;·&nbsp; <a href="#features">Features</a> &nbsp;·&nbsp;
-  <a href="#supported-systems">Systems</a> &nbsp;·&nbsp; <a href="#try-it-on-your-mac">Try it on a Mac</a> &nbsp;·&nbsp; <a href="docs/guide.md">Guide</a> &nbsp;·&nbsp; <a href="https://discord.gg/Ust8sE22Tm">Discord</a>
+  <a href="#the-handhelds">Handhelds</a> &nbsp;·&nbsp; <a href="#install-in-three-steps">Install</a> &nbsp;·&nbsp; <a href="#features">Features</a> &nbsp;·&nbsp; <a href="#bugs-ideas-and-whats-next">Board</a> &nbsp;·&nbsp; <a href="docs/guide.md">Guide</a> &nbsp;·&nbsp; <a href="https://zyperos.com">zyperos.com</a>
 </p>
 
 <p align="center">
-  <img src="res/readme/shelf-n64.png" width="640" alt="The Nintendo 64 shelf: Super Mario 64's box large in the middle, Mario Kart 64 and Ocarina of Time beside it, a play mark on each cover for its video snap">
+  <a href="https://zyperos.com/download/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-cards-dark.png"><img src="https://zyperos.com/board/readme-community-cards.png" width="24%" alt="Card images written from every release"></picture></a>
+  <a href="https://discord.gg/Ust8sE22Tm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-discord-dark.png"><img src="https://zyperos.com/board/readme-community-discord.png" width="24%" alt="People on the ZyperOS Discord"></picture></a>
+  <a href="https://github.com/tarikbc/ZyperOS"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-stars-dark.png"><img src="https://zyperos.com/board/readme-community-stars.png" width="24%" alt="GitHub stars"></picture></a>
+  <a href="https://github.com/tarikbc/ZyperOS/graphs/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-community-contributors-dark.png"><img src="https://zyperos.com/board/readme-community-contributors.png" width="24%" alt="Contributors"></picture></a>
 </p>
+<p align="center"><sub>Counted each hour: the card images written from every release, the people on <a href="https://discord.gg/Ust8sE22Tm">the Discord</a>, and the stars and contributors here. Like ZyperOS? A star at the top of this page helps other people find it.</sub></p>
 
-## Why ZyperOS
+## <img src="design/export/web/things/step-released.png" height="20" alt="">&nbsp;New in 1.1.2
 
-- **One system, whichever handheld.** The same shelves, menus and settings on each one, drawn for its own screen and buttons, and the same folders on the card ([the handhelds](#the-handhelds)).
-- **Your library looks the part.** Every game shows its real box art, found on the handheld itself from libretro, ScreenScraper and SteamGridDB, and a few seconds of video when you rest on it.
-- **Your saves, on every handheld.** Sync keeps your saves, save states and the settings you pick the same on your handhelds, your phone and your computer. Your devices talk to each other directly, encrypted, with no server and no account ([Sync](docs/guide.md#sync)).
-- **Quick to start, and back where you were.** Turn it off mid-game, and the next start puts you back in the game. On my Pixel 2 that is about 2 seconds, where the stock firmware takes 30 to 40. Games start the moment you press A.
-- **Plays more, smoothly.** Forty-five systems, the PSP among them, and PortMaster's ports. On my Pixel 2, Super Mario 64 keeps its 30 frames a second, and Mario Kart DS holds 60 in light scenes and drops to about 40 in a busy race. On the Brick and the Smart Pro, the graphics chip draws the Dreamcast, the Nintendo 64, the PSP and the Saturn.
-- **No more taking the card out.** Add games, music and saves from any browser over Wi-Fi or the USB cable, and update ZyperOS the same way.
-- **Made to be picked up.** A first start that teaches every button, ten languages, light and dark, and a menu that never makes you wait.
-- **Free and open source,** under GPL-3.0, with nothing locked behind a payment.
+Everything is in [the 1.1.2 release notes](https://github.com/tarikbc/ZyperOS/releases/tag/v1.1.2), and the Board lists [each bug and idea that 1.1.2 closed](https://zyperos.com/board/v/1.1.2).
 
-## The handhelds
+- **Nine more handhelds:** the TrimUI Brick Pro and Smart Pro S, the R36S Plus, R36XX, R36H and R46H, the BatleXP G350, the Powkiddy RGB20S and the Anbernic RG35XX SP, and the R36S's clone boards.
+- **Sync:** your saves, save states and settings stay the same on your handhelds, your phone and your computer. **Two Saves** shows both when two handhelds played the same game apart.
+- **A second card for games** on a handheld with two slots, such as the R36S and the G350, read as it is.
+- **Same Buttons:** player 2 on the handheld's own buttons, in 22 systems.
+- **More ports start:** 32-bit ports and ports that ask for desktop OpenGL, on the Pixel 2, the R36S's card and the G350.
+- **Report a Bug and Suggest an Idea** under **MENU > About**: a code opens the Board on your phone with your handheld and version filled in.
 
-ZyperOS is one system for many handhelds. Each one gets the same launcher and menus, drawn for its own screen and keys, and runs ZyperOS from a microSD card. Each with what it has and what it doesn't have yet:
+<details>
+<summary><b>New in 1.1.1</b></summary>
 
-- **GKD Pixel 2:** the handheld ZyperOS began on. It has no Wi-Fi of its own: a USB Wi-Fi adapter gives it Wi-Fi, and the USB cable moves files without one. A Pixel 2 with a PX30S runs its CPU up to 1512 MHz at 1.15 V, as GKD's own system does; one with the older RK3326 stays at 1296 MHz.
-- **TrimUI Brick (TG3040), from 1.0.6:** drawn for its own 1024x768 screen and its keys, with Wi-Fi built in. It runs from its own microSD card and never writes to the Brick's storage: take the card out, and the Brick starts its own system again. From 1.1.1 it has PortMaster's ports with the in-game menu over them, rumble, NES Player 2, the Link Cable over Wi-Fi, its own hotspot, the charge limit, the side lights on its LEDs and the rest of the Pixel 2's extras ([the list](docs/guide.md#the-trimui-brick)). Not on it yet: a phone's USB tethering, and the Link Cable over a USB cable.
-- **TrimUI Brick Pro (TG4040), from 1.1.2:** run by the Brick's card: its 1024x768 screen, two sticks, L3, R3, **HOME** for Home, the side switch and its LED lights. Only the TG4040: the TG4070 runs Android ([its notes](docs/devices/brickpro.md)).
-- **TrimUI Smart Pro (TG5040), from 1.1.1:** the Brick's system on TrimUI's wide handheld, from its own microSD card. ZyperOS Installer writes it, with the Brick's closed files for its graphics and Wi-Fi. The launcher fills its 1280x720 screen in 16:9, both sticks reach your games, and the GPU systems and the old-screen shaders are on it. It has PortMaster's ports with the in-game menu over them, OpenBOR and your own PICO-8, rumble, NES Player 2, the Link Cable over Wi-Fi, the side lights on its LEDs and Left Stick as D-pad ([the list](docs/guide.md#the-trimui-smart-pro)).
-- **R36S (RK3326), from 1.1.1:** the Pixel 2's chip in a cheap vertical handheld with two sticks, from the card in its first slot. ZyperOS Installer writes it and asks which board the R36S has (V12, V21, V22, V30 and their kin), for its screen, clone boards among them; it needs no closed files. It has PortMaster's ports with the in-game menu over them, OpenBOR and your own PICO-8, the old-screen shaders, NES Player 2 on a friend's phone, the Link Cable with a Pixel 2 over one USB-C cable, and its one light in LED Lights. A USB Wi-Fi adapter in its OTG port gives it Wi-Fi and its own hotspot. Its port cannot tell a computer is there, so File Transfer, Player 2 and SSH over the USB cable start from **USB File Transfer**, opened before the cable goes in; a phone's USB tethering is there too. It has no Bluetooth, no rumble motor and no Wi-Fi of its own, and it charges from its DC port, so no charge limit ([the list](docs/guide.md#the-r36s)).
-- **R36S Plus (RK3326), from 1.1.2:** a square 720x720 screen, run by the R36S's card: ZyperOS Installer's Board step names it (R36S Plus-V20). ZyperOS lays itself out for the square screen, with 12 rows in a game list and a third row on the shelf's grid, its own boot screen and its own drawing in the tutorial ([the R36S Plus](docs/devices/r36s.md#the-r36s-plus)).
-- **R36XX (RK3326), from 1.1.2:** run by the R36S's card, which powers its own Wi-Fi chip: ZyperOS Installer's Board step names it (R36XX-V21).
-- **The R36S clone boards, from 1.1.2:** the R36S's card has a row for each in ZyperOS Installer's **Clone boards**: the R36S-V12 variants, the G80C-MB and G80CA-MB, the K36, the R36 Ultra and the Soy Sauce boards (Y3506). A few of the family, such as the R36H ProMax and the R50H, don't run it yet.
-- **R36H (RK3326), from 1.1.2:** the R36S's board in a landscape case with no FN key, run by the R36S's card: ZyperOS Installer's Board step names it (HL-R36H-V20 or V21). MENU is R3 from the start, or L3, or SELECT held a second (MENU > System > Hotkeys > MENU Button); the rest is the R36S's ([the R36H](docs/devices/r36s.md#the-r36h)).
-- **R46H (RK3326), from 1.1.2:** the R36S's board in a landscape case with a 4.0 in screen and no FN key, run by the R36S's card: ZyperOS Installer's Board step names it (HL-R46H-V20, its screen 1024x768, or V22, 640x480). MENU is R3 from the start, as on the R36H, and its motor is the pad's rumble. ([the R46H](docs/devices/r36s.md#the-r46h)).
-- **BatleXP G350 (RK3326), from 1.1.2:** the R36S's chip in a landscape handheld with two sticks and rumble, from the card in its first slot. ZyperOS Installer writes it and asks which screen panel it has. A USB Wi-Fi adapter on its port gives it Wi-Fi (**MENU > Connections > USB Accessories**). It has no Bluetooth and no side lights, and File Transfer goes over a USB-A to USB-C cable from a computer ([its notes](docs/devices/g350.md)).
-- **TrimUI Smart Pro S (TG5050, Allwinner A523), from 1.1.2:** the Smart Pro's body on a new chip, from its own microSD card, which leaves the handheld's storage alone. Its system is built for it. ZyperOS Installer writes it with ARM's graphics library for its Mali-G57 as the one closed file. Bluetooth, rumble, the LED lights, ports, Player 2 and the Link Cable over Wi-Fi are built for it ([its notes](docs/devices/smartpros.md)).
-- **Powkiddy RGB20S (RK3326), from 1.1.2:** the R36S's board design in a case of its own, with another 640x480 screen and a rumble motor, run by the R36S's card, which ZyperOS Installer writes for it when you pick it. FN is MENU, as on the R36S, and its motor is the pad's rumble. It has its screen, keys, sticks, speaker, rumble, Wi-Fi over a USB adapter, File Transfer and battery ([the RGB20S](docs/guide.md#the-powkiddy-rgb20s)).
-- **Anbernic RG35XX SP (Allwinner H700), from 1.1.2:** a clamshell with its 640x480 screen in the lid, from the card in its first slot (TF1/INT). It has a system of its own (its own kernel, device tree and boot loader) with Wi-Fi built in, and File Transfer over Wi-Fi or the USB cable. ZyperOS Installer writes it and asks which screen panel it has. It has no ports, NES Player 2 or Bluetooth yet, and its second card slot is not read yet ([its notes](docs/devices/rg35xxsp.md)).
+[The 1.1.1 release notes](https://github.com/tarikbc/ZyperOS/releases/tag/v1.1.1).
 
-Have another handheld? Work on more of them happens with their owners in [the Discord](https://discord.gg/Ust8sE22Tm)'s device channels.
+- **The TrimUI Smart Pro and the R36S,** and the Brick's ports, rumble, Link Cable and charge limit.
+- **Link Cable:** a Game Boy or Game Boy Color game linked with a friend's, to trade and battle.
+- **Core Settings,** **Favorites First** and **Game Names**.
+- **Max speed** and a **Fast Forward** hotkey.
+- **A start that says what it does,** with a Last Restart code after a restart.
 
-## Install in three steps
+</details>
 
-1. **Download ZyperOS Installer** for macOS, Windows or Linux from [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest).
-2. **Write the card.** Put the microSD card in the computer. The installer asks one thing at a time: pick your handheld (and the R36S's board, or the screen panel where a handheld has two), then the card, then **Erase and install**. To move a card to another handheld, **Update card** asks again and keeps your games and saves.
+## <img src="site/pixel/icons/handheld.png" height="20" alt="">&nbsp;The handhelds
+
+ZyperOS runs from a microSD card, with the same menus on each handheld, drawn for its own screen and buttons. Each handheld's page on zyperos.com says what it has and what it doesn't have yet.
+
+<table>
+<tr>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/gkd-pixel-2/"><img src="design/handhelds/models/pixel2-thumb.png" height="140" alt="A green GKD Pixel 2 showing the ZyperOS home"><br><b>GKD Pixel 2</b></a><br><sub>Where ZyperOS began · Wi-Fi with a USB adapter</sub></td>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick/"><img src="design/handhelds/models/brick-thumb.png" height="140" alt="A TrimUI Brick showing the ZyperOS home"><br><b>TrimUI Brick</b></a><br><sub>Wi-Fi built in · leaves its own storage alone</sub></td>
+<td align="center" width="33%"><a href="https://zyperos.com/handhelds/trimui-brick-pro/"><img src="design/handhelds/models/brickpro-thumb.png" height="140" alt="A TrimUI Brick Pro showing the ZyperOS home"><br><b>TrimUI Brick Pro</b></a><br><sub>Two sticks · runs the Brick's card</sub></td>
+</tr>
+<tr>
+<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro/"><img src="design/handhelds/models/smartpro-thumb.png" height="140" alt="A TrimUI Smart Pro showing the ZyperOS home"><br><b>TrimUI Smart Pro</b></a><br><sub>Its 16:9 screen, both sticks</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/trimui-smart-pro-s/"><img src="design/handhelds/models/smartpros-thumb.png" height="140" alt="A TrimUI Smart Pro S showing the ZyperOS home"><br><b>TrimUI Smart Pro S</b></a><br><sub>Allwinner A523 · Bluetooth and rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/r36s/"><img src="design/handhelds/models/r36s-thumb.png" height="140" alt="A white R36S showing the ZyperOS home"><br><b>R36S and its family</b></a><br><sub>R36S Plus, R36XX, R36H, R46H and the clone boards</sub></td>
+</tr>
+<tr>
+<td align="center"><a href="https://zyperos.com/handhelds/batlexp-g350/"><img src="design/handhelds/models/g350-thumb.png" height="140" alt="A BatleXP G350 showing the ZyperOS home"><br><b>BatleXP G350</b></a><br><sub>Two sticks and rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/powkiddy-rgb20s/"><img src="design/handhelds/models/rgb20s-thumb.png" height="140" alt="A Powkiddy RGB20S showing the ZyperOS home"><br><b>Powkiddy RGB20S</b></a><br><sub>Runs the R36S's card · rumble</sub></td>
+<td align="center"><a href="https://zyperos.com/handhelds/anbernic-rg35xx-sp/"><img src="design/handhelds/models/rg35xxsp-thumb.png" height="140" alt="An Anbernic RG35XX SP, open, showing the ZyperOS home"><br><b>Anbernic RG35XX SP</b></a><br><sub>A clamshell · Wi-Fi built in</sub></td>
+</tr>
+</table>
+
+<p align="center"><sub>Another handheld? <a href="https://zyperos.com/board/new?kind=idea">Ask for it on the Board</a>, or vote for it if someone already did.</sub></p>
+
+## <img src="site/pixel/icons/sd.png" height="20" alt="">&nbsp;Install in three steps
+
+1. **Download ZyperOS Installer** for macOS, Windows or Linux from [zyperos.com/download](https://zyperos.com/download/).
+2. **Write the card.** Put the microSD card in your computer. Pick your handheld (and its board or screen panel, where it asks), then the card, then **Erase and install**. **Update card** moves a card to another handheld and keeps your games and saves.
 3. **Play.** Put the card in the handheld and turn it on. The first start sets the card up in about a minute, then shows you each button.
 
-Then add games over Wi-Fi, the USB cable or the card itself. [The guide](docs/guide.md#installing) covers the card image, updates and the Wi-Fi adapter.
+No computer? [ZyperOS Installer for Android](android/README.md), by [Jason3x](https://github.com/Jason3x), writes the card from a phone with a USB card reader. Then add games over Wi-Fi, the USB cable or the card itself ([the guide](docs/guide.md#installing)).
 
-No computer? ZyperOS Installer for Android, by [Jason3x](https://github.com/Jason3x), writes the card from a phone with a USB card reader: the same steps, the same checks. It is `ZyperOS-Installer-<version>-Android.apk` in [the latest release](https://github.com/tarikbc/ZyperOS/releases/latest), and [android/README.md](android/README.md) says more.
+## <img src="design/export/web/things/step-board.png" height="20" alt="">&nbsp;Bugs, ideas and what's next
 
-Questions, ideas, or want to help build it? Come say hi on [the ZyperOS Discord](https://discord.gg/Ust8sE22Tm).
+Bugs and ideas live on [the ZyperOS Board](https://zyperos.com/board), not in GitHub issues. Post one, vote for the ones you want, and follow each to your handheld.
 
-<!-- tour-video: the tour on zyperos.com (video/README.md) -->
 <p align="center">
-  <a href="https://zyperos.com/zyperos-tour.mp4"><img src="res/readme/tour-poster.jpg" width="720" alt="Watch the ZyperOS tour: a green GKD Pixel 2 showing a shelf of PlayStation covers, beside the ZyperOS name"></a><br>
-  <sub>The 1.0.5 video tour. See the <a href="https://zyperos.com/#tour">current screens</a> on zyperos.com.</sub>
+  <a href="https://zyperos.com/board"><picture><source media="(prefers-color-scheme: dark)" srcset="https://zyperos.com/board/readme-dark.png"><img src="https://zyperos.com/board/readme.png" width="100%" alt="The ZyperOS Board now: the most-wanted ideas by votes, and what is on its way"></picture></a>
 </p>
-<!-- /tour-video -->
 
-## Screens
+<table>
+<tr>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-new.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-board.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-progress.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-test.png" alt=""></td>
+<td align="center" valign="bottom" width="20%"><img src="design/export/web/things/step-released.png" alt=""></td>
+</tr>
+<tr>
+<td align="center" valign="top"><b>New</b><br><sub>I read it, and accept it or say why not</sub></td>
+<td align="center" valign="top"><b>On the Board</b><br><sub>It waits for a developer</sub></td>
+<td align="center" valign="top"><b>In progress</b><br><sub>A developer works on it</sub></td>
+<td align="center" valign="top"><b>Ready to test</b><br><sub>Try the test build and say how it went</sub></td>
+<td align="center" valign="top"><b>Released</b><br><sub>System Update brings it to you</sub></td>
+</tr>
+</table>
+
+On the handheld, **MENU > About > Report a Bug** opens the Board on your phone with your handheld and version filled in, and takes your logs along. The bugs known in 1.1.2 are [the Board's open bugs](https://zyperos.com/board?kind=bug).
+
+<p align="center">
+  <a href="https://zyperos.com/board/new?kind=bug"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-bug-dark.png"><img src="res/readme/btn-bug-light.png" height="48" alt="Report a bug"></picture></a>&nbsp;
+  <a href="https://zyperos.com/board/new?kind=idea"><picture><source media="(prefers-color-scheme: dark)" srcset="res/readme/btn-idea-dark.png"><img src="res/readme/btn-idea-light.png" height="48" alt="Suggest an idea"></picture></a>
+</p>
+
+## <img src="site/pixel/icons/boxart.png" height="20" alt="">&nbsp;Screens
 
 <div align="center">
 
 <table>
-<tr><td align="center"><img src="res/readme/shelf.png" width="240" alt="The PlayStation shelf: Metal Gear Solid's box large, Crash Bandicoot and Spyro the Dragon beside it, a heart before the focused game's name"><br><sub>Your games, cover by cover</sub></td><td align="center"><img src="res/readme/systems.png" width="240" alt="The Spotlight home: PlayStation's console large, the other systems in a row below"><br><sub>Every system, in pixel art</sub></td><td align="center"><img src="res/readme/media.png" width="240" alt="Metal Gear Solid's Cover and Video page: its cover now, the boxes, title screen and screenshots the sources offer, and its video"><br><sub>Pick a cover, and see it first</sub></td></tr>
-<tr><td align="center"><img src="res/readme/cheevo-notice.png" width="240" alt="An achievement's unlock notice: its badge, 'Unlocked · 10 points' over its name, and Zyper at the right"><br><sub>RetroAchievements, and Zyper cheers</sub></td><td align="center"><img src="res/readme/gamemenu-shader.png" width="240" alt="The in-game menu over a paused Spyro the Dragon, on its Display tab and Shader row: Sharp-Shimmerless, with the Game and Controls tabs beside it"><br><sub>A shader for each system, in the Display tab</sub></td><td align="center"><img src="res/readme/portmaster.png" width="240" alt="Install PortMaster: its crane icon, PortMaster's version, what it is, and the download's bar at 9.8 of 24 MB"><br><sub>PortMaster with one press</sub></td></tr>
-<tr><td align="center"><img src="res/readme/storage.png" width="240" alt="MENU > Storage: the card in one bar by part, three recommendations, then every system by size"><br><sub>What fills the card</sub></td><td align="center"><img src="res/readme/home-grid.png" width="240" alt="The Grid home: eighteen systems' consoles in three rows of six, each with its name, NES underlined, its whole name and 18 games under the grid"><br><sub>Or the Grid home, 18 systems at once</sub></td><td align="center"><img src="res/readme/brick/systems.png" width="240" alt="The ZyperOS home on the TrimUI Brick's 1024x768 screen: the PS1 with ZyperOS's own system art, and MENU, the Brick's key, for Settings"><br><sub>The same, on the TrimUI Brick</sub></td></tr>
+<tr><td align="center"><img src="res/readme/shelf.png" width="240" alt="The PlayStation shelf: Metal Gear Solid's box raised in the middle, Crash Bandicoot and Spyro the Dragon beside it, a heart before the focused game's name"><br><sub>Your games, cover by cover</sub></td><td align="center"><img src="res/readme/systems.png" width="240" alt="The Spotlight home: PlayStation's console large, the other systems in a row below"><br><sub>Every system, in pixel art</sub></td><td align="center"><img src="res/readme/media.png" width="240" alt="Metal Gear Solid's Cover and Video page: its cover now, the boxes, title screen and screenshots the sources offer, and its video"><br><sub>Pick a cover, and see it first</sub></td></tr>
+<tr><td align="center"><img src="res/readme/cheevo-notice.png" width="240" alt="An achievement's unlock notice: its badge, 'Unlocked · 10 points' over its name, and Zyper at the right"><br><sub>RetroAchievements, and Zyper cheers</sub></td><td align="center"><img src="res/readme/gamemenu-shader.png" width="240" alt="The in-game menu over a paused Spyro the Dragon, on its Display tab and Shader row"><br><sub>A shader for each system</sub></td><td align="center"><img src="res/readme/portmaster.png" width="240" alt="Install PortMaster: its crane icon, PortMaster's version, what it is, and the download's bar"><br><sub>PortMaster with one press</sub></td></tr>
+<tr><td align="center"><img src="res/readme/sync.png" width="240" alt="Sync's Devices page: the handhelds and computers that keep the same saves, and when each was last seen"><br><sub>Your saves on every handheld</sub></td><td align="center"><img src="res/readme/home-grid.png" width="240" alt="The Grid home: eighteen systems' consoles in three rows of six, NES raised"><br><sub>Or the Grid home, 18 systems at once</sub></td><td align="center"><img src="res/readme/brick/systems.png" width="240" alt="The ZyperOS home on the TrimUI Brick's 1024x768 screen"><br><sub>The same, on the TrimUI Brick</sub></td></tr>
 </table>
 
-<sub>The shots show real box art to show what the Scraper does. The games and their art belong to their owners: ZyperOS comes with no games and no art.</sub>
+<a href="https://zyperos.com/zyperos-tour.mp4"><img src="res/readme/tour-poster.jpg" width="480" alt="Watch the ZyperOS 1.1.2 tour: its nine handhelds in pixel art on two shelves, each showing the ZyperOS home"></a><br>
+<sub>The 1.1.2 tour, and the <a href="https://zyperos.com/#tour">current screens</a> on zyperos.com. The shots show real box art to show what the Scraper does: the games and their art belong to their owners, and ZyperOS comes with no games and no art.</sub>
 
 </div>
 
-## Features
+## <img src="site/pixel/icons/cart.png" height="20" alt="">&nbsp;Features
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="res/readme/numbers-dark.png">
+    <img src="res/readme/numbers-light.png" width="100%" alt="2 seconds back in your game, 45 systems, 13 handhelds, 10 languages">
+  </picture>
+</p>
+<p align="center"><sub>Back in your game: turned off mid-game, my GKD Pixel 2 is back in it about 2 seconds after the power button, where its stock firmware takes 30 to 40 to start.</sub></p>
 
 Each line has its details in [the guide](docs/guide.md).
 
-- **Forty-five systems,** from the Atari 2600 and the SG-1000 to the PSP, Dreamcast and Saturn, with Arcade, MAME, Doom, ScummVM, PICO-8 and OpenBOR ([the list](#supported-systems)).
-- **Sync** (1.1.2): saves, save states, favorites and play time, your look, sounds, language, game options, cheats and BIOS stay the same on your handhelds, your phone and your computer, over Syncthing. A game's save goes as the game ends, and a newer one comes before a game starts; **Two Saves** shows both when two handhelds played the same game apart ([Sync](docs/guide.md#sync)).
-- **A second card for games** (1.1.2): on a handheld with two card slots, such as the R36S and the G350, a games card in the second slot joins the library as it is, nothing on it moved or renamed. Covers, videos, achievements and cheats come for its games, and its ports start from it.
-- **Ports:** the Ports shelf installs the official [PortMaster](https://portmaster.games) with one press and runs its games, such as Stardew Valley and Celeste, with ZyperOS's in-game menu over every port (on the Brick, the Smart Pro and the R36S from 1.1.1). From 1.1.2, 32-bit ports and ports that ask for desktop OpenGL start on the Pixel 2, the R36S's card and the G350, and TrimUI's newer GPU driver runs more 3D ports on the Brick, the Brick Pro and the Smart Pro ([how](docs/guide.md#portmaster)).
-- **Your own PICO-8:** add the PICO-8 for Raspberry Pi zip you bought from Lexaloffle with ZyperOS Installer, or copy it to the card, and your PICO-8 plays the carts, with Splore, its online cart browser, first on the PICO-8 shelf, and your hotkeys, Reset and your own buttons over it. ZyperOS never ships or downloads PICO-8; without it, FAKE-08 plays the carts ([how](docs/guide.md#pico-8)).
-- **Nintendo DS your way:** [DSperate](https://github.com/beebono/DSperate) with three screen layouts, a d-pad stylus, a language you pick for each game, and a microphone hotkey for the games that ask you to blow (SELECT+Y held, 1.1.2) ([notes](docs/guide.md#nintendo-ds)).
-- **Nintendo 64 and Dreamcast:** ParallelN64 with Glide64 holds Super Mario 64 and Mario Kart 64 at 30 frames a second on my Pixel 2, and flycast2021 runs the Dreamcast ([Dreamcast](docs/guide.md#dreamcast)).
-- **Zipped games** read stored, Deflate or LZMA, and a zip it cannot read says so on the shelf.
-- **Two Game Boy cores:** mGBA, or Gambatte from the Game Boy and Game Boy Color shelves' Core row.
-- **Two SNES cores:** Snes9x 2010, or the current Snes9x from the SNES shelf's Core row.
-- **Two Game Boy Advance cores:** mGBA, or gpSP with its recompiler, for a game too slow on mGBA, from the GBA shelf's Core row.
-- **SuperGrafx games** on the TurboGrafx-16 shelf, on Beetle SuperGrafx, its second core.
-- **Smooth or exact timing** in the Game Boy, Game Boy Advance, DS and Genesis shelves: one game frame for each screen refresh, or the console's own speed for timers and rhythm games.
-- **Favorites First** (1.1.1): a shelf's favorites ahead of its other games, in its Sort By order, set for each shelf ([the system menu](docs/guide.md#the-system-menu)).
-- **Game Names** (1.1.1): each game by a short name, or by its file's whole name with every bracket, region, revision and disc, everywhere a game is named ([the shelf](docs/guide.md#the-shelf)).
-- **A home in pixel art:** every system as its own animated console on a Spotlight, Gallery or Grid home, with Favorites, Recents and a choice of which systems show ([the shelf](docs/guide.md#the-shelf)).
-- **Recents where you stopped:** Recents can show each game's last screen, its cover small in the corner, instead of the cover, and says when you last played each game, PICO-8 carts and ports too.
-- **Your folders, a grid or a list:** folders on the card show as folders, a game on several discs shows once by its `.m3u`, and a system's games show as a row of covers, a grid shaped like the art, or a list.
-- **A Video view:** each game's video snap on the whole screen as you move, its cover in a row at the foot.
-- **Collections of your own:** put any game in a list from its details, mix systems, and find your lists in a group on the home ([collections](docs/guide.md#collections)).
-- **MENU in six tabs,** with **Search Games** and **Random Game** for any system ([menus](docs/guide.md#controls-and-menus)).
-- **Your look:** light and dark, or Auto by Night Mode's hours, ten accents, three backgrounds for each theme, a folder color, rounded or square corners, how the game or system in focus is marked (a bar, a border, a lift, or none), and Zyper on or off ([light and dark](docs/guide.md#light-and-dark)).
-- **See a choice before you take it:** in an option's list, the choice under the cursor shows at once, before you press **A**, and **B** puts back what you had; nothing is saved until **A** ([how](docs/guide.md#see-a-choice-before-you-take-it)).
-- **Screen Colors and Night Mode:** temperature, tint, contrast, saturation and gamma, ready-made looks, set from MENU or a game's own menu, and a warm screen for the night ([how](docs/guide.md#screen-colors-and-night-mode)).
-- **Shaders:** Sharp-Shimmerless for even pixels, and CRT, CRT Curved, Scanlines and LCD Grid for an old screen, each at a strength you set ([how they look](docs/guide.md#shaders)).
-- **Borders round a handheld game:** the three Game Boys' own faces drawn around the game at its scale (the Game Boy Color in its six colors), the game blurred, or a picture of your own ([Border](docs/guide.md#the-system-menu)).
-- **Ten languages,** chosen on the first start or in **MENU > Language**, with every word following it, down to the charging screen ([languages](docs/guide.md#languages)).
-- **A first start that asks:** Zyper teaches each button, then asks for the theme, the home screen, the button sounds and the menu music ([the first start](docs/guide.md#the-first-start)).
-- **Box art the device finds itself** from libretro, ScreenScraper and SteamGridDB, with **Cover and Video** to pick a cover and see it first ([Scraper](docs/guide.md#where-covers-names-and-videos-come-from)).
-- **Every download in one place:** **MENU > Downloads** gets covers, video snaps, names, every game's achievements and cheats at once, side by side, and keeps going behind the menus while you browse ([Downloads](docs/guide.md#downloads)).
-- **Video snaps and a screensaver:** rest on a game and its cover turns into a few seconds of the game itself, and after a minute on the shelf the snaps of random games play over the whole screen ([how](docs/guide.md#screensaver)).
-- **RetroAchievements,** signed in on the device and working offline: an unlock shows at once and goes to your account when Wi-Fi is back, dated when you earned it ([how](docs/guide.md#achievements)).
-- **Coming from Knulli, ROCKNIX, ArkOS or ROGUE OS:** copy their `roms` folders over as they are, with the covers, video snaps, names and favorites their scrapers left ([what ZyperOS reads](docs/guide.md#coming-from-emulationstation)).
-- **Rename or delete a game** on the handheld: its saves, states, cover and play time follow the new name or go with the game. From 1.1.1, arcade sets and ports keep their files and show the name you give them ([Delete Game](docs/guide.md#delete-game)).
-- **Storage, as a phone shows it:** what fills the card by part, by system and by game, with three recommendations for room to clear ([Storage](docs/guide.md#storage)).
-- **Wi-Fi and USB File Transfer:** move games, music, videos, saves and covers from any browser behind a PIN; with no Wi-Fi around the handheld makes its own network, and an upload that loses Wi-Fi goes on where it stopped (on the R36S, open USB File Transfer before the cable goes in) ([how](docs/guide.md#file-transfer)).
-- **Nearly every USB Wi-Fi adapter** (1.1.2) on the Pixel 2, the G350 and every handheld the R36S's card runs: Realtek's, MediaTek's, Ralink's, Atheros' and more, Wi-Fi 6 and Wi-Fi 7 among them. An adapter that first shows up as a CD drive switches itself to Wi-Fi.
-- **USB that only charges until you say so,** and an Android phone's USB tethering that gives the handheld the phone's internet, on the Pixel 2 and the R36S ([plugging in](docs/guide.md#plugging-something-in)).
-- **System Update** over Wi-Fi or the USB cable: only what changed, signed, with roll back ([how](docs/guide.md#system-update)).
-- **Same Buttons** (1.1.2): player 2 on the handheld's own buttons for a game played in turns, the players passing it, in 22 systems with a second controller (NES, SNES, Genesis, PlayStation, arcade games and more), on every handheld ([how](docs/guide.md#same-buttons)).
-- **Player 2 on a friend's phone,** in NES games on every handheld (the Brick, the Smart Pro and the R36S from 1.1.1), with no app and no account ([how](docs/guide.md#player-2)).
-- **Link Cable** (1.1.1): a Game Boy or Game Boy Color game linked with a friend's, to trade and battle, two Pixel 2s over a USB-C cable or over Wi-Fi with adapters, Bricks and Smart Pros over Wi-Fi with each other or with a Pixel 2, and a Pixel 2 with an R36S over one USB-C cable ([how](docs/guide.md#link-cable)).
-- **Autosave and resume,** six save slots, quick save and quick load on **SELECT + R1** and **L1**, **Undo Load**, and a **Disc** row for games on more than one disc ([in a game](docs/guide.md#in-a-game)).
-- **Faster and slower** (1.5x, 2x, 3x and, from 1.1.1, Max, as fast as the handheld goes), a **Fast Forward** hotkey that turns your speed on and off (1.1.1), **turbo** buttons and **On-Screen Stats** over the game ([in a game](docs/guide.md#in-a-game)).
-- **Core Settings** (1.1.1): the running core's options in the in-game menu, kept for each system, with the Neo Geo's MVS, AES or UNIBIOS mode ([Core Settings](docs/guide.md#core-settings)).
-- **Hotkeys you choose,** SELECT and a button, for Fast Forward, the next shader or display, reset and quit, for every game, a system or one game, and **MENU + L1** for a screenshot and **MENU + L2** to lock, on any screen ([hotkeys](docs/guide.md#controls-and-menus)).
-- **Your screenshots on the home:** every shot in a group of its own, OpenBOR's too, newest first, opened on the whole screen ([screenshots](docs/guide.md#screenshots)).
-- **Change what a button does,** for one game or a whole system, two buttons on one game button if you like, a button that turns the d-pad into the stick (each press, or while held) among the choices, with the handheld drawn beside the rows, and every control listed in the game with the handheld's own buttons ([controls](docs/guide.md#controls-and-menus)).
-- **Cheats** from libretro's cheat list or a `.cht` file of your own, on and off per game in the in-game menu; achievements wait while one is on ([cheats](docs/guide.md#cheats)).
-- **Rumble** on the Pixel 2, the TrimUI Brick and the Smart Pro for Dreamcast, PlayStation, Game Boy Color and Nintendo 64 games, Off, Low, Medium or Full for every game or one ([rumble](docs/guide.md#rumble)).
-- **Sound your way:** a USB-C headphone adapter on the Pixel 2, the headphone jack on the Smart Pro and the R36S, Bluetooth headphones on the Brick and the Smart Pro (testers have used them), and mono audio for anyone who hears with one ear ([audio](docs/guide.md#audio)).
-- **Louder than the top:** hold VOL+ a second at the top, or press it three more times, for up to +18 dB on quiet films and games, with a limiter; the brightness key lifts a dark picture the same way ([boost](docs/guide.md#past-the-top-the-boost)).
-- **An equalizer for everything you hear:** Bass, Voice, Treble or five bands of your own, one preset for the speaker and one for headphones, heard live as you tune it ([equalizer](docs/guide.md#equalizer)).
-- **MP4 and menu music:** a player for your music, audiobooks and videos that keeps playing behind the shelf and comes back paused where it was after a power-off, its albums as covers, a grid or a list (START turns them), showing a song as its cover, a cassette whose reels turn, a record in the cover's color, or bars that move to the music, and ten free 8-bit tracks, or your own, behind the menus ([MP4](docs/guide.md#mp4)).
-- **The top bar and LED Lights:** the clock, Wi-Fi and the battery, as bars, its percentage, the time left or both (1.1.2), and LED Lights for the battery, volume, transfers and achievements, on the Pixel 2 and the TrimUI handhelds' LEDs; the R36S's one light shows charging, low battery, transfers and achievements. From 1.1.2 the TrimUI handhelds' lights take a color, an effect and a brightness, and the R36S's light can be red at rest.
-- **FN Switch and MENU Button** (1.1.2): the TrimUI handhelds' FN switch does the job you pick (Mute, Fast Forward, Night Mode, Lights Off or Wi-Fi Off), and MENU Button picks the button that opens MENU: its own key, R3, L3 or SELECT held.
-- **Battery care:** a charging screen while it is off, a charge limit of 80, 85 or 90% (both on the Brick from 1.1.1), a warning before it gets hot, a notice over a port to save in the game before the battery runs out, a Power Button that asks for a hold, and clocks for each system that save battery ([battery and power](docs/guide.md#battery-and-power)).
-- **A start that says what it does** (1.1.1): what a slow start is doing, a card check after a bad power-off that shows its time, the time left and a bar, and after a restart a **Last Restart** code and a crash report to send ([questions](docs/guide.md#a-start-that-takes-too-long-or-a-restart)).
-- **Report a Bug and Suggest an Idea** (1.1.2): under **MENU > About**, a QR code opens the [ZyperOS Board](https://zyperos.com/board) on your phone with your handheld and version filled in, and a bug report takes your logs along.
-- **Play Time,** **Continue** or start from the start, favorites, sorting, a QWERTY keyboard that keeps up with the d-pad, and **MENU + START** for a way out of anything.
+### Your library
 
-## Supported systems
+- **Box art, names and video snaps** that the handheld finds itself, from libretro, ScreenScraper and SteamGridDB, with **Cover and Video** to pick a cover ([Scraper](docs/guide.md#where-covers-names-and-videos-come-from)).
+- **A home in pixel art:** Spotlight, Gallery or Grid, and each system's games as covers, a grid, a list or the **Video view** ([the shelf](docs/guide.md#the-shelf)).
+- **Collections, Favorites First, Search and Random Game,** and Recents with each game's last screen ([collections](docs/guide.md#collections)).
+- **Your folders as they are:** a second card for games, `.m3u` discs, and the `roms` folders of Knulli, ROCKNIX, ArkOS or ROGUE OS with their art ([what ZyperOS reads](docs/guide.md#coming-from-emulationstation)).
+- **New games show up as you play:** what File Transfer or Rescan Folder adds joins its shelf, and a game with no cover still shows a card with its name ([the system menu](docs/guide.md#the-system-menu)).
+- **Storage, as a phone shows it,** with three ways to clear room ([Storage](docs/guide.md#storage)).
 
-| | |
-|---|---|
-| **Nintendo** | NES, SNES, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Virtual Boy, Pokémon Mini, Game & Watch |
-| **Sega** | SG-1000, Master System, Genesis, Game Gear, Sega CD, 32X, Saturn, Dreamcast |
-| **Sony** | PlayStation, PSP |
-| **Atari** | Atari 2600, Atari 5200, Atari 7800, Atari Lynx |
-| **Others** | TurboGrafx-16 and CD, Neo Geo, Neo Geo CD, Neo Geo Pocket and Color, WonderSwan and Color, ColecoVision, Vectrex, MSX2, 3DO |
-| **Arcade and more** | Arcade, MAME, NAOMI, Atomiswave, Doom, ScummVM, PICO-8, TIC-80, OpenBOR, J2ME, and PortMaster's ports |
+### Playing
+
+- **Forty-five systems,** PortMaster's ports with one press, your own PICO-8 and OpenBOR ([systems](#supported-systems), [PortMaster](docs/guide.md#portmaster)).
+- **Autosave and resume,** six save slots, quick save and load, **Undo Load** ([in a game](docs/guide.md#in-a-game)).
+- **Faster and slower** up to Max, turbo, **hotkeys you choose**, **Core Settings** and cheats ([hotkeys](docs/guide.md#controls-and-menus)).
+- **Shaders, borders, Screen Colors and Night Mode,** and Full Screen, Original Shape, Square Pixels or Sharp Pixels for a game or a system ([shaders](docs/guide.md#shaders)).
+- **RetroAchievements,** offline too: an unlock goes to your account when Wi-Fi is back ([how](docs/guide.md#achievements)).
+- **Your buttons:** change what a button does for a game or a system, measure each stick so a full push reaches the end, and rumble where the handheld has a motor ([controls](docs/guide.md#controls-and-menus)).
+
+### Together
+
+- **Sync:** saves, states and settings the same on your handhelds, your phone and your computer, with no server and no account ([Sync](docs/guide.md#sync)).
+- **Same Buttons** for a game played in turns, and **Player 2 on a friend's phone** in NES games ([Same Buttons](docs/guide.md#same-buttons), [Player 2](docs/guide.md#player-2)).
+- **Link Cable:** Game Boy games linked over Wi-Fi or one USB-C cable ([how](docs/guide.md#link-cable)).
+
+### Files and updates
+
+- **File Transfer** from any browser over Wi-Fi or the USB cable, behind a PIN; with no Wi-Fi around, the handheld makes its own ([how](docs/guide.md#file-transfer)).
+- **Flash Drive:** the card shows as a USB drive on your computer, with no app ([plugging in](docs/guide.md#plugging-into-a-computer)).
+- **System Update** over Wi-Fi or the cable: only what changed, signed, with roll back, and an Update Channel for the release candidates ([how](docs/guide.md#system-update)).
+- **Nearly every USB Wi-Fi adapter,** and an Android phone's USB tethering ([plugging in](docs/guide.md#plugging-something-in)).
+- **Developer Mode:** SSH over the cable or Wi-Fi, and Developer Tools to look inside the handheld ([SSH](docs/guide.md#ssh-over-the-cable)).
+
+### Look and sound
+
+- **Light and dark,** ten accents, backgrounds, corners and focus styles, and **see a choice before you take it** ([light and dark](docs/guide.md#light-and-dark)).
+- **An equalizer, a boost past the top,** mono audio, and the menu's sounds in Wood, Glass or Bubble ([audio](docs/guide.md#audio)).
+- **MP4** for your music, audiobooks and videos, with a click on POWER to lock the screen while it plays, and ten free 8-bit tracks behind the menus ([MP4](docs/guide.md#mp4)).
+- **Ten languages,** down to the charging screen ([languages](docs/guide.md#languages)).
+
+### Made to be picked up
+
+- **A first start that teaches every button,** then asks for your theme, home, sounds and music ([the first start](docs/guide.md#the-first-start)).
+- **Battery care:** a charge limit, a heat warning, a charging screen, the battery's health, and the time left in the top bar ([battery and power](docs/guide.md#battery-and-power)).
+- **The time sets itself:** the time zone from the internet, or one you pick ([Date & Time](docs/guide.md#date--time)).
+- **LED Lights, FN Switch and MENU Button** on the handhelds that have them.
+- **A start that says what it does,** and **Report a Bug** under **MENU > About** ([questions](docs/guide.md#a-start-that-takes-too-long-or-a-restart)).
+
+## <img src="site/pixel/icons/pad.png" height="20" alt="">&nbsp;Supported systems
+
+<table>
+<tr><td><b>Nintendo</b></td><td>NES, SNES, Nintendo 64, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Virtual Boy, Pokémon Mini, Game &amp; Watch</td></tr>
+<tr><td><b>Sega</b></td><td>SG-1000, Master System, Genesis, Game Gear, Sega CD, 32X, Saturn, Dreamcast</td></tr>
+<tr><td><b>Sony</b></td><td>PlayStation, PSP</td></tr>
+<tr><td><b>Atari</b></td><td>Atari 2600, Atari 5200, Atari 7800, Atari Lynx</td></tr>
+<tr><td><b>Others</b></td><td>TurboGrafx-16 and CD, Neo Geo, Neo Geo CD, Neo Geo Pocket and Color, WonderSwan and Color, ColecoVision, Vectrex, MSX2, 3DO</td></tr>
+<tr><td><b>Arcade and more</b></td><td>Arcade, MAME, NAOMI, Atomiswave, Doom, ScummVM, PICO-8, TIC-80, OpenBOR, J2ME, and PortMaster's ports</td></tr>
+</table>
 
 Each system's games go in its folder under `Roms/`, and EmulationStation's folder names (`nds`, `gba`, `psx`, `megadrive` and the rest) work as they are. BIOS files go loose in `Bios/`; a Famicom Disk System game (`.fds`) needs `disksys.rom` there. A picture of your own in `Borders/<system>/` fills the space around a handheld game (NextUI's `Overlays/` work too). [The guide](docs/guide.md#supported-systems) has every folder, file type and core, and [each BIOS file](docs/guide.md#bios-files).
 
-## Try it on your Mac
+## <img src="site/pixel/icons/laptop.png" height="20" alt="">&nbsp;Build it, try it, help
 
-No handheld yet? ZyperOS runs on a Mac in a window drawn as the handheld itself, in two ways. [The full walk-through](https://zyperos.com/blog/try-zyperos-on-mac/) is on the blog.
+ZyperOS is C and SDL2: the launcher and the card's scripts here, [`diatom/`](diatom/), the libretro frontend that starts once at boot (its own Makefile, under the Mozilla Public License 2.0), [`installer/`](installer/), ZyperOS Installer (Rust and Tauri), and [`plastron/`](plastron/), the Linux under it, built with Buildroot in Docker, under the GNU GPL version 3. [Building](docs/building.md) covers the toolchain, the card, QEMU, the simulator, releasing, developer mode and the checks.
 
-<div align="center">
+- **Every change starts on the Board.** Pick an item or post one, and put `Fixes zyperos.com/board/123` in your pull request: the item moves when it is merged. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
+- **Help test:** items [Ready to test](https://zyperos.com/board?f=ready) wait for someone with that handheld to say Works for me or Still broken.
 
-<table>
-<tr><td align="center"><img src="res/readme/desk-keys.png" width="240" alt="Desk mode: the ZyperOS home in a window drawn as a green GKD Pixel 2, each button labelled with its keyboard key: X on A, Z on B, Esc on MENU, Return on START"><br><sub>Desk mode, each key's letter on show</sub></td><td align="center"><img src="res/readme/desk-game.png" width="240" alt="Desk mode: the in-game menu's Game tab, Continue, Save and Load, over a NES game on the drawn Pixel 2"><br><sub>A game and its in-game menu</sub></td><td align="center"><img src="res/readme/desk-brick.png" width="240" alt="Desk mode as the TrimUI Brick: the ZyperOS home on its 1024x768 screen, with the Brick's F1, F2, MENU, SELECT and START keys drawn below"><br><sub>The same, as the TrimUI Brick</sub></td></tr>
-<tr><td align="center" colspan="3"><img src="res/readme/simulator.png" width="240" alt="The ZyperOS Simulator: a drawn GKD Pixel 2 at the first start, Zyper saying Hello! beside the language list, its four side lights lit green on the cable"> <img src="res/readme/simulator-charging.png" width="240" alt="The ZyperOS Simulator: the home on the drawn Pixel 2 while it charges, the charging mark in the top bar and the side lights filling from the bottom"><br><sub>The ZyperOS Simulator: the first start, and the side lights while it charges</sub></td></tr>
-</table>
+### Work on it with your coding tool
 
-</div>
+<img align="right" src="portal/public/board/dev-art.svg" width="150" alt="Zyper at his laptop, in pixel art">
 
-**Desk mode** is the launcher itself, built for your Mac: the menus, the settings, the themes and a game, at 60 frames a second. With Xcode's command-line tools and [Homebrew](https://brew.sh):
+The Board is an MCP server. Your coding tool can read a bug with its comments, pictures, videos and logs, claim it, post what it finds, and say Works for me or Still broken. With Claude Code, add it once:
 
 ```sh
-brew install sdl2 sdl2_image sdl2_ttf xz
+claude mcp add --transport http zyper-board https://zyperos.com/board/mcp
+```
+
+Then run `/mcp`, pick the Board and sign in in your browser. Other tools take the address `https://zyperos.com/board/mcp`. Your tool acts as you, under the Board's rules: up to 30 changes an hour, and you can cancel it from your page. [For developers](https://zyperos.com/board/developers) has the rest.
+
+<details>
+<summary><b>Try it on a Mac, no handheld needed</b></summary>
+
+**Desk mode** is the launcher itself, in a window drawn as the handheld, at 60 frames a second ([the walk-through](https://zyperos.com/blog/try-zyperos-on-mac/)). With Xcode's command-line tools and [Homebrew](https://brew.sh):
+
+```sh
+brew install pkg-config sdl2 sdl2_image sdl2_ttf xz
 git clone https://github.com/tarikbc/ZyperOS && cd ZyperOS
 make desk          # the GKD Pixel 2; make desk-brick or make desk-r36s for the others
 ```
 
-The first run takes a few minutes: it builds the launcher, Diatom and a NES core, and makes a sample card with a game on each system. The keyboard is the buttons: the arrows for the d-pad, X Z S A for A B X Y, Q W E R for L1 R1 L2 R2, Return for START, Right Shift for SELECT and Esc for MENU. The mouse presses the drawn keys, Option shows each key's letter, and F1 lists the rest. Linux works too ([Building](docs/building.md#work-on-the-ui-without-a-device)).
+The first run builds the launcher, Diatom and a NES core, and makes a sample card with a game on each system. The arrows are the d-pad, X Z S A are A B X Y, Q W E R are L1 R1 L2 R2, Return is START, Right Shift SELECT and Esc MENU; Option shows each key's letter, and F1 lists the rest. Linux works too ([Building](docs/building.md#work-on-the-ui-without-a-device)).
 
-**The [ZyperOS Simulator](docs/simulator.md)** is the whole system in QEMU on a Mac with Apple silicon: the boot, the first-start setup, the battery, the charger and the side lights, with a panel for what a player can't press. Every release from 1.1.0 on has its QEMU image, and `tools/qemu-run.sh fetch` downloads the latest one and checks it against the release's `SHA256SUMS`. To build the image yourself instead, plastron does it in Docker (`make -C plastron qemu`, [how](docs/qemu.md#setting-it-up)): a few hours the first time, then minutes. Either way there is no SSH key to set up: `tools/qemu-run.sh` hands the VM yours, or makes one for it.
+**The [ZyperOS Simulator](docs/simulator.md)** is the whole system in QEMU on a Mac with Apple silicon: the boot, the first start, the battery, the charger and the side lights. `tools/qemu-run.sh fetch` downloads the latest release's image and checks it against the release's `SHA256SUMS`, or plastron builds it in Docker (`make -C plastron qemu`, [how](docs/qemu.md#setting-it-up)).
 
 ```sh
 brew install qemu
-tools/qemu-run.sh fetch          # the latest release's image; or make -C plastron qemu
+tools/qemu-run.sh fetch
 simulator/scripts/build-app.sh
 open "simulator/build/ZyperOS Simulator.app"
 ```
 
-## More
+<p align="center"><img src="res/readme/desk-keys.png" width="300" alt="Desk mode: the ZyperOS home in a window drawn as a green GKD Pixel 2, each button labelled with its keyboard key"> <img src="res/readme/simulator.png" width="300" alt="The ZyperOS Simulator at the first start"></p>
 
-- **[The guide](docs/guide.md):** installing, every system's folder and BIOS, every control, menu and setting, File Transfer, System Update, PortMaster and the questions people ask.
-- **[zyperos.com](https://zyperos.com):** the screens, the video tour and the blog. **[The Discord](https://discord.gg/Ust8sE22Tm)** is for questions, ideas and help building it.
-- **[The releases](https://github.com/tarikbc/ZyperOS/releases)** have the card images and ZyperOS Installer. **[The ZyperOS Board](https://zyperos.com/board)** is for bugs and ideas: post, vote, and follow yours to the release.
+</details>
 
-## The name
+## <img src="res/web/zyper.svg" height="20" alt="">&nbsp;The name
 
-<img align="right" src="res/zyper.png" width="200" alt="Zyper, a grey miniature schnauzer, sitting on the grass with his tongue out">
+<img align="right" src="design/brand/zyper-photo.png" width="160" alt="Zyper, a grey miniature schnauzer, sitting on the grass with his tongue out">
+
+**Zyper** sounds like *zipper*: ZIP-er, /ˈzɪpər/.
 
 ZyperOS is named after **Zyper**, my dog, who passed away. He was quick, light on his feet and full of energy, and that is what this system tries to be.
 
 The name is also two words in one: **zippy** and **hyper**. Games start the moment you press A, the menus never make you wait, and the whole system is small enough to come up in about two seconds.
 
-## For developers
+<br clear="right">
 
-ZyperOS is C and SDL2, in two repositories that build together. [ZyperOS](https://github.com/tarikbc/ZyperOS) (this one) holds the launcher, the card's scripts and the tools, [`diatom/`](diatom/), the libretro frontend that starts once at boot (its own Makefile, under the Mozilla Public License 2.0), and [`installer/`](installer/), ZyperOS Installer (Rust and Tauri). [`plastron/`](plastron/) is the Linux under it, built with Buildroot in Docker, under the GNU GPL version 3. [Building](docs/building.md) covers the toolchain, the card, QEMU, the simulator, releasing, developer mode and the checks.
-
-To run it on your computer first, see [Try it on your Mac](#try-it-on-your-mac).
-
-## Credits
+## <img src="site/pixel/icons/folder.png" height="20" alt="">&nbsp;Credits
 
 ZyperOS stands on other people's work:
 
-- **Eric Reinsmidt**, for [TortOS](https://github.com/ericreinsmidt/TortOS), [TortOS Installer](https://github.com/ericreinsmidt/TortOS-Installer), [plastron](https://github.com/ericreinsmidt/plastron) and [Diatom](https://github.com/ericreinsmidt/diatom), where ZyperOS's launcher, installer, Linux and emulator started. His code in ZyperOS keeps his copyright and notices.
-- **[ROCKNIX](https://github.com/ROCKNIX/distribution)**, for the RK3326 kernel patches, the Pixel 2's, the R36S's and the BatleXP G350's device trees, the U-Boot setup and the DDR clock driver.
-- **Allwinner**, through **Creality**'s [Sonic Pad SDK](https://github.com/CrealityTech/sonic_pad_os), for the A133's Linux and its drivers, which the TrimUI Brick and the Smart Pro run on, **[Knulli](https://github.com/knulli-cfw/knulli-linux)**, for the copies of TrimUI's GPU libraries and Wi-Fi firmware that ZyperOS Installer puts on their cards, and **[PocketForge](https://github.com/pocketforge-os/gpu-km-tsp)**, for the A133 port of the GPU's DDK 1.19 kernel driver.
-- **[PortMaster](https://portmaster.games)**, for the ports and the runtimes they run on.
-- **[plorpOS](https://github.com/thwonp/plorpOS)** by Thwonp, for the DSperate libretro wrapper and the FAKE-08 patches.
-- **congusbongus** (Napping on a Cloud), **Zane Little Music** (Apple Cider, Hush Hamlet), **HydroGene** (Truth), **Spring Spring** (Scheatt), **TAD** (Ice Cave), **John Oestmann** (Starfall Island), **nene** (Leap), **LordZintick** (The Arplands) and **Joth** (Bossa Nova), whose free 8-bit tracks are the menu music a fresh card plays, all given away under CC0 on [OpenGameArt](https://opengameart.org) ([THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)).
-- **The libretro core authors**, ScummVM's, YabaSanshiro's and FreeJ2ME-Plus's among them, whose emulators do the real work, each under its own license ([THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)).
-- **[OpenBOR](https://github.com/DCurrent/openbor)**, by Senile Team and the OpenBOR Team, which runs the OpenBOR shelf.
-- **Eclipse Temurin** (OpenJDK) and **DejaVu Sans**, the Java runtime and the font J2ME games run with.
-- **minimp3** by lieff and **stb_vorbis** by Sean Barrett, which decode the menu music.
-- **zadpos**, for [Sharp-Shimmerless](https://github.com/Woohyun-Kang/Sharp-Shimmerless-Shader) and its scanlines and grid (CC0), and **Timothy Lottes**, for his CRT shader, CRTS (public domain), which the Shader row draws with.
-- **Rockchip**, for the firmware that starts the Pixel 2 and the R36S and runs their memory at full speed.
+| Who | For |
+|---|---|
+| **Eric Reinsmidt** | [TortOS](https://github.com/ericreinsmidt/TortOS), [TortOS Installer](https://github.com/ericreinsmidt/TortOS-Installer), [plastron](https://github.com/ericreinsmidt/plastron) and [Diatom](https://github.com/ericreinsmidt/diatom), where ZyperOS's launcher, installer, Linux and emulator started. His code in ZyperOS keeps his copyright and notices. |
+| **[ROCKNIX](https://github.com/ROCKNIX/distribution)** | The RK3326 kernel patches, the Pixel 2's, the R36S's and the BatleXP G350's device trees, the U-Boot setup and the DDR clock driver |
+| **[ArkOS](https://github.com/christianhaitian/arkos)** by christianhaitian | The Powkiddy RGB20S's screen driver, from [ArkOS's kernel](https://github.com/christianhaitian/linux) |
+| **Allwinner**, through **Creality**'s [Sonic Pad SDK](https://github.com/CrealityTech/sonic_pad_os) | The A133's Linux and its drivers, which the TrimUI Brick and the Smart Pro run on |
+| **[Knulli](https://github.com/knulli-cfw/knulli-linux)** | The copies of TrimUI's GPU libraries and Wi-Fi firmware that ZyperOS Installer puts on their cards |
+| **[PocketForge](https://github.com/pocketforge-os/gpu-km-tsp)** | The A133 port of the GPU's DDK 1.19 kernel driver |
+| **[PortMaster](https://portmaster.games)** | The ports and the runtimes they run on |
+| **[plorpOS](https://github.com/thwonp/plorpOS)** by Thwonp | The DSperate libretro wrapper and the FAKE-08 patches |
+| **[Deadstation Portable](https://github.com/tyrannotorus/emulator-deadstation-portable)** by tyrannotorus | Four of its ARM64 speedups in the PSP core: the JIT's block layout, more of the VFPU compiled, the VFPU's dot product in NEON and two vertices a loop in the vertex decoder |
+| **congusbongus** (Napping on a Cloud), **Zane Little Music** (Apple Cider, Hush Hamlet), **HydroGene** (Truth), **Spring Spring** (Scheatt), **TAD** (Ice Cave), **John Oestmann** (Starfall Island), **nene** (Leap), **LordZintick** (The Arplands) and **Joth** (Bossa Nova) | The free 8-bit tracks a fresh card plays as its menu music, all given away under CC0 on [OpenGameArt](https://opengameart.org) |
+| **Sean B. Moore** (Glyphans, guitars by Stephen Rebl) | A menu music track from the ZyperOS community, under CC BY 4.0 on [OpenGameArt](https://opengameart.org/content/glyphans) |
+| **The libretro core authors**, ScummVM's, YabaSanshiro's and FreeJ2ME-Plus's among them | The emulators that do the real work, each under its own license |
+| **[OpenBOR](https://github.com/DCurrent/openbor)**, by Senile Team and the OpenBOR Team | The OpenBOR shelf |
+| **Eclipse Temurin** (OpenJDK) and **DejaVu Sans** | The Java runtime and the font J2ME games run with |
+| **minimp3** by lieff and **stb_vorbis** by Sean Barrett | The menu music's decoders |
+| **zadpos** and **Timothy Lottes** | [Sharp-Shimmerless](https://github.com/Woohyun-Kang/Sharp-Shimmerless-Shader) and its scanlines and grid (CC0), and CRTS, the CRT shader (public domain), which the Shader row draws with |
+| **Rockchip** | The firmware that starts the Pixel 2 and the R36S and runs their memory at full speed |
+| **[The Pack](https://zyperos.com/board/pack)** | Everyone who reports, tests and fixes on the Board |
 
-## License
+Every license and notice: [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
-ZyperOS is open source, under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only), so anyone can build on it. The [NOTICE](NOTICE) adds two terms that section 7 of the GPL allows. The first keeps the name ZyperOS, ZyperOS Installer, Zyper (the miniature schnauzer the system is named after) and his art, the logo and the website as trademarks, so a fork needs its own name and mascot; naming ZyperOS to say where your work came from is always fine. The second asks you to keep the copyright notice, the NOTICE and the attribution in the About screen when you share it. [TRADEMARK.md](TRADEMARK.md) says in plain words what is and is not fine. Versions published before 2026-11-06 were under the GNU General Public License, version 3 or later, and for a short time after that ZyperOS was under the PolyForm Shield License 1.0.0; this is GPL-3.0-only. Eric Reinsmidt's TortOS code in ZyperOS is from TortOS's MIT-licensed versions and keeps his MIT notice ([LICENSES/](LICENSES/)). plastron stays under the GNU GPL version 3 and Diatom under the Mozilla Public License 2.0. The cores keep their own licenses, some of them non-commercial. OpenBOR, a program of its own on the card, is under the BSD 3-Clause License. Flycast 2.7 is a separate program, not part of ZyperOS. Full notices are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+## <img src="site/pixel/icons/lock.png" height="20" alt="">&nbsp;License
+
+ZyperOS is open source, under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only), so anyone can build on it. The [NOTICE](NOTICE) adds two terms that section 7 of the GPL allows: the name ZyperOS, ZyperOS Installer, Zyper (the miniature schnauzer the system is named after) and his art, the logo and the website stay trademarks, so a fork needs its own name and mascot (naming ZyperOS to say where your work came from is always fine); and a copy you share keeps the copyright notice, the NOTICE and the attribution in the About screen. [TRADEMARK.md](TRADEMARK.md) says in plain words what is and is not fine.
+
+Eric Reinsmidt's TortOS code in ZyperOS is from TortOS's MIT-licensed versions and keeps his MIT notice ([LICENSES/](LICENSES/)). plastron stays under the GNU GPL version 3 and Diatom under the Mozilla Public License 2.0. The cores keep their own licenses, some of them non-commercial. OpenBOR, a program of its own on the card, is under the BSD 3-Clause License, and Flycast 2.7 is a separate program, not part of ZyperOS. Versions published before 2026-11-06 were under the GNU GPL version 3 or later, and for a short time after that under the PolyForm Shield License 1.0.0 ([the license record](https://zyperos.com/blog/zyperos-license-record/)). Full notices are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).

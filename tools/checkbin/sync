@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# A check's `sync`: nothing. The handheld's scripts sync the card they wrote;
+# on the computer that runs a check it is every disk there, a network share a
+# backup or a search holds among them, and it can take minutes. First in the
+# PATH of every check (the Makefile, beside SDL_VIDEODRIVER), kept by
+# tools/checksync-check.sh. A check of when a script syncs puts its own before
+# it, which writes each call down (tools/update-check.sh).
+exit 0

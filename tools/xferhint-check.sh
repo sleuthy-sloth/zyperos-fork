@@ -40,7 +40,7 @@ shot() {
 	( ZYPEROS_HEADLESS=1 SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software \
 	  ZYPEROS_ROOT="$D/root" ZYPEROS_CARD="$D" ZYPEROS_ROMS="$D/Roms" \
 	  ZYPEROS_USERDATA="$D/userdata" ZYPEROS_SHARED="$D/shared" ZYPEROS_WEB="$D" \
-	  ZYPEROS_FONT=res/fonts/menu.ttf "$BIN" --shot "$D/shot.png" --hare-steps "$@"
+	  ZYPEROS_FONT=design/fonts/menu.ttf "$BIN" --shot "$D/shot.png" --hare-steps "$@"
 	) > "$D/out.txt" 2>&1
 	rc=$?
 	if [ "$rc" != 0 ]; then

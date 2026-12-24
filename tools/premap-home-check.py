@@ -98,7 +98,7 @@ class Run:
         for d in ('ZyperOS', 'Roms', 'userdata', 'shared', 'Saves', 'Bios'):
             (card / d).mkdir(parents=True)
         shutil.copyfile(ROOT / 'config/systems.cfg', card / 'ZyperOS/systems.cfg')
-        (card / 'ZyperOS/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+        (card / 'ZyperOS/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
         desk.card_sounds(card)
         self.cores = card / 'ZyperOS/cores'
         self.cores.mkdir()

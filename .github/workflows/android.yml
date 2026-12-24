@@ -20,7 +20,9 @@
 #
 # The unit tests read files from the rest of the repository: the desktop
 # installer's squashfs fixtures, the R36S's r36s-boot.txt, and each plastron
-# board's flavor and genimage.cfg.
+# board's flavor and genimage.cfg. The build takes the design's files from
+# where they are made (app/build.gradle.kts): the font and its license, the
+# lockup at each density, Zyper, and the handhelds' list and posters.
 name: Android installer
 
 on:
@@ -32,6 +34,13 @@ on:
       - plastron/buildroot/board/r36s/r36s-boot.txt
       - plastron/buildroot/board/*/genimage.cfg
       - plastron/buildroot/board/*/*.flavor
+      - design/fonts/menu.ttf
+      - design/fonts/title.ttf
+      - design/fonts/OFL.txt
+      - design/export/android/**
+      - design/handhelds/models/*-poster.webp
+      - res/web/zyper*.svg
+      - site/devices.json
       - .github/workflows/android.yml
   pull_request:
     paths:
@@ -41,6 +50,14 @@ on:
       # Each handheld's card layout, which the data's update_skip is held to
       - plastron/buildroot/board/*/genimage.cfg
       - plastron/buildroot/board/*/*.flavor
+      # The design's files the build takes
+      - design/fonts/menu.ttf
+      - design/fonts/title.ttf
+      - design/fonts/OFL.txt
+      - design/export/android/**
+      - design/handhelds/models/*-poster.webp
+      - res/web/zyper*.svg
+      - site/devices.json
       - .github/workflows/android.yml
   workflow_dispatch:
 
@@ -54,13 +71,13 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
       - name: Unit tests
@@ -72,11 +89,11 @@ jobs:
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/ZyperOS-Installer-Android-debug.apk
           (cd dist && sha256sum ZyperOS-Installer-Android-debug.apk | tee SHA256SUMS)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-android-debug
           path: android/dist/*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: android-test-reports

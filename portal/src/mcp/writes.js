@@ -15,8 +15,11 @@ import { works, broken } from "../requests.js";
 import { setPlan } from "../plans.js";
 import { sendNew } from "../pages/new.js";
 import { NEEDS } from "../asks.js";
+import { unlimited } from "../limits.js";
 import { STATUS } from "../pages/parts.js";
 import { saveDraft } from "../imports.js";
+import { markUrgent, WHY_MAX } from "../urgent.js";
+import { recount } from "../kept.js";
 
 const MAX_WAITING = 200;
 const OPEN = ["new", "accepted", "progress", "ready"];
@@ -55,9 +58,9 @@ export const DEFS = {
     web: a => [(r, e) => maint.editDone(r, e, a.id), `/board/${a.id}/done`, { ...(a.add ? { add: s(a.add, 200) } : {}), ...(a.tick ? { tick: String(n(a.tick)) } : {}) }] },
   plan_version: { maint: true, input: obj({ ...ID, version: { type: "string", maxLength: 12 } }), title: "Plan for a version", description: "Plan it for a version (1.1.3), or clear with an empty version.",
     web: a => [(r, e) => setPlan(r, e, a.id), `/board/${a.id}/plan`, { planned_for: s(a.version, 12) }] },
-  set_area: { maint: true, input: obj({ ...ID, area: { type: "string", enum: ["firmware", "site", "discord"] } }), title: "Area", description: "Firmware, site or Discord.",
-    web: a => [(r, e) => maint.setArea(r, e, a.id), `/board/${a.id}/area`, { area: s(a.area, 10) }] },
-  needs_design: { maint: true, input: obj(ID), title: "Needs design", description: "Turn Needs design on or off.", web: a => [(r, e) => maint.toggleDesign(r, e, a.id), `/board/${a.id}/needs-design`, {}] },
+  set_area: { maint: true, input: obj({ ...ID, area: { type: "string", enum: ["firmware", "site", "discord"] } }), title: "Area", description: "Firmware, site or Discord. An item whose fix is merged shows as released at once when it moves to site or Discord, and its followers are told.",
+    web: a => [(r, e, c) => maint.setArea(r, e, c, a.id), `/board/${a.id}/area`, { area: s(a.area, 10) }] },
+  needs_design: { maint: true, input: obj(ID), title: "Needs design", description: "Turn Needs design on or off. Off, the claim of a maintainer that waited for it starts at once, and the item is in progress.", web: a => [(r, e, c) => maint.toggleDesign(r, e, c, a.id), `/board/${a.id}/needs-design`, {}] },
   // Public: people read these, or they message people
   comment: { public: true, input: obj({ ...ID, body: { type: "string", maxLength: 3000 } }, ["id", "body"]), title: "Comment", description: "Comment on it.",
     web: a => [(r, e, c) => postComment(r, e, a.id, c), `/board/${a.id}/comment`, { body: s(a.body, 3000) }], text: ["body"] },
@@ -153,7 +156,8 @@ async function postFor(env, person, a) {
   await (await import("../meaning.js")).indexRequest(env, id);
   return { done: true, url: `${env.ORIGIN}/board/${id}` };
 }
-async function draftIt(env, person, client, name, raw) {
+// why: one line beside the draft (ZyperBot's reason), never run
+export async function draftIt(env, person, client, name, raw, why = null) {
   let a = clean(name, raw);
   if (name === "close") {
     const c = await closeArgs(env, a);
@@ -164,9 +168,9 @@ async function draftIt(env, person, client, name, raw) {
   if (name === "done_item" && a.add && a.tick !== undefined) return { error: "Add a line and tick a line in one call each." };
   if (name !== "post" && !a.id) return { error: "Give the item's number (id)." };
   const waiting = (await env.DB.prepare("SELECT COUNT(*) AS c FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(person.id).first()).c;
-  if (waiting >= MAX_WAITING) return { error: `${MAX_WAITING} drafts already wait for your OK. Approve or drop some on the Board first.` };
-  const r = await env.DB.prepare("INSERT INTO mcp_drafts (person_id, client, tool, args, summary, request_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
-    .bind(person.id, client, name, JSON.stringify(a), summary(name, a), n(a.id) || null, now()).first();
+  if (!unlimited(person) && waiting >= MAX_WAITING) return { error: `${MAX_WAITING} drafts already wait for your OK. Approve or drop some on the Board first.` };
+  const r = await env.DB.prepare("INSERT INTO mcp_drafts (person_id, client, tool, args, summary, request_id, why, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+    .bind(person.id, client, name, JSON.stringify(a), summary(name, a), n(a.id) || null, why ? oneLine(why) : null, now()).first();
   return { draft: r.id, waiting: `Waiting for your OK: ${env.ORIGIN}/board/inbox/sessions`, summary: summary(name, a) };
 }
 
@@ -181,6 +185,24 @@ const tool = (name, d) => ({ name, title: d.title, description: d.description + 
 
 export const WRITES = [
   ...Object.entries(DEFS).map(([k, d]) => tool(k, d)),
+  // Only maintainers see the mark (src/urgent.js), so it is no public change:
+  // it runs at once, with no draft, and is kept with the tool's name
+  { name: "set_urgent", title: "Urgent", scope: "write", maint: true,
+    description: `Maintainers: mark an open item urgent, with why, so that its work goes first in the build queue, or take the mark off. Only maintainers see the mark and the reason, in the item's history.`,
+    input: obj({ ...ID, on: { type: "boolean", description: "true sets it, false takes it off" }, why: { type: "string", maxLength: WHY_MAX, description: "Why it goes first; needed when on is true" } }, ["id", "on"]),
+    async run({ env, person, client, args }) {
+      if (!n(args.id)) return { error: "Give the item's number (id)." };
+      if (typeof args.on !== "boolean") return { error: "on is true or false." };
+      return markUrgent(env, person, client, n(args.id), args.on, args.why);
+    } },
+  // Nothing that people read as words, and nobody is told: at once too
+  { name: "recount", title: "Count an item again", scope: "write", maint: true,
+    description: "Maintainers: count an item's votes and its step's date again from its votes and events, and keep the right numbers; for every item with no id. For the alarm kept. Note first what was wrong: the answer names each number that was mended (kept, counted), and a wrong one means a way to write that the triggers miss.",
+    input: obj({ ...ID }, []),
+    async run({ env, args }) {
+      if (args.id !== undefined && !n(args.id)) return { error: "Give the item's number (id), or none for every item." };
+      return recount(env.DB, n(args.id) || null);
+    } },
   { name: "drop_draft", title: "Drop a draft", scope: "write", maint: true,
     description: "Maintainers: drop one of your tools' drafts that still waits for your OK (the id from drafts), so it never runs.",
     input: { type: "object", properties: { id: { type: "integer", minimum: 1 } }, required: ["id"], additionalProperties: false },

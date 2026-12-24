@@ -476,7 +476,7 @@ int main(void)
 	R = SDL_CreateSoftwareRenderer(screen);
 	theme_set_file(NULL);
 	theme_init(APPEAR_LIGHT);
-	if (!ui_init(R, "res/fonts/menu.ttf")) { printf("FAIL ui_init\n"); return 1; }
+	if (!ui_init(R, "design/fonts/menu.ttf")) { printf("FAIL ui_init\n"); return 1; }
 	if (!texload_start()) { printf("FAIL texload_start\n"); return 1; }
 	printf("the art workers:\n");
 	the_workers();

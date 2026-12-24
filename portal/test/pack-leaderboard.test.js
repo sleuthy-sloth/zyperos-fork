@@ -26,7 +26,7 @@ describe("your place", () => {
     const [c, me] = await signedIn("me");
     await award(env, me, "bug_ok", "req:me", 5);
     const h = await page("", c);
-    expect(h).toContain("You're #4 with 5 bones");
+    expect(h).toContain("You&#39;re #4 with 5 bones");
     expect(h).toContain("6 more to pass cy");
   });
   it("leading, and with no bones yet", async () => {

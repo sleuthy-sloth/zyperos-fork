@@ -41,7 +41,7 @@ export async function currentPerson(req, env) {
   return personBy(env, "s.token_hash = ? AND s.expires_at > ? AND p.deleted_at IS NULL", [await sha256(t), now()], true);
 }
 async function personBy(env, where, binds, viaSession = false) {
-  const p = await env.DB.prepare(`SELECT p.id, p.name, p.email, p.created_at, p.discord_created_at, p.github_created_at, p.logs_ok, p.seasoned_at, p.shoutouts, p.blocked, p.notify, p.is_mod, p.mod_checked_at,
+  const p = await env.DB.prepare(`SELECT p.id, p.name, p.email, p.lang, p.created_at, p.discord_created_at, p.github_created_at, p.logs_ok, p.seasoned_at, p.shoutouts, p.blocked, p.notify, p.is_mod, p.mod_checked_at,
         (SELECT i.login FROM identities i WHERE i.person_id = p.id AND i.provider = 'github') AS github,
         (SELECT i.provider_id FROM identities i WHERE i.person_id = p.id AND i.provider = 'github') AS github_id,
         (SELECT rc.role FROM identities i JOIN role_cache rc ON rc.github_id = i.provider_id WHERE i.person_id = p.id AND i.provider = 'github') AS role,
@@ -66,5 +66,5 @@ async function personBy(env, where, binds, viaSession = false) {
 
 // Only paths of the Board itself: never a way to send someone elsewhere
 export function safeReturn(v) {
-  return typeof v === "string" && /^\/board(?:[/?#]|$)/.test(v) && !v.includes("//") && !v.includes("\\") ? v : "/board";
+  return typeof v === "string" && /^\/(?:board(?:[/?#]|$)|tips\/thanks(?:[?#]|$))/.test(v) && !v.includes("//") && !v.includes("\\") ? v : "/board";
 }

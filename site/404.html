@@ -2,7 +2,8 @@
 <!-- zyperos.com's page for an address that is not there. Cloudflare Pages
      serves it with a 404 for every unknown path, so it links back with
      absolute paths, and it stays out of search results. Beard and Salt &
-     Pepper, like index.html. -->
+     Pepper, like index.html. mk/site_i18n.py writes it in each language, at
+     /<dir>/404.html, served for the unknown paths under /<dir>/. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -15,16 +16,14 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   :root { --ground: #e6e4da; --text: #1a1c1a; --text-soft: #3d403e; --accent: #bef23c; --on-accent: #111310; --edge: #c9c7bc; color-scheme: light; }
   @media (prefers-color-scheme: dark) {
     :root { --ground: #111310; --text: #e4e2d8; --text-soft: #c3c3ba; --edge: #3a3e3c; color-scheme: dark; }
   }
   body { margin: 0; min-height: 100vh; display: grid; grid-template-rows: auto 1fr; justify-items: center; background: var(--ground); color: var(--text);
-         font: 400 18px/1.6 Lexend, "Avenir Next", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+         font: 400 18px/1.6 Lexend, "Lexend Fallback", "Avenir Next", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
   main { align-self: center; max-width: 520px; padding: 48px 24px; text-align: center; display: grid; gap: 18px; justify-items: center; }
   img { width: 150px; height: auto; }
   h1 { font-weight: 600; font-size: 40px; line-height: 1.1; margin: 0; text-wrap: balance; }
@@ -33,6 +32,28 @@
           font-weight: 600; text-decoration: none; }
   a.btn:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 </style>
+<script>
+  // An unknown address has no language of its own: this page puts the one in
+  // the visitor's language in its place, the address kept. The pick on the
+  // globe first, then the browser's. It stays English
+  // when that page does not come in a moment.
+  (() => {
+    const langs = /*i18n:languages*/[];
+    const of = w => { w = String(w).toLowerCase(); return langs.find(([c]) => c.toLowerCase() === w) || (/^zh-(tw|hk|mo|hant)/.test(w) ? null : langs.find(([c]) => c.toLowerCase().split('-')[0] === w.split('-')[0])); };
+    let picked = (document.cookie.match(/(?:^|; )zy_lang=([\w-]+)/) || [])[1];
+    try { picked = picked || localStorage.getItem('zyperos-language'); } catch { /* a private window */ }
+    const lang = [picked, ...(navigator.languages || [navigator.language])].filter(Boolean).map(of).find(Boolean);
+    if (!lang || !lang[1]) return;
+    const root = document.documentElement;
+    root.style.visibility = 'hidden';
+    fetch(`/${lang[1]}/404.html`, { signal: AbortSignal.timeout(1500) }).then(r => r.text()).then(page => {
+      if (!page.includes(`<html lang="${lang[0]}"`)) throw new Error('not that page');
+      document.open();
+      document.write(page);
+      document.close();
+    }).catch(() => {}).finally(() => { root.style.visibility = ''; });
+  })();
+</script>
 </head>
 <body>
 <!-- site-header active="" current="page" -->

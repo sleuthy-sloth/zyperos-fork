@@ -7,13 +7,14 @@
 
 /* MENU > About > Report a Bug's screen (DESIGN.md 11.84), a panel with one
  * job, sized for the smallest panel ZyperOS runs on, the GKD Pixel 2's 2.4
- * inches: no heading, the QR code as large as the panel allows on a tile at
- * its left (drawn as Wi-Fi File Transfer's, src/hotpanel.h), and beside it,
- * centred on the tile, the screen's name in **label** **text**, one line
- * in **meta** **text-soft** that says what to do, the Board's address in
- * **meta** **text-dim**, and while logs go a status line under them; the
- * button hints at the foot. src/report_screen.c says what it shows, opens
- * and closes it as every panel; this draws it. */
+ * inches: no heading, the QR code on a tile at its left (drawn as Wi-Fi File
+ * Transfer's, src/hotpanel.h), and beside it a column lined up with the
+ * code: the screen's name in **label** **text**, its capitals' top on the
+ * code's first row, one line in **meta** **text-soft** that says what to do,
+ * the Board's address in **meta** **text-dim**, and at the column's foot the
+ * logs' status line, its last line on the code's last row; the button hints
+ * at the foot. src/report_screen.c says what it shows, opens and closes it as
+ * every panel; this draws it. */
 
 #define REPORT_STEPS 3
 
@@ -22,8 +23,10 @@ typedef enum {
 	REPORT_LOGS_SENDING,   /* "Sending logs..." in **text-dim** */
 	REPORT_LOGS_SENT,      /* a tick and "Logs sent" in **accent-ink** */
 	REPORT_LOGS_FAILED,    /* "Logs not sent" in **text-dim** */
-	REPORT_LOGS_LIMIT      /* "Too many reports. Try again later." in **warning**: the
+	REPORT_LOGS_LIMIT,     /* "Too many reports. Try again later." in **warning**: the
 	                        * Board's five an hour from one network, reached */
+	REPORT_LOGS_SAVED      /* the to-card mark and "Logs saved on the card." in
+	                        * **text-soft**: no way out, so on the card instead */
 } report_logs;
 
 typedef struct {

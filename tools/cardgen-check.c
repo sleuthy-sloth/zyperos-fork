@@ -9,7 +9,7 @@
  * 19:00, it is a light card on a dark shelf, and nobody would know why the
  * games with no art were the only things that did not change.
  *
- * Contrast is WCAG 2's, as tools/designdef.py measures it, and the title is
+ * Contrast is WCAG 2's, as design/tools/designdef.py measures it, and the title is
  * owed DESIGN.md's 4.5:1 against every row of the slab. Beside that, the slab
  * is the theme's surface at the top and never reaches the ground, so the foot
  * of a card stands off the shelf it is on.

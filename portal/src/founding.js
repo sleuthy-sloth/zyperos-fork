@@ -15,6 +15,7 @@ import { tokenOk } from "./imports.js";
 import { planVersion } from "./plans.js";
 import { giveToy, checkRank } from "./bones.js";
 import { now } from "./db.js";
+import { tr } from "./i18n.js";
 
 const DID = /^\d{17,20}$/;
 
@@ -58,11 +59,11 @@ export async function foundingPage(req, env) {
   if (!p || !p.roles.has("maint")) return notFound();
   const rows = (await env.DB.prepare("SELECT name, discord_id, releases, given_to FROM founding ORDER BY discord_id IS NOT NULL, name").all()).results;
   const missing = rows.filter(r => !r.discord_id);
-  return page({ title: "Founding Pack", person: p, crumb: "Founding Pack", body: html`<h1>The Founding Pack</h1>
-<p class="sub">${rows.length} people the release notes thanked. ${rows.length - missing.length} have a Discord account set; ${rows.filter(r => r.given_to).length} got their bones.</p>
-${missing.length ? html`<h2 class="sm">No Discord account yet</h2><div class="stack">${missing.map(r => html`<form method="post" action="/board/founding" class="row2">
+  return page({ title: tr("Founding Pack"), person: p, crumb: tr("Founding Pack"), body: html`<h1>${tr("The Founding Pack")}</h1>
+<p class="sub">${tr("{n} people the release notes thanked.", { n: rows.length })} ${tr("{set} have a Discord account set; {given} got their bones.", { set: rows.length - missing.length, given: rows.filter(r => r.given_to).length })}</p>
+${missing.length ? html`<h2 class="sm">${tr("No Discord account yet")}</h2><div class="stack">${missing.map(r => html`<form method="post" action="/board/founding" class="row2">
 <input type="hidden" name="name" value="${r.name}"><label for="${"d-" + r.name}">${r.name} <span class="small">(${JSON.parse(r.releases).join(", ")})</span></label>
-<input id="${"d-" + r.name}" name="discord_id" inputmode="numeric" pattern="[0-9]{17,20}" placeholder="Discord id" required><button class="btn">Set</button></form>`)}</div>` : ""}` });
+<input id="${"d-" + r.name}" name="discord_id" inputmode="numeric" pattern="[0-9]{17,20}" placeholder="${tr("Discord id")}" required><button class="btn">${tr("Set")}</button></form>`)}</div>` : ""}` });
 }
 export async function setFounding(req, env) {
   const p = await currentPerson(req, env);

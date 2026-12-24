@@ -1360,7 +1360,7 @@ static bool free_name(const char *dir, const char *name, char *out, size_t n)
  * where MP4 reads them as an album (ml_album's `singles`): loose, they were
  * on no shelf. Eric's call, 2026-10-05. A name already taken there gets " (2)"
  * and on, so nothing is overwritten. And Singles gets its cover, shipped with
- * ZyperOS (tools/gensingles.py), at Music/.media/Singles.png, where every
+ * ZyperOS (design/tools/gensingles.py), at Music/.media/Singles.png, where every
  * album's is kept, unless it already has one. A rename on the same card, so
  * it costs a folder read when there is nothing to move. */
 static void mp4_tidy_singles(void)
@@ -1747,6 +1747,18 @@ bool pm_offer_refresh(const app *a)
 			break;
 		}
 	return g_pm_offer;
+}
+
+bool pm_card2_offered(const app *a)
+{
+	const card2_state *st = card2_now();
+
+	if (!card2_offered() || st->state != CARD2_MOUNTED ||
+	    card2_use(db_dev(), st->serial) != CARD2_USE_ON)
+		return false;
+	for (int i = 0; i < sys_kept(a); i++)
+		if (is_ports(&a->sys.systems[i])) return pm_on_card(a->sys.systems[i].folder);
+	return false;
 }
 
 bool pm_is_offer(const app *a, int sys, const game_entry *g)

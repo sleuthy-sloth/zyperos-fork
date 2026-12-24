@@ -2,8 +2,9 @@
 # src/device/<id>_profile.c names it. tools/release-devices.sh reads it.
 #
 # tools/release.sh builds, names, signs and checks each one. The release workflow
-# checks each one's image is in the release's SHA256SUMS, and the Pages
-# workflow counts each one's downloads. ZyperOS Installer and zyperos.com
+# checks each one's image is in the release's SHA256SUMS, and the Board counts
+# each one's downloads (portal/src/github.js, its list from portal's
+# tools/gen-header.mjs). ZyperOS Installer and zyperos.com
 # offer the devices the newest release has an image for.
 #
 # A device is added here with its first release, never before, and stays:

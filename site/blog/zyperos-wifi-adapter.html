@@ -1,0 +1,116 @@
+title: Which USB Wi-Fi Adapter Works With ZyperOS
+description: Which handhelds need a USB Wi-Fi adapter for ZyperOS, which one to buy, where it plugs in on each, what it unlocks, and which chips do not work.
+summary: The Pixel 2, the G350 and most handhelds on the R36S's card have no Wi-Fi. A USB adapter with a chip Linux drives adds it, and the TP-Link TL-WN725N is tested.
+crumb: Wi-Fi adapter
+topic: guide
+published: 2026-11-07
+updated: 2026-12-23
+image: hotspot
+image_alt: Wi-Fi File Transfer as the handheld's own network: a QR code, the network's name, its password and the PIN
+related: zyperos-add-games, zyperos-box-art, zyperos-retroachievements
+weight: 25
+---
+<p>Some handhelds ZyperOS runs on have no Wi-Fi radio: the GKD Pixel 2, the BatleXP G350, and the R36S and most handhelds on its card. What they have is a USB-C port that can host a device, so a small USB Wi-Fi adapter gives them Wi-Fi while it is plugged in. On ZyperOS that unlocks box art, RetroAchievements, Sync and Wi-Fi File Transfer. This guide says which handhelds need one, which adapter to get, and which chips will not work.</p>
+<p class="note">These steps cover <strong>ZyperOS 1.1.2</strong>. Check your version in <strong>MENU &gt; About</strong>.</p>
+
+<h2>Which handhelds need one</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">Handheld</th><th scope="col">Wi-Fi</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">TrimUI Brick, Brick Pro, Smart Pro, Smart Pro S</th><td>Built in. They need no adapter, and their system has none of the adapter drivers below.</td></tr>
+    <tr><th scope="row">Anbernic RG35XX SP</th><td>Built in, so it needs no adapter.</td></tr>
+    <tr><th scope="row">R36S Plus, R36XX, R36 Ultra</th><td>Built in, so they need no adapter. Pick the handheld's own row in ZyperOS Installer: the R36XX's and the R36 Ultra's rows turn their chip on.</td></tr>
+    <tr><th scope="row">R36S and the other handhelds on its card</th><td>An adapter in the OTG port. Some R36S-V22 boards have an RTL8723BU of their own on that port's lines, which works as an adapter there.</td></tr>
+    <tr><th scope="row">GKD Pixel 2</th><td>An adapter in its one USB-C port.</td></tr>
+    <tr><th scope="row">BatleXP G350</th><td>An adapter in its one USB-C port, with <strong>MENU &gt; Connections &gt; USB Accessories</strong> set to <strong>On</strong>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>The short answer</h2>
+<ul>
+  <li><strong>Get a TP-Link TL-WN725N</strong>, hardware version 2 or 3. Its chip is the Realtek RTL8188EUS. It is the adapter I test ZyperOS with, and it can also make the handheld's own network.</li>
+  <li><strong>Add a small USB-A to USB-C adapter</strong>, since the TL-WN725N has a USB-A plug and the port it goes in is USB-C on every handheld that takes one.</li>
+  <li><strong>It is 2.4 GHz only</strong>, 802.11n up to 150 Mbps. That is plenty for covers, achievements and moving games.</li>
+  <li><strong>No adapter?</strong> On the Pixel 2 and on the R36S and the handhelds on its card, an Android phone with USB tethering, on the USB cable, gives the handheld the phone's internet instead (<a href="#no-adapter-a-phone-on-the-cable">below</a>).</li>
+</ul>
+
+<h2>Why the chip matters</h2>
+<p>A Wi-Fi adapter works only if the system has a driver for its chip, and an adapter's box rarely names the chip. ZyperOS's Linux, plastron, carries these Wi-Fi drivers on the Pixel 2, the R36S's card and the G350, which build their kernels from the same settings:</p>
+<div class="table-wrap wide">
+<table>
+  <thead><tr><th scope="col">Driver</th><th scope="col">Chips</th><th scope="col">On ZyperOS</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Realtek's own 8188eu</th><td>RTL8188EU and RTL8188EUS, such as the TL-WN725N v2 and v3</td><td>[yes: Tested with the TL-WN725N] Joins networks, and can be the handheld's own network</td></tr>
+    <tr><th scope="row">The kernel's rtl8xxxu</th><td>Other Realtek 802.11n chips it drives, such as the RTL8188FU, RTL8192EU, RTL8723BU (<code>0bda:b720</code>), RTL8188GU (<code>0bda:b711</code>) and RTL8188CUS / RTL8192CU (<code>0bda:8176</code>)</td><td>[yes: The RTL8723BU joins networks] Its driver and each chip's firmware are in ZyperOS. An RTL8723BU joins networks on an R36S</td></tr>
+    <tr><th scope="row">The kernel's rtw88 (8822BU)</th><td>RTL8822BU / RTL8812BU USB, such as Edimax EW-7822ULC (<code>7392:b822</code>) and many AC1200 dongles</td><td>[yes: Joins networks] Joins networks</td></tr>
+    <tr><th scope="row">The kernel's rtw88 (8821CU)</th><td>RTL8821CU / RTL8811CU USB, such as many AC600 dongles. Some first show up as a CD drive with a Windows driver on it (<code>0bda:1a2b</code>); ZyperOS switches those to Wi-Fi with usb_modeswitch</td><td>[yes: Joins networks, and makes the handheld's own network] Joins networks, and can be the handheld's own network. It stays powered while it is plugged in, so rtw88's power cycles no longer drop it off USB</td></tr>
+    <tr><th scope="row">The kernel's rtw88 (8821AU, 8812AU, 8814AU)</th><td>RTL8821AU / RTL8811AU USB (AC600, such as <code>0bda:0811</code> and <code>2357:011e</code>), RTL8812AU (AC1200, such as <code>0bda:8812</code> and <code>2357:0101</code>) and RTL8814AU (AC1900, <code>0bda:8813</code>)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's rtw88 (8822CU, 8723DU)</th><td>RTL8822CU USB (AC1200, such as D-Link AC13U, <code>2001:3329</code>) and RTL8723DU (802.11n, such as Edimax EW-7611ULB V2, <code>7392:d611</code>)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's mt7601u, mt76x0u and mt76x2u</th><td>MediaTek MT7601U (802.11n, <code>148f:7601</code>), MT7610U (AC600, such as Asus USB-AC51, <code>0b05:17d1</code>) and MT7612U (AC1200, such as Alfa AWUS036ACM, <code>0e8d:7612</code>). Some first show up as a CD drive (<code>148f:2878</code>, <code>0e8d:2870</code>); ZyperOS switches those to Wi-Fi with usb_modeswitch</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's rtw89</th><td>Realtek's Wi-Fi 6 USB chips: RTL8851BU (<code>0bda:b851</code>), RTL8852AU / RTL8832AU (<code>0bda:8832</code>), RTL8852BU / RTL8832BU (<code>0bda:b832</code>) and RTL8852CU / RTL8832CU (Wi-Fi 6E, <code>0bda:c832</code>)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's rtl8187 and rtl8192du</th><td>Realtek RTL8187 and RTL8187B (802.11g, <code>0bda:8187</code>, <code>0bda:8189</code>) and RTL8192DU (dual-band 802.11n, <code>0bda:8193</code>)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's mt7663u, mt7921u and mt7925u</th><td>MediaTek MT7663U (AC1200, <code>0e8d:7663</code>), MT7921AU (Wi-Fi 6, <code>0e8d:7961</code>) and MT7925U (Wi-Fi 7, <code>0e8d:7925</code>)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's rt2800usb</th><td>Ralink RT2870, RT3070, RT3370, RT3572, RT3573, RT5370 and RT5572 USB, such as <code>148f:3070</code> and <code>148f:5370</code>, and adapters whose chip the driver's authors could not name (the driver reads the chip and takes only the ones it knows)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's rt73usb and rt2500usb</th><td>Ralink's older 802.11g chips: RT2571W, RT2573 and RT2671 (<code>148f:2573</code>), and RT2570 (<code>148f:2570</code>)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's ath9k_htc, carl9170, ar5523 and ath6kl</th><td>Atheros AR9271 (802.11n, <code>0cf3:9271</code>) and AR7010 (<code>0cf3:7015</code>), AR9170 (<code>0cf3:9170</code>), AR5523 (802.11g) and AR6004 (<code>0cf3:9374</code>)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">The kernel's mwifiex, libertas, rsi and brcmfmac</th><td>Marvell 88W8766, 88W8797, 88W8801 and 88W8997 (<code>1286:2041</code> and others), Marvell 88W8388 (802.11g, <code>1286:2001</code>), Redpine RS9113 and RS9116 (<code>1618:9113</code>, <code>1618:9116</code>), and Broadcom BCM43143, BCM43236, BCM43242 and BCM43569 and Cypress CYW4373 (<code>0a5c:bd1e</code> and others)</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">AIC's own aic8800</th><td>AIC8800D80 USB (Wi-Fi 6, AX900, such as the Tenda U11, <code>a69c:8d80</code>). Most first show up as a USB drive with a Windows driver on it (<code>a69c:5723</code> and others); ZyperOS switches those to Wi-Fi with usb_modeswitch</td><td>[yes] Its driver and the chip's firmware are in ZyperOS</td></tr>
+    <tr><th scope="row">None</th><td>ZyDAS ZD1211, Intersil Prism54 (ISL3886, ISL3887) and Atmel AT76C50x: Linux's firmware collection has none for them. A chip that only a driver from outside the kernel drives, other than the RTL8188EU and the AIC8800D80 above</td><td>[no: No driver in ZyperOS's kernel] No driver</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The TL-WN725N's chip goes to Realtek's own driver, not the kernel's rtl8xxxu, because rtl8xxxu drives that chip as a client only. Realtek's 8188eu can also be an access point. Wi-Fi File Transfer's hotspot is generic hostapd over nl80211, so an rtw88 adapter that can be an AP uses that same path.</p>
+<p class="note">TP-Link has sold several hardware versions of the TL-WN725N. Its support page lists V1 to V4.60, and offers Linux drivers for V3 but only a Windows driver for V4.60. I tested V2 and V3. If the box says another version, it may carry another chip.</p>
+
+<h2>Plug it in</h2>
+<ol>
+  <li>Put the adapter in a USB-A to USB-C adapter, and that in the handheld's port: the USB-C port of the Pixel 2 or the G350, or the OTG port of the R36S and the handhelds on its card.</li>
+  <li>Give it the port's power. A Pixel 2 asks <strong>What did you plug in?</strong>: choose <strong>USB Accessory</strong>. On a G350, set <strong>MENU &gt; Connections &gt; USB Accessories</strong> to <strong>On</strong>; taking the adapter out sets it back to Off. On the R36S and the handhelds on its card, the OTG port powers it with no question.</li>
+  <li>ZyperOS loads its driver when it is plugged in. Open the home menu with <kbd>MENU</kbd>. Wi-Fi, Wi-Fi File Transfer, ScreenScraper and RetroAchievements appear under <strong>Connections</strong>.</li>
+  <li>Open <strong>MENU &gt; Connections &gt; Wi-Fi</strong>, pick your network and type its password. The handheld remembers it, on the card, and joins it again next time.</li>
+</ol>
+<p>Each time Wi-Fi connects, ZyperOS sets the clock from the network, and a phone's USB tethering sets it too. With neither, set the time once in <strong>MENU &gt; System &gt; Date &amp; Time</strong>.</p>
+
+<h2>One port, two jobs</h2>
+<p>On every handheld that takes an adapter, the adapter and a computer use the same port. So while the Wi-Fi adapter is in, the port is not free for a computer, and USB File Transfer waits for the cable. The Pixel 2 and the G350 also charge from that port, so the adapter and a charger cannot be in at once; the R36S and the handhelds on its card charge from their DC port, with the adapter in. ZyperOS shows this plainly: on a card with no games, the way that cannot start now is dimmed and says why, and it lights up when you plug in or unplug.</p>
+<p>A Wi-Fi chip on the OTG port's lines, as on some R36S-V22 boards and the R36S Plus, is off while a cable is in. For USB File Transfer on those, plug the computer's cable in before you turn the handheld on.</p>
+<p>Without an adapter, USB File Transfer moves games over the cable with no Wi-Fi at all. <a href="/blog/zyperos-add-games/">The adding games guide</a> shows both.</p>
+
+<h2>What Wi-Fi unlocks</h2>
+<ul>
+  <li><strong><a href="/blog/zyperos-box-art/">Box art and video snaps</a></strong>, fetched on the handheld.</li>
+  <li><strong><a href="/blog/zyperos-retroachievements/">RetroAchievements</a></strong>: the sign-in, and each game's first start.</li>
+  <li><strong>Wi-Fi File Transfer</strong> from any browser, and with no network around, the handheld's own network.</li>
+  <li><strong><a href="/blog/zyperos-sync/">Sync</a></strong>, which keeps your saves the same on your other handhelds, your phone and your computer.</li>
+  <li><strong><a href="/blog/zyperos-player-2/">Player 2</a></strong>: a friend plays your NES game on a phone.</li>
+  <li><strong>Album Art</strong> for MP4, and the clock set from the network.</li>
+</ul>
+
+<h2>No adapter? A phone on the cable</h2>
+<p>On the Pixel 2, an Android phone with USB tethering gives the handheld the phone's internet over a USB-C to USB-C cable, with no adapter at all. The R36S and the handhelds on its card need a USB-C to USB-A adapter for it, as below. The TrimUI handhelds have no USB tethering; their Wi-Fi is built in. On a Pixel 2:</p>
+<ol>
+  <li>Plug the phone into the Pixel 2. When it asks <strong>What did you plug in?</strong>, choose <strong>Phone</strong>. The handheld powers the phone and asks you to turn on USB tethering.</li>
+  <li>On the phone, turn on <strong>USB tethering</strong> (Settings, then Hotspot and tethering). USB File Transfer opens by itself, for the phone's own browser.</li>
+</ol>
+<p>On the R36S and the handhelds on its card, put a USB-C to USB-A adapter in the OTG port and the phone's own USB-A cable in that: a USB-C to USB-C cable does not connect the two. The port powers the phone with no question. Turn on USB tethering on the phone, and the handheld asks <strong>Use the Phone's Internet</strong>: choose <strong>Go Online</strong>.</p>
+<p>While tethering is on, the handheld uses the phone's internet as it would Wi-Fi: <a href="/blog/zyperos-box-art/">box art</a>, <a href="/blog/zyperos-retroachievements/">achievements</a>, System Update and <a href="/blog/zyperos-portmaster/">PortMaster's install</a> work over it, and it sets the clock. Close File Transfer with <kbd>B</kbd> and the phone stays connected. The phone may be on mobile data, so nothing large starts by itself: a System Update download cut short waits for you to press <kbd>A</kbd>.</p>
+<p>An iPhone shares its network over USB only with a computer it trusts, which the handheld can't be, and some Android devices have no USB tethering at all. With those, the handheld needs the Wi-Fi adapter to get online.</p>
+
+<h2>If Wi-Fi keeps dropping</h2>
+<p>The TL-WN725N's chip is known to drop off some home routers again and again while its power saving is on, so ZyperOS turns its power saving off whenever it is on a network. If a network still drops, the handheld writes down why: each join and each drop, with the reason the network or the adapter gave, goes in <code>wifi.log</code>. On the File Transfer page, <strong>Download logs</strong> (under the folders, behind the ⋯ on a phone) packs it with the other logs, ready to send with a bug report. Network names are masked in it.</p>
+
+<h2>The handheld's own network</h2>
+<p>With a supported adapter in and no network joined, <strong>MENU &gt; Connections &gt; Wi-Fi File Transfer</strong> makes the handheld a Wi-Fi network for as long as its screen is open. It shows a QR code, the network's name and password, and the PIN. Your phone joins by the code, and the transfer page opens by itself. The TL-WN725N and RTL8821CU adapters make that network; the other rtw88 adapters use the same path.</p>
+<figure class="shot small"><img src="/img/hotspot.png" alt="Wi-Fi File Transfer as the handheld's own network: a QR code, the network's name ZyperOS-7A2B, its password and the PIN"><figcaption>No network around: the handheld makes its own.</figcaption></figure>
+<p>An adapter whose driver cannot be an access point shows <em>Could not start the hotspot</em>. It can still join a normal network. The TrimUI Brick, Brick Pro and Smart Pro make their own network with their built-in Wi-Fi.</p>
+
+
+<h2>Sources</h2>
+<ol class="sources">
+  <li><a href="https://github.com/tarikbc/ZyperOS/tree/main/plastron">plastron</a>: <code>buildroot/board/px2/linux-px2.config</code> (the Wi-Fi drivers its kernel builds; ZyperOS's <code>tools/kernelconfig-check.sh</code> lists the few USB ones of Linux 7.1.2 it leaves out, each with its reason), <code>buildroot/configs/px2_defconfig</code> (their firmware, and usb_modeswitch for the adapters that start as a CD drive) and <code>buildroot/board/zyperos/rootfs-overlay/etc/modprobe.d/rtl8188eu.conf</code> (RTL8188EU adapters to Realtek's 8188eu, for the access point).</li>
+  <li>Linux kernel, <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/realtek/rtl8xxxu/Kconfig">rtl8xxxu's Kconfig</a> and <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/realtek/rtl8xxxu/core.c#L8015-L8106">its tested device table</a>, <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/realtek/rtw88/Kconfig">rtw88's Kconfig</a>, <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/mediatek/mt7601u/Kconfig">mt7601u's</a>, <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/mediatek/mt76/mt76x0/Kconfig">mt76x0's</a>, <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/mediatek/mt76/mt76x2/Kconfig">mt76x2's</a> <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/ralink/rt2x00/Kconfig">rt2x00's</a>, <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/realtek/rtw89/Kconfig">rtw89's</a>, <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/mediatek/mt76/mt7921/Kconfig">mt7921's</a> and <a href="https://github.com/torvalds/linux/blob/d48723711bae9b8cdc56719c448ba42fef28cbee/drivers/net/wireless/ath/ath9k/Kconfig">ath9k's</a>: which chips each driver covers.</li>
+  <li><a href="/handhelds/">Each handheld's page</a>: which handhelds have Wi-Fi of their own, and which port takes the adapter on the others. plastron's <code>r36s_defconfig</code> and <code>g350_defconfig</code> build their kernels from the Pixel 2's settings.</li>
+  <li>TP-Link: <a href="https://www.tp-link.com/us/home-networking/adapter/tl-wn725n/">the TL-WN725N's specifications</a> (2.4 GHz, up to 150 Mbps) and <a href="https://www.tp-link.com/us/support/download/tl-wn725n/">its support page</a> (hardware versions and their drivers), read 7 November 2026.</li>
+</ol>

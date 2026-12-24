@@ -8,7 +8,7 @@ import { queueShout, deliverShouts } from "../src/discord.js";
 import { applyD1Migrations } from "cloudflare:test";
 
 const V = "1.1.3-rc.1";
-const NOTES = "## Please test\n\n1. **Install and start.** It starts.\n2. **Battery.** Play to 5%.\n3. **Sound.** It plays.\n";
+const NOTES = "## Please test\n\n1. **Install and start.** It starts.\n2. **Battery.** Play to 5%.\n3. **Sound.** It plays.\n4. **Sleep.** It wakes.\n5. **Wi-Fi.** It joins.\n6. **Saves.** They load.\n";
 let m;
 beforeEach(async () => { await wipe(); [m] = await signedIn("tarik", { github: "tarikbc", maint: true }); await createRun(env, V, NOTES); });
 afterEach(() => vi.restoreAllMocks());
@@ -58,14 +58,14 @@ describe("quests", () => {
 });
 
 describe("problems from a report", () => {
-  it("a young account's report makes at most 2 bugs; the rest join one", async () => {
+  it("a young account's report makes at most 5 bugs; the rest join one", async () => {
     const [c] = await signedIn("young", { young: true, discordCreatedAt: Date.now() - 86400000 });
     const { refreshSeasoned } = await import("../src/trust.js");
     await refreshSeasoned(env.DB, (await one("SELECT id FROM people WHERE name = 'young'")).id);
-    for (const n of [1, 2, 3]) await ans(c, n, "bad", { note: "Broken " + n });
+    for (const n of [1, 2, 3, 4, 5, 6]) await ans(c, n, "bad", { note: "Broken " + n });
     await send(c);
     const bugs = await all("SELECT title, body FROM requests ORDER BY id");
-    expect(bugs.length).toBe(3);
+    expect(bugs.length).toBe(6);
     const more = await all("SELECT body FROM requests WHERE title LIKE 'More problems%'");
     expect(more.length).toBe(1);
   });

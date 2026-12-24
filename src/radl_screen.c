@@ -125,7 +125,7 @@ static SDL_Texture *rdl_icon(rdl_view *v, int i)
 
 	if (i < 0 || i >= v->n) return NULL;
 	if (!v->s[i].icon && v->s[i].key[0]) {
-		snprintf(path, sizeof path, "%s/system-icons/%s-still.png", v->fixture ? "res" : P_ROOT, v->s[i].key);
+		snprintf(path, sizeof path, "%s/system-icons/%s-still.png", v->fixture ? "design/systems" : P_ROOT, v->s[i].key);
 		if ((v->s[i].icon = IMG_LoadTexture(v->a->r, path))) {
 			SDL_SetTextureScaleMode(v->s[i].icon, SDL_ScaleModeNearest);
 			SDL_SetTextureBlendMode(v->s[i].icon, SDL_BLENDMODE_BLEND);

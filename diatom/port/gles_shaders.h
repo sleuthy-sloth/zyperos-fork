@@ -114,7 +114,14 @@ static const char *SHIMMERLESS_SHADER =
  * screen pixel is what it covers, by area: the band stays the same width
  * however the picture is scaled, and nothing shimmers. One texture read.
  * `ratio` and `opacity` are vec2s, across and down: with nothing across it is
- * scanlines; with both, an LCD's grid. */
+ * scanlines; with both, an LCD's grid.
+ *
+ * Changed from the original: a pixel that starts inside a band (a_tl where
+ * RATIO <= ftl) counts what is left of the band, 1 - ftl, not the band's
+ * whole width. The whole width gave the pixel before it up to three times
+ * its share of the color, so where the factor is not whole the grid's edges
+ * took their neighbor's color, some more than others. With it every pixel is
+ * the area's own mix (make check-screenfx). */
 #define GRID_SHADER_SRC(ratio, alpha, light) \
 	"#version 300 es\n" \
 	"precision highp float;\n" \
@@ -126,7 +133,7 @@ static const char *SHIMMERLESS_SHADER =
 	"	vec2 tl = u_inv * floor(px), br = u_inv * ceil(px);\n" \
 	"	vec2 t_tl = floor(tl), t_br = floor(br);\n" \
 	"	vec2 ftl = fract(tl), fbr = fract(br);\n" \
-	"	vec2 a_tl = mix(RATIO - ftl + ALPHA * (1.0 - RATIO), ALPHA * (1.0 - RATIO), step(RATIO, ftl));\n" \
+	"	vec2 a_tl = mix(RATIO - ftl + ALPHA * (1.0 - RATIO), ALPHA * (1.0 - ftl), step(RATIO, ftl));\n" \
 	"	vec2 a_br = mix(fbr, RATIO + ALPHA * (fbr - RATIO), step(RATIO, fbr));\n" \
 	"	vec2 w = mix(a_br / (a_tl + a_br), vec2(1.0), step(t_br, t_tl));\n" \
 	"	vec2 f = (fbr + clamp(RATIO - ftl, 0.0, 1.0)) * u_scale;\n" \
@@ -142,9 +149,8 @@ static const char *SHIMMERLESS_SHADER =
 	GRID_SHADER_SRC(ratio, "const vec2 ALPHA = 1.0 - " opacity ";\n", "")
 /* Under 100% strength the band is that much as dark: OPACITY times
  * u_strength, 0 to 1. The band's width stays, so nothing shimmers at any
- * strength, and at 0 nothing is dark and the weights are the box filter's -
- * Sharp-Shimmerless, but for a pixel that starts inside a band, where the
- * original counts the band's whole width. Still one texture read. */
+ * strength, and at 0 nothing is dark and the weights are the box filter's:
+ * Sharp-Shimmerless. Still one texture read. */
 #define GRID_SHADER_SOFT(ratio, opacity) \
 	GRID_SHADER_SRC(ratio, "uniform float u_strength;\n" \
 	                "#define ALPHA (1.0 - " opacity " * u_strength)\n", "")
@@ -210,6 +216,13 @@ static const char *LCD_UNLIT_SOFT_SHADER = LCD_UNLIT_SOFT_SHADER_SRC;
  *
  * Changed for this GPU: gamma 2 (a square in, a square root out) where it
  * has 2.4 and pow() on every read, so the pass takes no pow() at all.
+ * And the scanlines widen as the screen's rows get few: the original takes a
+ * line's light at the middle of a row, which is not the light the whole row
+ * covers, and at 224 lines on 480 rows (2.14 rows a line) the lines beat
+ * with the rows in broad bands, 10% of the light. Here a line's window is
+ * the raised cosine as wide as the original's spread over one row (their
+ * variances added: 1.4348 is 4 THIN^2 / (12 x 0.1307)) and as much
+ * lower, so its light is the same. At 5 rows a line it is 3% wider.
  * The mask goes by the screen column within the picture, so it stays
  * upright on the turned panel. With WARP, its curvature and corners, the
  * original's defaults: warp 0.02 across and 0.015 down (a 4:3 screen),
@@ -245,8 +258,9 @@ static const char *LCD_UNLIT_SOFT_SHADER = LCD_UNLIT_SOFT_SHADER_SRC;
 	"	vec2 p = vec2(xi + xf - 0.5, y0);\n" \
 	"	vec3 a = fetch(p), b = fetch(p + vec2(0.0, 1.0));\n" \
 	"	float off = pos.y - y0;\n" \
-	"	float sa = cos(min(0.5, off * THIN) * 6.2831853) * 0.5 + 0.5;\n" \
-	"	float sb = cos(min(0.5, (1.0 - off) * THIN) * 6.2831853) * 0.5 + 0.5;\n" \
+	"	float low = inversesqrt(1.0 + 1.4348 * u_inv.y * u_inv.y), thin = THIN * low;\n" \
+	"	float sa = (cos(min(0.5, off * thin) * 6.2831853) * 0.5 + 0.5) * low;\n" \
+	"	float sb = (cos(min(0.5, (1.0 - off) * thin) * 6.2831853) * 0.5 + 0.5) * low;\n" \
 	"	vec3 c = (a * sa + b * sb) * vin;\n" \
 	"	float m = fract(px.x * (1.0 / 3.0));\n" \
 	"	c *= m < 1.0 / 3.0 ? vec3(DARK, 1.0, 1.0) : m < 2.0 / 3.0 ? vec3(1.0, DARK, 1.0) : vec3(1.0, 1.0, DARK);\n" \

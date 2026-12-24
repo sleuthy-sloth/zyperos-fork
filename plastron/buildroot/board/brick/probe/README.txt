@@ -3,7 +3,7 @@ TrimUI Brick panel probe
 Finds out which screen panel is in your Brick. It changes nothing on the
 Brick: it runs only from this card and never touches the Brick's own storage.
 
-1. Write brick-panel-probe.img to a spare SD card (balenaEtcher or similar).
+1. Write brick-panel-probe.img to a spare SD card (any disk image writer).
    Everything on that card is replaced.
 2. With the Brick off, put the card in and turn the Brick on.
 3. After a few seconds the screen shows the panel. Take a photo of it.

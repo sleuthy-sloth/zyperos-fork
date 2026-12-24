@@ -5,7 +5,7 @@ GKD Pixel 2 or the TrimUI Brick, or updates a card that already has it
 without touching the games, music and saves on it. For macOS, Windows and
 Linux.
 
-Its window is in ZyperOS's design ([DESIGN.md](../DESIGN.md): Lexend, the
+Its window is in ZyperOS's design ([DESIGN.md](../design/DESIGN.md): Lexend, the
 Beard and Salt & Pepper themes, Zyper).
 
 ## Download
@@ -63,7 +63,12 @@ Add, the extras when nothing can go on that card).
    that has its device tree (`a/brickpro.dtb`). Its card is the Brick's
    image with `zy_handheld=brickpro` in `brick-boot.txt` on the boot
    partition (`src-tauri/src/carried.rs`); a Brick image from before it is
-   refused.
+   refused. A card with that line is the Brick Pro's: it names the Brick
+   Pro here, and its update is the Brick Pro's, which writes the line again.
+   Updated as the Brick's, its boot partition would lose the line and the
+   Brick Pro would start with the Brick's keys, so that is refused, read on
+   the card itself where its boot partition isn't mounted. A Brick card
+   updated as the Brick Pro's becomes one.
    None is chosen at first, unless a card in the computer already
    has ZyperOS: it names its device. An image file dropped on the window on
    this step chooses its device. Each handheld is a card, side by side
@@ -283,8 +288,9 @@ Linux packages in Docker.
    `npx @tauri-apps/cli@2`.
 2. Run `tools/release.sh` in this folder. It checks the page against
    ZyperOS's design (`tools/check-design.sh`: the colors against
-   `res/web/app.css`, the fonts and marks against `res/`, the 3D handhelds
-   against `site/`), checks that
+   `res/web/app.css`, and every file the page takes from the rest of the
+   repository there), copies those files into `ui/` (`tools/design-files.py`),
+   checks that
    `THIRD-PARTY.md` is the list `tools/third-party-list.py` makes now and is
    committed, runs the tests, then builds all four files into `dist/<version>/` with their
    `SHA256SUMS`. Nothing is published. The first run takes a while: it
@@ -309,19 +315,22 @@ cd src-tauri && cargo test
 cd src-tauri && npx --yes @tauri-apps/cli@2 dev
 ```
 
-The handhelds' 3D models are the site's own files, so the page and
-zyperos.com show the same handhelds: the renderer `site/pixel2.js`, the list
-that frames and lights each one (`site/devices.json`), each one's model and
-poster (WebP) in `site/models`, and the ZyperOS screen the site puts
-on it (`res/readme/<captures>/systems.png`). `tools/site-3d.py` copies them
-into `ui/3d`, with the site's layout, for the handhelds `ui/app.js` knows:
-run it after any of them changes, and commit the copy (git keeps one copy of
-a file that is the same in two places). They are copies, as the fonts are,
-because the page is built from `ui/` alone, on every system, and
-`tools/release.sh`'s Docker builds see only this folder;
-`tools/check-design.sh` fails when the copy is not the site's. three.js,
-which draws them, is in `ui/vendor/three`: the files `site/pixel2.js`
-imports, put there by `tools/site-3d.py --three <npm's node_modules/three>`,
+The page takes some of its files from the rest of the repository, so each
+one is kept in one place: Lexend from `design/fonts` (`ui/fonts`), Zyper and
+the lettering from `res/web` (`ui/zyper*.svg`, `ui/mark*.svg`), and the
+handhelds' 3D models, the site's own files, so the page and zyperos.com show
+the same handhelds: the renderer `site/pixel2.js`, the list that frames and
+lights each one (`site/devices.json`), each one's model and poster (WebP) in
+`design/handhelds/models`, and the ZyperOS screen the site puts on it
+(`res/readme/<captures>/systems.png`), in `ui/3d` with the site's layout, for
+the handhelds `ui/app.js` knows. `tools/design-files.py` copies them into
+`ui/` before every build: Tauri runs it before `tauri dev` and `tauri build`
+(`src-tauri/tauri.conf.json`), and `tools/release.sh` before its Docker
+builds, which see only this folder. None of them is in git. Before a
+plain `cargo build`, which runs no hook, run `python3 tools/design-files.py`
+here. three.js,
+which draws the models, is in `ui/vendor/three`: the files `site/pixel2.js`
+imports, put there by `tools/design-files.py --three <npm's node_modules/three>`,
 and found through the import map in `ui/index.html` (the CSP lets the page
 load nothing from elsewhere; Tauri adds the map's hash to it).
 
@@ -457,8 +466,8 @@ and Zyper are trademarks; see the repository's `TRADEMARK.md`. It started from T
 Eric Reinsmidt, in its MIT-licensed versions; that code keeps his MIT notice,
 in the repository's `LICENSES/MIT-TortOS-Installer.txt`.
 
-The fonts in `ui/fonts` are Lexend, under the SIL Open Font License
-(`ui/fonts/OFL.txt`). three.js, in `ui/vendor/three`, is under the MIT
+The fonts in `ui/fonts` are Lexend, from `design/fonts`, under the SIL Open
+Font License (`design/fonts/OFL.txt`). three.js, in `ui/vendor/three`, is under the MIT
 license (`ui/vendor/three/LICENSE`).
 
 What the apps are built from is listed in [THIRD-PARTY.md](THIRD-PARTY.md):

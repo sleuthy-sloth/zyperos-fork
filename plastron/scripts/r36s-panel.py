@@ -61,6 +61,37 @@ NO_ENABLE_WAIT = {
     '751b6b95703be8be3c7c28f2863391937cd420063a40762441206a23cd35a996': 'panel 4v22',
 }
 
+# Y3506 boards whose speaker is on an amplifier fed from the headphone
+# output, though their stock tree reads as the class D with the amplifier
+# line (spk-ctl-gpios, no use-ext-amplifier): the stock system plays SPK_HP,
+# both outputs at once, so its tree does not say which one the amplifier
+# hears. Y3506_V04_20250529 2548: on its overlay with the class D card the
+# speaker stayed silent with the mux on SPK and played once headphones put
+# it on HP (a tester's logs on 1.1.2, 2026-12-18), and a unit on clone-ssp2,
+# an amplifier fed from HP, played its speaker.
+SPEAKER_FROM_HP = {
+    'Y3506_V04_20250529 2548': 'the speaker silent on SPKO, playing on HP (1.1.2 logs)',
+}
+
+# And the clone boards the other way round: the speaker on the RK817's class D
+# (SPKO), though the stock tree names use-ext-amplifier, for the same reason.
+# R36S-V12 2023-08-18 Variant 1 Panel 8 A: on the card fed from the headphone
+# output a unit's speaker stayed silent with the amplifier line up and the mux
+# on HP, and played on the class D card with the line up and the mux on SPK;
+# another unit was silent on that card too and played on clone-v2p1, the class
+# D alone (both on 1.1.2).
+SPEAKER_FROM_SPKO = {
+    'R36S-V12 2023-08-18 Variant 1 Panel 8 A': 'the speaker silent on HP, playing on SPKO (two units on 1.1.2)',
+}
+
+# Clone boards with a blue LED beside the red one, each on a line of its own
+# (the BSP battery's charge_blue_gpio and charge_red_gpio): the R36 Ultra, whose
+# owners see a blue and a red light on their stock cards. Other vendors' trees
+# (the K36's, the R36S EE clone's) name the same two lines, but nobody has said
+# which lights their cases show, so those keep the clone tree's red one.
+BLUE_LIGHT = ('R36 Ultra V1', 'R36 Ultra V2')
+CLONE_RED_LED = (0, 17, 0)     # the clone tree's red:status
+
 # Panels whose stock trees give another panel's size, known by their init
 # sequence as above: (width, height) in mm, what the overlay's G line says
 # instead. The R36S Plus's ST7703, 720x720 (board R36S Plus-V20 2025-03-18):
@@ -74,6 +105,34 @@ PANEL_SIZE = {
     '2819d4e2bab93b8616025875d5ce965db86a65af7154ceea8cc6fae179a7624b': (72, 72, 'the R36S Plus\'s 4.0 in square'),
     '7d3c3e91cd836c9e457053fcfd65d347723fd205705d569052e1994413d53b2d': (81, 61, 'the R46H\'s 4.0 in at 4:3 (V20)'),
     '118338bb43f6d5b64fbc2b67417091491ebe9a90764314019ba85462fa673bab': (81, 61, 'the R46H\'s 4.0 in at 4:3 (V22)'),
+}
+
+# Panels that light only as the vendor's kernel drives them, known by their
+# init sequence as above: (mode, what the panel is). Their overlay keeps the
+# stock tree's DSI flags (a continuous clock), asks the DSI host to leave the
+# clock lane in LP-11 while the sequence goes out (zyperos,init-lp-clock,
+# plastron's kernel patch 9-dw-mipi-dsi-panel-init-lp-clock.patch), and takes
+# this mode. The 1024x768 panel of the R46H and R45H boards: its stock trees
+# say 60 MHz with a back porch of 86 (60.0 Hz) or 60 (61.3 Hz), and mainline
+# gives that clock a 450 Mbit/s lane where the vendor's kernel gives 400. A
+# unit with an HL-R45H-V22, the same sequence, lit with this mode and that
+# order: 60.0 Hz, 392 Mbit/s a lane. With this mode alone it showed stripes;
+# the order with the stock mode was not tried.
+VENDOR_LINK = {
+    '7d3c3e91cd836c9e457053fcfd65d347723fd205705d569052e1994413d53b2d': (
+        {'clock': 52272, 'h': (1024, 24, 8, 33), 'v': (768, 16, 8, 8)}, 'the R46H\'s 1024x768 panel'),
+}
+
+# Clone boards whose panel wants the link its stock tree sets up, known by the
+# board, as other boards light the same panel (the same init sequence) with the
+# flag above: (the stock tree's mode, by its name, why). They keep the stock
+# DSI flags, a clock that never stops between lines, and take that mode.
+# R36S-V12 2023-08-18 Variant 1 Panel 8 A: with the clock stopping and the
+# 60.0 Hz mode a unit showed every other line darker, smeared colours and the
+# picture off centre; with the tree's other mode (58.5 Hz) it was centred and
+# still smeared; with the stock flags too, sharp and right (Board 212, 1.1.2).
+STOCK_LINK = {
+    'R36S-V12 2023-08-18 Variant 1 Panel 8 A': ('origin', 'smeared with the clock stopping between lines'),
 }
 
 
@@ -179,10 +238,11 @@ def init_lines(seq):
     return out
 
 
-def panel_description(text, src, use_native=False):
+def panel_description(text, src, use_native=False, stock_mode=None):
     """The panel's generic-dsi lines out of a stock tree's text: its G line,
     one M line and its I lines; and the mode, the format and the number of
-    init commands, for the report"""
+    init commands, for the report. stock_mode: the name of the tree's mode a
+    STOCK_LINK board takes, with the tree's own DSI flags"""
     # dtc writes a property back as bytes, [..], or, when its length is a
     # multiple of 4 and no string fits it, as 32-bit cells, <0x.. ..>: the
     # RGB20S's sequence (928 bytes) comes back as cells. The same bytes
@@ -213,9 +273,10 @@ def panel_description(text, src, use_native=False):
     if no_enable:
         delays = (20, 150, 20, 0, 20)
     fmt = {0: 'rgb888', 1: 'rgb666', 2: 'rgb666_packed', 3: 'rgb565'}.get(one(props, 'dsi,format', 0), 'rgb888')
+    link = VENDOR_LINK.get(known)
     lines = ['G size=%d,%d delays=%s format=%s lanes=%d flags=0x%x' % (
         width, height, ','.join(str(d) for d in delays), fmt, one(props, 'dsi,lanes', 4),
-        one(props, 'dsi,flags', 0x3) | 0x400)]
+        one(props, 'dsi,flags', 0x3) | (0 if link or stock_mode else 0x400))]
     # One mode, the one nearest 60 Hz: several stock trees make the native
     # one 68 to 78 Hz ("original") and keep a 60 Hz one beside it
     # ("adjust"), which games want; the others' extra modes keep the clock
@@ -227,6 +288,12 @@ def panel_description(text, src, use_native=False):
         t = next((t for _, ph, t in modes if ph == native), None) if native else None
         if t is None:
             sys.exit('r36s-panel: %s: display-timings names no native mode' % src)
+    if stock_mode:
+        t = next((t for name, _, t in modes if name == stock_mode), None)
+        if t is None:
+            sys.exit('r36s-panel: %s: display-timings has no mode %s' % (src, stock_mode))
+    if link:
+        t = link[0]
     lines.append('M clock=%d horizontal=%s vertical=%s default=1' % (
         t['clock'], ','.join(map(str, t['h'])), ','.join(map(str, t['v']))))
     lines += init
@@ -238,6 +305,16 @@ def described(lines, indent='\t'):
     out = [indent + 'panel_description =']
     out += [indent + '\t"%s"%s' % (l, ',' if k < len(lines) - 1 else ';') for k, l in enumerate(lines)]
     return out
+
+
+def backlight_period(text):
+    """The PWM period in ns the stock tree runs the backlight at. ZyperOS's
+    tree has ROCKNIX's 25 us for every panel, and a Panel 4 started black with
+    it at the lowest levels, most likely as the pulses were too short for the
+    light's driver to start on"""
+    m = re.search(r'^\t(?:\w+: )*backlight \{', text, re.M)
+    pwms = m and cells(node_around(text, m.end()), 'pwms')
+    return pwms[2] if pwms and len(pwms) == 4 else None
 
 
 def dtc_overlay(dts, dst):
@@ -475,7 +552,7 @@ def clone_main(args):
     panel = next(iter(st.find(lambda n: 'panel-init-sequence' in n.props)), None)
     if panel is None:
         refuse('no panel-init-sequence: not a stock tree?')
-    lines, t, fmt, no_enable, n_init = panel_description(dts_of(src), src)
+    lines, t, fmt, no_enable, n_init = panel_description(dts_of(src), src, stock_mode=STOCK_LINK.get(model, (None,))[0])
 
     # The panel's reset, and its power: a switch on a GPIO (a fixed
     # regulator, which the clone tree's vcc18_lcd0 is), an RK817 rail, or an
@@ -610,8 +687,20 @@ def clone_main(args):
     from_hp = codec is not None and 'use-ext-amplifier' in codec.props
     if from_hp and not amp:
         refuse('its codec names an external amplifier but no line for it')
+    # A board whose speaker is proven to be on the class D (SPEAKER_FROM_SPKO
+    # says how), its stock tree's use-ext-amplifier notwithstanding
+    if model in SPEAKER_FROM_SPKO:
+        from_hp = False
 
     battery = battery_of(st, charger, refuse)
+
+    # Its blue LED, beside the clone tree's red one
+    blue = None
+    if model in BLUE_LIGHT:
+        lit = next(iter(st.find(lambda n: 'charge_blue_gpio' in n.props)), None)
+        blue = lit and st.gpio(lit, 'charge_blue_gpio')
+        if blue is None or st.gpio(lit, 'charge_red_gpio') != CLONE_RED_LED:
+            refuse('its battery names no blue light, or its red one is not on %s' % pin_name(CLONE_RED_LED))
 
     name = os.path.basename(dst)[:-5] if dst.endswith('.dtbo') else os.path.basename(dst)
     dts = ['/dts-v1/;', '/plugin/;', '',
@@ -725,6 +814,21 @@ def clone_main(args):
     elif no_slot:
         dts += ['/* No second card slot: its sdio is a chip soldered on, with no card detect */',
                 '&sdio {', '\tstatus = "disabled";', '};', '']
+    if blue:
+        # The gauge lights it whenever the red one is not (the board's
+        # etc/default/gauge, ONE_LIGHT_LOW), and the two names are what LED
+        # Lights' Color offers
+        dts += ['/* Its blue light, on a line of its own beside the red one */',
+                '&red_status_led {', '\tled-high-color = "red";', '\tled-low-color = "blue";', '};', '',
+                '&leds {',
+                '\tblue_status_led: led-3 {',
+                '\t\tcolor = <3>;\t/* LED_COLOR_ID_BLUE */',
+                '\t\tfunction = "status";',
+                '\t\tgpios = ' + gpio_cells(blue),
+                '\t\tdefault-state = "on";',
+                '\t};', '};', '',
+                '&led_pins {', '\trockchip,pins = <%d %d 0 &pcfg_pull_none>, <%d %d 0 &pcfg_pull_none>;\t/* %s and %s, GPIOs */' % (
+                    CLONE_RED_LED[:2] + blue[:2] + (pin_name(CLONE_RED_LED), pin_name(blue))), '};', '']
     dts += battery
     dtc_overlay(dts, dst)
     print('r36s-panel: %s: %s: reset %s, power %s, sticks %s, %s, %d init commands, %dx%d' % (
@@ -865,6 +969,10 @@ def y3506_main(args):
         refuse('its speaker\'s amplifier line is %s%s: the Y3506 tree has cards for none and for %s' % (
             line(amp), ' with use-ext-amplifier' if from_hp else '', line(Y3506_TREE['amp'])))
     card = 'rk817-sound-amplified' if from_hp else 'rk817-sound-classd-amp' if amp else 'rk817-sound'
+    # A board whose amplifier is proven to hear the headphone output
+    # (SPEAKER_FROM_HP says how), its stock tree's lines notwithstanding
+    if model in SPEAKER_FROM_HP and amp is not None:
+        card, from_hp = 'rk817-sound-amplified', True
 
     battery = battery_of(st, charger, refuse)
     dts = ['/dts-v1/;', '/plugin/;', '',
@@ -918,13 +1026,22 @@ def main():
            '/* A panel, from %s, by plastron/scripts/r36s-panel.py */' % os.path.basename(src)]
     if no_enable:
         dts.append('/* %s: no enable wait (NO_ENABLE_WAIT in r36s-panel.py says why) */' % no_enable)
-    size = PANEL_SIZE.get(hashlib.sha256('\n'.join(l for l in lines if l.startswith('I ')).encode()).hexdigest())
+    known = hashlib.sha256('\n'.join(l for l in lines if l.startswith('I ')).encode()).hexdigest()
+    size, link = PANEL_SIZE.get(known), VENDOR_LINK.get(known)
     if size:
         dts.append('/* %s: %d x %d mm, not the stock tree\'s size (PANEL_SIZE in r36s-panel.py says why) */'
                    % (size[2], size[0], size[1]))
+    if link:
+        dts.append('/* %s: its mode, flags and clock lane as VENDOR_LINK in r36s-panel.py says */' % link[1])
     dts += ['&internal_display {', '\tcompatible = "rocknix,generic-dsi";']
+    if link:
+        dts.append('\tzyperos,init-lp-clock;')
     dts += described(lines)
     dts += ['};', '']
+    period = backlight_period(text)
+    if period:
+        dts += ['/* The backlight\'s PWM period, as the stock tree has it */',
+                '&backlight {', '\tpwms = <&pwm1 0 %d 0>;' % period, '};', '']
     dtc_overlay(dts, dst)
     print('r36s-panel: %s: %d init commands, %d mode(s), %dx%d %s' % (
         dst, n_init, 1, t['h'][0], t['v'][0], fmt))

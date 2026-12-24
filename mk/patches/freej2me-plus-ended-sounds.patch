@@ -1,0 +1,232 @@
+Two faults in how a pause treats a game's sounds. FreeJ2ME-Plus keeps the
+players that play in Manager.runningPlayers, stops them when the frontend
+pauses and starts them again when it goes on.
+
+A sound that had ended was started again by the next pause. A player that
+reached its end was to be taken off that list, but the call is inside a
+Runnable, so remove(this) named the Runnable and the player stayed: after a
+pause of the game its last sound effects all played again. A looping one was
+also added once more at every turn. The players now remove themselves, and
+are on the list once.
+
+An MP3 paused in its last part started again from its beginning, or told the
+game its end when it had not come. The seek back to where it stopped takes
+its frame rate from the next frame of the file, and there is none once the
+last one was read, which is before it was heard: the seek failed and the song
+played from 0. It now rewinds first. And the thread of a player stopped by
+the pause could wake after the resume, find the app running and the new
+thread's flag set, and take the stop for the end of the song. Each thread now
+knows if it is still the one that plays, and the new one waits for the old.
+
+For ZyperOS, mk/build-freej2me.sh applies it; GPL-3.0 as the code it patches.
+diff --git a/src/org/recompile/mobile/players/MIDIPlayer.java b/src/org/recompile/mobile/players/MIDIPlayer.java
+index 2b09b82..ea301d7 100644
+--- a/src/org/recompile/mobile/players/MIDIPlayer.java
++++ b/src/org/recompile/mobile/players/MIDIPlayer.java
+@@ -129,7 +129,7 @@ public class MIDIPlayer extends BasicPlayer implements MetaEventListener
+ 
+ 			// Only track running players when unpaused, as pause/unpause logic calls
+ 			// for start/stop
+-			if(!Mobile.isPaused) { Manager.runningPlayers.add(this); }
++			if(!Mobile.isPaused) { if(!Manager.runningPlayers.contains(this)) { Manager.runningPlayers.add(this); } }
+ 			else { return; } // Don't send listener events.
+ 			platform.notifyListeners(PlayerListener.STARTED, getMediaTime());
+ 		}
+@@ -323,7 +323,7 @@ public class MIDIPlayer extends BasicPlayer implements MetaEventListener
+ 					}
+ 					else
+ 					{
+-						Manager.runningPlayers.remove(this);
++						Manager.runningPlayers.remove(MIDIPlayer.this);
+ 						releaseMidiSubsystem();
+ 						platform.notifyListeners(PlayerListener.END_OF_MEDIA, getMediaTime());
+ 					}
+diff --git a/src/org/recompile/mobile/players/MP3Player.java b/src/org/recompile/mobile/players/MP3Player.java
+index 286bfe1..3040f38 100644
+--- a/src/org/recompile/mobile/players/MP3Player.java
++++ b/src/org/recompile/mobile/players/MP3Player.java
+@@ -31,7 +31,7 @@ public class MP3Player extends BasicPlayer
+ {
+ 	private byte[] tmpStream;
+ 	public MPEGPlayer mp3Player;
+-	private Thread playerThread = null;
++	private volatile Thread playerThread = null;
+ 	private volatile boolean mp3PlayerRunning = false;
+ 	private int numLoops = 0;
+ 
+@@ -61,8 +61,15 @@ public class MP3Player extends BasicPlayer
+ 		}
+ 	}
+ 
++	/* If the calling thread is the one to play: not stopped since, and no newer one started */
++	private boolean isCurrent() { return mp3PlayerRunning && playerThread == Thread.currentThread(); }
++
+ 	public void start()
+ 	{
++		// A resume goes on where the pause stopped it, also at the very end
++		final boolean resumed = Mobile.isPaused;
++		final Thread previous = playerThread;
++
+ 		try
+ 		{
+ 			playerThread = new Thread(new Runnable()
+@@ -72,41 +79,48 @@ public class MP3Player extends BasicPlayer
+ 				{
+ 					try
+ 					{
+-						mp3PlayerRunning = true;
+-						while(mp3PlayerRunning)
++						// One stopped just before may still be playing its last frame, and play()
++						// clears a stop() that comes before it: wait until that one is out.
++						if(previous != null)
++						{
++							while(previous.isAlive()) { mp3Player.stop(); previous.join(20); }
++						}
++						if(!isCurrent()) { return; }
++
++						if(resumed && getMediaTime() >= getDuration())
++						{
++							// Nothing left to play, only its end to tell, once the app is running again
++							while(Mobile.isPaused && isCurrent()) { Thread.sleep(5); }
++						}
++						else
+ 						{
+ 							if(getMediaTime() >= getDuration()) { setMediaTime(0); }
+ 							else { setMediaTime(getMediaTime()); } // Resume from when last stopped
+ 							mp3Player.play(); // This is thread-blocking, so the code below only executes after this has finished.
++						}
++
++						// Stopped, closed or started again meanwhile: not the end of the media
++						if(mp3Player == null || !isCurrent()) { return; }
+ 
+-							/*
+-							* Check if mp3Player is still valid and exit early, since this thread can be
+-							* interrupted and the player can also be closed abruptly.
+-							*/
+-							if (Mobile.isPaused || mp3Player == null || !mp3PlayerRunning)  { return; }
+-
+-							if (!Thread.currentThread().isInterrupted())
+-							{
+-								platform.state =  Player.PREFETCHED;
+-								if(numLoops != 0)
+-								{
+-									platform.notifyListeners(PlayerListener.LOOPED, getMediaTime());
+-									if(numLoops > 0) { numLoops--; } // If numLoops = -1, we're looping indefinitely
+-									mp3Player.reset();
+-									mp3Player.play();
+-								}
+-
+-								// Same idea as on start()
+-								if(!Mobile.isPaused) { Manager.runningPlayers.remove(this); }
+-								mp3Player.reset();
+-								mp3PlayerRunning = false;
+-								platform.notifyListeners(PlayerListener.END_OF_MEDIA, getMediaTime());
+-							}
++						platform.state =  Player.PREFETCHED;
++						if(numLoops != 0)
++						{
++							platform.notifyListeners(PlayerListener.LOOPED, getMediaTime());
++							if(numLoops > 0) { numLoops--; } // If numLoops = -1, we're looping indefinitely
++							mp3Player.reset();
++							mp3Player.play();
++							if(mp3Player == null || !isCurrent()) { return; }
+ 						}
++
++						Manager.runningPlayers.remove(MP3Player.this);
++						mp3Player.reset();
++						mp3PlayerRunning = false;
++						platform.notifyListeners(PlayerListener.END_OF_MEDIA, getMediaTime());
+ 					}
+ 					catch (Exception e) { Mobile.log(Mobile.LOG_ERROR, MP3Player.class.getPackage().getName() + "." + MP3Player.class.getSimpleName() + ": " + "Mpeg player runtime error:" + e.getMessage()); }
+ 				}
+ 			});
++			mp3PlayerRunning = true;
+ 
+ 			platform.state =  Player.STARTED;
+ 			// This only matters if the app is the one that called for start.
+@@ -115,7 +129,7 @@ public class MP3Player extends BasicPlayer
+ 
+ 			// Only track running players when unpaused, as pause/unpause logic calls
+ 			// for start/stop
+-			if(!Mobile.isPaused) { Manager.runningPlayers.add(this); }
++			if(!Mobile.isPaused) { if(!Manager.runningPlayers.contains(this)) { Manager.runningPlayers.add(this); } }
+ 			else { return; } // Don't send listener events when paused.
+ 
+ 			platform.notifyListeners(PlayerListener.STARTED, getMediaTime());
+@@ -124,8 +138,8 @@ public class MP3Player extends BasicPlayer
+ 
+ 	public void stop()
+ 	{
+-		mp3Player.stop();
+ 		mp3PlayerRunning = false;
++		mp3Player.stop();
+ 
+ 		// Same idea as on start()
+ 		if(!Mobile.isPaused) { Manager.runningPlayers.remove(this); }
+@@ -168,7 +182,12 @@ public class MP3Player extends BasicPlayer
+ 
+ 	public long setMediaTime(long now)
+ 	{
+-		if(now >= getDuration()) { mp3Player.setMicrosecondPosition(getDuration()); }
++		final long duration = getDuration();
++
++		// The seek takes its frame rate from the next frame, and there is none once the last
++		// one was read, which is before it was heard: from the start there always is
++		mp3Player.reset();
++		if(now >= duration) { mp3Player.setMicrosecondPosition(duration); }
+ 		else if(now < 0) { mp3Player.setMicrosecondPosition(0); }
+ 		else { mp3Player.setMicrosecondPosition(now); }
+ 
+diff --git a/src/org/recompile/mobile/players/SMAFPlayer.java b/src/org/recompile/mobile/players/SMAFPlayer.java
+index 284c97c..cab251c 100644
+--- a/src/org/recompile/mobile/players/SMAFPlayer.java
++++ b/src/org/recompile/mobile/players/SMAFPlayer.java
+@@ -166,7 +166,7 @@ public class SMAFPlayer extends BasicPlayer implements MetaEventListener, LineLi
+ 
+ 			// Only track running players when unpaused, as pause/unpause logic calls
+ 			// for start/stop
+-			if(!Mobile.isPaused) { Manager.runningPlayers.add(this); }
++			if(!Mobile.isPaused) { if(!Manager.runningPlayers.contains(this)) { Manager.runningPlayers.add(this); } }
+ 			else { return; } // Don't send listener events.
+ 			
+ 			platform.notifyListeners(PlayerListener.STARTED, getMediaTime());
+@@ -533,7 +533,7 @@ public class SMAFPlayer extends BasicPlayer implements MetaEventListener, LineLi
+ 
+ 					if (sequencerLoopConfigured)
+ 					{
+-						Manager.runningPlayers.remove(this);
++						Manager.runningPlayers.remove(SMAFPlayer.this);
+ 						releaseMidiSubsystem();
+ 						platform.notifyListeners(PlayerListener.END_OF_MEDIA, curTime);
+ 					}
+@@ -545,7 +545,7 @@ public class SMAFPlayer extends BasicPlayer implements MetaEventListener, LineLi
+ 					}
+ 					else
+ 					{
+-						Manager.runningPlayers.remove(this);
++						Manager.runningPlayers.remove(SMAFPlayer.this);
+ 						releaseMidiSubsystem();
+ 						platform.notifyListeners(PlayerListener.END_OF_MEDIA, curTime);
+ 					}
+diff --git a/src/org/recompile/mobile/players/WAVPlayer.java b/src/org/recompile/mobile/players/WAVPlayer.java
+index 588f530..0b23a6b 100644
+--- a/src/org/recompile/mobile/players/WAVPlayer.java
++++ b/src/org/recompile/mobile/players/WAVPlayer.java
+@@ -124,7 +124,7 @@ public class WAVPlayer extends BasicPlayer implements LineListener
+ 
+ 		// Only track running players when unpaused, as pause/unpause logic calls
+ 		// for start/stop
+-		if(!Mobile.isPaused) { Manager.runningPlayers.add(this); }
++		if(!Mobile.isPaused) { if(!Manager.runningPlayers.contains(this)) { Manager.runningPlayers.add(this); } }
+ 		else { return; } // Don't send listener events when paused.
+ 
+ 		platform.notifyListeners(PlayerListener.STARTED, getMediaTime());
+@@ -224,7 +224,7 @@ public class WAVPlayer extends BasicPlayer implements LineListener
+ 					else
+ 					{
+ 						// Same idea as on start()
+-						Manager.runningPlayers.remove(this);
++						Manager.runningPlayers.remove(WAVPlayer.this);
+ 						platform.notifyListeners(PlayerListener.END_OF_MEDIA, getMediaTime());
+ 					}
+ 				}

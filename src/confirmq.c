@@ -133,6 +133,13 @@ static const cq_def CQ[CQ_COUNT] = {
 	 * is Not Now */
 	[CQ_REPORT_METERED] = { "report-metered", S_REPORT_SEND_LOGS, S_REPORT_METERED_ASK, NONE,
 	                        S_REPORT_NOT_NOW, S_REPORT_SEND, CQ_START_RIGHT },
+	/* Report a Bug with Wi-Fi off on a handheld that has it (the Report a
+	 * Bug lab's second round, 2026-12-19): turned on, the saved network
+	 * joined, the logs go with the report; Not Now saves them on the card.
+	 * Nothing is lost either way, and the logs going is what it asks for,
+	 * so the cursor starts on Turn On Wi-Fi */
+	[CQ_REPORT_WIFI] = { "report-wifi", S_REPORT_ROW, S_REPORT_WIFI_ASK, NONE,
+	                     S_REPORT_NOT_NOW, S_REPORT_WIFI_ON, CQ_START_RIGHT },
 	/* Test This Build (src/testbuild_screen.h; the Tests and Pack lab,
 	 * 2026-12-18): once a version, at its first start, thanks and where
 	 * the tests are; then I'm Done, the logs to go, or with no internet the
@@ -145,8 +152,24 @@ static const cq_def CQ[CQ_COUNT] = {
 	                   S_REPORT_TEST_NOT_YET, S_REPORT_SEND, CQ_START_RIGHT },
 	[CQ_TEST_DONE_OFF] = { "test-done-off", S_REPORT_TEST_DONE_HEADING, S_REPORT_TEST_OFFLINE, NONE,
 	                       S_REPORT_TEST_NOT_YET, S_REPORT_TEST_SEND_WITHOUT, CQ_START_RIGHT },
+	/* Flash Drive takes the card, and ZyperOS with it, so Developer Mode's
+	 * SSH on the cable stops until the computer ejects it (DESIGN.md 11.18;
+	 * my pick in the USB SSH lab, 2026-12-19: a question first) */
+	[CQ_DRIVE_SSH] = { "drive-ssh", S_DEVMODE_DRIVE_HEADING, S_DEVMODE_DRIVE_ASK, NONE,
+	                   CANCEL, S_XFER_TILE_USB_DRIVE, 0 },
 	[CQ_COREOPTS_RESET] = { "coreopts-reset", S_SYSMENU_CORE_SETTINGS_RESET, S_SYSMENU_CORE_SETTINGS_RESET_Q,
 	                        S_SYSMENU_CORE_SETTINGS_RESET_AFTER, CANCEL, S_SYSMENU_CORE_SETTINGS_RESET_YES,
+	                        CQ_LOSES },
+	/* The same from a system's menu, with no game running: nothing waits
+	 * for a Reset, so the question alone (DESIGN.md 11.65) */
+	[CQ_COREOPTS_RESET_SHELF] = { "coreopts-reset-shelf", S_SYSMENU_CORE_SETTINGS_RESET,
+	                              S_SYSMENU_CORE_SETTINGS_RESET_Q, NONE, CANCEL,
+	                              S_SYSMENU_CORE_SETTINGS_RESET_YES, CQ_LOSES },
+	/* A start that ended before its first frame with picks of the player's:
+	 * what happened, then the same question. It says no cause: a missing
+	 * BIOS or a damaged game stops a start early too */
+	[CQ_COREOPTS_START] = { "coreopts-start", S_SYSMENU_CORE_SETTINGS_RESET, S_SYSMENU_CORE_SETTINGS_START,
+	                        S_SYSMENU_CORE_SETTINGS_RESET_Q, CANCEL, S_SYSMENU_CORE_SETTINGS_RESET_YES,
 	                        CQ_LOSES },
 };
 

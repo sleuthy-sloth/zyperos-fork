@@ -113,7 +113,7 @@ def env():
                 ZYPEROS_CARD=D, ZYPEROS_ROMS=os.path.join(D, "Roms"),
                 ZYPEROS_USERDATA=os.path.join(D, "userdata"),
                 ZYPEROS_SHARED=os.path.join(D, "shared"), ZYPEROS_WEB=D,
-                ZYPEROS_FONT=os.path.join(ROOT, "res", "fonts", "menu.ttf"))
+                ZYPEROS_FONT=os.path.join(ROOT, "design", "fonts", "menu.ttf"))
 
 
 def shot(name, *args):
@@ -840,7 +840,7 @@ def main():
     shutil.copy(os.path.join(ROOT, "config", "systems.cfg"), os.path.join(D, "root"))
     open(os.path.join(D, "Roms", "Game Boy", "Tetris.gb"), "w").close()
     os.makedirs(os.path.join(D, "root", "res"))
-    os.symlink(os.path.join(ROOT, "res", "tour"), os.path.join(D, "root", "res", "tour"))
+    os.symlink(os.path.join(ROOT, "design", "illustrations", "tour"), os.path.join(D, "root", "res", "tour"))
 
     print("Zyper only for the reward and a wrong press, one at a time, the check, "
           "and his bubble clear of START: skip")

@@ -122,8 +122,15 @@
  * for its overlay to turn on. The K36's and the R36 Ultra's stock trees
  * have them as adc-keys on channel 2 too, at 15 and 295 mV, released at
  * 1.8 V.
+ *
+ * With no key down not every board's line is at 1.8 V: a K36's rests at 587
+ * to 607 of 1023, about 1.04 V. The driver takes the nearest voltage it knows,
+ * so with 1.8 V for no key its limit to vol-down is 1.05 V, on that very line,
+ * and the noise presses vol-down by itself. At 1.0 V the limit is 0.65 V (370
+ * of 1023), between vol-down and either line at rest.
  */
 &adc_keys {
+	keyup-threshold-microvolt = <1000000>;
 	status = "okay";
 };
 
@@ -150,7 +157,8 @@
  * Ultra trees (MIT, at de38c910be11d9de9e287db0e80eecab5523ca24,
  * boot/dArkOS/consoles/k36/rk3326-k36-linux.dtb and r36ultra/
  * rk3326-r36ultra-linux.dtb) play their speaker on the class D too: no
- * use-ext-amplifier there.
+ * use-ext-amplifier there. Variant 1 Panel 8 A names it, but its speaker
+ * plays on the class D (r36s-panel.py's SPEAKER_FROM_SPKO).
  */
 &spk_amp {
 	status = "disabled";
@@ -230,8 +238,10 @@
  * battery nodes the others copied) and the EE clone's red charging LED.
  * Named as the genuine R36S's light, red:status, so plastron's gauge drives
  * it the same way (board/r36s's etc/default/gauge, ONE_LIGHT): lit is red.
- * The EE clone's blue power LED, gpio0 PA0, is no V12 clone's in any stock
- * tree, so it is not driven.
+ * The EE clone's blue power LED, gpio0 PA0, is not driven here, though some
+ * V12 clones' stock trees name it too (charge_blue_gpio): not seen on a unit.
+ * The R36 Ultra's stock trees name it, and its overlays add it
+ * (blue:status, r36s-panel.py's BLUE_LIGHT).
  */
 &leds {
 	/delete-node/ led-0;

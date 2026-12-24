@@ -10,6 +10,13 @@ const manage = t => { const m = t.match(/<details class="manage">([\s\S]*?)<\/de
 const tarik = () => signedIn("tarik", { github: "tarikbc", maint: true });
 
 describe("item page", () => {
+  it("has its number before the title, in the heading and no second time under it", async () => {
+    const id = await request({ status: "accepted", title: "A photo viewer" }), t = await page(id), art = t.split('<article class="rq1">')[1];
+    expect(art).toContain(`<h1 class="title">A photo viewer</h1>`);
+    expect(art).toContain(` · #${id}</p>\n<h1 class="title">`);
+    expect(art.split('<div class="head">')[0].split(`#${id}`)).toHaveLength(2);
+    expect(t).toContain("<title>A photo viewer");
+  });
   it("the page has no aside", async () => {
     const id = await request({ status: "accepted" });
     const [c] = await tarik();
@@ -87,3 +94,36 @@ describe("item page", () => {
     expect(t).toMatch(/<a href="\?show=all"/);
   });
 });
+
+describe("item page polish", () => {
+  it("someone who is not a developer reads how developers work on it", async () => {
+    const id = await request({ status: "accepted" });
+    const [c] = await signedIn("vic");
+    const [t] = [await page(id, c)];
+    expect(t).toContain("Developers sign in with GitHub to work on it.");
+  });
+  it("the folded card says asked to work on it while the claim waits", async () => {
+    const id = await request({ status: "accepted" });
+    const [c, tid] = await tarik();
+    await env.DB.prepare("INSERT INTO claims (request_id, approved, last_activity, created_at) VALUES (?, 0, ?, ?)").bind(id, Date.now(), Date.now()).run();
+    await env.DB.prepare("INSERT INTO claim_people (request_id, person_id) VALUES (?, ?)").bind(id, tid).run();
+    expect(await page(id, c)).toMatch(/<details class="work work-fold"><summary>tarik asked to work on it<\/summary>/);
+  });
+});
+
+describe("times on the Board", () => {
+  const y = new Date().getUTCFullYear();
+  it("a comment shows its day and time", async () => {
+    const id = await request({ status: "accepted" });
+    const v = await person("vieira");
+    await env.DB.prepare("INSERT INTO comments (request_id, person_id, body, created_at) VALUES (?, ?, 'Hi', ?)").bind(id, v, Date.UTC(y, 0, 5, 9, 7)).run();
+    expect(await page(id, null)).toMatch(/<b>vieira<\/b>(?:<span class="tag">Developer<\/span>)?<small><time datetime="[^"]+" data-clock>5 Jan, 09:07 UTC<\/time><\/small>/);
+  });
+  it("Updates shows each update's day and time", async () => {
+    const id = await request({ status: "accepted" });
+    const [c, pid] = await signedIn("vic");
+    await env.DB.prepare("INSERT INTO updates (person_id, request_id, text, created_at, seen) VALUES (?, ?, 'Accepted', ?, 0)").bind(pid, id, Date.UTC(y, 1, 2, 18, 30)).run();
+    expect(await (await call("/board/updates", { cookie: c })).text()).toContain("2 Feb, 18:30 UTC");
+  });
+});
+

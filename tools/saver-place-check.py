@@ -46,7 +46,7 @@ def card(tmp, shape, size):
     sfc = [l for l in (ROOT / 'config/systems.cfg').read_text().splitlines()
            if l.startswith('sys|') and l.split('|')[4] == 'SFC']
     (base / 'ZyperOS/systems.cfg').write_text(sfc[0] + '\n')
-    (base / 'ZyperOS/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+    (base / 'ZyperOS/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     folder = base / 'Roms' / sfc[0].split('|')[2]
     (folder / 'images').mkdir(parents=True)
     (folder / f'{NAME} (USA).sfc').write_bytes(b'\0' * 16)
@@ -62,7 +62,7 @@ def shoot(base, out, args):
     env = dict(os.environ, ZYPEROS_HEADLESS='1', SDL_VIDEODRIVER='dummy', SDL_RENDER_DRIVER='software',
                ZYPEROS_ROOT=str(base / 'ZyperOS'), ZYPEROS_CARD=str(base), ZYPEROS_ROMS=str(base / 'Roms'),
                ZYPEROS_USERDATA=str(base / 'userdata'), ZYPEROS_SHARED=str(base / 'shared'),
-               ZYPEROS_WEB=str(base / 'web'), ZYPEROS_FONT=str(ROOT / 'res/fonts/menu.ttf'))
+               ZYPEROS_WEB=str(base / 'web'), ZYPEROS_FONT=str(ROOT / 'design/fonts/menu.ttf'))
     r = subprocess.run([str(BINARY), '--shot', str(out), *args], env=env, capture_output=True, text=True)
     return r.returncode == 0 and out.is_file()
 

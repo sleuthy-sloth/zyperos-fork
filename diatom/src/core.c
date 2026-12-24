@@ -466,6 +466,77 @@ static bool takes_archives(const struct retro_system_info *si)
 	return false;
 }
 
+/* `kind` in `list`, whose names `sep` parts, in any capitals */
+static bool kind_in(const char *list, char sep, const char *kind)
+{
+	size_t n = strlen(kind);
+	const char *p = list, *e;
+
+	while (n && p && *p) {
+		e = strchr(p, sep);
+		if ((e ? (size_t)(e - p) : strlen(p)) == n && !strncasecmp(p, kind, n)) return true;
+		p = e ? e + 1 : NULL;
+	}
+	return false;
+}
+
+static char g_shelf_kinds[256];
+static bool g_kind_from_shelf;
+
+void diatom_core_shelf_kinds(const char *kinds)
+{
+	snprintf(g_shelf_kinds, sizeof g_shelf_kinds, "%s", kinds ? kinds : "");
+}
+
+bool diatom_core_kind_from_shelf(void) { return g_kind_from_shelf; }
+
+/* What a zip's entry is, when its extension `ext` does not say: a .bin, which
+ * is any console's dump, or a kind the core does not know. Genesis Plus GX
+ * picks the console by the extension and nothing else, a .bin being a Mega
+ * Drive game to it (core/loadrom.c, v1.7.4 b9c2316), so a Master System zip
+ * with a .bin in it was a black screen (an R36S on 1.1.2, 2026-12-22). Its
+ * console option cannot mend it, as the ROM's bytes are swapped for the Mega
+ * Drive before the option is read. The shelf knows: `ext` becomes the first
+ * kind it lists that is no archive. Not for a kind the shelf lists, as a
+ * Genesis .bin, nor one the core knows, as a .gg among Master System games.
+ * True when `ext` was changed. */
+static bool kind_by_shelf(const struct retro_system_info *si, char *ext, size_t ext_n)
+{
+	const char *p = g_shelf_kinds, *e;
+	char kind[32];
+
+	if (!*p || !si->valid_extensions || kind_in(g_shelf_kinds, ',', ext)) return false;
+	if (strcmp(ext, "bin") && kind_in(si->valid_extensions, '|', ext)) return false;
+	for (; p; p = e ? e + 1 : NULL) {
+		e = strchr(p, ',');
+		snprintf(kind, sizeof kind, "%.*s", e ? (int)(e - p) : (int)strlen(p), p);
+		if (kind[0] && strcmp(kind, "zip") && strcmp(kind, "7z")) break;
+	}
+	if (!p || !kind_in(si->valid_extensions, '|', kind)) return false;
+	fprintf(stderr, "diatom: zip: a \"%s\" on a shelf of %s: a .%s to the core\n",
+	        ext, g_shelf_kinds, kind);
+	snprintf(ext, ext_n, "%s", kind);
+	return true;
+}
+
+/* The kind of a zip's entry as the core is told it: its own extension in
+ * lower case, or its shelf's (kind_by_shelf). Whichever way the core gets the
+ * game: the bytes with GET_GAME_INFO_EXT's answer, or a staged file's name,
+ * which is what Genesis Plus GX, a need_fullpath core, reads it from. */
+static void entry_kind(const struct retro_system_info *si, const char *entry,
+                       char *ext, size_t ext_n)
+{
+	const char *base = strrchr(entry, '/'), *dot;
+	size_t k;
+
+	base = base ? base + 1 : entry;
+	dot = strrchr(base, '.');
+	snprintf(ext, ext_n, "%s", dot && dot != base ? dot + 1 : "");
+	for (k = 0; ext[k]; k++)
+		if (ext[k] >= 'A' && ext[k] <= 'Z') ext[k] += 'a' - 'A';
+	g_kind_from_shelf = kind_by_shelf(si, ext, ext_n);
+}
+
 /* A game Diatom unzipped for a core that takes the bytes, described for
  * GET_GAME_INFO_EXT (env.c) as RetroArch describes content found in an
  * archive (tasks/task_content.c, content_file_list_set_info): full_path
@@ -490,12 +561,12 @@ static bool takes_archives(const struct retro_system_info *si)
  * buffers: libretro allows the call only inside retro_load_game, and env.c
  * answers it only there. */
 static void describe_in_archive(struct retro_game_info_ext *x, const char *zip,
-                                const char *entry, const void *data, size_t len)
+                                const char *entry, const char *kind,
+                                const void *data, size_t len)
 {
 	static char full[1600], archive[1024], file[512], dir[1024], name[512], ext[32];
-	const char *base, *dot;
+	const char *base;
 	char *cut;
-	size_t k;
 
 	snprintf(archive, sizeof archive, "%s", zip);
 	snprintf(file, sizeof file, "%s", entry);
@@ -511,12 +582,7 @@ static void describe_in_archive(struct retro_game_info_ext *x, const char *zip,
 	cut = strrchr(name, '.');
 	if (cut && cut != name) *cut = '\0';
 
-	base = strrchr(file, '/');
-	base = base ? base + 1 : file;
-	dot = strrchr(base, '.');
-	snprintf(ext, sizeof ext, "%s", dot && dot != base ? dot + 1 : "");
-	for (k = 0; ext[k]; k++)
-		if (ext[k] >= 'A' && ext[k] <= 'Z') ext[k] += 'a' - 'A';
+	snprintf(ext, sizeof ext, "%s", kind);
 
 	memset(x, 0, sizeof *x);
 	x->full_path       = full;
@@ -569,6 +635,7 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 
 	memset(&si, 0, sizeof si);
 	c->get_system_info(&si);
+	g_kind_from_shelf = false;
 
 	/* Before the core can declare anything. A core re-declares its memory map
 	 * on every load, and a pointer kept from the previous game points into
@@ -619,7 +686,7 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 	 * a need_fullpath core gets the extraction as a tmpfs file, since it
 	 * wants to read from disk, and everything else gets the buffer. */
 	if (diatom_zip_is(rom_path) && !takes_archives(&si)) {
-		char inner[512];
+		char inner[512], kind[32];
 		bool unzipped;
 
 		/* The loading picture's words and its bar's fill (loading.h) */
@@ -634,6 +701,7 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 		}
 		fprintf(stderr, "diatom: zip: %s -> %s (%zu bytes)\n",
 		        rom_path, inner, len);
+		entry_kind(&si, inner, kind, sizeof kind);
 		if (si.need_fullpath) {
 			FILE *tf;
 			const char *base = strrchr(inner, '/');
@@ -642,8 +710,16 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 			/* Kept in the core, which outlives the game, as the static
 			 * it replaces did: a core may hold on to the path it was
 			 * handed. And the core's stop knows what to remove. */
-			snprintf(c->staged, sizeof c->staged, "/tmp/diatom-%s",
-			         base ? base + 1 : inner);
+			base = base ? base + 1 : inner;
+			if (g_kind_from_shelf) {
+				const char *dot = strrchr(base, '.');
+
+				snprintf(c->staged, sizeof c->staged, "/tmp/diatom-%.*s.%s",
+				         dot && dot != base ? (int)(dot - base) : (int)strlen(base),
+				         base, kind);
+			} else {
+				snprintf(c->staged, sizeof c->staged, "/tmp/diatom-%s", base);
+			}
 			tf = fopen(c->staged, "wb");
 			if (!tf) {
 				fprintf(stderr, "diatom: cannot stage %s\n", c->staged);
@@ -663,7 +739,7 @@ bool diatom_core_start(diatom_core *c, const char *rom_path)
 			}
 			gi.path = c->staged;
 		} else {
-			describe_in_archive(&ext, rom_path, inner, data, len);
+			describe_in_archive(&ext, rom_path, inner, kind, data, len);
 			gi.data = data;
 			gi.size = len;
 			have_ext = true;

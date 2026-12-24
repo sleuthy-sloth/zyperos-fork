@@ -352,12 +352,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--home",
         "spotlight"
       ],
-      "sha256": "4fdfc1d8916bec8d526d156dc1c4fe0bc7958933feb6f2a720f97214dbcee4fc",
-      "source_commit": "5116943ba47f5521766afe4d5b25ae4b5b15b15a"
+      "sha256": "ab75864a2e720720096a99ad5d7c1502c42de89ef99c0db8de1b48022c51f2fe",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/gallery.png",
@@ -371,11 +372,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--home",
         "gallery"
       ],
-      "sha256": "3aa04caf23388aeb835ac3c40353992280e68dedab569373cc76a6dc34065db4"
+      "sha256": "0d734c2da821e585f2afab17dd3d9fafca178e6cd933d5852e532e562ccaad49",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/shelf.png",
@@ -389,11 +392,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "abcdc5896ce0910d76ff9555a9f10be0b4f3bbb5ac485ca1c3098d314f57fbe5"
+      "sha256": "3732a8299db544efec5916d94798db642ebd5215ac255bf3c23542464c88b4eb",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/shelf-n64.png",
@@ -407,12 +412,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "7e193cf00341b27fc40c7161382db5fc6af07ccd3fbdbfec88df11ef165c83c3",
-      "source_commit": "5116943ba47f5521766afe4d5b25ae4b5b15b15a"
+      "sha256": "abe52e4b348337682f3bb4aaf271b0618e8e8045feff409eba430014b4b05144",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/shelf-snes.png",
@@ -426,11 +432,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "28336bab77c8a807cca72afbfa99aa8d4141e7624a0db65af0fedb7befb184f5"
+      "sha256": "e17de60b881d6b924e244760a4ae9fb69128bed0ade11c260bb134ac1a16de8c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/favorites.png",
@@ -444,11 +452,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "be81a0b00689fe845cf144926256004610cccf6683e6c4e5a02e7fd96bb5f36f"
+      "sha256": "f99bb103ebe9d2c18995b0aecc0d659af256c4e702ddac01e58ca72696d1f9af",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/info.png",
@@ -462,13 +472,14 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--info"
       ],
-      "sha256": "2ca9e14d9488b4fa2e340f1eba10718b4f4517fa6ec063eb3f0320f7e13be2f9",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "626efd5f47c4bc8a36fd8e5bb8322332a8fef78fe2a3570c23faae94ca7ef870",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/info-delete.png",
@@ -482,12 +493,14 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--info-delete"
       ],
-      "sha256": "baf52d9677ccf514dbf29611c1b5e0ab5ae42526cf5589304347e7fa69b61a64"
+      "sha256": "2b7fa7429b3b45483da1c8d817037a2f3d4eb45e8ddf6933ec296b6a74ae6b6a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/delete-ask.png",
@@ -501,12 +514,14 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--delete-ask"
       ],
-      "sha256": "5f8ea07132894f3a869611c628d8dc951f3a8a12de22d0f7e0a0a5064e99d7f4"
+      "sha256": "29a60f685ed051e0491ee6b5e1ae11364e76688cbf02c264852b69a58e3cf870",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/cheevos.png",
@@ -520,15 +535,16 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--cheevos-screen",
         "0",
         "--cheevos-badge",
         "{card}/Roms/PlayStation/.cheevos/Hagane.set",
         "b#"
       ],
-      "sha256": "9f4463ad3a0c173db830cb062b500312e2def0a2c47624465b55f442abdb10e6",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "23ac2ae0e894eeb690c96c3546c2b0cd41ba986629ccfc5a20fc1accfa28e385",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/cheevos-waiting.png",
@@ -542,7 +558,8 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--cheevos-screen",
         "0",
         "--cheevos-waiting",
@@ -551,8 +568,8 @@
         "{card}/Roms/PlayStation/.cheevos/Hagane.set",
         "b#"
       ],
-      "sha256": "d2027ef5279b48250fbb3be3736ba14e7dcd533d8ce627b92e7e273d6efdc384",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "37da9a73c60e436db22f0cd8d214237711fc14473d911bfafeae663bf9a53d44",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/achtab.png",
@@ -566,20 +583,24 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--gamemenu",
         "1",
         "--gm-tab",
-        "2",
+        "3",
         "--achtab",
         "list",
         "--cheevos-badge",
         "{card}/Roms/PlayStation/.cheevos/Hagane.set",
-        "b#"
+        "b#",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "dc9ce250b879e4e76736830d47de005cb6bd3db7519742cc17c3a58e29bbe9de"
+      "sha256": "d376c4878595563e0b5658c2f553d4928370c995998f3bf7be0c382906b3d016",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/cheevo-notice.png",
@@ -593,16 +614,18 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--notice-kind",
         "unlock",
         "--notice",
         "Violated Heavens",
-        "Unlocked · 10 points",
+        "Unlocked \u00b7 10 points",
         "--notice-badge",
         "{card}/Roms/PlayStation/.cheevos/badges/b3.png"
       ],
-      "sha256": "5e9d5852c2856059dde4a22cf737b4bfc347c079e130a9322d11cc7e14c7df17"
+      "sha256": "302c66776f58de1e6a2ca36622e85a0d159f8494d97d259def2b8626c5a90928",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/menu.png",
@@ -616,12 +639,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--menu",
         "Search Games"
       ],
-      "sha256": "0c64e4f4f7d142d4d0332faa0598d40c681273b8592282cc2572c81a8ccfc133",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "71a9cdc447df93d6de73702bad34d21b51e483c1a2a4c8fce61c585859e525d9",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/mp4.png",
@@ -635,12 +659,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "f8609d18e498d050da1c8414ac27ff53cb4c796e355461b245e0e2c76dd56037",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "5dca2f7e61aa8d66b60443680f197955d189c04b7992a6d33ee26b43bb2f4102",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/nowplaying.png",
@@ -654,14 +679,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--nowplaying",
         "0",
         "0",
         "83"
       ],
-      "sha256": "7547dc533e6c4cf8c982acc9c46a606b6d7deded073cb98fbd66873f34fef680",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "b913dc4fc04517f8d093d0c9007dc82d5394e7d9cb1936786c26462225964a53",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/hare.png",
@@ -675,13 +701,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--hare",
         "http://192.168.1.42",
         "1 connected",
         "Tobu Tobu Girl.gb"
       ],
-      "sha256": "d3160f75520bf4facd0006d4e0ad26ad030de1773db8d71439af875864c41754"
+      "sha256": "fdd0357c2b9a77da41269c63ecec7b0972d8a479620bfee854b21e209286b1c7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/hotspot.png",
@@ -695,14 +723,36 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--hotspot",
         "ZyperOS-7A2B",
         "q7mx-3kpa",
         "1 joined",
         "waiting"
       ],
-      "sha256": "2975b9b1209a44a2c4e769014df2ff0e9baeb6696d96594435c3ecddec916783"
+      "sha256": "d84ec6afd4a5a816146d83dcec0f699050fef99d5609a0b84ee8bbfa8d1de71c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "light/sync.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "pixel2",
+        "--sync",
+        "devices-up-to-date"
+      ],
+      "sha256": "ea795c8bc6eda93dc727f257bd11cba1a7a94fc13b5960432603e4b713b28a82",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/usb-ask.png",
@@ -716,12 +766,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--usb-ask",
-        "0"
+        "0",
+        "plain",
+        "drive"
       ],
-      "sha256": "2d9437374b6a0a1844dbc4b409f43aa350e023f1d09ac4ba01b4b4108a9361dd",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "054ad032813d1c9c9a6e1c3197119b21376ecf6f5b7c1b693342e87131ec0073",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/scummvm.png",
@@ -735,11 +788,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "296853f1a02237aa9f493a07a381927c47863a90a0252a3b727bcd81c1fd632f"
+      "sha256": "dc3d4ca040b6bb8b84b450cc5857c7124f3c573d7327dbe83a0a055a4f4add26",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/openbor.png",
@@ -753,14 +808,16 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--gamemenu",
         "0",
         "port"
       ],
-      "sha256": "e09493a701568a3b5798f89a239caa400d2554268e8fe74880ba0a79ee7e1b10"
+      "sha256": "c4087775a7864bd03367db4f491229d2579bf9f8e792a498d4ed1fd0f46d740d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/scraper.png",
@@ -774,12 +831,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--scraper-page",
         "1"
       ],
-      "sha256": "0bfda685145fc42f6134c7d12ddac888b3cad8618f7fb628692d1ad08ab3b8cd",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "ccb895cea898c13b311cc428e878c61003af6f2c0a747f5b326e40e9776aebd3",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/update.png",
@@ -793,11 +851,12 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--update"
       ],
-      "sha256": "7f7bc6867ace30d106a06f89357a6a456dcbaab0426f4960fa49460da709a394",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "1790dffc253302a124c17a722b294bbf8f415528a098907d5fd95d180e22fd98",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/ports.png",
@@ -811,11 +870,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "10ad0a5584094d2512a9d89eebfc5ccd5367f39c1cdd5afab916d1bed3f01b06"
+      "sha256": "b0097551d04c7bef13c2148a2085e742e4525ef1853b8fcb02b8c47564d67ab8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/ports-controls.png",
@@ -829,15 +890,16 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--gamecontrols",
         "0",
         "PRT"
       ],
-      "sha256": "b0fb310088e591d9c4bf4ca27c63841ef502f6870c7f5842d9e9894d095d1a85",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "92cc6e26b117e821cd59c35853e2e11e58b4a8fbe69b33dc4ae10cb244872659",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/portmaster.png",
@@ -851,12 +913,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--portmaster",
         "running"
       ],
-      "sha256": "80b882463384229578b1ff9cd451433c0125f67ae7fc8bf51bb389ee885a9e5c",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "e01545d93e5fd5056b157002444fcb41547fe4049c33170c79980003bacca6d6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/storage.png",
@@ -870,12 +933,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--storage",
         "main"
       ],
-      "sha256": "83c831faa41417184d51e0b69e3ffdf50699840ffb97f04982e8a7823db2255d",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "a548971659e58848261646c39239b6f28caf781d9e12004a2bb3c2a47764cfe6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/storage-system.png",
@@ -889,12 +953,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--storage",
         "system"
       ],
-      "sha256": "bc2d1352a618ce425677f9dae0f59baca4fbd438ada16bdbb5add0704811509e",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "d30366db225311c8fca4c87a3ce6b9ea8ef95de1c6342b4f4966d0c36cc76046",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/storage-music.png",
@@ -908,12 +973,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--storage",
         "music"
       ],
-      "sha256": "14df683ed793944803839936ac5a7c8ec6871a445f4d12862bd5599e29a0bdba",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "ceacde807f7c10657829c4afc8a6b0dd43f1f272bb7e087177f61bd2b6e6da1e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/media.png",
@@ -927,7 +993,8 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--media",
@@ -935,8 +1002,8 @@
         "--media-art",
         "{card}/media-art"
       ],
-      "sha256": "a4eb68d92a31c748b3de95c2a0c3cc3731782eb0dfe04484de1259a9f1ac1172",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "413118ad4f526c0d21ed869365c22681fc27d1d859263f8459dedbac814f9c06",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/media-look.png",
@@ -950,7 +1017,8 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--media",
@@ -958,8 +1026,8 @@
         "--media-art",
         "{card}/media-art"
       ],
-      "sha256": "f0c5292eb5e257281ad42c9c231eb144b6e047e89119559a2399909eed5ade3a",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "b3b0c202e45310915f20a138863a85a0c0cc49b085317de37609cc49171d33b6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/empty.png",
@@ -973,11 +1041,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--ways",
         "usb"
       ],
-      "sha256": "ea23f6e7418383b152624e81ac199ade28fa90ea7ca5c10affdf308e1681acaa"
+      "sha256": "74e0f9d265fa049c5c08fad8c1bde705dc3b1dd49fa46f62678fb7bf49d6be15",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/tour-theme.png",
@@ -989,7 +1059,8 @@
         "systems",
         "--phase",
         "3200",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--tour",
         "theme",
         "2000",
@@ -997,7 +1068,8 @@
         "--tour-pick",
         "0"
       ],
-      "sha256": "7052fd868d7ffd607a0c31b16e5e11e9c1ed5fe633056a9a958f541410be61d0"
+      "sha256": "a40d2611cb237a87b5db1794c8550302b79cd4ac04e317d7a8b7d3ab099bbceb",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/tour-sounds.png",
@@ -1009,7 +1081,8 @@
         "systems",
         "--phase",
         "3200",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--tour",
         "sounds",
         "2000",
@@ -1017,7 +1090,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "2363632f95805cd7b3ecfc0f82e402e48646f7df75b94ca148f05274b220e92d"
+      "sha256": "6945b536915d05b97b30f9af0d044b9245bb05f27c8095f94209c737152e388c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/tour-music.png",
@@ -1029,7 +1103,8 @@
         "systems",
         "--phase",
         "3200",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--tour",
         "music",
         "2000",
@@ -1037,7 +1112,8 @@
         "--tour-pick",
         "0"
       ],
-      "sha256": "9c9bacda749075fb651c2ed0958fd9c42fb1beecd84e86c0abf419af425340f8"
+      "sha256": "4cb50577a1e580d268e9154b83c4e8b9f276f5fe4e52482654a6e4dabca82db8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/charging.png",
@@ -1051,12 +1127,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--charging",
         "4000"
       ],
-      "sha256": "5d8181966429152e1408c7e77551f9c830778e88db7cb7acedf1d005a5d4508c",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "8b0071d967b7c5303232be001998ac25082f5322a979341c73667bcd74112a58",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/heat.png",
@@ -1070,12 +1147,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--heatpop",
         "1600"
       ],
-      "sha256": "f2b3df3a00d6d3d79e150be335757107da707125c4226e866122ab86cab2e356",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "5c9ab67c4527ca1dd48ef4cdb54271a5d881a46f4c3f888234fad31f7f3e9a52",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/tour-language.png",
@@ -1087,15 +1165,16 @@
         "systems",
         "--phase",
         "3200",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--tour",
         "lang",
         "3000",
         "--tour-pick",
         "1"
       ],
-      "sha256": "3ec5ab1df2aca2966f98991bb9a7a16cc8d47632a351be4bb6de8d75d4313ae6",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "71aafeb3ce700f1b67294fd75e87db91332abbe863b1e82516567fdbdacef8d2",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/menu-pt.png",
@@ -1109,13 +1188,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--lang",
         "pt-BR",
         "--menu",
         "Language"
       ],
-      "sha256": "3d8289e31ec83f454fd095685ee6eed6e16bd72b062cc435c62a0833af64c69c"
+      "sha256": "58d53b63c739844ad82c0430ee6eca15e44029cb835055916001f89761242efb",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/menu-ja.png",
@@ -1129,13 +1210,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--lang",
         "ja",
         "--menu",
         "Search Games"
       ],
-      "sha256": "550934f91edc2e189a7a6fcc843002ffbf405635596cc8bd8bac4756fc909682"
+      "sha256": "73cb60c8cbfe2fed3fea9cdc5a24b5ddeaf0809e37479c47ab28e0d4616ac863",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/battery.png",
@@ -1149,12 +1232,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=3 batt=62 eta=205 icon=time",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--menu",
         "Battery Icon"
       ],
-      "sha256": "67dd96b4430277ee8e15187a94e6c3b6ad0a5c4bcf29c89931327a1ece890bb1",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "56d9041ee095a512fef8e213188a4fe47e8f4275532df49806b7a4f53f3204a2",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/topbar.png",
@@ -1168,14 +1252,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=3 phones=on batt=62",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--home",
         "spotlight",
         "--song",
         "Night Drive"
       ],
-      "sha256": "a7964f19749d9e0d9d6bfd8831ec3cd1a7a51bb98283eed70059c01e8ff12afc",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "90f283268baf5ba95aae267a4ffabbd686b9ad122c98dcd60f49cc1b26fff8dd",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/topbar-long.png",
@@ -1197,7 +1282,8 @@
         "--phase",
         "0"
       ],
-      "sha256": "4aa5d0d6ef893b3c689c4c4f906f1062cef1f0d7350abc5b517c475674aa4ad6"
+      "sha256": "4aa5d0d6ef893b3c689c4c4f906f1062cef1f0d7350abc5b517c475674aa4ad6",
+      "source_commit": "0a36a2dd8991e65dc1d5c2025a57e583539aaea7"
     },
     {
       "file": "light/topbar-long-moving.png",
@@ -1219,7 +1305,8 @@
         "--phase",
         "2600"
       ],
-      "sha256": "837cb939249baabd5d2ccb04a41105a1e63cd1ce324cf60e93374b625275c30b"
+      "sha256": "837cb939249baabd5d2ccb04a41105a1e63cd1ce324cf60e93374b625275c30b",
+      "source_commit": "0a36a2dd8991e65dc1d5c2025a57e583539aaea7"
     },
     {
       "file": "light/topbar-still.png",
@@ -1241,7 +1328,8 @@
         "--phase",
         "0"
       ],
-      "sha256": "1aa6a418a7a6225dbd56e56e82a0d3cd39bbec5f4a54f686e81fc53d10a3a6d1"
+      "sha256": "1aa6a418a7a6225dbd56e56e82a0d3cd39bbec5f4a54f686e81fc53d10a3a6d1",
+      "source_commit": "0a36a2dd8991e65dc1d5c2025a57e583539aaea7"
     },
     {
       "file": "light/video-controls.png",
@@ -1263,7 +1351,8 @@
         "--video",
         "controls"
       ],
-      "sha256": "00e3c013b193830a24457d5f52da4e96d629a8e8d46761d0e34f7d988cf0eedf"
+      "sha256": "00e3c013b193830a24457d5f52da4e96d629a8e8d46761d0e34f7d988cf0eedf",
+      "source_commit": "0a36a2dd8991e65dc1d5c2025a57e583539aaea7"
     },
     {
       "file": "light/video-full.png",
@@ -1285,7 +1374,8 @@
         "--video",
         "full"
       ],
-      "sha256": "c2a4f340882560f3b1910c38df7a27a3c5cc6874c67315dcc1b378694e507263"
+      "sha256": "c2a4f340882560f3b1910c38df7a27a3c5cc6874c67315dcc1b378694e507263",
+      "source_commit": "0a36a2dd8991e65dc1d5c2025a57e583539aaea7"
     },
     {
       "file": "light/gamemenu-shader.png",
@@ -1299,7 +1389,8 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--gamemenu",
@@ -1309,8 +1400,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "cf68899f35c88464f548e02b6061647d670b96f3762d0033c0b444c71a8dbac2",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "55f16960c8995b1b575bda2c435f14fb7ddb6bdaea9ebee65546804adff9e75f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/controls-hotkeys.png",
@@ -1324,7 +1415,8 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--gamecontrols",
@@ -1333,8 +1425,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "8cc8c20eeacec80fd5a78ae480830094eaec2638b4a44def2eaee8bd7e7d1f2f",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "4149db70b5a324bfbe66cff29c4f1fe6de604c22e7974dc7339cf005f0717a6c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/controls-psp.png",
@@ -1348,16 +1440,19 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
-        "--gamecontrols",
+        "--gamemenu",
         "1",
-        "PSP",
+        "--gm-tab",
+        "2",
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "7c7701841de73d7c54a230ed9537453d9c03f0f227283ed91d66dde1a8cefb23"
+      "sha256": "3488f1b67dc9c11f7c9fc26867fbd0ff1b4453f197a0b43846c15f4e10814ec2",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/systems.png",
@@ -1371,12 +1466,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--home",
         "spotlight"
       ],
-      "sha256": "a3593af610e8132ca93cf30244282a1c11e960bd6cda7afe943d19b7e0b3acbc",
-      "source_commit": "5116943ba47f5521766afe4d5b25ae4b5b15b15a"
+      "sha256": "9dab004b5384bb8db4b77a5569124ad2e3bda4a224e12d6f5308480f8d999819",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/shelf-n64.png",
@@ -1390,12 +1486,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "9d2b9ce042ae58e12991fb82c79f767982bc816ca801efcb1f0dabacc1f77696",
-      "source_commit": "5116943ba47f5521766afe4d5b25ae4b5b15b15a"
+      "sha256": "5a6cfc1233660015e6697d28996e47022f4264ba7a576910a596cfc38632633e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/menu.png",
@@ -1409,12 +1506,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--menu",
         "Search Games"
       ],
-      "sha256": "a11aa0e66d8500f2a031ff464ac4df2ce08ca350f172a27696d716b9a31ce38b",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "65cd59f0209dba9bd89adf83af697d4df2cf0d47372de6ab1f7e32caa7e02c97",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/nowplaying.png",
@@ -1428,14 +1526,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--nowplaying",
         "0",
         "0",
         "83"
       ],
-      "sha256": "d35bd12c4fb60e1ae5f27fb65b889d38ec49e649fa07459a25b82eedc9c1790b",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "29076d61394edffd7ede91c1be4112436651caefaf52fc914fa4c9bbb937b1fe",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/media.png",
@@ -1449,7 +1548,8 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--media",
@@ -1457,8 +1557,8 @@
         "--media-art",
         "{card}/media-art"
       ],
-      "sha256": "c836a4acf5c06acf41d95781337799beae80b70654cbde432d92a3646e916cce",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "3fd570e39cd46becd719673e3c8d1aab54d4b8413ccec65986522141d31dac7d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/topbar.png",
@@ -1472,14 +1572,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=3 phones=on batt=62",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--home",
         "spotlight",
         "--song",
         "Night Drive"
       ],
-      "sha256": "a2dcafb410658f24bad7b5704572ec72f25b12baa4bbcaf5136951e7138786d5",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "09950a9264b051a546413f7c10e6e49abf468b9b84549cb888cdc0721311ed68",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/video-controls.png",
@@ -1501,7 +1602,8 @@
         "--video",
         "controls"
       ],
-      "sha256": "620c6a918dcdf159ea5ed63f80aad281e2e3280ef8a1737c8908d15b455f69cd"
+      "sha256": "620c6a918dcdf159ea5ed63f80aad281e2e3280ef8a1737c8908d15b455f69cd",
+      "source_commit": "0a36a2dd8991e65dc1d5c2025a57e583539aaea7"
     },
     {
       "file": "dark/video-full.png",
@@ -1523,7 +1625,8 @@
         "--video",
         "full"
       ],
-      "sha256": "eabd4e2253b7e1687d87af0aee2e4030f6ae65b5f09f2f61845fdb3593beb789"
+      "sha256": "eabd4e2253b7e1687d87af0aee2e4030f6ae65b5f09f2f61845fdb3593beb789",
+      "source_commit": "0a36a2dd8991e65dc1d5c2025a57e583539aaea7"
     },
     {
       "file": "light/portal.png",
@@ -1540,8 +1643,8 @@
         ],
         "page": "res/web/index.html"
       },
-      "sha256": "93072d428cadb801333001414ffdf4c9d99a0427e0018dff627ae4b915b6f177",
-      "source_commit": "5116943ba47f5521766afe4d5b25ae4b5b15b15a"
+      "sha256": "8400f7244456d67ea1afb4107fc06bc561f0f301df104fdace9fb01f9e7a9084",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/portal-pin.png",
@@ -1554,7 +1657,8 @@
         "gate": true,
         "page": "res/web/index.html"
       },
-      "sha256": "73d45cbaf9345705b933f57c5123170eb38a014a48b0cec4b56a76582071aa6a"
+      "sha256": "398a8eb3d0cdec2c06968265488e855a5fce47e5e92c4552b357f449d19e4148",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/portal-phone.png",
@@ -1567,7 +1671,8 @@
         "folder": "roms",
         "page": "res/web/index.html"
       },
-      "sha256": "792399c1bbfb4e03b9d12bbcd046219d98731a9459e6d958e70558dfedf621a3"
+      "sha256": "cfc931eabdd918910a49915f90c3c7cd24af41bb7a5144009deed53b99c2bdfb",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/usb-steps.png",
@@ -1581,12 +1686,14 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--hare-steps",
         "usb",
         "noaddress"
       ],
-      "sha256": "cb78ce18f2eafc20af44fbcc99a026be78a7d7914cba3514abd66587ab5c2d79"
+      "sha256": "77f2290214f860204ed9dd4e97ee3dfb7a84e97c0d78aabed01d1019ea1d4dc4",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/screensaver.png",
@@ -1600,13 +1707,14 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--saver",
         "--saver-pic",
         "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
       ],
-      "sha256": "692ef7648aca32156df4cf7e0b52df574748fab59ea88eabc19224f3bafd017f",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "feaea3697f5dbea0c6bb59c2021780143aa4b1367457c53b853b9c85312ff9db",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/es-shelf.png",
@@ -1620,11 +1728,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "9889a3bd4c96e35b4c299d90e458079f6f1e5159581d0ecb75b631f204f2ddbe"
+      "sha256": "a887034268ac53dc6b93ca125ee4c238f1d3ec22f263719cdeb1059f1ef60121",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/info-rename.png",
@@ -1638,12 +1748,14 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--info-rename"
       ],
-      "sha256": "b8c6683b729b2945b5ee0b91c29470e91d2d7a44f5219c4d2404383ace2eca0e"
+      "sha256": "8abfbbab54c4cf3dede0f77f5531e4eea8209c621051d1e8fe38238418c46e59",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/rename.png",
@@ -1657,7 +1769,8 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--keyboard",
@@ -1665,8 +1778,8 @@
         "Metal Gear Solid (USA)",
         "Rename"
       ],
-      "sha256": "0785d4d5069ea5a6a00080c87f1cebebb0a23d906251500b9196b1989fe3acf3",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "0e22f87f9075b95ce09789ef889ba909a6bcd0efe5d575f2a6275d89551eeb01",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/player2-hotspot.png",
@@ -1687,8 +1800,8 @@
         "--player2",
         "hotspot"
       ],
-      "sha256": "029727f098ad1f90637450b7cbff688ddb481f0885cea4433868fbb87d6bc97f",
-      "source_commit": "08c1835b56937f7458a5df02720331d39b79a928"
+      "sha256": "b7825a674a9609c61f1c2f25a62a99909823b8ff309d8fc8b3071b9dffd404ed",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/play-phone.png",
@@ -1701,7 +1814,8 @@
         "page": "res/web/play/index.html",
         "frames": "p2d-feed --frames 60"
       },
-      "sha256": "73038c3aac04b019fff7709bd6d2041edf9ccee40400bad9abe7ff559769c0b6"
+      "sha256": "75ab418910a42664249365aabb7bc1ad728d93b069c0ad6afb82c0a61eab2586",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/play-phone-side.png",
@@ -1714,7 +1828,8 @@
         "page": "res/web/play/index.html",
         "frames": "p2d-feed --frames 60"
       },
-      "sha256": "49c3a62f7b8e13765c56e441063a5a4fac80d0da378ebe3a3ee27a2f772e7db8"
+      "sha256": "39aa6b1fffc67e4d5e4687bdb50a9fa6031a25aa6e21239835fe887438836be2",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/folders.png",
@@ -1728,12 +1843,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "762bcd00d7fcaeb7029a06e39ee89d6335258fe56cda913b44aed4d060bca87e",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "9c71657743201aec46d0e6c91d34f3a859899e1766f1da96d9c163c08c8ce768",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/list.png",
@@ -1747,14 +1863,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--view",
         "list"
       ],
-      "sha256": "db1e2d8654f05dc3704a89af1aac116daa877138038eb1c815e53f9361b49334",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "0ba51a8a8bad01dd02996cfd20c6a8b8b544aefee229cd21bcbadbef9e714703",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/list-inside.png",
@@ -1768,13 +1885,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--view",
         "list"
       ],
-      "sha256": "0b1a5e6e6ede1fe6a69e569f397c1a807f9f117fc99ca76e629a978b7b181d43"
+      "sha256": "c643aa4db4ddbe1ba8f5e9487596850522bd96a05757dd05a370afce5c5da3c7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/folders.png",
@@ -1788,12 +1907,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games"
       ],
-      "sha256": "65e9c741a141472cd5c5ef8b02053b8bfbe1eb53b62b999e53da928ecdc376ac",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "186c35e99d6b95fe12738a4510093884a5334fa786f5d100d25544beecfc9bb4",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/list.png",
@@ -1807,14 +1927,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--view",
         "list"
       ],
-      "sha256": "f8962f9ec78532d65d8c062fa4594454d8ca669968f9f5f984cf5a46909f8d2d",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "8e41e02c58db13d418c0040e5ba7be315c498b73667f1621ebed87ec60975e27",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/display.png",
@@ -1828,13 +1949,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--menu-tab",
         "1",
         "--menu",
         "Theme"
       ],
-      "sha256": "dc56b1f7223c9cf9dcc43508b61c33754c335a0a9ee959d3b7951a57a628ed21"
+      "sha256": "89709795f381b3c22c52b55d9b93a3e427951935b739d07d83d4cca97b2904ad",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/hare-way.png",
@@ -1848,12 +1971,14 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--hare-steps",
         "wifi",
         "browser"
       ],
-      "sha256": "52d7f68c69968eab3f6b8cb19d2def20e9a9bba64b55a4ea94eca8df199d5186"
+      "sha256": "04e7448a056f059b85d56d3d11caf5eaec5643ccd6015823a74ce292a5ceb353",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/theme.png",
@@ -1867,13 +1992,40 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--look-page",
         "theme",
         "0"
       ],
-      "sha256": "2a33f111d9e5ca840ab04ded37cc3f155039800d2ed713ee828c0ea038efd99d",
-      "source_commit": "71c6122259150af55603b3a45d326ca486cc693c"
+      "sha256": "bfcb60510ed5706e578ca32ff5f0ce980c4c5618574ad3f0a0a9a4179f8c89fd",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "light/border.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "pixel2",
+        "--screen",
+        "games",
+        "--menu",
+        "Border",
+        "--press",
+        "a",
+        "--pick-en",
+        "Handheld"
+      ],
+      "sha256": "e74de40a7d44421122b1df9201cae66f977498168f44d96ac5b6257eac9b01c5",
+      "source_commit": "622607b3cce079a216c3ebd4ecde965019d6cde3"
     },
     {
       "file": "light/grid.png",
@@ -1887,14 +2039,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--view",
         "grid"
       ],
-      "sha256": "bcd6a70d495f3a6118edcdea02d5db430b5b1bb20a304a7c8743453112eb7542",
-      "source_commit": "2d9bdb8215717948ca130977fc21acf4a54cba88"
+      "sha256": "643c46c1b2926f7d77b10a9a774db94bd949e389b81a4ae9142a0874a17bfe8a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/grid-favorites.png",
@@ -1908,14 +2061,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--view",
         "grid"
       ],
-      "sha256": "e79b4e445513b62dd16d373a360cf8d980a74ad19bb7752c6974e881e8e15b9e",
-      "source_commit": "2d9bdb8215717948ca130977fc21acf4a54cba88"
+      "sha256": "8c3f47e743bb9a6018bf32ebc94371979258ef1182f2004d5d505b6c5642bec6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/grid-snap.png",
@@ -1929,7 +2083,8 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--view",
@@ -1937,8 +2092,8 @@
         "--snap",
         "1"
       ],
-      "sha256": "8b08df271e6ec5f134b1d083f2ff6a7d270038a4de5d15fe0b1b792a1be02f45",
-      "source_commit": "2d9bdb8215717948ca130977fc21acf4a54cba88"
+      "sha256": "f014c991a17077ae77e6ccb1101b13c54009f418321cdce762f73d6434d6ac3e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/grid.png",
@@ -1952,14 +2107,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--view",
         "grid"
       ],
-      "sha256": "503ab81ad8f432ddcd5a0b5734864627c1a8bdc747ef638011934027722814f9",
-      "source_commit": "2d9bdb8215717948ca130977fc21acf4a54cba88"
+      "sha256": "939dc670f8708d104c57d9fce0e3e27a22d85812b328f178cf93c091dcc27565",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/grid-favorites.png",
@@ -1973,14 +2129,15 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--screen",
         "games",
         "--view",
         "grid"
       ],
-      "sha256": "74b9e91339788f76698878b1d88706c3add342ab327949e86b585d3f4b52919f",
-      "source_commit": "2d9bdb8215717948ca130977fc21acf4a54cba88"
+      "sha256": "7f56caa72fd27f669236aba0b85e282177b2d607a9511299f6b2e9d40de81630",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/home-grid.png",
@@ -1994,12 +2151,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--home",
         "grid"
       ],
-      "sha256": "1c6f47cb69b071f03a7772f863f415a66714bbe4e113fa46209e3fff8b7e62fe",
-      "source_commit": "afddb4ecea000672a0cb6fe7ca22f919ebd15e3e"
+      "sha256": "be2d2eb9f28ce79a57a3e1c7028abbed46816ac3e9fa1eb1532bebbe0ca646fb",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "light/tour-home.png",
@@ -2011,7 +2169,8 @@
         "systems",
         "--phase",
         "3200",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--tour",
         "home",
         "2000",
@@ -2019,8 +2178,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "e6f69a73fba110902ed289874b26cbfe3aea0566fd65cd59f5952213681243e0",
-      "source_commit": "afddb4ecea000672a0cb6fe7ca22f919ebd15e3e"
+      "sha256": "c2b188bbc4d46a4b5aae71cda36971c788272c1c3f1a9d3fb16211d85ee3150c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "dark/home-grid.png",
@@ -2034,12 +2193,13 @@
         "3200",
         "--status",
         "10:08 24h wifi=off batt=82",
-        "--fn-volume",
+        "--device",
+        "pixel2",
         "--home",
         "grid"
       ],
-      "sha256": "e446079edf45915b915305f3199c413b574f9296ab5565fb68e93ade6c814d68",
-      "source_commit": "afddb4ecea000672a0cb6fe7ca22f919ebd15e3e"
+      "sha256": "492687157e74d8c9cb74f50295575117617156e7cb65a567f491c79cb470df77",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "brick/systems.png",
@@ -2058,8 +2218,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "d0207ad68a105529e9acf213f97c683ddc868e1a48345a5394a93baa70ffde88",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "7cb1696531b4875bbbf919b33ea095ae6d3c63f24706cb57fd2359df0b789f1e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2079,8 +2239,8 @@
         "--home",
         "grid"
       ],
-      "sha256": "33354390630855edd510bb03692a0601bef2524c27667133720f38e2391ab144",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "afc1702fbcb57071888427e914db5cb94360298814f153af082524a9a60aa617",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2100,8 +2260,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "ad2e9fac32a3d4c7fe38faf93b15fef0016dcd7839a9477f5dcee18c609c5e15",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "36339cb9f4d9f86f3caa911ae938781adc470f543affca6eff1e1930c6bffc23",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2122,8 +2282,8 @@
         "games",
         "--info"
       ],
-      "sha256": "77d54fc59d502bb0fc0460d621898193170070180341eec2b5d356ed89937cf8",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "815f5820b82f069b7f52051c9b9c9bb225ba35a9279f438563fb3a64896510c3",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2148,8 +2308,8 @@
         "{card}/Roms/PlayStation/.cheevos/Hagane.set",
         "b#"
       ],
-      "sha256": "6460bab602a5d456c263322f56ce7dcf90bf3acf1b4e3208a6978231dd6bb42f",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "e8ee6de9094cf14e5eb624958ab8a31be432c55a02013b2c6c786d194f486fcc",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2169,8 +2329,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "9e2872670dc17bb64c2f7c5192d87e0536cd238c22e47d2fa036ef73c645ee62",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "5569b4fa65e8073399af3fe954e868b7f76c04f903d0d09a2812c23d8fc78f5a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2191,8 +2351,8 @@
         "theme",
         "0"
       ],
-      "sha256": "b13ab5da996b65de2f7f1f178eace25118c81320f1679a56a31ef12e280c8783",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "1e36a37fb08a961d134471b4333780facc11a48f4ba657f5f15bc8cf2bf4d2ee",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2212,8 +2372,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "aa67492eb430636bf8a982620ab6c3e54e7061b07555e164f08c6fba6f2a3894",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "143b2dc938cff951f08aabf02ceaac4e91a198d2a6acca29414ec1b1e589b894",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2235,8 +2395,8 @@
         "0",
         "83"
       ],
-      "sha256": "7a11ee9276abaabbcf49f642c8254850eefa3c3957190e50e81e8c30ec141af4",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "b913dc4fc04517f8d093d0c9007dc82d5394e7d9cb1936786c26462225964a53",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2258,8 +2418,8 @@
         "1 connected",
         "Tobu Tobu Girl.gb"
       ],
-      "sha256": "afb31e577eb50aed3253b4a5c4ed965d8533da69c73ae809824658902ba90a6d",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "fdd0357c2b9a77da41269c63ecec7b0972d8a479620bfee854b21e209286b1c7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2279,8 +2439,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "714b9bbde6f0538aefc8cd83a17b4df04bef32b4e2df7a575a3c313f79d2b2c5",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "72634d3c28e1d3c02e17741c1c376544ebc974cc40bb53ea5a4fc0e9d25ed1c5",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2302,8 +2462,8 @@
         "--view",
         "list"
       ],
-      "sha256": "7d0ae7d79edfe860bc5aabc3ba3fe5e76558bd1b80f114b6137fc15f363b9394",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "1afa863991e9213b80e67cc9e50ca468ca367830cecc1037934ca6f9468ec661",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2325,8 +2485,8 @@
         "--view",
         "grid"
       ],
-      "sha256": "a93d6732e0995ee18413505c858f213c3400cac0989a8a3608e7f9198cabcb54",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "2b269b2fb0ed7f282c13a12479d8c5f17fc8ba542ab3fb8bdbfeab7deb982561",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2346,8 +2506,8 @@
         "--scraper-page",
         "1"
       ],
-      "sha256": "7ada6accec2d90b986af372c0d3bd7aa62916f6c087e751bff6c83d277102513",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "31dbb2d00e4b7384ae9acbe03d1525c27a3049c3c408074950182ddaa26d3e4a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2366,8 +2526,8 @@
         "brick",
         "--update"
       ],
-      "sha256": "c03baf9bde4a4a54bb54ad35b76e4a5643210f00cb6456f1fd364710e4067863",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "1790dffc253302a124c17a722b294bbf8f415528a098907d5fd95d180e22fd98",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2388,8 +2548,8 @@
         "--saver-pic",
         "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
       ],
-      "sha256": "09f9dfe8ceb5a95c828224c3aa94ab059e89996afb22038cb147e66e66b6a827",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "0594972a62db90fe40abf4e0100c507d9be83e18bf48cfb0d7fc0e9740173ccc",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2409,8 +2569,8 @@
         "--storage",
         "main"
       ],
-      "sha256": "4c1bca1ca276d7ebb8be22a5b536716947ccc8f2ce886a93d5222e61017a24ae",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "a548971659e58848261646c39239b6f28caf781d9e12004a2bb3c2a47764cfe6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2430,8 +2590,8 @@
         "--storage",
         "system"
       ],
-      "sha256": "b5aca7e59af88aa780aa8244a5b29c924f981281c864e2957ac4c108a34a5627",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "d30366db225311c8fca4c87a3ce6b9ea8ef95de1c6342b4f4966d0c36cc76046",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2451,8 +2611,8 @@
         "--storage",
         "music"
       ],
-      "sha256": "d54de36c37215dd394c503e34160d0e9adcecf2dd0478d355333889f33f2339e",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "ceacde807f7c10657829c4afc8a6b0dd43f1f272bb7e087177f61bd2b6e6da1e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2476,8 +2636,8 @@
         "--media-art",
         "{card}/media-art"
       ],
-      "sha256": "235c1bb33281ae91eb9c99d43c9d8c35ef00e81c963ad73b5ff8a8ab3e6cd1d6",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "413118ad4f526c0d21ed869365c22681fc27d1d859263f8459dedbac814f9c06",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2499,8 +2659,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "1e6e939194d257368d1fb4e6a20a800b6c94800defa627c99ea3dc6b172685da",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "09e90734d686ac19d5057806036ab827a1b165d3303255ef0eb5f5f63b03cb61",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2520,8 +2680,8 @@
         "--heatpop",
         "1600"
       ],
-      "sha256": "7686eabbbcf7c95812567093b5677aea7a886f5263f8e917b8c7a17385fc8f9d",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "12d4f957bda36dd7461a61c14200776fee49a53c7386fc6b1f1f5e2b52a521e4",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2542,8 +2702,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "5d053741f1ea531b00ea1f2d1b9bff795ebc4bae4b8c6660b2fe9cb979b515f0",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "b25cbc55efcd14ae1b30d2b8aed7ab41d28cb03556007e1575e85132a60fcc0a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2563,8 +2723,8 @@
         "--menu",
         "Battery Icon"
       ],
-      "sha256": "357c3f2757c6622003d31b355f274389a9ca96b8063038b8d7f40bccc5c7aebc",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "eaed8d3484517bf7ab35ee86fa5a90f127afe6dd6bee011cd4e72d06a066b544",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2586,8 +2746,8 @@
         "--song",
         "Night Drive"
       ],
-      "sha256": "a6d5fcc7252fc042900a8d3f053fa1d756fdbee2b596053b079ac8465fea1873",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "07318fd174e166667c4d94b5e5be112603275205de2b8cb85044ddd4288e8eb7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2613,8 +2773,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "d031620832e8228ea0a67b92a4c0159fceb8fda677cac9b94d1cf1dd062f8bb7",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "55f16960c8995b1b575bda2c435f14fb7ddb6bdaea9ebee65546804adff9e75f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2644,8 +2804,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "56ee44b61071b4bbb13d5e592777bf1ad3ecc977188b34094ca72119758774fd",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "ebe95c10d3e5c78eb45fc32ec4627211d54ddc18581b5d2091da5cb454fa64d3",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2670,8 +2830,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "01e0999ff347a197f046fa86399a31ce9bc65ab0524ff4cd10aeb6612d72a157",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "24453fbbb3d7647d91aaeae957153f35a8eea58d3add298dcff8bfa59b711ff2",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2691,8 +2851,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "ab97db606e2e6a074db7a012a01ab9d9bf8e3f290f149b3f975a7702b34e5731",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "5743c529285e18e94a2b2aa77fbd4d21c317ca602c4342fdcb1ca0380e01a278",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2712,9 +2872,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "8372425a388d16fe514a2c0683ba6e1adc3237ee9216c216a82473be3902f530",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
-      "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
+      "sha256": "72b58c749e04d9aa21f04119e737d42d4cc4c19ff893ae1d9deed1820d56db36",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     },
     {
       "file": "brick/dark/menu.png",
@@ -2733,8 +2892,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "cdab9b1fc742a333ada7cb4e580d149be91eaa02952b15da44e405d91f58fe89",
-      "source_commit": "85cf8954bf19a6efb12428e5e35e870c96a4f3b2",
+      "sha256": "1449e35d71fff5edc1f04a94e7082daf5d1ae68d4fc791e212e66cfe870905fe",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Brick at its own 1024x768 screen, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'brick' (--device brick)"
     },
     {
@@ -2866,8 +3025,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "3ed9dc750c1f67456aee3ef998708741caeb08e729fe6fa19d078bf1749bfc93",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "e790d5c48e6cadf31ab7f8344b09d42807350a72b44557010717059875403617",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -2887,8 +3046,8 @@
         "--home",
         "grid"
       ],
-      "sha256": "07672bd8a37557f77e2ae3fbb9e98110fd86bb81929084d0b8e134c894620c69",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "a96d33599da0e94686a402532ea1fbef5823c66b361a941952e560aac70bf3fd",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -2908,8 +3067,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "cfcde0f610b9b1e58aaa51ac7fa8d0623ca7f4ebd4ccb8a8d7b938fe2b892e1d",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "67db800dc1fc853f23fe6faa87db78c5c947d9983bec47dd19900adc225c8161",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -2929,8 +3088,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "634cdb3d085112fbfc6d809d1ce07258ee514056f8f6722fb5843b9591177b18",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "022b91697f1f19d525ff049166b5643a7dcfa31f8bd06fcabdbd4e204a53284c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -2951,8 +3110,8 @@
         "games",
         "--info"
       ],
-      "sha256": "b884e6d8f782f4b138f4039c132e3d042a7447074d9f68fc2c7b66ac288919d1",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "fd1aec09d3aaf9eeea17423fcedd6cde152353bda7e3a44e380b3c6c70fd0c6c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -2977,8 +3136,8 @@
         "{card}/Roms/PlayStation/.cheevos/Hagane.set",
         "b#"
       ],
-      "sha256": "ebb6fa81773f9ddee21219053ad3efd6681a62b92de826a2449b4faef6bc04e5",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "4af8e687093f0eb80395b80f466d19d1bd38273b685d2c4bbb1eefd7896b390f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -2998,8 +3157,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "55ea2b481f14cd7bdd0b69f3476362fe615a399e50df900f8d898a89f8bd255d",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "d0933a0b1fa01a5932038f5c964033c74cf2ac5ca902422cfe7bdd2b49a1f24f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3020,8 +3179,8 @@
         "theme",
         "0"
       ],
-      "sha256": "964d6276bd675e98fd1d171edbbd37daf142ecd71283ffd1dfafea3b537f7a40",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "e4f937b20a0662fdb85aea85d3dc68fd151b1484c9879aeaae53e1a6a05ee543",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3041,8 +3200,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "269a2b352031c2f3b7325ac4c201f90a15287879aebaf34664c584eaeb9e61ac",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "5de0d48bb59bee805da3a4fa47d1ea47653ea5b481b9d74b5a2a66b569be4c2f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3064,8 +3223,8 @@
         "0",
         "83"
       ],
-      "sha256": "5665df952216c07d241f6adf277246690d2cf7054f39107eb68bc1898a5c3db5",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "4ca7a428d9db80a65973565dfac7e2de029bbd780316098aeae2fd323cd4467a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3087,8 +3246,8 @@
         "1 connected",
         "Tobu Tobu Girl.gb"
       ],
-      "sha256": "18b89651a959adfa9578926bf7fcf2b2d30f57a0074d59c31dbe744e591d7f91",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "27e0bb427b173800e56283d625f46686460e7e9e0d7a688061d108991e3e3461",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3108,8 +3267,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "d1c956a194fc97b4a181c17826687834123a96b40610a9ae6993f37ddbd5e2ac",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "e1ae0d98a6cf27ce1258a35774474f8bf037d2ce6beb4edf4ce79c927ac0300e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3131,8 +3290,8 @@
         "--view",
         "list"
       ],
-      "sha256": "4ca44642f934cbe128e8bd707f762e7bb69d600244db657165a212493d0102ae",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "0b41cb054ca3d9dc4a65c0cdcebdd9e5224edaa0a0f0147b4a14487926b7220c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3154,8 +3313,8 @@
         "--view",
         "grid"
       ],
-      "sha256": "d186658ea6e9b69b897e4440e0382f6ebaa706b0243429eed0669ce5e5bcffc4",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "22fbbb3efcce9e6bcfb2591e007ae9230c0712a6942a9ee8313a09ac827fa720",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3175,8 +3334,8 @@
         "--scraper-page",
         "1"
       ],
-      "sha256": "2e2d067cf0bd18c8bb747010d1dbb583776535e48b534a2f88c018543a07e9ba",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "ef6c35654311a5654e98059c92c6c4a570329311ffaa9fe6b639e929bf0301d1",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3195,8 +3354,8 @@
         "smartpro",
         "--update"
       ],
-      "sha256": "5ad17c7efc48266cef5d7e02cecb243251612c0d539d0fcf21dd49e643c31890",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "ba52a36a927f60d61bd847c6a0d7bab80f7fa9b73d32e0e88930347b60395b4e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3217,8 +3376,8 @@
         "--saver-pic",
         "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
       ],
-      "sha256": "784a462b7641d22b51fcce69a3ccda00af26f1901404da6de3f321cd34c890f2",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "73e9eea495f64178d659d206f271bc2da5c148a89894817d89be7b61397b4aef",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3238,8 +3397,8 @@
         "--storage",
         "main"
       ],
-      "sha256": "d279b7a581ebca2eee27e40100a3d81fda034a1df1e5580e2a89b189243b2b82",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "ba52e901d503b90bca67caeb2d8f71b759b78149403d7e98881a24232cbadaf9",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3259,8 +3418,8 @@
         "--storage",
         "system"
       ],
-      "sha256": "53b7bfd341465e7bbcda8e84cec6f660fbcc26e0f1bdfa72f434be5bad469c09",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "2018c33c32002cd382c617c5708aeb15cd2f516c5defc62a21f6eedda03985ae",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3280,8 +3439,8 @@
         "--storage",
         "music"
       ],
-      "sha256": "30232395d7aa5d1e9668518456ddb8e3704315cf4639164a5a05db280a1d18ee",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "341466b4c6a32557478674f1b3a6285c86a543030858040730a8b1b60b3973c8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3305,8 +3464,8 @@
         "--media-art",
         "{card}/media-art"
       ],
-      "sha256": "24f59175ad403f05621a78f05d59dc8b672f9ab3a1936e5f00ac47a23fb3b6bc",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "49f449f9bf7a2f14148b15e3f66f87917929caa3b793bb3155da7b2303c506dd",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3328,8 +3487,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "7367647dd7f40d4a1529767c9677381c0924578025cb60f4bed74bb79531b4c8",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "543992bcaaf60be9fd7a9842beb905991751e3fc559c0647a2d182a8aa70711c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3349,8 +3508,8 @@
         "--heatpop",
         "1600"
       ],
-      "sha256": "6c0bbd92e6d46ec7904f8435d01282265228a0be61d2f98dd5da027a5b4e7158",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "d5b69f1f9954105ad19c627fa76b4fc920706e53d7018942892444fa93af8fe3",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3371,8 +3530,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "93bafea4e34acf79091e0af48718f1d2573b499d85c5e76836b89921efb73cf1",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "a403e144c9abaa8adb809a377c8bb63f19494821b4cead657c38933a3f3a081e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3392,8 +3551,8 @@
         "--menu",
         "Battery Icon"
       ],
-      "sha256": "624897c2e8ad5a94d16c436a921933037d78af60fecb36d509d7f7bc1768989b",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "89b41e103b306b0938adaabf4ad6210f7ace256b23ee264384e5201ecb38c01d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3415,8 +3574,8 @@
         "--song",
         "Night Drive"
       ],
-      "sha256": "3ac97b0492309143be00de9426fc64740b654f2eb5fad8ad28bb576458b062d2",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "0ec5acb7f0ad7eec45c635eeebca9ca2c5193d55d1b899f936c3b69c4a0bac26",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3442,8 +3601,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "8467aade1f1acda9b3db8499ccb3116912e1c52955893a3e2f421680a5ab5eb6",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "99b2113c53108436d24060913a675be4120d0972e14fb4e359c44a1d50e4cdfe",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3473,8 +3632,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "23df464edbedb2a889c7b04309179958660b9b96f50dee93d1fdf42701765e09",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "090bf78e8f0a6d8cdf092fb4ac933f52814530e57299e1bb9e9e6c9453294f22",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3499,8 +3658,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "75be37917fc63febc92a351bf097404604589a346bc8876d36cd2c708f86db04",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "0e3d218ea0e7b848a0d914bf6eb05a1f711e4809d7852a0f1177de3433f1938f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3520,8 +3679,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "59b9b521baedc4566d3e78c4854999a98a518a097e41a664e0bc61faf08debe9",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "e13ded71357c7a50fad0c84c417c26dc52bffa6c299c24c1ee2b5cd98bceed71",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3541,8 +3700,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "3ee54d193cf801a80e9d580282c7e99f978f032b8daf6b4f2c5a8e5dcdab557c",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "e1445f0dc02af98b3f0fe036ad3425b8699a902513c1d059d1c1e7c9abe72501",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3562,8 +3721,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "60d8dfb4c24db3e2fecd66fac183d045ca671d8ebf5efa75533d460b30f9ef3d",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "565972146acc45cfd5058a9d457d93278352bd583b02406f67400267a1ab2eea",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpro' (--device smartpro)"
     },
     {
@@ -3583,8 +3742,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "0ddfbdf377490447a0198ac06f5e19b7d2e74f57ffe13f756507398c778c08e5",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "e790d5c48e6cadf31ab7f8344b09d42807350a72b44557010717059875403617",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3604,8 +3763,8 @@
         "--home",
         "grid"
       ],
-      "sha256": "c8ffc9f93768e22fe9fa9f2ef8f7b79139e9eba28a7437f4f95add3e9d9236a3",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "a96d33599da0e94686a402532ea1fbef5823c66b361a941952e560aac70bf3fd",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3625,8 +3784,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "28383182a2b9e846d3afc7b9e354d2aa0c8c2c82e068304172fba20e35bbae1f",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "67db800dc1fc853f23fe6faa87db78c5c947d9983bec47dd19900adc225c8161",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3646,8 +3805,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "a9af8557505cc18cb7b52de2cdbdbc2431b83c35db50088ac99c9e0d7c1992c4",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "022b91697f1f19d525ff049166b5643a7dcfa31f8bd06fcabdbd4e204a53284c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3668,8 +3827,8 @@
         "games",
         "--info"
       ],
-      "sha256": "4505f52d8940dc74149e1c671e59ad04ecc3ac926ecc0d2bacefeabf6a6dc898",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "fd1aec09d3aaf9eeea17423fcedd6cde152353bda7e3a44e380b3c6c70fd0c6c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3694,8 +3853,8 @@
         "{card}/Roms/PlayStation/.cheevos/Hagane.set",
         "b#"
       ],
-      "sha256": "70eedad503e6d004009db6a77b6f4ffa5f8942cb8f2bab21df2c93e53ecb467a",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "4af8e687093f0eb80395b80f466d19d1bd38273b685d2c4bbb1eefd7896b390f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3715,8 +3874,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "f905e741faf7dc792a31d07ab19761ee03bd36761362de02fa4e48749565c8a0",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "d0933a0b1fa01a5932038f5c964033c74cf2ac5ca902422cfe7bdd2b49a1f24f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3737,8 +3896,8 @@
         "theme",
         "0"
       ],
-      "sha256": "86edd9793a86be721f60caf093b1fd0e79ee99a3781f95b97ece54a6d1abd385",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "e4f937b20a0662fdb85aea85d3dc68fd151b1484c9879aeaae53e1a6a05ee543",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3758,8 +3917,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "f0fd07cd8d6685e037e0a043da2f69892c081c8c0b2f538d7e499ca2e6f693f6",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "5de0d48bb59bee805da3a4fa47d1ea47653ea5b481b9d74b5a2a66b569be4c2f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3781,8 +3940,8 @@
         "0",
         "83"
       ],
-      "sha256": "99473af80fbfe9bcd0ff4307cd929248dd04eba30274a1ed79626fef121b5e9e",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "4ca7a428d9db80a65973565dfac7e2de029bbd780316098aeae2fd323cd4467a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3804,8 +3963,8 @@
         "1 connected",
         "Tobu Tobu Girl.gb"
       ],
-      "sha256": "a34a984fa6d18e6a63ab5c32ad5c4eb254e4293b14bf7f38aa5725554444856f",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "27e0bb427b173800e56283d625f46686460e7e9e0d7a688061d108991e3e3461",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3825,8 +3984,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "e49a26b4e09b1d992969074ce8fcff8eb7f2a00f88d8be1ef977f47ac67cc8ee",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "e1ae0d98a6cf27ce1258a35774474f8bf037d2ce6beb4edf4ce79c927ac0300e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3848,8 +4007,8 @@
         "--view",
         "list"
       ],
-      "sha256": "e604e5bde67e5ceb659ec30f270e9eefe791cc5e4d69e48d0991722cdd9240d4",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "0b41cb054ca3d9dc4a65c0cdcebdd9e5224edaa0a0f0147b4a14487926b7220c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3871,8 +4030,8 @@
         "--view",
         "grid"
       ],
-      "sha256": "52fbee6329c71dd697013fb6f0f0aac4687fcd272629b715f2be851eccbe63b1",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "333be276568c9cf1f7ba3983f75a537e79e994317e1125a04fd19e95104864af",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3892,8 +4051,8 @@
         "--scraper-page",
         "1"
       ],
-      "sha256": "fa8682e6159c018d83647eae0507b31c1e4d2463b139f7397c9ec4c5ac3ad50a",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "ef6c35654311a5654e98059c92c6c4a570329311ffaa9fe6b639e929bf0301d1",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3912,8 +4071,8 @@
         "smartpros",
         "--update"
       ],
-      "sha256": "32959134fc5956b84075482c53e6cb1e1b809e1965b3fb9f3652719a5c97143e",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "ba52a36a927f60d61bd847c6a0d7bab80f7fa9b73d32e0e88930347b60395b4e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3934,8 +4093,8 @@
         "--saver-pic",
         "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
       ],
-      "sha256": "784a462b7641d22b51fcce69a3ccda00af26f1901404da6de3f321cd34c890f2",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "73e9eea495f64178d659d206f271bc2da5c148a89894817d89be7b61397b4aef",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3955,8 +4114,8 @@
         "--storage",
         "main"
       ],
-      "sha256": "d44c88cb29b9f199cb664351df0893ff90f859e1e0bff94701e0fdc75f7b713c",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "ba52e901d503b90bca67caeb2d8f71b759b78149403d7e98881a24232cbadaf9",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3976,8 +4135,8 @@
         "--storage",
         "system"
       ],
-      "sha256": "f959f14059a179258ebe3edc719df87434980743755637ad2d534ea05d0e51cd",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "2018c33c32002cd382c617c5708aeb15cd2f516c5defc62a21f6eedda03985ae",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -3997,8 +4156,8 @@
         "--storage",
         "music"
       ],
-      "sha256": "0a7988d4c1d5c09b4ca8fab5057608cf91281c662caf98ce595a001150af6665",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "341466b4c6a32557478674f1b3a6285c86a543030858040730a8b1b60b3973c8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4022,8 +4181,8 @@
         "--media-art",
         "{card}/media-art"
       ],
-      "sha256": "2ecce6ae4b209ff874a867eb876ad4a51bc0527e179b0075c0e39698d3115a47",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "49f449f9bf7a2f14148b15e3f66f87917929caa3b793bb3155da7b2303c506dd",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4045,8 +4204,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "d2708ce267b1d45d04e2355ffcc13bc210f8ad04eff8e0e24c4af1a0be1c1d29",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "543992bcaaf60be9fd7a9842beb905991751e3fc559c0647a2d182a8aa70711c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4066,8 +4225,8 @@
         "--heatpop",
         "1600"
       ],
-      "sha256": "82bbcb2f0929bcf594f10fe15add8038018f234ece311ff25ff43bb741cc8f5a",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "d5b69f1f9954105ad19c627fa76b4fc920706e53d7018942892444fa93af8fe3",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4088,8 +4247,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "6f789ad065c5003b237e07bd57f642d2936299be6f11dd90489b4ba133afab34",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "a403e144c9abaa8adb809a377c8bb63f19494821b4cead657c38933a3f3a081e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4109,8 +4268,8 @@
         "--menu",
         "Battery Icon"
       ],
-      "sha256": "0eb24e71d877e2521f513a0400c15e4fc075a907d7739a1fbf36a7cabc3cc930",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "89b41e103b306b0938adaabf4ad6210f7ace256b23ee264384e5201ecb38c01d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4132,8 +4291,8 @@
         "--song",
         "Night Drive"
       ],
-      "sha256": "eb249a5920efbfe94b7251877df3ec13c9899b0fcb158b9c0933c74ce1a0cbe3",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "0ec5acb7f0ad7eec45c635eeebca9ca2c5193d55d1b899f936c3b69c4a0bac26",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4159,8 +4318,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "f31328e69e6d1054f7b2725f5da74eb576c52991aa6d0135f53e7fbf38fa8e9e",
-      "source_commit": "144cc8d5e4c94db7fb0a36935c4001396ab7d726",
+      "sha256": "99b2113c53108436d24060913a675be4120d0972e14fb4e359c44a1d50e4cdfe",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4190,8 +4349,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "6ce1771d1125b0dcff5ae1e5c53d5f7a4a495be67e33456b69e086ade81b6e31",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "b5fcc7e07650e66447ec2050050cd4b515436f6a40e12498930aa535621e7270",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4216,8 +4375,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "308ac801ab710deb1aa023fd2ead66a9dae54bba0e5158e4f37222364cbf63e2",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "0e3d218ea0e7b848a0d914bf6eb05a1f711e4809d7852a0f1177de3433f1938f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4237,8 +4396,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "5e4f3283143440415a1e2046173a8b629063f9795659910fc16921c28d8dee8c",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "e13ded71357c7a50fad0c84c417c26dc52bffa6c299c24c1ee2b5cd98bceed71",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4258,8 +4417,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "5ae2a5c28c2fc2cb7ca6499cd3ae06559ae0772a0116f3becf7837b1e4663947",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "e1445f0dc02af98b3f0fe036ad3425b8699a902513c1d059d1c1e7c9abe72501",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4279,8 +4438,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "e1cd8e528e25d19bf6a082c2286a41630cc228b47b0febca0ae5896c7fe7270e",
-      "source_commit": "2ceaf6cc496e1b90835850652df5a6b5950bc2bc",
+      "sha256": "565972146acc45cfd5058a9d457d93278352bd583b02406f67400267a1ab2eea",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The TrimUI Smart Pro S at its own 16:9 canvas (1368x768, its 1280x720 screen's shape), by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'smartpros' (--device smartpros)"
     },
     {
@@ -4300,8 +4459,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "7ae8d23c1fb6311c4ccf3a7fd2db6f5c6efc25dd3abe1b45491a7b4c2479292c",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "12b1b49c818177a39c5819a225b51a187fec409fc771700d0b3e4bb4f77ba3ed",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4321,8 +4480,8 @@
         "--home",
         "grid"
       ],
-      "sha256": "6e04a207dd9fd83609f7529cd8c5232a6356756bf302baa6f4bb6c522c88e1a9",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "668cb3bc6b3e4d5589d2a56ccf64ba6a795b3ea6eaf26ba4ed01c1a9e95646d0",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4342,8 +4501,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "3c0e1c90312bbf76e5c642cdf4a4d70cf563b146bb0dd42bced16ba01f98dda8",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "b320791cba4918bcddd5822204382033ce07739ec9f41823d2e1d31f2b78de03",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4363,8 +4522,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "5903e9d254230c6b694ee911b5edad54368a1f140b46a4755e59896c1ef02af2",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "cfd136b5525817f8ab19af766e090c60494d9d47eb36a6600cd2ec8477b1c486",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4385,8 +4544,8 @@
         "games",
         "--info"
       ],
-      "sha256": "fab215d90a10099151ccec8a07dc972dbadf8abf723a621967a8d5eaf3153d4d",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "de0e272f687f0a10d1629c71dfa8a71c7d3cb9dd41687c4ab3449b7e5fa4b3a7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4411,8 +4570,8 @@
         "{card}/Roms/PlayStation/.cheevos/Hagane.set",
         "b#"
       ],
-      "sha256": "9ddc03852cbf839868269a67c3271a2e02cc378701cb50c4946c3cf639733403",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "10c9efc5680ca64a138fb5aa29d7324051cf99aec7fb780178b496dda4a31272",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4432,8 +4591,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "73d3fe86bb4e9dea08dfbed783b85818188875a0d60b990933cd3bef42b4abb2",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "ddef9da894ec07510adb5452f7893591292ee8c4a9f3c12d4ab05da3b8f4ae6d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4454,8 +4613,8 @@
         "theme",
         "0"
       ],
-      "sha256": "363bef34cef35615ddef634745b396222e058b14dc32b0d01ec54407f376c142",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "c7f8dc49e6c2f13832535ba264f9a0999556231aa27d615d4418e64e96173793",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4475,8 +4634,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "9d584de8f0d1dcf0790aef69c2ec14d987726c65399be912ee30c8cfdf73abb1",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "2241d1f5870444a650d678b7e602d3f658f59d2ca98ea89ff278aa28368a402c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4498,8 +4657,8 @@
         "0",
         "83"
       ],
-      "sha256": "7a11ee9276abaabbcf49f642c8254850eefa3c3957190e50e81e8c30ec141af4",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "b913dc4fc04517f8d093d0c9007dc82d5394e7d9cb1936786c26462225964a53",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4521,8 +4680,8 @@
         "1 connected",
         "Tobu Tobu Girl.gb"
       ],
-      "sha256": "21a628bc925d3d8b7b0623dd27de36589543dec6208a7f8f9ed64eb4b733e22a",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "fdd0357c2b9a77da41269c63ecec7b0972d8a479620bfee854b21e209286b1c7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4542,8 +4701,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "61260600ecc26b52017ec7b6ebb893c93f4e5b5ba77e8077b612d776aa968278",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "9771af58fa92f60fa8989381aef3252687918fa06fcb0bb961266a7f4406641d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4565,8 +4724,8 @@
         "--view",
         "list"
       ],
-      "sha256": "43c4eba1d6c0cb1beb1e8a0c517fed05ef2dc45d4bd807c048f444be6c1d1d23",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "d6b72c238b86b826fd834f06abb5de42bc96201e9cbe6a76e26117a94b8df427",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4588,8 +4747,8 @@
         "--view",
         "grid"
       ],
-      "sha256": "1dcc637f8745f2957d5b0a746e89a46b30d83ea7c6911f1b9647db41bb9871fb",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "c788974ca3e96d380b40f5c8983b346e42e33daeddc0c33b73f23e619f9ea769",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4609,8 +4768,8 @@
         "--scraper-page",
         "1"
       ],
-      "sha256": "ac0319ce31c76ee59d08b89b39203d66bdb39fddcdc4ea4ddbde49bf5e9da8de",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "637a62a9f72fd1e4a1673988123405381cf3663776383815be49190f10a1e70c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4629,8 +4788,8 @@
         "r36s",
         "--update"
       ],
-      "sha256": "c03baf9bde4a4a54bb54ad35b76e4a5643210f00cb6456f1fd364710e4067863",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "1790dffc253302a124c17a722b294bbf8f415528a098907d5fd95d180e22fd98",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4651,8 +4810,8 @@
         "--saver-pic",
         "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
       ],
-      "sha256": "692ef7648aca32156df4cf7e0b52df574748fab59ea88eabc19224f3bafd017f",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "ff8d3eb6693f7365d7edcda443562e55111389daac2de4a59f81145b3fae4c14",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4672,8 +4831,8 @@
         "--storage",
         "main"
       ],
-      "sha256": "368d4ffe70b01320824938a32f8267e5e0da5ec8810f09c2b040bf31257983ee",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "a548971659e58848261646c39239b6f28caf781d9e12004a2bb3c2a47764cfe6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4693,8 +4852,8 @@
         "--storage",
         "system"
       ],
-      "sha256": "b5aca7e59af88aa780aa8244a5b29c924f981281c864e2957ac4c108a34a5627",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "d30366db225311c8fca4c87a3ce6b9ea8ef95de1c6342b4f4966d0c36cc76046",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4714,8 +4873,8 @@
         "--storage",
         "music"
       ],
-      "sha256": "d54de36c37215dd394c503e34160d0e9adcecf2dd0478d355333889f33f2339e",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "ceacde807f7c10657829c4afc8a6b0dd43f1f272bb7e087177f61bd2b6e6da1e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4739,8 +4898,8 @@
         "--media-art",
         "{card}/media-art"
       ],
-      "sha256": "621b404e97259af3658edfdf4b642fb66f153efbb07299b8f0482b78e3d9e324",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "413118ad4f526c0d21ed869365c22681fc27d1d859263f8459dedbac814f9c06",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4762,8 +4921,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "caa7af6c73239184613a3510aba518752038c632b5c8c7101f9ff97a49a95064",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "af8c7795557c0c517b410cf2458e260d0f1be73cbcaa560a8927061729c7bbc6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4783,8 +4942,8 @@
         "--heatpop",
         "1600"
       ],
-      "sha256": "c5f3f5df0927708ebbd4d3b5bd115120ae113f43680ea4929d74c087117a9fcd",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "7e4bde7ca134d0acdc19a51fa7ace882ecb84192de19fde1739541cf8de635a8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4805,8 +4964,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "7a58b54803e357aff6424386e7be02979d054dff1f0cd0fa4e83fcd7f3e3fbe0",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "5f28a4518631051ce7fe80b91914ad47a1ac329b9100c66a007c6baffb5213a9",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4826,8 +4985,8 @@
         "--menu",
         "Battery Icon"
       ],
-      "sha256": "70c827181a65990317235e21e2dc7067d1c7d4acbde4600477717c726eb3d9b7",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "b1557641e50b365fae8d552a732c8eefe2b3b435a447cfb97e6891389ff566bc",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4849,8 +5008,8 @@
         "--song",
         "Night Drive"
       ],
-      "sha256": "5e920af0809b56ad0c33895aaff4222ea94f2c751a15e9a6c70f3481ef01ce4b",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "54c1d9068cfca08cb36e6984291af946bfa6e41da8a53f63a4f222f30d6e8ceb",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4876,8 +5035,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "47aa6dc26bc30dfa96614d78a5523696295747f73ccbd456e43b9696a92c9f66",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "55f16960c8995b1b575bda2c435f14fb7ddb6bdaea9ebee65546804adff9e75f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4907,8 +5066,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "f047be4274d15b769ac8fa98aa2e63e0d5ccf1e4cb4b9f069bc5a583a9415e68",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "44b1cccf386d72949c7a8686af684efff18b74b273af4247def4125de3109e3a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4933,8 +5092,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "cdf7065c08d156213f4726bd1b58b630bb6c50184b1c3e42e355238532a64661",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "b96209f22c0e526c547cbdcd9d57a1b62eff7adc44c0e0787445a112f9838772",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4954,8 +5113,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "3fa680818c9e7228d5452f9eecdbc726e97673d6ee5998a3f86a1b7a469c09fb",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "130ba43340b781228eb1f9ebe0cb748c3779b96363c962aa79234e4ae301d16d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4975,8 +5134,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "f15613565b07e4d795ba71c1495e977cb34b6e4e443c7f3462265f1de9f4f031",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "7e55756b931bcaf7f0679936780a512c97e7f12b2484539431648e32c324339e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -4996,8 +5155,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "7e8d5e3b3c21306f0e6ef48fe511577f58b680da3da47abbf66d7793210c74f9",
-      "source_commit": "7d413e7b60c7bc624fa4906d0651cd5c95f77ee5",
+      "sha256": "7c9cd9e51e751568e9ed149e35c47a0bcfb2a58c2c566c3423e505adeacffbc2",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The R36S at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'r36s' (--device r36s)"
     },
     {
@@ -5017,8 +5176,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "19b2a691a8d6abddcf814eae76fe9420d2ae8dc48ffd162918bf01e528a671a4",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "b7dbd4e53257b6f3cbbc40995706aa67655f9dbb9e58a6215f3f38dca7014540",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5038,8 +5197,8 @@
         "--home",
         "grid"
       ],
-      "sha256": "b9036a6c7fce66e1cb92d240346db221f9e11e1e556c47d09955cf88a21707d6",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "a5ac224d2c7bf5696d410fca6d99060f7cf0780137f9299f28fbf90433059dde",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5059,8 +5218,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "8c8e5ade91aadb12d01796013d4fce91c037f96e8355d28d7808106a7a4c33ae",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "b320791cba4918bcddd5822204382033ce07739ec9f41823d2e1d31f2b78de03",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5080,8 +5239,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "c136f5d2b4223013f9150147ea580c1f1c43d557aeecbe6667696cd7e49c8553",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "cfd136b5525817f8ab19af766e090c60494d9d47eb36a6600cd2ec8477b1c486",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5102,8 +5261,8 @@
         "games",
         "--info"
       ],
-      "sha256": "f9aef4ccc8f115fcb825201e956d6f7607fcf11e06bc21a3f1059b2ba8075045",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "de0e272f687f0a10d1629c71dfa8a71c7d3cb9dd41687c4ab3449b7e5fa4b3a7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5128,8 +5287,8 @@
         "{card}/Roms/PlayStation/.cheevos/Hagane.set",
         "b#"
       ],
-      "sha256": "f1cd45ecf3ffd5cbc4afd9be3213dc4761a03807a23a6b2a2deb735fd9d0b1b6",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "f608337dcc377d94f37c2111ab4a29b55a2c7e3602e60b6ea0096048879ba46f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5149,8 +5308,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "0829a7b2b561881e74e977cc110a6c6b93929d9a82ab0252257329932894b7f6",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "dd7806b7117e1c79ca68feb94df44954b9da839bbc133d59ad0bbe58e1c07021",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5171,8 +5330,8 @@
         "theme",
         "0"
       ],
-      "sha256": "e9c76c2bac3bb7fa71a50588653dc4e81ce10714d822f1082c992e9790fae9fa",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "98bd963e36ac3d6463cb37cf01ee27e805b9f81613323529134b12d31bbd2542",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5192,8 +5351,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "9d584de8f0d1dcf0790aef69c2ec14d987726c65399be912ee30c8cfdf73abb1",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "2241d1f5870444a650d678b7e602d3f658f59d2ca98ea89ff278aa28368a402c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5215,8 +5374,8 @@
         "0",
         "83"
       ],
-      "sha256": "7a11ee9276abaabbcf49f642c8254850eefa3c3957190e50e81e8c30ec141af4",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "b913dc4fc04517f8d093d0c9007dc82d5394e7d9cb1936786c26462225964a53",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5238,8 +5397,8 @@
         "1 connected",
         "Tobu Tobu Girl.gb"
       ],
-      "sha256": "13e59049861e17ee797149be7222a7557d3bc9a38a344e6e65eac7d63d11b0b6",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "fdd0357c2b9a77da41269c63ecec7b0972d8a479620bfee854b21e209286b1c7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5259,8 +5418,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "c71784b3a97d518592d98a20a861084d0d483a16c55786585fe63933cf0bedee",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "9771af58fa92f60fa8989381aef3252687918fa06fcb0bb961266a7f4406641d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5282,8 +5441,8 @@
         "--view",
         "list"
       ],
-      "sha256": "43c4eba1d6c0cb1beb1e8a0c517fed05ef2dc45d4bd807c048f444be6c1d1d23",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "d6b72c238b86b826fd834f06abb5de42bc96201e9cbe6a76e26117a94b8df427",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5305,8 +5464,8 @@
         "--view",
         "grid"
       ],
-      "sha256": "1dcc637f8745f2957d5b0a746e89a46b30d83ea7c6911f1b9647db41bb9871fb",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "c788974ca3e96d380b40f5c8983b346e42e33daeddc0c33b73f23e619f9ea769",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5326,8 +5485,8 @@
         "--scraper-page",
         "1"
       ],
-      "sha256": "74463b7f5700dfb6574c7470bc46598302717139ca7d2d9b7044145aafe7ddf0",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "637a62a9f72fd1e4a1673988123405381cf3663776383815be49190f10a1e70c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5346,8 +5505,8 @@
         "g350",
         "--update"
       ],
-      "sha256": "c2da90b1e411f7c1f0f011b352ba16d6a1632d29c843a5a9c667c30fbf0e992d",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "1790dffc253302a124c17a722b294bbf8f415528a098907d5fd95d180e22fd98",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5368,8 +5527,8 @@
         "--saver-pic",
         "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
       ],
-      "sha256": "692ef7648aca32156df4cf7e0b52df574748fab59ea88eabc19224f3bafd017f",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "ff8d3eb6693f7365d7edcda443562e55111389daac2de4a59f81145b3fae4c14",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5389,8 +5548,8 @@
         "--storage",
         "main"
       ],
-      "sha256": "368d4ffe70b01320824938a32f8267e5e0da5ec8810f09c2b040bf31257983ee",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "a548971659e58848261646c39239b6f28caf781d9e12004a2bb3c2a47764cfe6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5410,8 +5569,8 @@
         "--storage",
         "system"
       ],
-      "sha256": "b5aca7e59af88aa780aa8244a5b29c924f981281c864e2957ac4c108a34a5627",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "d30366db225311c8fca4c87a3ce6b9ea8ef95de1c6342b4f4966d0c36cc76046",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5431,8 +5590,8 @@
         "--storage",
         "music"
       ],
-      "sha256": "d54de36c37215dd394c503e34160d0e9adcecf2dd0478d355333889f33f2339e",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "ceacde807f7c10657829c4afc8a6b0dd43f1f272bb7e087177f61bd2b6e6da1e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5456,8 +5615,8 @@
         "--media-art",
         "{card}/media-art"
       ],
-      "sha256": "621b404e97259af3658edfdf4b642fb66f153efbb07299b8f0482b78e3d9e324",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "413118ad4f526c0d21ed869365c22681fc27d1d859263f8459dedbac814f9c06",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5479,8 +5638,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "c40e398d62ba76ece118bfaa081e8226ee48506449fea487920cb6dc8ea011e6",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "af8c7795557c0c517b410cf2458e260d0f1be73cbcaa560a8927061729c7bbc6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5500,8 +5659,8 @@
         "--heatpop",
         "1600"
       ],
-      "sha256": "2a8a648b7dc0e046e1235a824d9c8ac98306c6b20053b7f7e9705a3c204f94f5",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "537d346f186b7d536a181a6068af8a6f4da4fe624eab23cce2f79c773fda027d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5522,8 +5681,8 @@
         "--tour-pick",
         "1"
       ],
-      "sha256": "13cb7f5522f531df9ad9a1e271314ac3baec1615b3f5b5021eb2347d52136fbb",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "5f28a4518631051ce7fe80b91914ad47a1ac329b9100c66a007c6baffb5213a9",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5543,8 +5702,8 @@
         "--menu",
         "Battery Icon"
       ],
-      "sha256": "7724e27df271fc1bb30a0faa22397faa9760a218bb7b30758254011382041b01",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "b19ba62be1eb97e2c3043ea9ee7385b0844123be2156cf138e7dfbe4be54e9a8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5566,8 +5725,8 @@
         "--song",
         "Night Drive"
       ],
-      "sha256": "28f77df3aca2718eb7d022e4f5b421668f50f860e1d7ca6cb4fedc509fc004ae",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "6d25cf30ebb534cf76a0a4c9b9ab77372587d91448bc36531f8dac05b1eabf41",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5593,8 +5752,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "47aa6dc26bc30dfa96614d78a5523696295747f73ccbd456e43b9696a92c9f66",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "55f16960c8995b1b575bda2c435f14fb7ddb6bdaea9ebee65546804adff9e75f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5624,8 +5783,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "ae14e0e68d2d34b925da5b7e2aa65638bb48498f577de4c0ccc48fbe2a59487f",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "c57fc9b65c9d10af861867bb67b7d61aa905927a619df2eb0d9d6dffe48dfcf1",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5650,8 +5809,8 @@
         "--backdrop",
         "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
       ],
-      "sha256": "cdf7065c08d156213f4726bd1b58b630bb6c50184b1c3e42e355238532a64661",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "b96209f22c0e526c547cbdcd9d57a1b62eff7adc44c0e0787445a112f9838772",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5671,8 +5830,8 @@
         "--home",
         "spotlight"
       ],
-      "sha256": "0b68c90724a3f2e204a8de71c0cffe21163993856483a87145fff6451b191070",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "e840793b4418f1b8e53da31542163fa184d7d5bfbbbb31eef464add74ffbda0d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5692,8 +5851,8 @@
         "--screen",
         "games"
       ],
-      "sha256": "4a195d78a4b0898a51b3cd1b53eccd2b20d02b6419775a794cb960df03b974f3",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "7e55756b931bcaf7f0679936780a512c97e7f12b2484539431648e32c324339e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5713,8 +5872,8 @@
         "--menu",
         "Search Games"
       ],
-      "sha256": "86859a65e4f3c6073a18d62777d9565015f726c82104a8d67d6de72ee94d8fa7",
-      "source_commit": "7be2cb98c2545a7629c288a4038110a33600f886",
+      "sha256": "3877ff16b727cb6a0d7ae98c12a7b1c65bd640261f3731dc4a01a868c725bc9a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3",
       "note": "The BatleXP G350 at its own 640x480 screen's 4:3, by the Pixel 2 shot's name: tools/readme-shots.py with DEVICE set to 'g350' (--device g350)"
     },
     {
@@ -5736,8 +5895,2133 @@
         "--player2",
         "same"
       ],
-      "sha256": "96fe219e4346ca8a408fd6a0a4ebbfad19f91ed490be1c4b2182bfdef39826ab",
-      "source_commit": "08c1835b56937f7458a5df02720331d39b79a928"
+      "sha256": "58066a1a132e03e9950826108f4bfd960dec4cb6859b386e7cb0bbe7a96ac66b",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "light/controls-tab.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "pixel2",
+        "--screen",
+        "games",
+        "--gamemenu",
+        "5",
+        "--gm-tab",
+        "2",
+        "--gm-press",
+        "left,left",
+        "--shot-at",
+        "400",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "95b3b5995ed631f2a74f1b66fef3c2dd44caa3e3796f45034359e76e036749ec",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "light/dev-page.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "pixel2",
+        "--dev-page",
+        "0"
+      ],
+      "sha256": "5d049c7479a33c6e9c1ec58baa61f63431cd545cb0a51c7d2393f81d168d533a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "light/devtools.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "pixel2",
+        "--devtools",
+        "list-system"
+      ],
+      "sha256": "424b184d86c68bcd98449991d0f19f6c0a28a34a4f669ecd47d7594cde9bb051",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "light/downloads.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "pixel2",
+        "--downloads",
+        "0"
+      ],
+      "sha256": "be23a4892cff858cc2e03624af07a3a962290af1c3e7946997497ae227ef5454",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/dark/menu.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--menu",
+        "Search Games"
+      ],
+      "sha256": "19e32a7115119c98f4cd51f4296238f8292b09520efa8cee95d7a0abe020b1e2",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/dark/systems.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--home",
+        "spotlight"
+      ],
+      "sha256": "06e07c9c583aaaf3eda1e8eac1e733b3af7874026f027bd471dd5ea940067a6f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/battery.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=3 batt=62 eta=205 icon=time",
+        "--device",
+        "brickpro",
+        "--menu",
+        "Battery Icon"
+      ],
+      "sha256": "6641b176ed23c4b8f8312a3200c0f57386a0ad3996b0976de7618a7bfe43c9f8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/cheevos-waiting.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--cheevos-screen",
+        "0",
+        "--cheevos-waiting",
+        "2",
+        "--cheevos-badge",
+        "{card}/Roms/PlayStation/.cheevos/Hagane.set",
+        "b#"
+      ],
+      "sha256": "bcfa4fb0d8aa0b25225da7e43538d964c937d1df29089cf93c013e35fb0d2496",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/controls-hotkeys.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games",
+        "--gamecontrols",
+        "2",
+        "PS1",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "36e636b25ee65e40b567adf66eb9f246c53b9700a7d78aa2b20c359c67e2be15",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/controls-tab.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games",
+        "--gamemenu",
+        "5",
+        "--gm-tab",
+        "2",
+        "--gm-press",
+        "left,left",
+        "--shot-at",
+        "400",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "a79ef94657b7b48de4f39045f440638d923b3a2e7e1e1db6524990c2a6896519",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/folders.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games"
+      ],
+      "sha256": "b0e20957d760c26d9aa162092369864b6aa73afb245f204e834ee167663d9195",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/gamemenu-shader.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games",
+        "--gamemenu",
+        "1",
+        "--gm-tab",
+        "1",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "3c0a3ca2236c60f8250e78c7506cd1638806bf8a096684bb7c655fac44ea3139",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/grid-favorites.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games",
+        "--view",
+        "grid"
+      ],
+      "sha256": "30073d07f09852aa6253b680a6ea3f0c826dad06dd4c8451d25150092f29dcd7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/hare.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--hare",
+        "http://192.168.1.42",
+        "1 connected",
+        "Tobu Tobu Girl.gb"
+      ],
+      "sha256": "4b04b21a55f9ce7800d33bd488fadf3b0c3152b2ed4b13046200f38fe994e0ad",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/heat.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--heatpop",
+        "1600"
+      ],
+      "sha256": "b54469842b4a4162739bae02b1b3280a14926a788fe701421ada3b97f748fb35",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/home-grid.png",
+      "card": "systems",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--home",
+        "grid"
+      ],
+      "sha256": "11b057f7c2a93707291e1ea5cea70e5782bffca045e30211541dc226dbf84f1c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/info.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games",
+        "--info"
+      ],
+      "sha256": "a592b09322f30be16cf8bf324d2954c040f1f1561caf822bf9784fd21ada3964",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/list.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games",
+        "--view",
+        "list"
+      ],
+      "sha256": "972213fb9dfe15c3d0bcda33cbd37b994b901649bc1250251fa195eee4fa1550",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/media.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games",
+        "--media",
+        "page",
+        "--media-art",
+        "{card}/media-art"
+      ],
+      "sha256": "77d1b08ee810c4ff324a0fad1b56e0163e386175ae54f4874d5d84f586cf9041",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/menu.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--menu",
+        "Search Games"
+      ],
+      "sha256": "74e0841436b1348eea310f6eef8925764c933685e3df376a29d3da419a981e0e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/mp4.png",
+      "card": "media",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games"
+      ],
+      "sha256": "c61344ef206a86ce8a471e033ddd23dc07c0fba40d76b55f30dcb21856862c8e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/nowplaying.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--nowplaying",
+        "0",
+        "0",
+        "83"
+      ],
+      "sha256": "c97e0115a0347dbedc6291aa0d7c9b92fa9c6f94b29e583397824d9c25629ece",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/scraper.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--scraper-page",
+        "1"
+      ],
+      "sha256": "2960e615a35066b43c72661990a307e62aad192bb83687908bf472ee107f4c78",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/screensaver.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--saver",
+        "--saver-pic",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
+      ],
+      "sha256": "61ee6bc3e83ca9247449cc8d7cc3cfec3ce757c0e9b3fa14f211be1579f1e4db",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/shelf-snes.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games"
+      ],
+      "sha256": "cfa95d3fe44685abb3b50da232a30768ed24e65b5ecc0bb7aee3e9ae9fcead88",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/storage-music.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--storage",
+        "music"
+      ],
+      "sha256": "f50e60761910a58c3425ab95771ab2ff83bb7f014b57e47f22666b09748e934f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/storage-system.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--storage",
+        "system"
+      ],
+      "sha256": "a81cce0e737503ee3d7456409a23cbe573f2abce257231814689cf335e803f75",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/storage.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--storage",
+        "main"
+      ],
+      "sha256": "a1c1e97a718c08000181d867c18e0b986231e59ef04cec44a775fb127b033a16",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/systems.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--home",
+        "spotlight"
+      ],
+      "sha256": "f48888dd0858ebd3738b2da860ba4c74b7656f91df77f5ea90e286ffc4c3d808",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/theme.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--look-page",
+        "theme",
+        "0"
+      ],
+      "sha256": "05f1d80311390dec4291304b483febb36bf87a42dd6e23250c3d52a2164c4685",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/topbar.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=3 phones=on batt=62",
+        "--device",
+        "brickpro",
+        "--home",
+        "spotlight",
+        "--song",
+        "Night Drive"
+      ],
+      "sha256": "1751fb921f0dc8fbc3654cd5dc9c775c8839299cb9a156a369d51af2877015d3",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/tour-home.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--device",
+        "brickpro",
+        "--tour",
+        "home",
+        "2000",
+        "--tour-music",
+        "--tour-pick",
+        "1"
+      ],
+      "sha256": "545787ea5e0ed85363f7bb7872d2c5ee5b40a4c4c626fcb237a3210206fb5fff",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/tour-language.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--device",
+        "brickpro",
+        "--tour",
+        "lang",
+        "3000",
+        "--tour-pick",
+        "1"
+      ],
+      "sha256": "77d7f312d98e39a3179eae873864f04e012f405a9fc8c5195933850c3de7670b",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/update.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--update"
+      ],
+      "sha256": "37a15741d103060113875a80501046780358fa559cafb90b1ebc524245329588",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/dark/menu.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--menu",
+        "Search Games"
+      ],
+      "sha256": "9b23186269b85569dc5fe0cdc47b4ae6b160a6c2ae1f1733db94f05add86f781",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/dark/shelf-n64.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games"
+      ],
+      "sha256": "7e55756b931bcaf7f0679936780a512c97e7f12b2484539431648e32c324339e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/dark/systems.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--home",
+        "spotlight"
+      ],
+      "sha256": "911673f13ca308ff11555d12ac9a454f20fd3132f9bd57d78fdeedda007335b8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/battery.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=3 batt=62 eta=205 icon=time",
+        "--device",
+        "rgb20s",
+        "--menu",
+        "Battery Icon"
+      ],
+      "sha256": "5388244b3286b8dd18685de30abe065d6d1b75582205a533cd9b8e08b5ee6316",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/cheevos-waiting.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--cheevos-screen",
+        "0",
+        "--cheevos-waiting",
+        "2",
+        "--cheevos-badge",
+        "{card}/Roms/PlayStation/.cheevos/Hagane.set",
+        "b#"
+      ],
+      "sha256": "cd39437d9b3bae1f93c0830a3b789d62ec8b7e76e6a3f966b3ca43884c12a191",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/controls-hotkeys.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games",
+        "--gamecontrols",
+        "2",
+        "PS1",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "b96209f22c0e526c547cbdcd9d57a1b62eff7adc44c0e0787445a112f9838772",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/controls-tab.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games",
+        "--gamemenu",
+        "5",
+        "--gm-tab",
+        "2",
+        "--gm-press",
+        "left,left",
+        "--shot-at",
+        "400",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "05a9b55245bf50a90e3fb098488cc0c939aa11efe9f8faced59d2ab39418df2e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/folders.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games"
+      ],
+      "sha256": "9771af58fa92f60fa8989381aef3252687918fa06fcb0bb961266a7f4406641d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/gamemenu-shader.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games",
+        "--gamemenu",
+        "1",
+        "--gm-tab",
+        "1",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "55f16960c8995b1b575bda2c435f14fb7ddb6bdaea9ebee65546804adff9e75f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/grid-favorites.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games",
+        "--view",
+        "grid"
+      ],
+      "sha256": "5a12d71717d567c32eb8d369e850da7540c1dab6ec92630fef5fe67f462a227f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/hare.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--hare",
+        "http://192.168.1.42",
+        "1 connected",
+        "Tobu Tobu Girl.gb"
+      ],
+      "sha256": "fdd0357c2b9a77da41269c63ecec7b0972d8a479620bfee854b21e209286b1c7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/heat.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--heatpop",
+        "1600"
+      ],
+      "sha256": "5cfa261480a28802d1e323ded47e266a20a964b6067c50418f6f3cfdf2e39cab",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/home-grid.png",
+      "card": "systems",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--home",
+        "grid"
+      ],
+      "sha256": "790bd3ce0d01937827bb8dd9e4db1a51b7303d80d6033695a463af30ee37bfd8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/info.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games",
+        "--info"
+      ],
+      "sha256": "de0e272f687f0a10d1629c71dfa8a71c7d3cb9dd41687c4ab3449b7e5fa4b3a7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/list.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games",
+        "--view",
+        "list"
+      ],
+      "sha256": "d6b72c238b86b826fd834f06abb5de42bc96201e9cbe6a76e26117a94b8df427",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/media.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games",
+        "--media",
+        "page",
+        "--media-art",
+        "{card}/media-art"
+      ],
+      "sha256": "413118ad4f526c0d21ed869365c22681fc27d1d859263f8459dedbac814f9c06",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/menu.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--menu",
+        "Search Games"
+      ],
+      "sha256": "49037294b12974c67fe6d93c59bcc9d19eb1d1d102c247dd6896253f48672c16",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/mp4.png",
+      "card": "media",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games"
+      ],
+      "sha256": "2241d1f5870444a650d678b7e602d3f658f59d2ca98ea89ff278aa28368a402c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/nowplaying.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--nowplaying",
+        "0",
+        "0",
+        "83"
+      ],
+      "sha256": "b913dc4fc04517f8d093d0c9007dc82d5394e7d9cb1936786c26462225964a53",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/scraper.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--scraper-page",
+        "1"
+      ],
+      "sha256": "637a62a9f72fd1e4a1673988123405381cf3663776383815be49190f10a1e70c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/screensaver.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--saver",
+        "--saver-pic",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
+      ],
+      "sha256": "ff8d3eb6693f7365d7edcda443562e55111389daac2de4a59f81145b3fae4c14",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/shelf-n64.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games"
+      ],
+      "sha256": "b320791cba4918bcddd5822204382033ce07739ec9f41823d2e1d31f2b78de03",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/shelf-snes.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--screen",
+        "games"
+      ],
+      "sha256": "cfd136b5525817f8ab19af766e090c60494d9d47eb36a6600cd2ec8477b1c486",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/storage-music.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--storage",
+        "music"
+      ],
+      "sha256": "ceacde807f7c10657829c4afc8a6b0dd43f1f272bb7e087177f61bd2b6e6da1e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/storage-system.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--storage",
+        "system"
+      ],
+      "sha256": "d30366db225311c8fca4c87a3ce6b9ea8ef95de1c6342b4f4966d0c36cc76046",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/storage.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--storage",
+        "main"
+      ],
+      "sha256": "a548971659e58848261646c39239b6f28caf781d9e12004a2bb3c2a47764cfe6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/systems.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--home",
+        "spotlight"
+      ],
+      "sha256": "fde08cdb465d198108f3cafea011693eee522970e5d75579341b1ab305cede15",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/theme.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--look-page",
+        "theme",
+        "0"
+      ],
+      "sha256": "315b2df5eae9f8d40a5ec531b08dea57497c4b6a87d374fbe5abcd75fdcf2b93",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/topbar.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=3 phones=on batt=62",
+        "--device",
+        "rgb20s",
+        "--home",
+        "spotlight",
+        "--song",
+        "Night Drive"
+      ],
+      "sha256": "4520c72648e747ce60722182b04ea160009d27c8f6e442740ed136b9fd76f995",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/tour-home.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--device",
+        "rgb20s",
+        "--tour",
+        "home",
+        "2000",
+        "--tour-music",
+        "--tour-pick",
+        "1"
+      ],
+      "sha256": "af8c7795557c0c517b410cf2458e260d0f1be73cbcaa560a8927061729c7bbc6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/tour-language.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--device",
+        "rgb20s",
+        "--tour",
+        "lang",
+        "3000",
+        "--tour-pick",
+        "1"
+      ],
+      "sha256": "5f28a4518631051ce7fe80b91914ad47a1ac329b9100c66a007c6baffb5213a9",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rgb20s/update.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rgb20s",
+        "--update"
+      ],
+      "sha256": "1790dffc253302a124c17a722b294bbf8f415528a098907d5fd95d180e22fd98",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/dark/menu.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--menu",
+        "Search Games"
+      ],
+      "sha256": "73a327ded9e9aa2b838717f01cd670eee829fa6f9c1158a39a970ced2e3709c8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/dark/shelf-n64.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games"
+      ],
+      "sha256": "7e55756b931bcaf7f0679936780a512c97e7f12b2484539431648e32c324339e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/dark/systems.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--home",
+        "spotlight"
+      ],
+      "sha256": "5e132cc5853c5f3eeb4eb9d2876d801eb1ab988ee98ac3a4864d6fd585bd25ab",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/battery.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=3 batt=62 eta=205 icon=time",
+        "--device",
+        "rg35xxsp",
+        "--menu",
+        "Battery Icon"
+      ],
+      "sha256": "015a0232def5253c24fa5c6982866f4ba11ab7bd0bf1d0eecec440cf42be8e96",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/cheevos-waiting.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--cheevos-screen",
+        "0",
+        "--cheevos-waiting",
+        "2",
+        "--cheevos-badge",
+        "{card}/Roms/PlayStation/.cheevos/Hagane.set",
+        "b#"
+      ],
+      "sha256": "f5fc13f23b0264132e12d908d7816d44ca6d43e3cceef26fd8e2bda96bf0cf11",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/controls-hotkeys.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games",
+        "--gamecontrols",
+        "2",
+        "PS1",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "b96209f22c0e526c547cbdcd9d57a1b62eff7adc44c0e0787445a112f9838772",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/controls-tab.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games",
+        "--gamemenu",
+        "5",
+        "--gm-tab",
+        "2",
+        "--gm-press",
+        "left,left",
+        "--shot-at",
+        "400",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "f461fa15b92dc08d58296ee40efba629766a5388a104243f2c5b5255e5854bb0",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/folders.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games"
+      ],
+      "sha256": "9771af58fa92f60fa8989381aef3252687918fa06fcb0bb961266a7f4406641d",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/gamemenu-shader.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games",
+        "--gamemenu",
+        "1",
+        "--gm-tab",
+        "1",
+        "--backdrop",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Spyro the Dragon (USA).png"
+      ],
+      "sha256": "71a472bc98fac9621acb915c2b209d561260f75f9c8a32bb6e3076bea8314e3a",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/grid-favorites.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games",
+        "--view",
+        "grid"
+      ],
+      "sha256": "5a12d71717d567c32eb8d369e850da7540c1dab6ec92630fef5fe67f462a227f",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/hare.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--hare",
+        "http://192.168.1.42",
+        "1 connected",
+        "Tobu Tobu Girl.gb"
+      ],
+      "sha256": "fdd0357c2b9a77da41269c63ecec7b0972d8a479620bfee854b21e209286b1c7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/heat.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--heatpop",
+        "1600"
+      ],
+      "sha256": "a7878a65241182d0991e50b05712ffa00aa4e8e1617de84f7aadad5ce12dd464",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/home-grid.png",
+      "card": "systems",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--home",
+        "grid"
+      ],
+      "sha256": "96eeb24de5c9072cc9631789deafbcfbf7eed6d7a3faa6a35f24e6afa159a039",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/info.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games",
+        "--info"
+      ],
+      "sha256": "de0e272f687f0a10d1629c71dfa8a71c7d3cb9dd41687c4ab3449b7e5fa4b3a7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/list.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games",
+        "--view",
+        "list"
+      ],
+      "sha256": "d6b72c238b86b826fd834f06abb5de42bc96201e9cbe6a76e26117a94b8df427",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/media.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games",
+        "--media",
+        "page",
+        "--media-art",
+        "{card}/media-art"
+      ],
+      "sha256": "413118ad4f526c0d21ed869365c22681fc27d1d859263f8459dedbac814f9c06",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/menu.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--menu",
+        "Search Games"
+      ],
+      "sha256": "e4dc9084d1a498e47d044d8b3c59bb8a5cc6c46084d81ef2749c261e97a883f8",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/mp4.png",
+      "card": "media",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games"
+      ],
+      "sha256": "2241d1f5870444a650d678b7e602d3f658f59d2ca98ea89ff278aa28368a402c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/nowplaying.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--nowplaying",
+        "0",
+        "0",
+        "83"
+      ],
+      "sha256": "b913dc4fc04517f8d093d0c9007dc82d5394e7d9cb1936786c26462225964a53",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/scraper.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--scraper-page",
+        "1"
+      ],
+      "sha256": "637a62a9f72fd1e4a1673988123405381cf3663776383815be49190f10a1e70c",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/screensaver.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--saver",
+        "--saver-pic",
+        "{art}/Sony_-_PlayStation/Named_Snaps/Metal Gear Solid (USA).png"
+      ],
+      "sha256": "ff8d3eb6693f7365d7edcda443562e55111389daac2de4a59f81145b3fae4c14",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/shelf-n64.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games"
+      ],
+      "sha256": "b320791cba4918bcddd5822204382033ce07739ec9f41823d2e1d31f2b78de03",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/shelf-snes.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--screen",
+        "games"
+      ],
+      "sha256": "cfd136b5525817f8ab19af766e090c60494d9d47eb36a6600cd2ec8477b1c486",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/storage-music.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--storage",
+        "music"
+      ],
+      "sha256": "ceacde807f7c10657829c4afc8a6b0dd43f1f272bb7e087177f61bd2b6e6da1e",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/storage-system.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--storage",
+        "system"
+      ],
+      "sha256": "d30366db225311c8fca4c87a3ce6b9ea8ef95de1c6342b4f4966d0c36cc76046",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/storage.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--storage",
+        "main"
+      ],
+      "sha256": "a548971659e58848261646c39239b6f28caf781d9e12004a2bb3c2a47764cfe6",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/systems.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--home",
+        "spotlight"
+      ],
+      "sha256": "1682c0793501d68fae5174e8abc03b8ba80647ef68818241a1f53453575cc208",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/theme.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--look-page",
+        "theme",
+        "0"
+      ],
+      "sha256": "4ac605c14794cd89919d070b6481194994f0715f9896654198711a5addf062f1",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/topbar.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=3 phones=on batt=62",
+        "--device",
+        "rg35xxsp",
+        "--home",
+        "spotlight",
+        "--song",
+        "Night Drive"
+      ],
+      "sha256": "82917e20d72e40622bc224504d956de5d2234b73f551b26882a312a0e6272e3b",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/tour-home.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--device",
+        "rg35xxsp",
+        "--tour",
+        "home",
+        "2000",
+        "--tour-music",
+        "--tour-pick",
+        "1"
+      ],
+      "sha256": "24f9b267e3daa063a27fc89e0840c10af589b702d055fb454cbaf9facf83c9f7",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/tour-language.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--device",
+        "rg35xxsp",
+        "--tour",
+        "lang",
+        "3000",
+        "--tour-pick",
+        "1"
+      ],
+      "sha256": "5f28a4518631051ce7fe80b91914ad47a1ac329b9100c66a007c6baffb5213a9",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "rg35xxsp/update.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "light",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "rg35xxsp",
+        "--update"
+      ],
+      "sha256": "1790dffc253302a124c17a722b294bbf8f415528a098907d5fd95d180e22fd98",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
+    },
+    {
+      "file": "brickpro/dark/shelf-snes.png",
+      "card": "demo",
+      "args": [
+        "--theme",
+        "dark",
+        "--screen",
+        "systems",
+        "--phase",
+        "3200",
+        "--status",
+        "10:08 24h wifi=off batt=82",
+        "--device",
+        "brickpro",
+        "--screen",
+        "games"
+      ],
+      "sha256": "1c2b9448cec0d628197bf8c7f818be2619b92dd6a1eed8c51dae2b5512e7235b",
+      "source_commit": "290e724316ff8e5ad873c78d983e8b29f4e0b0b3"
     }
   ],
   "capture_note": "Screenshots refreshed separately record their own source_commit; other screenshots use the top-level source_commit."

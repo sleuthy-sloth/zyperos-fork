@@ -380,7 +380,7 @@ static SDL_Texture *icon_of(dl_view *v, const char *key)
 	if (!key || !key[0]) return NULL;
 	for (i = 0; i < v->nicon; i++) if (!strcmp(v->icon[i].key, key)) return v->icon[i].t;
 	if (v->nicon >= (int)(sizeof v->icon / sizeof v->icon[0])) return NULL;
-	snprintf(path, sizeof path, "%s/system-icons/%s-still.png", v->fixture ? "res" : P_ROOT, key);
+	snprintf(path, sizeof path, "%s/system-icons/%s-still.png", v->fixture ? "design/systems" : P_ROOT, key);
 	snprintf(v->icon[v->nicon].key, sizeof v->icon[0].key, "%s", key);
 	if ((v->icon[v->nicon].t = IMG_LoadTexture(v->a->r, path))) {
 		SDL_SetTextureScaleMode(v->icon[v->nicon].t, SDL_ScaleModeNearest);
@@ -1687,7 +1687,7 @@ static void nc_order(dl_view *v, const dl_arrival *it, ui_card_order *o)
 	for (i = 0; i < v->a->sys.count; i++) if (!strcmp(v->a->sys.systems[i].folder, it->folder)) sc = &v->a->sys.systems[i];
 	ui_card_order_set(o, it->game, sc ? sc->accent : CFG_NO_COLOR, false);
 	if (sc && home_art_key(sc->tag)[0])
-		snprintf(art, sizeof art, "%s/system-icons/%s-still.png", v->fixture ? "res" : P_ROOT, home_art_key(sc->tag));
+		snprintf(art, sizeof art, "%s/system-icons/%s-still.png", v->fixture ? "design/systems" : P_ROOT, home_art_key(sc->tag));
 	ui_card_order_game(o, sc ? sc->tag : "", art, NULL);
 }
 

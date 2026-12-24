@@ -139,11 +139,19 @@ describe("limits", () => {
     for (let i = 0; i < 31; i++) last = await tool(tok, s.id, "comment", { id, body: "n" + i });
     expect(JSON.stringify(last)).toMatch(/Too many changes this hour/);
   });
-  it("at most 200 drafts wait", async () => {
+  it("a maintainer's changes have no hourly limit and no minute's limit", async () => {
+    const { tok, sid } = await maintTool();
+    const id = await request({ status: "accepted" });
+    let last;
+    for (let i = 0; i < 65; i++) last = await tool(tok, sid, "comment", { id, body: "n" + i });
+    expect(JSON.stringify(last)).not.toMatch(/Too many/);
+    expect(last.data.draft).toBeTruthy();
+  });
+  it("a maintainer's drafts have no count", async () => {
     const { mid, tok, sid } = await maintTool();
     const id = await request({ status: "accepted" });
     for (let i = 0; i < 200; i++) await env.DB.prepare("INSERT INTO mcp_drafts (person_id, client, tool, args, summary, request_id, created_at) VALUES (?, 'x', 'comment', '{}', 's', ?, 1)").bind(mid, id).run();
-    expect(JSON.stringify(await tool(tok, sid, "comment", { id, body: "one more" }))).toMatch(/200 drafts/);
+    expect((await tool(tok, sid, "comment", { id, body: "one more" })).data.draft).toBeTruthy();
   });
 });
 

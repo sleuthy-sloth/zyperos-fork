@@ -21,6 +21,7 @@
 #include "../src/strength.h"
 
 #include <pthread.h>
+#include <sqlite3.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -194,6 +195,86 @@ static void the_games_table(void)
 
 	db_close(dev);
 	db_close(lib);
+}
+
+/* One number or text from a query on the card's file, through a connection
+ * of the check's own */
+static bool lib_ask(const char *sql, char *out, size_t n)
+{
+	sqlite3 *h = NULL;
+	sqlite3_stmt *st = NULL;
+	bool ok = false;
+
+	out[0] = '\0';
+	if (sqlite3_open_v2(LIB, &h, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, NULL) == SQLITE_OK &&
+	    sqlite3_prepare_v2(h, sql, -1, &st, NULL) == SQLITE_OK) {
+		int rc;
+
+		ok = true;
+		while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
+			const char *t = (const char *)sqlite3_column_text(st, sqlite3_column_count(st) - 1);
+			size_t at = strlen(out);
+
+			snprintf(out + at, n - at, "%s%s", at ? " | " : "", t ? t : "");
+		}
+		ok = rc == SQLITE_DONE;
+	}
+	sqlite3_finalize(st);
+	sqlite3_close(h);
+	return ok;
+}
+
+/* A start reads a folder's titles from their own index and never from the
+ * rows. The rows hold each game's synopsis, and the titles read through them
+ * were the whole database, off the card, at every start: 2049 pages (8.4 MB)
+ * for the 38 folders of a Pixel 2's library of 8589 games, and 81 (0.3 MB)
+ * through the index (2026-12-22). A card from before the index gets it at its
+ * next open, with its rows as they were. */
+static void titles_come_from_their_index(void)
+{
+	db *lib;
+	db_titles t = { 0 };
+	char said[512];
+
+	printf("a folder's titles come from their index:\n");
+	db_shutdown();
+	scrub();
+	/* A card from before: the table as it was made, and no index */
+	ck(lib_ask("CREATE TABLE games(folder TEXT NOT NULL, file TEXT NOT NULL, year TEXT, publisher TEXT,"
+	           " developer TEXT, players TEXT, genres TEXT, esrb TEXT, note TEXT, synopsis TEXT,"
+	           " scraped INTEGER, title TEXT NOT NULL DEFAULT '', renamed INTEGER, es TEXT,"
+	           " PRIMARY KEY(folder, file));", said, sizeof said) &&
+	   lib_ask("INSERT INTO games(folder, file, synopsis, title) VALUES"
+	           " ('NES', 'a.nes', 'long text', 'Alpha'), ('NES', 'b.nes', 'long text', ''),"
+	           " ('NES', 'c.nes', 'long text', 'Gamma'), ('SNES', 'd.sfc', 'long text', 'Delta');",
+	           said, sizeof said), "a card from before the index is made");
+	lib = db_open(LIB, DB_LIBRARY);
+	if (!lib) { ck(0, "it opens"); return; }
+	ck(lib_ask("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='games' AND name='games_titles';",
+	           said, sizeof said) && !strcmp(said, "games_titles"), "its open gives it the titles' index");
+	ck(lib_ask("EXPLAIN QUERY PLAN " DB_TITLES_SQL, said, sizeof said) &&
+	   strstr(said, "COVERING INDEX games_titles") != NULL,
+	   "and the titles' query reads that index alone, never a row");
+	if (!strstr(said, "COVERING INDEX games_titles")) printf("       the plan: %s\n", said);
+	ck(db_titles_load(lib, "NES", &t) && t.n == 2, "a folder's titles are the two it has");
+	ck(db_titles_find(&t, "a.nes") && !strcmp(db_titles_find(&t, "a.nes"), "Alpha") &&
+	   db_titles_find(&t, "c.nes") && !strcmp(db_titles_find(&t, "c.nes"), "Gamma") &&
+	   !db_titles_find(&t, "b.nes") && !db_titles_find(&t, "d.sfc"),
+	   "each with its own, none for the game without one, none from another folder");
+	db_titles_free(&t);
+	ck(db_game_title_fill(lib, "NES", "b.nes", "Beta", true) &&
+	   db_titles_load(lib, "NES", &t) && t.n == 3 && db_titles_find(&t, "b.nes") &&
+	   !strcmp(db_titles_find(&t, "b.nes"), "Beta"), "a title written later is in it");
+	db_titles_free(&t);
+	db_close(lib);
+
+	/* A new card has it from its first open */
+	scrub();
+	lib = db_open(LIB, DB_LIBRARY);
+	ck(lib && lib_ask("SELECT name FROM sqlite_master WHERE type='index' AND name='games_titles';",
+	                  said, sizeof said) && !strcmp(said, "games_titles"), "a new card has the index too");
+	if (lib) db_close(lib);
+	scrub();
 }
 
 static void the_scopes_stay_apart(void)
@@ -699,6 +780,7 @@ int main(void)
 	a_lost_database_self_heals();
 	a_broken_database_is_set_aside();
 	the_games_table();
+	titles_come_from_their_index();
 	the_scopes_stay_apart();
 	boot_env_says_what_the_shell_needs();
 	prefix_scan();

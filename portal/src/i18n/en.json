@@ -1,0 +1,230 @@
+{
+ "{n} comments": {
+  "one": "1 comment",
+  "other": "{n} comments"
+ },
+ "{n} developers are interested": {
+  "one": "1 developer is interested",
+  "other": "{n} developers are interested"
+ },
+ "{n} votes": {
+  "one": "1 vote",
+  "other": "{n} votes"
+ },
+ "{n} requests": {
+  "one": "1 request",
+  "other": "{n} requests"
+ },
+ "{n} requests for \"{q}\"": {
+  "one": "1 request for \"{q}\"",
+  "other": "{n} requests for \"{q}\""
+ },
+ "{n} log files": {
+  "one": "1 log file",
+  "other": "{n} log files"
+ },
+ "added {n} log files": {
+  "one": "added a log file",
+  "other": "added {n} log files"
+ },
+ "added {n} pictures": {
+  "one": "added a picture",
+  "other": "added {n} pictures"
+ },
+ "added {n} videos": {
+  "one": "added a video",
+  "other": "added {n} videos"
+ },
+ "{n} people say it works": {
+  "one": "1 person says it works",
+  "other": "{n} people say it works"
+ },
+ "Logs open for developers whose GitHub account is {days} days old, or once a maintainer lets you in. Yours is {n} days old.": {
+  "one": "Logs open for developers whose GitHub account is {days} days old, or once a maintainer lets you in. Yours is 1 day old.",
+  "other": "Logs open for developers whose GitHub account is {days} days old, or once a maintainer lets you in. Yours is {n} days old."
+ },
+ "problems: each becomes a bug": {
+  "one": "problem: it becomes a bug",
+  "other": "problems: each becomes a bug"
+ },
+ "{n} testers so far.": {
+  "one": "1 tester so far.",
+  "other": "{n} testers so far."
+ },
+ "{n} minutes": {
+  "one": "1 minute",
+  "other": "{n} minutes"
+ },
+ "{n} hours": {
+  "one": "1 hour",
+  "other": "{n} hours"
+ },
+ "{n} days": {
+  "one": "1 day",
+  "other": "{n} days"
+ },
+ "{n} years": {
+  "one": "1 year",
+  "other": "{n} years"
+ },
+ "{n} posts today": {
+  "one": "1 post today",
+  "other": "{n} posts today"
+ },
+ "{n} changes wait for your OK. Approve runs it now, with every check; you can edit the words first.": {
+  "one": "1 change waits for your OK. Approve runs it now, with every check; you can edit the words first.",
+  "other": "{n} changes wait for your OK. Approve runs it now, with every check; you can edit the words first."
+ },
+ "{n} shout-outs wait (one a day for each person).": {
+  "one": "1 shout-out waits (one a day for each person).",
+  "other": "{n} shout-outs wait (one a day for each person)."
+ },
+ "{n} posts wait for ZyperBot (the oldest has waited {age}).": {
+  "one": "1 post waits for ZyperBot (the oldest has waited {age}).",
+  "other": "{n} posts wait for ZyperBot (the oldest has waited {age})."
+ },
+ "No answer after {n} days.": {
+  "one": "No answer after 1 day.",
+  "other": "No answer after {n} days."
+ },
+ "{check}, {n} times": {
+  "one": "{check}, {n} time",
+  "other": "{check}, {n} times"
+ },
+ "{n} have no pull request": {
+  "one": "{n} has no pull request",
+  "other": "{n} have no pull request"
+ },
+ "{n} jobs wait": {
+  "one": "{n} job waits",
+  "other": "{n} jobs wait"
+ },
+ "{n} pull requests": {
+  "one": "{n} pull request",
+  "other": "{n} pull requests"
+ },
+ "{n} pull requests, {age}": {
+  "one": "{n} pull request, {age}",
+  "other": "{n} pull requests, {age}"
+ },
+ "about {n} days": {
+  "one": "about {n} day",
+  "other": "about {n} days"
+ },
+ "failed in {n} gates": {
+  "one": "failed in {n} gate",
+  "other": "failed in {n} gates"
+ },
+ "runs in {n} slots, {age}": {
+  "one": "runs in {n} slot, {age}",
+  "other": "runs in {n} slots, {age}"
+ },
+ "The last {n} train gates": {
+  "one": "The last train gate",
+  "other": "The last {n} train gates"
+ },
+ "posts today": {
+  "one": "post today",
+  "other": "posts today"
+ },
+ "posts wait": {
+  "one": "post waits",
+  "other": "posts wait"
+ },
+ "accepted, nobody on them": {
+  "one": "accepted, nobody on it",
+  "other": "accepted, nobody on them"
+ },
+ "items in progress": {
+  "one": "item in progress",
+  "other": "items in progress"
+ },
+ "open pull requests": {
+  "one": "open pull request",
+  "other": "open pull requests"
+ },
+ "jobs wait": {
+  "one": "job waits",
+  "other": "jobs wait"
+ },
+ "pull requests in trains": {
+  "one": "pull request in a train",
+  "other": "pull requests in trains"
+ },
+ "merges today": {
+  "one": "merge today",
+  "other": "merges today"
+ },
+ "test cards out": {
+  "one": "test card out",
+  "other": "test cards out"
+ },
+ "answers awaited": {
+  "one": "answer awaited",
+  "other": "answers awaited"
+ },
+ "posts": {
+  "one": "post",
+  "other": "posts"
+ },
+ "merges": {
+  "one": "merge",
+  "other": "merges"
+ },
+ "work folders": {
+  "one": "work folder",
+  "other": "work folders"
+ },
+ "Behind {name}: it waits {age} and wants {n} slots.": {
+  "one": "Behind {name}: it waits {age} and wants {n} slot.",
+  "other": "Behind {name}: it waits {age} and wants {n} slots."
+ },
+ "{n} jobs of session {id}": {
+  "one": "{n} job of session {id}",
+  "other": "{n} jobs of session {id}"
+ },
+ "{n} more jobs wait that the report does not list": {
+  "one": "{n} more job waits that the report does not list",
+  "other": "{n} more jobs wait that the report does not list"
+ },
+ "{n} items in progress": {
+  "one": "{n} item in progress",
+  "other": "{n} items in progress"
+ },
+ "{n} sessions, the longest {age}": {
+  "one": "{n} session, {age}",
+  "other": "{n} sessions, the longest {age}"
+ },
+ "{n} sessions stopped at work": {
+  "one": "{n} session stopped at work",
+  "other": "{n} sessions stopped at work"
+ },
+ "{n} new posts": {
+  "one": "{n} new post",
+  "other": "{n} new posts"
+ },
+ "load, on {n} cores": {
+  "one": "load, on {n} core",
+  "other": "load, on {n} cores"
+ },
+ "{n} calls, the last {age} ago": {
+  "one": "{n} call, {age} ago",
+  "other": "{n} calls, the last {age} ago"
+ },
+ "The exchange, {n} messages": {
+  "one": "The exchange, {n} message",
+  "other": "The exchange, {n} messages"
+ },
+ "There is room for {n} more log files here. A .zip counts as one.": {
+  "one": "There is room for {n} more log file here. A .zip counts as one.",
+  "other": "There is room for {n} more log files here. A .zip counts as one."
+ },
+ "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file.": {
+  "one": "There is room for {n} more log file here, and you picked {picked}. Put them in one .zip: it counts as one file.",
+  "other": "There is room for {n} more log files here, and you picked {picked}. Put them in one .zip: it counts as one file."
+ },
+ "{n} log files added. Only the developers working on it and maintainers can open them.": {
+  "one": "{n} log file added. Only the developers working on it and maintainers can open it.",
+  "other": "{n} log files added. Only the developers working on it and maintainers can open them."
+ }
+}

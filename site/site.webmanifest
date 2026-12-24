@@ -1,7 +1,7 @@
 {
   "name": "ZyperOS",
   "short_name": "ZyperOS",
-  "description": "Fast custom firmware for retro handhelds: the GKD Pixel 2, the TrimUI Brick, the TrimUI Smart Pro and the R36S.",
+  "description": "Fast custom firmware for retro handhelds: TrimUI, the R36S and its clones, the GKD Pixel 2 and more.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#e6e4da",

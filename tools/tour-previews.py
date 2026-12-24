@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The tutorial's home screen previews (DESIGN.md 11.10, "The choices").
 
-    tools/tour-previews.py           write res/tour/home-LAYOUT-THEME.png
+    tools/tour-previews.py           write design/illustrations/tour/home-LAYOUT-THEME.png
     tools/tour-previews.py --check   hold the shipped ones to the launcher
 
 The Theme and Home Screen steps show the home screen as the launcher draws
@@ -28,7 +28,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "build-native" / "zyperos"
-OUT = ROOT / "res" / "tour"
+OUT = ROOT / "design" / "illustrations" / "tour"
 WORK = ROOT / "build-native" / "tour-previews"
 STAND_INS = ("Game Boy", "NES", "SNES", "Game Boy Color", "Neo Geo Pocket Color")
 # Grid's preview shows a library of a grid's worth, so it reads as a grid:
@@ -59,13 +59,13 @@ def card(base, stand_ins=STAND_INS):
     if len(rows) != len(stand_ins):
         raise SystemExit("tour-previews: systems.cfg lacks one of " + ", ".join(stand_ins))
     (base / "root" / "systems.cfg").write_text("\n".join(rows) + "\n")
-    (base / "root" / "system-icons").symlink_to(ROOT / "res" / "system-icons", target_is_directory=True)
+    (base / "root" / "system-icons").symlink_to(ROOT / "design" / "systems" / "system-icons", target_is_directory=True)
     return os.environ | {
         "ZYPEROS_HEADLESS": "1", "SDL_VIDEODRIVER": "dummy", "SDL_RENDER_DRIVER": "software",
         "ZYPEROS_ROOT": str(base / "root"), "ZYPEROS_CARD": str(base),
         "ZYPEROS_ROMS": str(base / "Roms"), "ZYPEROS_USERDATA": str(base / "userdata"),
         "ZYPEROS_SHARED": str(base / "shared"), "ZYPEROS_WEB": str(base),
-        "ZYPEROS_FONT": str(ROOT / "res" / "fonts" / "menu.ttf")}
+        "ZYPEROS_FONT": str(ROOT / "design" / "fonts" / "menu.ttf")}
 
 
 def run(env, *args):
@@ -109,17 +109,17 @@ def main():
     for fresh in previews(WORK / "fresh"):
         shipped = OUT / fresh.name
         if not shipped.exists():
-            print("  FAIL res/tour/%s is missing" % fresh.name)
+            print("  FAIL design/illustrations/tour/%s is missing" % fresh.name)
             fails += 1
             continue
         a, b = Image.open(shipped).convert("RGBA"), Image.open(fresh).convert("RGBA")
         if a.size != SIZE:
-            print("  FAIL res/tour/%s is %dx%d, not %dx%d" % ((fresh.name,) + a.size + SIZE))
+            print("  FAIL design/illustrations/tour/%s is %dx%d, not %dx%d" % ((fresh.name,) + a.size + SIZE))
             fails += 1
             continue
         off = sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 4.0
         if off > TOLERANCE:
-            print("  FAIL res/tour/%s is not the launcher's home screen any more (%.1f of 255 "
+            print("  FAIL design/illustrations/tour/%s is not the launcher's home screen any more (%.1f of 255 "
                   "apart): make tour-previews" % (fresh.name, off))
             fails += 1
     if fails:

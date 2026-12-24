@@ -47,6 +47,17 @@ export function zip(names, { attrs = 0, local = null, hidden = [], unicode = nul
   const counted = names.length;
   return new Uint8Array([...loc, ...central, ...u32le(0x06054b50), 0, 0, 0, 0, ...u16le(counted), ...u16le(counted), ...u32le(central.length), ...u32le(off), 0, 0]);
 }
+// A device tree as dtc writes it (version 17): the header, an empty memory
+// reserve map, a root node with a compatible, then its strings. tail: bytes
+// after it, outside the size its header gives
+export function dtb({ compatible = "rockchip,rk3326", tail = [] } = {}) {
+  const pad4 = a => [...a, ...new Array((4 - a.length % 4) % 4).fill(0)];
+  const strings = enc("compatible\0"), value = enc(compatible + "\0");
+  const struct = [...u32be(1), 0, 0, 0, 0, ...u32be(3), ...u32be(value.length), ...u32be(0), ...pad4(value), ...u32be(2), ...u32be(9)];
+  const rsv = 40, at = rsv + 16, strAt = at + struct.length, total = strAt + strings.length;
+  const head = [0xd00dfeed, total, at, strAt, rsv, 17, 16, 0, strings.length, struct.length].flatMap(u32be);
+  return new Uint8Array([...head, ...new Array(16).fill(0), ...struct, ...strings, ...tail]);
+}
 // Each entry a name, or { name, type, data } for a link, a PAX record or a long name
 export async function tarGz(entries) {
   const blocks = [];

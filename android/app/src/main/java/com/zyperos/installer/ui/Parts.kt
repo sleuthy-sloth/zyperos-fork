@@ -298,8 +298,8 @@ fun Ring(z: ZyColors, now: Boolean, done: Boolean, bad: Boolean, number: String?
 
 /**
  * The handhelds' posters on the Handheld step, to scale with each other as the page has them:
- * the site's own (site/devices.json and its posters, copied into the app's assets/3d by
- * installer/tools/site-3d.py). Each poster's frame is [Poster.frameMm] tall, its body
+ * the site's own (site/devices.json and the posters in design/handhelds/models, which the build
+ * puts in the app's assets/3d). Each poster's frame is [Poster.frameMm] tall, its body
  * [Poster.bodyMm]; a handheld with no poster there has its name only.
  */
 class Posters(private val byId: Map<String, Poster>) {
@@ -331,7 +331,7 @@ class Posters(private val byId: Map<String, Poster>) {
 
 /**
  * Zyper, for the moment that matters (the finished screen): the page's own pixel art
- * (res/web/zyper*.svg, copied into the app's assets/zyper), each path in its fill
+ * (res/web/zyper*.svg, which the build puts in the app's assets/zyper), each path in its fill
  */
 class Zyper(private val paths: List<Pair<Color, Path>>, val width: Float, val height: Float) {
     @Composable

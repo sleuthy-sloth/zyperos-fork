@@ -162,8 +162,8 @@ int main(void)
     assert(r);
     theme_set_file(NULL);
     theme_init(APPEAR_LIGHT);
-    assert(ui_init(r,"res/fonts/menu.ttf"));
-    assert(page_fonts_init("res/fonts/menu.ttf"));
+    assert(ui_init(r,"design/fonts/menu.ttf"));
+    assert(page_fonts_init("design/fonts/menu.ttf"));
     systems_cfg cfg;
     assert(cfg_load_systems("config/systems.cfg",&cfg));
     for(int i=0;i<cfg.count;i++) {
@@ -175,11 +175,11 @@ int main(void)
                        {"PS1","PlayStation"},{"N64","Nintendo 64"}};
     home_free(&h);
     home_reset(&h,0,5,0);
-    home_prepare(&h,r,"res",items,5,0,0);
+    home_prepare(&h,r,"design/systems",items,5,0,0);
     assert(h.atlas.tex);
     for(int n=1;n<=5;n++) {
         home_reset(&h,0,n,0);
-        home_prepare(&h,r,"res",items,n,0,0);
+        home_prepare(&h,r,"design/systems",items,n,0,0);
         uint32_t delay=home_draw(&h,r,HOME_SPOTLIGHT,items,n,0,"1 game","Open games",0,true);
         assert(delay>0 && delay<UINT32_MAX);
         assert(home_draw(&h,r,HOME_GALLERY,items,n,0,"1 game","Open games",0,false)==UINT32_MAX);
@@ -269,7 +269,7 @@ int main(void)
     home_item all[CFG_MAX_SYSTEMS];
     for(int i=0;i<cfg.count;i++) all[i]=(home_item){cfg.systems[i].tag,cfg.systems[i].name};
     for(int i=0;i<cfg.count;i++) {
-        home_prepare(&h,r,"res",all,cfg.count,i,1000+i*DS_MS_MOVE);
+        home_prepare(&h,r,"design/systems",all,cfg.count,i,1000+i*DS_MS_MOVE);
         size_t bytes=0; int width,height,stills=0;
         home_texture *atlases[]={&h.atlas,&h.near[0],&h.near[1]};
         /* An atlas: its texture, the first pose, and in RAM its regions */
@@ -291,14 +291,14 @@ int main(void)
     }
     /* Every configured system's still is resident after a few passes, so a
      * scroll never meets a sprite still loading (2026-11-05). */
-    for(int pass=0;pass<8;pass++) home_prepare(&h,r,"res",all,cfg.count,0,20000);
+    for(int pass=0;pass<8;pass++) home_prepare(&h,r,"design/systems",all,cfg.count,0,20000);
     {
         int stills=0;
         for(int j=0;j<HOME_STILLS;j++) if(h.still[j].tex) stills++;
         assert(stills==cfg.count);
         assert(h.atlas.tex && h.near[0].tex && h.near[1].tex);
     }
-    home_prepare(&h,r,"res",items,5,0,10000);
+    home_prepare(&h,r,"design/systems",items,5,0,10000);
     /* Header pixels must never enter the measured status region. */
     SDL_SetRenderDrawColor(r,71,81,91,255); SDL_RenderClear(r);
     assert(home_song_update(&song,true,false,"A long song title with accents é 日本語 and more words beyond the status corner"));
@@ -334,9 +334,9 @@ int main(void)
     /* Home requests must not erase an unrelated game-image request. */
     home_free(&h);
     assert(texload_start());
-    assert(texload_want(42,0,"res/system-icons/GB-still.png",NULL));
+    assert(texload_want(42,0,"design/systems/system-icons/GB-still.png",NULL));
     home_reset(&h,0,5,0);
-    home_prepare(&h,r,"res",items,5,0,0);
+    home_prepare(&h,r,"design/systems",items,5,0,0);
     assert(!h.atlas.tex); /* No main-thread decode while workers exist. */
     bool game_landed=false;
     Uint32 until=SDL_GetTicks()+5000;
@@ -365,7 +365,7 @@ int main(void)
     home_free(&h);
     home_item missing={0};
     missing.key="MISSING"; missing.name="A full name which must remain canonical elsewhere";
-    home_reset(&h,0,1,0); home_prepare(&h,r,"res",&missing,1,0,0);
+    home_reset(&h,0,1,0); home_prepare(&h,r,"design/systems",&missing,1,0,0);
     assert(!h.atlas.tex);
     assert(home_draw(&h,r,HOME_GALLERY,&missing,1,0,"No games","Open games",0,true)==UINT32_MAX);
     assert(home_draw(&h,r,HOME_GALLERY,NULL,0,0,"","",0,true)==UINT32_MAX);

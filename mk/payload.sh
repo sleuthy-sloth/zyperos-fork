@@ -102,31 +102,31 @@ fi
 cp "$ROOT/config/systems.cfg" "$P/"
 # Which core options Core Settings shows (empty / absent = all); src/coreopt_defs.c
 cp "$ROOT/config/coreopts-show.cfg" "$P/coreopts-show.cfg"
-cp "$ROOT/res/system-icons/"*.png "$P/system-icons/" # pixel home atlases and stills
-cp "$ROOT/res/fonts/menu.ttf" "$P/"       # the UI face, and the in-game menu's
-cp "$ROOT/res/fonts/title.ttf" "$P/"      # its SemiBold, the title role's, found beside it
-cp "$ROOT/res/fonts/zh-menu.otf" "$P/"    # 简体中文's faces and 日本語's, beside
-cp "$ROOT/res/fonts/zh-title.otf" "$P/"   # them (tools/cjkfont.py), opened only
-cp "$ROOT/res/fonts/ja-menu.otf" "$P/"    # when Chinese or Japanese is drawn
-cp "$ROOT/res/fonts/ja-title.otf" "$P/"
-cp "$ROOT/res/fonts/ko-menu.ttf" "$P/"
-cp "$ROOT/res/fonts/ko-title.ttf" "$P/"
-cp "$ROOT/res/fonts/hand.ttf" "$P/"       # MP4's tape labels' handwriting, Caveat
-cp "$ROOT/res/singles.png" "$P/"          # MP4's cover for Singles, the loose songs
-cp "$ROOT/res/zyper.png" "$P/"            # Zyper's photo, on About's The name page
+cp "$ROOT/design/systems/system-icons/"*.png "$P/system-icons/" # pixel home atlases and stills
+cp "$ROOT/design/fonts/menu.ttf" "$P/"       # the UI face, and the in-game menu's
+cp "$ROOT/design/fonts/title.ttf" "$P/"      # its SemiBold, the title role's, found beside it
+cp "$ROOT/design/fonts/zh-menu.otf" "$P/"    # 简体中文's faces and 日本語's, beside
+cp "$ROOT/design/fonts/zh-title.otf" "$P/"   # them (design/tools/cjkfont.py), opened only
+cp "$ROOT/design/fonts/ja-menu.otf" "$P/"    # when Chinese or Japanese is drawn
+cp "$ROOT/design/fonts/ja-title.otf" "$P/"
+cp "$ROOT/design/fonts/ko-menu.ttf" "$P/"
+cp "$ROOT/design/fonts/ko-title.ttf" "$P/"
+cp "$ROOT/design/fonts/hand.ttf" "$P/"       # MP4's tape labels' handwriting, Caveat
+cp "$ROOT/design/illustrations/singles.png" "$P/"          # MP4's cover for Singles, the loose songs
+cp "$ROOT/design/brand/zyper-photo.png" "$P/zyper.png"  # Zyper's photo, on About's The name page
 # The interface sounds, every voice (src/uisound.h): the launcher reads them
 # from res/sounds/<voice>/ beside res/web/, and plays nothing without them.
 # The WAVs only, so a .DS_Store left in the folder does not ship.
-for v in "$ROOT"/res/sounds/*/; do
+for v in "$ROOT"/design/sounds/*/; do
 	v=$(basename "$v")
 	mkdir -p "$P/res/sounds/$v"
-	cp "$ROOT/res/sounds/$v/"*.wav "$P/res/sounds/$v/"
+	cp "$ROOT/design/sounds/$v/"*.wav "$P/res/sounds/$v/"
 done
 # Zyper's loading loop over a paused game while a resume loads (src/loadstate.h,
 # DESIGN.md 11.73): Salt & Pepper's frames, which everything over a paused
 # game is drawn in, whatever the theme. plastron's splash has its own.
 mkdir -p "$P/res/loading"
-cp "$ROOT/res/loading/"zyper-*.png "$P/res/loading/"
+cp "$ROOT/design/illustrations/loading/"zyper-*.png "$P/res/loading/"
 # Menu music for a card with none of its own in Menu Music (src/bgm.h): ZyperOS's few
 # free tracks, credited in THIRD-PARTY-LICENSES.md, which goes to Licenses/
 # below. The OGGs only, so a .DS_Store left in the folder does not ship;
@@ -137,7 +137,7 @@ cp "$ROOT/res/bgm/"*.mp3 "$P/res/bgm/"
 # Theme and Home Screen steps read them from res/tour/, and show empty frames
 # without them.
 mkdir -p "$P/res/tour"
-cp "$ROOT/res/tour/"*.png "$P/res/tour/"
+cp "$ROOT/design/illustrations/tour/"*.png "$P/res/tour/"
 # The Shader and Strength lists' pictures (src/shaderdemo.h), made by
 # tools/shaderdemo.c for each panel: the panels of the handhelds the image
 # runs alone, as its build says them (ZYDEV_SHADERDEMO: the Pixel 2's
@@ -158,13 +158,13 @@ done
 # -R for i18n/, the page's words a language (tools/i18n.py), which the
 # launcher answers /i18n.js with in the language that is on.
 cp -R "$ROOT/res/web/"* "$P/res/web/"
-cp "$ROOT/res/fonts/menu.ttf" "$P/res/web/menu.ttf"
-cp "$ROOT/res/fonts/title.ttf" "$P/res/web/title.ttf"
+cp "$ROOT/design/fonts/menu.ttf" "$P/res/web/menu.ttf"
+cp "$ROOT/design/fonts/title.ttf" "$P/res/web/title.ttf"
 # NES Player 2's play page came along in res/web/play, with its words in
 # res/web/i18n (p2d answers /i18n.js from there). p2d serves nothing else
 # outside play/, so the page's faces go in a third time, beside it.
-cp "$ROOT/res/fonts/menu.ttf" "$P/res/web/play/menu.ttf"
-cp "$ROOT/res/fonts/title.ttf" "$P/res/web/play/title.ttf"
+cp "$ROOT/design/fonts/menu.ttf" "$P/res/web/play/menu.ttf"
+cp "$ROOT/design/fonts/title.ttf" "$P/res/web/play/title.ttf"
 # The device has curl and OpenSSL but nothing to trust - see res/ssl/README.md.
 # Without this, every HTTPS request fails verification and achievements never
 # arrive, with an error that reads like the network being down.
@@ -180,8 +180,10 @@ cp "$ROOT/TRADEMARK.md" "$OUT/Licenses/ZyperOS-TRADEMARK.md"
 cp "$ROOT/LICENSES/MIT-TortOS.txt" "$OUT/Licenses/"
 # ...and the Open Font License of the font that is on the card for itself,
 # Caveat, which its license says goes with it
-cp "$ROOT/res/fonts/OFL-NotoSansKR.txt" "$OUT/Licenses/"
+cp "$ROOT/design/fonts/OFL-NotoSansKR.txt" "$OUT/Licenses/"
 cp "$ROOT/LICENSES/OFL-Caveat.txt" "$OUT/Licenses/"
+# ...and PortMaster's, for its info.py (res/portmaster/harbourmaster-info.py)
+cp "$ROOT/LICENSES/MIT-PortMaster.txt" "$OUT/Licenses/"
 # ...and the licenses of the menu music's tracks, which it names
 for f in "$ROOT"/res/bgm/LICENSE-*.txt; do
 	cp "$f" "$OUT/Licenses/menu-music-${f##*/LICENSE-}"
@@ -298,7 +300,7 @@ chmod +x "$P/launch.sh" "$P/zyperos.elf" "$P/diatom" "$P/mp4d"
 # PortMaster's control.txt for the Ports shelf, which launch.sh puts in place
 # before each port, and the installer the shelf runs when PortMaster is not on
 # the card (src/pminstall.h), with its entry's covers and its page's icon
-# (the system art's, res/system-art/original/utility). The devices that
+# (the system art's, design/systems/original/utility). The devices that
 # run ports (the Pixel 2, the Brick and the Smart Pro: HAS_PORTS in their device.sh), each
 # with its own facts for control.txt (sd/<device>/portmaster.txt), which
 # control.txt sources from here.
@@ -308,8 +310,11 @@ if has_helper ports; then
 	mkdir -p "$P/portmaster"
 	cp "$ROOT/res/portmaster/control.txt" "$ROOT/res/portmaster/libgl_ZyperOS.txt" \
 	   "$ROOT/res/portmaster/mod_ZyperOS.txt" "$ROOT/res/portmaster/pm-install.py" \
-	   "$ROOT/res/portmaster/cover-light.png" "$ROOT/res/portmaster/cover-dark.png" \
-	   "$ROOT/res/portmaster/icon.png" "$P/portmaster/"
+	   "$ROOT/res/portmaster/pm-fix.py" "$ROOT/res/portmaster/harbourmaster-info.py" "$P/portmaster/"
+	# Its art under the names the launcher asks for (src/pminstall.h)
+	for f in cover-light cover-dark icon; do
+		cp "$ROOT/design/systems/original/utility/portmaster-$f.png" "$P/portmaster/$f.png"
+	done
 	cp "$ROOT/sd/$DEVICE/portmaster.txt" "$P/portmaster/device.txt"
 	# OpenBOR, the OpenBOR shelf's program (mk/build-openbor.sh), beside the
 	# script its "run:" names (mk/card-scripts.sh put it there), on every
@@ -321,12 +326,12 @@ if has_helper ports; then
 	cp "$VENDOR_DIR/openbor/OpenBOR" "$VENDOR_DIR/openbor/LICENSE" \
 	   "$VENDOR_DIR/openbor/LICENSE.libvpx" "$P/openbor/"
 	chmod +x "$P/openbor/OpenBOR"
-	# Splore's entry art (tools/genpico8-art.py), beside your PICO-8's script
+	# Splore's entry art (design/tools/genpico8-art.py), beside your PICO-8's script
 	# (mk/card-scripts.sh). Never PICO-8 itself: the player brings it into
 	# Bios/PICO-8 (src/pico8.h)
 	mkdir -p "$P/pico8/bin"
-	cp "$ROOT/res/pico8/cover-light.png" \
-	   "$ROOT/res/pico8/cover-dark.png" "$ROOT/res/pico8/icon.png" "$P/pico8/"
+	cp "$ROOT/design/illustrations/pico8/cover-light.png" \
+	   "$ROOT/design/illustrations/pico8/cover-dark.png" "$ROOT/design/illustrations/pico8/icon.png" "$P/pico8/"
 	# and the library it loads before SDL, which draws PICO-8's screen
 	# through the shelf's Shader with its Border (src/p8fx.h)
 	if has_helper p8fx; then cp "$P8FX_SO" "$P/pico8/p8fx.so"; fi

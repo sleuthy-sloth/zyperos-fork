@@ -7,7 +7,7 @@ published: 2026-12-16
 updated: 2026-12-16
 image: dev-page
 image_alt: The Developer (SSH) page: SSH over Wi-Fi Off, Developer Mode On, ssh root@10.42.99.45, this plug's password and 1 key on the card
-related: add-games-gkd-pixel-2, gkd-pixel-2-wifi-adapter, portmaster-gkd-pixel-2
+related: zyperos-add-games, zyperos-wifi-adapter, zyperos-portmaster
 weight: 85
 ---
 <p>A ZyperOS release starts no SSH by itself and carries no keys. Developer Mode is how you get a shell when you want one: you unlock it on the handheld itself, and it gives you SSH as root over the USB cable or Wi-Fi, a set of Developer Tools pages that look inside the handheld, and the logs a bug report needs. The steps are the same on every handheld ZyperOS runs on; the cable is where they differ.</p>
@@ -49,7 +49,7 @@ weight: 85
 
 <h2>SSH over Wi-Fi</h2>
 <p>Turn on <strong>SSH over Wi-Fi</strong> on the Developer (SSH) page. While Wi-Fi is up, SSH then listens on every address, Wi-Fi's and the cable's, and takes a key alone, never the password, as the handheld says when you turn it on. The page shows <code>ssh root@</code> with the Wi-Fi address, and with the handheld's name on that network: <code>zyperos.local</code>, or <code>zyperos-2.local</code> when another handheld there has it. With the switch off, SSH does not run while Wi-Fi is up, so the password never meets a network. Nothing listens on the Link Cable's own network, and a signed-in session keeps Auto Off from turning the handheld off.</p>
-<p>The TrimUI handhelds have Wi-Fi built in; the GKD Pixel 2 and most handhelds on the R36S's card take a <a href="/blog/gkd-pixel-2-wifi-adapter/">USB Wi-Fi adapter</a>.</p>
+<p>The TrimUI handhelds have Wi-Fi built in; the GKD Pixel 2 and most handhelds on the R36S's card take a <a href="/blog/zyperos-wifi-adapter/">USB Wi-Fi adapter</a>.</p>
 
 <h2>Developer Tools</h2>
 <p><strong>MENU &gt; About &gt; Developer Tools</strong> holds pages for looking inside the handheld, in five groups (Input, Output, Hardware, System and Design), in English on every handheld. <kbd>L1</kbd> and <kbd>R1</kbd> go round the groups and <kbd>A</kbd> opens a page; in a page, <kbd>L1</kbd> and <kbd>R1</kbd> go to the group's next one, and <kbd>B</kbd> goes back. Values are read live while a page is open, <kbd>A</kbd> starts a page's test or a slower read, and nothing a test does stays. <kbd>Y</kbd> on any page saves a snapshot, the page's values as text and its picture, in the card's <code>Developer</code> folder.</p>

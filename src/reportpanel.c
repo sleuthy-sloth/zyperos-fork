@@ -2,10 +2,12 @@
 /* Report a Bug's panel. See reportpanel.h; the code's tile is Wi-Fi File
  * Transfer's (src/hotpanel.c), the slab, its rule and its legend every
  * panel's (src/ds/panel.h). I picked the layout in the Report a Bug lab
- * (2026-12-18): its own screen, the code as large as the panel allows, one
- * name, one line, the address, nothing else. Test This Build's three steps
- * in place of the line and the address, and its bar, in the Tests and Pack
- * lab (2026-12-18). */
+ * (2026-12-18): its own screen, a large code, one name, one line, the
+ * address, nothing else. Test This Build's three steps in place of the line
+ * and the address, and its bar, in the Tests and Pack lab (2026-12-18). The
+ * column lined up with the code, in the Report a Bug lab's second round
+ * (2026-12-19): the column floated in the middle of the tile, as wide as the
+ * address, so it touched the panel's edge and lined up with nothing. */
 #include <stdio.h>
 #include <string.h>
 
@@ -29,6 +31,11 @@
 #define RP_PAD       (4 * DS_GRID)
 #define RP_GAP       (2 * DS_GRID)       /* between the column's entries */
 #define RP_COL_GAP   (5 * DS_GRID)       /* between the tile and the column */
+/* The column's least width: the name on one line and the line on two in
+ * English, and air between the address and the panel's edge. The tile is
+ * what is left; on a 4:3 canvas the code is 33 squares of 10 units (37 of 9
+ * with a ticket), where the address's width alone left 11 (10). */
+#define RP_COL_MIN   (52 * DS_GRID)
 #define RP_W         (CANVAS_W - 2 * DS_CAPTION_INSET)
 #define RP_TOP       (12 * DS_GRID)      /* a grid step under the status corner's row */
 #define RP_FOOT      24                  /* off the screen's foot */
@@ -47,7 +54,9 @@
 
 typedef struct {
 	SDL_Rect panel;
-	int      side, module, col_x, col_w, col_y;
+	int      side, module, col_x, col_w;
+	int      col_y;                  /* the column's first line's top */
+	int      foot_y;                 /* the status's room's top: its last line on the code's last row */
 	int      rule_y, legend_cy;
 	char     title[RP_TITLE_LINES][LB_LINE];
 	int      ntitle;
@@ -59,11 +68,29 @@ typedef struct {
 	int      nstep[REPORT_STEPS], step_h[REPORT_STEPS];
 } rp_geom;
 
-/* The status line's words in the column: the tick's room before Logs sent */
+/* The status line's words in the column: a mark's room before Logs sent
+ * and Logs saved on the card */
 static int status_lines(const char *s, bool tick, int col_w, char lines[][LB_LINE])
 {
 	return ui_balance_lines(ui_font(UI_F_META), s, col_w - (tick ? RP_TICK + RP_TICK_GAP : 0), RP_STATUS_LINES,
 	                        lines);
+}
+
+static bool marked(report_logs l)
+{
+	return l == REPORT_LOGS_SENT || l == REPORT_LOGS_SAVED;
+}
+
+/* From a line's top to its capitals' top, and to its baseline (ui_line_y's
+ * rule: the capitals' middle two fifths of the way down the line) */
+static int cap_top_in(ui_font_role role)
+{
+	return ui_font_line(role) * 2 / 5 - ui_cap_height(ui_font(role)) / 2;
+}
+
+static int baseline_in(ui_font_role role)
+{
+	return ui_font_line(role) * 2 / 5 + ui_cap_height(ui_font(role)) / 2;
 }
 
 static void geom(const reportpanel *p, rp_geom *g)
@@ -80,9 +107,10 @@ static void geom(const reportpanel *p, rp_geom *g)
 	g->panel.w = RP_W;
 	inner = g->panel.w - 2 * RP_PAD;
 	/* The column: as wide as the address, which is the same in every
-	 * language and never breaks; the rest goes on more lines in it, so the
-	 * code is as large in every language */
+	 * language and never breaks, and never under RP_COL_MIN; the rest goes
+	 * on more lines in it, so the code is as large in every language */
 	col = ui_text_width(fm, p->addr ? p->addr : "");
+	if (col < RP_COL_MIN) col = RP_COL_MIN;
 	/* The code: a tile as large as is left beside the column and under the
 	 * panel's top, the same whatever the link (it holds still as the ticket
 	 * comes), and the code drawn now in it as large as it holds, whole units
@@ -100,7 +128,8 @@ static void geom(const reportpanel *p, rp_geom *g)
 	g->col_w = g->panel.w - RP_PAD - g->col_x;
 
 	g->ntitle = p->title && *p->title ? ui_balance_lines(fl, p->title, g->col_w, RP_TITLE_LINES, g->title) : 0;
-	g->nline = !p->nsteps && p->line && *p->line ? ui_fill_lines(fm, p->line, g->col_w, RP_LINE_LINES, g->line) : 0;
+	/* balanced, so no word stands alone on the last line */
+	g->nline = !p->nsteps && p->line && *p->line ? ui_balance_lines(fm, p->line, g->col_w, RP_LINE_LINES, g->line) : 0;
 	/* Test This Build's steps: each its disc and its words beside it, as
 	 * tall as the two's taller */
 	for (k = 0; k < p->nsteps && k < REPORT_STEPS; k++) {
@@ -108,32 +137,52 @@ static void geom(const reportpanel *p, rp_geom *g)
 		            ? ui_fill_lines(fm, p->step[k], g->col_w - RP_STEP_D - RP_TICK_GAP, RP_LINE_LINES, g->step[k]) : 0;
 		g->step_h[k] = g->nstep[k] * meta > RP_STEP_D ? g->nstep[k] * meta : RP_STEP_D;
 	}
-	g->nstatus = p->status && *p->status
-	           ? status_lines(p->status, p->logs == REPORT_LOGS_SENT, g->col_w, g->status) : 0;
-	/* Room for the longest of the three, so the column does not move as
-	 * the logs go */
+	g->nstatus = p->status && *p->status ? status_lines(p->status, marked(p->logs), g->col_w, g->status) : 0;
+	/* Room for the longest of them, so nothing moves as the logs go: Test
+	 * This Build's four, and Report a Bug's ways to the card too */
 	{
+		static const str_id ROOM[] = { S_REPORT_SENDING, S_REPORT_SENT, S_REPORT_NOT_SENT, S_REPORT_LIMIT,
+		                                S_REPORT_SAVING, S_REPORT_SAVED, S_REPORT_SAVED_NO_WIFI,
+		                                S_REPORT_NOT_SAVED };
 		char tmp[RP_STATUS_LINES][LB_LINE];
-		int m;
+		int m, i, last = p->nsteps ? 4 : (int)(sizeof ROOM / sizeof ROOM[0]);
 
-		g->status_room = status_lines(T(S_REPORT_SENDING), false, g->col_w, tmp);
-		if ((m = status_lines(T(S_REPORT_SENT), true, g->col_w, tmp)) > g->status_room) g->status_room = m;
-		if ((m = status_lines(T(S_REPORT_NOT_SENT), false, g->col_w, tmp)) > g->status_room) g->status_room = m;
-		if ((m = status_lines(T(S_REPORT_LIMIT), false, g->col_w, tmp)) > g->status_room) g->status_room = m;
-		if (p->status && (m = status_lines(p->status, p->logs == REPORT_LOGS_SENT, g->col_w, tmp)) > g->status_room)
+		g->status_room = 0;
+		for (i = 0; i < last; i++) {
+			bool mark = ROOM[i] == S_REPORT_SENT || ROOM[i] == S_REPORT_SAVED || ROOM[i] == S_REPORT_SAVED_NO_WIFI;
+
+			if ((m = status_lines(T(ROOM[i]), mark, g->col_w, tmp)) > g->status_room) g->status_room = m;
+		}
+		if (p->status && (m = status_lines(p->status, marked(p->logs), g->col_w, tmp)) > g->status_room)
 			g->status_room = m;
 	}
-	/* The column's height, centred on the tile: the name, the line and the
-	 * address or the steps, and the status line while there is one, with
-	 * Test This Build's room for its bar */
-	col_h = g->ntitle * label;
-	if (p->nsteps)
-		for (k = 0; k < p->nsteps && k < REPORT_STEPS; k++) col_h += RP_GAP + g->step_h[k];
-	else
-		col_h += RP_GAP + g->nline * meta + RP_GAP + meta;
-	if (p->logs != REPORT_LOGS_NONE) col_h += RP_GAP + g->status_room * meta + (p->nsteps ? RP_GAP + DS_BAR : 0);
-	g->col_y = RP_PAD + (g->side - col_h) / 2;
-	if (g->col_y < RP_PAD) g->col_y = RP_PAD;
+	/* The column lined up with the code: the first line's capitals' top on
+	 * its first row, and the status's room at the foot, its last line's
+	 * baseline on its last row (Test This Build's bar's foot there instead).
+	 * Words too long for the two to fit apart put the status under the
+	 * rest, and the panel grows to hold it. */
+	{
+		int cn = hotpanel_code_modules(p->qr), q0, q1, top_h, foot_h;
+
+		q0 = RP_PAD + (g->side - cn * g->module) / 2;
+		q1 = q0 + cn * g->module;
+		g->col_y = q0 - cap_top_in(g->ntitle ? UI_F_LABEL : UI_F_META);
+		if (g->col_y < RP_PAD) g->col_y = RP_PAD;
+		top_h = g->ntitle * label;
+		if (p->nsteps)
+			for (k = 0; k < p->nsteps && k < REPORT_STEPS; k++) top_h += RP_GAP + g->step_h[k];
+		else
+			top_h += RP_GAP + g->nline * meta + RP_GAP + meta;
+		if (!g->ntitle) top_h -= RP_GAP;
+		col_h = top_h;
+		if (p->logs != REPORT_LOGS_NONE) {
+			foot_h = g->status_room * meta + (p->nsteps ? RP_GAP + DS_BAR : 0);
+			g->foot_y = p->nsteps ? q1 - foot_h : q1 - baseline_in(UI_F_META) - (g->status_room - 1) * meta;
+			if (g->foot_y < g->col_y + top_h + RP_GAP) g->foot_y = g->col_y + top_h + RP_GAP;
+			col_h = g->foot_y + foot_h - g->col_y;
+		}
+		col_h += g->col_y - RP_PAD;
+	}
 
 	g->rule_y = RP_PAD + (g->side > col_h ? g->side : col_h) + RP_GAP;
 	g->legend_cy = g->rule_y + DS_RULE + RP_GAP + KEYHINTS_ROW / 2;
@@ -145,6 +194,7 @@ static void geom(const reportpanel *p, rp_geom *g)
 	if (g->panel.y + g->panel.h > ZYPEROS_SCREEN_H - RP_FOOT) g->panel.y = ZYPEROS_SCREEN_H - RP_FOOT - g->panel.h;
 	g->col_x += g->panel.x;
 	g->col_y += g->panel.y;
+	g->foot_y += g->panel.y;
 	g->rule_y += g->panel.y;
 	g->legend_cy += g->panel.y;
 }
@@ -239,11 +289,17 @@ void reportpanel_draw(SDL_Renderer *r, const reportpanel *p, bool lift)
 		int x = g.col_x;
 		SDL_Color c = UI_TEXT_DIM;
 
-		y += RP_GAP;
+		/* at the foot of its room, its last line on the code's last row */
+		y = g.foot_y + (g.status_room - g.nstatus) * meta;
 		if (p->logs == REPORT_LOGS_SENT) {
 			/* a tick, then the words, both in **accent-ink** */
 			c = ui_col(theme()->accent_ink, 255);
 			ui_glyph_draw(r, UI_GLYPH_CHECK, x + RP_TICK / 2, y + meta / 2, RP_TICK, c);
+			x += RP_TICK + RP_TICK_GAP;
+		} else if (p->logs == REPORT_LOGS_SAVED) {
+			/* the to-card mark, then the words, both in **text-soft** */
+			c = UI_TEXT_SOFT;
+			ui_glyph_draw(r, UI_GLYPH_TO_CARD, x + RP_TICK / 2, y + meta / 2, RP_TICK, c);
 			x += RP_TICK + RP_TICK_GAP;
 		} else if (p->logs == REPORT_LOGS_LIMIT) {
 			c = ui_col(theme()->warning, 255);
@@ -255,7 +311,7 @@ void reportpanel_draw(SDL_Renderer *r, const reportpanel *p, bool lift)
 		if (p->bar && p->logs == REPORT_LOGS_SENDING) {
 			int pc = p->percent < 0 ? 0 : p->percent > 100 ? 100 : p->percent;
 
-			ds_bar(r, g.col_x, y + RP_GAP, g.col_w, g.col_w * pc / 100, 255);
+			ds_bar(r, g.col_x, g.foot_y + g.status_room * meta + RP_GAP, g.col_w, g.col_w * pc / 100, 255);
 		}
 	}
 	/* The rule in **edge** and the button hints centred at the foot, as

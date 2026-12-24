@@ -5,14 +5,15 @@
 // when that release comes out (NULL: this season).
 import { now } from "./db.js";
 import { queueShout, syncRole, releaseThanks, safe } from "./discord.js";
+import { tk } from "./i18n.js";
 
 export const RANKS = [
-  { name: "Pup", at: 0 },
-  { name: "Barker", at: 50 },
-  { name: "Fetcher", at: 200, needs: "one confirmed deed" },
-  { name: "Tracker", at: 600, needs: "a bug fixed in a release, or a test report with logs" },
-  { name: "Guard Dog", at: 1500, needs: "two kinds of help: bugs, ideas, tests or code" },
-  { name: "Pack Leader", at: 4000, needs: "three kinds of help, in two seasons" },
+  { name: tk("Pup"), at: 0 },
+  { name: tk("Barker"), at: 50 },
+  { name: tk("Fetcher"), at: 200, needs: tk("one confirmed deed") },
+  { name: tk("Tracker"), at: 600, needs: tk("a bug fixed in a release, or a test report with logs") },
+  { name: tk("Guard Dog"), at: 1500, needs: tk("two kinds of help: bugs, ideas, tests or code") },
+  { name: tk("Pack Leader"), at: 4000, needs: tk("three kinds of help, in two seasons") },
 ];
 const GATES = [
   () => true, () => true,
@@ -28,16 +29,16 @@ export function rankOf(all, f) {
 }
 
 export const TOYS = {
-  ball: { name: "Tennis Ball", why: "Your first bug, accepted" },
+  ball: { name: tk("Tennis Ball"), why: tk("Your first bug, accepted") },
   // Named in the idea's own shout-out, not one of its own
-  frisbee: { name: "Frisbee", why: "An idea of yours shipped" },
-  rope: { name: "Rope", why: "Tested 3 rcs in a row" },
-  stick: { name: "Stick", why: "Tested 5 handhelds" },
-  tag: { name: "Collar Tag", why: "Your first PR merged", big: true },
-  gold: { name: "Gold Ball", why: "Top 3 of a season", big: true },
+  frisbee: { name: tk("Frisbee"), why: tk("An idea of yours shipped") },
+  rope: { name: tk("Rope"), why: tk("Tested 3 rcs in a row") },
+  stick: { name: tk("Stick"), why: tk("Tested 5 handhelds") },
+  tag: { name: tk("Collar Tag"), why: tk("Your first PR merged"), big: true },
+  gold: { name: tk("Gold Ball"), why: tk("Top 3 of a season"), big: true },
   // Hidden: shows only for the people who have it
-  founding: { name: "Founding Pack", why: "Helped before the Board", hidden: true },
-  duck: { name: "Squeaky Duck", why: "Found a crash", secret: true, big: true },
+  founding: { name: tk("Founding Pack"), why: tk("Helped before the Board"), hidden: true },
+  duck: { name: tk("Squeaky Duck"), why: tk("Found a crash"), secret: true, big: true },
 };
 
 // The most of each kind one person earns in a day

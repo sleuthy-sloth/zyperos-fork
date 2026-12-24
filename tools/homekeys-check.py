@@ -90,11 +90,11 @@ def card(base, n):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / ('Example.' + f[7].split(',')[0])).touch()
     (base / 'ZyperOS/systems.cfg').write_text('\n'.join(rows) + '\n')
-    (base / 'ZyperOS/system-icons').symlink_to(ROOT / 'res/system-icons', target_is_directory=True)
+    (base / 'ZyperOS/system-icons').symlink_to(ROOT / 'design/systems/system-icons', target_is_directory=True)
     env = dict(os.environ, ZYPEROS_ROOT=str(base / 'ZyperOS'), ZYPEROS_CARD=str(base),
                ZYPEROS_ROMS=str(base / 'Roms'), ZYPEROS_USERDATA=str(base / 'userdata'),
                ZYPEROS_SHARED=str(base / 'shared'), ZYPEROS_WEB=str(base / 'web'),
-               ZYPEROS_FONT=str(ROOT / 'res/fonts/menu.ttf'))
+               ZYPEROS_FONT=str(ROOT / 'design/fonts/menu.ttf'))
     for kv in ('tour.done=1', 'home=grid'):
         subprocess.run([str(BINARY), '--set', kv], env=env, check=True, stdout=subprocess.DEVNULL)
     return env

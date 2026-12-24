@@ -96,18 +96,18 @@ launch video (`src/r36s`) sets its captions in it. It is not committed.
 
 ## Sound effects
 
-`public/audio/ui/*.wav` are the launcher's own interface sounds, `res/sounds/wood/`, the
-default UI Sounds. `tools/gensounds.py` synthesizes them from the tones in
-`tools/designdef.py`; they are ZyperOS's, under its license (GPL-3.0). The tour
+`public/audio/ui/*.wav` are the launcher's own interface sounds, `design/sounds/wood/`, the
+default UI Sounds. `design/tools/gensounds.py` synthesizes them from the tones in
+`design/tools/designdef.py`; they are ZyperOS's, under its license (GPL-3.0). The tour
 plays them where a press is seen on the screen (`src/sounds.ts`).
 
 ## Pictures
 
 - The footage is the launcher's own frames (`footage/takes.py`), and the device
-  is `tools/build-pixel2-model.py`'s model (`device/render-device.py`), and the
+  is `design/tools/build-pixel2-model.py`'s model (`device/render-device.py`), and the
   1.0.6 video's TrimUI Brick `tools/build-brick-model.py`'s (a reconstruction
   from its published outline, none of TrimUI's marks on it); the fonts
-  are `res/fonts` (Lexend, Noto Sans JP and SC: OFL), the lockups `res/readme`.
+  are `design/fonts` (Lexend, Noto Sans JP and SC: OFL), the lockups `res/readme`.
 - File Transfer's page in the 1.0.6 video is `res/web`, ZyperOS's own, shot in
   a browser (`footage/portal-pages.py`) over freeware and homebrew names.
 - The games' box art and screenshots on the sample card come from the

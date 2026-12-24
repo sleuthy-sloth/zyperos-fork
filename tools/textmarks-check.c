@@ -118,7 +118,7 @@ int main(void)
 	if (SDL_Init(0) != 0) return 1;
 	out = SDL_CreateRGBSurfaceWithFormat(0, W, H, 32, SDL_PIXELFORMAT_ARGB8888);
 	r = out ? SDL_CreateSoftwareRenderer(out) : NULL;
-	if (!r || !ui_init(r, "res/fonts/menu.ttf")) {
+	if (!r || !ui_init(r, "design/fonts/menu.ttf")) {
 		fprintf(stderr, "FAIL the launcher's faces would not open\n");
 		return 1;
 	}

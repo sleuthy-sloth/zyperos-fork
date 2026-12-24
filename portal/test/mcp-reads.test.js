@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, signedIn, request } from "./helpers.js";
+import { dtb } from "./fixtures.js";
 import { toolToken, session, tool } from "./oauth-helpers.js";
 
 beforeEach(wipe);
@@ -71,6 +72,19 @@ describe("get_item: pictures, videos and Helpful", () => {
     const c = (await tool(m.tok, m.sid, "get_item", { id })).data.item.comments[0];
     expect(c.helpful).toBe(0);
     expect(c.pictures).toBeUndefined();
+  });
+});
+
+describe("get_item: logs", () => {
+  it("lists a device tree the reporter added with the logs, by name and size", async () => {
+    const m = await as("tarik", { github: "tarikbc", maint: true });
+    const [a, pid] = await signedIn("xuan");
+    const id = await request({ status: "accepted", kind: "bug", person_id: pid });
+    const fd = new FormData(); fd.append("file", new File([dtb()], "rk3326-r36s-linux.dtb"));
+    expect((await call(`/board/${id}/logs`, { method: "POST", cookie: a, body: fd })).status).toBe(303);
+    const logs = (await tool(m.tok, m.sid, "get_item", { id })).data.item.logs;
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ name: "rk3326-r36s-linux.dtb", size: dtb().length });
   });
 });
 

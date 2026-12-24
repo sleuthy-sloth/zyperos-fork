@@ -13,6 +13,13 @@ on:
   pull_request:
     paths:
       - installer/**
+      # What its page takes from the rest of the repository at build time
+      # (installer/tools/design-files.py)
+      - design/fonts/**
+      - design/handhelds/models/**
+      - res/web/*.svg
+      - site/pixel2.js
+      - site/devices.json
       # The installers' shared data, which the tests hold to the tables
       - android/app/src/main/assets/installer-data.json
       # What the tests hold each handheld's row to: its image's card layout
@@ -34,7 +41,7 @@ jobs:
       run:
         working-directory: installer/src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: System libraries
         run: |
           sudo apt-get update
@@ -43,6 +50,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
+      # The page's fonts, marks and 3D handhelds, from design/, res/web and
+      # site/ (Tauri's own build runs it too; cargo's alone does not)
+      - name: The page's files
+        run: python3 ../tools/design-files.py
       - name: Tests
         run: cargo test --locked
       - name: Packages
@@ -52,7 +63,7 @@ jobs:
           out=$(target/release/zyperos-installer --list)
           echo "$out"
           test "$(echo "$out" | tr -d '[:space:]')" = "[]"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-linux
           path: |
@@ -65,10 +76,12 @@ jobs:
       run:
         working-directory: installer/src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
+      - name: The page's files
+        run: python ../tools/design-files.py
       - name: Tests
         run: cargo test --locked
       - name: Portable exe
@@ -79,7 +92,7 @@ jobs:
           $out = (& .\target\release\zyperos-installer.exe --list | Out-String)
           Write-Output $out
           if (($out -replace '\s', '') -ne '[]') { throw "a disk was listed on the runner" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-windows
           path: installer/src-tauri/target/release/zyperos-installer.exe

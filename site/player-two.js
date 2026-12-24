@@ -1,6 +1,8 @@
 /* Star Trail is an original local game, not emulation or a device connection. */
 (() => {
   'use strict';
+  // The page's language's words for the ones this script writes (mk/site_i18n.py; none on the English page)
+  const t = (() => { let w = {}; try { w = JSON.parse(document.getElementById('page-words')?.textContent || '{}'); } catch { /* English */ } return s => w[s] || s; })();
   const section = document.querySelector('.player-two');
   if (!section) return;
   const phone = section.querySelector('.p2-phone');
@@ -13,12 +15,17 @@
   const screens = canvases.map(canvas => canvas.getContext('2d'));
   const handheld = section.querySelector('.p2-handheld');
   const handheldScreen = section.querySelector('[data-p2-screen="handheld"]');
-  // The handheld the hero picked (site/devices.json, in #device-data): each
-  // one has its poster and canvas here (mk/site_devices.py), the chosen one
-  // shown. Its model loads the first time it is chosen while the section is
-  // in view; one that fails leaves its poster and the plain game screen.
+  // The handheld the page follows (<html data-device>, set by landing.js from
+  // the hero, ?device= or #<id>, or the last visit; site/devices.json, in
+  // #device-data): each one has its poster and canvas here
+  // (mk/site_devices.py), the chosen one shown. Its model loads the first time
+  // it is chosen while the section is in view; one that fails leaves its
+  // poster and the plain game screen.
   const deviceList = JSON.parse(document.querySelector('#device-data')?.textContent || '{"devices":[]}').devices;
-  const chosen = () => document.querySelector('input[name="device"]:checked')?.value || deviceList[0]?.id;
+  const chosen = () => {
+    const id = document.documentElement.dataset.device;
+    return deviceList.some(d => d.id === id) ? id : deviceList[0]?.id;
+  };
   const views = new Map();
   let modelView = null, modelWanted = false;
   const frame = document.createElement('canvas');
@@ -48,7 +55,7 @@
     showInputs();
   }
   function showControls(message) {
-    play.replaceChildren(document.createTextNode(complete ? 'Play again' : running ? 'Pause demo' : started ? 'Resume demo' : 'Start demo'));
+    play.replaceChildren(document.createTextNode(complete ? t('Play again') : running ? t('Pause demo') : started ? t('Resume demo') : t('Start demo')));
     const symbol = document.createElement('span');
     symbol.setAttribute('aria-hidden', 'true'); symbol.textContent = running ? 'Ⅱ' : '▷'; play.append(symbol);
     play.disabled = motionBlocked;
@@ -57,7 +64,7 @@
   }
   function showScore() {
     progress.replaceChildren(document.createTextNode(`${score} / 8`));
-    const label = document.createElement('span'); label.textContent = 'stars'; progress.append(label);
+    const label = document.createElement('span'); label.textContent = t('stars'); progress.append(label);
   }
   function stop(message) {
     running = false;
@@ -75,14 +82,14 @@
     players = [{ x: 49, y: 202, moving: false }, { x: 252, y: 207, moving: false }];
     stars = starLayout.map(([x, y, owner]) => ({ x, y, owner, found: false }));
     showScore();
-    showControls(motionBlocked ? 'Use Play motion above to start.' : 'Start the demo. You are the green player.');
+    showControls(motionBlocked ? t('Press Play under the handhelds at the top to start.') : t('Start the demo. You are the green player.'));
     draw();
   }
   function start() {
     if (motionBlocked || document.hidden || !visible) return;
     if (complete) fresh();
     running = true; started = true; previous = 0; accumulator = 0;
-    showControls('Collect the four green stars.');
+    showControls(t('Collect the four green stars.'));
     raf = requestAnimationFrame(tick);
   }
   function toggle() { if (running) stop('Paused. Resume when you are ready.'); else start(); }
@@ -113,7 +120,7 @@
     }
     if (score === stars.length) {
       complete = true;
-      stop('All eight stars collected. You did it together.');
+      stop(t('All eight stars collected. You did it together.'));
     }
   }
   function tick(time) {
@@ -216,7 +223,8 @@
       handheld.dataset.p2Model = 'ready';
     } catch { modelFallback(id); }
   }
-  document.querySelectorAll('input[name="device"]').forEach(input => input.addEventListener('change', () => { if (modelWanted) loadModel(); }));
+  new MutationObserver(() => { if (modelWanted) loadModel(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-device'] });
 
   function press(source, input) {
     const alreadyHeld = inputIs(input);
@@ -260,20 +268,20 @@
   phone.addEventListener('focusout', event => { if (!phone.contains(event.relatedTarget)) releaseAll(); });
   play.addEventListener('click', () => { toggle(); if (running) phone.focus({ preventScroll: true }); });
   reset.addEventListener('click', fresh);
-  window.addEventListener('blur', () => { if (running) stop('Paused when you left the page.'); else releaseAll(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop('Paused when you left the page.'); });
+  window.addEventListener('blur', () => { if (running) stop(t('Paused when you left the page.')); else releaseAll(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(t('Paused when you left the page.')); });
   document.addEventListener('zyperos-motion', event => {
     motionBlocked = Boolean(event.detail?.paused) && !reduce.matches;
-    if (event.detail?.paused) stop(motionBlocked ? 'Use Play motion above to resume.' : 'Motion is paused. Select Start to play.');
+    if (event.detail?.paused) stop(motionBlocked ? t('Press Play under the handhelds at the top to resume.') : t('Motion is paused. Select Start to play.'));
     else showControls('Select Start to play.');
   });
   reduce.addEventListener('change', () => {
     motionBlocked = document.documentElement.classList.contains('motion-paused') && !reduce.matches;
-    stop('Motion settings changed. Select Start to play.');
+    stop(t('Motion settings changed. Select Start to play.'));
   });
   if ('IntersectionObserver' in window) new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
-    if (!visible && running) stop('Paused while the demo is out of view.');
+    if (!visible && running) stop(t('Paused while the demo is out of view.'));
   }, { threshold: 0 }).observe(section.querySelector('.p2-stage'));
   phone.tabIndex = 0;
   section.querySelector('.p2-demo-actions').hidden = false;

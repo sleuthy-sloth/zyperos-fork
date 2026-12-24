@@ -184,7 +184,7 @@ int main(void)
 	r = SDL_CreateSoftwareRenderer(screen);
 	theme_set_file(NULL);
 	theme_init(APPEAR_LIGHT);
-	if (!r || !ui_init(r, "res/fonts/menu.ttf") || !page_fonts_init("res/fonts/menu.ttf")) {
+	if (!r || !ui_init(r, "design/fonts/menu.ttf") || !page_fonts_init("design/fonts/menu.ttf")) {
 		printf("FAIL: no renderer or fonts\n");
 		return 1;
 	}

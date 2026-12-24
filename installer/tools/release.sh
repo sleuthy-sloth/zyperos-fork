@@ -30,6 +30,10 @@ if cargo tauri --version >/dev/null 2>&1; then TAURI="cargo tauri"; else TAURI="
 
 say "ZyperOS's design"
 tools/check-design.sh
+# The page's fonts, marks and 3D handhelds, from design/, res/web and site/
+# (tools/design-files.py): here, before the Docker builds, which see only
+# this folder
+python3 tools/design-files.py
 
 # THIRD-PARTY.md names what the apps are built from: made again from
 # Cargo.lock, it must be the committed file, or the release would ship a list
@@ -74,9 +78,11 @@ if [ -z "$(docker images -q zyperos-installer-linux)" ]; then
 fi
 # By its ID: OrbStack won't run an amd64 image by name on an Apple Silicon Mac
 IMAGE=$(docker images --no-trunc -q zyperos-installer-linux | head -1)
+# Its files are in ui/ already (above): the image has no Python, and no
+# design/ to take them from, so tauri.conf.json's beforeBuildCommand is off
 docker run --rm -v "$ROOT":/src -v zyperos-installer-cargo-linux:/root/.cargo/registry \
 	-w /src/src-tauri -e CARGO_TARGET_DIR=target/linux \
-	"$IMAGE" cargo tauri build --bundles deb,rpm
+	"$IMAGE" cargo tauri build --bundles deb,rpm --config '{"build":{"beforeBuildCommand":""}}'
 BUNDLE=src-tauri/target/linux/release/bundle
 # Named zyperos-installer by tauri.linux.conf.json: Tauri makes the package's
 # name from the product's, and "ZyperOS" would come out as zyper-os

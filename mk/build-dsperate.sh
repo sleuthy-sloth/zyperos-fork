@@ -16,7 +16,7 @@
 # (dsperate_frameskip, auto by default) is the change our first patch made,
 # folded in upstream; it leaves out exactly the frames ours did for Diatom's
 # frameskip=late and frameskip=steady (a frame-for-frame check, 2026-11-16).
-# Plus eight patches of ours (below).
+# Plus nine patches of ours (below).
 #
 # PGO: DSperate commits a GCC profile with each release, made with GCC 13.3 on
 # Ubuntu 24.04 (its CI), and the wrapper's build.sh applies it. A profile only
@@ -150,6 +150,20 @@
 # libretro.cpp changes. mk/dsperate-zipcache-check.sh loads a zip beside
 # 2.5 GB of unpacked games and holds the core to it.
 #
+# The ninth, mk/patches/dsperate-lr-unload-jit.patch: as a game unloaded, the
+# wrapper only detached the JIT (jit::detach), which marks the game's
+# translated blocks dead and keeps them, their records on the heap and their
+# code in the 64 MiB arena, until the arena or the block count fills up and
+# DSperate drops them all at once. Diatom keeps this core loaded between
+# games, so each DS game played stayed in memory: on my R36S, five Mario Kart
+# DS starts in one Diatom, its heap grew about 7 MB a start (17,000 blocks of
+# 432 bytes) and the arena's pages 4.5 MB (2026-12-22). DSperate's own
+# frontend drops them (jit::flush_all) before it boots another game, and the
+# wrapper's retro_reset does too; the patch does the same before the detach.
+# Only libretro.cpp changes. mk/dsperate-unload-check.sh plays one game six
+# times on the loaded core and holds every game after the first to leave no
+# JIT block on the heap and no arena page behind.
+#
 # The result is checked before it is installed: no unversioned undefined
 # symbol (it would not dlopen), and nothing newer than plastron's glibc 2.42
 # and libstdc++ 6.0.34 (GLIBCXX_3.4.34). It needs GLIBC_2.38 and GLIBCXX_3.4.30
@@ -166,6 +180,7 @@
 # launcher reads it (src/dsbios.h, DSB_FREEBIOS), is the core's, and the core
 # refuses a state of another BIOS just where the launcher says it will.
 # And mk/dsperate-zipcache-check.sh: the cap on its unpacked zips. And
+# mk/dsperate-unload-check.sh: what a game leaves once unloaded. And
 # mk/dsperate-mic-check.sh: the DS's microphone. The wrapper takes samples
 # through libretro's microphone (RETRO_ENVIRONMENT_GET_MICROPHONE_INTERFACE),
 # opened the first time a game reads it, and Diatom's (diatom/src/mic.c) is
@@ -184,7 +199,7 @@ SRC=${SRC:-/tmp/zyperos-dsperate-lr}
 REPO=${DSPERATE_LR:-https://github.com/thwonp/dsperate-lr.git}
 LR=27b9d76fb4c900d29f9629806f316527b5da90c2   # the wrapper's newest, which pins DSperate v3.3.0
 DS=ecb27c96a80dd2c4bf31a0316f9eef9354d73e04   # DSperate v3.4.1, in place of that pin
-SHA=0361a61a571ce61d34d3c8407cc71a6c288cf808c7bd9efc449d6ec03763093b
+SHA=a04aeb3a0e4f325d1029a652fb7c5a46836f607e7c36b690ae4b495259c24dce
 IMAGE=dsperate-lr-cross
 PLAT=linux/amd64
 
@@ -207,6 +222,7 @@ git -C "$SRC" apply "$ROOT/mk/patches/dsperate-lr-ext-bg.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/dsperate-lr-frame-direct.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/dsperate-lr-bands.patch"
 git -C "$SRC" apply "$ROOT/mk/patches/dsperate-lr-zip-cache.patch"
+git -C "$SRC" apply "$ROOT/mk/patches/dsperate-lr-unload-jit.patch"
 docker image inspect $IMAGE >/dev/null 2>&1 ||
 	docker build --platform $PLAT -q -t $IMAGE "$SRC" >/dev/null
 
@@ -233,6 +249,8 @@ sh "$ROOT/mk/dsperate-state-check.sh" "$SO"
 sh "$ROOT/mk/dsperate-bios-check.sh" "$SO"
 # The 2 GB of unpacked zips (the eighth)
 sh "$ROOT/mk/dsperate-zipcache-check.sh" "$SO"
+# Nothing of a game left in the loaded core after it (the ninth)
+sh "$ROOT/mk/dsperate-unload-check.sh" "$SO"
 # The microphone a game hears, Diatom's (the Microphone hotkey)
 sh "$ROOT/mk/dsperate-mic-check.sh" "$SO"
 GOT=$(shasum -a 256 "$SO" | cut -d' ' -f1)
@@ -244,7 +262,7 @@ if [ "$GOT" != "$SHA" ]; then
 fi
 mkdir -p "$ROOT/vendor/cores"
 cp "$SO" "$ROOT/vendor/cores/"
-echo "  built  dsperate (dsperate-lr ${LR%${LR#???????}}, DSperate v3.4.1) + PGO + thread layout + language + clock + extended BG runs + direct frames + two 3D bands + zip cache cap, untuned ARMv8.0"
+echo "  built  dsperate (dsperate-lr ${LR%${LR#???????}}, DSperate v3.4.1) + PGO + thread layout + language + clock + extended BG runs + direct frames + two 3D bands + zip cache cap + JIT dropped at unload, untuned ARMv8.0"
 echo "  sha256 $GOT"
 # Which patches are in it, for mk/payload.sh to hold it to: the 1.0.1 images
 # shipped a core built before the language patch (mk/core-stamp.sh)

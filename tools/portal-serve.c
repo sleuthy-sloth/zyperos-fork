@@ -6,11 +6,12 @@
  *     make build-native/portal-serve
  *     build-native/portal-serve CARD WEB [usb] [update=off|on|test|ready|system] [space=FREE/TOTAL] [lang=CODE]
  *                                         [folders=WORD] [card2=SLOT] [space2=FREE/TOTAL]
+ *                                         [report=BOARD]
  *     build-native/portal-serve CARD WEB games
  *
  * CARD holds Roms/, Music/, Bios/, Saves/ and the rest as a card does,
  * ZyperOS/systems.cfg for the consoles' colors and icons, and
- * ZyperOS/system-icons for the pictures (res/system-icons); WEB is res/web
+ * ZyperOS/system-icons for the pictures (design/systems/system-icons); WEB is res/web
  * with the two fonts beside it, as mk/payload.sh lays it out. "usb" serves
  * the page as the USB cable does: under the cable's name, USB File Transfer,
  * with SSH's line; without it the page is Wi-Fi File Transfer's. "update="
@@ -30,7 +31,11 @@
  * second card slot of that name (hare_set_card2): the card is where
  * ZYPEROS_CARD2 says, its state in the file ZYPEROS_CARDSLOT_STATE names,
  * as a check writes them (src/card2.h), and "space2=76.8/256" is its room as
- * "space=" is the system card's. It prints the PIN and the port on one line, then
+ * "space=" is the system card's. "report=http://127.0.0.1:PORT/board" is
+ * Report a Bug's logs on the card (hare_set_report) as the launcher answers
+ * for them: CARD/zyperos-logs.tar.gz, its link in
+ * CARD/.userdata/pixel2/report-logs.txt, the Board at that address; the
+ * page's "sent" removes both. It prints the PIN and the port on one line, then
  * serves until stdin closes, or a line on it says to stop as the handheld's
  * question does:
  * "after" (once the files on their way are in) or "now"; "usb" and "wifi"
@@ -308,6 +313,43 @@ static void cut_all(void)
 	}
 }
 
+/* Report a Bug's logs on the card, as src/xfer_screen.c's xs_report_info
+ * answers (report=BOARD) */
+static char g_report_card[1024], g_report_board[160];
+
+static void report_paths(char *pack, size_t pn, char *link, size_t ln)
+{
+	snprintf(pack, pn, "%s/zyperos-logs.tar.gz", g_report_card);
+	snprintf(link, ln, "%s/.userdata/pixel2/report-logs.txt", g_report_card);
+}
+
+static bool report_info(hare_report *o)
+{
+	char side[1100];
+	struct stat st;
+	FILE *f;
+
+	report_paths(o->path, sizeof o->path, side, sizeof side);
+	if (stat(o->path, &st) != 0 || st.st_size <= 0) return false;
+	o->bytes = (long)st.st_size;
+	o->when = (long long)st.st_mtime;
+	snprintf(o->board, sizeof o->board, "%s", g_report_board);
+	if ((f = fopen(side, "r"))) {
+		if (fgets(o->link, sizeof o->link, f)) o->link[strcspn(o->link, "\r\n")] = '\0';
+		fclose(f);
+	}
+	return true;
+}
+
+static void report_sent(void)
+{
+	char pack[1100], side[1100];
+
+	report_paths(pack, sizeof pack, side, sizeof side);
+	unlink(pack);
+	unlink(side);
+}
+
 int main(int argc, char **argv)
 {
 	bool away = false;
@@ -341,6 +383,10 @@ int main(int argc, char **argv)
 				*(second ? &g_total2 : &g_total) = (long long)(t * 1e9);
 				hare_set_space(card_space);
 			}
+		} else if (!strncmp(argv[i], "report=", 7)) {
+			snprintf(g_report_card, sizeof g_report_card, "%s", argv[1]);
+			snprintf(g_report_board, sizeof g_report_board, "%s", argv[i] + 7);
+			hare_set_report(report_info, report_sent);
 		} else if (!strncmp(argv[i], "card2=", 6)) {
 			hare_set_card2(argv[i] + 6, g_nsys ? card2_system : NULL);
 		} else if (!strncmp(argv[i], "lang=", 5)) {

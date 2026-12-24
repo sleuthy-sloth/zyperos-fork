@@ -785,7 +785,8 @@ void plat_input_flush(void)
 		fds[0] = fd_power; fds[1] = fd_keys; fds[2] = fd_pad;
 		for (i = 0; i < 3; i++)
 			while (fds[i] >= 0 &&
-			       read(fds[i], &ev, sizeof ev) == (ssize_t)sizeof ev) { }
+			       read(fds[i], &ev, sizeof ev) == (ssize_t)sizeof ev)
+				if (ev.type == EV_KEY && ev.value == 0) plat_flushed_up(ie_code(plat_profile(), ev.code));
 	}
 #endif
 	plat_menu_forget();
@@ -2625,7 +2626,7 @@ void plat_charge_limit_set(int pct)
  * shot or a check can draw the screen; the host has no gauge. */
 bool plat_charge_read(ch_reading *r)
 {
-	FILE *f = fopen("/tmp/zyperos_fake_charge", "r");
+	FILE *f = fopen(plat_flag("/tmp/zyperos_fake_charge"), "r");
 	char line[64] = "";
 
 	if (f) {

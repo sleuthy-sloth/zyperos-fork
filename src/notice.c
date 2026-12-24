@@ -220,7 +220,7 @@ static double sd_capsule(double x, double y, double ay, double by, double r)
  * distance as the slab's corners are: a stem and a bulb outlined in a
  * 3.4-unit stroke of `ink`, and the mercury, a disc in the bulb and a bar up
  * the stem, in `fill`, in a 28 x 56 box (the battery and heat lab's,
- * docs/design/mock). ARGB8888 pixels, straight alpha. */
+ * design/mock). ARGB8888 pixels, straight alpha. */
 SDL_Surface *notice_heat_mark(int size, ds_rgb ink, ds_rgb fill)
 {
 	SDL_Surface *s;

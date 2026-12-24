@@ -8,7 +8,7 @@
 #include "ds/layout.h"  /* DS_FOOT_Y */
 #include "home.h"       /* page_font: **support** */
 #include "linebreak.h"
-#include "platform.h"   /* PLAT_TARGET_FORMAT */
+#include "platform.h"   /* PLAT_TARGET_FORMAT, plat_still_size */
 #include "shelfbuild.h"
 #include "theme.h"
 #include "ui.h"
@@ -24,7 +24,7 @@
 /* What the panel shows while a port loads, which can be a minute (Stardew
  * Valley's Mono), saved for plastron's splash --still, which launch.sh starts
  * to hold it once this process has let go of the display, with Zyper's bounce
- * loop drawn over it at the corner res/loading/loading.txt names. Without it
+ * loop drawn over it at the corner design/illustrations/loading/loading.txt names. Without it
  * the panel was black for that minute, and a player who took that for a hang
  * pressed POWER.
  *
@@ -42,10 +42,6 @@
 /* The letters and the box splash draws the port's latest output with, at
  * the screen's foot (port_out_write, plastron's splash/src/portout.h) */
 #define PORT_LOADING_OUT "/tmp/zyperos_loading_out"
-/* The still's landscape picture on the panel, plat_save_screen's 640 x 480:
- * the pixels of a saved picture, which the letters are drawn at, not places
- * on the screen */
-static const SDL_Point port_still = { 640, 480 };
 
 /* Which line the next draw writes: the start's, or the one after a minute */
 bool g_port_loading_later;
@@ -841,12 +837,15 @@ static bool out_save(const char *path, const out_bytes *b)
 
 /* The letters and the box splash draws the port's latest output with
  * (plastron's splash/src/portout.h has the file's layout and what splash
- * does with it): the last draw's output box at the still's panel size,
- * port_still's 640 x 480, its capitals on the same line; the ink,
- * **text-dim** of the theme that is on; and the letters (out_letters) in the
- * language's Regular face at **support**'s size on the panel (28 units, 18
- * pixels on the Pixel 2). Splash sets them side by side by their advances,
- * with no kerning.
+ * does with it): the last draw's output box on the saved still, `still`
+ * pixels with the canvas on them as the platform puts it (canvasfit_place),
+ * its capitals on the same line; the ink, **text-dim** of the theme that is
+ * on; and the letters (out_letters) in the language's Regular face at
+ * **support**'s size on the panel (28 units, 18 pixels on a 640x480 one).
+ * Splash sets them side by side by their advances, with no kerning, and
+ * draws nothing from a file that is not its panel's size: `still` was 640 x
+ * 480 on every handheld until 1.1.3, so the Smart Pro S and the R36S's
+ * square panels had no line.
  *
  * The letters are drawn once and kept on the card, PORT_OUT_LETTERS in the
  * handheld's .userdata folder, under a first line naming the face (its file,
@@ -856,9 +855,11 @@ static bool out_save(const char *path, const out_bytes *b)
  * False, and no file, when the face would not open or a file would not
  * write. */
 #define PORT_OUT_LETTERS "portout-letters.bin"
-bool port_out_write(const char *path)
+bool port_out_write(const char *path, SDL_Point still)
 {
-	const float k = (float)port_still.x / (float)ZYPEROS_SCREEN_W;
+	const canvasfit_size canvas = { ZYPEROS_SCREEN_W, ZYPEROS_SCREEN_H };
+	const canvasfit_box pic = canvasfit_place(canvas, still.x, still.y);
+	const float k = canvasfit_scale(canvas, still.x, still.y);
 	const int pt = (int)lroundf(DS_TYPE_SUPPORT * k);
 	const ds_rgb ink = LOAD_OUT_INK;
 	const Uint64 t0 = SDL_GetPerformanceCounter();
@@ -873,16 +874,16 @@ bool port_out_write(const char *path)
 	FILE *c;
 
 	unlink(path);
-	if (!ui_regular_font_path(face, sizeof face)[0] || stat(face, &st) != 0 ||
+	if (k <= 0.0f || !ui_regular_font_path(face, sizeof face)[0] || stat(face, &st) != 0 ||
 	    !(f = ui_face_open(face, pt)))
 		return false;
 	h = TTF_FontHeight(f);
-	x0 = (int)lroundf((float)g_load_out.x * k);
-	x1 = (int)lroundf((float)(g_load_out.x + g_load_out.w) * k);
-	y = ui_cap_y(f, (int)lroundf((float)g_load_out_mid * k));
+	x0 = pic.x + (int)lroundf((float)g_load_out.x * k);
+	x1 = pic.x + (int)lroundf((float)(g_load_out.x + g_load_out.w) * k);
+	y = ui_cap_y(f, pic.y + (int)lroundf((float)g_load_out_mid * k));
 	if (x0 < 0) x0 = 0;
-	if (x1 > port_still.x) x1 = port_still.x;
-	if (y + h > port_still.y) y = port_still.y - h;
+	if (x1 > still.x) x1 = still.x;
+	if (y + h > still.y) y = still.y - h;
 	if (y < 0 || x1 <= x0 || h > 128) {
 		ui_face_close(f);
 		return false;
@@ -915,8 +916,8 @@ bool port_out_write(const char *path)
 	ui_face_close(f);
 
 	put16(head + 4, 1);
-	put16(head + 6, (unsigned)port_still.x);
-	put16(head + 8, (unsigned)port_still.y);
+	put16(head + 6, (unsigned)still.x);
+	put16(head + 8, (unsigned)still.y);
 	put16(head + 10, (unsigned)x0);
 	put16(head + 12, (unsigned)y);
 	put16(head + 14, (unsigned)(x1 - x0));
@@ -943,6 +944,7 @@ bool port_out_write(const char *path)
  * letters splash draws the port's output with, where there is a still. */
 void port_loading_screen(app *a, const system_cfg *s)
 {
+	SDL_Point still;
 	bool held;
 
 	unlink(PORT_LOADING_LATER);
@@ -954,5 +956,6 @@ void port_loading_screen(app *a, const system_cfg *s)
 	unlink(PORT_LOADING);
 	held = plat_save_screen(PORT_LOADING);
 	if (!held) plat_present();
-	if (!held || !port_out_write(PORT_LOADING_OUT)) unlink(PORT_LOADING_OUT);
+	if (!held || !plat_still_size(&still) || !port_out_write(PORT_LOADING_OUT, still))
+		unlink(PORT_LOADING_OUT);
 }

@@ -1,0 +1,8 @@
+# What CodeQL leaves out: other projects' JavaScript, kept here as it came
+# (three.js for ZyperOS Installer's handheld, the Board's video player).
+# Their fixes come from upstream. The vendored fatfs in the installer stays
+# in: it carries a change of mine and writes people's cards.
+name: ZyperOS
+paths-ignore:
+  - installer/ui/vendor
+  - portal/public/board/vendor

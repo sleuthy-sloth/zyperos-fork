@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Prove src/zypermark.h is what tools/zyperdef.py says.
+"""Prove src/zypermark.h is what design/tools/zyperdef.py says.
 
 zyperdef.py is the definition and the generators import it, but
-src/zyperhead.c cannot: it is C. So tools/genzyper.py writes the head's
+src/zyperhead.c cannot: it is C. So design/tools/genzyper.py writes the head's
 shapes out, src/zypermark.h, and that file is a copy that can go stale the
 moment someone edits the definition and forgets to rerun the generator. The
 failure is silent otherwise: the README and the boot animation would show
@@ -22,7 +22,7 @@ to compare.
 
 What it compares instead is the one color the mark and the launcher share:
 Zyper is drawn on the ground, his eyes and nose knocked out in it, so
-zyperdef.BG is Salt & Pepper's **ground** in tools/designdef.py, the table
+zyperdef.BG is Salt & Pepper's **ground** in design/tools/designdef.py, the table
 src/design.h is written from. The boot splash and the power-off screen are
 his ground and not a theme's; a ground that moved in the tokens without him
 would put a seam around the mark at the moment the shelf comes up.
@@ -34,7 +34,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "design", "tools"))
 import zyperdef as z  # noqa: E402
 import designdef as d  # noqa: E402
 
@@ -79,13 +79,13 @@ def main():
     except OSError:
         have = None
     if not same_header(have, want):
-        bad.append("src/zypermark.h is not what tools/zyperdef.py draws: "
-                   "run python3 tools/genzyper.py")
+        bad.append("src/zypermark.h is not what design/tools/zyperdef.py draws: "
+                   "run python3 design/tools/genzyper.py")
 
     ground = {role: dict(zip(d.THEMES, v)) for role, *v in d.COLORS}["ground"]
     if tuple(z.BG) != d.rgb(ground["dark"]):
         bad.append("zyperdef.BG is %s but Salt & Pepper's ground in "
-                   "tools/designdef.py is %s: they are one color"
+                   "design/tools/designdef.py is %s: they are one color"
                    % ("#%02x%02x%02x" % tuple(z.BG), "#" + ground["dark"]))
 
     # The menu's rig rests at the definition's tilt; it cannot include the
@@ -93,7 +93,7 @@ def main():
     rig = open(RIG).read()
     m = re.search(r"#define REST_TILT\s+(-?[0-9.]+)f", rig)
     if not m or float(m.group(1)) != z.TILT:
-        bad.append("src/zyperrig.c's REST_TILT is %s but tools/zyperdef.py's TILT is %g: "
+        bad.append("src/zyperrig.c's REST_TILT is %s but design/tools/zyperdef.py's TILT is %g: "
                    "they are one tilt" % (m.group(1) if m else "missing", z.TILT))
 
     src = open(DRAW).read()

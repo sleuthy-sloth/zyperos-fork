@@ -13,6 +13,8 @@
 #include "taskhold.h"
 #include "uisound.h"
 #include "usblink.h"
+#include "platform.h"
+#include "usbport.h"
 #include "zyperdraw.h"
 
 #include <SDL.h>
@@ -97,11 +99,24 @@ static int dev_keys_read(void)
 	return devmode_import_dir(dir, keydir);
 }
 
-/* Ours, its log read and somebody signed in holding Auto Off */
+/* A computer on the cable at the last look (dev_ssh_tick) */
+static bool g_dv_cable;
+
+/* Ours, its log read; somebody signed in, or the cable's SSH up with a
+ * computer on the cable, holding Auto Off: a handheld on a computer for
+ * SSH is being worked on whether or not a session is open this second
+ * (the R36S charges from its other port, so the cable's power holds
+ * nothing there) */
 static void dev_ssh_poll(unsigned now)
 {
 	sshlink_poll();
-	if (sshlink_sessions() > 0) task_note(TASK_SSH, now);
+	if (sshlink_sessions() > 0 || (g_dv.up && g_dv.mode == SSHLINK_CABLE && g_dv_cable))
+		task_note(TASK_SSH, now);
+}
+
+const char *dev_ssh_cable_ip(void)
+{
+	return g_dv.run && g_dv.up && g_dv.mode == SSHLINK_CABLE && g_dv.ip[0] ? g_dv.ip : NULL;
 }
 
 /* A development image's name over Wi-Fi (sshlink_dev_image_name): its own
@@ -196,7 +211,7 @@ void dev_ssh_tick(void)
 	/* The port and the radio are read five times a second at most */
 	if (g_dv.at && now - g_dv.at < 200u) return;
 	g_dv.at = now ? now : 1;
-	f.cable = plat_usb_peer() == USB_PEER_COMPUTER;
+	f.cable = g_dv_cable = plat_usb_peer() == USB_PEER_COMPUTER;
 	f.over_wifi = devmode_wifi(db_dev());
 	/* The address only when it is wanted: no getifaddrs with the choice off */
 	wip[0] = '\0';
@@ -286,13 +301,17 @@ void dev_ssh_tick(void)
 /* The page's rows, from what it is told, so the page and its shot (the
  * overflow check draws it in every language) are one list. `lines` holds
  * the text the full-width lines point into. */
-int dev_rows(menu_row rows[DEV_ROWS], char lines[DEV_LINES][DEV_LINE], bool over_wifi, bool wifi,
-             bool up, const char *ip, const char *name, const char *pw, int nkeys, const char *ssh)
+int dev_rows(menu_row rows[DEV_ROWS], char lines[DEV_LINES][DEV_LINE], bool over_wifi, int usb,
+             bool wifi, bool up, const char *ip, const char *name, const char *pw, int nkeys,
+             const char *ssh)
 {
 	int n = 0, k = 0;
 
 	rows[n++] = (menu_row){ T(S_DEVMODE_WIFI), over_wifi ? T(S_MENU_ON_TITLE) : T(S_MENU_OFF_TITLE), true };
-	rows[n++] = (menu_row){ T(S_SYSMENU_DEVELOPER), T(S_MENU_ON_TITLE), true };
+	/* SSH over USB, under SSH over Wi-Fi as its kin (my pick in the USB SSH
+	 * lab, 2026-12-19), only where the port is a host by default */
+	if (usb >= 0)
+		rows[n++] = (menu_row){ T(S_DEVMODE_USB), usb ? T(S_MENU_ON_TITLE) : T(S_MENU_OFF_TITLE), true };
 	rows[n++] = MENU_RULE;
 	/* What to type: the address first and, over Wi-Fi, the name under it,
 	 * as Wi-Fi File Transfer puts the address first (mdns.h); on the cable
@@ -340,6 +359,34 @@ int dev_wifi_lines(app *a, char lines[4][LB_LINE], menu_row rows[5])
 	return n;
 }
 
+/* SSH over USB's message, as it is turned on: what the port gives up while
+ * it is on, and the cable to use; as SSH over Wi-Fi's */
+int dev_usb_lines(app *a, char lines[4][LB_LINE], menu_row rows[5])
+{
+	int w = menu_std_width(a), i;
+	int n = ui_balance_lines(ui_font(UI_F_MENU), T(S_DEVMODE_USB_SAID), w, 4, lines);
+
+	ui_fit_drawn(T(S_DEVMODE_USB_SAID));
+	for (i = 0; i < n; i++) rows[i] = (menu_row){ lines[i], NULL, false };
+	rows[n++] = MENU_NOTE(b_legend(S_KEYHINT_CLOSE));
+	return n;
+}
+
+static void dev_usb_message(app *a)
+{
+	char lines[4][LB_LINE];
+	menu_row rows[5];
+	int n = dev_usb_lines(a, lines, rows);
+
+	timed_message(a, T(S_DEVMODE_USB), rows, n, menu_std_width(a), MENU_ZYPEROS);
+}
+
+/* The page's SSH over USB value, -1 where the port is not a host by default */
+static int dev_usb_row(void)
+{
+	return plat_usb_port()->host_default ? devmode_usb(db_dev()) : -1;
+}
+
 static void dev_wifi_message(app *a)
 {
 	char lines[4][LB_LINE];
@@ -362,10 +409,12 @@ static int dev_build(void *ctx, menu_row *rows, int max, const char **heading)
 
 	(void)max;
 	*heading = T(S_XFER_DEV_HEADING);
-	n = dev_rows(rows, pg->lines, devmode_wifi(db_dev()), g_dv.mode == SSHLINK_NET, g_dv.up,
-	             g_dv.ip, mdns_ready() ? mdns_name() : NULL, g_dv.pw, pg->nkeys, sshlink_status());
+	n = dev_rows(rows, pg->lines, devmode_wifi(db_dev()), dev_usb_row(), g_dv.mode == SSHLINK_NET,
+	             g_dv.up, g_dv.ip, mdns_ready() ? mdns_name() : NULL, g_dv.pw, pg->nkeys,
+	             sshlink_status());
 	memset(pg->sound, 0, sizeof pg->sound);
-	pg->sound[DEV_ROW_WIFI] = pg->sound[DEV_ROW_MODE] = MENU_SND_RING;
+	pg->sound[DEV_ROW_WIFI] = MENU_SND_RING;
+	if (dev_usb_row() >= 0) pg->sound[DEV_ROW_USB] = MENU_SND_RING;
 	return n;
 }
 
@@ -386,12 +435,16 @@ static menu_result dev_key(app *a, void *ctx, in_button key, int sel)
 		if (on) dev_wifi_message(a);
 		return MENU_CHANGED;
 	}
-	if (sel == DEV_ROW_MODE) {
-		devmode_set(db_dev(), false);
-		usblink_release_dev(false);
-		fprintf(stderr, "devmode: off\n");
-		dev_ssh_tick();                          /* SSH ends now */
-		return MENU_DONE;
+	if (sel == DEV_ROW_USB && dev_usb_row() >= 0) {
+		bool on = !devmode_usb(db_dev());
+
+		devmode_set_usb(db_dev(), on);
+		fprintf(stderr, "devmode: SSH over USB %s\n", on ? "on" : "off");
+		usbport_keep(on);
+		g_dv.at = 0;                             /* followed at once */
+		dev_ssh_tick();
+		if (on) dev_usb_message(a);
+		return MENU_CHANGED;
 	}
 	return MENU_STAY;
 }

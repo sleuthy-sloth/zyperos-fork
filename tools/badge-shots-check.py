@@ -46,7 +46,7 @@ spec = importlib.util.spec_from_file_location("zc", os.path.join(ROOT, "tools", 
 zc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(zc)   # its PNG reader; its main() is not run
 
-TONGUE = (214, 118, 146)            # tools/zyperdef.py's TONGUE
+TONGUE = (214, 118, 146)            # design/tools/zyperdef.py's TONGUE
 STAND_IN = (200, 0, 200)            # the stand-in badge, a solid magenta
 # accent-ink in each theme (src/design.h): the plain badge's trophy
 TROPHY = {"light": (71, 107, 0), "dark": (190, 242, 60)}
@@ -105,7 +105,7 @@ def shot(name, *args):
                ZYPEROS_CARD=D, ZYPEROS_ROMS=os.path.join(D, "Roms"),
                ZYPEROS_USERDATA=os.path.join(D, "userdata"),
                ZYPEROS_SHARED=os.path.join(D, "shared"), ZYPEROS_WEB=D,
-               ZYPEROS_FONT=os.path.join(ROOT, "res", "fonts", "menu.ttf"))
+               ZYPEROS_FONT=os.path.join(ROOT, "design", "fonts", "menu.ttf"))
     with open(os.path.join(D, "log"), "a") as log:
         st = subprocess.call([BIN, "--shot", path, "--screen", "systems", "--status",
                               "10:08 24h wifi=off batt=82"] + list(args), env=env, cwd=ROOT,

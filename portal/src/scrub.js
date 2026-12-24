@@ -1,7 +1,9 @@
 // What a picture or a log archive may carry, checked before it is kept.
 // Pictures are public, so they lose what phones hide in them (the place, the
 // phone, the time); a JPEG keeps only its turn, so it still shows upright.
-// Log archives go to developers' computers, so they may hold log files only.
+// Log archives go to developers' computers, so they may hold log files and a
+// board's device trees only. A device tree sent alone must read as one.
+import { tr } from "./i18n.js";
 
 const be16 = (b, o) => b[o] << 8 | b[o + 1];
 const cat = parts => { const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
@@ -95,11 +97,12 @@ export function cleanWebp(b) {
 
 // ---- Log archives: names inside a .zip or a .tar.gz ----
 // A log archive holds folders and log files only: .log or .txt, maybe numbered
-// (wifi.log.1), as the handheld packs them. A link, another archive, a program,
-// a control character or a path outside the folder refuses it.
+// (wifi.log.1), as the handheld packs them, and the board's device trees
+// (.dtb, .dtbo) beside them. A link, another archive, a program, a control
+// character or a path outside the folder refuses it.
 const BAD = "../refused";
 const badName = n => !n || /[\x00-\x1f\x7f]/.test(n) || /(^|[\\/])\.\.([\\/]|$)/.test(n) || /^([\\/]|[A-Za-z]:)/.test(n)
-  || (!/[\\/]$/.test(n) && !/\.(log|txt)(\.\d{1,3})?$/i.test(n));
+  || (!/[\\/]$/.test(n) && !/(\.(log|txt)(\.\d{1,3})?|\.dtbo?)$/i.test(n));
 
 // Names in a .zip, from its index. The files must follow each other from the
 // start to the index with no gap and none unlisted, and no entry may carry a
@@ -181,13 +184,33 @@ async function tarGzNames(b) {
   } catch { return null; }
   return names;
 }
-// null when the archive holds only log files; else the refusal's words
+// null when the archive holds only log files and device trees; else the refusal's words
 export async function archiveProblem(b, name) {
   let names = null;
   if (b[0] === 0x50 && b[1] === 0x4b) names = zipNames(b);
   else if (b[0] === 0x1f && b[1] === 0x8b) names = await tarGzNames(b);
   else return null;
-  if (!names) return "That archive could not be read. Send the Download logs file as it came, or a .zip of the logs folder.";
-  if (names.some(badName)) return "An archive of logs can hold only log files (.log, .txt): this one has something else, a link or a path outside its folder. Send the Download logs file as it came, or a .zip of the logs folder.";
+  if (!names) return tr("That archive could not be read. Send the Download logs file as it came, or a .zip of the logs folder.");
+  if (names.some(badName)) return tr("An archive of logs can hold only log files (.log, .txt) and device trees (.dtb, .dtbo): this one has something else, a link or a path outside its folder. Send the Download logs file as it came, or a .zip of the logs folder.");
+  return null;
+}
+
+// ---- Device trees: a board's .dtb or .dtbo, as its card has it ----
+// A flattened device tree (big-endian, version 17 as dtc has written it since
+// 2007): its header must add up, with every block inside the size it gives,
+// and only zeros after it (a copy read off a partition may be padded). 1 MB at
+// most: a handheld's is about 100 KB.
+const FDT_MAX = 1024 * 1024, FDT_MAGIC = 0xd00dfeed, FDT_BEGIN_NODE = 1;
+export function deviceTreeProblem(b) {
+  if (b.length > FDT_MAX) return tr("A device tree can be 1 MB at most.");
+  const no = tr("That file is not a device tree. Send the .dtb file as it is on the card.");
+  const r32 = o => (b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]) >>> 0;
+  if (b.length < 40 || r32(0) !== FDT_MAGIC) return no;
+  const total = r32(4), struct = r32(8), strings = r32(12), rsv = r32(16), version = r32(20), comp = r32(24);
+  if (total < 40 || total > b.length || version < 17 || comp > 17) return no;
+  if (rsv < 40 || rsv + 16 > total || struct < 40 || struct + 4 > total || strings > total) return no;
+  if (struct + r32(36) > total || strings + r32(32) > total) return no;
+  if (r32(struct) !== FDT_BEGIN_NODE) return no;
+  for (let i = total; i < b.length; i++) if (b[i]) return no;
   return null;
 }

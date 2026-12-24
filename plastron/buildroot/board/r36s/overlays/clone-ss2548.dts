@@ -21,7 +21,7 @@
 		"I seq=29 wait=32";
 };
 
-/* Its speaker on the RK817's class D (SPKO), its amplifier line raised with it */
+/* Its speaker on an amplifier of its own, from the headphone output, its amplifier line raised with it */
 &y3506_spk_amp {
 	status = "okay";
 };
@@ -30,7 +30,7 @@
 	status = "disabled";
 };
 
-&{/rk817-sound-classd-amp} {
+&{/rk817-sound-amplified} {
 	status = "okay";
 	simple-audio-card,hp-det-gpios = <&gpio2 22 0>;	/* gpio2 PC6, active high, as its stock tree has it */
 };

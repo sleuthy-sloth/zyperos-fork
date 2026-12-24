@@ -3,7 +3,9 @@
   "productName": "ZyperOS Installer",
   "identifier": "com.tarikbc.zyperos-installer",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../ui",
+    "beforeDevCommand": { "script": "python3 tools/design-files.py || python tools/design-files.py", "cwd": "..", "wait": true },
+    "beforeBuildCommand": { "script": "python3 tools/design-files.py || python tools/design-files.py", "cwd": ".." }
   },
   "app": {
     "withGlobalTauri": true,

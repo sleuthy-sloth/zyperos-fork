@@ -45,7 +45,7 @@ ROLE=host
 #   (status at +0x120: the ID pin, B-valid, A-valid, the lines; control at
 #   +0x100): whether the board grounds ID, whether the port's own 5 V or a
 #   computer's reaches the PHY, and whether the lines move at a plug.
-FACTS_REGULATORS="vcc_host usb_midu otg_switch vcc_wifi LDO_REG9 vbus_otg"
+FACTS_REGULATORS="vcc_host usb_midu otg_switch vcc_wifi vcc_cam LDO_REG9 vbus_otg"
 FACTS_PX30_USB2PHY=0xff2c0000
 
 # And the DWC2 controller's own registers from this base, read only, only

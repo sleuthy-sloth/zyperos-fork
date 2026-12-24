@@ -1,0 +1,64 @@
+title: RetroAchievements With ZyperOS: Sign In and Play Offline
+description: Earn RetroAchievements on your retro handheld with ZyperOS: sign in on the handheld, download every game's achievements, play offline, see badges.
+summary: Sign in on the handheld, download every game's achievements for offline play, and see badges and progress pop-ups.
+crumb: RetroAchievements
+topic: guide
+published: 2026-11-07
+updated: 2026-12-21
+image: cheevos
+image_alt: A game's achievements list in ZyperOS, with badges, points and a progress count
+related: zyperos-wifi-adapter, zyperos-box-art, best-custom-firmware-gkd-pixel-2
+weight: 40
+---
+<p>RetroAchievements adds achievements to classic games: beat a boss without a hit, find every secret, finish a level under a time. ZyperOS has it built in. You sign in on the handheld, and after a game's first start it works offline too. This guide shows what you need and how it looks.</p>
+<p class="note">These steps cover <strong>ZyperOS 1.1.2</strong>. Check your version in <strong>MENU &gt; About</strong>.</p>
+
+<h2>What you need</h2>
+<ul>
+  <li><strong>A free RetroAchievements account</strong>, made at <a href="https://retroachievements.org">retroachievements.org</a>.</li>
+  <li><strong>A way online</strong> for the sign-in and for each game's first start. The TrimUI handhelds, the Anbernic RG35XX SP, the R36S Plus, the R36XX and the R36 Ultra have Wi-Fi built in. The GKD Pixel 2, the BatleXP G350, and the R36S and most handhelds on its card take a USB Wi-Fi adapter. The Pixel 2, and the R36S and the handhelds on its card, can also go online through an Android phone's USB tethering on the cable. <a href="/blog/zyperos-wifi-adapter/">The Wi-Fi guide</a> says which adapters work, and how to use a phone instead.</li>
+  <li><strong>A game RetroAchievements knows.</strong> It identifies a game by a checksum of the ROM, so a clean dump of a common release is what it has sets for. A hack or a fan translation often has no set.</li>
+</ul>
+
+<h2>Sign in</h2>
+<ol>
+  <li>Join a network in <strong>MENU &gt; Connections &gt; Wi-Fi</strong>, with the adapter in on a handheld that takes one. Or turn on an Android phone's USB tethering on the cable.</li>
+  <li>Open <strong>MENU &gt; Connections &gt; RetroAchievements</strong>. The row says <code>Sign in</code>. Press <kbd>A</kbd> to open its page.</li>
+  <li>Select <strong>Account</strong>, then type your user name and password with the on-screen keyboard.</li>
+</ol>
+<p>The row then says <code>Linked as</code> and your name. It only appears while the handheld has Wi-Fi (the adapter in, on a handheld that takes one) or a phone's USB tethering is on, since signing in needs the network.</p>
+
+<h2>Play</h2>
+<p>Start a game as usual. The first time a game starts, the handheld needs Wi-Fi to identify it and download its achievements. ZyperOS keeps them on the card, beside the box art, so from then on the game has its achievements with or without Wi-Fi.</p>
+<h2>Download them all before you go</h2>
+<p>To skip that first start online, open <strong>MENU &gt; Games &gt; Downloads &gt; Achievements</strong> while you have Wi-Fi and press <kbd>A</kbd> to download. ZyperOS checks every game on the card with RetroAchievements and keeps each game's achievements, their badges and what your account already earned. The page says how many games are ready offline and how many RetroAchievements has nothing for, like a ROM hack it does not know. Later downloads fetch only what is new or changed. If the Wi-Fi drops, the download waits and goes on by itself.</p>
+<p>What you unlock without Wi-Fi pops up at once, as usual, and waits on the card. The next time the handheld is online, on the shelf, the waiting unlocks go to your account by themselves, and Zyper says how many went. Each one is dated when you earned it, not when it was sent, up to 14 days back, the most RetroAchievements takes. If the account already has an achievement, that is no error: ZyperOS counts it as settled.</p>
+<p>While some wait, the game's list says how many under its name, and an achievement opened with <kbd>A</kbd> says it is earned and not sent yet.</p>
+<figure class="shot"><img src="/img/cheevos-waiting.png" alt="A game's achievements list, its heading saying 3 / 36 and 2 waiting to send: two achievements earned offline, not sent yet"><figcaption>Earned offline: the list says how many wait to be sent.</figcaption></figure>
+<p>ZyperOS sends unlocks as softcore achievements. It has no hardcore mode.</p>
+
+<h2>Badges, pop-ups and the list</h2>
+<ul>
+  <li><strong>An unlock</strong> shows a notice at the bottom of the screen with the achievement's badge and name, and Zyper at the right. Until the badge is on the card, a trophy stands in for it. The badges are fetched while the handheld is online and no game is running, never during a game.</li>
+  <li><strong>Progress</strong>, for achievements that count something, shows a strip and a count such as <em>74 / 100</em>.</li>
+  <li><strong>The lights</strong> sparkle for an achievement: on the Pixel 2's four side lights and the TrimUI handhelds' LEDs, two pairs of lights take turns, and the one light of the R36S and the handhelds on its card flashes. <strong>MENU &gt; System &gt; LED Lights</strong> turns that off. The G350 and the RG35XX SP have no such lights.</li>
+  <li><strong>The list</strong>, Achievements in the in-game menu, shows every achievement of the game with its badge, grey until you earn it, and the count where one is moving.</li>
+</ul>
+<figure class="shot"><img src="/img/cheevo-notice.png" alt="The notice over a game when an achievement unlocks: its badge at the left, Unlocked and its points over its name, and Zyper at the right"><figcaption>An unlock over a game: its badge, its name and points, and Zyper.</figcaption></figure>
+<figure class="shot"><img src="/img/achtab.png" alt="The in-game Achievements tab with badges, points and progress"><figcaption>The Achievements tab keeps the list inside the game menu.</figcaption></figure>
+<p>On the shelf, each game's card shows its achievement count under the title.</p>
+
+<h2>If an achievement does not unlock</h2>
+<ul>
+  <li><strong>Check the sign-in</strong> in MENU &gt; Connections &gt; RetroAchievements.</li>
+  <li><strong>Check the first start was online.</strong> Without it, ZyperOS cannot identify the game, and its Achievements row says <code>not checked yet</code>. Start it once with Wi-Fi, or with a phone's USB tethering on.</li>
+  <li><strong>Check the system and the file.</strong> PlayStation supports <code>.cue</code>/<code>.bin</code>, <code>.chd</code>, <code>.pbp</code> and <code>.m3u</code>. PSP supports <code>.iso</code>, <code>.cso</code>, <code>.chd</code> and <code>.pbp</code>. Other unsupported systems or files show <code>not for this system</code> or <code>not for this file</code>.</li>
+  <li><strong>Check the core.</strong> A Game Boy Advance game gets its achievements on mGBA, the default: RetroAchievements lists gpSP, the shelf's other core, as one not to use for them.</li>
+  <li><strong>Check the dump.</strong> A ROM with a different checksum is a game RetroAchievements has never seen. A zip is checked on its largest file, which is the one ZyperOS runs.</li>
+</ul>
+
+
+<h2>Sources</h2>
+<ol class="sources">
+  <li><a href="https://github.com/tarikbc/ZyperOS/blob/main/src/rafetch.h">src/rafetch.h</a> and <a href="https://github.com/tarikbc/ZyperOS/blob/main/src/rahash.h">src/rahash.h</a>: softcore unlocks, and how a game is identified.</li>
+</ol>

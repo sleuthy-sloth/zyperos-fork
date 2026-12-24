@@ -478,6 +478,24 @@ static void codes(const device_profile *p)
 	ck(!ie_key(&r.e, &r.sk, 0x2ff, 1) && ie_code(p, 0x2ff) == IN_NONE, "%s: a code it has none for is nothing",
 	   p->id);
 
+	/* A flush under held keys: the let-go read after it is no edge, but
+	 * POWER's, which the state behind the turn-off waits for (platform.c,
+	 * g_power) */
+	for (i = 0; i < p->input.n_keys; i++) {
+		const in_button k = as_worn(p, p->input.keys[i].b);
+
+		if (k != IN_POWER && k != IN_ACCEPT) continue;
+		rig_init(&r, p);
+		key(&r, p->input.keys[i].code, 1);
+		ie_forget(&r.e);
+		key(&r, p->input.keys[i].code, 0);
+		ck(r.st.down[k] == (k != IN_POWER), "%s: %s let go after a flush is %s", p->id, in_info_of(k)->name,
+		   k == IN_POWER ? "said" : "no edge");
+		r.st.down[k] = false;
+		key(&r, p->input.keys[i].code, 1);
+		ck(r.presses[k] == 2, "%s: and the next press of %s is one", p->id, in_info_of(k)->name);
+	}
+
 	/* MENU and a volume key: brightness where it has no keys for it */
 	rig_init(&r, p);
 	key(&r, menu_code(p), 1);

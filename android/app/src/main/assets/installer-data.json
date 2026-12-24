@@ -141,6 +141,7 @@
       "4v22",
       "plus",
       "rgb20s",
+      "r45hv22",
       "r46h",
       "r46hv22"
     ],
@@ -155,6 +156,7 @@
       "g80p9",
       "eep1",
       "k36p1",
+      "eep4",
       "k36p4",
       "ultrav1",
       "ultrav2",
@@ -173,6 +175,7 @@
       "rgb20s",
       "r36xx",
       "motor",
+      "r45hv22",
       "r46h",
       "r46hv22"
     ],
@@ -312,6 +315,17 @@
         "tested": false,
         "handheld": "r36h",
         "parts": null,
+        "light": null
+      },
+      {
+        "id": "hl-r45h-v22",
+        "name": "HL-R45H-V22 (R36H Pro Max)",
+        "group": "common",
+        "panel": "r45hv22",
+        "clone": null,
+        "tested": false,
+        "handheld": "r46h",
+        "parts": "r45hv22",
         "light": null
       },
       {
@@ -474,6 +488,17 @@
         "group": "clone",
         "panel": null,
         "clone": "k36p1",
+        "tested": false,
+        "handheld": null,
+        "parts": null,
+        "light": null
+      },
+      {
+        "id": "eep4",
+        "name": "R36S EE clone · Panel 4",
+        "group": "clone",
+        "panel": null,
+        "clone": "eep4",
         "tested": false,
         "handheld": null,
         "parts": null,
@@ -649,6 +674,17 @@
         "name": "Panel Plus (720x720)",
         "group": "panel",
         "panel": "plus",
+        "clone": null,
+        "tested": false,
+        "handheld": null,
+        "parts": null,
+        "light": null
+      },
+      {
+        "id": "panel-r45hv22",
+        "name": "Panel R45H V22",
+        "group": "panel",
+        "panel": "r45hv22",
         "clone": null,
         "tested": false,
         "handheld": null,

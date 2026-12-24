@@ -3,7 +3,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, request, vote, person } from "./helpers.js";
+import { setStatus } from "../src/db.js";
 import { boardNow, boardNowSvg, layout, communitySvg, communityNumbers, refreshCommunity, fitLines, short, clean } from "../src/readme.js";
+import { COMMUNITY_ART } from "../src/gen/readme-art.js";
+import { RELEASE_IMAGES } from "../src/gen/devices.js";
+import { cardImageDownloads } from "../src/github.js";
 import worker from "../src/index.js";
 
 beforeEach(wipe);
@@ -13,7 +17,7 @@ const HOUR = 3600000;
 let voters = 0;
 async function votes(id, n) { for (let i = 0; i < n; i++) await vote(id, await person(`voter${++voters}`)); }
 // When the item came to its step
-const stepAt = (id, t) => env.DB.prepare("UPDATE events SET created_at = ? WHERE request_id = ?").bind(t, id).run();
+const stepAt = (id, t) => env.DB.prepare("UPDATE requests SET step_at = ? WHERE id = ?").bind(t, id).run();
 const keep = v => env.DB.prepare("INSERT INTO settings (key, value) VALUES ('community', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(v)).run();
 const isPng = async r => [...new Uint8Array(await r.arrayBuffer()).slice(0, 4)];
 
@@ -64,7 +68,7 @@ describe("the Board picture's items", () => {
     const b = await request({ title: "Started later", status: "progress" });
     await stepAt(a, t);
     await stepAt(b, t + 86400000);
-    await env.DB.prepare("INSERT INTO events (request_id, text, created_at, step) VALUES (?, 'x', ?, 'accepted'), (?, 'y', ?, 'progress')").bind(a, t + 2 * 86400000, a, t + 3 * 86400000).run();
+    await setStatus(env.DB, a, "accepted", "Back"); await setStatus(env.DB, a, "progress", "And again");
     expect((await boardNow(env.DB)).going.map(r => r.title)).toEqual(["Came back to work", "Started later"]);
   });
   it("released ones fill only the room that is left", async () => {
@@ -133,9 +137,15 @@ describe("the Board picture", () => {
     const same = await env.MEDIA.head("readme/board-light.png");
     expect(same.customMetadata.v).toBe(first.customMetadata.v);
     expect(same.uploaded.getTime()).toBe(first.uploaded.getTime());
-    await votes(id, 1);
-    await call("/board/readme.png");
-    expect((await env.MEDIA.head("readme/board-light.png")).customMetadata.v).not.toBe(first.customMetadata.v);
+    // Each change shows at once: a vote, a title, and one that is hidden is gone
+    let last = first.customMetadata.v;
+    for (const [what, change] of [["a vote", () => votes(id, 1)], ["a title", () => env.DB.prepare("UPDATE requests SET title = 'Rewind' WHERE id = ?").bind(id).run()], ["hidden", () => setStatus(env.DB, id, "hidden", "Hidden")]]) {
+      await change(); await call("/board/readme.png");
+      const { v } = (await env.MEDIA.head("readme/board-light.png")).customMetadata;
+      expect(v, what).not.toBe(last);
+      last = v;
+    }
+    expect((await boardNow(env.DB)).wanted).toEqual([]);
   });
   it("is drawn on an empty Board too", async () => {
     const r = await call("/board/readme-dark.png");
@@ -148,13 +158,27 @@ describe("the community's numbers", () => {
   const E = (o = {}) => ({ ...env, DISCORD_GUILD_ID: "G", DISCORD_TOKEN: "b", GITHUB_TOKEN: "t", REPO: "tarikbc/ZyperOS", ...o });
   let calls, fail;
   const users = (n, from = 0) => Array.from({ length: n }, (_, i) => ({ login: `u${from + i}`, type: "User" }));
+  // GitHub's releases, two pages: the card images of the devices a release
+  // carries count (3,500 in all), an installer, the sums, a device no release
+  // carries and a test card's release do not
+  const asset = (name, download_count) => ({ name, download_count });
+  const releases = {
+    1: [{ tag_name: "v1.1.2", assets: [asset("ZyperOS-v1.1.2-pixel2.img.xz", 1000), asset("ZyperOS-v1.1.2-brick.img.xz", 800),
+      asset("ZyperOS-v1.1.2-smartpros.img.xz", 200), asset("ZyperOS-Installer-1.1.2-macOS.zip", 5000), asset("SHA256SUMS", 999),
+      asset("ZyperOS-v1.1.2-pixel2.update", 4000), asset("ZyperOS-v1.1.2-desktop.img.xz", 77)] },
+      { tag_name: "test/v1.1.1-memtest.2", assets: [asset("ZyperOS-v1.1.1-memtest.2-pixel2.img.xz", 500)] },
+      { tag_name: "cores-2026-11-16", assets: [asset("cores-pixel2.tar.zst", 300)] },
+      ...Array.from({ length: 97 }, (_, i) => ({ tag_name: `old-${i}`, assets: [] }))],
+    2: [{ tag_name: "v1.1.0", assets: [asset("ZyperOS-v1.1.0-pixel2.img.xz", 1500), asset("ZyperOS-v1.1.0-r36s.img.xz", 0)] }],
+  };
   beforeEach(() => {
     calls = []; fail = new Set();
     vi.spyOn(globalThis, "fetch").mockImplementation(async url => {
       const u = String(url);
       calls.push(u);
       for (const f of fail) if (u.includes(f)) return new Response("no", { status: 500 });
-      if (u === "https://tarikbc.github.io/ZyperOS/downloads.json") return Response.json({ schemaVersion: 1, label: "Downloads", message: "3.5k" });
+      const rel = u.match(/^https:\/\/api\.github\.com\/repos\/tarikbc\/ZyperOS\/releases\?per_page=100&page=(\d+)$/);
+      if (rel) return Response.json(releases[rel[1]] || []);
       if (u === "https://discord.com/api/v10/guilds/G?with_counts=true") return Response.json({ id: "G", approximate_member_count: 365 });
       if (u === "https://api.github.com/repos/tarikbc/ZyperOS") return Response.json({ stargazers_count: 93 });
       if (u.startsWith("https://api.github.com/repos/tarikbc/ZyperOS/contributors?per_page=100&page=1")) return Response.json([...users(99), { login: "bot[bot]", type: "Bot" }]);
@@ -167,7 +191,35 @@ describe("the community's numbers", () => {
     expect(await refreshCommunity(E(), 1000 * HOUR)).toBe(true);
     expect(await communityNumbers(env.DB)).toEqual({ cards: "3.5k", discord: 365, stars: 93, contributors: 102, at: 1000 * HOUR });
     expect(calls.filter(u => u.includes("/contributors"))).toHaveLength(2);
+    expect(calls.some(u => u.includes("github.io"))).toBe(false);
   });
+  it("count the cards written themselves, from GitHub's releases: every page, the card images of the devices a release carries", async () => {
+    expect(RELEASE_IMAGES).toEqual(expect.arrayContaining(["pixel2", "brick", "r36s", "smartpro", "smartpros", "g350", "rg35xxsp"]));
+    expect(RELEASE_IMAGES).not.toContain("desktop");
+    expect(await cardImageDownloads(E())).toBe(3500);
+    expect(calls.filter(u => u.includes("/releases?"))).toEqual([1, 2].map(n => `https://api.github.com/repos/tarikbc/ZyperOS/releases?per_page=100&page=${n}`));
+  });
+  it("count no cards with a page missing, so the number before stays, and none without a token", async () => {
+    fail.add("/releases?per_page=100&page=2");
+    expect(await cardImageDownloads(E())).toBeNull();
+    fail.clear();
+    expect(await cardImageDownloads(E({ GITHUB_TOKEN: undefined }))).toBeNull();
+    await keep({ cards: "3.4k", discord: 1, stars: 1, contributors: 1, at: 1 });
+    fail.add("/releases?");
+    await refreshCommunity(E(), 1000 * HOUR);
+    expect((await communityNumbers(env.DB)).cards).toBe("3.4k");
+  });
+  it("are data for the home page too: what the timer kept, an hour's cache, null for one never counted", async () => {
+    let r = await call("/board/community.json");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("application/json");
+    expect(r.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(await r.json()).toEqual({ cards: null, discord: null, stars: null, contributors: null, at: null });
+    await refreshCommunity(E(), 1000 * HOUR);
+    r = await call("/board/community.json");
+    expect(await r.json()).toEqual({ cards: "3.5k", discord: 365, stars: 93, contributors: 102, at: 1000 * HOUR });
+  });
+
   it("are asked for at most once an hour", async () => {
     await refreshCommunity(E(), 1000 * HOUR);
     calls = [];
@@ -178,7 +230,7 @@ describe("the community's numbers", () => {
   });
   it("keep the last number a service gave when it does not answer", async () => {
     await refreshCommunity(E(), 1000 * HOUR);
-    fail.add("api.github.com"); fail.add("discord.com"); fail.add("github.io");
+    fail.add("api.github.com"); fail.add("discord.com");
     await refreshCommunity(E(), 1001 * HOUR);
     expect(await communityNumbers(env.DB)).toEqual({ cards: "3.5k", discord: 365, stars: 93, contributors: 102, at: 1001 * HOUR });
   });
@@ -191,6 +243,15 @@ describe("the community's numbers", () => {
     expect(n.stars).toBe(93);
     expect(communitySvg(n).match(/>–</g)).toHaveLength(1);
   });
+  it("draw each tile with its icon from the site's set: the SD card, Discord's mark, the star and the paw, in that order", () => {
+    const svg = communitySvg({ cards: "3.7k", discord: 379, stars: 93, contributors: 10 }, "dark");
+    const art = [...svg.matchAll(/<image [^>]*href="([^"]+)"/g)].map(m => m[1]);
+    expect(art).toEqual(["sd", "discord", "star", "paw"].map(k => COMMUNITY_ART[k].href));
+    expect(art.every(h => h.startsWith("data:image/png;base64,"))).toBe(true);
+    // the pixel icons on whole pixels, so their cells stay square
+    for (const m of svg.matchAll(/<image x="([^"]+)" y="([^"]+)"/g)) expect([m[1], m[2]].every(v => Number.isInteger(Number(v)))).toBe(true);
+    expect([...svg.matchAll(/font-size="20"[^>]*>([^<]+)</g)].map(m => m[1])).toEqual(["Cards written", "On Discord", "GitHub stars", "Contributors"]);
+  });
   it("are asked for on the Board's timer, on the hour's first tick", async () => {
     const tick = async (h, m) => worker.scheduled({ cron: "*/15 * * * *", scheduledTime: Date.UTC(2026, 11, 20, h, m) }, E(), { waitUntil() {} });
     await tick(10, 0);
@@ -199,7 +260,7 @@ describe("the community's numbers", () => {
     expect((await communityNumbers(env.DB)).at).toBe(Date.UTC(2026, 11, 20, 10, 0));
     await tick(11, 0);
     expect((await communityNumbers(env.DB)).at).toBe(Date.UTC(2026, 11, 20, 11, 0));
-    expect(calls.filter(u => u.includes("downloads.json"))).toHaveLength(2);
+    expect(calls.filter(u => u.includes("/releases?per_page=100&page=1"))).toHaveLength(2);
   });
   it("are drawn from what is kept: the routes never ask Discord or GitHub", async () => {
     await keep({ cards: "3.5k", discord: 1234, stars: 93, contributors: 10, at: 1 });
@@ -215,6 +276,31 @@ describe("the community's numbers", () => {
     for (const s of [">3.5<", ">1.2<", ">93<", ">10<", "Cards written", "On Discord", "GitHub stars", "Contributors"]) expect(svg).toContain(s);
     // 1,000 or more: the k is its own, smaller and in the accent
     expect(svg).toContain('fill="#bef23c">k</tspan>');
+  });
+  it("draw one tile alone, so each card in the README is its own link", () => {
+    const n = { cards: "3.7k", discord: 379, stars: 93, contributors: 10 };
+    const tiles = { cards: ["sd", "Cards written", ">3.7<"], discord: ["discord", "On Discord", ">379<"],
+      stars: ["star", "GitHub stars", ">93<"], contributors: ["paw", "Contributors", ">10<"] };
+    for (const [thing, [art, label, value]] of Object.entries(tiles)) {
+      const svg = communitySvg(n, "light", thing);
+      expect(svg).toMatch(/^<svg [^>]*width="305" height="230" viewBox="0 0 305 230"/);
+      expect([...svg.matchAll(/<image [^>]*href="([^"]+)"/g)].map(m => m[1])).toEqual([COMMUNITY_ART[art].href]);
+      expect(svg.match(/<rect /g)).toHaveLength(1);
+      expect([...svg.matchAll(/font-size="20"[^>]*>([^<]+)</g)].map(m => m[1])).toEqual([label]);
+      expect(svg).toContain(value);
+    }
+  });
+  it("answer each tile alone as a picture, light and dark, and nothing else by that name", async () => {
+    await keep({ cards: "3.5k", discord: 1234, stars: 93, contributors: 10, at: 1 });
+    for (const thing of ["cards", "discord", "stars", "contributors"]) for (const dark of ["", "-dark"]) {
+      const r = await call(`/board/readme-community-${thing}${dark}.png`, { envOver: E() });
+      expect(r.status).toBe(200);
+      expect(r.headers.get("content-type")).toBe("image/png");
+      expect(r.headers.get("cache-control")).toBe("public, max-age=3600");
+      expect(await isPng(r)).toEqual(PNG);
+    }
+    expect(calls).toEqual([]);
+    expect((await call("/board/readme-community-downloads.png")).status).not.toBe(200);
   });
   it("are dashes when nothing is kept yet, never an error", async () => {
     const r = await call("/board/readme-community.png");

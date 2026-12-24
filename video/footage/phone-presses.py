@@ -39,7 +39,7 @@ def main():
         web, profile, share, log = base / 'web', base / 'chrome', base / 'share', base / 'p2d.log'
         rs.web_dir(web)
         for font in ['menu.ttf', 'title.ttf']:
-            shutil.copyfile(ROOT / 'res/fonts' / font, web / 'play' / font)
+            shutil.copyfile(ROOT / 'design/fonts' / font, web / 'play' / font)
         subprocess.run(['make', '-s', 'build-native/p2d', 'build-native/p2d-feed'], cwd=ROOT, check=True)
         feed = subprocess.Popen([str(ROOT / 'build-native/p2d-feed'), '--share', str(share), '--fps', '60',
                                  '--frames', str(rs.PLAY_FRAMES)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

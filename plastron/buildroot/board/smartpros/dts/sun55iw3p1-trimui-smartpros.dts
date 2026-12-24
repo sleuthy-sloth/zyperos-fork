@@ -1721,7 +1721,15 @@
 			compatible = "x-powers,axp2202-usb-power-supply";
 			status = "okay";
 			pmu_usbpc_vol = <4600>;
-			pmu_usbpc_cur = <2500>;
+			/*
+			 * A computer's port: 500 mA, as the Brick's and the Smart
+			 * Pro's trees and the driver's own default. The UDC writes
+			 * this on a computer's bus reset, and axp2202_usb_power
+			 * marks the port a computer only when it is below
+			 * pmu_usbad_cur; at 2500 both, a computer kept the charger's
+			 * 2500 mA limit and the battery stopped near 85%.
+			 */
+			pmu_usbpc_cur = <500>;
 			pmu_usbad_vol = <4000>;
 			pmu_usbad_cur = <2500>;
 			pmu_usb_typec_used = <1>;
@@ -2069,8 +2077,18 @@
 	status = "okay";
 };
 
+/*
+ * The Wi-Fi chip's bus, the AIC8800D80 over SDIO: SDR104 at up to 150 MHz,
+ * the clock AIC's own driver gives the D80 (FEATURE_SDIO_CLOCK_V3 in
+ * aic8800_bsp's aic_bsp_driver.h; its step that sets it is left out of the
+ * driver here, so the bus runs at this maximum, where the host tunes). At
+ * 208 MHz (200 MHz on the bus) some units lose the firmware upload to write
+ * CRC errors ("cmd 53, WR DCE", "bin upload fail") on every start, with a
+ * narrow tuning window; at 150 MHz the same units take it on every start.
+ * sunxi-dly-208M is the host's entry for any clock above 104 MHz.
+ */
 &sdc1 {
-	max-frequency = <208000000>;
+	max-frequency = <150000000>;
 	sunxi-dly-208M = <1 1 0 0 0 1>;
 	no-mmc;
 	no-sd;

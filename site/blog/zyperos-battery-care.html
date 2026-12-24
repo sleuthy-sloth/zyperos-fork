@@ -1,0 +1,81 @@
+title: Handheld Battery Care: Charge Limit, Low Battery and Heat
+description: Keep your handheld's battery young with ZyperOS: a charge limit of 80, 85 or 90% where the charger allows it, a charging screen when off, and warnings.
+summary: Stop charging at 80, 85 or 90% where the charger allows it, the charging screen when off, and the low-battery and heat warnings on each handheld.
+crumb: Battery care
+topic: guide
+published: 2026-11-07
+updated: 2026-12-21
+image: charging
+image_alt: The ZyperOS charging screen: Zyper asleep over 62%, Charging · 6.1 W · wall charger, and the time to full
+related: zyperos-wifi-adapter, zyperos-add-games, best-custom-firmware-gkd-pixel-2
+weight: 80
+---
+<p>A handheld that lives on a desk charger sits at 100% for days, and a lithium battery ages faster when it is kept full. ZyperOS can stop the charge short where the handheld's charger lets it, shows the charge while the handheld is off, and warns you before a low battery or heat gets in the way. This guide shows each one, and which handhelds have it.</p>
+<p class="note">These steps cover <strong>ZyperOS 1.1.2</strong>. Check your version in <strong>MENU &gt; About</strong>.</p>
+
+<h2>The short answer</h2>
+<ul>
+  <li><strong>MENU &gt; System &gt; Charge Limit</strong> stops charging at 80, 85 or 90% on the GKD Pixel 2 and the TrimUI Brick, Brick Pro and Smart Pro. It is Off on a new card.</li>
+  <li>Turned off on a charger, a handheld shows <strong>the charge, the charging speed and the time to full</strong>. Hold <kbd>POWER</kbd> to start.</li>
+  <li>The battery mark turns red at 10%, and below 10% the handheld's lights flash a warning, where it has them. At 2% off the charger, ZyperOS saves the game and turns the handheld off.</li>
+  <li>When the chip reaches 85 °C, Zyper says <strong>"I'm getting hot!"</strong> so a slower game is no mystery.</li>
+</ul>
+
+<h2>Set a charge limit</h2>
+<p>Open <strong>MENU &gt; System &gt; Charge Limit</strong> on the home screen. <kbd>Left</kbd> and <kbd>Right</kbd> step it through <strong>Off</strong>, <strong>80%</strong>, <strong>85%</strong> and <strong>90%</strong>. The choice is saved at once. The row is there on the GKD Pixel 2 and the TrimUI Brick, Brick Pro and Smart Pro.</p>
+<p>At the limit, the handheld does not cut the cable off. ZyperOS's Linux, plastron, tells the charger chip to let the cable give less than the handheld uses: 80 mA on the Pixel 2, 100 mA on the Brick, the Brick Pro and the Smart Pro. So the battery takes no more charge and slowly gives a little back, and 2 points under the limit it charges again: at 80% it stays between 78 and 80%. The handheld never runs without the cable's power while it is plugged in, and the battery does not sit topped up all day on a desk.</p>
+<p>The percentage stays honest: 100% still means a full battery, and a limit of 85% shows 85%. The kernel forgets the limit when the handheld powers off, so ZyperOS sets it again at every start.</p>
+<p>The R36S and the handhelds on its card, the BatleXP G350 and the Anbernic RG35XX SP have no Charge Limit row. The R36S and the G350 charge through a charger of their own, which no software can stop, and the RG35XX SP's charger driver has no limit to set.</p>
+<p class="note">Need a full charge for a trip? On the charging screen, with a limit set, press <kbd>Y</kbd>. That charge goes to 100%, and the limit returns when you unplug the cable.</p>
+
+<h2>The charging screen while it is off</h2>
+<p>Plug a charger into a GKD Pixel 2, a TrimUI Brick, Brick Pro or Smart Pro, a BatleXP G350 or a Powkiddy RGB20S that is off, and it wakes to a quiet screen instead of staying dark. Zyper sleeps over the numbers:</p>
+<ul>
+  <li><strong>The charge</strong>, with the battery mark.</li>
+  <li><strong>The speed and the charger</strong>, for example <em>Charging · 7.4 W · wall charger</em>, or <em>computer</em> on a computer's port. On a Pixel 2 it waits a few seconds until the USB port names the charger.</li>
+  <li><strong>The time to full</strong>, rounded up to 5 minutes, such as <em>Full in about 1 h 10 min</em>. With a charge limit it is the time to the limit, and then <em>Kept at 85%</em>.</li>
+</ul>
+<figure class="shot"><img src="/img/charging.png" alt="The charging screen of a Pixel 2 that is off: Zyper asleep, 62%, Charging · 6.1 W · wall charger, Full in about 1 h 15 min, Hold POWER to start"><figcaption>A charger plugged into a Pixel 2 that is off.</figcaption></figure>
+<p>The screen goes dark after about ten seconds, and the handheld's lights, where it has them, keep showing the charge. Any button lights it again. Hold <kbd>POWER</kbd> to start ZyperOS. Unplug the cable and it says <em>Unplugged</em> and turns off.</p>
+<p>Turning any handheld off while it is on a charger goes to this screen too, after the game is saved. That is the way to it on an R36S, which stays off when a charger goes in while it is off. On a Brick, a charger's start needs a card written with ZyperOS Installer 1.1.1 or later: it lives in the card's boot loader, which System Update does not change.</p>
+
+<h2>Low battery</h2>
+<p>The battery mark in the top right corner of the home turns red at 10%, and its fill blinks at 5%. <strong>MENU &gt; Display &gt; Battery Icon</strong> can show the percentage or the time left beside it.</p>
+<p>The lights warn you even in a game. Below 10%, the bottom one of the GKD Pixel 2's four side lights flashes red every five seconds, and below 5% twice every two seconds. The TrimUI handhelds' LEDs do the same as four groups in color, and the R36S and the handhelds on its card flash their one light the same way. On the Pixel 2 and the TrimUI handhelds, press <kbd>L2</kbd> and <kbd>R2</kbd> together outside a game to flash the level on the lights, or turn on <strong>MENU &gt; System &gt; LED Lights &gt; Battery Level</strong> to keep it there all the time. The BatleXP G350 and the Anbernic RG35XX SP have no such lights, so the battery mark is their warning.</p>
+<p>At 2% or less off the charger, ZyperOS saves the game and powers off in order, before the battery cuts out on its own and loses your progress. Over a PortMaster port, it ends the port first. A start at 2% or less shows <em>Battery too low</em> and <em>Plug in a charger</em> instead of the home. Plug one in while it shows and the start goes on.</p>
+
+<h2>Heat</h2>
+<p>ZyperOS reads the chip's temperature every five seconds, on every handheld. After two readings in a row at 85 °C or more, Zyper pops up on the home with <em>I'm getting hot! Slowing down to cool off.</em> In a game it is a short notice with a thermometer. It says it again only after the chip has been under 80 °C, and never twice in five minutes.</p>
+<figure class="shot"><img src="/img/heat.png" alt="Zyper on the ZyperOS home with a thermometer: I'm getting hot! Slowing down to cool off."><figcaption>On the home, Zyper says it himself.</figcaption></figure>
+<p>Where the kernel slows the CPU and the GPU down, and where it powers the handheld off, is each handheld's own:</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th scope="col">Handheld</th><th scope="col">Slows down at</th><th scope="col">Powers off at</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">GKD Pixel 2, the R36S and the handhelds on its card, BatleXP G350</th><td>70 °C, and harder at 85 °C, where a game gets visibly slower</td><td>115 °C</td></tr>
+    <tr><th scope="row">TrimUI Brick and Brick Pro</th><td>58 °C, and harder at 63 °C</td><td>90 °C</td></tr>
+    <tr><th scope="row">TrimUI Smart Pro</th><td>70 °C, and harder at 80 °C</td><td>110 °C</td></tr>
+    <tr><th scope="row">TrimUI Smart Pro S</th><td>70 °C, with its fan running from 42 °C</td><td>105 °C</td></tr>
+  </tbody>
+</table>
+</div>
+<p>So on the Brick and the Brick Pro, the warning comes a little before the power-off. If the chip ever reaches the power-off point, the system shuts down in order, and the game is saved before the power goes.</p>
+
+<h2>Check the battery's health</h2>
+<p><strong>MENU &gt; About &gt; About ZyperOS</strong> has a second page, with <kbd>Right</kbd>: the battery's estimated health, its full-charge capacity and its design capacity, in mAh. Health is the battery controller's own full-charge figure divided by the design figure. It is an estimate, not a lab test, but it shows a trend over months. Until the controller has measured a full charge, both say <em>Not measured yet</em>.</p>
+
+<h2>Other ways to make a charge last</h2>
+<ul>
+  <li><strong>Lower clocks for light systems.</strong> ZyperOS runs 8-bit and handheld systems at lower clocks, so they use less power, and the clocks go up as soon as a game's frame or sound comes late. There is nothing to set. The TrimUI Brick, Brick Pro and Smart Pro run every game at full clocks.</li>
+  <li><strong>MENU &gt; System &gt; Auto Off</strong> powers the handheld down after a time with no button pressed. On a new card it is two minutes. On the charger it turns the screen off instead.</li>
+  <li><strong>Brightness</strong>: hold <kbd>MENU</kbd> and press the volume keys, or press <kbd>F1</kbd> and <kbd>F2</kbd> on the TrimUI Brick and Brick Pro.</li>
+</ul>
+
+
+<h2>Sources</h2>
+<ol class="sources">
+  <li><a href="https://github.com/tarikbc/ZyperOS/blob/main/src/main.c">src/main.c</a>: the charge limit's steps (Off, 80, 85, 90) and a full charge, this time.</li>
+  <li><a href="https://github.com/tarikbc/ZyperOS/blob/main/src/heat.h">src/heat.h</a>: when Zyper says the chip is getting hot.</li>
+  <li><a href="https://github.com/tarikbc/ZyperOS/blob/main/src/sidelights.h">src/sidelights.h</a>: what the lights show, and on which handhelds.</li>
+  <li><a href="https://github.com/tarikbc/ZyperOS/blob/main/src/device/r36s_profile.c">src/device/r36s_profile.c</a>: why the R36S has no Charge Limit.</li>
+</ol>

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Zyper's head as pixel art: see zyper.h. This is tools/zyperdef.py's
+/* Zyper's head as pixel art: see zyper.h. This is design/tools/zyperdef.py's
  * head() and cells() in C, operation for operation and in doubles, so a
  * frame here is the definition's cell for cell (tools/zyperhead-check.c
  * holds the two to it over thousands of poses and sizes). A multiply and an

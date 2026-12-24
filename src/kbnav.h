@@ -45,7 +45,7 @@ typedef enum {
 	KB_ACTIONS
 } kb_action;
 
-/* The layout, in units, from the keyboard lab (docs/design/mock/kit.css,
+/* The layout, in units, from the keyboard lab (design/mock/kit.css,
  * .kb2.wide): ten 78-unit keys with 6 between them, and the action row the
  * same width under them. */
 #define KB_KEY_W   78

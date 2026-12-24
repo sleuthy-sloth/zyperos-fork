@@ -21,8 +21,9 @@
 #       lists, and each listed device's src/device/<id>_profile.c and
 #       res/update/min-system-<id>, which tools/update-pack.py reads
 #
-# POSIX sh and awk: tools/release.sh runs it on the Mac, and the release and
-# Pages workflows on GitHub's Ubuntu.
+# POSIX sh and awk: tools/release.sh and the Board's build
+# (portal/tools/gen-header.mjs) run it on the Mac, and the release workflow
+# on GitHub's Ubuntu.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DEVICES=$ROOT/config/devices

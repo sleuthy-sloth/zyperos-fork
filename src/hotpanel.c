@@ -65,6 +65,13 @@ int hotpanel_code_side(const char *qr, int module)
 	return (code(qr, &m) + 2 * HOT_QUIET) * module;
 }
 
+int hotpanel_code_modules(const char *qr)
+{
+	const unsigned char *m;
+
+	return code(qr, &m);
+}
+
 /* The tile `side` units across, framed in the theme's **edge** as every
  * surface is, and the code's `n` modules of `module` units centred on it: ink
  * on Beard's surface in both themes, since a phone's camera reads dark on

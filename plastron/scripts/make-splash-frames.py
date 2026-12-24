@@ -11,8 +11,8 @@ changes:
     scripts/make-splash-frames.py --brick [path/to/zyperos-fly.mp4]
     scripts/make-splash-frames.py --smartpro [path/to/zyperos-fly.mp4]
 
-The boot animation is ZyperOS's res/boot/zyperos-fly.mp4, from its
-tools/genboot.py, at 60 fps: the name from the first frame, and Zyper. Without --brick the frames are the Pixel 2's
+The boot animation is ZyperOS's design/illustrations/boot/zyperos-fly.mp4, from its
+design/tools/genboot.py, at 60 fps: the name from the first frame, and Zyper. Without --brick the frames are the Pixel 2's
 (frames.bin, for splash.c); --brick makes the TrimUI Brick's (frames-brick.bin,
 for splash-fb.c): its panel is the video's own 1024x768 landscape, so the
 frames are only encoded.
@@ -47,7 +47,7 @@ changes a little of the frame, and whole frames, as runs, made a second of it
 5.7 MB ("TSPL", which this was until 2026-11-04).
 
 --first-start DIR turns the first start's line and bar (ZyperOS's
-res/boot/first-start/, from its tools/genfirststart.py; its DESIGN.md 11.20)
+design/illustrations/boot/first-start/, from its design/tools/genfirststart.py; its DESIGN.md 11.20)
 into first-start.bin, for splash.c: the splash lays them over the loop while
 the image's init copies ZyperOS onto the card, and fills the bar.
 
@@ -73,7 +73,7 @@ the bottom of its rows up on the panel (turned counter-clockwise): bar_y1
 first.
 
 --light writes the Pixel 2's frames-light.bin instead of frames.bin, from
-ZyperOS's Beard frames (tools/genboot.py --light, build/boot-frames-light):
+ZyperOS's Beard frames (design/tools/genboot.py --light, build/boot-frames-light):
 the splash plays the one the card's Appearance asks for (ZyperOS's DESIGN.md
 11.21).
 
@@ -274,7 +274,7 @@ def ground_of(video):
 
 def first_start(folder):
     """first-start.bin and first-start-light.bin from ZyperOS's
-    res/boot/first-start, and a pair for each language's folder in it (see
+    design/illustrations/boot/first-start, and a pair for each language's folder in it (see
     the top)"""
     first_start_one(folder, folder, "dark", "first-start.bin")
     first_start_one(folder, os.path.join(folder, "light"), "light", "first-start-light.bin")

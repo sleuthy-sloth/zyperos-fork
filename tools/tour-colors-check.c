@@ -27,7 +27,7 @@ static int read_frame(const tour *t, Uint32 now, Uint32 *pixels)
 static int open_ui(int th)
 {
 	theme_init(th == DS_LIGHT ? APPEAR_LIGHT : APPEAR_DARK);
-	return ui_init(renderer, "res/fonts/menu.ttf");
+	return ui_init(renderer, "design/fonts/menu.ttf");
 }
 
 static void close_ui(void)

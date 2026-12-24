@@ -21,6 +21,7 @@
 #include <sys/wait.h>
 #include "battempty.h"
 #include "device/pixel2_levels.h"
+#include "device/profile.h"
 #include "eqdsp.h"
 #include "idle.h"
 #include "osdbar.h"
@@ -29,6 +30,8 @@
 #include "portmenu.h"
 #include "powerhold.h"
 #include "status.h"
+#include "thermal.h"
+#include "throttle.h"
 #ifdef __linux__
 #include <linux/input.h>
 #include <sys/ioctl.h>
@@ -395,6 +398,45 @@ static void over_load(void) {}
 static void keys_load(void) {}
 static int mock_unlink(const char *p) { (void)p; return 0; }
 static int kbd = -1;
+/* The headset a port plays on, its volume set as portkeys sets it */
+static bool muted;
+static char bt_to[32];
+static int bt_level = -1, bt_sets;
+static bool pkdev_muted(void) { return muted; }
+static bool btvol_set(const char *sink, int level)
+{
+	snprintf(bt_to, sizeof bt_to, "%s", sink);
+	bt_level = level;
+	bt_sets++;
+	return true;
+}
+#define L levels
+#include "portkeys-headset.inc"
+#undef L
+static void headset_checks(void)
+{
+	pk_levels was = levels;
+
+	levels.vol = PK_VOL_MAX;
+	headset_volume();
+	ck(bt_sets == 0, "no headset: only the codec's volume is set");
+	headset = "bt_C0_86_B3_A7_48_7F";
+	headset_volume();
+	ck(bt_level == 127 && !strcmp(bt_to, headset), "a port on a headset: the top level is its loudest");
+	levels.vol = 10;
+	headset_volume();
+	ck(bt_level == 64, "the middle level is its middle, as the launcher sends it");
+	muted = true;
+	headset_volume();
+	ck(bt_level == 0, "the FN switch on Mute silences it");
+	muted = false;
+	levels.vol = -1;
+	bt_sets = 0;
+	headset_volume();
+	ck(bt_sets == 0, "a volume never saved is left as it is");
+	headset = NULL;
+	levels = was;
+}
 static void menu_fb_checks(void);
 static void menu_waiting_checks(void);
 
@@ -638,8 +680,61 @@ static void hold(void)
 	int m = pkkeys_pass(&K, &e, 1, 0, 0, s, 2);
 	for (int i = 0; i < m; i++) press(&s[i]);
 }
+/* "Getting hot"'s degrees over a port (heat_trip_c), on chip zones made in a
+ * scratch folder. The profile is the one worn as portkeys starts, before its
+ * display names the panel_twin: an R36 Ultra's port then has the R36S's
+ * default, 90 C, where the launcher gave the kernel the Ultra's 85 */
+static const char *const heat_zones[] = { "soc-thermal", "gpu-thermal", NULL };
+static device_profile heat_worn;
+const device_profile *plat_profile(void) { return &heat_worn; }
+#include "portkeys-heat.inc"
+
+static void heat_file(const char *root, int z, const char *name, const char *text)
+{
+	char path[160];
+	FILE *f;
+
+	snprintf(path, sizeof path, "mkdir -p %s/sys/class/thermal/thermal_zone%d", root, z);
+	assert(system(path) == 0);
+	snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone%d/%s", root, z, name);
+	assert((f = fopen(path, "w")));
+	fputs(text, f);
+	fclose(f);
+}
+
+static void heat_trips(void)
+{
+	char root[] = "/tmp/zyperos-pkheat-XXXXXX", rm[64];
+
+	heat_worn.thermal_zones = heat_zones;
+	heat_worn.throttle.trip = 1;
+	heat_worn.throttle.tree_c = 85;
+	heat_worn.throttle.def_c = 90;
+	assert(mkdtemp(root));
+	ck(heat_trip_c(0, root) == 90 && heat_trip_c(95, root) == 95,
+	   "getting hot: no trip to read, the saved degrees or the default");
+	heat_file(root, 0, "type", "soc-thermal\n");
+	heat_file(root, 1, "type", "gpu-thermal\n");
+	heat_file(root, 0, "trip_point_1_temp", "85000\n");
+	heat_file(root, 1, "trip_point_1_temp", "85000\n");
+	ck(heat_trip_c(0, root) == 85,
+	   "getting hot: said where the kernel slows the chip, 85 C on an R36 Ultra, not at the R36S's default");
+	heat_file(root, 0, "trip_point_1_temp", "95000\n");
+	heat_file(root, 1, "trip_point_1_temp", "95000\n");
+	ck(heat_trip_c(0, root) == 95 && heat_trip_c(95, root) == 95, "getting hot: the trip the launcher gave the kernel");
+	heat_file(root, 1, "trip_point_1_temp", "85000\n");
+	ck(heat_trip_c(95, root) == 85, "getting hot: a zone that kept its own trip slows first");
+	heat_file(root, 0, "trip_point_1_temp", "72000\n");
+	ck(heat_trip_c(0, root) == 90, "getting hot: a trip Slow Down At has no choice for, the default");
+	heat_worn.throttle.tree_c = 0;
+	ck(heat_trip_c(0, root) == 0, "getting hot: no Slow Down At on this handheld, its own degrees left as they are");
+	snprintf(rm, sizeof rm, "rm -r %s", root);
+	assert(system(rm) == 0);
+}
+
 int main(void)
 {
+	heat_trips();
 	for (int pad = 0; pad < 2; pad++) {
 		int vol = 1 - pad;
 		reset(); ready = 1 << vol; has_menu[pad] = has_vol[vol] = true;
@@ -1150,6 +1245,7 @@ int main(void)
 	reset(); has_menu[0] = has_vol[1] = true; eof_device = 0;
 	run_loop();
 	ck(pc_gone == 1, "the joypad gone, the port's pad is told");
+	headset_checks();
 	menu_fb_checks();
 	menu_waiting_checks();
 	printf("portkeys-flow: %d checks, %d failed\n", checks, failures);

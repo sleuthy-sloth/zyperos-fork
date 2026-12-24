@@ -20,9 +20,9 @@ moved into src/ds/, a number that became a token) is held to it: the
 launcher is built at the base in a worktree of its own and here, and both
 take every shot of tools/i18n-shots.py (the README's screens and the rest:
 check-i18n-shots's list) in each language and theme asked for, from the same
-scratch cards, made from this tree's res/. The frames are compared as decoded
-pixels, not as PNG bytes. It prints "pixel gate: K of N frames changed", lists
-each one, and for the changed ones writes sheets of the base, this tree and the
+scratch cards, made from this tree's res/ and design/. The frames are compared as
+decoded pixels, not as PNG bytes. It prints "pixel gate: K of N frames
+changed", lists each one, and for the changed ones writes sheets of the base, this tree and the
 pixels that differ (build-native/pixel-gate/sheet-*.png): the before and after
 of a change that means to change something, for a review.
 
@@ -36,14 +36,14 @@ that is unsteady elsewhere in the run says so in the report.
 The base's frames are shared by every worktree on this computer, frame by
 frame. They are a function of the base's commit (its launcher), of what this
 tree hands the shots (res/ for the cards but its strings, which are compiled
-in; tools/fixtures; config/systems.cfg; the shot tools and their list of
+in; design/'s fonts and pictures; tools/fixtures; config/systems.cfg; the shot tools and their list of
 shots) and of the host (its compiler, SDL's versions): kept under that key in
 one folder (ZYPEROS_GATE_CACHE; ~/Library/Caches/ZyperOS/pixel-gate on a Mac,
 ~/.cache/zyperos/pixel-gate elsewhere), so a run shoots only the base frames
 no run has shot yet, under a lock that makes a second run at the same base
 wait and take the first's. The base's launcher is kept beside them by its
 commit. Shot once a main commit (--warm), every pull request that has merged
-that main and leaves res/ and the shot tools alone shoots only its own side.
+that main and leaves res/, those of design/ and the shot tools alone shoots only its own side.
 The folder keeps the KEEP (4, ZYPEROS_GATE_KEEP) bases used last and none
 unused for two days. This tree's frames are deleted when the run ends
 (--keep-frames keeps them in build-native/pixel-gate/here); the report and the
@@ -120,7 +120,8 @@ KEEP_DAYS = 2
 # files and the tools that make the cards and take the shots. res/strings is
 # compiled into each side's launcher, and res/web/i18n is made from it and
 # drawn by no launcher shot: neither is a part of the key.
-INPUTS = ["res", "tools/i18n-shots.py", "tools/readme-shots.py", "tools/fixtures", "config/systems.cfg"]
+INPUTS = ["res", "design/brand", "design/fonts", "design/illustrations", "design/systems",
+          "tools/i18n-shots.py", "tools/readme-shots.py", "tools/fixtures", "config/systems.cfg"]
 NOT_INPUTS = {"res/strings", "res/web/i18n"}
 
 # What the host launcher is built from: a change to none of them changes no

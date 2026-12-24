@@ -128,6 +128,21 @@ public class R36sBootTest {
 
     /** The R46H's boards: their panel, the handheld and their own parts; another board takes them out */
     @Test
+    public void writesTheR45hV22PartsAndTakesThemOut() throws Exception {
+        InstallerData.R36s r = Repo.data().r36s;
+        String cards = Repo.text("plastron/buildroot/board/r36s/" + r.bootTxt);
+        String text = R36sBoot.forBoard(r, cards, r.board("hl-r45h-v22"));
+        assertEquals("r45hv22", R36sBoot.panelIn(text));
+        assertEquals("r46h", R36sBoot.handheldIn(text));
+        assertEquals("r45hv22", R36sBoot.partsIn(text));
+        assertNull(R36sBoot.boardIdIn(text)); // Android selection does not write a desktop board id.
+        String other = R36sBoot.forBoard(r, text, r.board("v12-panel4"));
+        assertEquals("4", R36sBoot.panelIn(other));
+        assertNull(R36sBoot.handheldIn(other));
+        assertNull(R36sBoot.partsIn(other));
+    }
+
+    @Test
     public void writesTheR46hsPartsAndTakesThemOut() throws Exception {
         InstallerData.R36s r = Repo.data().r36s;
         String cards = Repo.text("plastron/buildroot/board/r36s/" + r.bootTxt);

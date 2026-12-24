@@ -6,17 +6,11 @@
 # which search engines read as a permanent move. The repository's Pages
 # source stays "GitHub Actions".
 #
-# It also serves downloads.json there, the README's Downloads badge
-# (shields.io's endpoint format): the downloads of the card images alone,
-# ZyperOS-v*-<id>.img.xz for each device in config/devices, summed over
-# every release. GitHub's own total, which shields.io's plain badge shows,
-# counts every file - each handheld's System Update check fetches the update
-# list, and the installers, packs, sources and SHA256SUMS add the rest - so
-# it said 873 the day only 150 cards had been written. The installer
-# downloads the same images, so this counts every card written either way.
-# A test card's image (tools/test-card.sh, a release tagged test/v<version>)
-# is left out: it is no release, and its few testers download each card of a
-# series again. Read again every hour, from main.
+# It served downloads.json too, the card images written, on an hourly
+# schedule. GitHub ran that schedule about 2.5 times a day (it delays
+# scheduled runs under load and drops some), so the Board counts the cards
+# itself now, from the releases, on its own timer (portal/src/github.js,
+# cardImageDownloads). The forward pages change only with this file.
 #
 # Not at each release: a release event runs this file as the release's
 # tagged commit has it, on the tag, and the github-pages environment deploys
@@ -33,9 +27,6 @@ on:
     branches: [main]
     paths:
       - .github/workflows/pages.yml
-      - config/devices
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -54,14 +45,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # config/devices and its reader, for the badge. First: the checkout
-      # empties the folder it goes into
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            config/devices
-            tools/release-devices.sh
-          sparse-checkout-cone-mode: false
       - name: Forward to zyperos.com
         run: |
           mkdir -p _site
@@ -81,24 +64,9 @@ jobs:
           </html>
           EOF
           cp _site/index.html _site/404.html
-      - name: The card images' downloads, for the README's badge
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Every release but a test card's (tagged test/v<version>)
-          gh api --paginate "repos/${{ github.repository }}/releases" \
-            --jq '.[] | select(.tag_name | startswith("test/") | not) | .assets[] | "\(.name) \(.download_count)"' > "$RUNNER_TEMP/assets"
-          # Each released device's images, every version
-          n=$(for d in $(sh tools/release-devices.sh list); do
-                awk -v d="$d" '$1 ~ ("^ZyperOS-v.*-" d "\\.img\\.xz$") { print $2 }' "$RUNNER_TEMP/assets"
-              done | awk '{ s += $1 } END { print s + 0 }')
-          # shields.io's own short form: 1,234 as 1.2k
-          msg=$(awk -v n="$n" 'BEGIN { if (n < 1000) print n; else if (n < 10000) printf "%.1fk\n", n / 1000; else printf "%dk\n", n / 1000 }')
-          printf '{"schemaVersion":1,"label":"Downloads","message":"%s","color":"1a1c1a","cacheSeconds":3600}\n' "$msg" > _site/downloads.json
-          cat _site/downloads.json
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
