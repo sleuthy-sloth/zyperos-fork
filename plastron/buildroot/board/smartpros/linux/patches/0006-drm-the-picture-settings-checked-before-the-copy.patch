@@ -1,0 +1,172 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: plastron
+Date: Thu, 24 Dec 2026 13:30:00 -0300
+Subject: [PATCH] drm: the picture settings checked before the copy. The BSP's
+ display driver takes settings for the picture (colour, contrast, sharpness)
+ and copied them without a check. Their size is now the one their type has,
+ the numbers in them that pick an entry of a table stay inside that table,
+ and the place they are kept in is made once, when there is none, with its
+ failure reported. They set the picture of the whole system, so the call is
+ root's alone. Nothing in ZyperOS sends it
+
+---
+--- a/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/csc/de_csc.c
++++ b/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/csc/de_csc.c
+@@ -1692,6 +1692,11 @@
+ {
+ 	bool y2r = type >= Y2R_BT601_F2F;
+ 	int pos = y2r ? type - Y2R_BT601_F2F : type;
++
++	if ((unsigned int)type > Y2R_ENHANCE) {
++		DRM_ERROR("invalid matrix type %d\n", type);
++		return;
++	}
+ 	if (y2r) {
+ 		if (write) {
+ 			memcpy((y2r8bit + 0x20 * pos), conig,
+--- a/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/dlc/de_dlc.c
++++ b/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/dlc/de_dlc.c
+@@ -276,7 +276,7 @@
+ 	int ydistance = wlevelout - blevelout;
+ 	int i, x, y;
+ 
+-	if (gamma >= 17) {
++	if (gamma < 0 || gamma >= 17) {
+ 		config->normal_gamma = gamma = 8; // default
+ 		DRM_DEBUG_DRIVER("[SUNXI-PLANE] %s gamma_func map index over range index,map(%d, %d)\n",
+ 				 __FUNCTION__, 17, gamma);
+@@ -375,10 +375,9 @@
+ 	if (config->manual_level_en) {
+ 		blevel = config->dark_level_pix / 8;
+ 		wlevel = config->white_level_pix / 8;
+-		if (blevel >= 10)
+-			blevel = 10;
+-		if (wlevel <= 16)
+-			wlevel = 16;
++		/* The range analy_hist gives: both are places in the curves */
++		blevel = clamp(blevel, 0, 10);
++		wlevel = clamp(wlevel, 16, histbinnum - 1);
+ 	} else {
+ 		analy_hist(config, histtemp, histbinnum, &blevel, &wlevel, &avgl);
+ 	}
+--- a/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/fcm/de_fcm.c
++++ b/bsp/drivers/drm/sunxi_device/hardware/lowlevel_de/fcm/de_fcm.c
+@@ -485,7 +485,7 @@
+ 	struct fcm_debug_info *debug = &priv->debug;
+ 	bool update = info->cmd == PQ_WRITE_AND_UPDATE;
+ 
+-	if (data->lut_id > FCM_MODE_CNT) {
++	if (data->lut_id >= FCM_MODE_CNT) {
+ 		DRM_ERROR("invalid lut id %d\n", data->lut_id);
+ 		return -1;
+ 	}
+--- a/bsp/drivers/drm/sunxi_drm_crtc.c
++++ b/bsp/drivers/drm/sunxi_drm_crtc.c
+@@ -151,12 +151,17 @@
+ 	struct csc_info *csc;
+ 	drm_warn_on_modeset_not_all_locked(scrtc->crtc.dev);
+ 
+-	if (state->backend_blob) {
+-		state->backend_blob = drm_property_create_blob(scrtc->crtc.dev, sizeof(struct de_backend_data), NULL);
+-	}
+ 	if (!data)
+ 		return -EINVAL;
++	if (!state->backend_blob) {
++		struct drm_property_blob *blob;
+ 
++		blob = drm_property_create_blob(scrtc->crtc.dev, sizeof(struct de_backend_data), NULL);
++		if (IS_ERR(blob))
++			return PTR_ERR(blob);
++		state->backend_blob = blob;
++	}
++
+ 	cur = state->backend_blob->data;
+ 	switch (type) {
+ 	case PQ_DEBAND:
+@@ -214,11 +219,16 @@
+ 
+ 	drm_warn_on_modeset_not_all_locked(plane->dev);
+ 
+-	if (!cstate->frontend_blob) {
+-		cstate->frontend_blob = drm_property_create_blob(plane->dev, sizeof(struct de_frontend_data), NULL);
+-	}
+ 	if (!data)
+ 		return -EINVAL;
++	if (!cstate->frontend_blob) {
++		struct drm_property_blob *blob;
++
++		blob = drm_property_create_blob(plane->dev, sizeof(struct de_frontend_data), NULL);
++		if (IS_ERR(blob))
++			return PTR_ERR(blob);
++		cstate->frontend_blob = blob;
++	}
+ 
+ 	cur = cstate->frontend_blob->data;
+ 
+--- a/bsp/drivers/drm/sunxi_drm_drv.c
++++ b/bsp/drivers/drm/sunxi_drm_drv.c
+@@ -222,6 +222,35 @@
+ 	drm_mode_config_cleanup(dev);
+ }
+ 
++/* The size of a type's settings, 0 for a type that has none */
++static size_t sunxi_pq_para_size(int pq_type)
++{
++	switch (pq_type) {
++	case PQ_COLOR_MATRIX:
++		return sizeof(struct csc_info);
++	case PQ_GAMMA:
++		return sizeof(struct gamma_para);
++	case PQ_FCM:
++		return sizeof(struct fcm_info);
++	case PQ_DCI:
++		return sizeof(dci_module_param_t);
++	case PQ_DLC:
++		return sizeof(dlc_module_param_t);
++	case PQ_DEBAND:
++		return sizeof(deband_module_param_t);
++	case PQ_SHARP35X:
++		return sizeof(sharp_de35x_t);
++	case PQ_SNR:
++		return sizeof(snr_module_param_t);
++	case PQ_GTM:
++		return sizeof(hdr_module_param_t);
++	case PQ_ASU:
++		return sizeof(asu_module_param_t);
++	default:
++		return 0;
++	}
++}
++
+ static int sunxi_de_pq_ioctl(struct drm_device *dev, void *data, struct drm_file *file)
+ {
+ 	unsigned long *ubuffer = data;
+@@ -234,7 +263,7 @@
+ 	int pq_type = ubuffer[0];
+ 	int disp = ubuffer[1];
+ 	void __user *user_para = (void __user *)ubuffer[2];
+-	int para_size = ubuffer[3];
++	unsigned long para_size = ubuffer[3];
+ 
+ 	/* note: if new pq_type add, should not modify ubuffer define,
+ 	 *   but rearrange to ubuffer defined before ioctl
+@@ -259,6 +288,10 @@
+ 	case PQ_SNR:
+ 	case PQ_GTM:
+ 	case PQ_ASU:
++		/* The handlers copy the type's settings whole */
++		if (para_size != sunxi_pq_para_size(pq_type))
++			return -EINVAL;
++
+ 		para = (void *)kzalloc(para_size,  GFP_KERNEL);
+ 		if (!para) {
+ 			DRM_ERROR("pq para alloc fail\n");
+@@ -392,7 +425,7 @@
+ }
+ 
+ static const struct drm_ioctl_desc sunxi_drm_ioctls[] = {
+-	DRM_IOCTL_DEF_DRV(SUNXI_PQ_PROC, sunxi_de_pq_ioctl, 0),
++	DRM_IOCTL_DEF_DRV(SUNXI_PQ_PROC, sunxi_de_pq_ioctl, DRM_ROOT_ONLY),
+ };
+ 
+ #if LINUX_VERSION_CODE <= KERNEL_VERSION(6, 1, 0)

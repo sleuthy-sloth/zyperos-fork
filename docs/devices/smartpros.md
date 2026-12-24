@@ -40,9 +40,10 @@ run on a tester's unit from 1.1.2's release candidates.
   the Brick's card layout and post scripts, so System Update, rootswitch and
   ZyperOS Installer treat it as they treat the Brick.
 - **The kernel**: Allwinner's 5.15.147 BSP for the A523, as Radxa publishes
-  it, with three patches: Arm's Mali kbase built into the kernel, the panel
-  driver asking the panel which of TrimUI's nine modules it is, and the LED
-  controller taking every LED in one write (`/sys/class/led/frame`).
+  it, with the patches in `board/smartpros/linux/patches`, among them Arm's
+  Mali kbase built into the kernel, the panel driver asking the panel which
+  of TrimUI's nine modules it is, and the LED controller taking every LED in
+  one write (`/sys/class/led/frame`).
 - **The boot loader**: mainline U-Boot and Jernej Skrabec's A523 BL31, from
   128 KiB into the card, with the DRAM values mainline's A523 boards boot
   with.
