@@ -297,7 +297,7 @@ describe("careful", () => {
   it("the Control Room's stamp answers with no query, and its page says that it is paused", async () => {
     await go("/board/api/me"); x.reset();
     const r = await go("/board/control-room/stamp");
-    expect([r.status, r.headers.get(PAUSED), x.sent]).toEqual([200, String(midnight(NOON)), []]);
+    expect([r.status, r.headers.get(PAUSED), x.sent]).toEqual([503, String(midnight(NOON)), []]);
     const t = await (await go("/board/control-room")).text();
     expect(t).toContain(`data-until="${midnight(NOON)}"`);
     expect(t).toMatch(/<div class="notice paused" data-paused role="status"><svg[\s\S]*?Live updates are paused until <time [^>]+>24 Dec, 00:00 UTC<\/time>, to save the database&#39;s reads of today\./);

@@ -284,8 +284,9 @@ const board = {
       const r = await env.ASSETS.fetch(req);
       if (r.status !== 404) return withBoardHeader(r);
     }
-    // The day's reads are saved (src/reads.js): an open Control Room asks nothing more until midnight UTC
-    if (STAMP.test(url.pathname) && await saving(env) === "careful") return new Response("paused", { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-board": "1", [PAUSED]: String(midnight(began)) } });
+    // The day's reads are saved (src/reads.js): an open Control Room asks nothing more until midnight UTC.
+    // No stamp comes, so a page of an older script takes it as none, not as a new one that it must read the page for
+    if (STAMP.test(url.pathname) && await saving(env) === "careful") return new Response("paused", { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-board": "1", [PAUSED]: String(midnight(began)) } });
     // The page's language: the switch's cookie, else the browser's
     let lang = pickLang(req);
     // GitHub's and Stripe's webhooks, the import and a machine's report carry their own proof (a signature, a token)
