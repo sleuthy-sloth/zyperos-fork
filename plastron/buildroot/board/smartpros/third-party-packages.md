@@ -7,6 +7,7 @@ the boot loader and the closed parts.
 
 | Package | Version | License | From |
 |---|---|---|---|
+| 7zip | 26.06 | LGPL-2.1+, BSD-3-Clause (LZFSE, Zstandard), BSD-2-Clause (XXH64) | https://github.com/ip7z/7zip/releases/download/26.06 |
 | aic8800-firmware | c46910a4cbd8332ac45205424c5383dfbcb99ac5 | LicenseRef-LICENSE.aic | AICSemi's, as linux-firmware has it at c46910a, aic/aic8800d80 (see THIRD-PARTY.md) |
 | alsa-lib | 1.2.15.3 | LGPL-2.1+ (library), GPL-2.0+ (aserver) | https://www.alsa-project.org/files/pub/lib |
 | alsa-utils | 1.2.15.2 | GPL-2.0 | https://www.alsa-project.org/files/pub/utils |
@@ -75,6 +76,7 @@ the boot loader and the closed parts.
 | splash | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | sqlite | 3.51.3 | blessing | https://www.sqlite.org/2026 |
 | syncthing | 2.2.0 | MPL-2.0, vendored dependencies licenses probably not listed | https://github.com/syncthing/syncthing/releases/download/v2.2.0 |
+| unzip | 6.0 | Info-ZIP | https://snapshot.debian.org/archive/debian/20250311T215724Z/pool/main/u/unzip |
 | usbrole | 1.0 | GPL-3.0+ | plastron, https://github.com/ericreinsmidt/plastron |
 | util-linux | 2.41.4 | GPL-2.0+, BSD-4-Clause, LGPL-2.1+ (libblkid, libfdisk, libmount), BSD-3-Clause (libuuid), BSD-2-Clause (xxhash), ISC (rfkill), MIT (hardlink, flock) | https://cdn.kernel.org/pub/linux/utils/util-linux/v2.41 |
 | webp | 1.6.0 | BSD-3-Clause | http://downloads.webmproject.org/releases/webp |

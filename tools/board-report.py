@@ -47,7 +47,8 @@ Setup, once:
                 "days": 7},
       "sessions": {"dir": "~/Library/Caches/ZyperOS/sessions",
                    "apps": [{"match": "/Application Support/Claude/", "name": "Claude"}]},
-      "devices": {"key": "~/.ssh/handheld", "names": {"px2": "GKD Pixel 2", "r36s": "R36S"}}
+      "devices": {"key": "~/.ssh/handheld", "names": {"px2": "GKD Pixel 2", "r36s": "R36S"}},
+      "coordinator": {"duty": "~/Library/Caches/ZyperOS/coordinator/duty.json", "fresh_s": 300}
     }
 
 Every part is optional: a part left out, or whose folder is not there, is not
@@ -124,6 +125,15 @@ reported. What each part reads:
            two at once), and the last use of the last day. A name with no handheld is said to be not
            connected. No address is sent. A handheld that has a lock too is
            one lane, by its name.
+  coordinator  The session that runs this maintainer's other sessions, when
+           there is one. "duty" is a JSON file that the session's own watch
+           writes again every few minutes while it has that duty: "session"
+           (its Claude Code id), "holder" (the app's id of it) and "beat" (the
+           time of that write, in seconds since 1970). Sent of it: both ids and
+           the beat, while the beat is at most "fresh_s" seconds old (300 when
+           it is not there). The Board remembers the last one it was told, and
+           while that is at most 90 minutes old the routine rows of the
+           maintainer's For you wait with the coordinator first.
 
 Who uses the processor is always sent: the 6 largest, each a session of the
 state files with all that it started, or, for what no session started, a
@@ -132,7 +142,7 @@ are sent with the gauges.
 
 --kick is for what changes between two minutes: the build queue's script calls
 it when a job starts or ends, and tools/session-state.py when a session begins
-to wait for a person. It does nothing when a report was sent in the last 10
+to wait for a person, and when that wait ends. It does nothing when a report was sent in the last 10
 seconds, so a burst of changes is one report. No two reports are sent at once,
 of either kind: the one that comes second does nothing. When and by whom is in
 the lock file beside the cache.
@@ -222,6 +232,8 @@ DEVICE_USE = "~/Library/Caches/ZyperOS/devices/use.tsv"
 USE_NOW, USE_SAID, USE_LINES, USE_KEPT, MAX_USES = 600, 86400, 5000, 4000, 8
 HOST_EVERY, HOST_AGAIN = 60, 300
 KICK_EVERY = 10
+# A coordinator's duty is told while its last beat is this young, in seconds
+DUTY_FRESH = 300
 MAX_LANES, MAX_USAGE, USAGE_FROM = 8, 6, 5
 LIVE_STATES = ("working", "waits", "idle")
 LIVE_WHY = ("turn", "question", "permission", "form", "answer", "turn_end", "start", "error")
@@ -1055,6 +1067,20 @@ def collect_sessions(conf, unnamed, now):
     return out[:MAX_SESSIONS]
 
 
+def collect_coordinator(conf, now):
+    """The session that has the coordinator's duty now, or None: no file, one
+    that is not whole, or a beat that is old or not yet"""
+    try:
+        with open(path(conf["duty"]), encoding="utf-8") as h:
+            duty = json.load(h)
+        session, host, beat = duty["session"], duty.get("holder"), int(duty["beat"])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return None
+    if not isinstance(session, str) or not SESSION.match(session) or not -60 <= now - beat <= conf.get("fresh_s", DUTY_FRESH):
+        return None
+    return {"session": session, "host": host if isinstance(host, str) and SESSION.match(host) else "", "beat": iso_utc(beat)}
+
+
 def drop_old_sessions(conf, now):
     """Delete the state files of the sessions that ended, or are gone, a week ago"""
     files = [(f, s) for f, s in session_files(path(conf.get("dir") or SESSIONS)) if now - utc(s["seen"]) > SESSION_KEPT]
@@ -1239,6 +1265,9 @@ def report(conf, now=None):
     sessions = collect_sessions(conf.get("sessions") or {}, unnamed, now)
     if sessions is not None:
         out["sessions"] = sessions
+    coordinator = collect_coordinator(conf["coordinator"], now) if (conf.get("coordinator") or {}).get("duty") else None
+    if coordinator:
+        out["coordinator"] = coordinator
     procs = processes()
     if procs:
         files = session_files(path((conf.get("sessions") or {}).get("dir") or SESSIONS))
@@ -1401,11 +1430,12 @@ def uninstall():
     print("Removed. The machine sends nothing now; the Control Room shows it as silent until you remove it there.")
 
 
-# For the self-test: a text, and what is left of it
+# For the self-test: a text, and what is left of it. The two AWS words are in
+# parts, so that a scan of this file for keys does not take them for real ones
 REDACTED = (
     ("the key sk-abc1, sk_live_x1 or pk_live_x1", "the key \u2026 \u2026 or \u2026"),
     ("ghp_a1 gho_a1 ghs_a1 ghu_a1 github_pat_a1 glpat-a1 xoxb-a1 ya29.a1 zbm_a1", " ".join(["\u2026"] * 9)),
-    ("AKIAABCDEFGHIJKLMNOP and ASIAABCDEFGHIJKLMNOP and AIzaSyA-1234567", "\u2026 and \u2026 and \u2026"),
+    ("AKIA" "ABCDEFGHIJKLMNOP and ASIA" "ABCDEFGHIJKLMNOP and AIzaSyA-1234567", "\u2026 and \u2026 and \u2026"),
     ("a eyJhbGci.eyJzdWIi.abc-_1 b", "a \u2026 b"),
     ("send Bearer abc.def now, or Basic dXNlcg== now", "send Bearer \u2026 now, or Basic \u2026 now"),
     ("Password: hunter2 and pwd=x and passwd = 'a b' end", "Password: \u2026 and pwd=\u2026 and passwd = \u2026 end"),
@@ -1725,6 +1755,19 @@ def self_test():
                ("a value of the wrong kind is as if it was not there, and an unnamed folder has no name", (got["works-one"]["turns"], got["works-one"]["host"], got["works-one"]["folder"]) == (0, "", "")),
                ("one whose process is gone, or is another now, says so and what it did", [(got[k]["state"], got[k]["why"], got[k]["app"]) for k in ("gone-one1", "reused-one")] == [("gone", "working", ""), ("gone", "waits", "")]),
                ("an end the Board does not know is another end", (got["ended-one"]["state"], got["ended-one"]["why"]) == ("ended", "other"))]
+        # The coordinator's duty: told while its beat is young, else not at all
+        duty = os.path.join(d, "duty.json")
+        def told(text, **more):
+            with open(duty, "w") as h:
+                h.write(text if isinstance(text, str) else json.dumps(text))
+            return report(dict(conf, coordinator=dict({"duty": duty}, **more)), T).get("coordinator")
+        has = {"holder": host, "session": own, "beat": str(int(T) - 200)}
+        ok += [("a coordinator with a young beat is told, with its two ids and the time", told(has) == {"session": own, "host": host, "beat": iso(200)}),
+               ("a beat that is a number is the same", told(dict(has, beat=int(T) - 200)) == told(has)),
+               ("one that is older than fresh_s, or not yet, is not", [told(dict(has, beat=str(int(T) - 301))), told(has, fresh_s=100), told(dict(has, beat=str(int(T) + 90)))] == [None] * 3 and told(dict(has, beat=str(int(T) - 301)), fresh_s=400) is not None),
+               ("a broken file, or one with no session, is not", [told(x) for x in ("", "{", "[]", "7", {"holder": host, "beat": has["beat"]}, dict(has, session="a b"), dict(has, session=None), dict(has, beat="soon"), dict(has, beat=None))] == [None] * 9),
+               ("an app's id that is not one is left out", told(dict(has, holder="$(x)"))["host"] == ""),
+               ("with no file, or no such part in the config, the report has no such field", "coordinator" not in report(dict(conf, coordinator={"duty": os.path.join(d, "none.json")}), T) and "coordinator" not in report(dict(conf, coordinator={}), T) and "coordinator" not in out)]
         for i in range(70):
             put("many-%05d" % i)
         most = report(dict(conf, sessions=where))["sessions"]

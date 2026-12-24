@@ -31,27 +31,33 @@ describe("adding logs", () => {
     for (const f of [file(GZ, "zyperos-logs.tar.gz"), file(ZIP, "logs.zip"), textFile("boot ok\nwifi up\n", "zyperos-setup.txt")]) expect((await addLog(id, c, f)).status).toBe(303);
     expect((await env.DB.prepare("SELECT name FROM media WHERE kind = 'log' ORDER BY created_at").all()).results.map(r => r.name)).toEqual(["zyperos-logs.tar.gz", "logs.zip", "zyperos-setup.txt"]);
   });
-  it("someone with the same bug (voted or follows) can add theirs, later too; a stranger cannot", async () => {
+  it("anyone signed in can add theirs, later too, and follows it from then on; a blocked person cannot", async () => {
     const id = await request({ status: "progress", kind: "bug" });
     const [v, vid] = await signedIn("voter");
     await vote(id, vid);
     expect((await addLog(id, v, file(GZ, "mine.tar.gz"))).status).toBe(303);
-    const [s] = await signedIn("stranger");
-    expect((await addLog(id, s, file(GZ, "x.tar.gz"))).status).toBe(403);
+    const [s, sid] = await signedIn("stranger");
+    expect(await (await get(`/board/${id}`, s)).text()).toContain(`action="/board/${id}/logs"`);
+    for (let i = 0; i < 2; i++) expect((await addLog(id, s, file(GZ, "x.tar.gz"))).status).toBe(303);
+    expect((await env.DB.prepare("SELECT person_id FROM follows WHERE request_id = ?").bind(id).all()).results.filter(x => x.person_id === sid)).toHaveLength(1);
+    const [b, bid] = await signedIn("blocked");
+    await env.DB.prepare("UPDATE people SET blocked = 1 WHERE id = ?").bind(bid).run();
+    const r = await addLog(id, b, file(GZ, "x.tar.gz"));
+    expect([r.status, await r.text()]).toEqual([403, expect.stringContaining("You cannot add logs here.")]);
+    expect(await (await get(`/board/${id}`, b)).text()).not.toContain(`action="/board/${id}/logs"`);
   });
   it("an idea takes the files a bug takes, from the same people, and keeps them as private", async () => {
     const [c, p] = await signedIn("sami"), [v, vid] = await signedIn("voter"), [s] = await signedIn("stranger");
     const id = await request({ status: "accepted", kind: "idea", person_id: p });
     const page = async cookie => (await get(`/board/${id}`, cookie)).text();
-    // A visitor and a stranger see the way in: sign in, then vote or follow
+    // A visitor sees the way in: sign in. Anyone signed in has the button
     let t = await page();
     expect(t).toContain("Add files");
     expect(t).toContain("Sign in to add your files");
     expect(t).not.toContain("No logs yet.");
     t = await page(s);
-    expect(t).toContain("Vote for it or follow it first: then you can add your files.");
-    expect(t).not.toContain(`action="/board/${id}/logs"`);
-    expect((await addLog(id, s, file(GZ, "x.tar.gz"))).status).toBe(403);
+    expect(t).not.toContain("follow it first");
+    expect(t).toContain(`action="/board/${id}/logs"`);
     await vote(id, vid);
     for (const k of [c, v]) expect(await page(k)).toContain(`action="/board/${id}/logs"`);
     expect((await addLog(id, c, file(ZIP, "stock-dtb.zip"))).status).toBe(303);

@@ -102,3 +102,24 @@ int thermal_trip_set(const char *const *types, int trip, int mc, const char *sys
 	if (written) *written = wrote;
 	return bad || !held ? -1 : held;
 }
+
+int thermal_trip_c(const char *const *types, int trip, const char *sysroot)
+{
+	int low = -1, i, k;
+
+	if (!types || trip < 0) return -1;
+	if (!sysroot) sysroot = "";
+	for (i = 0; i < THERMAL_ZONES_SEEN; i++) {
+		char path[256];
+		long mc;
+
+		if ((k = zone_named(sysroot, i, types)) < 0) return -1;
+		if (!k) continue;
+		if (snprintf(path, sizeof path, "%s/sys/class/thermal/thermal_zone%d/trip_point_%d_temp", sysroot, i,
+		             trip) >= (int)sizeof path)
+			return -1;
+		if (!read_long(path, &mc) || mc <= 0) continue;
+		if (low < 0 || mc / 1000 < low) low = (int)(mc / 1000);
+	}
+	return low;
+}

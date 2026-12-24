@@ -185,7 +185,31 @@ pub fn write_here(
         }
     } else {
         let over = build(board, None)?;
-        (over, crate::device::open(card_id)?)
+        let mut card = crate::device::open(card_id)?;
+        // An update for the image's own handheld of a card whose
+        // brick-boot.txt names one the image carries (a Brick Pro's card
+        // chosen as a Brick's, where this computer didn't mount its boot
+        // partition for the page to read it): refused, read in place on the
+        // card, as the update would write the image's boot partition without
+        // the line and the handheld would start as the other
+        if action == Action::Update && handheld.is_none() {
+            let named = match crate::image::device_of(source) {
+                Ok(Some(system)) => crate::carried::on_device(&mut card, system),
+                _ => Ok(None),
+            };
+            match named {
+                Ok(None) => {}
+                Ok(Some(d)) => {
+                    crate::device::close(card, card_id);
+                    return Err(format!("This card is for {}: go back to Handheld to choose it. Nothing was written.", d.spec().the));
+                }
+                Err(e) => {
+                    crate::device::close(card, card_id);
+                    return Err(e);
+                }
+            }
+        }
+        (over, card)
     };
     let open = || -> std::io::Result<Box<dyn std::io::Read + Send>> {
         let image = crate::image::open(source)?;
