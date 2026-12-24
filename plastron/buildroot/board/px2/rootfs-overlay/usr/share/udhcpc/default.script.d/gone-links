@@ -1,0 +1,32 @@
+#!/bin/sh
+# The name servers of a network that is gone, out of /etc/resolv.conf.
+#
+# Buildroot's default.script marks each line it writes with its interface
+# ("nameserver 10.105.72.88 # phone0") and takes them out only when that
+# interface's client says deconfig. A phone's USB tethering that is unplugged
+# has no interface left to say it for: its client is ended, and its line stays
+# first. The resolver asks the servers in order and waits 5 s for each, so
+# every name took 5 s on the Wi-Fi joined after it, until the next start (an
+# R36S on 1.1.2, 2026-12-21: a port's pictures, 5 s each to connect, all failed).
+#
+# default.script runs this after each lease, any interface's, so the Wi-Fi
+# joined next puts it right by itself; the launcher runs it when the phone
+# goes (src/device/usbhost.c, src/device/rg35xxsp.c). The Pixel 2's and those
+# that share its files, and the TrimUI ones' (board/brick/post-build.sh).
+#
+# RESOLV_CONF and NET_DIR are for tools/gone-links-check.sh.
+CONF=${RESOLV_CONF:-/etc/resolv.conf}
+NET=${NET_DIR:-/sys/class/net}
+
+[ -s "$CONF" ] || exit 0
+new=$(mktemp) || exit 0
+while IFS= read -r line || [ -n "$line" ]; do
+	case $line in
+	*" # "*) [ -e "$NET/${line##* # }" ] || continue ;;
+	esac
+	printf '%s\n' "$line"
+done < "$CONF" > "$new"
+# Written in place (a link into /run), and only when a line went
+cmp -s "$new" "$CONF" || cat "$new" > "$CONF"
+rm -f "$new"
+exit 0

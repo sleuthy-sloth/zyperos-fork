@@ -2,7 +2,7 @@
 // it on the request, on the board's rows and on the version's own page, which
 // lists what is planned for that version and how much of it is done.
 import { html, done } from "./http.js";
-import { now, addEvent, VOTES } from "./db.js";
+import { now, addEvent, VOTES, MERGED } from "./db.js";
 import { currentPerson } from "./auth/session.js";
 import { versions } from "./requests.js";
 import { page, notFound } from "./pages/layout.js";
@@ -17,7 +17,7 @@ const parts = v => v.split(/[.-]/).slice(0, 3).map(Number);
 export const cmpVersion = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 
 // The newest final release, from the versions the release webhook keeps
-async function newestFinal(env) {
+export async function newestFinal(env) {
   return (await versions(env)).filter(v => !v.includes("-")).sort(cmpVersion).at(-1) || null;
 }
 
@@ -61,14 +61,42 @@ export function planField(r, choices) {
 }
 
 // The versions the board's filter offers: those with something planned
+// (+status: found by their plan, not by every item of those steps)
 export async function plannedVersions(db) {
-  return (await db.prepare("SELECT DISTINCT planned_for AS v FROM requests WHERE planned_for IS NOT NULL AND status IN ('accepted', 'progress', 'ready', 'released')").all())
+  return (await db.prepare("SELECT DISTINCT planned_for AS v FROM requests WHERE planned_for IS NOT NULL AND +status IN ('accepted', 'progress', 'ready', 'released')").all())
     .results.map(r => r.v).sort(cmpVersion);
 }
 
-const GROUPS = [["ready", tk("Ready to test")], ["progress", tk("In progress")], ["accepted", tk("Accepted")], ["new", tk("New")]];
+// The version that comes next: the first one with something planned that is
+// not out yet. None between a release and the next plan
+export async function nextVersion(env, plans) {
+  if (!plans.length) return null;
+  const fin = await newestFinal(env);
+  return plans.find(v => !fin || cmpVersion(v, fin) > 0) || null;
+}
+
+const GROUPS = [["ready", tk("Ready to test")], ["main", tk("In main")], ["progress", tk("In progress")], ["accepted", tk("Accepted")], ["new", tk("New")]];
 const COUNTS = `${VOTES} AS votes`;
-const MERGED = `(EXISTS (SELECT 1 FROM prs WHERE request_id = r.id AND rel = 'fixes') AND NOT EXISTS (SELECT 1 FROM prs WHERE request_id = r.id AND rel = 'fixes' AND state != 'merged')) AS merged`;
+
+// Everything of a version: planned for it, or in its release. As on the board:
+// New only to signed-in people; never closed, merged or hidden
+export async function versionItems(env, v, p) {
+  const shown = p ? "('new', 'accepted', 'progress', 'ready', 'released')" : "('accepted', 'progress', 'ready', 'released')";
+  return (await env.DB.prepare(`SELECT r.id, r.kind, r.title, r.status, r.handheld, r.asked, r.ready_in, r.released_in, r.needs_design, r.planned_for, ${COUNTS}, ${MERGED},
+      COALESCE((SELECT name FROM people WHERE id = r.person_id), CASE WHEN r.origin_provider IN ('discord', 'github') THEN NULLIF(r.origin_name, '') END) AS author,
+      EXISTS (SELECT 1 FROM votes WHERE request_id = r.id AND person_id = ?) AS voted,
+      (SELECT COUNT(*) FROM comments c WHERE c.request_id = r.id AND c.hidden = 0) AS comments
+    FROM requests r WHERE (r.planned_for = ? OR r.released_in = ?) AND r.status IN ${shown} ORDER BY votes DESC, r.id DESC`).bind(p ? p.id : 0, v, v).all()).results;
+}
+// Where an item is on its way to a version: its step, or "main" when its work
+// is in main and no build has it yet. A New post is not on the board: it stays New
+export const stepOf = r => ((r.status === "accepted" || r.status === "progress") && r.merged ? "main" : r.status);
+// How far a version that is not out is: what is built, of what is planned. A
+// New post is in neither number, so everyone reads the same two
+export function builtOf(rows) {
+  const on = rows.filter(r => r.status !== "new"), at = on.map(stepOf);
+  return { built: at.filter(s => ["main", "ready", "released"].includes(s)).length, total: on.length, main: on.filter((r, i) => at[i] === "main") };
+}
 
 // One entry of the release notes, short: its first sentence, without its
 // "Asked for by" and "(above)"
@@ -105,13 +133,7 @@ export async function versionPage(req, env, ver) {
   const v = planVersion(ver);
   if (!v || v !== ver) return notFound();
   const p = await currentPerson(req, env);
-  // As on the board: New only to signed-in people; never closed, merged or hidden
-  const shown = p ? "('new', 'accepted', 'progress', 'ready', 'released')" : "('accepted', 'progress', 'ready', 'released')";
-  const rows = (await env.DB.prepare(`SELECT r.id, r.kind, r.title, r.status, r.handheld, r.asked, r.ready_in, r.released_in, r.needs_design, r.planned_for, ${COUNTS}, ${MERGED},
-      COALESCE((SELECT name FROM people WHERE id = r.person_id), CASE WHEN r.origin_provider IN ('discord', 'github') THEN NULLIF(r.origin_name, '') END) AS author,
-      EXISTS (SELECT 1 FROM votes WHERE request_id = r.id AND person_id = ?) AS voted,
-      (SELECT COUNT(*) FROM comments c WHERE c.request_id = r.id AND c.hidden = 0) AS comments
-    FROM requests r WHERE (r.planned_for = ? OR r.released_in = ?) AND r.status IN ${shown} ORDER BY votes DESC, r.id DESC`).bind(p ? p.id : 0, v, v).all()).results;
+  const rows = await versionItems(env, v, p);
   const fin = await newestFinal(env);
   const out = !!fin && cmpVersion(fin, v) >= 0;
   // A notes line that has its own item shows once, as the item
@@ -126,11 +148,13 @@ export async function versionPage(req, env, ver) {
     ? html`<ol class="rows"><li class="empty">${zyper("", "small")}<span>${tr("Nothing is planned for {v} yet.", { v })}</span></li></ol>`
     : out
       ? html`${list(tr("In {v}", { v }), doneRows)}${list(tr("Not in {v}", { v }), left)}`
-      : html`${GROUPS.map(([k, t]) => list(tr(t), left.filter(r => r.status === k)))}${list(tr("Released"), doneRows)}`;
-  const pct = rows.length ? Math.round(doneRows.length * 100 / rows.length) : 0;
+      : html`${GROUPS.map(([k, t]) => list(tr(t), left.filter(r => stepOf(r) === k)))}${list(tr("Released"), doneRows)}`;
+  // Out: what came in it. Before that: what is built
+  const { built, total } = builtOf(rows), n = out ? doneRows.length : built, of = out ? rows.length : total;
+  const pct = of ? Math.round(n * 100 / of) : 0, says = out ? tr("{done} of {total} done", { done: n, total: of }) : tr("{built} of {total} built", { built: n, total: of });
   return page({ title: tr("Planned for {v}", { v }), person: p || null, crumb: v, description: tr("What is planned for ZyperOS {v}, and how much of it is done.", { v }), body: html`<a class="back" href="/board">${tr("‹ Bugs and ideas")}</a>
 <div class="vhead"><h1>${v}</h1><p class="sub">${out ? tr("Released. What was planned for {v}, and what came in it.", { v }) : tr("What is planned for {v}. Plans can change before the release.", { v })}</p>
-${rows.length ? html`<p class="vdone"><span class="bar" role="img" aria-label="${tr("{done} of {total} done", { done: doneRows.length, total: rows.length })}"><i style="${`width:${pct}%`}"></i></span><b>${tr("{done} of {total} done", { done: doneRows.length, total: rows.length })}</b></p>` : ""}</div>
+${of ? html`<p class="vdone"><span class="bar" role="img" aria-label="${says}"><i style="${`width:${pct}%`}"></i></span><b>${says}</b></p>` : ""}</div>
 ${body}
 ${notesPart}` });
 }

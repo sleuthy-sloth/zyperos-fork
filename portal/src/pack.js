@@ -10,15 +10,14 @@ import { TOY_ART } from "./gen/pixel.js";
 import { unclaimed } from "./founding.js";
 import { ASSET_V } from "./gen/assets.js";
 import { tr, tk, en, trStored } from "./i18n.js";
+import { tones } from "./pages/pixel.js";
 
 // Zyper's things on the Board's pixel grid: design/pixel/toys/ ("x": the shade
 // along an edge), shared with the launcher and the site
 const ART = TOY_ART;
 export function mark(name, size = 16) {
   const rows = ART[name], h = rows.length, w = rows[0].length;
-  let d = "", o = "";
-  rows.forEach((r, y) => { for (let x = 0; x < w; x++) { if (r[x] === "X") d += `M${x} ${y}h1v1H${x}z`; else if (r[x] === "x") o += `M${x} ${y}h1v1H${x}z`; } });
-  return raw(`<svg class="pxm" viewBox="0 0 ${w} ${h}" width="${Math.round(size * w / h)}" height="${size}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${d}"/>${o ? `<path fill="currentColor" fill-opacity=".55" d="${o}"/>` : ""}</svg>`);
+  return raw(`<svg class="pxm" viewBox="0 0 ${w} ${h}" width="${Math.round(size * w / h)}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">${tones(rows)}</svg>`);
 }
 const bone = s => mark("bone", s);
 // Each rank's pixel mark (design/pixel/ranks/, design/tools/board-art.py), in RANKS' order

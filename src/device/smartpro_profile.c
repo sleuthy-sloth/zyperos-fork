@@ -24,6 +24,7 @@
  * (no vendor's logo is a glyph), as on the Brick. Its table and its pad as
  * SDL knows it are src/device/smartpro_input.h's. */
 #include "profile.h"
+#include "pwron_chips.h"
 #include "smartpro_input.h"
 #include "brick_gpio.h"   /* the same SoC and tree lines as the Brick's */
 #include "../sidelights.h"   /* LIGHTS_ALL */
@@ -154,6 +155,7 @@ const device_profile device_profile_smartpro = {
 	.rgb_lights = true,
 	.light_zones = smartpro_zones_lit,
 	.wifi = DEV_WIFI_BUILTIN,
+	.pwron = &PWRON_AXP717,
 	.thermal_zones = smartpro_zones,
 	/* 3.40 V, the Brick's: the same AXP717 and a 4.2 V cell. The chip's own
 	 * power-off voltage is its reset value, 2.6 V (REG 24 bits 6:4 at 0, the

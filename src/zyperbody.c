@@ -143,10 +143,11 @@ static void shape(grid g, mat m, const pt *p, int n, uint8_t color)
 
 /* The knee: where the lower leg turns as the leg bends */
 #define KNEE_Y 15.0f
+#define LEG_LEN 34.0f   /* from the hip to under the paw */
 
 /* A leg from its hip, turned `rad`, its lower part bent `bend` more at the
- * knee (0: a straight leg, as every pose but the bow has) */
-static void leg_bent(grid g, mat m, float hip, float rad, float bend, bool far)
+ * knee (0: a straight leg) */
+static void leg(grid g, mat m, float hip, float rad, float bend, bool far)
 {
 	pt lo[N(LEG_LO)];
 	int i;
@@ -161,11 +162,6 @@ static void leg_bent(grid g, mat m, float hip, float rad, float bend, bool far)
 	shape(g, turned(moved(m, 0, KNEE_Y), bend), lo, N(LEG_LO), far ? ZY_COAT : ZY_BEARD);
 }
 
-static void leg(grid g, mat m, float hip, float rad, bool far)
-{
-	leg_bent(g, m, hip, rad, 0.0f, far);
-}
-
 static float mix(float a, float b, float k)
 {
 	return a + (b - a) * k;
@@ -173,6 +169,52 @@ static float mix(float a, float b, float k)
 
 /* The legs' hips along him: far fore, far hind, near fore, near hind */
 static const float HIP[4] = { 30, -30, 24, -36 };
+
+/* A step, `at` of the way through it (any number; whole ones are the same
+ * place): the paw is on the ground for `down` of it, going back under him at
+ * the ground's own even pace, then lifts and swings forward. `x` is how far
+ * ahead of its hip it is, to `reach` each way, `up` how high, to `lift`. */
+static void step(float at, float down, float reach, float lift, float *x, float *up)
+{
+	at -= floorf(at);
+	if (at < down) {
+		*x = reach * (1.0f - 2.0f * at / down);
+		*up = 0.0f;
+	} else {
+		const float k = (at - down) / (1.0f - down) * PI_F;
+
+		*x = -reach * cosf(k);
+		*up = lift * sinf(k);
+	}
+}
+
+/* The leg's turn and its knee's bend that put its paw `x` ahead of its hip
+ * and `y` under it, the knee going forward; out of its reach, a straight leg
+ * that way */
+static void to_paw(float x, float y, float *turn, float *bend)
+{
+	const float up = KNEE_Y, lo = LEG_LEN - KNEE_Y;
+	float d = sqrtf(x * x + y * y), k;
+
+	*turn = atan2f(-x, y);
+	*bend = 0.0f;
+	if (d >= LEG_LEN) return;
+	if (d < lo - up + 1.0f) d = lo - up + 1.0f;
+	k = (up * up + d * d - lo * lo) / (2.0f * up * d);
+	*turn -= acosf(k > 1.0f ? 1.0f : k);
+	k = (up * up + lo * lo - d * d) / (2.0f * up * lo);
+	*bend = PI_F - acosf(k < -1.0f ? -1.0f : k);
+}
+
+/* His gaits: when in a step each leg puts its paw down (far fore, far hind,
+ * near fore, near hind), so no two move as one. A walk is a dog's: a hind
+ * paw, the fore paw of its side, then the other side's two, a quarter of a
+ * step apart, two or three paws always down. A run is a gallop: his hind
+ * paws one after the other, then his fore ones. His hips are `low` lower
+ * than standing, for his knees to bend. */
+typedef struct { float at[4], down, reach, lift, low; } gait_def;
+static const gait_def WALK = { { 0.75f, 0.5f, 0.25f, 0.0f }, 2.0f / 3.0f, ZY_WALK_CELLS / 3.0f * ZY_BODY_CELL / BODY_SCALE, 7.0f, 3.0f };
+static const gait_def RUN = { { 0.38f, 0.86f, 0.5f, 0.0f }, 0.4f, 22.0f, 11.0f, 3.0f };
 
 /* How far under his hips the lowest of his paws and his body is, with each
  * leg at its turn and all of him turned `rock`: where the ground is, so he
@@ -324,11 +366,10 @@ void zy_body(const zy_body_pose *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY
 	 * and his back legs go back behind him, as a dog lies */
 	const float lie = h->duck * 1.45f;
 	const float beat = h->phase * PI_F;
-	const float swing = h->air ? 0.0f : h->gait == ZY_BODY_RUN ? 0.8f : h->gait == ZY_BODY_WALK ? 0.45f : 0.0f;
-	const float a = sinf(beat) * swing;
+	const gait_def *const go = h->air ? NULL : h->gait == ZY_BODY_RUN ? &RUN : h->gait == ZY_BODY_WALK ? &WALK : NULL;
 	const float sl = h->sleep, bw = h->bow, rc = h->reach, fl = h->fly;
-	/* a trot: opposite corners together; a run: the fronts against the backs */
-	float fn = a, ff = -a, bn = -a, bf = a, bob, rock, hip_h, turn_head;
+	float fn = 0.0f, ff = 0.0f, bn = 0.0f, bf = 0.0f, bob, rock, hip_h, turn_head;
+	float knee[4] = { 0.0f, 0.0f, 0.0f, 0.0f };   /* far fore, far hind, near fore, near hind */
 	mat m = { 1, 0, 0, 1, 0, 0 }, part, chest;
 	int i;
 
@@ -337,15 +378,12 @@ void zy_body(const zy_body_pose *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY
 		curl(h, cells);
 		return;
 	}
-	if (h->gait == ZY_BODY_RUN) { ff = a * 0.8f; bf = -a * 0.8f; }
 	/* a crawl, on his belly: each leg reaches on past where lying puts it
-	 * and comes back, a front leg with the hind leg of the other side, so
-	 * no leg comes in under him to lift him */
+	 * and comes back, in the walk's order, so no leg comes in under him to
+	 * lift him */
 	if (h->gait == ZY_BODY_CRAWL && !h->air) {
-		const float k = 0.5f + 0.5f * sinf(beat);
-
-		fn = -0.3f * k; ff = -0.3f * (1.0f - k);
-		bn = 0.3f * (1.0f - k); bf = 0.3f * k;
+		fn = -0.15f - 0.15f * sinf(beat); bn = 0.15f - 0.15f * cosf(beat);
+		ff = -0.15f + 0.15f * sinf(beat); bf = 0.15f + 0.15f * cosf(beat);
 	}
 	if (h->air) { fn = ff = -0.95f; bn = bf = 0.85f; }
 	fn -= lie; ff -= lie; bn += lie * 0.92f; bf += lie * 0.92f;
@@ -369,12 +407,27 @@ void zy_body(const zy_body_pose *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY
 	/* his breath at rest (zyper-breathe), a bob in step (low, crawling),
 	 * nothing in the air */
 	bob = h->air || fl > 0.0f ? 0.0f
-	      : h->gait == ZY_BODY_CRAWL ? -1.2f * fabsf(cosf(beat))
-	      : h->gait != ZY_BODY_STAND ? -2.0f * fabsf(cosf(beat)) * (h->gait == ZY_BODY_RUN ? 1.6f : 1.0f)
+	      : h->gait == ZY_BODY_CRAWL ? -1.2f * fabsf(sinf(beat))
+	      : h->gait == ZY_BODY_RUN ? -2.0f + 2.0f * cosf(beat - 0.9f)
+	      : h->gait == ZY_BODY_WALK ? -1.0f + cosf(2.0f * beat)
 	      : sinf((float)(now % DS_MS_ZYPER_BREATHE) / (float)DS_MS_ZYPER_BREATHE * 2.0f * PI_F) * 0.8f * (1.0f - h->duck);
 	rock = h->air ? (h->jump_t - 0.5f) * 0.24f
 	       : h->gait == ZY_BODY_RUN ? sinf(beat) * 0.05f : 0.0f;
 	rock += h->rock + BOW_ROCK * bw + REACH_ROCK * rc;
+	/* walking and running, each paw goes where its step has it, from his
+	 * hips as high as they are now: a paw that is down stays on the ground */
+	if (go && fl <= 0.0f && lie <= 0.0f) {
+		float *const turn[4] = { &ff, &bf, &fn, &bn };
+		int k;
+
+		hip_h -= go->low;
+		for (k = 0; k < 4; k++) {
+			float x, up;
+
+			step(h->phase * 0.5f - go->at[k], go->down, go->reach, go->lift, &x, &up);
+			to_paw(x, LEG_LEN - go->low - bob - up - HIP[k] * rock, turn[k], &knee[k]);
+		}
+	}
 	/* the stretch stands on its lowest paw; flying, his hips stay where
 	 * standing has them, so all of him is inside the grid */
 	if (bw > 0.0f || rc > 0.0f) {
@@ -393,8 +446,8 @@ void zy_body(const zy_body_pose *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY
 	/* ...and back a little in the stretch, his head inside the grid */
 	m = turned(moved(m, BOW_X * bw + REACH_X * rc, -hip_h + bob), rock);
 
-	leg_bent(cells, m, HIP[0], ff, BOW_BEND[0] * bw, true);
-	leg(cells, m, HIP[1], bf, true);
+	leg(cells, m, HIP[0], ff, knee[0] + BOW_BEND[0] * bw, true);
+	leg(cells, m, HIP[1], bf, knee[1], true);
 	/* the tail: wagging; dozing off, laid back; in the bow, up; stretched
 	 * back with his hind legs, and streaming as he flies */
 	part = turned(moved(m, -44, -24), -0.15f + sinf((float)(now % 100000u) * 0.022f) * 0.5f * h->wag
@@ -406,8 +459,8 @@ void zy_body(const zy_body_pose *h, uint32_t now, uint8_t cells[ZY_BODY_ROWS][ZY
 	shape(cells, chest, NECK, N(NECK), ZY_COAT);
 	if (sl > 0.3f) shape(cells, m, NECK_LOW, N(NECK_LOW), ZY_COAT);
 	if (h->cape > 0.0f) cape(cells, m, h->cape, h->cape_fly, now);
-	leg_bent(cells, m, HIP[2], fn, BOW_BEND[2] * bw, false);
-	leg(cells, m, HIP[3], bn, false);
+	leg(cells, m, HIP[2], fn, knee[2] + BOW_BEND[2] * bw, false);
+	leg(cells, m, HIP[3], bn, knee[3], false);
 
 	/* his head: dozing off, down onto his paws; in the bow, held up against
 	 * the bow's turn and up more as he yawns; up as he stretches his hind

@@ -13,7 +13,8 @@ a flavor with RELEASE=1, and every released board says what of it is built
 outside Buildroot (its release-sources.sh); a handheld's released flavor
 names in IMAGE_NEEDS the dropbear and dropbearkey that ZyperOS's USB File
 Transfer and Developer Mode run (src/sshlink.c), so plastron's release
-checks its image has them. plastron's build, release and
+checks its image has them; and every system with Dropbear takes its options
+file, so no RSA key under 2048 bits logs in. plastron's build, release and
 package list, and ZyperOS's tools/release.sh, read these files in place of a
 list of devices, so a new handheld adds its own file and edits none of them."""
 import glob
@@ -77,8 +78,27 @@ def ssh_programs():
     return [m.group(1).lstrip("/") for m in re.finditer(r'^#define DROPBEAR(?:KEY)?\s+"([^"]+)"', text, re.M)]
 
 
-def check():
+def short_rsa():
+    """What lets an RSA key under 2048 bits log in: Dropbear's own limit is
+    1024, so each system with Dropbear names the options file that raises it"""
     bad = []
+    want = "board/zyperos/dropbear-localoptions.h"
+    with open(os.path.join(BR, want), encoding="utf-8") as f:
+        m = re.search(r"^#define MIN_RSA_KEYLEN (\d+)$", f.read(), re.M)
+    if not m or int(m.group(1)) < 2048:
+        bad.append(f"{want}: MIN_RSA_KEYLEN is not 2048 or more")
+    for path in sorted(glob.glob(os.path.join(BR, "configs", "*_defconfig"))):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if re.search(r"^BR2_PACKAGE_DROPBEAR=y$", text, re.M) and not re.search(
+                r'^BR2_PACKAGE_DROPBEAR_LOCALOPTIONS_FILE="\$\(BR2_EXTERNAL_PX2_PATH\)/' + re.escape(want) + '"$', text, re.M):
+            bad.append(f"configs/{os.path.basename(path)} has Dropbear without {want}: "
+                       f"an RSA key of 1024 bits would log in")
+    return bad
+
+
+def check():
+    bad = short_rsa()
     ssh = ssh_programs()
     if len(ssh) != 2:
         bad.append(f"src/sshlink.c: DROPBEAR and DROPBEARKEY not found ({ssh})")

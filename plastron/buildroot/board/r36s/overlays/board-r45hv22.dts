@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/dts-v1/;
+/plugin/;
+
+/* Board settings carried by the R45H-V22 test image. */
+&backlight {
+	pwms = <&pwm1 0 40000 0>;
+};
+
+&pinctrl {
+	r45hv22-buttons {
+		r45hv22_fn_pin: fn-pin {
+			/* GPIO0_B5 is active low on the tested board. */
+			rockchip,pins = <0 13 0 &pcfg_pull_up>;
+		};
+	};
+};
+
+&joypad {
+	pinctrl-0 = <&btn_pins &r45hv22_fn_pin>;
+	rumble-gpios = <&gpio2 21 0>;
+
+	sw13 {
+		gpios = <&gpio0 13 1>;
+		linux,code = <0x13c>; /* BTN_MODE */
+	};
+};
+
+&{/chosen} {
+	zyperos,joypad-fn;
+};
+
+&{/opp-table-0/opp-1416000000} {
+	status = "disabled";
+};
+
+&{/} {
+	model = "HL-R45H-V22";
+};
+
+/* LDO9 settings from the Arch R HL-R45H-V22 overlay in issue #70. */
+&{/i2c@ff180000/pmic@20/regulators/LDO_REG9} {
+	regulator-always-on;
+	regulator-boot-on;
+	regulator-max-microvolt = <3300000>;
+	regulator-min-microvolt = <3300000>;
+	regulator-name = "vcc_cam";
+};

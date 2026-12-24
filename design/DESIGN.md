@@ -902,7 +902,14 @@ headset's A2DP stream is one program's at a time (bluealsa 3.1), so it is
 handed between them (`aout_headset_holder`, src/audioout.h): MP4 while it
 is heard, a game from its launch until the shelf, its in-game menu
 included, and the launcher on its own screens, which opens it once and
-mixes the two into it (src/pcm_share.h). Whoever has it lets go before the
+mixes the two into it (src/pcm_share.h). A port, PortMaster and a program
+of its own (OpenBOR) have it from their start to their end, their in-game
+menu included: the launcher names the headset as it hands over
+(`aout_port_headset`), launch.sh makes it that port's ALSA default
+(`bt_port_sound`, sd/zyperos/bt-alsa.sh), and portkeys sets the headset's
+volume with the keys. It is chosen as the port starts: a headset connected
+or lost while it runs is followed at the next start. Your PICO-8 is the one
+left out, as MP4 plays on over it (11.55). Whoever has it lets go before the
 next one opens it. Before a game or MP4, the launcher lets the press that
 starts it finish (60 ms; A's accept is 55), fades to silence over 10 ms,
 writes a buffer of that silence so the fade is heard whole, and closes, all
@@ -1079,7 +1086,12 @@ draws the cells. *(My picks in the pixel Zyper lab, 2026-12-05.)*
   cell lower, a blink is one shut frame, a landing one frame squashed 6%,
   and a hop or a breath moves him by whole cells.
 - **Try It's hero**: the side view on cells of 3.2 units with the cell round
-  him; lying down, his back legs go back, behind his tail. Crawling, each
+  him. Each leg steps in its own time: a walk is a dog's, a hind paw, the
+  fore paw of its side, then the other side's two, a quarter of a step
+  apart, each paw on the ground going back at one even pace, its knee
+  bending as it lifts; a run is a gallop, the hind paws one after the other,
+  then the fore ones. A walking step is 12 cells of ground (`ZY_WALK_CELLS`),
+  so the site's row of tips goes by under his paws. Lying down, his back legs go back, behind his tail. Crawling, each
   leg reaches on past where lying puts it and back, so he stays on his
   belly. His secret's poses (11.74) are new shapes on the same cells, never
   a picture turned or stretched: asleep, his head on his paws with his eyes
@@ -1726,8 +1738,8 @@ where it was.)*
 | **Games** | Search Games, Play Time, Random Game, Downloads (11.53) |
 | **Display** | Appearance, Theme, Home Screen, System Order, Home Systems, Game Names (11.71), Battery Icon, Screensaver, Shader and Strength (ZyperOS's own screens', 11.50; not on the Smart Pro), Screen Colors, Night Mode (its page: Night Mode, Night Warmth, Night From, Until) |
 | **Sound** | Audio Output, Audio Channels, Equalizer (11.60), UI Sounds, Menu Music, Rumble (a handheld with a motor ZyperOS runs, 11.54) |
-| **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, Developer Mode, ScreenScraper, RetroAchievements (the accounts, 11.53) |
-| **System** | Date & Time, Clock, Language, Hotkeys, Sticks (11.74), FN Switch (a handheld with the switch, 11.82), Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17) |
+| **Connections** | USB Device (while a plug waits), Wi-Fi, Bluetooth, File Transfer, USB Accessories, ScreenScraper, RetroAchievements (the accounts, 11.53) |
+| **System** | Date & Time, Clock, Language, Hotkeys, Sticks (11.74), FN Switch (a handheld with the switch, 11.82), Power Button, Auto Off, Charge Limit, LED Lights, Storage, System Update, Update Channel (11.17), Developer Mode (once unlocked, 11.18) |
 | **About** | About ZyperOS, Report a Bug (11.84), Controls, Show Tutorial |
 
 **Wi-Fi and Bluetooth forget after asking.** X on a saved network (Wi-Fi)
@@ -2515,7 +2527,8 @@ of the player's own goes on from wherever the loop was.
   words in a bubble at x 452, 120
   high, **text** at **radius.panel** with a tail toward him, in **title**
   **ground**; two **meta** **text-soft** lines on y 392 and 440; A at (500, 536)
-  and "Let's go" or "Start playing" in **menu** **text-soft**. The finish has
+  and "Let's go" or "Start playing" ("Add your games" on a card with no games,
+  which the empty home, 11.19, comes after) in **menu** **text-soft**. The finish has
   the progress strip full, Zyper hopping and panting every **tour-reward**, and about
   40 bits of confetti falling and turning, in **accent** and **accent-ink**
   only: lime is success (3.3). Its A is heard from 600 ms, so the A that ends
@@ -3268,8 +3281,15 @@ keyed by the file, not the tag, and keep their names.
   X, L1/R1 (a folder of more than one), the d-pad with its sides lit
   (11.4). Now Playing's music view keeps Y (its mode or a book's speed).
   The picture is drawn under the screen at the panel's own resolution
-  (plat_video_under), so nothing scales it twice. A video keeps its place
-  as a book does, per file; none is kept in its first or last minute.
+  (plat_video_under), so nothing scales it twice. A video keeps its place,
+  per file, however it is left: another file by L1, R1 or a pick, a
+  power-off. None is kept in its first or last minute, and one played out
+  has none: it starts from the top next time, as does one taken back to its
+  start (L1, the d-pad) and left there. A file the queue moves on to (L1,
+  R1, the next by itself) starts from the top, and the place it had stays
+  until it is past its first minute; only the file picked starts at its
+  place. While it plays it is written every thirty seconds, as a book's is,
+  so a battery that dies loses half a minute at most.
 - **Lock screen.** X on any MP4 screen while something plays, **SELECT** and
   **START** pressed together there (2026-11-09: one gesture locks and
   unlocks), or MENU > Lock Screen; and MENU+L2 (11.61) on any MP4 screen
@@ -3694,7 +3714,11 @@ versions stays short ("Back on 0.1.0"). *(2026-11-05: the error was
 hard to read as a cut **meta** line in **warning**.)* A card too full says what the update needs free and what the card has ("The card needs 410 MB free for the
 update and has 230 MB."), and A is **Check Again**, which runs the download again: the program measures
 again, and goes on if the update fits now *(2026-11-22: say how much it needs, and offer
-Check Again)*. The buttons at the foot, centered on y 714: 11.9's glyph at 48
+Check Again)*. When it is the system that holds a newer ZyperOS and its start found no
+room for it, the page says the same between the two versions, and A is **Restart Now**,
+as the start is what looks again; once there is room the line under is "goes in at the
+next start". Zyper's bubble on the shelf says it once a version: "No room on the card for
+ZyperOS 1.1.3", over the row to open *(2026-12-23)*. The buttons at the foot, centered on y 714: 11.9's glyph at 48
 and its word in **meta** **text-soft**, 40 between pairs. A is the page's
 action (Download, Continue, Restart Now, Look Again, Try Again), B is Back
 ("Continue in background" while it works; "Later" when it is ready), Y is "Roll
@@ -3776,9 +3800,11 @@ mark (a bolt, a folder with an arrow up out of it, a terminal's prompt),
 72 across, and its name in **menu** on two lines, in **text-soft**; the
 focused tile is the **accent** fill with both in **on-accent**. The key
 button hints (11.4) "< > Move   A Choose   B Charge Only" are under the
-tiles in **meta** **text-dim**. The tiles are **Charge Only**, **File
-Transfer** and, on a development image, **Developer (SSH)**; it starts on
-Charge Only, so a quick A keeps the port charging. B, MENU, or the cable
+tiles in **meta** **text-dim**. The tiles are **Charge Only**, **Web
+Portal** (the globe, the name MENU > USB File Transfer's question gives the
+page; until 1.1.3 **File Transfer**, a folder) and, on a development image,
+**Developer (SSH)**; it starts on Charge Only, so a quick A keeps the port
+charging. B, MENU, or the cable
 coming out mean Charge Only. Asked once per plug, over the shelf when it
 is lit, never over a game; a wall charger is never asked. Where usbrole
 says which host configured the gadget (fed=, src/usbpower.h), asked once a
@@ -3786,7 +3812,21 @@ computer has, and never for another ZyperOS handheld that powers this one
 (the Link Cable's power, its kernel's "Fed by a handheld" configuration,
 2026-12-03, #627): its menus stay open. Developer (SSH)
 answers with a one-line message (11.8): "Developer link on. Unplug to end
-it." Opens and closes as every panel does (8.2). A host shot:
+it."
+
+Developer Mode on a release image asks it too, at each plug of a computer
+(not at a launcher's start with one already on the cable: a restart is no
+plug), its link and SSH kept beside it whatever the answer: Charge Only and
+B keep them. While its SSH runs on the cable, a line in **meta**
+**text-soft** under the tiles says what to type, "SSH on: ssh
+root@10.42.77.229" (the tiles' panel's line under them, 11.36), and Flash
+Drive, which takes the card and SSH with it until the computer ejects it,
+asks first (11.3's two answers): **Turn SSH Off**, "Flash Drive gives the
+card to the computer, so SSH stops until you eject it.", **Cancel** (the
+cursor, back to the tiles) and **Flash Drive**. Host shot: `--usb-ask N
+plain drive ssh`. *(My picks in the USB SSH lab, 2026-12-19: asked at every
+plug, Web Portal, the address line, Charge Only as it is, a question before
+Flash Drive.)* Opens and closes as every panel does (8.2). A host shot:
 `--shot out.png --usb-ask [N]`, tile N focused. *(My picks in the USB
 lab, 2026-11-05: Three tiles, starting on
 Charge Only.)*
@@ -3946,26 +3986,38 @@ the USB mode lab, 2026-12-08: Web Portal and Flash Drive, the portal with
 ZyperOS's globe, starting on Web Portal, B back to the shelf, asked every
 time.)*
 
-MENU > **Developer Mode** (on or off, between Show Tutorial and System
-Update) is a development image's only: on, the link is always up and nothing
-is asked.
+MENU > System > **Developer Mode**, System's last row: a development image's
+is a switch, on or off: on, the link is always up and nothing is asked. A
+release image's is there once Developer Mode is unlocked, with no value, and
+opens its page; About's hold (L2 and R2, five seconds) turns it on and turns
+it off again, "Developer Mode is off". *(Tarik, 2026-12-19: in System, no
+value, no switch on its page.)*
 
 On a release image, the row opens **Developer (SSH)**, a menu panel (11.3):
-two switches, **SSH over Wi-Fi** (Off as it ships) and **Developer Mode**
-(On), each turned over by A, Left or Right; a rule; then up to three
+**SSH over Wi-Fi** (Off as it ships), turned over by A, Left or Right, and
+under it, on a handheld
+whose USB port is a host by default (the R36S's, src/usbport.h), **SSH over
+USB** (Off as it ships): on, the port is kept for a computer while the
+handheld is on (usbport_keep: launch.sh's id holds it, through a port, a
+restart and a power-off, the setting kept in the card's database), so
+Developer Mode's SSH is on the cable with no File Transfer open and a plug
+gets Computer Connected as on the Pixel 2; the port powers nothing
+meanwhile. Turned on it says so once, as SSH over Wi-Fi's message does:
+"While this is on, USB is only for the computer: no Wi-Fi adapter, DAC or
+Link Cable. Use a USB-A to USB-C cable." *(My picks in the USB SSH lab,
+2026-12-19: the Developer page, SSH over USB, a message once, kept until
+turned off.)*; a rule; then up to three
 full-width **text-dim** lines, left-aligned: what to type (`ssh root@<address>`,
 the address first as Wi-Fi File Transfer has it, then over Wi-Fi
 `ssh root@zyperos.local`, or on the cable "Password: x7k4mq2d"), the keys
 SSH takes, the Developer folder's and ssh-copy-id's alike ("1 key on the
 card"; with none, where one goes: "No key in the Developer folder"), and,
 only while nothing listens, why ("SSH not with Wi-Fi", "SSH needs a key",
-"SSH locked"); then "A Change  B Close". The cursor rests on SSH over Wi-Fi
-and Developer Mode is under it, since turning it off is not one press to
-undo (the hold on About); off, the page closes back to MENU. SSH over Wi-Fi
+"SSH locked"); then "A Change  B Close". The cursor rests on SSH over Wi-Fi.
+The page has no Developer Mode switch: About's hold turns it off. SSH over Wi-Fi
 turned on says once, as a message with "B Close", that over Wi-Fi only a key
 signs in, never the password, and how the first key gets on. Turning
-Developer Mode off turns it off too. *(My pick, 2026-11-15: the switch on
-the page, not in MENU.)*
+Developer Mode off turns it off too.
 
 The same tiles ask File Transfer's questions while files move (11.23), with
 a **meta** **text-dim** line under the rule saying what moves and a **meta**
@@ -4429,8 +4481,9 @@ thermometer)*. The Pixel 2's kernel slows the CPU
 and GPU at 70 and 85 C and powers off at 115 C; at 85 C, the second step, a
 game gets visibly slower. src/heat.h: read every 5 s from the two thermal
 zones, the hotter counting; said after two readings in a row at 85 C or
-more; said again only once the chip has been under 80 C since, and never
-within 5 minutes of the last time. No sound: the slow-down is nothing the
+more (or at the trip Slow Down At gives, below); said again only once the
+chip has been 5 C under it since (80 C), and never within 5 minutes of the
+last time. No sound: the slow-down is nothing the
 player did.
 
 On the home and the shelves Zyper says it himself *(My pick, "Zyper's
@@ -4456,6 +4509,29 @@ At 115 C the kernel powers the handheld off in order (/sbin/poweroff): the
 system's shutdown ends the launcher and Diatom, Diatom saves the game and its
 state as it does for POWER, and the game stays marked so the next start goes
 back into it. The chip's own cut, at 120 C, is outside Linux.
+
+**Slow Down At** in MENU > System, under LED Lights and over Storage, moves
+that second trip *(2026-12-20: 85, 90 or 95 C; 2026-12-22: 90 C on a new R36S)*:
+**85°C**, the device tree's own; **90°C**; **95°C**. Until the player picks,
+it is the profile's default (`def_c`): 90°C on the R36S, 85°C on the others. Left and right step it round, A opens the three
+with one note under each, "Higher keeps games fast longer, but runs
+hotter.", heard as a ring, as Charge Limit is. Its value is
+written as On-Screen Stats writes the chip's temperature, "90°C". The kernel
+takes it in both zones' `trip_point_1_temp` (soc-thermal's on the CPU's
+cpufreq, gpu-thermal's on the GPU's devfreq; the 70 C trip has no cooling
+map and the 115 C critical trip is never touched) and forgets it at a
+power-off, so the launcher gives it at every start and at once when the row
+changes, writing a zone only where it holds another value: at 85°C nothing
+is written. "Getting hot" moves with it, said at the chosen trip and again
+once the chip has cooled 5 C under it, over a game, on the home and over a
+port (portkeys reads the same setting). On a genuine R36S at full load the
+chip passes 85 C in about 2 min 20 s, and the kernel then holds its CPU at
+1008 MHz about half the time; the GPU has one step there, so only the CPU
+slows. The row trades heat for that speed. Only where the profile names
+such a trip (`throttle`, src/throttle.h): every RK3326 handheld, whose trees
+all take px30.dtsi's zones. Not on the TrimUI handhelds or the RG35XX SP,
+whose trees slow their chips at other trips (the Brick's at 58 and 63 C,
+its critical trip at 90 C).
 
 ### 11.24 A battery too low to start
 A start at 2% or less off the charger (BATT_EMPTY_PCT, where a game already
@@ -4940,7 +5016,8 @@ screen), in this order, the rows in brackets only where they apply:
    its short label where the name does not fit beside the row.
 2. [A quiet row, "This game keeps its own buttons.", under it, while it says
    the system and this game has buttons of its own.]
-3. [**D-pad as Stick**, On or Off, this game's whatever Applies To says (11.45).]
+3. [**D-pad as Stick**, On or Off, this game's whatever Applies To says (11.45);
+   it starts Off in a game played with the d-pad alone (`dpadgames|`).]
 3b. [**Left Stick as D-pad**, On or Off for the scope Applies To shows, a
    game of a system whose controllers had no stick on a handheld with a left
    stick (11.76).]
@@ -5392,6 +5469,14 @@ card's (its size sold, used and free, the bar, the legend), then its rows:
   library", the card's mark): the answer is the card's, by its
   filesystem's serial (`card2_use_set`), and the library joins or drops its
   games when it sees it move. Until a card's first answer it reads Off.
+- **Use for PortMaster**, a switch as Use for Games is, under it while
+  PortMaster is on the system card and this card's games are in the library
+  (`pm_card2_offered`): "PortMaster installs ports on this card and shows
+  the ones on it." or "PortMaster installs ports on the system card.", Off
+  until it is turned. The pop-up: "PortMaster now uses this card" /
+  "PortMaster now uses the system card". The answer is the card's, by its
+  serial (`card2_pm_set`), and PortMaster's details page has the same one
+  (11.33's Install Ports On).
 - **Eject**, with Eject's mark (a triangle over a bar, `UI_GLYPH_EJECT`, the
   lab's), its line "Stops reading it, so it can leave TF2 safely." (the slot
   as the handheld prints it, `plat_slot2_name()`). A lets go of the card
@@ -5615,6 +5700,13 @@ Update's page (11.17) with its own words, and its own art.
   opens it again rather than a PortMaster about to be swapped.
   *(2026-11-12: a player's PortMaster closed at every start after its own
   update and a few ports, with no way back but deleting it.)*
+- **Install Ports On**, above Reinstall PortMaster on that details page
+  while a second card can be PortMaster's (`pm_card2_offered`): **System
+  Card** or **Second Card**, turned by A, Left or Right, heard as a move.
+  It is Storage's Use for PortMaster (11.32) said from PortMaster's side,
+  one answer in both. PortMaster is started on that card's Ports folder
+  (`card2_pm_dir`, launch.sh's `HM_PORTS_DIR` and `HM_SCRIPTS_DIR`); its
+  program, settings and runtimes stay on the system card.
 - **A PortMaster that closed with an error** opens this page by itself when
   the launcher comes back (launch.sh's `/tmp/zyperos_pm_ran`, its log read
   by `pm_failure`): the problem in full where the points go ("PortMaster
@@ -7882,11 +7974,28 @@ shows the frames it changes in the before and after sheets it writes.
 should be required to shut down. My Pixel shuts down after a momentary press,
 which is too easy to do accidentally." My pick: a MENU setting.)*
 **Power Button** in MENU's System tab, over Auto Off, the first of the rows
-about the handheld going off: **Press**, the default on every card, POWER
-pressed saves the game and turns the handheld off, as it always has; **Hold**,
-POWER held for **hold-power**, one second (my pick, 2026-11-17; the
-charging screen's Hold (POWER) to start is the same second,
-11.25), with the pill of 11.6 filling while it is held. Two choices, so A switches it, as Left and Right do, heard as a ring.
+about the handheld going off. *(My pick, 2026-12-22, with Turn On below:
+the row opens a page of its own and says no value, as the page has two.)*
+A opens the page, headed Power Button, with two rows; Left and Right, or A,
+step each round, heard as a ring:
+
+- **Turn On**, how long POWER is held to start a handheld that is off. The
+  handheld's power chip waits for it and keeps the time, so the choices are
+  the chip's own, said as **Press** for its shortest (100 ms on the RK817,
+  128 ms on the AXP717) and **Hold 0.5 s**, **Hold 1 s**, **Hold 2 s** for
+  the others it has (the RK817: 500 ms alone). Press is the default on every
+  card: ZyperOS sets it at every start, for the next one, where the chips
+  came with 500 ms (the Pixel 2, the R36S) or one second (the Brick as TrimUI
+  left it). The longer ones are for a handheld that starts in a bag. A time
+  is in the chip as it is chosen; a battery run flat puts the chip's own
+  back for one start. Only where the handheld's chip has a time ZyperOS
+  reaches (src/pwron.h, the profile's `pwron`): elsewhere the page is Turn
+  Off alone.
+- **Turn Off**: **Press**, the default on every card, POWER pressed saves
+  the game and turns the handheld off, as it always has; **Hold**, POWER
+  held for **hold-power**, one second (my pick, 2026-11-17; the charging
+  screen's Hold (POWER) to start is the same second, 11.25), with the pill
+  of 11.6 filling while it is held.
 
 One rule wherever POWER is read (src/powerhold.h): every screen of the
 launcher, its watch over a game and over a program it waits for, and
@@ -9305,7 +9414,8 @@ The device's own number, a CPU-heavy game and a port with it On and Off,
 is measured on the test card before it ships.
 
 **Ports.** No sound server runs: every program, ports included, opens
-ALSA's `default`. While the bands are not flat and the image has ZyperOS's
+ALSA's `default`. On a Bluetooth headset that default is the headset (9),
+without the equalizer. While the bands are not flat and the image has ZyperOS's
 plugin (plastron's `zyperos-eq`, `/usr/lib/ladspa/zyperos_eq.so`),
 launch.sh starts a port with an ALSA config of its own
 (`sd/zyperos/eq-port.sh`): `default` is plug, then alsa-lib's ladspa PCM
@@ -9786,7 +9896,9 @@ config/systems.cfg, the first its default: the Game Boy's and the Game Boy
 Color's, **mgba** or **gambatte** (1.0.7), beside the Nintendo 64's and the
 Dreamcast's. Two choices, so Left, Right or A turns it over; kept by the
 shelf's tag (`core.<TAG>`), and the next game started runs on it. Timing,
-Display, Shader and the buttons stay the system's, whatever the core.
+Display, Shader and the buttons stay the system's, whatever the core. Under
+Core and Timing, **Reset Core Settings** puts back the options of the core
+in the Core row, and only that core's, with no game running (11.65).
 
 - **A resume point is one core's own.** A game left on the other core
   starts fresh, and says so, as the N64's do (src/corestate.h: the state's
@@ -10075,8 +10187,9 @@ running and its bars moving. Left and Right step it round. Kept as
 The in-game menu's Game-tab **Core Settings** row opens one page while a
 game is running: every option that core offers (mapper, palette, sound
 cart, …), or only the keys listed for it in `config/coreopts-show.cfg`
-when that file names some. There is no shelf row: without a running core
-there is nothing to ask.
+when that file names some. There is no shelf row for the options: without
+a running core there is nothing to ask. Their reset works with no game
+(**With no game running**, below).
 
 **Where the list comes from.** Diatom's `OPTIONS` lines fill it live over
 the paused game. With none, the page says **No options.** Values the
@@ -10126,6 +10239,48 @@ starts changes at Reset or the next start, as one changed by hand does,
 which the question's second sentence says in the in-game menu's own word
 for Reset. *(`coreopts_own`, `coreopts_reset`, src/coreopts.h;
 check-coreopts, check-confirm, check-coreopts-x.)*
+
+**With no game running** *(1.1.3, a player on the Board: a Dreamcast core
+setting made every game stop at its start, and the reset was only inside a
+game)*. The same Reset two more ways, neither one asking a core:
+
+- **A system's menu's Reset Core Settings**, under Core, Game Language,
+  Super Game Boy and Timing (11.62): the in-game row's words and question,
+  without its second sentence (no game waits for a Reset), Cancel first,
+  Reset in **warning**. It forgets the picks of the core the system's games
+  run on now, its Core row's, and is live while that core has one, quiet
+  and passed by the cursor otherwise, as the in-game row is. Nothing is
+  sent: no core runs, and the next game is sent the defaults.
+- **The shelf asks once after a start that ended before its first frame**,
+  when all of these hold: the game's resident Diatom died with it before
+  RUNNING (its `ERROR code=crash`, or `EXIT reason=crash`) or refused it (any
+  other `ERROR` before `RUNNING`), and the standalone Diatom the launcher
+  runs after did not play it either: after a death, any exit but 0; after a
+  refusal, its own exit 3 or 4 (a signal there is no answer, as the game may
+  have run); it was not a core that would not load, which says so instead
+  (src/startfail.h), nor a start the player ended; the game's core has picks of the player's for its system;
+  and those picks, values and all, are not the ones the player kept after
+  this question last time. The question says what happened and never why,
+  as a missing BIOS or a damaged game stops a start too: heading **Reset
+  Core Settings**, "The game stopped before it started. Put back the default
+  core settings for every Dreamcast game?", **Cancel** first (the cursor on
+  it, B gives it), **Reset** in **warning**. Reset forgets the picks as the
+  menu's row does. Cancel keeps them and a print of them
+  (`coreopts.kept.<tag>.<core>`), so the question comes again only once a
+  pick is added, changed or forgotten.
+
+Which picks are a core's: on a shelf with one core that has options (the
+Dreamcast's flycast2021; Flycast 2.7 is a program of its own and has none),
+every row of the system's (`coreopt.<TAG>.<key>`); on a shelf of two (11.62),
+the ones that core declared the last time Core Settings opened on it (kept
+as `coreopts.keys.<core>`, every option it declared, before
+config/coreopts-show.cfg cuts the list), or, for a core never seen there,
+every pick no other core of the shelf declared. Every system's rows and
+another system's stay. *(`coreopts_core_picks`, `coreopts_start_asks`,
+`coreopts_start_kept`, src/coreopts.h; `coreopts_shelf_reset`,
+`coreopts_start_failed`, src/coreopts_page.h; check-coreopts, check-confirm,
+check-coreopts-x; host shots `system-menu-coreopts-reset`,
+`ask-coreopts-reset-shelf`, `ask-coreopts-start`.)*
 
 **The core's words for its values** *(1.1.1, for issue #507, LeroyGreen:
 "Is there currently a way in ZyperOS to change from MVS to AES mode?")*.
@@ -11909,10 +12064,11 @@ moved). The next start without it lists none of them.
 
 **A game on it at a power-off** *(2026-12-12, my pick: an R36H powered off
 by Auto Off in a game on TF2 started on the home)*: the start does not wait
-for the card. Its home comes as ever, and when the card's games join
-("Second card ready") the start goes back into the game, as it does into one
-on the system card, if the player is still on the home where the start put
-them; else the record waits for the next start. With the card not in, or
+for the card. Its home comes as ever, and once the card is mounted that
+game's shelf is read first, alone, and the start goes back into the game, as
+it does into one on the system card, if the player is still on the home where
+the start put them; else the record waits for the next start. The rest of the
+card's games join after the game ("Second card ready"). With the card not in, or
 its games not used, the record waits too; with its games read and the game
 not among them, the record is cleared.
 

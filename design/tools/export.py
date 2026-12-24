@@ -31,12 +31,20 @@ size a page shows it at, in CSS pixels:
                      11-cell glyph at 11 px
   toys/NAME.png      design/pixel/toys, 2 px a cell: the Board's pack marks,
                      16 px tall for the bone's 8 cells
+  stations/NAME.png  design/pixel/stations, 2 px a cell: the marks of the Board's
+                     Control Room stations, 26 to 30 px wide in a
+                     station's head
   ranks/NAME.png     design/pixel/ranks with the cell of outline round them,
                      2 px a cell, about what the Board's rank lists show
+  art/NAME.webp      whole pictures at their own size, every pixel kept, in a
+                     third of a PNG's bytes: the shelf of handhelds
+                     (design/illustrations/lineup.png), Favorites' heart,
+                     and the README's lockups for the site's header: its
+                     head needs their 32 cells to look like Zyper
   things/NAME.png    design/pixel/things with the cell of outline round them,
                      3 px a cell: the blog's steps of an item (board-art.py)
 
-Glyphs and toys are one-color art: they take the color of the text round them
+Glyphs, toys and stations are one-color art: they take the color of the text round them
 (design/pixel/README.md). Their PNG is a mask, black where a cell is ink and
 at 55% where it is the shaded edge; a page shows one as a mask-image over
 background-color: currentColor.
@@ -69,6 +77,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from PIL import Image  # noqa: E402
+
 import gendrift  # noqa: E402
 import genzyper as G  # noqa: E402
 import pixelart as px  # noqa: E402
@@ -83,8 +93,10 @@ WEB_LOCKUP = {"n": 17, "cpx": 2, "pad": 3, "width": 162}
 # The word alone as big as in that lockup
 WORD_H = 31
 # Pixels a cell at 1x, and whether the cell of outline goes round it
-SPRITES = {"glyphs": (1, False), "toys": (2, False), "ranks": (2, True), "things": (3, True)}
+SPRITES = {"glyphs": (1, False), "toys": (2, False), "stations": (2, False), "ranks": (2, True), "things": (3, True)}
 MASK = "#000000"
+ART = {"lockup": "brand/lockup.png", "lockup-light": "brand/lockup-light.png",
+       "lineup": "illustrations/lineup.png", "favorites": "systems/original/animations/FAVORITES-still.png"}
 
 # The Android app's lockup: 21 cells of 2 dp and a margin of 4 make it
 # 56 dp tall, the margin even so it stays whole at hdpi's 1.5
@@ -106,6 +118,8 @@ def outputs():
         yield "web/" + named("lockup-light", s), G.png_lockup(False, scale=s, **WEB_LOCKUP)
         yield "web/" + named("zyper", s), G.png_web_head(s)
         yield "web/" + named("wordmark", s), G.png_word(WORD_H, s)
+    for name, src in ART.items():
+        yield "web/art/%s.webp" % name, Image.open(ROOT / "design" / src).convert("RGBA")
     for folder, (cell, outline) in SPRITES.items():
         for txt in sorted((px.PIXEL / folder).glob("*.txt")):
             rows = px.load("%s/%s" % (folder, txt.stem))
@@ -129,6 +143,8 @@ def write(into):
         if isinstance(what, bytes):
             with open(path, "wb") as f:
                 f.write(what)
+        elif rel.endswith(".webp"):
+            what.save(path, "WEBP", lossless=True, exact=True, quality=100, method=6)
         else:
             what.save(path, "PNG")
         made.add(rel)
@@ -155,7 +171,7 @@ def main():
         changed = 0
         for rel in sorted(made):
             src, dst = os.path.join(fresh, rel), OUT / rel
-            if dst.is_file() and (gendrift._same_png(src, dst) if rel.endswith(".png")
+            if dst.is_file() and (gendrift._same_png(src, dst) if rel.endswith((".png", ".webp"))
                                   else dst.read_bytes() == Path(src).read_bytes()):
                 continue
             dst.parent.mkdir(parents=True, exist_ok=True)

@@ -54,6 +54,54 @@
     // browser cannot make them smaller, and only an MP4 or MOV the Board takes
     isVideoFile(f) { return !!f && typeof f === "object" && (/^video\//.test(f.type || "") || /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name || "")); },
     asIs(f) { return f.size <= 25 * 1024 * 1024 && (/^video\/(mp4|quicktime)$/.test(f.type || "") || /\.(mp4|m4v|mov)$/i.test(f.name || "")); },
+    // A clock time in the reader's own time zone, as src/when.js writes it in
+    // UTC, with the zone's short name; "" when the browser cannot
+    localTime(iso, lang = LANG, zone, today = new Date()) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      const say = o => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { timeZone: zone, ...o });
+      try {
+        const year = say({ year: "numeric" }), other = year.format(d) !== year.format(today);
+        return say({ day: "numeric", month: "short", ...(other ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(d);
+      } catch { return ""; }
+    },
+    // Each clock time of a page, or of a part put in it later: the reader's
+    // time in the text, the UTC one on its title
+    clocks(root, lang, zone) {
+      for (const el of root.querySelectorAll("time[data-clock]")) {
+        const own = !el.title && ZB.localTime(el.getAttribute("datetime"), lang, zone);
+        if (own) { el.title = el.textContent; el.textContent = own; }
+      }
+    },
+    // A part that scrolls, kept where it was while it is moved or put in place
+    // again: find gives it before and after
+    keepScroll(find, change) {
+      const was = find(), top = was ? was.scrollTop : 0;
+      change();
+      const now = find();
+      if (now && top) now.scrollTop = top;
+    },
+    // A part that overflows takes the keyboard's focus, so its keys can scroll
+    // it in every browser; one that does not is no stop on the way
+    scrollStop(el, name) {
+      if (el.scrollHeight > el.clientHeight + 1) { el.setAttribute("tabindex", "0"); el.setAttribute("role", "region"); el.setAttribute("aria-label", name); }
+      else for (const a of ["tabindex", "role", "aria-label"]) el.removeAttribute(a);
+    },
+    // An open page kept live. Each tick, while the page shows: ask for the
+    // Board's stamp, and swap when it is not the page's; with none, or the
+    // same for a minute, swap once a minute as before. Never two at once
+    watcher({ hidden, busy, stamp, ask, swap, now = Date.now, every = 60000 }) {
+      let last = now(), at = false;
+      return async () => {
+        if (at || hidden() || busy()) return;
+        at = true;
+        try {
+          const s = await ask().catch(() => null);
+          if (hidden() || busy()) return;
+          if ((s && s !== stamp()) || now() - last >= every) { last = now(); await swap(); }
+        } finally { at = false; }
+      };
+    },
     videoSize(w, h) {
       const s = Math.min(1, 1280 / Math.max(w, h)), even = n => Math.max(2, Math.floor(n * s / 2) * 2);
       return [even(w), even(h)];
@@ -62,6 +110,7 @@
   ZB.T = T;
   globalThis.ZB = ZB;
   if (typeof document === "undefined") return;
+  ZB.clocks(document);
 
   const store = (() => { try { return window.localStorage; } catch { return null; } })();
   const flags = (() => { try { return window.sessionStorage; } catch { return null; } })();
@@ -119,6 +168,8 @@
     say(on ? "voted" : "unvoted");
     try {
       const r = await fetch(f.action, { method: "POST", body: new FormData(f), redirect: "follow" });
+      // The database refuses: the page the form gets says it was not saved
+      if (r.status === 503 && !r.redirected) { f.submit(); return; }
       if (new URL(r.url).pathname === "/board/signin") location.href = r.url;
       document.cookie = "zb_ok=; Path=/board; Max-Age=0; Secure; SameSite=Lax";
     } catch { f.submit(); }
@@ -142,6 +193,8 @@
     say(on ? "interested" : "uninterested");
     try {
       const r = await fetch(f.action, { method: "POST", body: new FormData(f), redirect: "follow" });
+      // The database refuses: the page the form gets says it was not saved
+      if (r.status === 503 && !r.redirected) { f.submit(); return; }
       if (new URL(r.url).pathname === "/board/signin") location.href = r.url;
       document.cookie = "zb_ok=; Path=/board; Max-Age=0; Secure; SameSite=Lax";
     } catch { f.submit(); }
@@ -160,17 +213,34 @@
     b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
     try {
       const r = await fetch(f.action, { method: "POST", body: new FormData(f), redirect: "follow" });
+      // The database refuses: the page the form gets says it was not saved
+      if (r.status === 503 && !r.redirected) { f.submit(); return; }
       if (new URL(r.url).pathname === "/board/signin") location.href = r.url;
     } catch { f.submit(); }
   });
 
-  // To review and the drafts page act in the background: each card (or
-  // draft, or ZyperBot's step) shows its own result, and several can run at
-  // once. The forms still work on their own; index.js answers these as JSON
-  const IBX = ".ibx, .zbrow";
+  // To review, the drafts page and the Control Room's For you act in the
+  // background: each card (or draft, or ZyperBot's step) shows its own
+  // result, and several can run at once. The forms still work on their own;
+  // index.js answers these as JSON
+  const IBX = ".ibx, .zbrow, .fy";
+  // A row of For you with nothing left to answer closes and stays, quiet,
+  // with what happened. It goes when the page reads again and its source has
+  // it no more
+  function answered(row) {
+    const said = [...new Set([...row.querySelectorAll(".ibres:not(.warn)")].map(x => x.textContent))].join(" ");
+    row.querySelectorAll(":scope > .ibres").forEach(x => x.remove());
+    const res = document.createElement("span"), head = row.querySelector("summary"), cnt = row.parentNode.querySelector(".fyh .cnt");
+    res.className = "res"; res.setAttribute("role", "status"); res.textContent = said;
+    head.querySelector(".fyt").prepend(res);
+    row.classList.add("did"); row.open = false;
+    head.focus({ preventScroll: true });
+    if (cnt) cnt.textContent = String(row.parentNode.querySelectorAll(".fy:not(.did)").length);
+  }
   document.addEventListener("submit", async e => {
     const f = e.target, sub = e.submitter;
     const drafts = f.matches(".drafts");
+    const row = f.closest(".fy");
     const cards = drafts ? String(sub && sub.value || "").replace(/^\w+:/, "").split(",").map(id => document.getElementById("draft" + id)).filter(Boolean)
       : [f.closest(IBX)].filter(Boolean);
     if (!cards.length) return;
@@ -181,21 +251,61 @@
     for (const c of cards) { c.classList.add("busy"); c.setAttribute("aria-busy", "true"); c.querySelectorAll(":scope > .ibres").forEach(x => x.remove()); }
     let code = null, ok = false;
     try {
-      const r = await fetch(f.action, { method: "POST", body, headers: { "x-zb-async": "1" } });
+      // Not f.action: the drafts' buttons are named "action", and a form's
+      // control hides the form's own property of that name
+      const r = await fetch(f.getAttribute("action"), { method: "POST", body, headers: { "x-zb-async": "1" } });
       const j = r.ok && /json/.test(r.headers.get("content-type") || "") ? await r.json() : null;
       if (j && /^\/board\/signin/.test(j.to || "")) { location.href = j.to; return; }
       code = j && j.ok; ok = !!j && !/^not-/.test(code || "");
     } catch {}
+    // In For you a draft says which it was: approved or dropped
+    const ran = row && drafts ? (/^drop:/.test(sub && sub.value || "") ? T("Dropped.") : T("Approved. It ran.")) : SAY[code];
+    // A decision's row comes from the Board again: with its state and Undo, or
+    // with what it asks now, when the answer was refused
+    const own = row && /\/decisions\//.test(f.getAttribute("action"));
+    if (own && code) {
+      row.classList.remove("busy"); row.removeAttribute("aria-busy");
+      if (ok) hop();
+      document.dispatchEvent(new CustomEvent("zb-reread", { detail: { row: row.id, open: !ok, warn: ok ? "" : SAY[code] || T("It did not go through. Try again.") } }));
+      return;
+    }
     for (const c of cards) {
       c.classList.remove("busy"); c.removeAttribute("aria-busy");
       const res = document.createElement("p");
       res.className = ok ? "ibres" : "ibres warn"; res.setAttribute("role", "status");
-      res.textContent = ok ? SAY[code] || T("Done.") : SAY[code] || T("It did not go through. Try again.");
+      res.textContent = ok ? ran || T("Done.") : SAY[code] || T("It did not go through. Try again.");
       c.append(res);
       if (ok) { c.classList.add("did"); c.querySelectorAll("details[open]").forEach(d => d.open = false); }
     }
+    if (ok && row && !row.querySelector(".draft:not(.did)")) answered(row);
     if (ok) hop();
   });
+
+  // A decision that changes production: its answer opens the button that is
+  // held for one and a half seconds, and only that sends the form
+  const HOLD_MS = 1500;
+  let holding = null;
+  const letGo = () => { if (!holding) return; clearTimeout(holding.timer); holding.b.classList.remove("go"); holding = null; };
+  function hold(b) {
+    if (holding) return;
+    b.classList.add("go");
+    holding = { b, timer: setTimeout(() => { const f = b.form; letGo(); f.elements.held.value = "1"; f.requestSubmit(); f.elements.held.value = ""; }, HOLD_MS) };
+  }
+  document.addEventListener("click", e => {
+    const open = e.target.closest("[data-gate]"), back = e.target.closest("[data-back]"), b = open || back;
+    if (!b) return;
+    const f = b.form, gate = f.querySelector(".gate"), h = gate.querySelector("[data-hold]");
+    gate.hidden = !open; f.querySelector(".ans").hidden = !!open;
+    if (open) { f.elements.answer.value = open.dataset.gate; h.querySelector("span").textContent = T("Hold: {answer}", { answer: open.textContent }); h.focus(); }
+    else { const was = f.elements.answer.value; f.elements.answer.value = ""; f.querySelector(`[data-gate="${was}"]`).focus(); }
+  });
+  document.addEventListener("pointerdown", e => { const b = e.target.closest("[data-hold]"); if (b && !e.button) hold(b); });
+  for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, letGo);
+  document.addEventListener("pointerout", e => { if (holding && holding.b === e.target.closest("[data-hold]") && !holding.b.contains(e.relatedTarget)) letGo(); });
+  document.addEventListener("focusout", letGo);
+  document.addEventListener("contextmenu", e => { if (e.target.closest("[data-hold]")) e.preventDefault(); });
+  document.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && e.target.matches("[data-hold]")) { e.preventDefault(); if (!e.repeat) hold(e.target); } });
+  document.addEventListener("keyup", letGo);
 
   // Pictures and videos in a viewer on the page: a picture of the request
   // or of a comment opens there, and the counter, Previous and Next, the
@@ -410,7 +520,10 @@
     closed: T("Closed. The reporter sees why."), merged: T("Merged. Votes and followers moved."), hidden: T("Hidden."), "hidden-comment": T("Comment hidden."),
     blocked: T("Hidden and blocked."), picture: T("Picture added."), video: T("Video added."), logs: T("Logs added. Thank you."), "asked-reporter": T("Asked. You hear when they answer."), "review-again": T("ZyperBot reviews it again in the next 15 minutes."), undone: T("Undone. It is back in To review."), "not-undone": T("Not undone: it changed since ZyperBot's step."), "taken-down": T("Taken down. You can open it again for 30 days."), "close-asked": T("Asked. A maintainer decides."), reopened: T("Open again."), kept: T("Kept open."),
     works: T("Thanks for testing it."), broken: T("Sent to the developers."), sent: T("Sent."), name: T("Name saved."), "not-name": T("That name is the Board's own. Pick another."),
-    "messages-on": T("Messages on."), "messages-off": T("Messages off."), copied: T("Copied."),
+    "machine-name": T("Give the machine a name."), "machine-max": T("That is the most machines for one person. Remove one first."), "machine-removed": T("Removed. Its token stopped."),
+    "urgent-why": T("Say why, in 1 to 300 characters."), "messages-on": T("Messages on."), "messages-off": T("Messages off."),
+    answered: T("Sent."), undone: T("Taken back."), "not-same": T("It changed since you read it. Read it again."), "not-open": T("It is not open any more."), "not-undone": T("Its session took the answer already."),
+    "not-here": T("Answer it in its session."), "not-held": T("Hold the button until it is full."), "not-long": T("The text is too long."), "not-empty": T("Write the reply first."), copied: T("Copied."),
   };
   const headZy = document.querySelector(".bbar .zy");
   function hop() {
@@ -537,6 +650,109 @@
       set(ZB.keepPics(r.file ? [...kept, r.file] : kept, -1));
     });
     thumbs.addEventListener("click", e => { const b = e.target.closest("[data-drop]"); if (b) { note = ""; set(ZB.keepPics(kept, Number(b.dataset.drop))); } });
+  }
+
+  // The Control Room (src/pages/control-room.js): a station opens beside the
+  // line, or under its own card on a phone, with no reload; the address keeps
+  // which one is open. While the tab shows, the page asks each 15 seconds if
+  // the Board has something new (its stamp), and then, or each minute, it is
+  // read again and its content put in place, the open station kept open.
+  const cr = document.getElementById("cr");
+  if (cr) {
+    const narrow = matchMedia("(max-width: 760px)");
+    const sheetOf = id => cr.querySelector(`.xp[data-sheet="${id}"]`), cardOf = id => cr.querySelector(`.st[data-st="${id}"]`);
+    const current = () => { const x = cr.querySelector(".xp:not([hidden])"); return x ? x.dataset.sheet : ""; };
+    // The open sheet's content: it scrolls, under the sheet's head
+    const content = () => { const id = current(); return id ? sheetOf(id).querySelector(".xpg") : null; };
+    // On a phone the open sheet sits in the line, after its station's cell
+    function place() {
+      const id = current(), el = id && sheetOf(id), cell = id && cardOf(id) && cardOf(id).closest(".c"), home = cr.querySelector(".sheets");
+      if (!el || !home) return;
+      ZB.keepScroll(content, () => {
+        if (narrow.matches && cell) { el.style.order = cell.style.order; if (cell.nextElementSibling !== el) cell.after(el); }
+        else if (el.parentNode !== home) { el.style.order = ""; home.append(el); }
+      });
+      fit();
+    }
+    // How far down the page the sheets start, for their greatest height
+    function fit() {
+      cr.style.setProperty("--cr-top", Math.round(cr.getBoundingClientRect().top + scrollY) + "px");
+      const x = content();
+      if (x) ZB.scrollStop(x, x.closest(".xp").getAttribute("aria-label"));
+    }
+    addEventListener("resize", fit);
+    function show(id, moved) {
+      const home = cr.querySelector(".sheets");
+      cr.querySelectorAll(".xp").forEach(x => { x.hidden = x.dataset.sheet !== id; x.classList.toggle("in", !!moved && x.dataset.sheet === id); if (x.hidden && home && x.parentNode !== home) { x.style.order = ""; home.append(x); } });
+      cr.querySelectorAll(".st").forEach(c => { const on = c.dataset.st === id; c.classList.toggle("sel", on); c.setAttribute("aria-expanded", String(on)); c.setAttribute("href", on ? "/board/control-room" : "/board/control-room?open=" + c.dataset.st); });
+      place();
+      try { history.replaceState(null, "", id ? "/board/control-room?open=" + id : "/board/control-room"); } catch {}
+    }
+    cr.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      if (e.target.closest("[data-close]")) { e.preventDefault(); const was = current(); show(""); const c = cardOf(was); if (c) c.focus({ preventScroll: true }); return; }
+      if (e.target.closest(".xp")) return;
+      const st = e.target.closest("[data-st]");
+      if (!st) return;
+      e.preventDefault();
+      const id = current() === st.dataset.st && st.classList.contains("st") ? "" : st.dataset.st;
+      show(id, true);
+      const x = id && sheetOf(id).querySelector("[data-close]");
+      if (x) x.focus({ preventScroll: !narrow.matches });
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && current()) { const was = current(); show(""); const c = cardOf(was); if (c) c.focus({ preventScroll: true }); } });
+    narrow.addEventListener("change", place);
+    place();
+    // told: a row whose answer was sent just now, with what the Board said
+    const swap = async told => {
+      const stale = () => { const s = cr.querySelector(".crsrc .stale"); if (s) s.hidden = false; };
+      try {
+        const r = await fetch(location.href, { credentials: "same-origin", headers: { accept: "text/html" } });
+        const next = r.ok && new DOMParser().parseFromString(await r.text(), "text/html").getElementById("cr");
+        // An answer can start while the page is read
+        if (!next || cr.querySelector(told ? ".busy" : "form:focus-within, .busy")) return next ? undefined : stale();
+        const open = current(), had = document.activeElement && cr.contains(document.activeElement) ? document.activeElement.closest("[data-st], [data-close], .xpg, .fy > summary") : null;
+        // For you keeps its open row, and a draft's words that were edited and not sent
+        const row = told ? told.open && told.row : (cr.querySelector(".fy[open]") || {}).id, folds = [...cr.querySelectorAll(".fold[open]")].map(x => x.id), words = [...cr.querySelectorAll(".fy textarea")].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.value, x.closest(".fy").id]);
+        const hadRow = told ? told.row : had && had.matches("summary") ? had.parentNode.id : "";
+        ZB.keepScroll(content, () => {
+          cr.innerHTML = next.innerHTML;
+          cr.dataset.stamp = next.dataset.stamp || "";
+          ZB.clocks(cr);
+          show(open);
+        });
+        cr.querySelectorAll(".fy").forEach(x => { x.open = x.id === row; });
+        for (const id of folds) { const x = document.getElementById(id); if (x) x.open = true; }
+        for (const [id, value, from] of words) {
+          const x = document.getElementById(id), now = x ? null : document.getElementById(from), form = now && now.querySelector("form.dec");
+          if (x) x.value = value;
+          // The session changed the text meanwhile: what was typed is not lost
+          else if (form) {
+            const was = document.createElement("details"), head = document.createElement("summary"), text = document.createElement("blockquote");
+            was.className = "fold"; head.textContent = T("What you had typed"); text.className = "exact"; text.textContent = value;
+            was.append(head, text); form.before(was);
+          }
+        }
+        if (told && told.warn) {
+          const x = document.getElementById(told.row), p = document.createElement("p");
+          if (x) { p.className = "ibres warn"; p.setAttribute("role", "status"); p.textContent = told.warn; x.append(p); }
+        }
+        const again = hadRow ? cr.querySelector(`#${CSS.escape(hadRow)} > summary`) : had && (had.matches(".xpg") ? content() : had.hasAttribute("data-close") ? open && sheetOf(open).querySelector("[data-close]") : cardOf(had.dataset.st));
+        if (again) again.focus({ preventScroll: true });
+      } catch { stale(); }
+    };
+    const tick = ZB.watcher({
+      hidden: () => document.hidden,
+      // Not under a name being typed, and not under an answer on its way
+      busy: () => !!cr.querySelector("form:focus-within, .busy"),
+      stamp: () => cr.dataset.stamp,
+      ask: async () => { const r = await fetch("/board/control-room/stamp", { credentials: "same-origin", cache: "no-store" }); return r.ok ? r.text() : null; },
+      swap,
+    });
+    setInterval(tick, 15000);
+    document.addEventListener("zb-reread", e => swap(e.detail));
+    // The tab shows again: at once
+    document.addEventListener("visibilitychange", tick);
   }
 
   // The item's upload: a video is made smaller before Upload sends it

@@ -8,7 +8,7 @@ import { page } from "./layout.js";
 import { row } from "./parts.js";
 import { px } from "./pixel.js";
 import { zyper } from "./zyper.js";
-import { plannedVersions } from "../plans.js";
+import { plannedVersions, nextVersion } from "../plans.js";
 import { latestRun } from "../runs.js";
 import { packCard } from "../pack.js";
 import { tr, tk } from "../i18n.js";
@@ -30,7 +30,7 @@ export async function boardPage(req, env, url) {
   const hh = hhs.includes(sp.get("hh")) ? sp.get("hh") : "";
   const kind = ["bug", "idea"].includes(sp.get("kind")) ? sp.get("kind") : "";
   // Reads that do not wait for each other run at once
-  const [plans, run, pc] = await Promise.all([plannedVersions(env.DB), latestRun(env.DB), packCard(env, p)]);
+  const [[plans, next], run, pc] = await Promise.all([plannedVersions(env.DB).then(async vs => [vs, await nextVersion(env, vs)]), latestRun(env.DB), packCard(env, p)]);
   const v = plans.includes(sp.get("v")) ? sp.get("v") : "";
   const rows = await listRequests(env.DB, { tab, sort, q, hh, kind, planned: v, viewerId: p ? p.id : 0 });
   const tabs = [...TABS, ...(p ? [["new", tk("New")]] : []), ...(dev ? [["picked", tk("Picked")]] : [])];
@@ -41,7 +41,7 @@ export async function boardPage(req, env, url) {
   const opt = (v, t, cur) => html`<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`;
   return page({ title: tr("Bugs and ideas"), person: p || null, body: html`<div class="boardhead"><div><h1>${tr("Bugs and ideas")}</h1>
 <p class="sub">${tr("Tell us what broke or what you want. Vote for what should come next, and follow it to the release.")}</p>
-${run ? html`<p class="boardlinks"><a href="${`/board/t/${run.version}`}">${tr("Testing {v}? Your tests", { v: run.version })}</a></p>` : ""}</div>
+${next || run ? html`<p class="boardlinks">${next ? html`<a href="${`/board/v/${next}`}">${tr("Coming in {v}", { v: next })}</a>` : ""}${run ? html`<a href="${`/board/t/${run.version}`}">${tr("Testing {v}? Your tests", { v: run.version })}</a>` : ""}</p>` : ""}</div>
 <a class="btn pri" href="/board/new">${tr("Post a bug or idea")}</a></div>
 ${pc}
 <form class="${plans.length ? "finder plans" : "finder"}" method="get" action="/board" role="search">${tab !== "open" ? html`<input type="hidden" name="f" value="${tab}">` : ""}

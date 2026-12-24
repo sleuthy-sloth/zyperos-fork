@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include "sgdbrun.h"
+#include "wipe.h"
 
 #include "artscrape.h"
 #include "artshrink.h"
@@ -111,7 +112,7 @@ static bool ask(const char *url)
 	if (!sgdb_auth_header(hdr, sizeof hdr)) return false;
 	remove(SGDB_TMP);
 	ok = net_get_async_hdr(url, SGDB_TMP, SGDB_API_WAIT_S, hdr);
-	memset(hdr, 0, sizeof hdr);
+	wipe(hdr, sizeof hdr);
 	g_not_before = now_ms() + SGDB_GAP_MS;
 	return ok;
 }

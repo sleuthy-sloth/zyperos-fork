@@ -10,7 +10,7 @@ CHECKS += check-card2-walk
 #| mounted again: "Second card back"; a start with it out: none of its games, no question; with it
 #| in: "Second card ready", not asked again, and with the place left on the Game Boy Color (the
 #| second card's own shelf) the home goes there as its games join, unless the player moved first; a
-#| power-off in a game the second card alone has: back into it once its games join, the record kept
+#| power-off in a game the second card alone has: back into it once its own shelf is read, the other shelves after the game, the record kept
 #| with no card in and cleared when the card has it not;
 #| another card's Not Now, nothing written on it; a card with a port beside its folder and PortMaster's script another
 #| system left: the port on the Ports shelf and the script not, Delete Game on it asking (its

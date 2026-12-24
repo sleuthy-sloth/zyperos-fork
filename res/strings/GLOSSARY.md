@@ -167,6 +167,7 @@ then everywhere it is used.
 | Auto Off | 自动关机 | Apagado automático | Desligamento automático | Arrêt auto | Automatisch aus | 自動電源オフ | Spegnimento automatico | Tự động tắt | 자동 전원 끄기 |
 | Charge Limit | 充电上限 | Límite de carga | Limite de carga | Limite de charge | Ladelimit | 充電上限 | Limite di carica | Giới hạn sạc | 충전 한도 |
 | LED Lights | LED 灯 | Luces LED | Luzes LED | Lumières LED | LED-Lichter | LEDライト | Luci LED | Đèn LED | LED 조명 |
+| Slow Down At (the temperature where the chip starts to slow down) | 降速温度 | Ralentizar a | Desacelerar a | Ralentir à | Drosseln ab | 減速する温度 | Rallenta a | Nhiệt độ giảm tốc | 감속 온도 |
 | Home Screen | 主屏幕样式 | Pantalla de inicio | Tela inicial | Écran d'accueil | Startbildschirm | ホーム画面 | Schermata Home | Màn hình chính | 홈 화면 |
 | Spotlight / Gallery (layouts) | 聚焦 / 画廊 | Destacado / Galería | Destaque / Galeria | À la une / Galerie | Spotlight / Galerie | スポットライト / ギャラリー | In evidenza / Galleria | Tiêu điểm / Trưng bày | 스포트라이트 / 갤러리 |
 | System Order | 系统顺序 | Orden de sistemas | Ordem dos sistemas | Ordre des systèmes | Systemreihenfolge | システムの並び順 | Ordine dei sistemi | Thứ tự hệ máy | 시스템 순서 |

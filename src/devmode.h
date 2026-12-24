@@ -85,6 +85,16 @@ void devmode_set(db *dev, bool on);
  * Developer Mode turned off turns it off too. */
 bool devmode_wifi(db *dev);
 void devmode_set_wifi(db *dev, bool on);
+/* SSH over USB (db_dev "devmode.usb"), off as it ships: on a handheld whose
+ * port is a USB host by default (the R36S's, src/usbport.h), the port kept
+ * for a computer while the handheld is on (usbport_keep), so Developer
+ * Mode's SSH over the cable is there with no File Transfer open, through a
+ * restart and a power-off. While on, the port powers nothing: no Wi-Fi
+ * adapter, DAC or Link Cable on it. Only ever on while Developer Mode is, and
+ * Developer Mode turned off turns it off too. A port that is a device
+ * already (the Pixel 2's) needs none, and the Developer page shows no row. */
+bool devmode_usb(db *dev);
+void devmode_set_usb(db *dev, bool on);
 
 /* ---- what Developer (SSH) does on a release image ---------------------- */
 

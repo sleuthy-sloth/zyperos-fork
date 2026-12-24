@@ -10,7 +10,8 @@
 <meta property="og:description" content="If it made your handheld more fun, you can leave a tip. If not now, just play.">
 <meta property="og:url" content="https://zyperos.com/tip/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://zyperos.com/og.png">
+<meta property="og:image" content="https://zyperos.com/og/en/home.jpg">
+<meta property="og:image:alt" content="ZyperOS. Custom firmware for retro handhelds. Free and open source.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#e6e4da" media="(prefers-color-scheme: light)">
@@ -18,9 +19,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/blog.css">
 <link rel="stylesheet" href="/tip.css">
 <script src="/tip.js" defer></script>
@@ -42,7 +41,7 @@
       <span class="tip-plank"></span>
     </div></div>
     <aside class="tip-card" aria-labelledby="tip-card-title">
-      <div class="tip-card-top"><div class="tip-card-heart" aria-hidden="true"><img src="/art/FAVORITES-still.png" width="256" height="256" alt=""></div><div><h2 id="tip-card-title">A little support.</h2><p>It helps me keep improving ZyperOS.</p></div></div>
+      <div class="tip-card-top"><div class="tip-card-heart" aria-hidden="true"><img src="/art/favorites.webp" width="256" height="256" alt=""></div><div><h2 id="tip-card-title">A little support.</h2><p>It helps me keep improving ZyperOS.</p></div></div>
       <!-- With no script each currency's own links below do everything; site/tip.js puts these in their place -->
       <div class="tip-often" role="group" aria-label="How often" hidden><button type="button" data-often="once" aria-pressed="true">One time</button><button type="button" data-often="month" aria-pressed="false">Monthly</button></div>
       <fieldset class="tip-currency">
@@ -74,7 +73,7 @@
 
   <!-- The latest tips people asked to show, from the Board (portal/src/tips.js). Absent with fewer than four, or no answer -->
   <section class="tip-wall" aria-labelledby="tip-wall-title" hidden>
-    <div class="in tip-wall-head"><i class="zyper-side runs" aria-hidden="true"></i><div><h2 id="tip-wall-title">Latest tips.</h2><p>Thank you. Every one made my day.</p></div><button type="button" class="tip-hold" aria-pressed="false">Pause</button></div>
+    <div class="in tip-wall-head"><i class="zyper-side walks" aria-hidden="true"></i><div><h2 id="tip-wall-title">Latest tips.</h2><p>Thank you. Every one made my day.</p></div><button type="button" class="tip-hold" aria-pressed="false">Pause</button></div>
     <div class="tip-belt"><ul></ul></div>
   </section>
 

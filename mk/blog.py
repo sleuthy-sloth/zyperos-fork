@@ -15,6 +15,9 @@ the page's address, https://zyperos.com/blog/<slug>/. The keys:
     image_alt    what that screenshot shows
     crumb        optional: a shorter name for the breadcrumb
     related      optional: up to three slugs for Read next, comma-separated
+    share        optional: a share picture of its own (tools/site-og.py), and the
+                 three i18n-shots its Brick, its Pixel 2 and its R36S show;
+                 share_headline is what it says
     weight       optional: lower comes first among posts of the same day (50)
     device       optional: the handheld a guide is for, an id in site/devices.json
                  (pixel2); its side box points to that handheld's install guide.
@@ -282,21 +285,32 @@ def words(fragment):
 # --- Pieces every page shares -----------------------------------------------
 
 def lockup(cls, href=None, eager=False, I=None):
-    pic = ('<picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.png">'
-           '<img src="/img/lockup-light.png" width="1405" height="400" alt="ZyperOS"%s></picture>'
+    pic = ('<picture><source media="(prefers-color-scheme: dark)" srcset="/img/lockup.webp">'
+           '<img src="/img/lockup-light.webp" width="1405" height="400" alt="ZyperOS"%s></picture>'
            % ("" if eager else ' loading="lazy"'))
     if href:
         return '<a class="%s" href="%s" aria-label="%s">%s</a>' % (cls, href, esc(I.tr("ZyperOS home")), pic.replace('alt="ZyperOS"', 'alt=""'))
     return '<span class="%s">%s</span>' % (cls, pic)
 
 
-# The share card every page has unless it has its own: site/og.png, the Pixel 2
-OG = ("/og.png", "ZyperOS, custom firmware for retro handhelds: Pick up. Play on., beside five handhelds it runs on")
+# The share picture every page has unless it has its own, in each language
+# (tools/site-og.py draws them), and its words: the picture's line, after the name
+LINE = "ZyperOS. Custom firmware for retro handhelds. Free and open source."
 
 
-def head(title, desc, url, og_type, graph, assets, I, path, extra="", og=OG):
+def og_file(name, folder):
+    """A share picture's address in the language of a folder of the site"""
+    return "/og/%s/%s.jpg" % (folder or "en", name)
+
+
+def home_card(I):
+    return (og_file("home", I.dir), I.tr(LINE))
+
+
+def head(title, desc, url, og_type, graph, assets, I, path, extra="", og=None):
     """path: the page's address in English (/blog/<slug>/); it has one in
     every language, so each gets an hreflang link"""
+    og = og or home_card(I)
     alts = blog_i18n.I18N.alternates({L.code: L.path(path) for L in blog_i18n.languages()})
     return """<!doctype html>
 <!-- Written by mk/blog.py: change the post in site/blog/, or the script. -->
@@ -335,9 +349,7 @@ def head(title, desc, url, og_type, graph, assets, I, path, extra="", og=OG):
 <script type="application/ld+json">
 {ld}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/blog.css?v={cv}">
 <script src="/blog.js?v={jv}" defer></script>
 </head>
@@ -423,8 +435,9 @@ def zmini(post, I):
     card = og_card(device, I)
     short = esc(handhelds()[device][1])
     link = ""
-    if card[0] != OG[0]:
-        link = '\n  <a href="/handhelds/%s/">%s</a>' % (card[0][4:-4], I.tr("What works on the {short}", short=short))
+    page = Path(card[0]).stem
+    if page != "home":
+        link = '\n  <a href="/handhelds/%s/">%s</a>' % (page, I.tr("What works on the {short}", short=short))
     return ZMINI.format(ready=I.tr("Ready to start? Install ZyperOS on your {short}.", short=short), install="/blog/" + INSTALL[device],
                         guide=I.tr("Installation guide"), page=link)
 
@@ -492,7 +505,7 @@ def render_post(post, posts, assets, used, I):
     if 'data-downloads' in body:
         extra += '<script src="/downloads.js?v=%s" defer></script>\n' % version(ROOT / 'site/downloads.js')
     path = "/blog/%s/" % post["slug"]
-    page = head(post["title"], post["description"], post["url"], "article", graph, assets, I, path, extra, og_card(post.get("device"), I))
+    page = head(post["title"], post["description"], post["url"], "article", graph, assets, I, path, extra, post_card(post, I))
     active = "Guide" if post["topic"] == "guide" else "Blog"
     exact_page = post["slug"] == "zyperos-guide"
     page += nav(active, "page" if exact_page else "true")
@@ -611,8 +624,6 @@ def render_feed(posts, I):
 #     name, short   its name and short name, when it has no device
 #     crumb      its short name, for the breadcrumb
 #     family     its group on the hub: TrimUI, R36S, GKD or More
-#     card       the line under its name on its share card (site/og/<slug>.png,
-#                tools/site-og-handhelds.sh)
 #     since      the first release that runs it, X.Y.Z
 #     version    the release the page describes, X.Y.Z
 #     image      the card image that carries it (R36S, TrimUI Brick, or its own)
@@ -629,7 +640,7 @@ def render_feed(posts, I):
 # holds the questions, each an <h3> with its answer after it, the FAQPage.
 
 HSRC = ROOT / "site" / "handhelds"
-HREQUIRED = ("title", "description", "summary", "published", "updated", "crumb", "family", "card",
+HREQUIRED = ("title", "description", "summary", "published", "updated", "crumb", "family",
              "since", "version", "image")
 # The hub's groups, in the site's order of handhelds: TrimUI, the R36S, GKD, the rest
 FAMILIES = (("TrimUI", "TrimUI"), ("R36S", "The R36S family"), ("GKD", "GKD"), ("More", "More handhelds"))
@@ -705,20 +716,27 @@ def load_handhelds(posts):
 
 
 def og_card(device, I):
-    """A handheld's own share card (tools/site-og-handhelds.sh draws it), if a
+    """A handheld's own share card (tools/site-og.py draws it), if a
     page for it has one, else the site's."""
     for path in sorted(HSRC.glob("*.html")) if device else ():
         head = path.read_text(encoding="utf-8").partition("\n---\n")[0]
-        if re.search(r"^device:\s*%s\s*$" % re.escape(device), head, re.M) and (ROOT / "site" / "og" / (path.stem + ".png")).is_file():
+        if re.search(r"^device:\s*%s\s*$" % re.escape(device), head, re.M):
             name = re.search(r"^crumb:\s*(.+)$", head, re.M).group(1).strip()
-            return ("/og/%s.png" % path.stem, I.tr("ZyperOS, custom firmware for the {name}", name=name))
-    return (OG[0], I.tr(OG[1]))
+            return (og_file(path.stem, I.dir), I.tr("ZyperOS, custom firmware for the {name}", name=name))
+    return home_card(I)
+
+
+def post_card(post, I):
+    """A release's post has a share picture of its own: share: names what its three
+    handhelds show and share_headline: what it says (tools/site-og.py)"""
+    if post.get("share"):
+        I.tr(post["share_headline"])
+        return (og_file(post["slug"], I.dir), post["title"])
+    return og_card(post.get("device"), I)
 
 
 def page_card(page, I):
-    if (ROOT / "site" / "og" / (page["slug"] + ".png")).is_file():
-        return ("/og/%s.png" % page["slug"], I.tr("ZyperOS, custom firmware for the {name}", name=page["name"]))
-    return (OG[0], I.tr(OG[1]))
+    return (og_file(page["slug"], I.dir), I.tr("ZyperOS, custom firmware for the {name}", name=page["name"]))
 
 
 def howto(body, page):
@@ -1285,6 +1303,12 @@ def redirects(out):
 def check(out, posts):
     problems = []
     redirected = redirects(out)
+    # Cloudflare counts every rule after the first with a :name or a * as one of
+    # those, and drops all past 100
+    rules = [line.split()[0] for line in (out / "_redirects").read_text(encoding="utf-8").splitlines() if line.startswith("/")]
+    wild = [bool(re.search(r"\*|:[A-Za-z]", rule)) for rule in rules]
+    if wild != sorted(wild):
+        problems.append("_redirects: %s comes before plain rules; rules with a :name or a * go last" % rules[wild.index(True)])
     for src in sorted(SRC.glob("*.html")) + sorted(HSRC.glob("*.html")):
         text = src.read_text(encoding="utf-8")
         if "—" in text:
@@ -1335,10 +1359,21 @@ def check(out, posts):
                 problems.append("handhelds/%s: no %s in its structured data" % (p["slug"], kind))
         if not (out / "handhelds" / p["slug"] / "llms.txt").is_file():
             problems.append("handhelds/%s: no llms.txt" % p["slug"])
-        if not (ROOT / "site" / "og" / (p["slug"] + ".png")).is_file():
-            problems.append("handhelds/%s: no site/og/%s.png (sh tools/site-og-handhelds.sh)" % (p["slug"], p["slug"]))
         if 'href="/handhelds/%s/"' % p["slug"] not in (out / "handhelds" / "index.html").read_text(encoding="utf-8"):
             problems.append("handhelds/: no link to the %s's page" % p["name"])
+    # Every page is shared with a picture in its own language (tools/site-og.py)
+    folders = {L.dir for L in blog_i18n.languages()}
+    drawn = set()
+    for f in sorted(out.rglob("*.html")):
+        rel = f.relative_to(out)
+        folder = rel.parts[0] if rel.parts[0] in folders else ""
+        for url in re.findall(r'<meta (?:property="og|name="twitter):image" content="([^"]*)"', f.read_text(encoding="utf-8")):
+            path = url.partition("?")[0][len(SITE):]
+            if not path.startswith(og_file("", folder)[:-4]):
+                problems.append("%s: shared with %s, not a picture in its language" % (rel, path))
+            elif path not in drawn and not (out / path[1:]).is_file():
+                problems.append("%s: no site%s (python3 tools/site-og.py)" % (rel, path))
+            drawn.add(path)
     full = (out / "llms-full.txt").read_text(encoding="utf-8")
     if not full.startswith(llms.partition("\n## Handhelds\n")[0].partition("\n## Blog\n")[0]):
         problems.append("llms-full.txt does not start with llms.txt's own top")

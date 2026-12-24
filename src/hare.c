@@ -592,11 +592,19 @@ static int part_drop(const char *part)
 	return r;
 }
 
-/* A part-file in place under its file's name, in the one folder both are in */
+/* A part-file in place under its file's name, in the one folder both are in.
+ *
+ * On the card, written out first: its bytes, then the rename, then the
+ * folder. Without the two fsyncs the page said "received" for a file whose
+ * bytes could still be only in memory, and the power gone or the card taken
+ * out before the kernel wrote them back left the new name over an incomplete
+ * file. Every placing has a line in the log, its size and never its name. */
 static int part_place(const char *part, const char *file)
 {
 	const char *leaf, *name = strrchr(file, '/');
-	int dir = parent_of(part, &leaf), r, err;
+	int dir = parent_of(part, &leaf), r, err, fd;
+	long long bytes = -1;
+	struct stat st;
 
 	if (dir < 0) return -1;
 	if (!name || (size_t)(name - file) != (size_t)(leaf - 1 - part) || strncmp(file, part, (size_t)(name - file))) {
@@ -604,8 +612,32 @@ static int part_place(const char *part, const char *file)
 		errno = EXDEV;
 		return -1;
 	}
+	fd = openat(dir, leaf, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+	if (fd < 0 || fstat(fd, &st) != 0 || fsync(fd) != 0) {
+		err = errno;
+		if (fd >= 0) close(fd);
+		close(dir);
+		fprintf(stderr, "hare: an upload not written out to the card (%s): not placed\n", strerror(err));
+		errno = err;
+		return -1;
+	}
+	bytes = (long long)st.st_size;
+	close(fd);
 	r = renameat(dir, leaf, dir, name + 1);
-	err = errno;
+	if (r != 0) {
+		err = errno;
+		fprintf(stderr, "hare: an upload of %lld bytes not placed (%s)\n", bytes, strerror(err));
+	} else if (fsync(dir) != 0) {
+		/* The rename is visible. Keep the file in place but report a
+		 * failed transfer because the directory could not be persisted. */
+		err = errno;
+		r = -1;
+		fprintf(stderr, "hare: an upload placed, %lld bytes; its folder not written out (%s)\n", bytes,
+		        strerror(err));
+	} else {
+		err = 0;
+		fprintf(stderr, "hare: an upload placed, %lld bytes, written out to the card\n", bytes);
+	}
 	close(dir);
 	errno = err;
 	return r;
@@ -1074,7 +1106,7 @@ static void route_list(httpd_req *r)
 	 * is the only combination that survives a round trip: echoing the encoded
 	 * form back put "roms%2FNES" in the breadcrumb and then encoded it again
 	 * on the next click. */
-	char  raw[XFER_PATH_MAX], req[XFER_PATH_MAX], abs[XFER_PATH_MAX], hid[4];
+	char  raw[XFER_URL_MAX], req[XFER_PATH_MAX], abs[XFER_PATH_MAX], hid[4];
 	hj    j;
 	DIR  *d;
 	struct dirent *e;
@@ -1906,7 +1938,7 @@ static bool card2_known(const char *folder)
 /* One request into the second card, ended now that it is not in (httpd_each) */
 static void card2_end(httpd_req *r, void *ctx)
 {
-	char raw[XFER_PATH_MAX], dec[XFER_PATH_MAX];
+	char raw[XFER_URL_MAX], dec[XFER_PATH_MAX];
 	int tag = httpd_tag(r);
 	kept_up *k;
 
@@ -1969,7 +2001,7 @@ static bool card2_part_away(const char *path)
  * route. The routes' own xfer_resolve refuses it all the same. */
 static bool card2_refused(httpd_req *r, bool done)
 {
-	char raw[XFER_PATH_MAX], why[160];
+	char raw[XFER_URL_MAX], why[160];
 
 	if (!xfer_card2_out(httpd_query(r, "p", raw, sizeof raw)) &&
 	    !(!strcmp(httpd_path(r), "/api/move") && xfer_card2_out(httpd_query(r, "to", raw, sizeof raw))))
@@ -2201,10 +2233,26 @@ static void put_kept_done(httpd_req *r, kept_up *k, long trail)
 	reply_placed(r);
 }
 
+/* A path xfer_resolve refused, as the URL has it: whether it is a name or a
+ * path longer than the card's, which is said as that */
+static bool too_long(const char *raw)
+{
+	char dec[XFER_URL_MAX];
+
+	return xfer_decode(raw, dec, sizeof dec) &&
+	       (strlen(base_of(dec)) >= XFER_NAME_MAX || strlen(dec) >= XFER_PATH_MAX);
+}
+
+static void refuse_write(httpd_req *r, const char *raw)
+{
+	if (too_long(raw)) httpd_reply_status(r, 400, T(S_HARE_LONG_NAME));
+	else httpd_reply_status(r, 403, T(S_HARE_CANNOT_WRITE));
+}
+
 /* GET: how much of that file is here; DELETE: its part, gone */
 static void route_upload(httpd_req *r, bool del)
 {
-	char req[XFER_PATH_MAX], abs[XFER_PATH_MAX], json[160];
+	char req[XFER_URL_MAX], abs[XFER_PATH_MAX], json[160];
 	long long size, mod, have = 0, from;
 	struct stat st;
 	kept_up *k;
@@ -2213,7 +2261,7 @@ static void route_upload(httpd_req *r, bool del)
 
 	httpd_query(r, "p", req, sizeof req);
 	if (!xfer_resolve(req, abs, sizeof abs)) {
-		httpd_reply_status(r, 403, T(S_HARE_CANNOT_WRITE));
+		refuse_write(r, req);
 		return;
 	}
 	if (!xfer_name_ok(base_of(abs)) || upload_key(r, false, &size, &mod, &from) != 1) {
@@ -2256,7 +2304,7 @@ static void route_upload(httpd_req *r, bool del)
  * whole. */
 static void on_end(httpd_req *r, bool whole, void *ctx)
 {
-	char req[XFER_PATH_MAX], abs[XFER_PATH_MAX];
+	char req[XFER_URL_MAX], abs[XFER_PATH_MAX];
 	int tag = httpd_tag(r);
 	kept_up *k;
 
@@ -2640,7 +2688,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	     !strcmp(path, "/api/art/nointro")) && !strcmp(m, "POST")) {
 		hare_art_fn fn = !strcmp(path, "/api/art/crc") ? g_art_crc
 		               : !strcmp(path, "/api/art/nointro") ? g_art_nointro : g_art_match;
-		char raw[XFER_PATH_MAX], folder[XFER_PATH_MAX], why[128] = "";
+		char raw[XFER_URL_MAX], folder[XFER_PATH_MAX], why[128] = "";
 		size_t len = 0;
 		char *body, *json;
 
@@ -2845,7 +2893,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	}
 
 	if (!strcmp(path, "/api/file") && !strcmp(m, "GET")) {
-		char req[XFER_PATH_MAX], abs[XFER_PATH_MAX];
+		char req[XFER_URL_MAX], abs[XFER_PATH_MAX];
 		char extra[XFER_PATH_MAX + 64];
 
 		if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
@@ -2900,7 +2948,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	}
 
 	if (!strcmp(path, "/api/file") && !strcmp(m, "PUT")) {
-		char req[XFER_PATH_MAX], abs[XFER_PATH_MAX];
+		char req[XFER_URL_MAX], abs[XFER_PATH_MAX];
 		long trail = trailer_of(r);
 		long long size = 0, mod = 0, from = 0;
 		int key = upload_key(r, true, &size, &mod, &from);
@@ -2909,7 +2957,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 		httpd_query(r, "p", req, sizeof req);
 		if (!xfer_resolve(req, abs, sizeof abs)) {
 			if (!done) httpd_want_body(r, HTTPD_BODY_NONE, NULL);
-			httpd_reply_status(r, 403, T(S_HARE_CANNOT_WRITE));
+			refuse_write(r, req);
 			return;
 		}
 		/* One that says which file it is: kept when it breaks, and on from
@@ -3021,7 +3069,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	}
 
 	if (!strcmp(path, "/api/rename") && !strcmp(m, "POST")) {
-		char req[XFER_PATH_MAX], to[XFER_NAME_MAX];
+		char req[XFER_URL_MAX], to[XFER_URL_MAX];
 		char abs[XFER_PATH_MAX], dst[XFER_PATH_MAX];
 		char *slash;
 		bool music;
@@ -3053,7 +3101,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 			char dec[XFER_NAME_MAX];
 
 			if (!xfer_decode(to, dec, sizeof dec) || !xfer_name_ok(dec)) {
-				httpd_reply_status(r, 400, T(S_HARE_BAD_NAME));
+				httpd_reply_status(r, 400, too_long(to) ? T(S_HARE_LONG_NAME) : T(S_HARE_BAD_NAME));
 				return;
 			}
 			snprintf(dst, sizeof dst, "%s", abs);
@@ -3088,7 +3136,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 
 	if (!strcmp(path, "/api/tidy") && (!strcmp(m, "GET") || !strcmp(m, "POST"))) {
 		static tidy_item it[TIDY_MAX];
-		char req[XFER_PATH_MAX], abs[XFER_PATH_MAX], from[XFER_PATH_MAX], to[XFER_PATH_MAX];
+		char req[XFER_URL_MAX], abs[XFER_PATH_MAX], from[XFER_PATH_MAX], to[XFER_PATH_MAX];
 		const xfer_root *rt;
 		bool apply = !strcmp(m, "POST");
 		int n, i, renamed = 0, skipped = 0;
@@ -3174,7 +3222,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	}
 
 	if (!strcmp(path, "/api/delete") && !strcmp(m, "POST")) {
-		char req[XFER_PATH_MAX], abs[XFER_PATH_MAX];
+		char req[XFER_URL_MAX], abs[XFER_PATH_MAX];
 		struct stat st;
 
 		if (!done) { httpd_want_body(r, HTTPD_BODY_NONE, NULL); return; }
@@ -3232,7 +3280,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	 * how much is in it, and whether it may go whole, only empty, or not at
 	 * all - xfer_delete_rule, with the reason when it will not. */
 	if (!strcmp(path, "/api/count") && !strcmp(m, "GET")) {
-		char req[XFER_PATH_MAX], abs[XFER_PATH_MAX];
+		char req[XFER_URL_MAX], abs[XFER_PATH_MAX];
 		const char *why, *rule;
 		int files = 0, folders = 0, n;
 		struct stat st;
@@ -3276,7 +3324,7 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	if (!strcmp(path, "/api/move") && !strcmp(m, "POST")) {
 		static char from[MOVE_MAX][XFER_PATH_MAX], into[MOVE_MAX][XFER_PATH_MAX];
 		static sheet_names sn;
-		char req[XFER_PATH_MAX], toq[XFER_PATH_MAX], abs[XFER_PATH_MAX], dir[XFER_PATH_MAX];
+		char req[XFER_URL_MAX], toq[XFER_URL_MAX], abs[XFER_PATH_MAX], dir[XFER_PATH_MAX];
 		char parent[XFER_PATH_MAX], msg[512];
 		const char *base, *with[2];
 		const xfer_root *rt;
@@ -3406,12 +3454,12 @@ static void on_request(httpd_req *r, bool done, void *ctx)
 	}
 
 	if (!strcmp(path, "/api/mkdir") && !strcmp(m, "POST")) {
-		char req[XFER_PATH_MAX], abs[XFER_PATH_MAX];
+		char req[XFER_URL_MAX], abs[XFER_PATH_MAX];
 
 		if (!done) { httpd_want_body(r, HTTPD_BODY_NONE, NULL); return; }
 		httpd_query(r, "p", req, sizeof req);
 		if (!xfer_resolve(req, abs, sizeof abs)) {
-			httpd_reply_status(r, 403, T(S_HARE_CANNOT_WRITE));
+			refuse_write(r, req);
 			return;
 		}
 		if (!xfer_name_ok(base_of(abs))) {

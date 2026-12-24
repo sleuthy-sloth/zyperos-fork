@@ -26,8 +26,11 @@
 # Patches of ours. mk/patches/parallel-n64-andimm64-genimm.patch: the
 # aarch64 dynarec encoded an AND's immediate inside assert(), which this
 # release build (NDEBUG) drops, so SDL/SDR stored through a broken address
-# and Conker's Bad Fur Day crashed (the patch says more). mk/core-stamp.sh
-# stamps the core with it, so a core built without it is never put on a card.
+# and Conker's Bad Fur Day crashed. mk/patches/parallel-n64-free-rom-on-unload.patch:
+# retro_unload_game never freed the ROM image, so every N64 game left its
+# ROM's size behind in Diatom (parallel-n64's master, 352e808c). The patches
+# say more. mk/core-stamp.sh stamps the core with them, so a core built
+# without them is never put on a card.
 #
 # mk/patches/parallel-n64-crc32-armv8.patch: Glide64's CRC-32 of every
 # texture with the CPU's own CRC32 instructions, where a table took a tenth
@@ -53,7 +56,7 @@ SRC=${1:-/tmp/zyperos-parallel-n64}
 PIN=334998e6129debe50f7ef9c5cd1e995460ae2da8   # libretro/parallel-n64, ROGUE OS's "2.0-rc2 334998e"
 TAR_SHA=8fa8b47f718c8f8d003108c22c67b906995c8315aa9dd385eb413bb70b68d7d7
 SOURCE_DATE_EPOCH=1794096000   # 2026-11-08T00:00:00Z; __DATE__ "Nov  8 2026"
-SHA=7e47ef84fab5a7739d2202026be4df9a5b0ef5ca82d9d51ee8be7961f77e9474
+SHA=d68905e150485e4de24067aa84d7dad2de08f87daf0ee3c27d3ef5295d81f20a
 
 command -v docker >/dev/null || { echo "need docker" >&2; exit 1; }
 command -v curl   >/dev/null || { echo "need curl" >&2; exit 1; }
@@ -68,6 +71,7 @@ rm -rf "$SRC/parallel-n64-$PIN"
 tar -xzf "$TAR" -C "$SRC"
 (cd "$SRC/parallel-n64-$PIN" &&
  patch -s -p1 < "$ROOT/mk/patches/parallel-n64-andimm64-genimm.patch" &&
+ patch -s -p1 < "$ROOT/mk/patches/parallel-n64-free-rom-on-unload.patch" &&
  patch -s -p1 < "$ROOT/mk/patches/parallel-n64-crc32-armv8.patch")
 sh "$ROOT/mk/libco-aarch64.sh" install "$SRC/parallel-n64-$PIN/libretro-common/libco/aarch64.c"
 

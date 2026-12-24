@@ -40,6 +40,14 @@ bool phonelink_driver(const char *driver);
  * -1 for none */
 int phonelink_pick(const char *const *names, const char *const *drivers, int n);
 
+/* A phone's lease left its name server in `resolv`, /etc/resolv.conf's text
+ * as read (Buildroot's DHCP script ends each line it writes with "# " and
+ * its interface): with the phone gone, the resolver asks that one first and
+ * every name waits 5 s for it. PHONELINK_GONE is plastron's script that takes
+ * a gone network's lines out. */
+#define PHONELINK_GONE "/usr/share/udhcpc/default.script.d/gone-links"
+bool phonelink_left(const char *resolv);
+
 /* The device on the bus, by its idVendor and product strings, is an iPhone
  * or an iPad: Apple's (05ac) and not a Mac (a Mac whose port took the side
  * that waits for power shows up as "Mac", which usbrole stops feeding).

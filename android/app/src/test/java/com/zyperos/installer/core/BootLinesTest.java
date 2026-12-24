@@ -87,6 +87,42 @@ public class BootLinesTest {
     }
 
     @Test
+    public void writesTheR45hV22BoardAndRequiresBothOverlays() throws Exception {
+        InstallerData.R36s r = Repo.data().r36s;
+        File img = r36s("panel-r45hv22.dtbo", "board-r45hv22.dtbo");
+        try (RandomAccessFile f = new RandomAccessFile(img, "rw")) {
+            BootFat fat = BootFat.open(f, BootFatTest.PART_AT);
+            BootLines.board(fat, r, r.board("hl-r45h-v22"));
+            fat.flush();
+            BootLines.checkBoard(fat, r, r.board("hl-r45h-v22"));
+            String text = read(fat, "r36s-boot.txt");
+            assertEquals("r45hv22", R36sBoot.panelIn(text));
+            assertEquals("r46h", R36sBoot.handheldIn(text));
+            assertEquals("r45hv22", R36sBoot.partsIn(text));
+            for (String id : new String[]{null, "hl-r45h-v22"}) {
+                R36sBoot.CardLines card = new R36sBoot.CardLines("r45hv22", null, "r46h", "r45hv22", null, id);
+                BootLines.keepBoard(fat, r, card);
+                fat.flush();
+                BootLines.checkKeptBoard(fat, r, card);
+                assertEquals(card, R36sBoot.cardLines(read(fat, "r36s-boot.txt")));
+            }
+        }
+        for (String only : new String[]{"panel-r45hv22.dtbo", "board-r45hv22.dtbo"}) {
+            try (RandomAccessFile f = new RandomAccessFile(r36s(only), "rw")) {
+                BootFat fat = BootFat.open(f, BootFatTest.PART_AT);
+                byte[] before = fat.read("r36s-boot.txt");
+                CoreException e = assertThrows(CoreException.class, () -> BootLines.board(fat, r, r.board("hl-r45h-v22")));
+                assertEquals(CoreException.Kind.NO_OVERLAY, e.kind);
+                assertArrayEquals(before, fat.read("r36s-boot.txt"));
+                R36sBoot.CardLines card = new R36sBoot.CardLines("r45hv22", null, "r46h", "r45hv22", null, "hl-r45h-v22");
+                CoreException update = assertThrows(CoreException.class, () -> BootLines.keepBoard(fat, r, card));
+                assertEquals(CoreException.Kind.KEPT_OLDER, update.kind);
+                assertArrayEquals(before, fat.read("r36s-boot.txt"));
+            }
+        }
+    }
+
+    @Test
     public void writesTheR46hsBoardWithItsPartsAndReadsItBack() throws Exception {
         InstallerData.R36s r = Repo.data().r36s;
         File img = r36s("panel-r46h.dtbo", "board-r46h.dtbo", "panel-4v22.dtbo");
