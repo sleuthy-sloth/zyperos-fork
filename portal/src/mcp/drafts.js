@@ -35,6 +35,14 @@ function changeFields(tool, raw) {
   if (Array.isArray(a.needs) && a.needs.length) f.push([tk("Asks for"), a.needs.join(", ")]);
   return { a, f };
 }
+// The whole draft for the tool that reads it: every field that will run, as it
+// will run, under the name the change has it. exact, when a text has a character
+// that does not show: the same with each such one as its code, as the approve
+// page has it
+export function draftContent(d) {
+  const { a, f } = changeFields(d.tool, JSON.parse(d.args));
+  return { tool: d.tool, content: a, ...(f.some(([, v]) => VISIBLE(v) !== v) ? { exact: exactChange(d.tool, a) } : {}) };
+}
 export function exactChange(tool, raw) {
   // Numbers as numbers; every text value quoted, so a line break inside it shows as \n
   const { f } = changeFields(tool, raw);

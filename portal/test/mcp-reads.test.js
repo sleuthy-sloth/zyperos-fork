@@ -5,6 +5,8 @@ import { env } from "cloudflare:workers";
 import { wipe, call, signedIn, request } from "./helpers.js";
 import { dtb } from "./fixtures.js";
 import { toolToken, session, tool } from "./oauth-helpers.js";
+import { meter } from "./rows.js";
+import { runDraft } from "../src/mcp/drafts.js";
 
 beforeEach(wipe);
 const run = (sql, ...b) => env.DB.prepare(sql).bind(...b).run();
@@ -17,6 +19,31 @@ const draft = (pid, tool, status, result, rid, t = 1) => env.DB.prepare("INSERT 
   .bind(pid, tool, `${tool} #${rid}`, rid, t, status, result).first();
 
 describe("drafts", () => {
+  it("one by its id is there whole, for its own person, in one row; the list is short", async () => {
+    const m = await as("tarik", { github: "tarikbc", maint: true }), it1 = await request({ status: "accepted", title: "One" }), it2 = await request({ status: "accepted", title: "Two" }), body = "First line.\n\n" + "Words ".repeat(300).trim();
+    const post = { kind: "bug", title: "Black screen after sleep", body, handheld: "R36S", version: "1.1.2" };
+    for (const [name, args] of [["post", { ...post, confirm: true, for: { provider: "github", id: "77", name: "ana", url: "https://github.com/tarikbc/ZyperOS/issues/1" } }], ["comment", { id: it1, body }], ["merge", { id: it1, into: it2 }], ["ask_reporter", { id: it1, needs: ["logs"], note: "After a quick resume, please." }], ["close", { id: it1, reason: "other", other: "Same as the panel fix" }], ["comment", { id: it1, body: "a\u200bb" }]])
+      expect((await tool(m.tok, m.sid, name, args)).isError, name).toBeFalsy();
+    const ids = (await env.DB.prepare("SELECT id FROM mcp_drafts ORDER BY id").all()).results.map(r => r.id), read = async (id, more = {}, o = {}) => (await tool(m.tok, m.sid, "drafts", { id, ...more }, o)).data.drafts;
+    expect(ids).toHaveLength(6);
+    const whole = []; for (const id of ids) { const [d] = await read(id); expect(d).toMatchObject({ id, state: "waiting" }); whole.push([d.tool, d.content, d.exact]); }
+    expect(whole.slice(0, 3)).toEqual([["post", { ...post, for: { provider: "github", id: "77", name: "ana", url: "https://github.com/tarikbc/ZyperOS/issues/1" } }, undefined], ["comment", { id: it1, body }, undefined], ["merge", { id: it1, into: it2 }, undefined]]);
+    expect(whole[3]).toEqual(["ask_reporter", { id: it1, needs: ["logs"], note: "After a quick resume, please." }, undefined]);
+    expect(whole[4][1]).toMatchObject({ id: it1, other: "Same as the panel fix" });
+    expect(whole[5]).toEqual(["comment", { id: it1, body: "a\u200bb" }, expect.stringContaining("a\\u200bb")]);
+    expect(await read(ids[1], { state: "ran" })).toEqual([]);
+    // What it says is what runs
+    expect((await runDraft(env, { waitUntil() {} }, { id: m.id, name: "tarik", roles: new Set(["maint", "dev", "mod"]) }, ids[1])).ok).toBe(true);
+    expect((await env.DB.prepare("SELECT body FROM comments").first()).body.replace(/\r\n/g, "\n")).toBe(whole[1][1].body);
+    const x = meter(); await tool(m.tok, m.sid, "drafts", { id: ids[2] }, { envOver: { DB: x.DB } });
+    expect(x.top(99).split("\n").find(l => l.includes("FROM mcp_drafts WHERE +person_id"))).toMatch(/^1 in 1:/);
+    const list = (await tool(m.tok, m.sid, "drafts", {})).data.drafts;
+    expect(list).toHaveLength(6);
+    for (const d of list) expect(Object.keys(d).filter(k => ["tool", "content", "exact"].includes(k))).toEqual([]);
+    expect(JSON.stringify(list)).not.toContain(body);
+    const o = await as("other", { github: "othermaint", maint: true });
+    expect((await tool(o.tok, o.sid, "drafts", { id: ids[0] })).data.drafts).toEqual([]);
+  });
   it("says what became of each draft: waiting, refused on the last try, ran (with its link), dropped", async () => {
     const m = await as("tarik", { github: "tarikbc", maint: true });
     const id = await request({ status: "accepted" });
