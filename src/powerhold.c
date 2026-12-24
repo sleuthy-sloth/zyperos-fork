@@ -82,6 +82,8 @@ int powerhold_next_ms(const powerhold *p, unsigned now, int steps)
 	}
 }
 
+void powerhold_let_go(powerhold *p) { p->down = p->fired = false; }
+
 void powerhold_consume(powerhold *p)
 {
 	if (p->down) p->fired = true;

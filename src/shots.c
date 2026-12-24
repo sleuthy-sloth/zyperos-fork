@@ -624,6 +624,17 @@ int shot_flip;
  * Playing's cover, and a picture that is wrong in a way a byte comparison of
  * two wrong pictures cannot see is one it must not pass. */
 int shot_failed;
+bool shot_unread;
+
+/* The frame into --shot's file; an empty one with --shot-unread */
+static void shot_save(SDL_Surface *out)
+{
+	FILE *f;
+
+	if (!shot_unread) IMG_SavePNG(out, shot_path);
+	else if ((f = fopen(shot_path, "wb"))) fclose(f);
+}
+
 /* --portload NAME: the still a port's loading screen leaves for splash, for
  * the game called NAME, drawn to the shot's file in place of a shelf. */
 const char *shot_portload;
@@ -3348,11 +3359,17 @@ void shot_portload_take(app *a)
 	if (!port_loading_draw(a, &a->sys.systems[shelf_owner(a, a->sys_cursor, gi)], gi))
 		shot_failed = 1;
 	/* ZYPEROS_PORTLOAD_OUT: the letters splash would draw the port's
-	 * output with, written there too (tools/portout-check.sh) */
+	 * output with, written there too (tools/portout-check.sh), for the
+	 * handheld's own panel or ZYPEROS_PORTLOAD_PANEL's, landscape ("720x720") */
 	{
-		const char *outp = getenv("ZYPEROS_PORTLOAD_OUT");
+		const char *outp = getenv("ZYPEROS_PORTLOAD_OUT"), *on = getenv("ZYPEROS_PORTLOAD_PANEL");
+		const device_profile *p = plat_profile();
+		const bool turned = p->screen.panel_h > p->screen.panel_w;
+		SDL_Point still = { turned ? p->screen.panel_h : p->screen.panel_w,
+		                    turned ? p->screen.panel_w : p->screen.panel_h };
 
-		if (outp && *outp && !port_out_write(outp)) {
+		if (outp && *outp && ((on && sscanf(on, "%dx%d", &still.x, &still.y) != 2) ||
+		                      !port_out_write(outp, still))) {
 			fprintf(stderr, "--portload: could not write %s\n", outp);
 			shot_failed = 1;
 		}
@@ -3363,7 +3380,7 @@ void shot_portload_take(app *a)
 	plat_screen_finish();   /* the screens' shader, which the present would add */
 	SDL_RenderReadPixels(a->r, NULL, SDL_PIXELFORMAT_RGBA32, out->pixels, out->pitch);
 	plat_present();
-	IMG_SavePNG(out, shot_path);
+	shot_save(out);
 	SDL_FreeSurface(out);
 	fprintf(stderr, "wrote %s  [portload] %s\n", shot_path,
 	        a->view[a->sys_cursor].list.items[gi].title);
@@ -3409,7 +3426,7 @@ void shot_loadstate_take(app *a)
 	if (!out) return;
 	SDL_RenderReadPixels(a->r, NULL, SDL_PIXELFORMAT_RGBA32, out->pixels, out->pitch);
 	plat_present();
-	IMG_SavePNG(out, shot_path);
+	shot_save(out);
 	SDL_FreeSurface(out);
 	fprintf(stderr, "wrote %s  [loadstate] %s\n", shot_path, shot_loadstate);
 }
@@ -3642,7 +3659,7 @@ void take_shot(app *a)
 		SDL_RenderReadPixels(a->r, NULL, SDL_PIXELFORMAT_RGBA32,
 		                     out->pixels, out->pitch);
 		plat_present();
-		IMG_SavePNG(out, shot_path);
+		shot_save(out);
 		SDL_FreeSurface(out);
 		/* Say what was drawn, not just that something was: a tool whose whole
 		 * job is rendering one state is far more useful when the state it

@@ -229,8 +229,14 @@ It does not stand in for the hardware:
   cores are also many times faster than the RK3326S: a core that keeps up
   here may not there. Measure on the device.
 - **The display.** QEMU's is a 640x480 landscape one; the Pixel 2's panel is
-  480x640, mounted turned. ZyperOS and Diatom draw unturned here, and Diatom
-  scans out as XRGB8888, which virtio-gpu takes, rather than ARGB8888. The
+  480x640, mounted turned. ZyperOS and Diatom draw unturned here, and both
+  scan out as XRGB8888, the one format virtio-gpu's plane takes, rather than
+  ARGB8888: SDL asks the plane first (plastron's SDL2 patch
+  `0005-kmsdrm-a-surface-format-the-display-s-plane-takes`), and Diatom
+  falls back to it. The images of 1.1.0 to 1.1.2 have no such patch: their
+  launcher is dark in QEMU, and only a game shows. `make check-qemu-screen
+  IMAGE=<folder>` starts an image and holds its home to being on the screen
+  (`tools/qemu-screen-check.sh`; a release's build runs it). The
   turned path, the boot animation (left out: its frames are made turned),
   `splash --still` over a port and portkeys' volume bar over a port (drawn
   turned for the portrait panel) only run on the device.

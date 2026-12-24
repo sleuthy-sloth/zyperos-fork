@@ -7,6 +7,7 @@ import { findSimilar, indexMissing } from "./meaning.js";
 import { over, unlimited } from "./limits.js";
 import { withBoardHeader, sameOrigin, redirect, cookies } from "./http.js";
 import { withContext } from "./ctx.js";
+import { ASSET_V } from "./gen/assets.js";
 import { pagesChanged, putSetting, dbRefused } from "./db.js";
 import { markRemoved, dropMarks, putPending, onlyAdds } from "./removed.js";
 import { softAnswer, keepLast, CACHED, cacheSeconds, SAYS } from "./soft.js";
@@ -36,7 +37,7 @@ import * as runs from "./runs.js";
 import * as pack from "./pack.js";
 import * as discord from "./discord.js";
 import * as founding from "./founding.js";
-import { refreshJoined, backfillSeasoned } from "./trust.js";
+import { refreshJoined, backfillSeasoned, countSeasoned } from "./trust.js";
 import { confirmHeld } from "./bones.js";
 import { privacyPage, deletePage, deleteAccount } from "./pages/privacy.js";
 import { developersPage } from "./pages/developers.js";
@@ -57,9 +58,11 @@ import * as tips from "./tips.js";
 import { reviewStates } from "./zyperbot-queue.js";
 import * as machines from "./machines.js";
 import { recordAlarms } from "./control-room.js";
+import { checkKept } from "./kept.js";
 import { dropOldAlarms } from "./alarms.js";
 import { controlRoomPage, stampPage } from "./pages/control-room.js";
 import { answerPage, undoPage, dropOldDecisions } from "./decisions.js";
+import { holdPage, unholdPage, dropOldHolds } from "./pull-holds.js";
 
 // Asked each 15 seconds by an open Control Room: no page is drawn for it
 const STAMP = /^\/board\/control-room\/stamp$/;
@@ -107,6 +110,9 @@ export const ROUTES = [
   // A maintainer's answer to a decision, and taking it back (src/decisions.js)
   ["POST", /^\/board\/control-room\/decisions\/(\d+)$/, (req, env, ctx, m) => answerPage(req, env, Number(m[0]))],
   ["POST", /^\/board\/control-room\/decisions\/(\d+)\/undo$/, (req, env, ctx, m) => undoPage(req, env, Number(m[0]))],
+  // "Not yet" on a contributor's pull request, and taking it back (src/pull-holds.js)
+  ["POST", /^\/board\/control-room\/pulls\/(\d+)\/hold$/, (req, env, ctx, m) => holdPage(req, env, Number(m[0]))],
+  ["POST", /^\/board\/control-room\/pulls\/(\d+)\/hold\/undo$/, (req, env, ctx, m) => unholdPage(req, env, Number(m[0]))],
   ["POST", /^\/board\/control-room\/machines$/, (req, env) => machines.addMachine(req, env)],
   ["POST", /^\/board\/control-room\/machines\/(\d+)\/remove$/, (req, env, ctx, m) => machines.removeMachine(req, env, Number(m[0]))],
   ["POST", /^\/board\/machine$/, (req, env) => machines.machineReport(req, env)],
@@ -131,7 +137,7 @@ export const ROUTES = [
   ["POST", /^\/board\/inbox\/(\d+)\/zyperbot$/, (req, env, ctx, m) => zyperbot.againRoute(req, env, Number(m[0]))],
   ["POST", /^\/board\/inbox\/(\d+)\/zyperbot\/undo$/, (req, env, ctx, m) => zyperbot.undoRoute(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/urgent$/, (req, env, ctx, m) => setUrgent(req, env, Number(m[0]))],
-  ["POST", /^\/board\/(\d+)\/needs-design$/, (req, env, ctx, m) => maint.toggleDesign(req, env, Number(m[0]))],
+  ["POST", /^\/board\/(\d+)\/needs-design$/, (req, env, ctx, m) => maint.toggleDesign(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/area$/, (req, env, ctx, m) => maint.setArea(req, env, ctx, Number(m[0]))],
   ["POST", /^\/board\/(\d+)\/plan$/, (req, env, ctx, m) => setPlan(req, env, Number(m[0]))],
   ["GET", /^\/board\/v\/([\w.]+)$/, (req, env, ctx, m) => versionPage(req, env, m[0])],
@@ -233,11 +239,14 @@ const ASSET = /^\/board\/(?:vendor\/)?[\w.-]+\.(css|js|mjs|svg|png|webp|txt)$/;
 // message to show (zb_ok), always gets a live page.
 // The key carries what every change moves on, so a hidden item, a take-down or
 // a block is gone for visitors at once, in the list and on its page: the count
-// of writes to the items' own tables (changes, migrations/0038), from any path,
-// and the pages' version (settings.page_v, pagesChanged) for the rest, such as
-// a comment. The time is a limit for what no write tells: a vote that begins to
-// count as its person's account grows old enough. Nothing on these pages is of
-// the minute: an item says its last activity in days, and its times as a clock.
+// of writes to what these pages show of the items' own tables (changes,
+// migrations/0038 and 0043), from any path, and the pages' version
+// (settings.page_v, pagesChanged) for the rest, such as a comment. A deploy
+// moves neither, so the versions of the styles and the script are in it as well
+// (ASSET_V): a page and its styles are of one build. The time is a limit for
+// what no write tells: a "Helpful" that begins to count as its person's account
+// grows old enough. Nothing on these pages is of the minute: an item says its
+// last activity in days, and its times as a clock.
 // The last one shown is kept a day more, for when the database refuses (src/soft.js).
 async function cacheKey(req, env, ctx, url, lang) {
   if (!(cacheSeconds(env) > 0) || req.method !== "GET" || !CACHED.test(url.pathname)) return null;
@@ -248,7 +257,7 @@ async function cacheKey(req, env, ctx, url, lang) {
   // A mark of a removal that R2 did not take: this request writes it (src/removed.js)
   if (r.waits) ctx.waitUntil(putPending(env, r.waits).catch(e => console.error("mark that waits", e.message)));
   // One copy for each language
-  const k = new URL(url); k.searchParams.set("__pv", `${r.v || 0}.${r.n}`); k.searchParams.set("__l", lang);
+  const k = new URL(url); k.searchParams.set("__pv", `${r.v || 0}.${r.n}.${ASSET_V.css}.${ASSET_V.js}`); k.searchParams.set("__l", lang);
   return new Request(k.toString(), { method: "GET" });
 }
 
@@ -281,7 +290,8 @@ const board = {
     const key = await cacheKey(req, env, ctx, url, lang);
     if (key) {
       const hit = await caches.default.match(key);
-      if (hit) { const r = new Response(hit.body, hit); r.headers.set("cache-control", "no-cache"); r.headers.set("x-board-cache", "hit"); return r; }
+      // Its max-age is for the copy; the browser's answer says what a new page's does (said, below)
+      if (hit) { const r = new Response(hit.body, hit); r.headers.delete("cache-control"); r.headers.set("x-board-cache", "hit"); return r; }
     }
     let person = null, waiting = 0, tipsToCheck = null;
     try {
@@ -294,9 +304,9 @@ const board = {
           + (await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE close_ask IS NOT NULL AND +status IN ('accepted', 'progress')").first()).n;
       }
       // and a maintainer's own session drafts
-      if (person && person.roles.has("maint")) waiting += (await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(person.id).first()).n;
-      // and the owner's tips to check
-      if (tips.isOwner(person, env)) waiting += tipsToCheck = await tips.tipsWaiting(env);
+      if (person && person.roles.has("maint") && !STAMP.test(url.pathname)) waiting += (await env.DB.prepare("SELECT COUNT(*) AS n FROM mcp_drafts WHERE person_id = ? AND status = 'waiting'").bind(person.id).first()).n;
+      // The owner's tips to check, which have a place and a count of their own
+      if (tips.isOwner(person, env)) tipsToCheck = await tips.tipsWaiting(env);
       // A signed-in person reads the Board in their own language on every
       // browser: the switch's pick here changes it, and one with none yet
       // keeps the language this browser asked for
@@ -327,9 +337,9 @@ const board = {
     // one is a 401). A signed-out visitor's post, or one sent to sign in
     // first, changes nothing and moves nothing.
     // A language picked changes no page for anyone else, and neither does an
-    // answer to a decision, a machine's report, which comes once a minute, or what GitHub tells for
+    // answer in the Control Room's own lane, a machine's report, which comes once a minute, or what GitHub tells for
     // the Control Room only (its checks come by the hundred).
-    if (change && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "") && url.pathname !== "/board/lang" && url.pathname !== "/board/machine" && !url.pathname.startsWith("/board/control-room/decisions/")
+    if (change && res.status < 400 && !/^\/board\/signin/.test(res.headers.get("location") || "") && url.pathname !== "/board/lang" && url.pathname !== "/board/machine" && !/^\/board\/control-room\/(decisions|pulls)\//.test(url.pathname)
       && !(url.pathname === "/board/hooks/github" && !["pull_request", "release"].includes(req.headers.get("X-GitHub-Event")))
       && (person || /^\/board\/(hooks\/github|admin\/(import|founding|past))$/.test(url.pathname))) await pagesChanged(env, { adds });
     if (key) keepLast(req, env, ctx, url, lang, res, began);
@@ -367,10 +377,15 @@ const board = {
     await mailUpdates(env).catch(e => console.error("updates by email", e.message));
     const at = new Date(event.scheduledTime || Date.now());
     await readme.refreshCommunity(env, at.getTime()).catch(e => console.error("community numbers", e.message));
+    // The votes that begin to count with time (src/trust.js)
+    await countSeasoned(env.DB).catch(e => console.error("votes", e.message));
+    // Once a day, whether the numbers kept on some of the items are right (src/kept.js)
+    const daily = at.getUTCHours() === 9 && at.getUTCMinutes() < 15;
+    if (daily) await checkKept(env.DB).catch(e => console.error("kept numbers", e.message));
     // The Control Room's alarms that went on or off (src/alarms.js)
     // from tables read in the last 5 minutes when a page or a report did
     await recordAlarms(env, Date.now(), 5 * 60000).catch(e => console.error("alarms", e.message));
-    if (at.getUTCHours() !== 9 || at.getUTCMinutes() >= 15) return;
+    if (!daily) return;
     await claims.expireClaims(env, ctx);
     await backfillSeasoned(env.DB);
     await refreshJoined(env);
@@ -392,6 +407,7 @@ const board = {
     ]);
     await dropOldAlarms(env.DB, t);
     await dropOldDecisions(env.DB, t);
+    await dropOldHolds(env.DB, t);
     await indexMissing(env);
     await env.DB.prepare("DELETE FROM hits WHERE until < ?").bind(Date.now()).run();
   },
@@ -436,20 +452,33 @@ function provider(origin, env) {
   return providers.get(origin);
 }
 
+// Every answer says who may keep it. One that sets nothing is for this person
+// and this moment only: a page, a download or data with no word on it could be
+// kept by a cache on the way and given to somebody else.
+async function said(res) {
+  const r = await res;
+  if (r.headers.has("cache-control")) return r;
+  const out = new Response(r.body, r);
+  out.headers.set("cache-control", "private, no-store");
+  return out;
+}
+
+// Every request passes here, a tool's too: the one place that answers when
+// the database refuses. Any other error goes on as it is
+async function answer(req, env, ctx) {
+  try { return await provider(env.ORIGIN, env).fetch(req, env, ctx); } catch (e) {
+    if (!dbRefused(e)) throw e;
+    console.error("the database refuses", req.method, new URL(req.url).pathname);
+    return softAnswer(req, env, e).catch(e2 => {
+      // The answer itself failed: still no error page of Cloudflare's
+      console.error("the soft answer", e2 && e2.message);
+      return new Response("The Board cannot use its database until 00:00 UTC.\n", { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-board": "1" } });
+    });
+  }
+}
+
 export default {
-  // Every request passes here, a tool's too: the one place that answers when
-  // the database refuses. Any other error goes on as it is
-  async fetch(req, env, ctx) {
-    try { return await provider(env.ORIGIN, env).fetch(req, env, ctx); } catch (e) {
-      if (!dbRefused(e)) throw e;
-      console.error("the database refuses", req.method, new URL(req.url).pathname);
-      return softAnswer(req, env).catch(e2 => {
-        // The answer itself failed: still no error page of Cloudflare's
-        console.error("the soft answer", e2 && e2.message);
-        return new Response("The Board cannot use its database until 00:00 UTC.\n", { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-board": "1" } });
-      });
-    }
-  },
+  fetch: (req, env, ctx) => said(answer(req, env, ctx)),
   scheduled: (event, env, ctx) => board.scheduled(event, env, ctx),
 };
 

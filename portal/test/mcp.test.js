@@ -41,7 +41,8 @@ describe("reading", () => {
     await request({ status: "accepted", title: "Wi-Fi drops after sleep" });
     await request({ status: "hidden", title: "Wi-Fi spam hidden" });
     const tok = await toolToken(c); const s = await session(tok);
-    const r = await tool(tok, s.id, "search", { q: "wi-fi" });
+    const r = await tool(tok, s.id, "search", { q: "wi-fi" }), one = r.data.items[0].id;
+    expect((await tool(tok, s.id, "search", { q: `#${one}`, status: "released" })).data.items.map(x => x.id)).toEqual([one]);
     expect(r.data.items.map(i => i.title)).toEqual(["Wi-Fi drops after sleep"]);
     expect(r.data.note).toContain("written by people");
   });

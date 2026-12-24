@@ -168,6 +168,28 @@ public final class CardProbe {
     }
 
     /**
+     * The handheld the card is for by the file at its boot partition's top that names one its
+     * system's image carries (installer-data.json's "carried": the Brick Pro's brick-boot.txt on a
+     * Brick card), as carried.rs's named_on reads it, so an update keeps its line: read as the
+     * Brick's, the update wrote the Brick's boot partition over it, and the Brick Pro started with
+     * the Brick's keys. {@code system} is the handheld the boot label names. Null for no file, no
+     * line, a name that isn't such a handheld, a file over MAX_BOOT_TXT, or a boot partition this
+     * can't read.
+     */
+    public static String carriedOf(Disk d, Card card, InstallerData data, String system) {
+        if (card.system == null || card.bootStart < 0 || system == null) return null;
+        try {
+            byte[] file = BootFat.open(d, card.bootStart).read(data.carried.bootTxt, MAX_BOOT_TXT);
+            if (file == null) return null;
+            String id = data.carried.named(new String(file, StandardCharsets.UTF_8));
+            InstallerData.Handheld h = id == null ? null : data.handheld(id);
+            return h != null && h.carried() && system.equals(h.carriedBy) && h.board == null ? h.id : null;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
      * The six board lines the card's own r36s-boot.txt gives (R36sBoot.cardLines), read from its boot
      * partition the same capped way: what an update of an R36S keeps. Null for a card with no ZyperOS,
      * no such file, none of the lines, a file over MAX_BOOT_TXT, or a boot partition this can't read.

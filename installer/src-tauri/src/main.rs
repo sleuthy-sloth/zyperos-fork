@@ -583,8 +583,13 @@ fn write(
     cancel: &AtomicBool,
 ) -> Result<(), String> {
     let card = find(card_id, card_size)?;
-    // A carried handheld's card is its image's handheld's system
-    if action == install::Action::Update && card.device != Some(device.image()) {
+    // A carried handheld's card is its image's handheld's system, or names
+    // it (cards.rs's named_on_boot): a Brick card can be made a Brick Pro's,
+    // and a card that names the Brick Pro is never updated as a Brick's
+    if action == install::Action::Update && card.device != Some(device) && card.device != Some(device.image()) {
+        if let Some(d) = card.device.filter(|d| d.image() == device.image()) {
+            return Err(format!("This card is for {}: go back to Handheld to choose it. Nothing was written.", d.spec().the));
+        }
         return Err(format!("This card doesn't have ZyperOS for {} on it to update.", device_name(device)));
     }
     let p8 = zip.as_deref().map(pico8::load).transpose()?;

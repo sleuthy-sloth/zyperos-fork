@@ -27,6 +27,7 @@ extern lowbatt_view g_lb;
 typedef struct {
 	ch_screen  s;
 	ch_eta     eta;
+	ch_over    over;
 	ch_reading r;
 	ch_kind_wait kind;
 	bool       valid;
