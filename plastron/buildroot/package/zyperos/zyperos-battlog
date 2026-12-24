@@ -11,7 +11,11 @@
 #                   level (JUMP points or more since the last line) and at
 #                   each change of the charger's status, in the background
 #   battlog off     from zyperos.init's stop, the first thing a shutdown does,
-#                   while the card is still there: the power-off's line
+#                   while the card is still there: the power-off's line, with
+#                   the gauge's counter word where the kernel gives it
+#                   (GAUGE_WORD: the AXP2202's gauge_word, kernel patch 0074,
+#                   which the kernel's own log at the power-off cannot bring
+#                   to the card), "-" where it does not
 #
 # A board with no /etc/default/battlog has none of it. That file names the
 # log, the battery's and the cable's files, and the power chip's register
@@ -36,7 +40,7 @@
 set -u
 BATTLOG_CONF=${BATTLOG_CONF:-/etc/default/battlog}
 [ -r "$BATTLOG_CONF" ] || exit 0
-LOG= CARD= CAPACITY= VOLTAGE= STATUS= CABLE= PMIC_REG= REGS_START= REGS_OFF=
+LOG= CARD= CAPACITY= VOLTAGE= STATUS= CABLE= PMIC_REG= REGS_START= REGS_OFF= GAUGE_WORD=
 . "$BATTLOG_CONF"
 [ -n "$LOG" ] || exit 0
 PLAYING=${PLAYING:-/mnt/SDCARD/ZyperOS/.playing}
@@ -182,7 +186,7 @@ watch)
 	watch
 	;;
 off)
-	line off "$REGS_OFF" "game=$(from_game)" nowait
+	line off "$REGS_OFF" "game=$(from_game) word=$(one "$GAUGE_WORD")" nowait
 	;;
 esac
 exit 0

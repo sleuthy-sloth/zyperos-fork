@@ -13,6 +13,10 @@ CAPACITY=/sys/class/power_supply/axp2202-battery/capacity
 VOLTAGE=/sys/class/power_supply/axp2202-battery/voltage_now
 STATUS=/sys/class/power_supply/axp2202-battery/status
 CABLE=/sys/class/power_supply/axp2202-usb/online
+# The gauge's coulomb counter word for the power-off's line, read by the
+# kernel as TrimUI's kernel reads it (kernel patch 0074): 0x0000 or 0xffff in
+# range, any other word ran over. A kernel without it has no file: "-"
+GAUGE_WORD=/sys/class/power_supply/axp2202-battery/gauge_word
 # The registers, by the AXP2202's own names (its driver's axp2101.h):
 #   20 PWRON_STAT   how this start came: bit 0 POWER, bit 2 a cable
 #   21 PWROFF_STAT  how the last off went: 0x01 POWER held, 0x02 asked for

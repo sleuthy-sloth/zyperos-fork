@@ -2,7 +2,8 @@ CHECKS += check-battlog
 #| the battery's log on the TrimUI Brick, the Brick Pro and the Smart Pro (plastron's
 #| `/usr/lib/zyperos/battlog`, the board's `/etc/default/battlog`) on a stand-in board: the
 #| power-off's line with the level, the voltage, the status, the cable, whether it came from a game
-#| (the launcher's `.playing` with its "off" line) and the AXP2202's registers; the start's lines at
+#| (the launcher's `.playing` with its "off" line), the gauge's counter word from the kernel's
+#| `gauge_word` ("-" with no file) and the AXP2202's registers; the start's lines at
 #| their times with the power-on and power-off status too, a line at a jump of the level and at a
 #| change of the charger's status, a step of one point no jump; nothing on a board with no settings
 #| file and no line or folder while the card is not mounted; only two hex digits from the board's
