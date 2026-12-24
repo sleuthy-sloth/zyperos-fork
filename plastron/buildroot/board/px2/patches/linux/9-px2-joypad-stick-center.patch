@@ -1,0 +1,114 @@
+From: plastron
+Subject: [PATCH] input: rocknix-singleadc-joypad: a stick held at the start gets its center when it is let go
+
+The driver takes each stick's center from one reading as the joypad is
+opened. A stick that is held at that moment, while the handheld starts,
+has the held position as its center: let go, it points the other way
+until the next start. One held to the end where the ADC reads 0 is worse,
+its center stayed 0.
+
+A center read far from the ADC's middle is not believed for good now. The
+first place near the middle where the stick stays still for half a second
+is its center. A center read near the middle stays as it was read, and so
+does that of a stick that never rests near it.
+---
+diff --git a/drivers/input/joystick/rocknix-singleadc-joypad.c b/drivers/input/joystick/rocknix-singleadc-joypad.c
+index 9a5e2dd..b257fb4 100644
+--- a/drivers/input/joystick/rocknix-singleadc-joypad.c
++++ b/drivers/input/joystick/rocknix-singleadc-joypad.c
+@@ -47,6 +47,10 @@ struct bt_adc {
+ 	int max, min;
+ 	/* calibrated adc value */
+ 	int cal;
++	/* cal was read far from the middle: a stick held at the start */
++	bool far;
++	/* the last steady reading, and for how many polls (the pair's first) */
++	int rest, still;
+ 	/*  adc scale value */
+ 	int scale;
+ 	/* invert report */
+@@ -525,6 +529,49 @@ static void joypad_gpio_check(struct input_dev *input)
+ 	input_sync(input);
+ }
+ 
++/*----------------------------------------------------------------------------*/
++/*
++ * A stick's center is its reading as the joypad is opened. One that is held
++ * then has the held position as its center, and points the other way for good
++ * once it is let go. So a center read far from the ADC's middle is not
++ * believed for good: the first place near the middle where the stick then
++ * stays still for JOYPAD_REST_MS is its center. A center read near the middle
++ * stays as it is, and so does one of a stick that never rests near it.
++ */
++/*----------------------------------------------------------------------------*/
++#define JOYPAD_ADC_MID		512	/* the RK3326's SARADC, 10 bits */
++#define JOYPAD_REST_NEAR	128	/* a quarter of the way to an end */
++#define JOYPAD_REST_STILL	6	/* the ADC's noise, each way */
++#define JOYPAD_REST_MS		500
++
++static bool joypad_off_center(int raw, int scale)
++{
++	return abs(raw - JOYPAD_ADC_MID * scale) > JOYPAD_REST_NEAR * scale;
++}
++
++/* Both axes' readings of one stick, each poll; true when it got its center */
++static bool joypad_find_center(struct bt_adc *x, struct bt_adc *y, int poll_ms)
++{
++	if (!x->far && !y->far)
++		return false;
++	if (joypad_off_center(x->value, x->scale) ||
++	    joypad_off_center(y->value, y->scale) ||
++	    abs(x->value - x->rest) > JOYPAD_REST_STILL * x->scale ||
++	    abs(y->value - y->rest) > JOYPAD_REST_STILL * y->scale) {
++		x->rest = x->value;
++		y->rest = y->value;
++		x->still = 0;
++		return false;
++	}
++	if (++x->still * poll_ms < JOYPAD_REST_MS)
++		return false;
++	x->cal = x->rest;
++	y->cal = y->rest;
++	x->far = false;
++	y->far = false;
++	return true;
++}
++
+ /*----------------------------------------------------------------------------*/
+ static void joypad_adc_check(struct input_dev *input)
+ {
+@@ -544,7 +591,6 @@ static void joypad_adc_check(struct input_dev *input)
+ 			//dev_err(joypad->dev, "saradc channels[%d]! adc->value : %d\n", nbtn, adc->value);
+ 			continue;
+ 		}
+-		adcx->value = adcx->value - adcx->cal;
+ 
+ 		/* Read second joystick axis */
+ 		adcy->value = joypad_adc_read(joypad->amux, adcy);
+@@ -552,6 +598,11 @@ static void joypad_adc_check(struct input_dev *input)
+ 			//dev_err(joypad->dev, "saradc channels[%d]! adc->value : %d\n", nbtn, adc->value);
+ 			continue;
+ 		}
++
++		if (joypad_find_center(adcx, adcy, joypad->poll_interval))
++			dev_info(joypad->dev, "a stick held at the start: its center is %d, %d now\n",
++				 adcx->cal, adcy->cal);
++		adcx->value = adcx->value - adcx->cal;
+ 		adcy->value = adcy->value - adcy->cal;
+ 
+ 		/* Scaled Radial Deadzone */
+@@ -652,10 +703,14 @@ static int joypad_open(struct input_dev *input)
+ 
+ 		adc->value = joypad_adc_read(joypad->amux, adc);
+ 		if (!adc->value) {
++			/* a stick held at that end reads 0 too: not its center */
+ 			dev_err(joypad->dev, "saradc channels[%d]!\n", nbtn);
++			adc->cal = JOYPAD_ADC_MID * adc->scale;
++			adc->far = true;
+ 			continue;
+ 		}
+ 		adc->cal = adc->value;
++		adc->far = joypad_off_center(adc->value, adc->scale);
+ 	}
+ 	/* buttons status sync */
+ 	joypad_adc_check(input);

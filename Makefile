@@ -2016,6 +2016,11 @@ check-accounts-redirect: native
 check-start-soc:
 	@$(MAKE) --no-print-directory -C plastron start-soc-check
 
+# A stick held while the handheld starts gets its center when it is let go
+# (plastron's 9-px2-joypad-stick-center.patch). Host compiler only, no device.
+check-stick-center:
+	@CC="$(CC)" sh tools/stick-center-check.sh
+
 # When the Pixel 2's USB port may be a host (plastron's usbrole, its
 # src/rule.c): the nine plugs of a Mac traced on 2026-11-10 never host, and a
 # DAC only on USB Accessory for its own plug; never with power in, a computer's

@@ -375,6 +375,7 @@ check-start-soc	2.4
 check-startfail	1.1
 check-stats	3.0
 check-status	1.8
+check-stick-center	0.8
 check-stickcal	2.8
 check-stickcal-skip	137.6
 check-stickcal-sppad	10.7
