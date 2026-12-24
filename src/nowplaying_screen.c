@@ -377,10 +377,11 @@ bool mp4_keys(app *a)
 #define LOCK_MARK 84
 static void lock_mark(SDL_Renderer *r, int cx, int top, SDL_Color ink, SDL_Color ground)
 {
-	int s = LOCK_MARK, sw = s * 46 / 100, t = s / 9;
-	SDL_Rect shackle = { cx - sw / 2, top, sw, s * 62 / 100 };
+	int s = LOCK_MARK, sw = s * DS_LOCK_SHACKLE / 100, t = s / 9;
+	SDL_Rect shackle = { cx - sw / 2, top, sw, s * DS_LOCK_BODY_H / 100 };
 	SDL_Rect hole = { shackle.x + t, shackle.y + t, sw - 2 * t, shackle.h };
-	SDL_Rect body = { cx - s * 36 / 100, top + s * 38 / 100, s * 72 / 100, s * 62 / 100 };
+	SDL_Rect body = { cx - s * DS_LOCK_BODY / 200, top + s * (100 - DS_LOCK_BODY_H) / 100, s * DS_LOCK_BODY / 100,
+	                  s * DS_LOCK_BODY_H / 100 };
 
 	ui_round_rect(r, &shackle, sw / 2, ink);
 	ui_round_rect(r, &hole, hole.w / 2, ground);

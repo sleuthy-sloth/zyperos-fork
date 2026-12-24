@@ -11,6 +11,9 @@
  *                                 opts.games and opts.cursor draw any place on one
  *   ZK.menu(theme, opts)          a menu panel over a scrim
  *   ZK.bar(theme, kind, lvl, max) the volume or brightness bar
+ *   ZK.recPill(opts)              a recording's pill: opts.time, opts.words (markup),
+ *                                 opts.lock while a private screen is hidden, and
+ *                                 opts.over in the corner, over a game or a port
  *   ZK.keyboard(theme)            the on-screen keyboard
  *   ZK.message(text)              a one-line message
  *   ZK.tourStep(theme, opts)      a tutorial step; ZK.tourWelcome(theme)
@@ -89,6 +92,17 @@
     let s = "";
     for (let i = 0; i < max; i++) s += `<i class="${i < level ? "on" : ""}"></i>`;
     return `<div class="bar" style="--pc:var(${kind === "volume" ? "--accent-ink" : "--light"})">${kind === "volume" ? SPK : SUN}<div class="segs">${s}</div></div>`;
+  }
+
+  /* src/recpill.c's, at its two places. The shapes are design units */
+  function recPill(o = {}) {
+    const s = T.space, h = s["rec-pill"], k = s["rec-pill-lock"], d = s["rec-pill-dot"], t = k / 9;
+    const w = s["lock-shackle"] / 100 * k - t, b = s["lock-body"] / 100 * k, bh = s["lock-body-h"] / 100 * k, r = w / 2, top = -k / 2 + t / 2;
+    const mark = o.lock
+      ? `<path d="M${-r} 0V${top + r}a${r} ${r} 0 0 1 ${w} 0V0" fill="none" stroke="var(--text)" stroke-width="${t}"/><rect x="${-b / 2}" y="${k / 2 - bh}" width="${b}" height="${bh}" rx="${k / 8}" fill="var(--text)"/>`
+      : `<circle r="${d / 2}" fill="var(--warning)"/>`;
+    const place = o.over ? `right:${s.inset}px;top:${s.inset}px` : `right:${s["topbar-in"]}px;top:${s["topbar-mid"] - h / 2}px`;
+    return `<div class="rec-pill" style="${place};height:${h}px;padding:0 ${s["rec-pill-pad"]}px"><svg viewBox="${-k / 2} ${-k / 2} ${k} ${k}" style="width:${k}px;height:${k}px;margin:0 ${(d - k) / 2 + s["rec-pill-gap"]}px 0 ${(d - k) / 2}px">${mark}</svg>${o.time || "1:23"}${o.words ? `<span style="margin-left:${s["rec-pill-after"]}px">${o.words}</span>` : ""}</div>`;
   }
 
   /* The on-screen keyboard as src/keyboard.c lays it out: an 860x580 panel,
@@ -342,5 +356,5 @@
     return { picks, render };
   }
 
-  window.ZK = { T, SYS, esc, vars, screen, shelf, menu, bar, keyboard, message, glyph, progress, tourStep, tourWelcome, swatches, animate, sound, fit, decisions };
+  window.ZK = { T, SYS, esc, vars, screen, shelf, menu, bar, recPill, keyboard, message, glyph, progress, tourStep, tourWelcome, swatches, animate, sound, fit, decisions };
 })();

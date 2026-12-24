@@ -251,12 +251,21 @@ SPACE = [
     ("boost-charge-w", 36, "the bar's charging cell before the boost opens, wide..."),
     ("boost-charge-h", 30, "...and tall: big, so its fill is easy to see"),
     # A recording's pill (src/recpill.c, DESIGN.md 11.61), which Diatom draws
-    ("rec-pill",    48,  "a recording's pill, its height"),
+    ("topbar-in",   64,  "the top bar's row, in from both sides: the clock's left edge, and the battery's right one or a recording's pill's in its place"),
+    ("topbar-mid",  64,  "...its middle, from the top: the words' capitals, the marks, the pill"),
+    ("rec-pill",    48,  "a recording's pill, its height; in the launcher on the top bar's row, over a game or a port **inset** from the corner"),
     ("rec-pill-pad", 16, "...its ends to what is in it"),
     ("rec-pill-dot", 16, "...its dot"),
+    ("rec-pill-lock", 26, "...the padlock on the dot's middle, while a private screen is hidden"),
     ("rec-pill-gap", 11, "...the dot to the time"),
     ("rec-pill-after", 14, "...the time to the words"),
-    ("rec-pill-under", 8, "...under On-Screen Stats where they are in its corner"),
+    ("rec-pill-under", 8, "...under On-Screen Stats where they are in its corner, and beside the low-battery disc"),
+    ("low-disc-in", 54,  "the low-battery disc over a game: its middle from the top and from the right"),
+    ("low-disc-r",  15,  "...its radius"),
+    # The padlock, the lock screen's and the pill's
+    ("lock-shackle", 46, "the padlock, in hundredths of its size, a square: its shackle across"),
+    ("lock-body",   72,  "...its body across, on the square's foot"),
+    ("lock-body-h", 62,  "...and tall; the shackle as thick as a ninth, the body's corners an eighth"),
     ("rec-words",   640, "the words of it, the widest they can be"),
 ]
 

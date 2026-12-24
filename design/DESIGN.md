@@ -463,12 +463,20 @@ the pause's word, the print) stays Lexend.
 | **boost-gap** | 12 | the bar's gap at the top, its thin mark in the middle, before the boost cells |
 | **boost-charge-w** | 36 | the bar's charging cell before the boost opens, wide... |
 | **boost-charge-h** | 30 | ...and tall: big, so its fill is easy to see |
-| **rec-pill** | 48 | a recording's pill, its height |
+| **topbar-in** | 64 | the top bar's row, in from both sides: the clock's left edge, and the battery's right one or a recording's pill's in its place |
+| **topbar-mid** | 64 | ...its middle, from the top: the words' capitals, the marks, the pill |
+| **rec-pill** | 48 | a recording's pill, its height; in the launcher on the top bar's row, over a game or a port **inset** from the corner |
 | **rec-pill-pad** | 16 | ...its ends to what is in it |
 | **rec-pill-dot** | 16 | ...its dot |
+| **rec-pill-lock** | 26 | ...the padlock on the dot's middle, while a private screen is hidden |
 | **rec-pill-gap** | 11 | ...the dot to the time |
 | **rec-pill-after** | 14 | ...the time to the words |
-| **rec-pill-under** | 8 | ...under On-Screen Stats where they are in its corner |
+| **rec-pill-under** | 8 | ...under On-Screen Stats where they are in its corner, and beside the low-battery disc |
+| **low-disc-in** | 54 | the low-battery disc over a game: its middle from the top and from the right |
+| **low-disc-r** | 15 | ...its radius |
+| **lock-shackle** | 46 | the padlock, in hundredths of its size, a square: its shackle across |
+| **lock-body** | 72 | ...its body across, on the square's foot |
+| **lock-body-h** | 62 | ...and tall; the shackle as thick as a ninth, the body's corners an eighth |
 | **rec-words** | 640 | the words of it, the widest they can be |
 <!-- /generated:space -->
 
@@ -10051,6 +10059,18 @@ one program for whoever wants the handheld's picture and sound: `zyrec
   card in place of a private screen, the lock screen's padlock is where the dot
   was, in **text** and still, and the time does not move. It follows what the
   file has (zyrec's HIDDEN), not what a screen meant.
+- **Its look and its two places.** **surface** under a 2-unit **edge** rim,
+  **rec-pill** high with round ends; **rec-pill-pad** in, the dot
+  (**rec-pill-dot**) in **warning**, and in **track** for the half of a blink
+  it is out; **rec-pill-gap**, the time in **support**, **text**;
+  **rec-pill-after**, the words in **text-soft**. The padlock is **text**,
+  **rec-pill-lock** square on the dot's middle, drawn from the numbers the lock
+  screen's is (**lock-shackle**, **lock-body**, **lock-body-h**). On the
+  launcher's screens it is on the top bar's row, its middle on **topbar-mid**
+  and its right end **topbar-in** from the edge; over a game and a port
+  **inset** from the top and the right, so it moves that little as a menu opens
+  over a game. No picture is exported: src/recpill.c draws it at each scale,
+  and `ZK.recPill` in the mock kit.
 - **The top bar makes room for it** *(2026-12-24)*: on the launcher's own
   screens, a paused game's too, the pill is in the bar's row (11.12), its
   middle on y 64 and its right end the battery's. The marks end a gap left of

@@ -46,6 +46,8 @@
       d: th => ZK.screen(th, ZK.shelf(th) + ZK.menu(th, { heading: "SNES", zyper: false, rule: ZK.SYS.snes, sel: 0, rows: [["Games", "12"], ["Core", "snes9x"], ["Sort By", "Name"], ["Display Mode", "Integer tall"], ["Box Art", "needs Wi-Fi", 1], ["Rescan Folder", ""]] })) },
     { t: "Volume and brightness bar", why: "Lime for volume, warm for light, one segment per step. The same pixels on the shelf, over a game and over a port.",
       d: th => ZK.screen(th, ZK.shelf(th) + ZK.bar(th, th === "light" ? "volume" : "brightness", th === "light" ? 13 : 7, th === "light" ? 20 : 11)) },
+    { t: "A recording's pill", why: "On the top bar's row in the launcher, in the battery's place: the bar has no battery and no time left while it is up. Over a game and a port it is in the corner. The padlock is in the dot's place while a private screen is hidden from the video.",
+      d: th => ZK.screen(th, ZK.shelf(th, { title: false }) + ZK.recPill({ lock: th === "dark" })) + ZK.screen(th, ZK.shelf(th, { title: false }) + ZK.recPill({ time: "0:04", over: true, words: "Fewer pictures, for a smooth game" })) },
     { t: "Keyboard", why: "Every key of src/keyboard.c, and under the grid the action row: each key shows its button. One line names the two with no key. The selected key is the lime fill; the caret is lime ink.",
       d: th => ZK.screen(th, ZK.shelf(th) + ZK.keyboard(th)) },
     { t: "One-line message", why: "A one-row panel over the menu scrim, held 1.6 s.",

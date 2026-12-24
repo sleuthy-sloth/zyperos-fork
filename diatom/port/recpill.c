@@ -20,9 +20,8 @@
 #define RIM    ((float)DS_RULE)
 #define EDGE   ((float)DS_INSET)       /* from the screen's edges, On-Screen Stats' Normal */
 #define UNDER  ((float)DS_REC_PILL_UNDER)
-/* The low-battery disc's left edge from the screen's right one, and a gap
- * (src/hud.c, DISC_IN and DISC_R) */
-#define DISC   (54.0f + 15.0f + 8.0f)
+/* The low-battery disc's left edge from the screen's right one, and a gap */
+#define DISC   ((float)(DS_LOW_DISC_IN + DS_LOW_DISC_R + DS_REC_PILL_UNDER))
 
 void recpill_at(uint32_t ms, recpill_look *l)
 {
@@ -151,14 +150,14 @@ static void over(uint32_t *d, float r, float g, float b, float a)
 
 static void over_rgb(uint32_t *d, ds_rgb c, float a) { over(d, c.r, c.g, c.b, a); }
 
-/* The lock screen's padlock (src/nowplaying_screen.c's lock_mark), its size
- * in units: a body 0.72 of it across under a shackle 0.46 across, as heavy as
- * a ninth of it. How far a point from its middle is outside it. */
-#define LOCK 26.0f
+/* The lock screen's padlock (src/nowplaying_screen.c's lock_mark), from the
+ * same numbers. How far a point from its middle is outside it. */
+#define LOCK ((float)DS_REC_PILL_LOCK)
 static float padlock(float x, float y)
 {
-	const float t = LOCK / 9, r = (0.46f * LOCK - t) / 2, arc = -LOCK / 2 + t / 2 + r, round = LOCK / 8;
-	const float bx = fabsf(x) - (0.36f * LOCK - round), by = fabsf(y - 0.19f * LOCK) - (0.31f * LOCK - round);
+	const float t = LOCK / 9, r = (DS_LOCK_SHACKLE / 100.0f * LOCK - t) / 2, arc = -LOCK / 2 + t / 2 + r, round = LOCK / 8;
+	const float bx = fabsf(x) - (DS_LOCK_BODY / 200.0f * LOCK - round);
+	const float by = fabsf(y - (0.5f - DS_LOCK_BODY_H / 200.0f) * LOCK) - (DS_LOCK_BODY_H / 200.0f * LOCK - round);
 	const float body = hypotf(fmaxf(bx, 0), fmaxf(by, 0)) + fminf(fmaxf(bx, by), 0) - round;
 	const float ring = (y < arc ? fabsf(hypotf(x, y - arc) - r) : fabsf(fabsf(x) - r)) - t / 2;
 

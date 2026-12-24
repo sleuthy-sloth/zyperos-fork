@@ -32,11 +32,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "design.h"
 #include "status.h"
 
-#define TOPBAR_CLOCK_X 64                       /* the clock's left edge */
+#define TOPBAR_CLOCK_X DS_TOPBAR_IN             /* the clock's left edge */
 #define TOPBAR_RIGHT   (canvas_w - TOPBAR_CLOCK_X) /* the battery's right edge, as far in as the clock */
-#define TOPBAR_DY      25                       /* the row under status.h's */
+#define TOPBAR_DY      (DS_TOPBAR_MID - STATUS_MID) /* 25: the row under status.h's */
 #define TOPBAR_TOP     (STATUS_TOP + TOPBAR_DY) /* 49 */
 #define TOPBAR_MID     (STATUS_MID + TOPBAR_DY) /* 64: the capitals' middle */
 

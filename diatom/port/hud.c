@@ -48,8 +48,8 @@ static const float PAD_Y[HUD_SIZES] = { 10, 8 };
 #define BAR_L ((1024 - 452) / 2)
 #define BAR_R (BAR_L + 452)
 #define BAR_B (22 + 64)
-#define DISC_IN 54   /* 34 / 0.625 */
-#define DISC_R  15   /* 9 / 0.625, rounded up */
+#define DISC_IN DS_LOW_DISC_IN   /* 34 / 0.625 */
+#define DISC_R  DS_LOW_DISC_R    /* 9 / 0.625, rounded up */
 
 int hud_find(const char *const *ids, int n, const char *id)
 {
