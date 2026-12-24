@@ -1,4 +1,5 @@
 {
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. Firmware tùy chỉnh cho máy chơi game cầm tay retro. Miễn phí và mã nguồn mở.",
   "Support ZyperOS | Leave a tip": "Ủng hộ ZyperOS | Bao nhiêu cũng quý",
   "ZyperOS is free. If it made your handheld more fun, you can leave a tip, once or each month. See what it takes, and meet Zyper, the dog behind the name.": "ZyperOS miễn phí. Nếu nhờ nó mà máy của bạn vui hơn, bạn có thể ủng hộ một lần hoặc hằng tháng. Gặp cả Zyper, chú chó đứng sau cái tên.",
   "ZyperOS is free. Enjoy it.": "ZyperOS miễn phí. Cứ thoải mái chơi.",
@@ -13,6 +14,7 @@
   "Guide": "Hướng dẫn",
   "Handhelds": "Máy cầm tay",
   "Blog": "Blog",
+  "Developers": "Nhà phát triển",
   "Board": "Board",
   "Support": "Ủng hộ",
   "Download <span aria-hidden=\"true\">↓</span>": "Tải về <span aria-hidden=\"true\">↓</span>",
@@ -100,5 +102,8 @@
   "yesterday": "hôm qua",
   "each month": "hằng tháng",
   "Close": "Đóng",
-  "Menu": "Menu"
+  "Menu": "Menu",
+  "Your tip arrived. Show your name?": "Đã nhận khoản ủng hộ của bạn. Hiển thị tên bạn chứ?",
+  "Anonymous": "Ẩn danh",
+  "{count} tips so far.": "Đến nay đã có {count} lượt ủng hộ."
 }

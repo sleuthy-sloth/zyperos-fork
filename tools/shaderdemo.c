@@ -440,7 +440,7 @@ static v3 shade(filt f, int dx, int dy, v2 scale, float strength)
 			const float RATIO = 1.0f - ratio[k], ALPHA = 1.0f - opacity[k] * strength;
 			float tl = iv[k] * floorf(p[k]), br = iv[k] * ceilf(p[k]);
 			float t_tl = floorf(tl), t_br = floorf(br), ftl = fractf(tl), fbr = fractf(br);
-			float a_tl = mixf(RATIO - ftl + ALPHA * (1.0f - RATIO), ALPHA * (1.0f - RATIO), stepf(RATIO, ftl));
+			float a_tl = mixf(RATIO - ftl + ALPHA * (1.0f - RATIO), ALPHA * (1.0f - ftl), stepf(RATIO, ftl));
 			float a_br = mixf(fbr, RATIO + ALPHA * (fbr - RATIO), stepf(RATIO, fbr));
 			float w = mixf(a_br / (a_tl + a_br), 1.0f, stepf(t_br, t_tl));
 			float ff = (fbr + clampf(RATIO - ftl, 0.0f, 1.0f)) * s[k];
@@ -505,8 +505,9 @@ static v3 shade(filt f, int dx, int dy, v2 scale, float strength)
 			if (k) b = t; else a = t;
 		}
 		float off = pos.y - y0;
-		float sa = cosf(fminf(0.5f, off * THIN) * 6.2831853f) * 0.5f + 0.5f;
-		float sb = cosf(fminf(0.5f, (1.0f - off) * THIN) * 6.2831853f) * 0.5f + 0.5f;
+		float low = 1.0f / sqrtf(1.0f + 1.4348f * inv.y * inv.y), thin = THIN * low;
+		float sa = (cosf(fminf(0.5f, off * thin) * 6.2831853f) * 0.5f + 0.5f) * low;
+		float sb = (cosf(fminf(0.5f, (1.0f - off) * thin) * 6.2831853f) * 0.5f + 0.5f) * low;
 
 		c.r = (a.r * sa + b.r * sb) * vin;
 		c.g = (a.g * sa + b.g * sb) * vin;

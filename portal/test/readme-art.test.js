@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { wipe, call, request, vote, person } from "./helpers.js";
+import { setStatus } from "../src/db.js";
 import { boardNow, boardNowSvg, layout, communitySvg, communityNumbers, refreshCommunity, fitLines, short, clean } from "../src/readme.js";
 import { COMMUNITY_ART } from "../src/gen/readme-art.js";
 import { RELEASE_IMAGES } from "../src/gen/devices.js";
@@ -16,7 +17,7 @@ const HOUR = 3600000;
 let voters = 0;
 async function votes(id, n) { for (let i = 0; i < n; i++) await vote(id, await person(`voter${++voters}`)); }
 // When the item came to its step
-const stepAt = (id, t) => env.DB.prepare("UPDATE events SET created_at = ? WHERE request_id = ?").bind(t, id).run();
+const stepAt = (id, t) => env.DB.prepare("UPDATE requests SET step_at = ? WHERE id = ?").bind(t, id).run();
 const keep = v => env.DB.prepare("INSERT INTO settings (key, value) VALUES ('community', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(v)).run();
 const isPng = async r => [...new Uint8Array(await r.arrayBuffer()).slice(0, 4)];
 
@@ -67,7 +68,7 @@ describe("the Board picture's items", () => {
     const b = await request({ title: "Started later", status: "progress" });
     await stepAt(a, t);
     await stepAt(b, t + 86400000);
-    await env.DB.prepare("INSERT INTO events (request_id, text, created_at, step) VALUES (?, 'x', ?, 'accepted'), (?, 'y', ?, 'progress')").bind(a, t + 2 * 86400000, a, t + 3 * 86400000).run();
+    await setStatus(env.DB, a, "accepted", "Back"); await setStatus(env.DB, a, "progress", "And again");
     expect((await boardNow(env.DB)).going.map(r => r.title)).toEqual(["Came back to work", "Started later"]);
   });
   it("released ones fill only the room that is left", async () => {
@@ -136,9 +137,15 @@ describe("the Board picture", () => {
     const same = await env.MEDIA.head("readme/board-light.png");
     expect(same.customMetadata.v).toBe(first.customMetadata.v);
     expect(same.uploaded.getTime()).toBe(first.uploaded.getTime());
-    await votes(id, 1);
-    await call("/board/readme.png");
-    expect((await env.MEDIA.head("readme/board-light.png")).customMetadata.v).not.toBe(first.customMetadata.v);
+    // Each change shows at once: a vote, a title, and one that is hidden is gone
+    let last = first.customMetadata.v;
+    for (const [what, change] of [["a vote", () => votes(id, 1)], ["a title", () => env.DB.prepare("UPDATE requests SET title = 'Rewind' WHERE id = ?").bind(id).run()], ["hidden", () => setStatus(env.DB, id, "hidden", "Hidden")]]) {
+      await change(); await call("/board/readme.png");
+      const { v } = (await env.MEDIA.head("readme/board-light.png")).customMetadata;
+      expect(v, what).not.toBe(last);
+      last = v;
+    }
+    expect((await boardNow(env.DB)).wanted).toEqual([]);
   });
   it("is drawn on an empty Board too", async () => {
     const r = await call("/board/readme-dark.png");

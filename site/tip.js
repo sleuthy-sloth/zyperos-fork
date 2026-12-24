@@ -109,7 +109,7 @@
     const n = Math.round((today - Date.parse(day)) / DAY);
     return n <= 0 ? t('today') : n === 1 ? t('yesterday') : new Date(day).toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric', timeZone: 'UTC' });
   };
-  const fill = tips => {
+  const fill = (tips, count) => {
     const today = Date.parse(new Date().toISOString().slice(0, 10));
     const days = tips.map(t => t.day).filter(Boolean).sort();
     // A quiet month: the names stay, the days go
@@ -119,12 +119,17 @@
       const li = add(row, 'li'), icon = add(li, 'img'), who = add(li, 'div');
       icon.src = `/pixel/icons/${ICONS[i % ICONS.length]}.png`;
       icon.alt = '';
-      add(who, 'b', tip.name);
+      add(who, 'b', tip.anonymous ? t('Anonymous') : tip.name);
       const small = [tip.monthly && t('each month'), dated && tip.day && when(tip.day, today)].filter(Boolean).join(', ');
       if (small) add(who, 'small', small);
       add(li, 'strong', (SIGNS[tip.currency] || tip.currency + ' ') + (Number.isInteger(tip.amount) ? tip.amount : tip.amount.toFixed(2)));
       if (tip.words) add(li, 'q', tip.words);
     });
+    if (count) {
+      const b = document.createElement('b');
+      b.textContent = t('{count} tips so far.', { count: count.toLocaleString(document.documentElement.lang) });
+      wall.querySelector('.tip-wall-head p').prepend(b, ' ');
+    }
     const belt = wall.querySelector('.tip-belt');
     belt.replaceChildren(row);
     wall.hidden = false;
@@ -142,5 +147,5 @@
       hold.setAttribute('aria-pressed', held);
     });
   };
-  fetch('/board/tips/latest.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.tips.length) fill(d.tips); }).catch(() => {});
+  fetch('/board/tips/latest.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.tips.length) fill(d.tips, d.count); }).catch(() => {});
 })();

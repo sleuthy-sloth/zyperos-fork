@@ -43,6 +43,10 @@ with tempfile.TemporaryDirectory() as tmp:
     step2 = [k for k in tables[next(iter(tables))] if "<strong>Update card</strong>" in k]
     check(len(step2) == 1 and all("<strong>Update card</strong>" in t[step2[0]] for t in tables.values()),
           "Update card as ZyperOS Installer prints it, in every language (its desktop window is in English)")
+    fresh = [k for k in tables[next(iter(tables))] if "<strong>Erase and install</strong>" in k]
+    check(len(fresh) == 1 and "erases the whole card" in fresh[0] and fresh[0] in english
+          and all("<strong>Erase and install</strong>" in t[fresh[0]] for t in tables.values()),
+          "what to do when the card can't be updated, Erase and install as printed, and that it erases the card, in every language")
     i18n = subprocess.run([sys.executable, str(ROOT / "mk/site_i18n.py"), "--out", str(out), "--check"],
                           capture_output=True, text=True)
     lines = [x for x in (i18n.stdout + i18n.stderr).splitlines() if "/fix" in x]

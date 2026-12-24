@@ -1,7 +1,7 @@
 # The start before this one did not finish, or the handheld froze, and was
 # restarted (src/lastboot.h, DESIGN.md 11.70): Zyper says so once in his
-# bubble on the home (11.23's), with the code, and About ZyperOS keeps the code
-# for 30 days. The code itself ("K1W · 0.6 s") is the same in every language.
+# bubble on the home (11.23's), with the code and X for Report a Bug, and About
+# ZyperOS keeps the code for 30 days. A crash of ZyperOS itself is said the same way. The code itself ("K1W · 0.6 s") is the same in every language.
 
 [lastboot.zyper]
 note = Zyper's bubble on the home, first line; Zyper is the dog, speaking: the handheld had to restart by itself. A ! belongs only here. tight: about 600 units at label size, two lines at most.
@@ -17,30 +17,56 @@ vi = Tớ phải khởi động lại!
 ko = 다시 시작했어요!
 
 [lastboot.start]
-note = Under lastboot.zyper: the last start stopped before the home and was restarted. %s is the code, as "K1W · 0.6 s": keep it as it is. The logs are what File Transfer's Download logs packs; the Discord is ZyperOS's Discord server. tight: three lines of about 600 units at meta size.
-en = The last start did not finish. Code %s. Sending your logs on the Discord helps.
-zh-Hans = 上次启动未能完成。代码 %s。把日志发到 Discord 会很有帮助。
-es = El último encendido no terminó. Código %s. Enviar tus registros al Discord ayuda.
-pt-BR = A última inicialização não terminou. Código %s. Seus logs no Discord ajudam.
-fr = Le dernier démarrage a échoué. Code %s. Vos journaux sur le Discord nous aident.
-de = Der letzte Start wurde nicht beendet. Code %s. Deine Protokolle im Discord helfen.
-ja = 前回の起動が完了しませんでした。コード %s。ログを Discord に送ってもらえると助かります。
-it = L'ultimo avvio non si è concluso. Codice %s. Inviare i tuoi log sul Discord aiuta.
-vi = Lần khởi động trước chưa xong. Mã %s. Gửi nhật ký lên Discord sẽ giúp ích.
-ko = 지난 부팅이 완료되지 않았습니다. 코드 %s. Discord로 로그를 보내 주시면 도움이 됩니다.
+note = Under lastboot.zyper: the last start stopped before the home and was restarted. %s is the code, as "K1W · 0.6 s": keep it as it is. Under it the bubble shows X and report.row, which opens Report a Bug. tight: two lines of about 600 units at meta size.
+en = The last start did not finish. Code %s.
+zh-Hans = 上次启动未能完成。代码 %s。
+es = El último encendido no terminó. Código %s.
+pt-BR = A última inicialização não terminou. Código %s.
+fr = Le dernier démarrage a échoué. Code %s.
+de = Der letzte Start wurde nicht beendet. Code %s.
+ja = 前回の起動が完了しませんでした。コード %s。
+it = L'ultimo avvio non si è concluso. Codice %s.
+vi = Lần khởi động trước chưa xong. Mã %s.
+ko = 지난 부팅이 완료되지 않았습니다. 코드 %s.
 
 [lastboot.froze]
-note = The same as lastboot.start when the handheld froze after the home (while playing) and was restarted. %s is the code. tight: three lines of about 600 units at meta size.
-en = The handheld froze. Code %s. Sending your logs on the Discord helps.
-zh-Hans = 掌机卡住了。代码 %s。把日志发到 Discord 会很有帮助。
-es = La consola se congeló. Código %s. Enviar tus registros al Discord ayuda.
-pt-BR = O console travou. Código %s. Seus logs no Discord ajudam.
-fr = La console s'est figée. Code %s. Vos journaux sur le Discord nous aident.
-de = Die Konsole ist eingefroren. Code %s. Deine Protokolle im Discord helfen.
-ja = 本体がフリーズしました。コード %s。ログを Discord に送ってもらえると助かります。
-it = La console si è bloccata. Codice %s. Inviare i tuoi log sul Discord aiuta.
-vi = Máy đã bị treo. Mã %s. Gửi nhật ký lên Discord sẽ giúp ích.
-ko = 기기가 멈췄습니다. 코드 %s. Discord로 로그를 보내 주시면 도움이 됩니다.
+note = The same as lastboot.start when the handheld froze after the home (while playing) and was restarted. %s is the code. tight: two lines of about 600 units at meta size.
+en = The handheld froze. Code %s.
+zh-Hans = 掌机卡住了。代码 %s。
+es = La consola se congeló. Código %s.
+pt-BR = O console travou. Código %s.
+fr = La console s'est figée. Code %s.
+de = Die Konsole ist eingefroren. Code %s.
+ja = 本体がフリーズしました。コード %s。
+it = La console si è bloccata. Codice %s.
+vi = Máy đã bị treo. Mã %s.
+ko = 기기가 멈췄습니다. 코드 %s.
+
+[lastboot.zyper_crash]
+note = Zyper's bubble on the home, first line, in place of lastboot.zyper when ZyperOS itself stopped (a crash of the launcher) and started again; the handheld did not restart. Zyper speaks. A ! belongs only here. tight: about 600 units at label size, two lines at most.
+en = I had to start again!
+zh-Hans = 我重新启动了一下！
+es = ¡Tuve que empezar de nuevo!
+pt-BR = Tive que começar de novo!
+fr = J'ai dû recommencer !
+de = Ich musste neu anfangen!
+ja = もう一度起動しました！
+it = Ho dovuto ricominciare!
+vi = Tớ phải bắt đầu lại!
+ko = 다시 시작해야 했어요!
+
+[lastboot.crash]
+note = Under lastboot.zyper_crash: ZyperOS stopped by itself and started again. %s is the code, "HC": keep it as it is. tight: two lines of about 600 units at meta size.
+en = ZyperOS stopped by itself. Code %s.
+zh-Hans = ZyperOS 自行停止了。代码 %s。
+es = ZyperOS se detuvo solo. Código %s.
+pt-BR = O ZyperOS parou sozinho. Código %s.
+fr = ZyperOS s'est arrêté tout seul. Code %s.
+de = ZyperOS hat sich von selbst beendet. Code %s.
+ja = ZyperOS がひとりでに止まりました。コード %s。
+it = ZyperOS si è fermato da solo. Codice %s.
+vi = ZyperOS đã tự dừng. Mã %s.
+ko = ZyperOS가 스스로 멈췄습니다. 코드 %s.
 
 [lastboot.row]
 note = About ZyperOS, page 1: a row label. Its value is the code ("K1W · 0.6 s"), shown for 30 days after a restart ZyperOS made.

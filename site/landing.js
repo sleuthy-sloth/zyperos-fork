@@ -53,7 +53,7 @@
 
   // Decode first, then replace. A slow previous request cannot win a later click.
   const screens = {
-    home: { image: 'systems', dark: true, title: t('A familiar face. A whole new home.'), copy: t('Original animated art for every system. A cartridge slides in. A handheld comes to life.'), alt: t('ZyperOS home with the new original PlayStation illustration.') },
+    home: { image: 'systems', dark: true, title: t('A familiar face. A whole new home.'), copy: t('Animated art for every system. A cartridge slides in. A handheld comes to life.'), alt: t('ZyperOS home with the new PlayStation illustration.') },
     library: { image: 'shelf-n64', dark: true, title: t('Your games, cover by cover.'), copy: t('Real box art. Video previews. All your favorites, ready for another round.'), alt: t('Nintendo 64 library with Super Mario 64, Mario Kart 64, and Ocarina of Time.') },
     theme: { image: 'theme', title: t('A little more you.'), copy: t('Choose your accent, background, and corners. See your new look before you leave the menu.'), alt: t('ZyperOS Theme settings with accent colors and light and dark previews.') },
     music: { image: 'mp4', title: t('Let the soundtrack follow.'), copy: t('Albums, audiobooks, and videos share a shelf of their own. One button opens it from anywhere.'), alt: t('MP4 shelf with an album, a film, and an audiobook.') },
@@ -306,7 +306,7 @@
       el.textContent = k ? v.slice(0, -1) : v;
       if (k && el.tagName === 'STRONG') el.insertAdjacentHTML('beforeend', '<span>k</span>');
       else if (k) el.textContent = v;
-      el.closest('.count')?.removeAttribute('hidden');
+      el.closest('.count, .dl-count')?.removeAttribute('hidden');
     });
   }).catch(() => {});
 })();

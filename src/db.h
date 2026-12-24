@@ -134,6 +134,9 @@ bool db_game_title(db *d, const char *folder, const char *file, char *out, size_
  * column as stored; title_text it as db_game_title does, and an empty result
  * is no title. db_titles_load leaves `out` empty when it cannot read, which a
  * scan takes as no titles, as it took db_game_title's false. */
+/* db_titles_load's query, which the games table's index games_titles holds
+ * whole (db.c, games_schema): tools/db-check.c asks SQLite for its plan */
+#define DB_TITLES_SQL "SELECT file, title FROM games WHERE folder=? AND title<>'';"
 typedef struct { const char *file, *title; } db_title_row;
 typedef struct { db_title_row *rows; int n; } db_titles;
 bool db_titles_load(db *d, const char *folder, db_titles *out);

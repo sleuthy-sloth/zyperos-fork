@@ -37,6 +37,11 @@ aout_holder aout_headset_holder(bool mp4_heard, bool in_game)
 	return in_game ? AOUT_HOLDS_DIATOM : AOUT_HOLDS_LAUNCHER;
 }
 
+const char *aout_port_headset(const aout_state *s, bool mp4_stays)
+{
+	return !mp4_stays && aout_resolve(s) == AOUT_BT ? s->bt_sink : "";
+}
+
 bool aout_device_mixed(const char *dev)
 {
 	return !dev || !dev[0] || !strcmp(dev, "default") || !strcmp(dev, AOUT_USB_DEVICE);

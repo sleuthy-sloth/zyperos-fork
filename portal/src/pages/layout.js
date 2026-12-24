@@ -8,15 +8,28 @@ import { context } from "../ctx.js";
 import { px } from "./pixel.js";
 import { tr, tk, lang, CATALOGS } from "../i18n.js";
 
-// The Board's own header under the site's: Zyper and Board, where you are,
-// then To review (maintainers), Updates and you, or Sign in; Zyper at the
-// right end, as at the right of the menus' heading (DESIGN.md 10): he hops
-// when something works. Board is the site's name, in every language.
+// The bar's own places, for who may open each: the Control Room for
+// maintainers, To review for the team, and Tips for the owner alone (tips is
+// null for everyone else: isOwner in src/tips.js, asked in src/index.js).
+// in: the pages that are the place or belong to it
+const PLACES = [
+  { href: "/board/control-room", in: /^\/board\/control-room/, name: () => tr("Control Room"), of: ({ roles }) => (roles.has("maint") ? 0 : null) },
+  { href: "/board/inbox", in: /^\/board\/inbox(?!\/tips)/, name: () => tr("To review"), of: ({ roles, waiting }) => (roles.has("mod") ? waiting : null) },
+  { href: "/board/inbox/tips", in: /^\/board\/inbox\/tips/, name: () => "Tips", of: ({ tips }) => tips },
+];
+// The Board's own header under the site's, one line: Board, where you are,
+// the places, Updates and you, or Sign in; Zyper at the right end, as at the
+// right of the menus' heading (DESIGN.md 10): he hops when something works.
+// A phone has the places on a line of their own under it (board.css). A
+// place's pill says where you are, so the path does not say it again. Board
+// is the site's name, in every language.
 function bar(person, crumb) {
-  const { waiting = 0, path = "/board" } = context();
-  const back = encodeURIComponent(/^\/board\/signin/.test(path) ? "/board" : path);
-  return html`<nav class="bbar" aria-label="Board"><a href="/board" class="home">Board</a>${crumb ? html`<span class="crumb" aria-hidden="true">/</span><span class="here">${crumb}</span>` : ""}<span class="sp"></span>
-${person && person.roles && person.roles.has("mod") ? html`<a class="pill" href="/board/inbox">${tr("To review")}${waiting ? html` <b>${waiting}</b>` : ""}</a>` : ""}
+  const { waiting = 0, tipsToCheck = null, path = "/board" } = context();
+  const back = encodeURIComponent(/^\/board\/signin/.test(path) ? "/board" : path), at = path.split("?")[0];
+  const places = !person ? [] : PLACES.map(p => ({ ...p, n: p.of({ roles: person.roles, waiting, tips: tipsToCheck }) })).filter(p => p.n != null).map(p => ({ ...p, name: p.name(), here: p.in.test(at) }));
+  const here = places.find(p => p.here), where = here && here.name === crumb ? "" : crumb;
+  return html`<nav class="bbar" aria-label="Board"><a href="/board" class="home">Board</a>${where ? html`<span class="crumb" aria-hidden="true">/</span><span class="here">${where}</span>` : ""}<span class="sp"></span>
+${places.length ? html`<div class="places">${places.map(p => html`<a class="pill" href="${p.href}"${p.here ? raw(` aria-current="${where ? "true" : "page"}"`) : ""}>${p.name}${p.n ? html` <b>${p.n}</b>` : ""}</a>`)}</div>` : ""}
 ${person ? html`<a href="/board/updates" class="bell" aria-label="${person.unread ? tr("Updates, {n} new", { n: person.unread }) : tr("Updates")}">${px("bell")}${person.unread ? html`<b class="count-dot">${person.unread}</b>` : ""}</a>
 <a class="me" href="/board/me"><i class="av" aria-hidden="true">${[...person.name][0].toUpperCase()}</i><span>${person.name}</span></a>`
   : html`<a class="btn small" href="${"/board/signin?return=" + back}">${tr("Sign in")}</a>`}
@@ -25,7 +38,7 @@ ${person ? html`<a href="/board/updates" class="bell" aria-label="${person.unrea
 
 // The site's header in a language, in the site's own words (HEADER_WORDS,
 // from site/i18n by tools/gen-header.mjs): its links, its labels, and the
-// menu button's two words, which site/header.js reads from #page-words. Its
+// menu button's two words and the tip's note, which site/header.js reads from #page-words. Its
 // links go to the site's pages in that language
 const headers = new Map();
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -37,7 +50,7 @@ function siteHeader(code) {
     let h = HEADER_HTML.replace(OWN_PAGES, `$&${HEADER_LANGS.find(l => l.code === code).dir}/`);
     for (const [w, to] of Object.entries(words))
       h = h.split(`>${w}<`).join(`>${esc(to)}<`).split(`>${w} <`).join(`>${esc(to)} <`).split(`aria-label="${w}"`).join(`aria-label="${esc(to)}"`);
-    const page = JSON.stringify({ Menu: words.Menu, Close: words.Close }).replace(/</g, "\\u003c");
+    const page = JSON.stringify(Object.fromEntries(["Menu", "Close", "Your tip arrived. Show your name?"].map(k => [k, words[k]]))).replace(/</g, "\\u003c");
     headers.set(code, `${h}\n<script type="application/json" id="page-words">${page}</script>`);
   }
   return headers.get(code).replace("<!--site-header:languages-->", () => globe(code));
@@ -70,7 +83,8 @@ function clientDict(code) {
 
 const DESC = tk("Bugs and ideas for ZyperOS. Post, vote, and follow each one to its release.");
 
-export function page({ title, body, status = 200, headers = {}, person, description, crumb = "", image = "", imageAlt = "", board = true }) {
+// wide: a page that needs the whole window (the Control Room's line of stations)
+export function page({ title, body, status = 200, headers = {}, person, description, crumb = "", image = "", imageAlt = "", board = true, wide = false }) {
   if (person === undefined) person = context().person || null;
   const code = lang();
   const desc = String(description || tr(DESC)).replace(/\s+/g, " ").slice(0, 200);
@@ -94,15 +108,14 @@ export function page({ title, body, status = 200, headers = {}, person, descript
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${image || "https://zyperos.com/board/og.png?v=" + ASSET_V.og}">
 <link rel="icon" href="https://zyperos.com/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&amp;display=swap">
+<link rel="preload" href="/fonts/lexend-v26-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>${raw(HEADER_CSS)}</style>
 <link rel="stylesheet" href="${"/board/board.css?v=" + ASSET_V.css}">
 </head>
 <body>
 ${raw(board ? siteHeader(code) : siteHeader(code).replace(' aria-current="page"', ""))}
-${board ? html`<div class="wrap0">${bar(person, crumb)}</div>` : ""}
-<main class="wrap">${body}</main>
+${board ? html`<div class="${wide ? "wrap0 wide" : "wrap0"}">${bar(person, crumb)}</div>` : ""}
+<main class="${wide ? "wrap wide" : "wrap"}">${body}</main>
 <footer class="wrap foot"><span><a href="/board/developers">${tr("For developers")}</a> · <a href="/board/privacy">${tr("Privacy")}</a> · <a href="https://github.com/tarikbc/ZyperOS">${tr("Code")}</a></span></footer>
 ${words ? html`<script type="application/json" id="zb-t">${raw(words)}</script>` : ""}
 <script src="/board/site-header.js" defer></script>

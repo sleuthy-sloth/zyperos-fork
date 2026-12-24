@@ -114,7 +114,7 @@ def launch_sh(tmp):
         if run:
             path.chmod(0o755)
 
-    def run(request, dac=False, usb_pcm=True, opens=True):
+    def run(request, dac=False, usb_pcm=True, opens=True, headset=None):
         shutil.rmtree(d, ignore_errors=True)
         for p in (zy, bin_, d / 'tmp', card / '.userdata/pixel2', card / 'Roms/PICO-8'):
             p.mkdir(parents=True, exist_ok=True)
@@ -134,7 +134,16 @@ def launch_sh(tmp):
         put(d / 'asound.conf', conf, False)
         if dac:
             put(d / 'card1-usbid', '05ac:110a\n', False)
-        put(zy / 'device.sh', edit(ROOT / 'sd/pixel2/device.sh') + '\ndevice_radios() { :; }\n', False)
+        extra = ''
+        # A handheld with Bluetooth: bt-alsa.sh beside it, the headset's PCM
+        # in .asoundrc, and its stream there ("up") or not
+        if headset:
+            put(zy / 'bt-alsa.sh', edit(ROOT / 'sd/zyperos/bt-alsa.sh'), False)
+            extra = '\n. "$ZYPEROS_DIR/bt-alsa.sh"\nunset EQ_SLAVE EQ_SLAVE_USB\n'
+            put(card / '.userdata/pixel2/.asoundrc', f'pcm.{HEADSET} {{\n    type bluealsa\n}}\n', False)
+            a2dp = '  A2DP (SBC): S16_LE 2 channels 44100 Hz\n' if headset == 'up' else ''
+            put(bin_ / 'bluealsa-aplay', f'#!/bin/sh\nprintf "hci0: C0:86:B3:A7:48:7F [Buds]\\n{a2dp.strip()}\\n"\n')
+        put(zy / 'device.sh', edit(ROOT / 'sd/pixel2/device.sh') + extra + '\ndevice_radios() { :; }\n', False)
         # sync too: this computer's own flushes its every disk (recents-played-check.py)
         for c in ('poweroff', 'reboot', 'sync'):
             put(bin_ / c, f'#!/bin/sh\necho {c} >> "{calls}"\n')
@@ -166,6 +175,7 @@ exit 0
 ''')
         put(zy / 'portkeys', f'''#!/bin/sh
 trap 'exit 0' TERM
+[ -n "$ZYPEROS_PORT_HEADSET" ] && echo "headset $ZYPEROS_PORT_HEADSET" >> "{calls}"
 echo "portkeys $*" >> "{calls}"
 while :; do sleep 0.05; done
 ''')
@@ -177,6 +187,7 @@ while :; do sleep 0.05; done
             need = len(beside.split('|'))
             put(zy / script, f'''#!/bin/bash
 echo "program {script} $*" >> "{calls}"
+echo "alsa $ALSA_CONFIG_PATH" >> "{calls}"
 for i in $(seq {CEILING * 20}); do
 	[ "$(grep -cE '{beside}' "{calls}")" -ge {need} ] && break
 	sleep 0.05
@@ -244,6 +255,38 @@ exit 0
     check(keys.startswith(f'portkeys --menu {zy}/zyperos.elf OPENBOR '), f'portkeys as before ({keys!r})')
     check(chain() == rc3_chain('mixed'), 'its chain as before')
 
+    print('launch.sh, a port with the sound on a Bluetooth headset (the seventh field):')
+    port = (f'{zy}/openbor/OpenBOR.sh', f'{card}/Roms/OPENBOR/x.pak', 'OPENBOR', 'stretch', '', '', HEADSET)
+    conf, hook = d / 'tmp/zyperos_port_bt.conf', d / 'tmp/zyperos_port_bt.hook'
+
+    def alsa(lines):
+        return next((l for l in lines if l.startswith('alsa ')), '')
+
+    lines = run(tab.join(port), headset='up')
+    said = conf.read_text() if conf.exists() else ''
+    check('pcm.!default {' in said and f'slave.pcm "{HEADSET}"' in said and 'type plug' in said,
+          f'the headset is its ALSA default ({said!r})')
+    check(alsa(lines).endswith(f':{hook}') and str(conf) in hook.read_text(),
+          'loaded by the hook in its ALSA_CONFIG_PATH, after the system\'s own')
+    check(f'headset {HEADSET}' in lines, 'and portkeys is told whose volume the keys set')
+    check('killall -TERM mp4d' in lines and lines.index('killall -TERM mp4d') < lines.index(alsa(lines)),
+          'MP4, which may hold the headset, stopped before it')
+    both = port[:5] + ('/mnt/SDCARD2/Roms/PORTS', HEADSET)
+    lines = run(tab.join(both), headset='up')
+    check(f'headset {HEADSET}' in lines, 'with the second card\'s folder in the request too, the headset is still its own field')
+    lines = run(tab.join(port), headset='gone')
+    check(any(l.startswith('program ') for l in lines) and not conf.exists() and 'bt.hook' not in alsa(lines) and
+          not any(l.startswith('headset ') for l in lines),
+          'the headset without a stream: the system\'s default, a port with sound')
+    lines = run(tab.join(port[:4]), headset='up')
+    check(not conf.exists() and 'bt.hook' not in alsa(lines), 'a request with none: the system\'s default')
+    lines = run(tab.join(port))
+    check(any(l.startswith('program ') for l in lines) and chain() == rc3_chain('mixed'),
+          'a handheld with no Bluetooth: its chain as before')
+
+
+# A headset's PCM, as bt-alsa.sh's bt_pcm_name names it
+HEADSET = 'bt_C0_86_B3_A7_48_7F'
 
 # The PCMs every port has: plug to the mix's 48 kHz stereo (#413: left to
 # the program's rate, PICO-8's 22050 Hz was refused) -> zyperos_eq (the
