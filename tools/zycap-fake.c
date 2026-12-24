@@ -2,7 +2,7 @@
 /* The capture's source (src/zycap/source.h) with no handheld: a picture and a
  * sound that belong together, for make check-zycap and check-zyrec.
  *
- * The picture is gray with a line of MARK at its top, what a hidden screen
+ * The picture is one dark blue with a line of MARK at its top, what a hidden screen
  * must not let out, and white for a tenth of a second from each whole second
  * of the sound but the first, where the sound has its loud tone. The codec's
  * ring behaves as dmix's does: what has played is silence as soon as anyone
@@ -11,7 +11,9 @@
  * mixes in at the last moment, on a clock of its own).
  *
  *     ZYCAP_FAKE_FMT=nv12|i420|rgb565|xrgb   ZYCAP_FAKE_BUSY=MS (the GPU's wait)
- *     ZYCAP_FAKE_MUTE=1                      no codec at all */
+ *     ZYCAP_FAKE_MUTE=1                      no codec at all
+ *     ZYCAP_FAKE_NOISE=1                     no blue: 8 by 8 blocks of chance, new
+ *                                            each time, for a file of a game's size */
 #include "../src/zycap/source.h"
 
 #include "zycap-fake.h"
@@ -78,6 +80,15 @@ const uint8_t *source_look(bool half, cap_slot *is, double *waited)
 		memset(px, lit ? 235 : 66, n);
 		memset(px + n, lit ? 128 : 147, n / 4);
 		memset(px + n + n / 4, lit ? 128 : 112, n / 4);
+	}
+	if (is->fmt == CAP_NV12 && getenv("ZYCAP_FAKE_NOISE")) {
+		static uint32_t seed = 1;
+
+		for (int y = 0; y < (int)is->h; y += 8)
+			for (int x = 0; x + 8 <= (int)is->w; x += 8) {
+				seed = seed * 1664525u + 1013904223u;
+				for (int k = 0; k < 8 && y + k < (int)is->h; k++) memset(px + (y + k) * (int)is->w + x, 16 + (int)(seed >> 25), 8);
+			}
 	}
 	for (int i = 0; i < 64; i++) px[i] = FAKE_MARK(i);
 	return px;
