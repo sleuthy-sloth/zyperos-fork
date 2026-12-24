@@ -1,5 +1,5 @@
 # make check on every pull request and on main: the whole offline suite
-# (Makefile CHECKS, Diatom's included) on Linux, in four parts, and on macOS
+# (Makefile CHECKS, Diatom's included) on Linux, in ten parts, and on macOS
 # the two checks that need a Mac itself. A failure keeps
 # build-native/check-logs as an artifact: one log a check, the failing one
 # printed in the job's output as well.
@@ -19,26 +19,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The suite in four parts at once, one Ubuntu runner each (make check with
-  # CHECK_SHARD=I/4, tools/check-run.py --shard), check-i18n-shots shooting a
-  # quarter of its languages and handhelds in each. Every part runs to its
-  # end whatever another does, so one push says every failure. It ran on
+  # The suite in ten parts at once, one Ubuntu runner each (make check with
+  # CHECK_SHARD=I/10, tools/check-run.py --shard), check-i18n-shots shooting a
+  # tenth of its screens in each. Every part runs to its end whatever
+  # another does, so one push says every failure. It ran on
   # macOS until 2026-12-03, four macos-15 runners that often waited longer
   # in the queue than the suite takes (on main, 40 minutes queued, then
   # cancelled); every check passes on Ubuntu now. The make line takes its
   # part from CHECK_SHARD in the environment, so tools/merge-train.py, which
   # runs this job's make line in Docker, runs the whole suite at once.
   check-linux:
-    name: check ${{ matrix.shard }}/4
+    name: check ${{ matrix.shard }}/10
     runs-on: ubuntu-24.04
-    # A part's make check took 21 to 25 minutes on its first runs
-    # (2026-12-03), its quarter of check-i18n-shots most of it, and apt-get
-    # from 23 s to almost 6 minutes (over ten on some runners, 2026-11-19)
+    # check-i18n-shots is most of a part, and grows with every handheld,
+    # language and screen: four parts took 21 to 25 minutes on 2026-12-03 and
+    # over 45 by 2026-12-16 (docs/building.md says when to add a part). Eight
+    # took 22 to 35 on 2026-12-23, by how fast a runner they got.
+    # apt-get takes from 23 s to almost 6 minutes (over ten on some runners,
+    # 2026-11-19)
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -61,9 +64,13 @@ jobs:
       - name: Pillow for the image checks
         run: python -m pip install --require-hashes -r .github/ci-requirements.txt
 
-      - name: make check, part ${{ matrix.shard }} of 4
+      # A limit of its own, under the job's: a step that runs out of time
+      # fails, and the logs below are kept, where a job that does is
+      # cancelled, and they were not
+      - name: make check, part ${{ matrix.shard }} of 10
+        timeout-minutes: 38
         env:
-          CHECK_SHARD: ${{ matrix.shard }}/4
+          CHECK_SHARD: ${{ matrix.shard }}/10
         run: make check
 
       - name: Keep the logs

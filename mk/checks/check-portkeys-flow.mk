@@ -25,4 +25,6 @@ CHECKS += check-portkeys-flow
 #| in that wait (launch.sh ending portkeys after the port ended under the menu), then the loading
 #| screen back and the group going on. SELECT held as the MENU Button over a port: its pill up and
 #| filling, the loop woken for its next segment, full at the hold, gone at once as MENU opens, let
-#| go early or made a chord; none under another MENU Button.
+#| go early or made a chord; none under another MENU Button. "Getting hot" said at the trip the
+#| kernel has, an R36 Ultra's 85 C before its panel is known, and the saved or default degrees
+#| only where none can be read (heat_trip_c).

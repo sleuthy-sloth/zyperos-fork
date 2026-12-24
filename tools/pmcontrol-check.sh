@@ -123,6 +123,25 @@ run "$T/card2/ports/Odd Keys.sh" top
 [ "$(line top 2)" = "$T/roms/ports/PortMaster" ] && ok '$controlfolder the system card'"'"'s PortMaster' ||
 	bad "\$controlfolder $(line top 2), not the system card's"
 
+# The lines a port picks its gl4es settings with, in the two spellings
+# PortMaster's repository has: libgl_ZyperOS.txt either way
+echo "a port that uses gl4es:"
+echo 'GL=ours' > "$PM/libgl_ZyperOS.txt"
+echo 'GL=default' > "$PM/libgl_default.txt"
+for name in CFW_NAME CFWNAME; do
+	got=$(bash -c '
+		source "$1/control.txt" > /dev/null 2>&1
+		controlfolder=$1
+		if [ -f "${controlfolder}/libgl_${'$name'}.txt" ]; then
+			source "${controlfolder}/libgl_${CFW_NAME}.txt"
+		else
+			source "${controlfolder}/libgl_default.txt"
+		fi
+		echo "$GL"' - "$PM")
+	[ "$got" = ours ] && ok "asking by $name, it takes libgl_ZyperOS.txt" ||
+		bad "asking by $name, it takes \"$got\", not libgl_ZyperOS.txt"
+done
+
 if [ "$fails" -ne 0 ]; then
 	echo "check-pmcontrol: $fails failed"
 	exit 1

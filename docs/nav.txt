@@ -1,0 +1,49 @@
+# The developer docs, zyperos.com/docs/: every page, in its book and its
+# order. mk/docs.py reads this file; `make check-docs` holds it.
+#
+#   home FILE                 the docs' first page
+#   book ID "TAB" "TITLE"     a book: its id is in its pages' addresses. A fourth
+#                             word, unannounced, keeps its pages out of the
+#                             sitemap and asks search engines not to list them
+#   group "NAME"              a heading in the book's list of pages
+#   page SLUG KIND FILE       a page: /docs/<book>/<slug>/, made from FILE
+#   fact NAME = TEXT          a row of small facts under the page's title
+#   outside PATH ...          files of another repository that a page names
+#
+# KIND is tutorial, guide, reference or system. A page's title is its
+# file's first heading, and its lead the paragraph under it, so the file
+# reads the same on GitHub.
+
+home docs/index.md
+
+book system "The system" "How ZyperOS works"
+group "The whole"
+page parts system docs/system/parts.md
+fact Languages = C and shell, with Python for the build
+fact On a handheld = a read-only system image and one folder on the card
+page start system docs/system/start.md
+fact Handheld = GKD Pixel 2, with the others at the end
+fact Kernel = Linux 7.1
+fact Loader = U-Boot 2025.10
+page words reference docs/system/words.md
+
+book contributing "Contributing" "Contribute"
+group "Your first hour"
+page start-here tutorial docs/contributing/start-here.md
+fact The download = About 1 GB
+fact The first build = About a minute on a recent Mac
+fact You need = A Mac or a Linux computer
+fact A handheld = Not needed
+group "A change"
+page find-work guide docs/contributing/find-work.md
+page pull-requests guide CONTRIBUTING.md
+page merge-to-release guide docs/contributing/merge-to-release.md
+group "Other ways to help"
+page translate guide docs/contributing/translate.md
+page test-a-build guide docs/contributing/test-a-build.md
+group "Help"
+page ask guide docs/contributing/ask.md
+
+book reference "Reference" "Reference"
+group "The system"
+page checks reference docs/reference/checks.md

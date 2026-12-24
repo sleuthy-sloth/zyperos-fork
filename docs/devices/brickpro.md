@@ -14,6 +14,12 @@ the boot then starts `brickpro.dtb` and tells the system it runs on a Brick
 Pro (`zyperos.handheld=brickpro` on the kernel's line). A card with no such
 line is a Brick card. The card's folder is the Brick's, `.userdata/brick`.
 
+A Brick Pro started from a Brick card runs the Brick's tree: L1 and L2 trade
+places, MENU and SELECT turn the brightness, START opens the menu, F1 and F2
+are SELECT and START, and the sticks and HOME do nothing. The Installer reads
+the line on a card, so a Brick Pro's card is named the Brick Pro's and its
+update keeps the line; an update of a Brick card as the Brick Pro's adds it.
+
 From 1.1.2 a release carries it, on the Brick's card.
 
 ## Tried on a real Brick Pro

@@ -3,8 +3,8 @@
 plastron's own code (its build scripts, board files, init scripts, packages
 and patches written for it) is licensed under the GNU General Public License,
 version 3 or later; see `LICENSE`. It was MIT until 2026-10-25. Patches to the
-kernel and U-Boot are under their GPL, as the code they change is. Patches to
-SDL2 (`buildroot/board/zyperos/patches/sdl2` and
+kernel, U-Boot and BusyBox are under their GPL, as the code they change is.
+Patches to SDL2 (`buildroot/board/zyperos/patches/sdl2` and
 `buildroot/board/brick/patches/sdl2`) are under SDL2's zlib license for the
 same reason, so SDL2 stays under its own terms for every program that loads
 it, PortMaster's closed-source ports among them.
@@ -194,6 +194,13 @@ Diatom's.
   Westonpack runtime loads; the library alone goes into the image. And
   **Info-ZIP's zip** 3.0 (Info-ZIP license), https://infozip.sourceforge.net,
   which PortMaster's GameMaker ports pack their assets with.
+- **7-Zip** 26.06 (LGPL-2.1+, with BSD-3-Clause and BSD-2-Clause files),
+  https://www.7-zip.org: its own program for Linux (`package/7zip/`), which
+  the port stores on the Ports shelf unpack their `.7z` packages with. Built
+  without RAR, so no file under the unRAR restriction is in it. And
+  **Info-ZIP's UnZip** 6.0 (Info-ZIP license), with Debian's patches as
+  Buildroot carries them, https://infozip.sourceforge.net, for the same
+  stores and PortMaster's ports.
 
 ## Anbernic RG35XX SP
 

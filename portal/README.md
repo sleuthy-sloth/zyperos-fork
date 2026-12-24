@@ -174,6 +174,11 @@ From a new post to To review:
    post its batch did not answer, or that Claude declined in it (a batch
    takes no fallback model), is read alone, two a tick, with the fallback.
 
+On To review, a post that asked to join an item has "Merge into #N" on its card, and
+one that ZyperBot read has its step. Any other has "Merge into…": that page says what
+the post looks like, the nearest item first with its votes, and merges into it in one
+press.
+
 A post is never held back: with ZyperBot off (no key, the key or the model
 refused, the day's reviews spent) or after `ZYPERBOT_WAIT_MAX` minutes of
 waiting, it reaches To review as before, and ZyperBot still reads it when it
@@ -258,7 +263,9 @@ any other error shows as one), and `src/soft.js` answers with no query:
   database's limit is reached, and answers again during that outage. Then a copy from
   before that one removal can show.
 - **Anything else:** a page with status 503 and `Retry-After`. A form's says that the
-  step was not saved. Programs get JSON (`/board/mcp`, `/board/machine`, the stamp,
+  step was not saved. A comment's shows its words again, to copy: going back may draw
+  the item's page again, which is refused too. Its files are not kept. When the limit came
+  after the comment was written, the page says that it was saved. Programs get JSON (`/board/mcp`, `/board/machine`, the stamp,
   the webhooks, `*.json`), and the README's pictures stay the last ones drawn (the one with
   items' titles only when nothing was removed since). What
   needs no database, such as the form for a new post, works.
@@ -280,6 +287,21 @@ and the timer looks at what is kept once an hour.
 
 GitHub does not send a webhook again by itself: after such a day, redeliver the failed
 ones (the repository's Settings > Webhooks > Recent Deliveries). Stripe does.
+
+## Files with a comment, and logs
+
+The comment box takes up to 3 pictures, 1 video and log files with one button (`fileKind`
+in `src/media.js` tells them apart). Logs go through the Logs block's own checks
+(`checkLogs`, `keepLogs`): 10 MB each, the item's room (10, and 10 more after each ask for
+logs, 50 in all), the person's day, and what is in an archive. A log is kept as the item's
+(`media.kind = 'log'`, with its `comment_id`), stands under Logs, and opens only for who
+sent it, the developers on the item's approved claim and maintainers. The comment says
+only how many came with it, and a hidden comment leaves its log under Logs.
+
+Anyone signed in may add a log, with a comment or under Logs, and follows the item from
+then on. A comment is whole or not there: a file that is refused refuses the comment, and
+the page gives the words back. The page's script says which files are taken when they are
+picked, in the server's words.
 
 ## The README's live pictures
 
@@ -337,10 +359,14 @@ requests, Build slots, Merge train, main, Test builds, Testers, Release). Each
 has a number against a limit, a lamp, and a mode: Auto (it runs alone), Assist
 (a tool does it and a person says yes) or Manual (a person does it). Over the
 line is what waits for the maintainer who looks ("For you", below), under it are
-seventeen alarms, the machines and a log. The stations, the alarms and the log
+eighteen alarms, the machines and a log. The stations, the alarms and the log
 only read; For you answers what the Board itself can answer. An open page follows
 the Board within seconds (Live, below). The rules (limits, lamps, alarms, an item's stage) are
 `src/control-room.js`; the words and the page are `src/pages/control-room.js`.
+
+A link that leaves the room (an item, a pull request, To review) opens in a tab of
+its own, so the room stays as it was left; a station, a panel and an anchor stay in
+this one. Every such link is made by `go` in `src/pages/control-room.js`.
 
 Three sources, each with its age on the page:
 
@@ -432,40 +458,65 @@ comes from elsewhere is told, not waited for:
 - **A machine** sends its report each minute, and at once with
   `board-report.py --kick`, which does nothing within 10 seconds of the last
   report or while one is sent. `tools/session-state.py` calls it when a session
-  begins to wait for a person; a build queue's script can call it when a job
+  begins to wait for a person and when that wait ends; a build queue's script can call it when a job
   starts or ends, in the background, so the job does not wait for it.
 
 **Rows read.** D1's free plan gives 5 million rows read a day for the whole Board,
 and past that every read fails until midnight UTC. So what the line takes from the
 Board's own tables is kept as one value (`keptBoard` in `src/control-room.js`,
 `settings.control_room_board`): the tables are read again only after a write to one
-of them, which triggers count in `changes` (`migrations/0038_reads.sql`; a new table
-that the line reads needs its three triggers). What depends on the time now is not
-in it. `test/budget.test.js` has a budget of rows for each page and call on a Board
-of the real one's size (`test/rows.js` counts them as D1 does): a change that reads
-more than its budget fails there.
+of them, which triggers count in `changes` (`migrations/0038_reads.sql` and
+`0043_kept_counts.sql`; a new table that the line reads needs its three triggers).
+`changes` has two counts. Id 1 is for what visitors' pages show too, and id 2 for
+what only the line reads: the drafts of maintainers' tools, a post's language and
+Urgent. For `requests` the triggers name the columns, so a new column that a page
+shows goes in `changes_requests_update`. What depends on the time now is not in the
+kept value. `test/budget.test.js` has a budget of rows for each page and call on a
+Board of the real one's size (`test/rows.js` counts them as D1 does): a change that
+reads more than its budget fails there.
+
+Some facts are kept on the item itself, by triggers in `0043_kept_counts.sql` and
+`0044_fewer_reads.sql`, so every path that writes keeps them right. `votes_n` is its votes that count (the view
+`vote_counts` has the rule), and `step_at` is when it came to its step: its last
+change of status, which words and edits in the step do not move. `comments_n`,
+`looking_n` (who is interested) and `fixed` (its work is
+in main: a pull request that fixes it is merged, and none linked to it is still open
+or a draft) are what the list shows beside an item (the view `item_counts`). Time alone also
+brings votes in, when a young account is old enough: the Board's timer counts those
+(`countSeasoned` in `src/trust.js`), so such a vote can count up to 15 minutes late.
+Once a day the timer holds 45 items' numbers against their own tables
+(`checkKept` in `src/kept.js`), so every item is looked at in 8 days. A wrong one
+is not mended: it lights the alarm **A kept number is wrong**, with the item and
+both values, since it means a way to write that the triggers miss. Find that, then
+use the MCP's `recount`.
 
 A visitor's list, item and Pack are kept until something changes, 5 minutes at most
-(`cacheKey` in `src/index.js`, `PAGE_CACHE_SECONDS`): the same count is in their key,
-with the pages' version for what it does not count, such as a comment. A kept page
-costs 2 rows, a miss about 3,200 for the list and 70 for an item. The votes of all
-items are counted once each 15 minutes for the Control Room and the README's picture
-(`keptVotes` in `src/db.js`), and what that picture shows is found again when an item
-changed, or after 15 minutes (`boardNowKept` in `src/readme.js`). A write that would
-change nothing is not made, since it ends every kept page all the same. A day of 24
-busy hours is 2.8 million rows (`test/budget.test.js`); the aim is half of the plan's 5. What is left to
-save, with what it costs on that Board (216 open items, 13 new posts):
+(`cacheKey` in `src/index.js`, `PAGE_CACHE_SECONDS`): count 1 is in their key,
+with the pages' version for what it does not count, such as a comment, and the versions
+of the styles and the script, so a deploy that changes one has its pages at once. A kept page
+costs 2 rows, a miss about 470 for the list and 38 for an item. The README's
+picture is 18. A write that would change nothing is not made, since it ends every
+kept page all the same. D1 counts a row once more when SQLite sorts it, so the
+list and a version's page are sorted in the Worker.
 
-- **Kept counts for the list.** Its query reads 3,352 rows for 216 items, because
-  each item counts its votes with their people, its comments and who is interested.
-  With those counts kept on the item (by triggers, as `changes` is), it would read
-  300 to 500. It is the largest read left, for signed-in people above all, whose
-  pages are never kept. A vote that begins to count as an account grows old enough
-  needs the daily job to count it.
-- **To review's word search.** Each new post there searches every item's words for
-  one like it, about 1,760 rows a post: 15,867 of the page's 16,617. The search by
-  meaning runs beside it. It could run for one post when somebody asks, or its
-  result be kept with the post.
+The Control Room's page asks for nothing while its tab is hidden, and once when it
+shows again. A machine's report alone makes no read of the tables: the page is made
+from the kept value, about 145 rows, and 1,130 after a change of a table. A day of 24 busy
+hours, with 10 of them watched, is 1.58 million rows (`VISIBLE` in
+`test/budget.test.js`). It counts the page's most, one whole read a minute; with
+one in 3 minutes, as was measured, it is 1.13 million. What is left to save, with
+what it costs on that Board:
+
+- **The Control Room's page after a change**, 0.68 million a day at most: each open
+  item, each claim, and the posts of 8 days.
+- **The reports while nobody looks**, 0.2 million: the line is read each 5 minutes
+  for the alarms.
+- **An item's page**, 0.2 million. Its kept page ends with a change of any item. A
+  version of its own would help only a page that is opened twice in 5 minutes.
+
+To review searches nothing for its cards: a search for what a post looks like reads
+every item's words, about 630 rows. The page to merge a post makes that search, for
+that post. To review itself is about 740 rows with 14 new posts, some 8 for each.
 
 **What goes first.** The answer to a report has the work that goes first in the
 build queue, `queue.first`, a list of `{ pr, item, why }`: every open pull
@@ -563,8 +614,8 @@ for the lane:
 | Row | Its source | Answered |
 | --- | --- | --- |
 | `decision-<id>` | what a session of theirs asked with the MCP's `ask` (below) | on the row, or in the session at level 3 |
-| `pr-<number>` | a contributor's pull request that waits for us | on GitHub |
-| `session-<id>` | a session on one of their machines that waits for a person, with its `ask`, `answers` and `blocked`, or that stopped after a refused step; not while a decision it posted says the same | in the session |
+| `pr-<number>` | a contributor's pull request that waits for us | on GitHub, or "Not yet" on the row |
+| `session-<id>` | a session on one of their machines that waits for a person, with its `ask`, `answers` and `blocked`, or that stopped after a refused step; after one minute of waiting (`ALARM.rowMin`), so a permission given at once is no row; not while a decision it posted says the same | in the session |
 | `item-<id>`, `draft-<id>` | their tools' drafts, one row an item, a new post's by itself | on the row, as on `/board/inbox/sessions` |
 | `posts` | the posts ZyperBot could not decide, with their count, less those a draft of theirs decides | in To review |
 | `close-<id>` | a reporter who asks to close what others share | on the row, as on the item's page |
@@ -580,27 +631,84 @@ An alarm asks a person when its last note starts with "needs", then their first
 name or their GitHub login: `needs <name>: <the decision>`. The rest of the note
 is the row's question.
 
-A row that was answered stays, quiet, with what happened, until the page reads
-again and its source has it no more. When GitHub gave nothing yet, or one of
+**Not yet.** A contributor's pull request is answered on GitHub. "Not yet", with the
+maintainer's thoughts or none, changes nothing there: it takes the row out of that
+maintainer's lists (`src/pull-holds.js`, `migrations/0047_pull_holds.sql`) until the
+contributor does something new (a push, a comment or a review reply, a review request,
+"ready for review", or a run that waits for approval), and for 14 days at most. New is
+what came after the read of GitHub that the page showed, so a push that came just
+before the answer counts too. The row then waits again and says why, with the old
+words. While any maintainer's "Not yet" counts, the alarm `contributors` leaves that pull
+request out, the Pull requests station says how many there are, and `control_room` marks
+it in `contributors_waiting` (`not_yet: true`); another maintainer's lane still has the
+row. As with a decision, only the person's own browser says it or takes it back;
+`control_room` and `coordinator_rows` have those that count as `not_yet`
+(`{ pr, author, title, said_at, note, until }`). A hold goes when its pull request is
+open no more, or after 90 days.
+
+**With the coordinator.** A maintainer may run one long session that coordinates
+their others. Its machine names it in each report (`coordinator: { session, host,
+beat }`, the part of the same name in the script's config), and the Board remembers
+the last one a machine named. While the newest beat from the maintainer's own machines
+is at most 90 minutes old, the coordinator is on duty, and the routine rows wait with
+it first, in a fold under the others that the count leaves out: `draft`, `posts`,
+`close`, `pull`, and a session that waits for an answer or stopped after a refused
+step. The maintainer may still answer one there. These are always the maintainer's own: a
+decision, an alarm that asks them, a session that asks for a permission or shows a
+form, and the coordinator's own session. A row that waited more than a day moves up,
+and says so. With no coordinator on duty there is one list, with everything.
+`control_room` says with whom each row is (`with`: `you` or `coordinator`) and when one
+moves up (`up_at`); the read tool `coordinator_rows` gives the coordinator's rows alone,
+with `on_duty` and `on_duty_until`.
+
+A new post whose reporter was asked something and did not answer waits for the
+reporter: it is in neither list until the answer, or until 7 days passed
+(`REPORTER_DAYS`). A draft on it is a step that waits for an OK now, so it stays a row.
+
+A row that was answered leaves the rows that wait at once: the page's script reads the
+lane again right after the answer, with GitHub as it was read last (`?kept`). A
+decision, and a pull request with "Not yet", is then in the fold "Answered" under them,
+with what was answered, how far it is and Undo while it can be undone; any other row is
+gone with its source. When GitHub gave nothing yet, or one of
 their machines is silent, the lane says so in place of "Nothing waits for you."
 `control_room` gives the rows that wait, in the same order, as `for_you`.
 
-**Decisions** (`src/decisions.js`, `migrations/0039_decisions.sql`). A session asks
+**Decisions** (`src/decisions.js`, `migrations/0039_decisions.sql`,
+`migrations/0046_decision_why.sql`). A session asks
 its maintainer with six tools, for maintainers only (`src/mcp/decisions.js`):
 
-- `ask { kind, level, who, since, rank, question, facts, answers, reply?, url?, session? }`:
+- `ask { kind, level, who, since, rank, question, facts, answers, why, reply?, url?, session? }`:
   the kinds are `reply`, `approve`, `choice`, `board`, `session`; `facts` are
   `changes`, `breaks`, `touches`, `undo` and `more` (a list of `{ label, value }`); a
-  reply is `{ to, url, text, exchange }`. With its `session` (`local_...`), the row
+  reply is `{ to, url, text, exchange }`, or `{ to, url, messages, exchange }` for a place
+  where it goes out as several messages (Discord), 1 to 10 of them. With its `session` (`local_...`), the row
   names the session and takes the place of its own row. 60 are open at most.
+  Level 1 and 2 need two to four `answers`, the suggested one first, and `why`, one
+  line of 200 characters at most that says why it is suggested.
 - `decision { id }` and `my_decisions { session? }`: the state (`open`, `answered`,
-  `in work`, `done`, `withdrawn`, `expired`) and the answer.
+  `answered with a note`, `in work`, `done`, `withdrawn`, `expired`), the answer, and
+  `maintainer_note`, what the maintainer wrote beside it.
 - `decision_progress { id, state, note? }`: `in work` takes the answer and returns
   it, once; `done` closes the row. An answer with nothing to do goes to `done` at once.
 - `revise { id, ... }`: new values for the fields given. `withdraw { id, why }`.
 
+A reply with `messages` has a box for each on the row, with buttons to move and
+remove it, and one to add a message at the end (`public/board/board.js`); without the script a box left empty is a message
+that is not sent. The answer is the list (`answer.messages`, kept in `answer_messages`,
+`migrations/0049_answer_messages.sql`), with how many there are (`answer.count`) and the
+same words as one text (`answer.text`): the session sends each entry as its own message,
+in order.
+
+On the row the answers are options, the first one marked Suggested and picked, with
+its `why` under it; nothing is written until Confirm. "Add your thoughts" (1,000
+characters) goes with the answer, or alone with "Send only my thoughts". Alone it is no
+answer: it approves nothing and needs no held button, `decision_progress` refuses it, and
+the session reads `maintainer_note`, then asks again with `revise` (always a new
+version) or withdraws.
+
 The levels: 1 is one press. 2 changes production or cannot be undone: it needs all
-four facts, and its button is held for one and a half seconds. 3 is answered in its
+four facts, shown right above its button, which is held for one and a half seconds and
+says the picked answer. 3 is answered in its
 session. **Level 2 is answered on the page only with `DECISIONS_LEVEL_2 = "1"` in
 `wrangler.toml`; without it, such a row shows its facts and leads to its session.**
 
@@ -617,7 +725,7 @@ What an answer may do, each rule in the statement that writes it:
 4. A session takes the answer before it acts, and acts on what that call returned.
    Its own decisions are those of its sign-in, not of a tool with the same name.
 
-An answered row stays in its place, quiet, with how far it is; an hour after it is
+An answered row is quiet in the fold Answered, with how far it is; an hour after it is
 done it is a line under the rows, for a day. Each step is kept in `decision_steps`,
 whose newest one is part of the page's stamp. Rows go 90 days after they closed.
 
@@ -686,7 +794,7 @@ tool and the reason, never what the tool was given. A title and a branch have 12
 at most, a folder 200, `refused_what` 120, `recap` 400, `ask` 200, a model 60, an app 40, and there
 are 4 answers of 40 at most.
 
-The seventeen alarms are kept over time (`src/alarms.js`, tables `alarms` and
+The eighteen alarms are kept over time (`src/alarms.js`, tables `alarms` and
 `alarm_notes`): when each went on and off, who handles it and what they wrote.
 Which alarm is on is only the line's rule in `src/control-room.js`;
 `recordAlarms` there writes the changes: on the Board's timer, before
@@ -710,13 +818,13 @@ answered }`, never the words): the script keeps them in `decisions.json`, so a
 watcher can tell the session. The keys of the alarms: `queue`, `held`,
 `gates`, `checks`, `conflicts`, `contributors`, `review`, `flaky`, `bot`,
 `reporter`, `disk`, `machine`, `label`, `unplanned`,
-`asks`, `lost`, `device`.
+`asks`, `lost`, `device`, `kept`.
 
 The same line is the MCP's `control_room` tool, for a maintainer's coding tool:
 what waits for this maintainer (`for_you`: `{ id, kind, rank, since, who,
 question, about, from, level, answered_in, facts, url }` and the numbers of what
 it is about), each job with its `session`, `folder`, `lane`, `kind`, `pr`, `item` and `class`,
-who waits for us (`contributors_waiting`: `{ pr, author, waits_for, since }`),
+who waits for us (`contributors_waiting`: `{ pr, author, waits_for, since, not_yet? }`),
 each alarm with its `key`,
 `since`, `taken_by`, `taken_client` and `note`. Three more tools handle an
 alarm, each with `{ key, note }` (a note is 300 characters at most):
@@ -733,7 +841,9 @@ with the tool's name. The holder may still write after the alarm went off.
 
 `set_urgent` with `{ id, on, why }` sets or takes off an item's Urgent mark, in
 the same way: maintainers only, at once, with no draft, kept with the tool's
-name. `why` (1 to 300 characters) is needed when `on` is true.
+name. `why` (1 to 300 characters) is needed when `on` is true. `recount` with `{ id }`
+counts an item's kept numbers again, or every item's with no `id`, and says which
+were wrong.
 
 ## Connecting a coding tool (MCP)
 

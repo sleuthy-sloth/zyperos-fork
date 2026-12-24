@@ -97,6 +97,10 @@ int powerhold_wait_ms(const powerhold *p, unsigned now);
  * next segment) or its end, whichever is sooner; -1 when nothing is due */
 int powerhold_next_ms(const powerhold *p, unsigned now, int steps);
 
+/* The key is up, its let-go thrown away with the rest of a flush: no hold goes
+ * on, and it is no click either */
+void powerhold_let_go(powerhold *p);
+
 /* This time down is not a turn-off: a screen that used the key for something
  * else, the charging screen's hold to start, takes it, and the key must go up
  * and down again to turn the handheld off */

@@ -10,9 +10,10 @@
     python3 tools/i18n-shots.py --device brick --keep DIR
                                                 every screen as that handheld
                                                 alone (src/device/profile.h)
-    python3 tools/i18n-shots.py --part 2/4      the second of four parts of the
-                                                languages and handhelds (CI's
-                                                Linux job, one part a runner)
+    python3 tools/i18n-shots.py --part 2/10     the second of ten parts of the
+                                                screens, each in every language
+                                                on every handheld (CI's Linux
+                                                job, one part a runner)
 
 Every screen is shot as each handheld ZyperOS runs on (DEVICES, from
 config/handhelds: the Pixel 2, the README's, first, then the Brick, the
@@ -39,9 +40,10 @@ Shots, not pictures held to a reference: what is drawn is the launcher's own,
 and English's frames are held by the other shot checks. Each language has its
 own scratch cards, cloned from one set made once a run, so they run at once:
 a pool of processes, one a core (--jobs says otherwise), each shooting one
-language on one handheld at a time, the dearest handhelds first (COST); what
-each says is read in the handhelds' and languages' order, whichever ended
-first. Stopped (Ctrl-C, SIGTERM, a closed terminal), each language ends after
+language on one handheld at a time, the longest first; what each says is read
+in the handhelds' and languages' order, whichever ended first. A frame nothing
+reads (no --keep, and not one room_check measures) is drawn and not written.
+Stopped (Ctrl-C, SIGTERM, a closed terminal), each language ends after
 its shot and every scratch card goes. A pass is kept by the launcher's bytes and the
 inputs its verdict is made of, and the same again prints it and passes at
 once (ZYPEROS_SHOTS_CACHE=0 shoots anyway). Needs the launcher built (SDL2);
@@ -878,6 +880,7 @@ for _k in ("available", "ready", "drive", "room"):
 # and About ZyperOS's Last Restart row, from the card's copy said yesterday
 EXTRA.setdefault("lastboot-start", ("demo", "PS1", ["--lastboot", "stage=L1;reason=W;kernel_time=118.4"]))
 EXTRA.setdefault("lastboot-froze", ("demo", "PS1", ["--lastboot", "stage=H;reason=P;kernel_time=18342.5"]))
+EXTRA.setdefault("lastboot-crash", ("demo", "PS1", ["--lastboot", "stage=H;reason=C"]))
 EXTRA.setdefault("about-0-restart", ("demo", "PS1", ["--about", "0"]))
 # Zyper's pop-up while a start reads the card again (src/libpop.h, DESIGN.md
 # 11.79): the games found so far, and at its end what changed, each count in
@@ -2805,7 +2808,11 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             # The tutorial and the battery's screens draw no status corner
             status = [] if name.startswith(("tour-", "lowbatt", "charging-")) else \
                 ["--status", SHOT_STATUS.get(name, "10:08 24h wifi=off batt=82")]
-            command = [str(binary), "--shot", str(target), "--theme", theme, "--lang", code,
+            # Its pixels are read by --keep's reader and room_edges alone, and
+            # writing them was a fifth of a shot's CPU (2026-12-22)
+            measured = code == "en" and any(device in pair for pair in room_pairs())
+            unread = [] if keep or measured else ["--shot-unread"]
+            command = [str(binary), "--shot", str(target), *unread, "--theme", theme, "--lang", code,
                        "--screen", "systems", "--phase", "3200", *status,
                        "--device", device, *[f.replace("{card}", str(card)) for f in flags]]
             # errors=replace: a log line may end mid-character (a cut name)
@@ -2937,7 +2944,7 @@ def run_language(code, shots, binary, keep, theme="light", device="pixel2", firs
             if failed(r):
                 failures.append("%s/%s: the shot failed twice (exit %d): %s" % (
                     code, name, r.returncode, last_words(r)))
-            elif code == "en" and any(device in pair for pair in room_pairs()):
+            elif measured:
                 edges = room_edges(target)
                 if edges:
                     room[(device, name)] = edges
@@ -3024,47 +3031,35 @@ def part_arg(s):
     return int(m.group(1)), int(m.group(2))
 
 
-# What one language's shots cost on each handheld, against the Pixel 2's:
-# the Brick's panel has 2.6 times its pixels, and on CI's runners a part of
-# five Brick runs took 932 s where five Pixel 2 runs took 402 (2026-11-21)
-COST = {"pixel2": 1.0, "brick": 2.5}
+def part_of(names, i, n, runs, english):
+    """The I-th of N parts of the shots, for CI's runners: (its shots, the
+    shots its English is shot in). A part has its shots in every run (a
+    language on a handheld), so English, which the others are read against,
+    is shot once and not again in each part, as it was while the parts were
+    dealt by language (48 English runs for 12 handhelds, 2026-12-22). The
+    first part shoots English in every shot, for the strings no shot draws
+    (tools/i18n-unshot.txt), and has as many fewer shots of its own as make
+    the parts even: `runs` launches a shot, `english` of them English's. The
+    shots are dealt out in turn, so a screen's many shots go to every part.
+    The same shots give every part the same deal."""
+    if n == 1:
+        return list(names), list(names)
+    each = runs / (n - 1)
+    first = max(0, round(len(names) * (each - english) / (runs - english + each)))
+    mine = {names[k * len(names) // first] for k in range(first)}
+    if i == 1:
+        return [s for s in names if s in mine], list(names)
+    rest = [s for s in names if s not in mine][i - 2::n - 1]
+    return rest, rest
 
 
-def part_of(runs, devices, i, n):
-    """The I-th of N parts of the runs (handheld, language), for CI's
-    runners, as even as their cost (COST) lets them be: the languages other
-    than English dealt out the dearest first, each to the part it adds the
-    least to, which counts the English run of its handheld too when the
-    part has none yet, as a language is read against English's on the same
-    handheld. The first part has English on every handheld from the start,
-    so the strings no shot draws (tools/i18n-unshot.txt) are still looked
-    for, in that part. The same runs give every part the same deal."""
-    cost = lambda d: COST.get(d, 1.0)
-    english = {d for d, c in runs if c == "en"}
-    parts = [set() for _ in range(n)]
-    load = [0.0] * n
-    for d in devices:
-        if d in english:
-            parts[0].add((d, "en"))
-            load[0] += cost(d)
-    order = {r: k for k, r in enumerate(runs)}
-    for r in sorted((r for r in runs if r[1] != "en"), key=lambda r: (-cost(r[0]), order[r])):
-        d = r[0]
-        extra = lambda k: cost(d) + (cost(d) if d in english and (d, "en") not in parts[k] else 0.0)
-        k = min(range(n), key=lambda k: (load[k] + extra(k), k))
-        load[k] += extra(k)
-        parts[k].add(r)
-        if d in english:
-            parts[k].add((d, "en"))
-    return [r for r in runs if r in parts[i - 1]]
-
-
-# What every run of a process of check()'s pool is shot with: (shots, the
-# launcher, the theme, the cards' template), set once a process
+# What every run of a process of check()'s pool is shot with: (the shots,
+# English's shots, the launcher, the theme, the cards' template), set once a
+# process
 JOB = None
 
 
-def pool_start(stop, shots, binary, theme, template):
+def pool_start(stop, shots, english, binary, theme, template):
     """A process of check()'s pool: the run's STOP, and a stop said to it
     (Ctrl-C at a terminal, which every process of the group gets; SIGTERM;
     SIGHUP) sets STOP, so its language ends after the shot it is taking and
@@ -3072,7 +3067,7 @@ def pool_start(stop, shots, binary, theme, template):
     run was started ignoring (a background job's) stays ignored, as Python
     leaves it and check() with it"""
     global STOP, JOB
-    STOP, JOB = stop, (shots, binary, theme, template)
+    STOP, JOB = stop, (shots, english, binary, theme, template)
     for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         if s != signal.SIGINT or signal.getsignal(s) is not signal.SIG_IGN:
             signal.signal(s, lambda signum, frame: STOP.set())
@@ -3082,8 +3077,8 @@ def pool_run(run):
     """One language as one handheld, in a process of check()'s pool:
     run_language's own words"""
     device, code, keep, first = run
-    shots, binary, theme, template = JOB
-    return run_language(code, shots, binary, keep, theme, device, first, template)
+    shots, english, binary, theme, template = JOB
+    return run_language(code, english if code == "en" else shots, binary, keep, theme, device, first, template)
 
 
 def main():
@@ -3156,7 +3151,7 @@ def check():
                     "handheld at a time (default: one a core)")
     ap.add_argument("--device", action="append",
                     help="as this handheld only (more than once for more; all of DEVICES by default)")
-    ap.add_argument("--part", type=part_arg, help="I/N: the I-th of N parts of the languages and handhelds "
+    ap.add_argument("--part", type=part_arg, help="I/N: the I-th of N parts of the screens "
                     "(make check CHECK_SHARD=I/N; CI's parts)")
     ap.add_argument("--cards", type=Path, help="clone the cards from DIR, which make_cards made (tools/pixel-gate.py "
                     "makes them once a gate), and leave it")
@@ -3182,11 +3177,13 @@ def check():
         print("i18n-shots: English shot too, to read the others against")
     keep = args.keep.resolve() if args.keep else None
     runs = [(d, c) for d in devices for c in langs]
+    english = shots
     if args.part:
-        runs = part_of(runs, devices, *args.part)
+        mine, whole = part_of(list(shots), *args.part, len(runs), len(devices))
+        shots, english = {s: shots[s] for s in mine}, {s: shots[s] for s in whole}
 
     # A process a core, each shooting one language as one handheld at a time,
-    # the dearest handhelds first (COST), so no Brick run is left to the end
+    # the longest first (the first part's English), so none is left to the end
     # alone. Until 2026-12-12 each run was a thread of this process, 72 at
     # once: a shot is about 0.10 s of the launcher's CPU and 0.012 s of this
     # side's Python (its card made again, the launcher started, its lines
@@ -3208,12 +3205,12 @@ def check():
     global STOP
     ctx = multiprocessing.get_context()
     STOP = Stop(ctx)
-    dearest = sorted(runs, key=lambda r: -COST.get(r[0], 1.0))
+    longest = sorted(runs, key=lambda r: r[1] != "en")
     told = {}
     with concurrent.futures.ProcessPoolExecutor(max_workers=jobs, mp_context=ctx, initializer=pool_start,
-                                                initargs=(STOP, shots, binary, args.theme, template)) as pool:
+                                                initargs=(STOP, shots, english, binary, args.theme, template)) as pool:
         try:
-            got = {(d, c): pool.submit(pool_run, (d, c, out(d, c), d == devices[0])) for d, c in dearest}
+            got = {(d, c): pool.submit(pool_run, (d, c, out(d, c), d == devices[0])) for d, c in longest}
             for r in runs:
                 device, code, notes, failures, data, drawn, told[r], room = got[r].result()
                 results[r] = (notes, failures, data, drawn)
@@ -3252,7 +3249,7 @@ def check():
     # the shots'
     english_runs = [results[(d, "en")] for d in devices if (d, "en") in results]
     full = (not args.only and not args.lang and len(english_runs) == len(devices)
-            and sorted(devices) == sorted(DEVICES))
+            and sorted(devices) == sorted(DEVICES) and (not args.part or args.part[0] == 1))
     gone = []
     if english_runs:
         st = strings_of("en")
