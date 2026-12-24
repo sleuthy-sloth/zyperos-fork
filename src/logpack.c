@@ -571,9 +571,11 @@ static bool run(char *const argv[])
  * checks after a power-off that left the card dirty (card-check.txt,
  * plastron's /etc/init.d/datapart: what fsck.exfat found and did), and the
  * second card's (second-card-check.txt, plastron's cardslot: its check at
- * each mount and a Repair's, where a check that left errors is told). The
- * system log is not one of them: logpack_build takes it as text, never from
- * the card */
+ * each mount and a Repair's, where a check that left errors is told), and the
+ * battery's level and voltage at each start, jump and power-off (battery.log,
+ * plastron's battlog on the Brick, the Brick Pro and the Smart Pro: whether a
+ * battery runs down while the handheld is off is only there). The system log
+ * is not one of them: logpack_build takes it as text, never from the card */
 static bool packed(const char *name)
 {
 	return !strncmp(name, "zyperos.log", 10) || !strcmp(name, "usb.log") ||
@@ -581,6 +583,7 @@ static bool packed(const char *name)
 	       !strcmp(name, "wifi.log") || !strcmp(name, "wifi.log.1") ||
 	       !strcmp(name, "syncthing.log") ||
 	       !strcmp(name, "card-check.txt") || !strcmp(name, "second-card-check.txt") ||
+	       !strcmp(name, "battery.log") ||
 	       /* and the reports of a panic or a reset before a start
 	        * (crash-*.txt, plastron's /usr/sbin/crashlog) */
 	       (!strncmp(name, "crash-", 6) && strlen(name) > 10 &&
