@@ -113,6 +113,35 @@ A new string comes with all ten languages, in the same pull request.
 
 You do not speak all ten? Write the ones you can, say in the pull request which ones a speaker has not read, and ask in [the Development channels](ask.md) for a reader.
 
+## Translate these pages
+
+The pages of these docs are written in English, each in its file under `docs/`. Their translations are in `site/i18n/docs/`: one folder for each page, and in it one file for each language, with the English text and its translation.
+
+```json title="site/i18n/docs/frame/de.json"
+{
+ "Search the docs": "Doku durchsuchen",
+ "On this page": "Auf dieser Seite"
+}
+```
+
+- `site/i18n/docs/frame/` has what every page shows: the names of the books and of the pages, the search, the buttons.
+- `site/i18n/docs/home/` has the first page.
+- Every other page has the folder of its address. The page at `/docs/contributing/ask/` has `site/i18n/docs/contributing/ask/`.
+
+To fix a translation, change the right side of its row. To translate a text that still shows in English, add a row. The left side is the English text exactly as this prints it:
+
+```sh title="Terminal"
+python3 mk/site_docs_i18n.py --source contributing/ask
+```
+
+A text keeps what English has between `<` and `>`, and what is inside `<code>`: a link's address, a command, a file's name. `make check-docs` fails when one of them changed.
+
+A text with no translation shows in English, and so does a text whose English changed after it was translated. So a change to an English page needs no change to these files. This lists what a language lacks:
+
+```sh title="Terminal"
+python3 mk/site_docs_i18n.py --todo --lang de
+```
+
 ## A new language
 
 A language is more than a column: the launcher's font must draw it, the glossary needs its terms, and every string needs its line, about 2,500 of them. [Post it on the Board](https://zyperos.com/board/new?kind=idea) first, so that people who speak it can find each other there.

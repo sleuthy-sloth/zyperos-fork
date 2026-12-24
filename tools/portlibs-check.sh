@@ -440,6 +440,34 @@ grep -v '^[[:space:]]*#' "$PY" | awk 'NF { print $1 }' > "$D/pynames"
 while read -r mod; do
 	: > "$D/full/$PYD/$mod.cpython-314-aarch64-linux-gnu.so"
 done < "$D/pynames"
+# fontconfig's settings, and the menu's font in the image's ZyperOS folder,
+# which the ports' post-build links into /usr/share/fonts
+mkdir -p "$D/full/etc/fonts" "$D/full/usr/share/zyperos/card/ZyperOS"
+: > "$D/full/etc/fonts/fonts.conf"
+: > "$D/full/usr/share/zyperos/card/ZyperOS/menu.ttf"
+cp -R "$D/full" "$D/no-font"
+# On an aarch64 computer the post-build runs the ash it was given (make
+# check-ashwait), and this root's busybox and loader are only stand-ins. So
+# its uname here names no machine that exists, and that step is left out.
+mkdir -p "$D/nomachine"
+printf '#!/bin/sh\necho none\n' > "$D/nomachine/uname"
+chmod 755 "$D/nomachine/uname"
+PATH="$PWD/$D/nomachine:$PATH" sh "$P/board/zyperos/ports-post-build.sh" "$D/full" ||
+	fail "ports-post-build.sh over a made-up root"
+# On aarch64 the step is reached, with this root's busybox, and an ash that
+# fails it stops the build: python3 here only says what it was asked, and fails
+mkdir -p "$D/aarch64"
+printf '#!/bin/sh\necho aarch64\n' > "$D/aarch64/uname"
+printf '#!/bin/sh\necho "$*" > "%s"\nexit 1\n' "$PWD/$D/asked" > "$D/aarch64/python3"
+chmod 755 "$D/aarch64/uname" "$D/aarch64/python3"
+cp -R "$D/no-font" "$D/ash"
+if PATH="$PWD/$D/aarch64:$PATH" sh "$P/board/zyperos/ports-post-build.sh" "$D/ash"; then
+	fail "the ports' post-build on aarch64 went on after its ash failed"
+elif grep -q "ash-wait-check.py .*$D/ash/bin/busybox sh\$" "$D/asked" 2>/dev/null; then
+	ok "the ports' post-build on aarch64 tries the image's ash, and stops when it fails"
+else
+	fail "the ports' post-build on aarch64 did not try the image's ash: $(cat "$D/asked" 2>&1)"
+fi
 # Where a made-up root keeps CMD (one folder only)
 cmdpath() {
 	for d in usr/bin bin usr/sbin sbin; do
@@ -450,6 +478,25 @@ if out=$(sh "$LIBS" "$D/full" 2>&1); then
 	ok "all there: passes ($out)"
 else
 	fail "all there, and it failed: $out"
+fi
+
+# fontconfig with no font (UniCiv: "No fonts found"), and with no settings
+out=$(sh "$LIBS" "$D/no-font" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c .)" -eq 1 ] &&
+	printf '%s\n' "$out" | grep -q 'no font in /usr/share/fonts: UniCiv'; then
+	ok "an image with fontconfig and no font: fails on it alone, and the ports' post-build puts one there"
+else
+	fail "an image with fontconfig and no font: exit $s, $out"
+fi
+cp -R "$D/full" "$D/no-conf"
+rm -f "$D/no-conf/etc/fonts/fonts.conf"
+out=$(sh "$LIBS" "$D/no-conf" 2>&1)
+s=$?
+if [ "$s" -eq 1 ] && printf '%s\n' "$out" | grep -q 'no /etc/fonts/fonts.conf'; then
+	ok "an image with fontconfig and no fonts.conf: fails and says so"
+else
+	fail "an image with fontconfig and no fonts.conf: exit $s, $out"
 fi
 
 first=$(awk 'NR == 1 { print $1 }' "$D/names")
@@ -849,6 +896,35 @@ done
 # of them in /usr/lib32 passes and counts them; one gone fails and names
 # it; a root without the loader is not asked for them
 cp -R "$D/full" "$D/armhf"
+# bash with the system's readline, as on 1.1.2: a port's older libreadline.so.8
+# took its place and stopped every bash script the port ran
+rm -rf "$D/bash"
+cp -R "$D/full" "$D/bash"
+for d in usr/bin bin usr/sbin sbin; do rm -f "$D/bash/$d/bash"; done
+for v in libreadline.so.8 libncurses.so.6; do
+	printf '\177ELF\000%s\000libc.so.6\000' "$v" > "$D/bash/bin/bash"
+	chmod 755 "$D/bash/bin/bash"
+	out=$(sh "$LIBS" "$D/bash" 2>&1)
+	s=$?
+	if [ "$v" = libncurses.so.6 ]; then
+		if [ "$s" -eq 0 ]; then
+			ok "bash with its own readline inside: passes"
+		else
+			fail "bash with its own readline inside: $out"
+		fi
+	elif [ "$s" -eq 1 ] && [ "$(printf '%s\n' "$out" | grep -c '^ports-libs')" -eq 1 ] &&
+		printf '%s\n' "$out" | grep -q '/bin/bash loads libreadline.so'; then
+		ok "bash that loads the system's libreadline.so.8, as on 1.1.2: fails and says so"
+	else
+		fail "bash that loads the system's libreadline.so.8: exit $s, $out"
+	fi
+done
+if grep -q -- '--without-installed-readline' "$P/package/bash/bash.mk" 2>/dev/null; then
+	ok "bash is built with the readline in its own source"
+else
+	fail "$P/package/bash/bash.mk does not build bash with its own readline"
+fi
+
 mkdir -p "$D/armhf/lib" "$D/armhf/usr/lib32/gbm" "$D/armhf/usr/lib32/ladspa"
 : > "$D/armhf/lib/ld-linux-armhf.so.3"
 grep -v '^[[:space:]]*#' "$L32" | awk 'NF { print $1 }' > "$D/names32"

@@ -17,6 +17,10 @@ that went down and up between two polls) and what the core read by the stub
     menumark= says it, and down again once for each hold: let go as MENU
     (the menu), let go early, or R1 under it (the save).
 
+  - SETMENU menu=select while a game runs, SELECT and START held: the two
+    still held open nothing and show no pill; let go, SELECT held a second
+    opens the menu.
+
 Needs a desktop build (diatom and stubcore.so) and SKIPS without it, as
 check-menu-tap does. SDL's dummy drivers: no window, no sound.
 
@@ -46,18 +50,25 @@ def frames_logged(path):
         with open(path) as f: return sum(1 for _ in f)
     except OSError: return 0
 
-def session(name, script, polls, run_extra="", lines_out="", stub_env=None, out=None):
+def session(name, script, polls, run_extra="", lines_out="", stub_env=None, out=None, at=None):
     """One Diatom and one game, the pad by `script`, until the core has read
     it `polls` times; the launcher's side as it is: each PAUSED (MENU let go)
     answered RESUME at once. The lines Diatom said, and port 0 of each frame
-    the core read; its stdout into the file `out`, if given."""
-    sock, log = f"{TMP}/{name}.sock", f"{TMP}/{name}.log"
+    the core read; its stdout into the file `out`, if given.
+
+    `at`, (poll, line, said): the script stands at that poll, its buttons
+    held, while the line is sent and until Diatom has said `said` on its
+    stdout, and goes on then; `polls` are the script's, those it stood for
+    not among them."""
+    sock, log, go = f"{TMP}/{name}.sock", f"{TMP}/{name}.log", f"{TMP}/{name}.go"
     stdout = open(out, "w") if out else subprocess.DEVNULL
     p = subprocess.Popen([BIN, "--socket", sock, "--save", TMP, "--system", TMP],
                          env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
                                   SDL_AUDIODRIVER="dummy", DIATOM_TEST_CLOCK="0",
                                   DIATOM_INPUT_SCRIPT=script,
-                                  STUBCORE_INPUT_LOG=log, **(stub_env or {})),
+                                  STUBCORE_INPUT_LOG=log,
+                                  **({"DIATOM_INPUT_SCRIPT_WAIT": f"{at[0]}:{go}"} if at else {}),
+                                  **(stub_env or {})),
                          stdout=stdout, stderr=subprocess.DEVNULL)
     for _ in range(600):
         if os.path.exists(sock): break
@@ -86,6 +97,15 @@ def session(name, script, polls, run_extra="", lines_out="", stub_env=None, out=
 
     pump(30, "READY")
     s.sendall(f"RUN\tcore={STUB}{run_extra}\n{lines_out}".encode())
+    if at:
+        end = time.time() + 120
+        while frames_logged(log) < at[0] and time.time() < end:
+            pump(0.05)
+        s.sendall(f"{at[1]}\n".encode())
+        while at[2] not in open(out).read() and time.time() < end:
+            pump(0.05)
+        open(go, "w").close()
+        polls += frames_logged(log) - at[0]
     # However slowly this machine runs it: the script counts polls, one a
     # frame, and a fixed wait ended before the script did on a CI runner
     end = time.time() + 120
@@ -177,6 +197,14 @@ got, pads = session("r3-pill", ";".join(["10:select", "24:"]), 40, "\tmenu=r3", 
                     dict(SLOW, DIATOM_HOLD_LOG="1"), f"{TMP}/r3.out")
 check("menu=r3: SELECT held shows no pill",
       not any("diatom: menu hold " in l for l in open(f"{TMP}/r3.out")), None)
+
+# SETMENU as the game runs, the two buttons that asked for it still held
+got, pads = session("live", ";".join(["10:start", "12:start+select", "50:", "60:select", "76:"]), 95, "", "",
+                    dict(SLOW, DIATOM_HOLD_LOG="1"), f"{TMP}/live.out", at=(25, "SETMENU\tmenu=select", "diatom: MENU is select too"))
+holds = [l.split("diatom: menu hold ", 1)[1].strip() for l in open(f"{TMP}/live.out") if "diatom: menu hold " in l]
+check("SETMENU menu=select: SELECT held after it opens the menu, once, and the hold that asked opens none",
+      paused(got) == 1, [l for l in got if l.startswith("PAUSED")])
+check("SETMENU menu=select: one pill, the later hold's", [h.split()[0] for h in holds] == ["on", "off"], holds)
 
 if fails:
     print(f"menubutton: {len(fails)} FAILED")

@@ -20,7 +20,8 @@
 #define PORT_RETURN  "/tmp/zyperos_port_return"
 
 enum { PM_SHOT_RUNNING = 1, PM_SHOT_NONET = 2, PM_SHOT_NOPYTHON = 4, PM_SHOT_INSTALLED = 8,
-       PM_SHOT_REPAIR = 16, PM_SHOT_FAILED = 32, PM_SHOT_CARD = 64 };
+       PM_SHOT_REPAIR = 16, PM_SHOT_FAILED = 32, PM_SHOT_CARD = 64,
+       PM_SHOT_NEEDS = 128 };
 
 /* What main.c uses of it; each is described where it is defined */
 extern int g_pm_shot;

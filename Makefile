@@ -2032,6 +2032,11 @@ check-lstick:
 check-card2-walk: native
 	@python3 tools/card2-walk-check.py
 
+# A port that runs on PortMaster with no PortMaster on the card, in the real
+# launcher (tools/port-needs-check.py): its install page, saying why
+check-port-needs: native
+	@python3 tools/port-needs-check.py
+
 # PortMaster's ports on the second card (tools/pmcard-check.py): launch.sh's
 # run_port with stand-ins gives PortMaster that card's folder, and in the
 # real launcher Storage and PortMaster's details page turn the one answer

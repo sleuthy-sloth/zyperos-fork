@@ -977,6 +977,46 @@ static void quit_stage(SDL_Renderer *r, const tour *t, uint32_t now, const tour_
 	}
 }
 
+/* Take a Screenshot (MENU and its button): the stand-in game plays, and at
+ * the chord the pop-up of a saved picture comes up at the stage's foot in
+ * small (src/notice.c's: the picture beside its two lines), as over a game.
+ * The player's own chord takes the real one, of this very screen, whose
+ * pop-up is the launcher's: the stage's goes. */
+static void shot_note(SDL_Renderer *r, float op)
+{
+	const ds_theme *t = theme();
+	const float w = 264.0f, h = 72.0f, x = (STAGE_W - w) / 2.0f;
+	/* over the button's glyphs, which stand on the stage's lower edge */
+	const float y = STAGE_H - h - 48.0f + 14.0f * (1.0f - op);
+	const float px = x + 12.0f, py = y + 12.0f, pw = 76.0f, ph = 48.0f, was = g_op;
+
+	if (op <= 0.0f) return;
+	g_op = was * op;
+	ui_lift_k(r, &(SDL_Rect){ (int)lroundf(x + g_ox), (int)lroundf(y + g_oy), (int)w, (int)h },
+	          CFG_NO_COLOR, UI_LIFT_PANEL, g_op);
+	rr(r, x, y, w, h, 20, col(rgb(t->surface), 1.0f));
+	/* the picture: the game's sky, its hill and its ground */
+	clip_push(r, px, py, pw, ph);
+	rr(r, px, py, pw, ph, 0, col(mix(SNES, 0xFFFFFF, 0.65f), 1.0f));
+	ellipse(r, px + 24, py + 48, 26, 26, col(mix(SNES, 0xFFFFFF, 0.32f), 1.0f));
+	rr(r, px, py + ph - 10, pw, 10, 0, col(mix(SNES, 0x000000, 0.5f), 1.0f));
+	clip_pop(r);
+	rr(r, px + pw + 16, y + 20, 96, 9, 4.5f, col(rgb(t->text_dim), 0.5f));
+	rr(r, px + pw + 16, y + 40, 136, 13, 6.5f, col(rgb(t->text), 0.6f));
+	g_op = was;
+}
+
+static void shot_stage(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hooks *hk)
+{
+	zoom(r, 1.0f, now, hk);
+	if (!t->done) {
+		const int tl = tour_loop_time(t, TOUR_SHOT_LOOP_MS, now);
+
+		shot_note(r, ek(TC_OUT, tl, TOUR_SHOT_KEY_AT + DS_MS_QUICK, DS_MS_MOVE)
+		             * (1.0f - ek(TC_FADE, tl, TOUR_SHOT_GONE_AT, DS_MS_FADE_OUT)));
+	}
+}
+
 /* The lock's panel in small, as src/nowplaying_screen.c's lock_panel draws
  * it: the padlock in **accent-ink**, a bar for "Locked" and one for how to
  * open it; at `op`, centered on the stage. The hold that opens it fills the
@@ -1165,6 +1205,10 @@ static void stage_inner(SDL_Renderer *r, const tour *t, uint32_t now, const tour
 		if (hk && hk->sticks) hk->sticks(hk->ctx, r, g_ox, g_oy, STAGE_W, STAGE_H, g_op, now);
 		return;
 	}
+	if (t->step == TOUR_SHOT) {
+		shot_stage(r, t, now, hk);
+		return;
+	}
 	if (t->step == TOUR_LOCK) {
 		lock_stage(r, t, now, hk);
 		return;
@@ -1197,18 +1241,23 @@ static void stage_inner(SDL_Renderer *r, const tour *t, uint32_t now, const tour
 
 /* ---- a step's frame ----------------------------------------------------------------- */
 
-/* Ten 40 x 6 segments at the top center: done **accent-ink**, current
+/* A segment a step at the top center, 40 x 6 and 8 apart, narrower where
+ * that many would pass the inset at the screen's right (the lessons' strip
+ * stands over the stage, moved right for the handheld beside it), the same
+ * in every step: done **accent-ink**, current
  * **text**, to come **track**. `cur` the lesson on, `done` its press. */
 static void progress(SDL_Renderer *r, int n, int cur, bool done)
 {
 	const ds_theme *t = theme();
-	const float left = (SCR_W - (n * 40.0f + (n - 1) * 8.0f)) / 2.0f;
+	const float room = SCR_W - 2.0f * (TOURDEV_SHIFT + DS_INSET), gap = 8.0f;
+	const float w = fminf(40.0f, floorf((room + gap) / (float)n) - gap);
+	const float left = (SCR_W - ((float)n * (w + gap) - gap)) / 2.0f;
 	int i;
 
 	for (i = 0; i < n; i++) {
 		ds_rgb c = i < cur || (i == cur && done) ? t->accent_ink : i == cur ? t->text : t->track;
 
-		rr(r, left + i * 48.0f, 32, 40, DS_BAR, 3, col(rgb(c), 1.0f));
+		rr(r, left + (float)i * (w + gap), 32, w, DS_BAR, 3, col(rgb(c), 1.0f));
 	}
 }
 
@@ -1552,7 +1601,6 @@ static void lesson(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hook
 	const tour_info *st = tour_step_info(t->step);
 	const float fade_in = tour_ease(TC_OUT, now, t->step_at, DS_MS_MOVE);
 	const int in_step = since(now, t->step_at);
-	const char *note;
 	/* The handheld's column at the left, on the Pixel 2, and the lesson
 	 * block moved right for it: everything to Zyper's corner is drawn from
 	 * g_ox = lx (src/tourdevice.h). On a wider canvas the column takes the
@@ -1594,10 +1642,15 @@ static void lesson(SDL_Renderer *r, const tour *t, uint32_t now, const tour_hook
 	g_op = fade_in;
 	glyph(r, t, t->step, 512, GLYPH_Y, now, tour_wrong_pulse(t, now));
 	lesson_words(r, UI_F_TITLE, st->title, TITLE_Y, th->text);
-	lesson_words(r, UI_F_META, t->bright == DEV_BRIGHT_MENU_VOL && st->line_fn ? st->line_fn : st->line, LINE_Y,
-	             th->text_soft);
-	note = t->done && st->note_done ? st->note_done : st->note;
-	lesson_note(r, t, now, note, th->text_dim);
+	lesson_words(r, UI_F_META, tour_line(t), LINE_Y, th->text_soft);
+	/* Settings' offer of another button comes in where a note is, in text:
+	 * it is the way on for a unit with no MENU key */
+	if (tour_other_up(t, now)) {
+		g_op = tour_ease(TC_OUT, now, tour_other_at(t), DS_MS_MOVE);
+		lesson_note(r, t, now, tour_note(t, now), th->text);
+	} else {
+		lesson_note(r, t, now, tour_note(t, now), th->text_dim);
+	}
 	g_op = 1.0f;
 	/* Zyper's corner, his bubble and "START: skip" stay where they are */
 	step_corner(r, t, now, hk);

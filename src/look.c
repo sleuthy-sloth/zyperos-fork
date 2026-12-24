@@ -176,6 +176,12 @@ static int clamp_ix(int i, int n)
 	return i >= 0 && i < n ? i : 0;
 }
 
+/* Highlight's index: one out of range is Lift, as it ships */
+static int focus_ix(int i)
+{
+	return i >= 0 && i < LOOK_FOCUSES ? i : LOOK_FOCUS_LIFT;
+}
+
 bool look_is_default(const look *l)
 {
 	return !l || (clamp_ix(l->accent, DS_ACCENTS) == 0 &&
@@ -190,7 +196,7 @@ void look_set(const look *l)
 	g_look = l ? *l : LOOK_DEFAULT;
 	g_look.accent = clamp_ix(g_look.accent, DS_ACCENTS);
 	g_look.folder = clamp_ix(g_look.folder, LOOK_FOLDERS);
-	g_look.focus = clamp_ix(g_look.focus, LOOK_FOCUSES);
+	g_look.focus = focus_ix(g_look.focus);
 	for (t = 0; t < DS_THEMES; t++) {
 		g_look.tone[t] = clamp_ix(g_look.tone[t], DS_TONES);
 		look_theme(t, DS_TONE[t][g_look.tone[t]], DS_ACCENT[g_look.accent], &g_live[t]);
@@ -239,12 +245,25 @@ int look_focus_parse(const char *word)
 
 	for (i = 0; word && i < LOOK_FOCUSES; i++)
 		if (!strcmp(FOCUS_WORD[i], word)) return i;
-	return LOOK_FOCUS_BAR;
+	return LOOK_FOCUS_LIFT;
 }
 
 const char *look_focus_word(int focus)
 {
-	return FOCUS_WORD[clamp_ix(focus, LOOK_FOCUSES)];
+	return FOCUS_WORD[focus_ix(focus)];
+}
+
+void look_keep(const look *was, const look *now, look_put put, void *ctx)
+{
+	if (now->accent != was->accent) put(ctx, "look.accent", DS_ACCENT_ID[now->accent]);
+	if (now->tone[DS_LIGHT] != was->tone[DS_LIGHT])
+		put(ctx, "look.light", DS_TONE_ID[DS_LIGHT][now->tone[DS_LIGHT]]);
+	if (now->tone[DS_DARK] != was->tone[DS_DARK])
+		put(ctx, "look.dark", DS_TONE_ID[DS_DARK][now->tone[DS_DARK]]);
+	if (now->square != was->square) put(ctx, "look.corners", now->square ? "square" : "rounded");
+	if (now->zyper_off != was->zyper_off) put(ctx, "look.zyper", now->zyper_off ? "off" : "on");
+	if (now->folder != was->folder) put(ctx, "look.folders", look_folder_word(now->folder));
+	if (now->focus != was->focus) put(ctx, "look.focus", look_focus_word(now->focus));
 }
 
 unsigned look_folder_rgb(unsigned system_rgb)

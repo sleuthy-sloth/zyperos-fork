@@ -6,8 +6,10 @@ comment and follow; developers sign in with GitHub to claim work. Someone
 with no Discord, or whose Discord refuses the message, hears of updates by
 email, through Resend (`RESEND_KEY`).
 Updates wait 10 minutes to be joined and a person gets one email in 6 hours at
-most. Signing in by email goes the same way, at most 40 links a day; with no
-`RESEND_KEY` both need `SEND_EMAIL` "on" (Cloudflare's Email Service). A new
+most. A comment tells the person who posted the item and the developers on it; a
+developer's comment tells everyone who follows it too, and one person's comments
+within an hour are one update. Signing in by email goes the same way, at most 40
+links a day; with no `RESEND_KEY` both need `SEND_EMAIL` "on" (Cloudflare's Email Service). A new
 request shows as New until a maintainer (anyone with write access to this
 repository) accepts it. A PR that says `Fixes zyperos.com/board/12` (or
 `Part of ...`) links to it; the merge and the release that has it move it to
@@ -288,6 +290,94 @@ and the timer looks at what is kept once an hour.
 GitHub does not send a webhook again by itself: after such a day, redeliver the failed
 ones (the repository's Settings > Webhooks > Recent Deliveries). Stripe does.
 
+## The day's reads
+
+The 5 million rows a day are for the whole Cloudflare account. When the Board uses them
+all, every query of the account's other Workers fails too, until midnight UTC. So the
+Board counts the rows it reads and brakes by itself. Every number and rule is in
+`src/reads.js` (`READS`):
+
+| Rows today | The Board |
+| --- | --- |
+| under 3,000,000 | as always |
+| 3,000,000 | **careful**: it reads only what a person waits for |
+| 4,000,000 | **stop**: no query at all, and it answers as "When the database refuses" says |
+
+A million rows stay for the others. The next day begins at 0, so the Board comes back
+by itself at 00:00 UTC. When D1 refuses before that, because others used the rows, each
+request that needs it is answered as "When the database refuses" says.
+
+**The count.** `guard()` gives the Worker's `env` a database that counts what D1 says
+each query read, at each way in: a request, the timer, Zyper's forms. A form of query
+that it does not know is refused, not left uncounted: use `all()`, `run()`, `first()`
+or `batch()`. The sum is one setting for each UTC day, `rows_read:<date>`, kept for 30
+days. An isolate writes what it counted as one statement, after 5,000 rows, when a step
+is reached, or 15 seconds after the first row when there are 200. It asks for the sum
+once a minute at most. When the sum cannot be read or written, for any reason, the Board
+goes on as the last one it knows says and tries again after a minute; an isolate that
+never knew one goes on as always. So the number can be too low by what isolates lost: under 200
+rows for one that ends, and at worst 5,000 and one request for one that is cut short.
+It never has what others in the account read: the other Workers, and `wrangler d1
+execute`. The account's own number is on Cloudflare's dashboard.
+
+**Careful.** Off until 00:00 UTC:
+
+- The Control Room's live updates. The page says so, and opens by hand as always.
+- The alarms and the queue in the answer to a machine's report. The report is kept, the
+  answer says why (`paused`), and it still has the decisions that were answered.
+- The MCP's `control_room`, `coordinator_rows`, `inbox` and `activity`, which tools ask
+  for again and again: they answer one sentence. `events/poll` and `events/stream` keep
+  their place and tell of everything later.
+- The timer's jobs, except the marks of removals, the handhelds' kept logs and the count
+  itself. Translations that failed, ZyperBot's reviews, the notice in the staff channel,
+  emails about updates, the README's numbers, votes that time brings in and the alarms
+  wait for the next day, and so do the daily jobs, when it is so at 09:00 UTC already.
+- The README's pictures: the last ones drawn. And the posts like yours that show as a
+  title is typed: Post still looks for them.
+
+Everything else works: the list, items, posts, comments, votes, signing in, tips, Report
+a Bug, To review and the answers in For you.
+
+**Stop.** A request that began before it goes on to its end, a minute at most, so no
+step is cut in the middle.
+
+The Control Room says the day's number at its foot, with when the next step comes at the
+last hour's rate and how many writes made the number (few of them on a day of much use
+would mean that isolates lose their counts, and D1 has a limit for writes as well), and `control_room` has it as `reads_today`. The alarm **The day's
+reads run out** is amber from 2,400,000 and red from the first step.
+
+## Days and time zones
+
+A day on a page is the reader's: "In today", the bars of the last days, Tips' days and
+months, "yesterday", a date with no clock. `src/zone.js` has the zone and the days.
+The zone is, in this order:
+
+1. The cookie `zy_zone`. On a page of a person who is signed in (it has the bell), the
+   script writes the name of the browser's zone in it, and nothing else. The server takes
+   only a name that the runtime knows. A visitor gets no such cookie.
+2. The zone that Cloudflare finds for the connection (`request.cf.timezone`): for a
+   person's first page, and for a visitor's page that is not kept.
+3. UTC.
+
+So a person's first page has the connection's days. Behind a VPN that can be the zone of another
+country, until the next page: the page is not read again for it, except the Control
+Room, whose stamp has the zone. Clock times are the browser's from the start, since the
+script writes them (`timeTag` in `src/when.js`).
+
+- **What is kept has times, not days.** The Control Room's two kept values are one for
+  every viewer. `line()` counts them by the days of the zone it is given, so a zone
+  reads no more rows. GitHub is asked for the merges of the days that the last read did
+  not have whole, one search of one day as a rule; the finished days are kept from it.
+- **A page kept for visitors has no zone in its key**, and nothing of one zone in it.
+  There `zone()` is UTC, and a day in words is a `<time data-day>` (`dayTag`) that says
+  the full time in UTC until the script writes "yesterday" over it.
+- **UTC by need**: the database's daily limit (`src/reads.js`), because D1 counts so.
+  The Control Room says when that count starts again, as a clock time.
+- **Neither**: ZyperBot's daily limit, and the limits of posts, comments and files. They
+  count the last 24 hours, so no day begins for them.
+- **Tools and JSON keep UTC**: `control_room` says so (`days`, `reads_today.day`), the
+  times are ISO, and `day` in `/board/tips/latest.json` is a day of UTC.
+
 ## Files with a comment, and logs
 
 The comment box takes up to 3 pictures, 1 video and log files with one button (`fileKind`
@@ -359,7 +449,7 @@ requests, Build slots, Merge train, main, Test builds, Testers, Release). Each
 has a number against a limit, a lamp, and a mode: Auto (it runs alone), Assist
 (a tool does it and a person says yes) or Manual (a person does it). Over the
 line is what waits for the maintainer who looks ("For you", below), under it are
-eighteen alarms, the machines and a log. The stations, the alarms and the log
+nineteen alarms, the machines and a log. The stations, the alarms and the log
 only read; For you answers what the Board itself can answer. An open page follows
 the Board within seconds (Live, below). The rules (limits, lamps, alarms, an item's stage) are
 `src/control-room.js`; the words and the page are `src/pages/control-room.js`.
@@ -373,8 +463,8 @@ Three sources, each with its age on the page:
 - **The Board's own rows**, read as the page is drawn.
 - **GitHub**, in one read kept for a minute (`githubState` in `src/github.js`,
   `settings.control_room_github`): the open pull requests with their checks,
-  what each contributor's one waits for, the merges of the last 7 days, the
-  releases, the checks that run now. It uses `GITHUB_TOKEN`. When GitHub does
+  what each contributor's one waits for, when each merge of the last
+  days was, the releases, the checks that run now. It uses `GITHUB_TOKEN`. When GitHub does
   not answer, the last read stands and the page says how old it is; with no
   read at all, GitHub's stations show no number and the rest still shows.
 - **A maintainer's machine**, for what only it knows: its build slots and
@@ -461,8 +551,8 @@ comes from elsewhere is told, not waited for:
   begins to wait for a person and when that wait ends; a build queue's script can call it when a job
   starts or ends, in the background, so the job does not wait for it.
 
-**Rows read.** D1's free plan gives 5 million rows read a day for the whole Board,
-and past that every read fails until midnight UTC. So what the line takes from the
+**Rows read.** D1's free plan gives 5 million rows read a day for the whole
+account ("The day's reads", above, says how the Board stops before that). So what the line takes from the
 Board's own tables is kept as one value (`keptBoard` in `src/control-room.js`,
 `settings.control_room_board`): the tables are read again only after a write to one
 of them, which triggers count in `changes` (`migrations/0038_reads.sql` and
@@ -502,9 +592,9 @@ list and a version's page are sorted in the Worker.
 The Control Room's page asks for nothing while its tab is hidden, and once when it
 shows again. A machine's report alone makes no read of the tables: the page is made
 from the kept value, about 145 rows, and 1,130 after a change of a table. A day of 24 busy
-hours, with 10 of them watched, is 1.58 million rows (`VISIBLE` in
+hours, with 10 of them watched, is 1.62 million rows (`VISIBLE` in
 `test/budget.test.js`). It counts the page's most, one whole read a minute; with
-one in 3 minutes, as was measured, it is 1.13 million. What is left to save, with
+one in 3 minutes, as was measured, it is 1.16 million. What is left to save, with
 what it costs on that Board:
 
 - **The Control Room's page after a change**, 0.68 million a day at most: each open
@@ -794,7 +884,7 @@ tool and the reason, never what the tool was given. A title and a branch have 12
 at most, a folder 200, `refused_what` 120, `recap` 400, `ask` 200, a model 60, an app 40, and there
 are 4 answers of 40 at most.
 
-The eighteen alarms are kept over time (`src/alarms.js`, tables `alarms` and
+The nineteen alarms are kept over time (`src/alarms.js`, tables `alarms` and
 `alarm_notes`): when each went on and off, who handles it and what they wrote.
 Which alarm is on is only the line's rule in `src/control-room.js`;
 `recordAlarms` there writes the changes: on the Board's timer, before
@@ -818,7 +908,7 @@ answered }`, never the words): the script keeps them in `decisions.json`, so a
 watcher can tell the session. The keys of the alarms: `queue`, `held`,
 `gates`, `checks`, `conflicts`, `contributors`, `review`, `flaky`, `bot`,
 `reporter`, `disk`, `machine`, `label`, `unplanned`,
-`asks`, `lost`, `device`, `kept`.
+`asks`, `lost`, `device`, `kept`, `reads`.
 
 The same line is the MCP's `control_room` tool, for a maintainer's coding tool:
 what waits for this maintainer (`for_you`: `{ id, kind, rank, since, who,

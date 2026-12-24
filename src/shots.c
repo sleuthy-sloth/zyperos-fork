@@ -319,6 +319,7 @@ static void gm_said_preview(app *a, int k)
 int shot_controls = -1;
 int shot_hotkeys = -1, shot_hk_scope = -1, shot_hk_capture, shot_hk_key = -1;
 const char *shot_menu_button;
+bool shot_no_menu_key;
 int shot_stickcal = -1;
 /* --glyph-warm: the button faces a long session has opened asked for first
  * (src/ui.c, button_font), so a shot shows a glyph as it is drawn after an
@@ -415,7 +416,8 @@ int shot_osd_boost;              /* ... +CELLS: the boost open past the top */
  * a press of the wrong button KEY, MS ago; --fn-volume the Pixel 2's keys,
  * whose brightness is MENU+VOL. --tour-pick N [MS]: in a choice step, the
  * focus moved to choice N MS ago (default long since); --tour-music a card
- * with menu music, so the strip counts its step. --tour-ids: the handheld's
+ * with menu music, so the strip counts its step. --tour-other stick|select:
+ * Settings landed by the stick's press or SELECT held, not MENU. --tour-ids: the handheld's
  * keys each in a color of its own (td_ids), each color said on stderr
  * ("TOUR-ID: l2 047df8"), so a check reads where the drawing puts a key. */
 int shot_tour = -2;          /* -2 none, -1 the skip message */
@@ -423,6 +425,7 @@ int shot_tour_ms = 2000, shot_tour_done = -1;
 int shot_tour_wrong = -1, shot_tour_wrong_ms = 300;
 int shot_tour_pick = -1, shot_tour_pick_ms = 5000;
 int shot_tour_held = -1;
+int shot_tour_other = -1;    /* 1 the stick's press, 0 SELECT held */
 bool shot_tour_music;
 bool shot_tour_ids;
 int shot_fn_volume;
@@ -2240,10 +2243,11 @@ static void shot_compose_once(app *a)
 	if (shot_collect_delete) collect_delete_preview(a);
 	if (shot_gm_said >= 0) gm_said_preview(a, shot_gm_said);
 	if (shot_collect_said >= 0) collect_said_preview(a, shot_collect_said);
-	/* --zip-said: a zip whose game Diatom cannot unpack, said under its name */
+	/* --zip-said: a zip whose game Diatom cannot unpack, or (--zip-damaged)
+	 * whose bytes are not the ones it was made of, said under its name */
 	if (shot_zip_said && a->view[a->sys_cursor].list.count > 0)
 		result_preview(a, a->view[a->sys_cursor].list.items[a->view[a->sys_cursor].cursor].title,
-		               T(S_LAUNCH_ZIP_METHOD));
+		               T(shot_zip_said == 2 ? S_LAUNCH_GAME_DAMAGED : S_LAUNCH_ZIP_METHOD));
 	if (g_p8_said_shot >= 0) p8_said_shot(a, g_p8_said_shot);
 	if (shot_controls >= 0 && (shot_press != SHOT_SWAP || shot_pressed)) {
 		menu_row rows[CTL_MAX_ROWS];
@@ -3507,6 +3511,8 @@ static void shot_tour_draw(app *a)
 		tour_set_empty(&t, no_games(a));
 		/* The sticks step where the handheld has it, and in its own shot */
 		tour_set_sticks(&t, plat_stick_tuning_here() || t.step == TOUR_STICKS);
+		tour_other_from(&t);
+		if (shot_tour_other >= 0) tour_pose_other(&t, shot_tour_other);
 		if (t.step == TOUR_STICKS) {
 			const int stage = shot_stickcal >= SCS_REST && shot_stickcal <= SCS_RIGHT_HOLD ? shot_stickcal : SCS_LEFT;
 

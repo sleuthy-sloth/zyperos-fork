@@ -179,7 +179,7 @@ def highlight(f):
         assert r.returncode == 0, (tag, args, r.stderr[-1500:])
         return Image.open(file).convert('RGBA'), r.stderr
     one('first')
-    for style in ('border','lift','none'):
+    for style in ('bar','border','lift','none'):
         db = sqlite3.connect(str(base/'userdata/zyperos.db'))
         db.execute("insert or replace into settings(key,value) values('look.focus',?)", (style,))
         db.commit(); db.close()

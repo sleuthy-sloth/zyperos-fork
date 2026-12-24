@@ -626,16 +626,18 @@ static char d_errcode[24];
 const char *plat_resident_error(void) { return d_errcode; }
 
 /* An ERROR line that came before RUNNING: a core that would not load says
- * why (code=core_load, diatom/src/corefail.h) and the launcher keeps it for
- * the shelf to say. Any other refusal is left to the log. */
+ * why (code=core_load, diatom/src/corefail.h), and so does a game whose zip
+ * is damaged (code=rom_unreadable, why=damaged), and the launcher keeps it
+ * for the shelf to say. Any other refusal is left to the log. */
 static void d_note_start_error(const char *line)
 {
 	plat_start_error e;
 
 	memset(&e, 0, sizeof e);
 	d_field(line, "code", e.code, sizeof e.code);
-	if (strcmp(e.code, "core_load") != 0) return;
 	d_field(line, "why", e.why, sizeof e.why);
+	if (strcmp(e.code, "core_load") != 0 &&
+	    (strcmp(e.code, "rom_unreadable") != 0 || strcmp(e.why, "damaged") != 0)) return;
 	d_field(line, "name", e.name, sizeof e.name);
 	d_field(line, "version", e.version, sizeof e.version);
 	d_field(line, "msg", e.core, sizeof e.core);

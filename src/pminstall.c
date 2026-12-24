@@ -110,7 +110,7 @@ static float frac(unsigned long long a, unsigned long long b)
 static void install_key(su_page *p, const pm_view *v, const char *label)
 {
 	if (!v->network && !v->offline)
-		snprintf(p->line, sizeof p->line, "%s", T(S_UPDATE_NEED_WIFI_DOWNLOAD));
+		snprintf(p->line, sizeof p->line, "%s", T(S_PORTMASTER_NEED_WIFI));
 	else
 		key(p, "A", label, SUA_DOWNLOAD);
 }
@@ -132,6 +132,17 @@ static void error_words(const pm_status *st, char *buf, size_t n)
 	case PM_ERR_RELEASE:  snprintf(buf, n, "%s", T(S_PORTMASTER_ERR_RELEASE)); break;
 	default:              snprintf(buf, n, "%s", T(S_PORTMASTER_ERR_INTERNAL)); break;
 	}
+}
+
+/* "Star Farm needs PortMaster": why the page opened on a port. What of its
+ * name does not fit the line is cut by its characters */
+static void needs_line(const pm_view *v, char *buf, size_t n)
+{
+	size_t room = n - strlen(T(S_PORTMASTER_NEEDED)), len = strlen(v->needs);
+
+	if (len >= room) len = room - 1;
+	while (len > 0 && ((unsigned char)v->needs[len] & 0xC0) == 0x80) len--;
+	snprintf(buf, n, T(S_PORTMASTER_NEEDED), (int)len, v->needs);
 }
 
 /* "Version 2026.06.23-0015 · installed": the PortMaster on the card, which a
@@ -188,7 +199,9 @@ void pm_page_build(const pm_view *v, su_page *p, char notes[PM_NOTES][120], int 
 			note(notes, nnotes, T(S_PORTMASTER_REINSTALL_KEEPS));
 			note(notes, nnotes, T(S_PORTMASTER_REINSTALL_RESETS));
 		} else {
-			note(notes, nnotes, T(S_PORTMASTER_POINT_STORE));
+			/* Opened on a port: which one waits for it, first */
+			if (v->needs) needs_line(v, notes[(*nnotes)++], sizeof notes[0]);
+			else note(notes, nnotes, T(S_PORTMASTER_POINT_STORE));
 			note(notes, nnotes, T(S_PORTMASTER_POINT_FILES));
 		}
 	}
@@ -209,6 +222,13 @@ void pm_page_build(const pm_view *v, su_page *p, char notes[PM_NOTES][120], int 
 			have_line(v, p->sub, sizeof p->sub);
 		} else {
 			snprintf(p->sub, sizeof p->sub, "%s", T(S_PORTMASTER_FROM));
+			if (v->needs) {
+				/* A on a port with no PortMaster on the card: the
+				 * reason in full where the points go */
+				p->notes = false;
+				*nnotes = 0;
+				needs_line(v, p->warn, sizeof p->warn);
+			}
 		}
 		if (!v->network && !v->offline) p->line[0] = 0;
 		install_key(p, v, T(rep ? S_PORTMASTER_REINSTALL : S_PORTMASTER_INSTALL));

@@ -23,7 +23,12 @@ bool startfail_message(const plat_start_error *e, char *out, size_t n)
 	const char *slash;
 
 	if (n) out[0] = '\0';
-	if (!e || strcmp(e->code, "core_load") != 0) return false;
+	if (!e) return false;
+	if (!strcmp(e->code, "rom_unreadable") && !strcmp(e->why, "damaged")) {
+		snprintf(out, n, "%s", T(S_LAUNCH_GAME_DAMAGED));
+		return true;
+	}
+	if (strcmp(e->code, "core_load") != 0) return false;
 	slash = strrchr(e->core, '/');
 	shown(core, sizeof core, slash ? slash + 1 : e->core);
 	shown(name, sizeof name, e->name);

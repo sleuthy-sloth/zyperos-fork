@@ -99,7 +99,6 @@ check says so and fails, as a check that cannot run is not a pass.
 """
 import argparse
 import base64
-import contextlib
 import http.server
 import importlib.util
 import json
@@ -129,23 +128,6 @@ def check(ok, what):
     print(('  ok: ' if ok else '  FAIL: ') + what, flush=True)
     if not ok:
         failures += 1
-
-
-@contextlib.contextmanager
-def scratch(prefix):
-    """A temp folder, removed afterwards however long Chrome takes to let go:
-    its helper processes can still write into the profile here for a moment
-    after the browser has exited, and TemporaryDirectory's removal then
-    failed the check (seen under make check's parallel run, 2026-11-06)"""
-    path = tempfile.mkdtemp(prefix=prefix)
-    try:
-        yield path
-    finally:
-        for _ in range(50):
-            shutil.rmtree(path, ignore_errors=True)
-            if not os.path.exists(path):
-                break
-            time.sleep(0.1)
 
 
 class Page:
@@ -209,8 +191,7 @@ class Page:
         return bool(self.js(expr))
 
     def close(self):
-        self.browser.terminate()
-        self.browser.wait()
+        rs.end_chrome(self.browser, self.profile)
 
 
 class Server:
@@ -1126,7 +1107,7 @@ def main():
     # make check-portal has just built it; run alone, this builds it once
     if not (ROOT / 'build-native/portal-serve').is_file():
         subprocess.run(['make', '-s', 'build-native/portal-serve'], cwd=ROOT, check=True)
-    with scratch('zyperos-portal-check-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='zyperos-portal-check-') as temporary:
         base = Path(temporary)
         card, web = base / 'card', base / 'web'
         rs.portal_card(card)
@@ -1838,7 +1819,7 @@ def main():
                 page.until("location.href === 'about:blank'")
                 server.stop()
                 server = relay.to(Server(card, web, 'usb', 'update=off'))
-                page.js('history.back(), true')
+                page.dt.back()
                 back = page.until("location.href.startsWith('http') && document.readyState === 'complete'")
                 check(back and (page.js("window.__kept !== true") or page.until(ASKED)) and
                       page.js(f"{names}.every((n) => n === 'USB File Transfer')"),

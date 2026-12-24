@@ -8,6 +8,8 @@ shows a strip at whole multiples of its size with image-rendering: pixelated,
 so it is sharp on any screen.
 
     walk   walking, 12 frames, one for each cell the ground goes by
+    run    running, 26 frames, one for each cell the ground goes by: a paw goes
+           10.45 cells back while it is down, 0.4 of a step (RUN's reach there)
     stand  standing, his tail wagging, 8 frames
     fly    flying in his cape, 6 frames of its ripple
 
@@ -46,12 +48,13 @@ int main(void)
 	printf("%d %d\n", ZY_BODY_COLS, ZY_BODY_ROWS);
 	/* A whole step is 2 of phase; the wag and the ripple go by the clock */
 	for (i = 0; i < ZY_WALK_CELLS; i++) put(&(zy_body_pose){ .phase = i * 2.0f / ZY_WALK_CELLS, .gait = ZY_BODY_WALK, .squash = 1, .pant = 0.8f, .wag = 0.6f }, (unsigned)(i * 285.6f / ZY_WALK_CELLS));
+	for (i = 0; i < 26; i++) put(&(zy_body_pose){ .phase = i * 2.0f / 26, .gait = ZY_BODY_RUN, .squash = 1, .ear = 0.4f, .pant = 1, .wag = 0.6f }, (unsigned)(i * 285.6f / 26));
 	for (i = 0; i < 8; i++) put(&(zy_body_pose){ .gait = ZY_BODY_STAND, .squash = 1, .pitch = 0.2f, .wag = 1, .pant = 0.8f }, (unsigned)(i * 285.6f / 8));
 	for (i = 0; i < 6; i++) put(&(zy_body_pose){ .squash = 1, .pitch = 0.3f, .ear = 1, .pant = 0.8f, .fly = 1, .rock = -0.35f, .cape = 1, .cape_fly = 1 }, (unsigned)(i * 166.7f / 6));
 	return 0;
 }
 """
-STRIPS = (("walk", 12), ("stand", 8), ("fly", 6))
+STRIPS = (("walk", 12), ("run", 26), ("stand", 8), ("fly", 6))
 
 
 def strips():

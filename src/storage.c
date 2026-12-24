@@ -2459,12 +2459,28 @@ static void refresh2(st_store *w, const job2 *j)
 	if (!w->cancel) atomic_fetch_add(&g_walks2, 1);
 }
 
+#ifdef ZYPEROS_DESK
+/* The walk of the second card held at its beginning while the file
+ * ZYPEROS_STORAGE_HOLD names is there, or until it is stopped: the card
+ * pulled out while it is read, at no chance of the walk ending first
+ * (tools/storage-walk-check.py) */
+static void walk_held(const st_store *w)
+{
+	const char *hold = getenv("ZYPEROS_STORAGE_HOLD");
+
+	while (hold && *hold && !w->cancel && !access(hold, F_OK)) usleep(5000);
+}
+#endif
+
 static void *worker2(void *arg)
 {
 	job2 *j = arg;
 	st_store *w = j->w;
 
 	walk_behind();
+#ifdef ZYPEROS_DESK
+	walk_held(w);
+#endif
 	refresh2(w, j);
 	job2_free(j);
 	walk_done(w);

@@ -1,0 +1,12 @@
+{
+ "Every check of ZyperOS, and what it holds. Run one with make and its name.": "Toutes les vérifications de ZyperOS et ce qu'elles contrôlent. Lancez-en une avec make et son nom.",
+ "Every check of ZyperOS, and what it holds. Run one with <code class=\"nb\">make</code> and its name. This table is made from the checks' own files each time the website is built, so the newest checks can be a few merges away.": "Toutes les vérifications de ZyperOS et ce qu'elles contrôlent. Lancez-en une avec <code class=\"nb\">make</code> et son nom. Ce tableau est généré à partir des fichiers des vérifications à chaque construction du site, les plus récentes peuvent donc avoir quelques fusions de retard.",
+ "How to use it": "Comment l'utiliser",
+ "All of them": "Toutes les vérifications",
+ "Type a word in the field to find the checks that read what you changed: a file's name, a screen, a handheld.": "Saisissez un mot dans le champ pour trouver les vérifications qui lisent ce que vous avez modifié : le nom d'un fichier, un écran, une console.",
+ "Terminal": "Terminal",
+ "Before a pull request, run <code class=\"nb\">make preflight</code>. <a href=\"/docs/contributing/pull-requests/\">Contributing to ZyperOS</a> says what else a pull request needs.": "Avant une pull request, lancez <code class=\"nb\">make preflight</code>. <a href=\"/docs/contributing/pull-requests/\">Contribuer à ZyperOS</a> indique ce qu'il faut d'autre à une pull request.",
+ "Filter the checks": "Filtrer les vérifications",
+ "Check": "Vérification",
+ "What it holds": "Ce qu'elle contrôle"
+}

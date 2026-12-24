@@ -414,6 +414,7 @@ static bool (*g_menu_take)(in_button b);
 static void (*g_menu_run)(in_state *st, in_button b);
 static inengine g_in;
 static void (*g_battery)(void);
+static void (*g_own_menu)(void);
 /* MENU's stand-in (plat_menu_as), kept for an engine made again */
 static in_button g_menu_as = IN_NONE;
 
@@ -430,6 +431,12 @@ void plat_in_battery(void (*fn)(void))
 	g_in.battery = fn;
 }
 
+void plat_in_own_menu(void (*fn)(void))
+{
+	g_own_menu = fn;
+	g_in.own = fn;
+}
+
 /* The engine for the profile in force: the host build's can change with
  * --device before the first poll */
 static inengine *engine(void)
@@ -437,6 +444,7 @@ static inengine *engine(void)
 	if (g_in.p != plat_profile()) {
 		g_in.take = g_menu_take;
 		g_in.battery = g_battery;
+		g_in.own = g_own_menu;
 		ie_init(&g_in, plat_profile());
 		g_in.menu_as = g_menu_as;
 	}

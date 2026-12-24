@@ -6,6 +6,7 @@
 // in the order the occurrences are sent.
 import { NOTE } from "./tools.js";
 import { unlimited } from "../limits.js";
+import { saving, midnight } from "../reads.js";
 
 export const EVENTS_EXT = "io.modelcontextprotocol/events";
 const NAME = "board.activity";
@@ -75,6 +76,8 @@ export async function eventsPoll(env, person, p) {
   const s = start(p);
   if (s.error) return s;
   const until = settled(env);
+  // While the day's reads are saved (src/reads.js) nothing is looked for: the cursor stays, so nothing is missed
+  if (!s.fromNow && await saving(env)) return { events: [], cursor: enc(s.cur), truncated: s.truncated, hasMore: false, nextPollMs: midnight(Date.now()) - Date.now() };
   if (s.fromNow) return { events: [], cursor: enc({ t: until, s: "" }), truncated: false, hasMore: false, nextPollMs: 60000 };
   const max = Math.min(100, Math.max(1, Number(p.maxEvents) || 50));
   const rows = await after(env, person.id, s.cur, until, max + 1);
@@ -117,13 +120,14 @@ export async function eventsStream(env, person, p, rpcId) {
       while (Date.now() < end) {
         await new Promise(r => setTimeout(r, Math.min(tick, Math.max(1, end - Date.now()))));
         const until = settled(env);
-        const rows = await after(env, person.id, cur, until, 100);
+        // While the day's reads are saved it keeps its place, and tells of what came when they are not
+        const paused = await saving(env), rows = paused ? [] : await after(env, person.id, cur, until, 100);
         for (const x of rows) {
           cur = { t: x.at, s: x.sid };
           await note("notifications/events/event", { ...occurrence(env, x), cursor: enc(cur) });
           quietSince = Date.now();
         }
-        if (rows.length < 100) cur = { t: Math.max(cur.t, until), s: cur.t >= until ? cur.s : "" };
+        if (!paused && rows.length < 100) cur = { t: Math.max(cur.t, until), s: cur.t >= until ? cur.s : "" };
         if (Date.now() - quietSince >= hb) { await note("notifications/events/heartbeat", { cursor: enc(cur) }); quietSince = Date.now(); }
       }
       await send({ jsonrpc: "2.0", id: rpcId, result: { resultType: "complete", _meta: meta } });

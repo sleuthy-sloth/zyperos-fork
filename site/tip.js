@@ -105,12 +105,17 @@
   const SIGNS = { USD: '$', EUR: '€', BRL: 'R$ ' };
   const add = (to, tag, text) => { const e = to.appendChild(document.createElement(tag)); if (text) e.textContent = text; return e; };
   const DAY = 86400000;
-  const when = (day, today) => {
-    const n = Math.round((today - Date.parse(day)) / DAY);
-    return n <= 0 ? t('today') : n === 1 ? t('yesterday') : new Date(day).toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  // A tip's date. The list has each tip's day of UTC and no time, so the page
+  // cannot tell its reader's today from yesterday, and says neither. Where UTC
+  // is a day ahead of the reader, a tip of this evening has tomorrow's day: it
+  // came on the reader's own today, and has that date
+  const dateOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const when = (day, now) => {
+    const own = dateOf(now);
+    return new Date(day > own ? own : day).toLocaleDateString(document.documentElement.lang, { month: 'short', day: 'numeric', timeZone: 'UTC' });
   };
   const fill = (tips, count) => {
-    const today = Date.parse(new Date().toISOString().slice(0, 10));
+    const now = new Date(), today = Date.parse(now.toISOString().slice(0, 10));
     const days = tips.map(t => t.day).filter(Boolean).sort();
     // A quiet month: the names stay, the days go
     const dated = days.length && today - Date.parse(days[days.length - 1]) <= 30 * DAY;
@@ -120,7 +125,7 @@
       icon.src = `/pixel/icons/${ICONS[i % ICONS.length]}.png`;
       icon.alt = '';
       add(who, 'b', tip.anonymous ? t('Anonymous') : tip.name);
-      const small = [tip.monthly && t('each month'), dated && tip.day && when(tip.day, today)].filter(Boolean).join(', ');
+      const small = [tip.monthly && t('each month'), dated && tip.day && when(tip.day, now)].filter(Boolean).join(', ');
       if (small) add(who, 'small', small);
       add(li, 'strong', (SIGNS[tip.currency] || tip.currency + ' ') + (Number.isInteger(tip.amount) ? tip.amount : tip.amount.toFixed(2)));
       if (tip.words) add(li, 'q', tip.words);
@@ -130,21 +135,192 @@
       b.textContent = t('{count} tips so far.', { count: count.toLocaleString(document.documentElement.lang) });
       wall.querySelector('.tip-wall-head p').prepend(b, ' ');
     }
-    const belt = wall.querySelector('.tip-belt');
-    belt.replaceChildren(row);
+    const belt = wall.querySelector('.tip-belt'), track = document.createElement('div');
+    track.append(row);
+    belt.replaceChildren(track);
     wall.hidden = false;
-    // The row again until it is wider than the widest window, then all of it
-    // once more: the belt moves by half and starts over with no gap
-    const again = Math.max(1, Math.ceil(Math.max(screen.width, innerWidth) / row.scrollWidth)) * 2;
-    for (let i = 1; i < again; i++) { const c = row.cloneNode(true); c.setAttribute('aria-hidden', 'true'); belt.append(c); }
-    // 48px a second, the pace Zyper walks at on it (tip.css, .walks)
-    const pace = () => { belt.style.animationDuration = `${belt.scrollWidth / 2 / 48}s`; };
-    pace();
-    addEventListener('resize', pace);
+    treadmill(belt, track, row, tips.length);
+  };
+
+  // The row is a belt that goes round, by itself or by hand, and Zyper walks on
+  // it. One number moves both, the px the belt goes in a frame (to the left is
+  // more), so his paws stay where they are on the cards
+  const treadmill = (belt, track, row, cards) => {
+    const zyper = wall.querySelector('.tip-wall-head .zyper-side'), strip = add(zyper, 'i');
     const hold = wall.querySelector('.tip-hold');
-    hold.addEventListener('click', () => {
-      const held = belt.classList.toggle('held');
-      hold.setAttribute('aria-pressed', held);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const OWN = 48; // px a second, the belt by itself
+    // How he goes, slow to fast: his strip (tip.css) and its frames, one for
+    // each cell of ground in a whole step; the cells a second where he changes
+    // up from it, and down to the one before; how fast his legs keep up with the
+    // belt, and the most they go on a faster one: no more than the 60 frames a
+    // second a screen shows, so every one of a step is seen, in order
+    const GAITS = [['stands', 8, 2], ['walks', 12, 45, 1, 45, 54], ['runs', 26, Infinity, 32, 50, 60]];
+    for (const name of ['stand', 'run']) new Image().src = `/pixel/zyper-side/${name}.png`; // there before he needs them
+    let turn = 0, at = 0, cell = 3;     // one row's width, where the belt is in it, px in a cell
+    let speed = OWN, pace = OWN;        // px a second: let go, and as it really moves
+    let pull = 0, push = 0, soft = .08; // px still to go from a wheel or a key, how fast, over how long
+    let grip = null, over = false, keyed = false, held = false;
+    let way = 1, since = 0, step = 0, shown = -1; // his place in GAITS, less than 0 to the left
+    let legs = OWN / 3, owed = 0;                 // cells a second they go, and still to go of his first whole step in a run
+    let going = 0, last = 0, seen = false;
+
+    // How much of the way to go in dt seconds, to get there softly in about t
+    const near = (dt, t) => 1 - Math.exp(-dt / t);
+    const draw = () => { track.style.transform = `translate3d(${-at}px, 0, 0)`; };
+    const face = to => {
+      const [was, frames] = GAITS[Math.abs(way)], [name, next] = GAITS[Math.abs(to)];
+      // On from the same part of the step, or the frame most like him standing
+      step = way ? step / frames * next : next / 4;
+      legs *= Math.sign(to * way); // from a stand, from nothing; turned round, the other way
+      if (Math.abs(to) !== 2) owed = 0;
+      else if (Math.abs(way) !== 2) owed = next;
+      way = to;
+      shown = -1;
+      zyper.classList.replace(was, name);
+      if (to) zyper.style.transform = to < 0 ? 'scaleX(-1)' : '';
+    };
+    const walk = (now, dt, move) => {
+      pace += (move / dt - pace) * near(dt, .04);
+      // He sets off at once. He changes, turns or stops only when the belt has
+      // gone so for a moment, and until then he steps back with it
+      const cells = Math.abs(pace) / cell;
+      let to = Math.abs(way);
+      while (cells > GAITS[to][2]) to++;
+      while (to && cells < GAITS[to][3]) to--;
+      to *= Math.sign(pace);
+      const early = owed > 0 && Math.abs(to) !== 2; // too soon to stop running
+      const change = to !== way && !early && (!way || now - since > (!to ? 200 : to * way < 0 ? 120 : 80));
+      if (change) face(to);
+      if (change || to === way) since = now;
+      if (!way) return;
+      const [, frames, , , keep, most] = GAITS[Math.abs(way)], on = Math.sign(way);
+      let go;
+      if (cells <= keep && !early) {
+        go = move * on / cell;
+        legs = pace * on / cell;
+      } else {
+        // More than his legs can do, or his first step in a run to end: their
+        // own pace, up to it and down from it softly
+        const own = keep + (most - keep) * near(cells - keep, most - keep);
+        legs += ((early ? GAITS[1][2] : own * Math.sign(pace) * on) - legs) * near(dt, .1);
+        go = legs * dt;
+      }
+      step += go;
+      owed -= go;
+      const frame = (Math.floor(step) % frames + frames) % frames;
+      if (frame !== shown) strip.style.transform = `translateX(${-100 * frame / frames}%)`;
+      shown = frame;
+    };
+    const frame = now => {
+      // After a stop or a hidden tab it goes on from where it was
+      const dt = Math.max(.001, Math.min(last ? .05 : .016, (now - last) / 1000));
+      const goal = held || over || keyed || grip ? 0 : OWN;
+      let move = pull;
+      last = now;
+      if (grip && grip.moved) pull = push = speed = 0;
+      else {
+        speed += (goal - speed) * near(dt, grip ? .08 : .4);
+        if (!goal && Math.abs(speed) < 1) speed = 0;
+        push += (pull / soft - push) * near(dt, soft / 4);
+        if (Math.abs(pull) < .3 && Math.abs(push) < 3) pull = push = 0;
+        pull -= push * dt;
+        move = (speed + push) * dt;
+      }
+      at = ((at + move) % turn + turn) % turn;
+      draw();
+      walk(now, dt, move);
+      going = 0;
+      if (goal || speed || pull || way) run();
+      else last = pace = 0;
+    };
+    const run = () => {
+      if (!seen || calm.matches) last = 0;
+      else if (!going) going = requestAnimationFrame(frame);
+    };
+
+    // The row again until a window's width of it is left at the end of the
+    // first: there the belt starts over, with no gap
+    const measure = () => {
+      const before = turn;
+      turn = row.getBoundingClientRect().width || 1;
+      at = before ? at / before * turn : 0;
+      while ((track.children.length - 1) * turn < innerWidth) {
+        const copy = row.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        track.append(copy);
+      }
+      cell = +getComputedStyle(zyper).getPropertyValue('--k') || cell;
+      draw();
+    };
+    // Reduced motion: a plain row that scrolls (tip.css), and he stands
+    const settle = () => {
+      belt.scrollLeft = 0;
+      if (calm.matches) { grip = null; speed = pull = push = pace = 0; belt.classList.remove('pulled'); if (way) face(0); }
+      run();
+    };
+    measure();
+    settle();
+    addEventListener('resize', measure);
+    calm.addEventListener('change', settle);
+    new IntersectionObserver(seens => { seen = seens[seens.length - 1].isIntersecting; run(); }).observe(wall);
+
+    hold.addEventListener('click', () => { held = !held; hold.setAttribute('aria-pressed', held); run(); });
+    belt.addEventListener('pointerenter', e => { over = e.pointerType !== 'touch'; run(); });
+    belt.addEventListener('pointerleave', () => { over = false; run(); });
+    belt.addEventListener('focus', () => { keyed = belt.matches(':focus-visible'); run(); });
+    belt.addEventListener('blur', () => { keyed = false; run(); });
+
+    belt.addEventListener('pointerdown', e => {
+      if (calm.matches || e.button || !e.isPrimary) return;
+      grip = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      pull = 0;
+      belt.setPointerCapture(e.pointerId);
+      run();
+    });
+    belt.addEventListener('pointermove', e => {
+      if (!grip || e.pointerId !== grip.id) return;
+      const x = grip.x - e.clientX;
+      if (grip.moved) pull += x;
+      else {
+        if (Math.abs(x) < 4 || Math.abs(x) < Math.abs(grip.y - e.clientY)) return;
+        grip.moved = true;
+        pull = 0;
+        belt.classList.add('pulled');
+        getSelection().removeAllRanges();
+      }
+      grip.x = e.clientX;
+      run();
+    });
+    const letGo = e => {
+      if (!grip || e.pointerId !== grip.id) return;
+      if (grip.moved) speed = Math.max(-4000, Math.min(4000, pace));
+      grip = null;
+      belt.classList.remove('pulled');
+      run();
+    };
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) belt.addEventListener(end, letGo);
+    // A press pulls the belt and selects nothing; two still select a word
+    belt.addEventListener('mousedown', e => { if (!calm.matches && !e.button && e.detail < 2) e.preventDefault(); });
+    belt.addEventListener('dragstart', e => e.preventDefault());
+
+    // Sideways, or Shift and a wheel. Up and down is the page's
+    belt.addEventListener('wheel', e => {
+      const x = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+      if (calm.matches || e.ctrlKey || Math.abs(x) <= (e.shiftKey ? 0 : Math.abs(e.deltaY))) return;
+      e.preventDefault();
+      pull += x * [1, 16, innerWidth][e.deltaMode];
+      soft = .08;
+      run();
+    }, { passive: false });
+    // A card for each press, and on and on while the key is down
+    belt.addEventListener('keydown', e => {
+      const to = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!to || calm.matches || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      pull = (e.repeat ? 0 : pull) + to * turn / cards;
+      soft = .25;
+      run();
     });
   };
   fetch('/board/tips/latest.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.tips.length) fill(d.tips, d.count); }).catch(() => {});

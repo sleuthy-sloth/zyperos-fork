@@ -95,24 +95,28 @@ jobs:
       - name: make check-simulator check-qemu-image check-libco
         run: make check-simulator check-qemu-image check-libco
 
-  # The suite's one line on a pull request, green only when every part and
-  # the Mac's checks passed (the name the single job had, so "check" still
-  # means the whole suite). Run whatever the parts did, a cancelled run too:
+  # The suite's one line on a pull request, green only when every Linux part
+  # passed (the name the single job had). check-macos is not in it and shows
+  # its own result: GitHub can go hours with no Mac to give (five on
+  # 2026-12-23, then cancelled), and that is no fault of the pull request's.
+  # The Mac's checks are not lost by it: the merge train runs the whole suite
+  # on a Mac, those three with it, before it moves main
+  # (tools/merge-train.py). Run whatever the parts did, a cancelled run too:
   # a skipped job reads as passed to whatever looks at conclusions alone, so
   # a part that failed, was cancelled or never ran makes this red, never
   # absent.
   check:
-    needs: [check-linux, check-macos]
+    needs: [check-linux]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: every part of make check passed
         env:
-          PARTS: ${{ needs.check-linux.result }} ${{ needs.check-macos.result }}
+          PARTS: ${{ needs.check-linux.result }}
         run: |
           echo "the parts: $PARTS"
-          test "$PARTS" = "success success"
+          test "$PARTS" = "success"
 
   # The device files the suite never compiles: the launcher's for the
   # GKD Pixel 2 and the TrimUI Brick with their profiles, and Diatom's ports,
