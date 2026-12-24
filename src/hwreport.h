@@ -32,6 +32,9 @@ typedef struct {
 	/* The memory and the swap, hw_memory_from's line, "" where unread (the
 	 * host): whether a port that ran out of memory had zram to go to */
 	char memory[256];
+	/* The rate the memory runs at, hw_memory_rate_from's line, "" where
+	 * unread (the host): how fast every game's memory is */
+	char memory_rate[128];
 #ifdef ZYPEROS_KIT_BUILD
 	/* A test kit's (src/kit.h): the PMIC's registers as its kernel's
 	 * regmap shows them, "addr: value" a line, "" where unread; and the
@@ -71,6 +74,18 @@ void hw_memory_from(const char *meminfo, const char *swaps, const char *zcomp,
 
 /* The same, from the files where it runs; "" on the host */
 void hw_memory_text(char *out, size_t n);
+
+/* The memory's rate as one line of the report, into out (n bytes), from its
+ * devfreq device's files' text: cur_freq and available_frequencies in Hz,
+ * and governor. "528 MHz (steps 528, performance)"; "333 MHz, NOT at its top
+ * step, 528 MHz (...)" where the driver did not move it; and with no driver
+ * for it (cur ""), that it runs as the loader set it, a rate no file says. */
+void hw_memory_rate_from(const char *cur, const char *steps, const char *governor,
+                         char *out, size_t n);
+
+/* The same, from the kernel's devfreq device of the memory where it runs (the
+ * RK3326's dmc, the H700's mbus); "" on the host */
+void hw_memory_rate_text(char *out, size_t n);
 
 /* The input devices' names from /proc/bus/input/devices' text, into out
  * (max of them): the number found */

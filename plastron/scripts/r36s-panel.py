@@ -395,6 +395,17 @@ CHARGE_VOLTAGE = {
     'R36 Ultra X': (4200, 'its cell is a 3.7 V one, full at 4.2 V, where its stock tree says 4.35 V'),
 }
 
+# Clone boards whose RAM's type is known: the one rate its memory runs at, in
+# MHz, a step of its stock tree that is on. The clone tree leaves the DMC off,
+# so the memory of any other board stays at the 333 MHz the DDR init blob
+# leaves it at (docs/devices/r36s.md, "The DDR's rate"). One step, as the
+# genuine R36S's, so it switches once a start and never after. The R36 Ultra
+# X's is LPDDR3 (the chip's print, SK hynix H9CCNNN8GTAL), and its stock tree
+# asks for 528 MHz in use; its 666 MHz step is left out.
+MEMORY_MHZ = {
+    'R36 Ultra X': 528,
+}
+
 # ---- --clone: a clone board's overlay ---------------------------------------
 #
 # The R36S clone boards wire the panel's reset and power, the sticks' enable
@@ -618,6 +629,30 @@ def battery_of(st, charger, refuse, model=None):
             '};', '']
 
 
+def memory_of(st, refuse, model):
+    """The memory's overlay lines: the one step MEMORY_MHZ gives the board, at
+    its stock tree's voltage; none for a board that is not in it"""
+    if model not in MEMORY_MHZ:
+        return [], []
+    hz = MEMORY_MHZ[model] * 1000000
+    dmc = next(iter(st.find(lambda n: n.compatible('rockchip,px30-dmc') and n.on())), None)
+    table = dmc and st.by_phandle.get((dmc.u32s('operating-points-v2') or [0])[0])
+    if not table or st.by_phandle.get((dmc.u32s('center-supply') or [0])[0]) is None:
+        refuse('its stock tree runs no memory driver')
+    step = next((k for k in table.kids if k.on() and k.u32s('opp-hz') == [0, hz]), None)
+    if step is None:
+        refuse('its stock tree has no %d MHz step on for its memory' % MEMORY_MHZ[model])
+    return (['', '\tclone_dmc_opp_table: opp-table-dmc-clone {',
+             '\t\tcompatible = "operating-points-v2";', '',
+             '\t\topp-%d {' % hz,
+             '\t\t\topp-hz = /bits/ 64 <%d>;' % hz,
+             '\t\t\topp-microvolt = <%d>;' % step.u32s('opp-microvolt')[0],
+             '\t\t};', '\t};'],
+            ['/* Its memory at %d MHz, as its stock tree runs it (MEMORY_MHZ), not the loader\'s 333 */' % MEMORY_MHZ[model],
+             '&dmc {', '\tcenter-supply = <&vdd_logic>;',
+             '\toperating-points-v2 = <&clone_dmc_opp_table>;', '\tstatus = "okay";', '};', ''])
+
+
 def clone_main(args):
     sticks_src = None
     if '--sticks' in args:
@@ -789,6 +824,7 @@ def clone_main(args):
         from_hp = False
 
     battery = battery_of(st, charger, refuse, model)
+    memory_table, memory = memory_of(st, refuse, model)
 
     # Its lights: the clone tree's red one, and its blue one if it has it
     lights = [None] * len(CLONE_LIGHTS.get(model, ()))
@@ -832,6 +868,7 @@ def clone_main(args):
                 '\t\treset-gpios = ' + gpio_cells(RK915_ENABLE[:2] + (1,)),
                 '\t\tpost-power-on-delay-ms = <200>;',
                 '\t};']
+    dts += memory_table
     dts += ['};', '']
     dts += ['/* Its panel, on its own reset and power */',
             '&internal_display {', '\tcompatible = "rocknix,generic-dsi";']
@@ -945,6 +982,7 @@ def clone_main(args):
                 '\t};', '};', '',
                 '&led_pins {', '\trockchip,pins = <%d %d 0 &pcfg_pull_none>, <%d %d 0 &pcfg_pull_none>;\t/* %s and %s, GPIOs */' % (
                     CLONE_RED_LED[:2] + blue[:2] + (pin_name(CLONE_RED_LED), pin_name(blue))), '};', '']
+    dts += memory
     dts += battery
     dtc_overlay(dts, dst)
     print('r36s-panel: %s: %s: reset %s, power %s, sticks %s, %s, %d init commands, %dx%d' % (

@@ -171,6 +171,25 @@ mount_data() {
 	mount -t exfat -o noatime $DATA $MOUNT
 }
 
+# The memory's rate, for the kernel's log and so for every log pack: what it
+# runs at now, and that it is not the rate asked for when the driver could
+# not move it. A driver that did not start, or a board whose tree leaves it
+# off, leaves the memory where the loader set it, and the start goes on
+# there. The shell's own words alone, no process: this is in the start's path.
+memory_said() {
+	local now= steps= top=
+	{ read -r now < $DMC/cur_freq; } 2> /dev/null
+	{ read -r steps < $DMC/available_frequencies; } 2> /dev/null
+	for top in $steps; do :; done
+	if [ -z "$now" ]; then
+		echo "memory: no driver for its rate, left at the loader's"
+	elif [ "$now" = "${top:-$now}" ]; then
+		echo "memory: at $((now / 1000000)) MHz"
+	else
+		echo "memory: STAYS at $((now / 1000000)) MHz, the driver did not take it to $((top / 1000000))"
+	fi > ${KMSG:-/dev/kmsg}
+}
+
 start() {
 	# The DDR at its top rate and held there, before the card's first work:
 	# the first boot's partition and copy (ZyperOS's, a minute or more), or
@@ -188,7 +207,8 @@ start() {
 	# (9-px2-px30-dmc-boot-rate.patch): its simple_ondemand had moved the
 	# DDR to 328 MHz before this ran, where some Pixel 2s crashed on cold
 	# starts (2026-11-21 to 26). Kept here for a kernel that does not.
-	echo performance > /sys/class/devfreq/dmc/governor 2> /dev/null
+	echo performance > ${DMC:=/sys/class/devfreq/dmc}/governor 2> /dev/null
+	memory_said
 	# The card read ahead 2 MB at a time rather than 128 KB, before anything
 	# after this reads it, as on the Brick (its /etc/init.d/brick), where it
 	# took 40-90 ms off ZyperOS's start. A built-in, so no process for it

@@ -132,7 +132,7 @@ check(all(hz != LOADER_HZ for hz, _ in have) and len(have) == 1,
       "datapart's one move")
 
 with open(DATAPART) as f:
-    check("echo performance > /sys/class/devfreq/dmc/governor" in f.read(),
+    check("echo performance > ${DMC:=/sys/class/devfreq/dmc}/governor" in f.read(),
           "datapart sets performance, which moves the DDR to the step")
 check('board/px2/rootfs-overlay"' in read(DEFCONFIG), "the R36S's root has the Pixel 2's datapart")
 

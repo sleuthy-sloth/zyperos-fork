@@ -3,8 +3,10 @@
 #include "hwreport.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #ifdef __linux__
+#include <dirent.h>
 #include <sys/klog.h>
 #endif
 
@@ -34,6 +36,7 @@ size_t hwreport_build(const hw_facts *f, char *out, size_t n)
 	PUT("  Graphics: %s\n", or_dash(f->gpu_user));
 	PUT("  Wi-Fi: %s\n", or_dash(f->wifi));
 	if (f->memory[0]) PUT("  Memory: %s\n", f->memory);
+	if (f->memory_rate[0]) PUT("  Memory rate: %s\n", f->memory_rate);
 	if (f->closed_total >= 0)
 		PUT("  Closed files: %d of %d\n", f->closed_present, f->closed_total);
 	if (f->leds[0]) PUT("  LEDs: %s\n", f->leds);
@@ -180,6 +183,62 @@ void hw_memory_text(char *out, size_t n)
 		text_of("/sys/block/zram0/comp_algorithm", zcomp, sizeof zcomp);
 		text_of("/sys/block/zram0/mm_stat", zmm, sizeof zmm);
 		hw_memory_from(meminfo, swaps, zcomp, zmm, out, n);
+	}
+#endif
+}
+
+void hw_memory_rate_from(const char *cur, const char *steps, const char *governor,
+                         char *out, size_t n)
+{
+	long long now = cur ? strtoll(cur, NULL, 10) : 0, top = 0, hz;
+	const char *p = steps ? steps : "";
+	char *end, list[64] = "";
+	size_t at = 0;
+
+	if (!n) return;
+	out[0] = 0;
+	if (now <= 0) {
+		snprintf(out, n, "as the loader set it, no driver moves it");
+		return;
+	}
+	for (; (hz = strtoll(p, &end, 10)) > 0 && end != p; p = end) {
+		int k = snprintf(list + at, sizeof list - at, " %lld", (hz + 500000) / 1000000);
+
+		if (k > 0 && (size_t)k < sizeof list - at) at += (size_t)k;
+		if (hz > top) top = hz;
+	}
+	at = (size_t)snprintf(out, n, "%lld MHz", (now + 500000) / 1000000);
+	if (at < n && top && now / 1000000 < top / 1000000)
+		at += (size_t)snprintf(out + at, n - at, ", NOT at its top step, %lld MHz",
+		                       (top + 500000) / 1000000);
+	if (at < n && list[0])
+		snprintf(out + at, n - at, " (steps%s, %.*s)", list,
+		         governor && *governor ? (int)strcspn(governor, "\n") : 1,
+		         governor && *governor ? governor : "-");
+}
+
+void hw_memory_rate_text(char *out, size_t n)
+{
+	if (!n) return;
+	out[0] = 0;
+#ifdef __linux__
+	{
+		char path[320], cur[32] = "", steps[256] = "", governor[32] = "";
+		DIR *d = opendir("/sys/class/devfreq");
+		struct dirent *e;
+
+		while (d && (e = readdir(d)))
+			if (strstr(e->d_name, "dmc") || strstr(e->d_name, "mbus")) {
+				snprintf(path, sizeof path, "/sys/class/devfreq/%s/cur_freq", e->d_name);
+				text_of(path, cur, sizeof cur);
+				snprintf(path, sizeof path, "/sys/class/devfreq/%s/available_frequencies", e->d_name);
+				text_of(path, steps, sizeof steps);
+				snprintf(path, sizeof path, "/sys/class/devfreq/%s/governor", e->d_name);
+				text_of(path, governor, sizeof governor);
+				break;
+			}
+		if (d) closedir(d);
+		hw_memory_rate_from(cur, steps, governor, out, n);
 	}
 #endif
 }

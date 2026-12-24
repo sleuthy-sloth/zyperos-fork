@@ -20,6 +20,15 @@
 		reset-gpios = <&gpio0 2 1>;	/* gpio0 PA2, active low */
 		post-power-on-delay-ms = <200>;
 	};
+
+	clone_dmc_opp_table: opp-table-dmc-clone {
+		compatible = "operating-points-v2";
+
+		opp-528000000 {
+			opp-hz = /bits/ 64 <528000000>;
+			opp-microvolt = <975000>;
+		};
+	};
 };
 
 /* Its panel, on its own reset and power */
@@ -295,6 +304,13 @@
 		nvmem-cells = <&cpu_id>;
 		nvmem-cell-names = "soc-id";
 	};
+};
+
+/* Its memory at 528 MHz, as its stock tree runs it (MEMORY_MHZ), not the loader's 333 */
+&dmc {
+	center-supply = <&vdd_logic>;
+	operating-points-v2 = <&clone_dmc_opp_table>;
+	status = "okay";
 };
 
 /* Its battery and charging: its cell is a 3.7 V one, full at 4.2 V, where its stock tree says 4.35 V (CHARGE_VOLTAGE) */

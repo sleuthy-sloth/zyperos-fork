@@ -107,6 +107,26 @@ done
 	ok "px2: the repair's report on the card says why it ran" ||
 	bad "px2: the report: $(cat "$T/mnt/card-check.txt" 2> /dev/null)"
 
+# The memory's rate in the kernel's log (the RK3326's datapart): at the step
+# the driver has, left at the loader's by a driver that could not move it, and
+# with no driver at all; the start goes on in each
+said() { # CUR STEPS, "" for no driver
+	rm -rf "$T/dmc" "$T/kmsg"
+	[ -z "$1" ] || { mkdir "$T/dmc"; echo "$1" > "$T/dmc/cur_freq"; echo "$2" > "$T/dmc/available_frequencies"; }
+	(DATAPART_TEST=1 KMSG=$T/kmsg DMC=$T/dmc
+	 . "$ROOT/plastron/buildroot/board/px2/rootfs-overlay/etc/init.d/datapart"
+	 memory_said) 2>&1
+	echo "rc=$? $(cat "$T/kmsg")"
+}
+for c in "528000000|528000000|memory: at 528 MHz" \
+         "786000000|328000000 666000000 786000000 |memory: at 786 MHz" \
+         "333000000|528000000|memory: STAYS at 333 MHz, the driver did not take it to 528" \
+         "||memory: no driver for its rate, left at the loader's"; do
+	want=${c##*|}; cur=${c%%|*}; steps=${c#*|}; steps=${steps%|*}
+	got=$(said "$cur" "$steps")
+	[ "$got" = "rc=0 $want" ] && ok "px2: $want" || bad "px2: '$got', not '$want'"
+done
+
 rm -rf "$T"
 if [ $fails -gt 0 ]; then
 	echo "check-datapart: $fails failed"

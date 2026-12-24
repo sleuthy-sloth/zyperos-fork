@@ -44,6 +44,7 @@ static inline void hwf_common(hw_facts *f)
 {
 	snprintf(f->gpu_user, sizeof f->gpu_user, "%s", hw_gl());
 	hw_memory_text(f->memory, sizeof f->memory);
+	hw_memory_rate_text(f->memory_rate, sizeof f->memory_rate);
 #ifdef __linux__
 	{
 		static char devices[16384];

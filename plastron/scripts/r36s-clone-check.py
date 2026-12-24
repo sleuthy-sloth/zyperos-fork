@@ -107,7 +107,9 @@ BOTH = LEFT + ['invert-absrx', 'invert-absry']
 # board/r36s/dts/rk3326-rk915.dtsi sets the slot up. One with buttons on
 # other lines than the clone tree's names them (keys, by their node there),
 # and one that charges below what its stock tree says, the voltage (volts,
-# r36s-panel.py's CHARGE_VOLTAGE); quiet: its panel's start sequence goes out
+# r36s-panel.py's CHARGE_VOLTAGE); one whose memory runs past the loader's 333
+# MHz, its one rate in MHz and that step's voltage (memory, MEMORY_MHZ
+# there), and no other board's overlay turns the DMC on; quiet: its panel's start sequence goes out
 # with the clock lane at rest (r36s-panel.py's VENDOR_LINK).
 # A board whose stock tree names the red light alone (red: bat_low_gpio on
 # gpio0 PC1) names it on its light, with led-goes-dark: Color has Red and Off.
@@ -221,7 +223,7 @@ BOARDS = {
     'ultrax': dict(stock='R36 Ultra X/Stock', name='R36 Ultra X', vendor=True,
                    sticks_tree='r36ultrax/rk3326-r36ultrax-linux.dtb', slot=False, wifi=P('gpio0 PA1'),
                    reset=P('gpio3 PD3'), switch=P('gpio2 PA4'), rail=None, sticks=P('gpio2 PB3'),
-                   amp=P('gpio3 PA7'), card=AMPLIFIED, mah=3587, volts=4.2, init=160,
+                   amp=P('gpio3 PA7'), card=AMPLIFIED, mah=3587, volts=4.2, memory=(528, 975000), init=160,
                    mode='62000 1024,90,80,80 768,16,8,8',
                    keys=dict(sw13=P('gpio3 PD2'), sw20=P('gpio3 PA0'), sw21=P('gpio3 PA6')),
                    jack_proof='its line low with nothing in it, high with a plug (a tester\'s log, 2026-12-24)'),
@@ -586,6 +588,21 @@ def check_overlay(oid, b):
     if b.get('volts'):
         check(bat is not None and bat.u32s('constant-charge-voltage-max-microvolt') == [int(b['volts'] * 1000000)],
               'charged to %.2f V' % b['volts'])
+    dmc = o.by.get('dmc')
+    if b.get('memory'):
+        table = o.by['/'].at('opp-table-dmc-clone')
+        check(dmc is not None and dmc.text('status') == 'okay'
+              and o.refs.get((dmc.path, 'center-supply'), {}).get(0) == 'vdd_logic'
+              and table is not None and dmc.u32s('operating-points-v2') == table.u32s('phandle')
+              and memory_steps(table) == [b['memory']],
+              'its memory at %d MHz and %.3f V, its one step' % (b['memory'][0], b['memory'][1] / 1e6))
+    else:
+        check(dmc is None, 'its memory left at the loader\'s 333 MHz: no board\'s until its RAM\'s type is known')
+
+
+def memory_steps(table):
+    """A DMC table's steps that are on, (MHz, uV)"""
+    return [(k.u32s('opp-hz')[1] // 1000000, k.u32s('opp-microvolt')[0]) for k in table.kids if k.on()]
 
 
 # ---- an overlay on the built clone tree --------------------------------------
@@ -820,6 +837,19 @@ def check_applied(oid, b, base, tool):
           'the jack on gpio2 PC6, active high')
     bat = label('battery')
     check(bat.u32s('charge-full-design-microamp-hours') == [b['mah'] * 1000], 'a %d mAh battery' % b['mah'])
+    # Its memory: the DMC driver on its one step, on vdd_logic, whose range
+    # has the step's voltage; off on every other board
+    dmc, logic = label('dmc'), label('vdd_logic')
+    if b.get('memory'):
+        table = ph.get((dmc.u32s('operating-points-v2') or [0])[0])
+        check(dmc.on() and dmc.text('compatible') == 'rockchip,px30-dmc'
+              and ph.get((dmc.u32s('center-supply') or [0])[0]) is logic
+              and table is not None and memory_steps(table) == [b['memory']]
+              and logic.u32s('regulator-min-microvolt')[0] <= b['memory'][1] <= logic.u32s('regulator-max-microvolt')[0],
+              'its memory driver on, one step, %d MHz at %.3f V, in vdd_logic\'s range' % (
+                  b['memory'][0], b['memory'][1] / 1e6))
+    else:
+        check(not dmc.on(), 'its memory driver off: the loader\'s 333 MHz')
     # The parts every clone shares
     dc = root.at('/dc-charger')
     check(dc is not None and dc.on() and gp(dc, 'gpios') == SHARED['dc'] + (0,), 'the DC port: dc-charger on gpio3 PA5')

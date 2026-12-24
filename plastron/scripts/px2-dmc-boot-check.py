@@ -146,7 +146,7 @@ check(vcc_ddr is not None and "microvolt" not in vcc_ddr.split("regulator-state-
       "vcc_ddr has no voltage in the device tree, so Linux sets none on it")
 
 with open(DATAPART) as f:
-    check("echo performance > /sys/class/devfreq/dmc/governor" in f.read(),
+    check("echo performance > ${DMC:=/sys/class/devfreq/dmc}/governor" in f.read(),
           "datapart still sets the DMC's performance governor before the card's first work")
 
 if failed:
