@@ -99,10 +99,20 @@ sync_group syncfolders_group_of(const char *id);
 bool syncfolders_json(const sync_folder *f, const char *self, const char *const *peers, int npeers,
                       char *out, size_t n);
 
+/* What PPSSPP builds for the handheld it runs on, its shader caches, in the
+ * folder it keeps the PSP's saves in: made again at any start, different on
+ * every device, so two handhelds only made conflict copies of them */
+#define SYNCFOLDERS_IGNORE_PSP "/SYSTEM/CACHE"
+
 /* The folder's ignore lines (POST /rest/db/ignores), as JSON's
- * {"ignore": [...]} into `out`; false for the BIOS folder, whose lines Sync
- * writes itself (src/syncbios.h) */
-bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n);
+ * {"ignore": [...]} into `out`, before the other lines of `have` (the
+ * .stignore there now, NULL with none), which stay; false for the BIOS
+ * folder, whose lines Sync writes itself (src/syncbios.h) */
+bool syncfolders_ignores_json(const sync_folder *f, const char *have, char *out, size_t n);
+
+/* Whether `have` holds every ignore line the folder needs: a folder shared
+ * by an older version lacks the ones added since. True for the BIOS folder */
+bool syncfolders_ignores_right(const sync_folder *f, const char *have);
 
 /* A JSON string's inside for `s`, quotes not included */
 bool syncfolders_json_str(const char *s, char *out, size_t n);

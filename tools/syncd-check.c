@@ -1077,8 +1077,29 @@ int main(int argc, char **argv)
 #endif
 	TIMED("a group turned off", syncd_set_group(SG_STATES, false));
 	pass(&f, 1500);
+#ifndef SYNCD_CHECK_OLD
+	/* A folder shared before one of its ignore lines was there, as every
+	 * card's is after an update that adds one: sent once more, what its
+	 * owner wrote in it kept, the folder's config not sent again for it */
+	{
+		static const char *const gba = "POST /rest/db/ignores?folder=zyperos-saves-game-boy-advance";
+		char p[700];
+		int sent = log_count(gba, NULL);
+		FILE *o;
+
+		snprintf(p, sizeof p, "%s/Saves/Game Boy Advance/.stignore", card);
+		CHECK(sent > 0 && has_text(p, "*.zyperos-new"), "a folder's ignore lines sent with it: %d", sent);
+		if ((o = fopen(p, "w"))) { fputs("my own.txt\n", o); fclose(o); }
+		TIMED("a group turned on", syncd_set_group(SG_STATES, true));
+		for (i = 0; i < 60 && log_count(gba, NULL) == sent; i++) pass(&f, 50);
+		pass(&f, 1500);
+		CHECK(log_count(gba, NULL) == sent + 1 && has_text(p, "*.zyperos-new") && has_text(p, "my own.txt"),
+		      "a line it lacked: sent once more, its owner's own kept");
+	}
+#else
 	TIMED("a group turned on", syncd_set_group(SG_STATES, true));
 	pass(&f, 1500);
+#endif
 
 	/* A game */
 	syncd_game_begin();

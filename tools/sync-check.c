@@ -621,9 +621,27 @@ static void check_folders(void)
 		CHECK(strstr(json, "\"type\":\"staggered\"") && strstr(json, "\"maxAge\":\"2592000\"") &&
 		      strstr(json, "\"ignorePerms\":true") && strstr(json, "\"modTimeWindowS\":2") &&
 		      strstr(json, "{\"deviceID\":\"P56IOI7"), "Staggered for 30 days, exFAT's rules, shared: %s", json);
-		CHECK(syncfolders_ignores_json(&f[0], json, sizeof json) && strstr(json, "\"/library.db\"") &&
+		CHECK(syncfolders_ignores_json(&f[0], NULL, json, sizeof json) && strstr(json, "\"/library.db\"") &&
 		      strstr(json, "\"*.undo.state\"") && strstr(json, SYNCFOLDERS_IGNORE_TMP),
 		      "the states' ignores: %s", json);
+	}
+	/* The PSP's shader caches: this handheld's own, never sent. A card that
+	 * synced before the line was there gets it, its owner's lines kept */
+	{
+		sync_folder p = { "zyperos-saves-psp", "PSP", "/x", SG_SAVES }, s = { "zyperos-saves-snes", "SNES", "/y", SG_SAVES };
+
+		CHECK(syncfolders_ignores_json(&p, NULL, json, sizeof json) &&
+		      !strcmp(json, "{\"ignore\":[\"/SYSTEM/CACHE\",\"*.zyperos-new\"]}"), "the PSP's ignores: %s", json);
+		CHECK(syncfolders_ignores_json(&s, NULL, json, sizeof json) &&
+		      !strcmp(json, "{\"ignore\":[\"*.zyperos-new\"]}"), "another system's: %s", json);
+		CHECK(!syncfolders_ignores_right(&p, NULL) && !syncfolders_ignores_right(&p, "*.zyperos-new\n") &&
+		      !syncfolders_ignores_right(&p, "/SYSTEM/CACHE2\n*.zyperos-new\n") &&
+		      syncfolders_ignores_right(&p, "/SYSTEM/CACHE\r\n*.zyperos-new") &&
+		      syncfolders_ignores_right(&s, "*.zyperos-new\n"), "a card from before lacks the PSP's line alone");
+		CHECK(syncfolders_ignores_json(&p, "*.zyperos-new\n// \"mine\"\n\nSAVEDATA/OLD\n", json, sizeof json) &&
+		      !strcmp(json, "{\"ignore\":[\"/SYSTEM/CACHE\",\"*.zyperos-new\",\"// \\\"mine\\\"\",\"SAVEDATA/OLD\"]}"),
+		      "its owner's own lines kept, none twice: %s", json);
+		CHECK(!syncfolders_ignores_json(&p, "a line of its owner's", json, 40), "no room: none sent, not a part");
 	}
 	{
 		sync_folder q = { "zyperos-saves-x", "Saves \"A\"\\B", "/x", SG_SAVES };
@@ -671,7 +689,7 @@ static void check_bios(void)
 	CHECK(syncfolders_json(&f[0], "S", NULL, 0, json, sizeof json) && strstr(json, "\"ignoreDelete\":true") &&
 	      strstr(json, "\"fsWatcherEnabled\":false") && strstr(json, "\"rescanIntervalS\":0") &&
 	      strstr(json, "\"type\":\"staggered\""), "rule 4, and Sync's own scans: %s", json);
-	CHECK(!syncfolders_ignores_json(&f[0], json, sizeof json), "its ignore lines are Sync's own, not the common ones");
+	CHECK(!syncfolders_ignores_json(&f[0], NULL, json, sizeof json), "its ignore lines are Sync's own, not the common ones");
 	n = syncfolders_plan(&c, (1u << SG_SAVES), NULL, 0, NULL, 0, f);
 	CHECK(n == 0, "no Bios folder with the group off");
 	syncfolders_json(&(sync_folder){ "zyperos-states", "S", "/x", SG_STATES }, "S", NULL, 0, json, sizeof json);

@@ -1051,7 +1051,7 @@ static bool folders_apply(void)
 {
 	static sync_folder plan[SYNCFOLDERS_MAX], where[SYNCFOLDERS_MAX];
 	static char peers[SYNCD_DEVICES][SYNCD_ID], json[8192];
-	static bool changed[SYNCFOLDERS_MAX], present[SYNCFOLDERS_MAX];
+	static bool asis[SYNCFOLDERS_MAX], present[SYNCFOLDERS_MAX];
 	const char *dirs[SYNCD_SYSTEMS], *cores[8], *pp[SYNCD_DEVICES];
 	syncfolders_card c = { P_CARD, P_SHARED };
 	char my_id[SYNCD_ID], dropped[SYNCFOLDERS_MAX][SYNCFOLDERS_ID];
@@ -1074,6 +1074,7 @@ static bool folders_apply(void)
 	n = syncfolders_plan(&c, mask, dirs, nd, cores, nc, plan);
 	memcpy(where, plan, sizeof plan[0] * (size_t)n);
 	memset(present, 0, sizeof present);
+	memset(asis, 0, sizeof asis);
 	root = js_root(have, strlen(have));
 	text_add(&body, "[", 1);
 	/* What is there: the folders that are not Sync's as they are, Sync's
@@ -1106,15 +1107,14 @@ static bool folders_apply(void)
 				    js_int(mv) != SYNCFOLDERS_MIN_FREE_MB)
 					continue;   /* sent as the plan has it, below */
 			}
-			plan[k].id[0] = '\0';   /* as it is: nothing to send for it */
+			asis[k] = true;   /* as it is: nothing to send for it */
 		}
 		if (!first) text_add(&body, ",", 1);
 		text_add(&body, e.b, (size_t)(e.e - e.b));
 		first = false;
 	}
 	for (i = 0; i < n; i++) {
-		changed[i] = plan[i].id[0] != '\0';
-		if (!changed[i]) continue;
+		if (asis[i]) continue;
 		change = true;
 		syncfile_mkdirs(plan[i].path);
 		/* Bios/ going to Syncthing for the first time: every file there held
@@ -1130,13 +1130,21 @@ static bool folders_apply(void)
 	LOCK();
 	if (change && !body.bad) ok = rdo("PUT", "/rest/config/folders", body.b);
 	else if (body.bad) ok = false;
-	/* Each changed folder's ignore lines: a file Syncthing writes in the
-	 * folder (.stignore), no change of its config */
+	/* Each folder's ignore lines: a file Syncthing writes in the folder
+	 * (.stignore), no change of its config. A folder that is as the plan
+	 * has it too, when its file lacks one: a line added since that folder
+	 * was first shared */
 	for (i = 0; ok && i < n; i++) {
-		char path[256];
+		char path[SYNCFOLDERS_PATH + 16], *there;
+		size_t len = 0;
+		bool post;
 
-		if (!changed[i] || !syncfolders_ignores_json(&plan[i], json, sizeof json)) continue;
-		if (rpath(path, sizeof path, "/rest/db/ignores?folder=", plan[i].id, NULL, NULL)) rdo("POST", path, json);
+		snprintf(path, sizeof path, "%s/.stignore", plan[i].path);
+		there = syncfile_read(path, 1 << 16, &len);
+		post = (!asis[i] || !syncfolders_ignores_right(&plan[i], there)) &&
+		       syncfolders_ignores_json(&plan[i], there, json, sizeof json);
+		free(there);
+		if (post && rpath(path, sizeof path, "/rest/db/ignores?folder=", plan[i].id, NULL, NULL)) rdo("POST", path, json);
 	}
 	if (ok) {
 		bool bios = false;

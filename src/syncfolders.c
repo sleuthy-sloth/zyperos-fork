@@ -161,18 +161,85 @@ bool syncfolders_json(const sync_folder *f, const char *self, const char *const 
 	return w >= 0 && (size_t)w < n - k;
 }
 
-bool syncfolders_ignores_json(const sync_folder *f, char *out, size_t n)
+/* The ignore lines a folder needs, a NULL after the last */
+static const char *const *ignores_of(const sync_folder *f)
 {
-	int w;
+	/* The library is a live database of this card's (Favorites and Play
+	 * Time go apart, src/synclists.h); the undo slot is the state before
+	 * this handheld's last load, nobody else's */
+	static const char *const states[] = { "/library.db", "/library.db-*", "*.undo.state", "*.undo.bmp",
+	                                      SYNCFOLDERS_IGNORE_TMP, NULL };
+	static const char *const psp[] = { SYNCFOLDERS_IGNORE_PSP, SYNCFOLDERS_IGNORE_TMP, NULL };
+	static const char *const others[] = { SYNCFOLDERS_IGNORE_TMP, NULL };
+	size_t l = strlen(f->id);
+
+	if (f->group == SG_STATES) return states;
+	/* The PSP's saves, its Roms folder's name ending in PSP or (PSP) */
+	return f->group == SG_SAVES && l > 4 && !strcmp(f->id + l - 4, "-psp") ? psp : others;
+}
+
+/* The next line of `*p` into `out`, its end trimmed; false after the last.
+ * One too long for `out` comes cut, and `*whole` says so */
+static bool line_next(const char **p, char *out, size_t n, bool *whole)
+{
+	size_t l, k;
+
+	if (!*p || !**p) return false;
+	l = k = strcspn(*p, "\n");
+	while (k && ((*p)[k - 1] == '\r' || (*p)[k - 1] == ' ' || (*p)[k - 1] == '\t')) k--;
+	*whole = k < n;
+	if (k >= n) k = n - 1;
+	memcpy(out, *p, k);
+	out[k] = '\0';
+	*p += l + ((*p)[l] == '\n');
+	return true;
+}
+
+static bool line_in(const char *have, const char *want)
+{
+	char line[512];
+	bool whole;
+
+	while (line_next(&have, line, sizeof line, &whole))
+		if (whole && !strcmp(line, want)) return true;
+	return false;
+}
+
+bool syncfolders_ignores_right(const sync_folder *f, const char *have)
+{
+	const char *const *w;
+
+	if (f->group == SG_BIOS) return true;
+	for (w = ignores_of(f); *w; w++)
+		if (!line_in(have, *w)) return false;
+	return true;
+}
+
+bool syncfolders_ignores_json(const sync_folder *f, const char *have, char *out, size_t n)
+{
+	const char *const *w, *const *want = ignores_of(f);
+	char line[512], esc[1024];
+	bool whole;
+	size_t k;
+	int l;
 
 	if (f->group == SG_BIOS) return false;
-	if (f->group == SG_STATES)
-		/* The library is a live database of this card's (Favorites and
-		 * Play Time go apart, src/synclists.h); the undo slot is the state
-		 * before this handheld's last load, nobody else's */
-		w = snprintf(out, n, "{\"ignore\":[\"/library.db\",\"/library.db-*\",\"*.undo.state\","
-		             "\"*.undo.bmp\",\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
-	else
-		w = snprintf(out, n, "{\"ignore\":[\"%s\"]}", SYNCFOLDERS_IGNORE_TMP);
-	return w >= 0 && (size_t)w < n;
+	l = snprintf(out, n, "{\"ignore\":[");
+	if (l < 0 || (size_t)l >= n) return false;
+	k = (size_t)l;
+	for (w = want; *w; w++) {
+		l = snprintf(out + k, n - k, "%s\"%s\"", w == want ? "" : ",", *w);
+		if (l < 0 || (size_t)l >= n - k) return false;
+		k += (size_t)l;
+	}
+	while (line_next(&have, line, sizeof line, &whole)) {
+		for (w = want; *w && strcmp(line, *w); w++) { }
+		if (*w || !line[0]) continue;
+		if (!whole || !syncfolders_json_str(line, esc, sizeof esc)) return false;
+		l = snprintf(out + k, n - k, ",\"%s\"", esc);
+		if (l < 0 || (size_t)l >= n - k) return false;
+		k += (size_t)l;
+	}
+	l = snprintf(out + k, n - k, "]}");
+	return l >= 0 && (size_t)l < n - k;
 }

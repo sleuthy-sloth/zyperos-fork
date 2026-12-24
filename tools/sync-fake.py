@@ -429,6 +429,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self.answer(200, {"global": {"name": f, "modified": c[k + "_time"], "deleted": False},
                                              "local": {}, "availability": []})
             return self.answer(404)
+        if p == "/rest/db/ignores" and method == "POST":
+            f = folders.get((q.get("folder") or [""])[0])
+            if not f:
+                return self.answer(404)
+            with open(os.path.join(f["path"], ".stignore"), "w") as ign:
+                ign.write("\n".join(json.loads(body)["ignore"]) + "\n")
+            return self.answer(200, json.loads(body))
         if p == "/rest/db/completion":
             fid, did = (q.get("folder") or [""])[0], (q.get("device") or [""])[0]
             return self.answer(200, {"completion": 100, "needItems": 0, "needDeletes": 0,
