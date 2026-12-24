@@ -23,6 +23,7 @@
 use crate::cards::Device;
 
 use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
+use std::path::Path;
 
 /// The card's file that names the handheld on the Brick's system
 pub const BRICK_BOOT_TXT: &str = "brick-boot.txt";
@@ -98,6 +99,28 @@ pub fn text(id: &str) -> String {
 /// U-Boot's env import takes it; None for none
 pub fn named_in(text: &str) -> Option<&str> {
     text.lines().filter_map(|l| l.trim().strip_prefix(KEY)).next_back().map(str::trim)
+}
+
+/// The handheld a card with `system`'s system is for, by the brick-boot.txt
+/// `text` on its boot partition: one `system`'s image carries by that line
+/// (the Brick Pro on a Brick card). None for no line, and for a name that
+/// isn't such a handheld, which the boot takes as the Brick's too. So a
+/// Brick Pro's card reads as the Brick Pro's, and an update keeps its line
+pub fn named_on(text: &str, system: Device) -> Option<Device> {
+    let d = Device::from_id(named_in(text)?)?;
+    (d.carried() && d.image() == system && board_of(d).is_none()).then_some(d)
+}
+
+/// The handheld the brick-boot.txt on a card's boot partition mounted at
+/// `root` names (named_on), None where it names none or can't be read
+pub fn on_volume(root: &Path, system: Device) -> Option<Device> {
+    named_on(&crate::cardfile::on_volume(root, BRICK_BOOT_TXT)?, system)
+}
+
+/// The same on an opened card, read in place (cardfile.rs); an error only
+/// when the card itself can't be read
+pub fn on_device<T: Read + Seek>(card: &mut T, system: Device) -> Result<Option<Device>, String> {
+    Ok(crate::cardfile::on_device(card, BRICK_BOOT_TXT)?.and_then(|text| named_on(&text, system)))
 }
 
 fn fat(e: impl std::fmt::Display) -> String {
@@ -291,6 +314,42 @@ mod tests {
         assert_eq!(written[(1 << 20) + boot.len()..], image[(1 << 20) + boot.len()..]);
         let on_card = boot_txt(&written[1 << 20..(1 << 20) + boot.len()]).unwrap();
         assert_eq!(on_card.as_deref().and_then(named_in), Some("brickpro"));
+    }
+
+    /// A card reads as the handheld its brick-boot.txt names, of those its
+    /// system's image carries by that line: the Brick Pro on a Brick card.
+    /// Nothing else is taken from the file (the boot takes no other name
+    /// either: boot-slot.cmd boots brick.dtb for a name with no tree)
+    #[test]
+    fn a_card_is_the_handheld_its_file_names() {
+        use crate::cards::dev;
+        let brick = dev("brick");
+        assert_eq!(named_on("zy_handheld=brickpro\n", brick), Some(dev("brickpro")));
+        assert_eq!(named_on("zy_handheld=brick\nzy_handheld=brickpro\n", brick), Some(dev("brickpro")), "the last line");
+        assert_eq!(named_on("", brick), None, "a Brick card's file names none");
+        assert_eq!(named_on("zy_handheld=brick\n", brick), None, "the image's own handheld is no carried one");
+        assert_eq!(named_on("zy_handheld=pixel2\n", brick), None, "another image's handheld");
+        assert_eq!(named_on("zy_handheld=nothing\n", brick), None, "a name this installer doesn't know");
+        assert_eq!(named_on("zy_handheld=brickpro\n", dev("pixel2")), None, "on another system's card");
+        assert_eq!(named_on("zy_handheld=rgb20s\n", dev("r36s")), None, "the RGB20S is named by its board's lines");
+    }
+
+    /// The same file read where the boot partition is mounted, and read in
+    /// place on a card that isn't, as an update reads it before it writes
+    #[test]
+    fn the_file_is_read_mounted_and_in_place() {
+        use crate::cards::dev;
+        let dir = std::env::temp_dir().join(format!("zyperos-carried-vol-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(on_volume(&dir, dev("brick")), None, "no file");
+        std::fs::write(dir.join(BRICK_BOOT_TXT), text("brickpro")).unwrap();
+        assert_eq!(on_volume(&dir, dev("brick")), Some(dev("brickpro")));
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        let pro = image_with(&into_boot(brick_boot(true), "brickpro").unwrap());
+        assert_eq!(on_device(&mut Cursor::new(pro), dev("brick")).unwrap(), Some(dev("brickpro")));
+        let plain = image_with(&brick_boot(true));
+        assert_eq!(on_device(&mut Cursor::new(plain), dev("brick")).unwrap(), None, "a Brick card");
     }
 
     /// The RGB20S on the R36S's image is its board there: the card gets that

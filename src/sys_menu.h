@@ -67,6 +67,13 @@
  * after this long with nothing pressed on the shelf (src/saver.h, DESIGN.md
  * 11.37). Its value is the delay, in Auto Off's words, stepped round with
  * left and right the way Auto Off is, or off. On every device. */
+/* PM_THROTTLE is Slow Down At, under LED Lights and over Storage, the last of
+ * the rows about the handheld's own hardware: the temperature at which the
+ * kernel starts to slow the chip down to cool it, the device tree's (85 C)
+ * as it ships, or 5 or 10 C over it, stepped round as Charge Limit is, A
+ * opening the three with a note under them (src/throttle.h, DESIGN.md
+ * 11.23). Only where the profile has such a trip (no_throttle): the RK3326
+ * handhelds. */
 /* PM_LIGHTS is Side Lights, under Auto Off and Charge Limit: what the battery
  * lights show (src/sidelights.h), the other row about the battery, a page of
  * switches since the side lights lab (2026-11-06). Only where the device has
@@ -131,10 +138,12 @@
  * where its tab's rows are, and into sys_menu_tab_of's switch, which the
  * compiler checks has every row (-Wswitch), and tools/menu-check.c that each
  * row is in a tab. */
-/* PM_POWER is Power Button, over Auto Off, the first of the rows about the
- * handheld going off: Press, POWER pressed turns it off, as it always has;
- * Hold, POWER held for one second (src/powerhold.h). Two choices, so A
- * switches it, as Left and Right do (1.0.6, asked for on the Discord). */
+/* PM_POWER is Power Button, over Auto Off: A opens its page, Turn On (how
+ * long POWER is held to start the handheld, where its power chip has a time
+ * to set: src/pwron.h) and Turn Off (Press, POWER pressed turns it off, as
+ * it always has, or Hold, POWER held for one second: src/powerhold.h, 1.0.6,
+ * asked for on the Discord). The row says no value: the page has two
+ * (1.1.3; until then the row was Turn Off's own, turned over in place). */
 /* PM_HOMESYS is Home Systems, under System Order: which shelves the home
  * shows, each system with games, Favorites, Recents and Collections (src/homesys.h). Its
  * value "All", or how many of them are on; A opens the page of switches
@@ -173,11 +182,14 @@ typedef enum {
 	/* Sound */
 	PM_AUDIO, PM_CHANNELS, PM_EQ, PM_SOUNDS, PM_MUSIC, PM_RUMBLE,
 	/* Connections: USB Device first, while a plug waits for its answer */
-	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_SYNC, PM_USB, PM_DEVELOPER, PM_SS, PM_RA,
+	PM_USB_WAIT, PM_WIFI, PM_BT, PM_XFER, PM_SYNC, PM_USB, PM_SS, PM_RA,
 	/* System */
 	PM_CLOCK, PM_HOURS, PM_LANGUAGE, PM_HOTKEYS, PM_STICKS, PM_FNSWITCH, PM_POWER, PM_SLEEP, PM_CHARGE,
-	PM_LIGHTS,
+	PM_LIGHTS, PM_THROTTLE,
 	PM_STORAGE, PM_UPDATE, PM_CHANNEL,
+	/* Developer Mode, System's last row (Tarik, 2026-12-19: in System, no
+	 * value on a release image, where it only opens its page) */
+	PM_DEVELOPER,
 	/* About */
 	PM_TEST, PM_ABOUT, PM_REPORT, PM_IDEA, PM_CONTROLS, PM_TOUR,
 	PM_DEVTOOLS,
@@ -208,7 +220,7 @@ typedef enum { PT_GAMES, PT_DISPLAY, PT_SOUND, PT_CONNECTIONS, PT_SYSTEM,
 #define SM_NOTE_W 760
 
 typedef enum {
-	SM_GAMES, SM_RANDOM, SM_CORE, SM_DSLANG, SM_SGB, SM_PACE, SM_SORT, SM_FAVFIRST, SM_VIEW,
+	SM_GAMES, SM_RANDOM, SM_CORE, SM_DSLANG, SM_SGB, SM_PACE, SM_COREOPTS_RESET, SM_SORT, SM_FAVFIRST, SM_VIEW,
 	SM_DISPLAY, SM_BORDER, SM_BORDER_COLOR, SM_SHADER, SM_STRENGTH, /* SM_BUTTONS, */ SM_BOXART,
 	SM_RESCAN, SM_ROWS
 } sm_row;
@@ -325,10 +337,11 @@ int sys_menu_mp4_rows(int kind, bool both, bool no_wifi, sm_mp4_row *out);
  * them all); room for a few more. Game Names (2026-11-23) made 41, and 44 was
  * room again. The two accounts in Connections made 47, and 48 is room again.
  * Report a Bug in About (1.1.2) made 49, and 52 is room again; Test This
- * Build and Suggest an Idea (1.1.2) made 51.
+ * Build and Suggest an Idea (1.1.2) made 51. Slow Down At made 52, and 56 is
+ * room again.
  * The menu runner holds MENU_RUN_ROWS (src/menu_runner.h), which must stay at
  * least this. */
-#define MENU_MAX_ROWS 52
+#define MENU_MAX_ROWS 56
 
 /* The array every caller declares must hold every row a build can produce, and
  * on 2026-09-16 it stopped: PM_ROWS went to 13 against a cap of 12 when the
@@ -368,7 +381,7 @@ _Static_assert(MENU_MAX_ROWS >= SM_ROWS, "MENU_MAX_ROWS < SM_ROWS");
  * handler. Beside the rows rather than in them: a field on menu_row would
  * have every { label, value, live } initializer warn under -Wextra. */
 typedef struct {
-	char a[24], b[CFG_STR], c[16], d[40], e[8], ch[40], sv[16];
+	char a[24], b[CFG_STR], c[16], d[40], e[8], ch[40], sv[16], th[8];
 	/* the two accounts' values: Linked as and the name */
 	char ss[96], ra[96];
 	unsigned char sound[MENU_MAX_ROWS];
@@ -428,6 +441,7 @@ typedef struct {
 	 * whether Developer Mode is on there. */
 	bool        no_developer;
 	bool        developer;
+	bool        dev_switch;   /* the row a switch (a development image's), else a page with no value */
 	/* Developer Mode off, as the Developer Mode row says it: no Developer
 	 * Tools row (PM_DEVTOOLS). False means present, as for the radios, so
 	 * a check that says nothing gets every row: a handheld with Developer
@@ -455,6 +469,9 @@ typedef struct {
 	/* No charge limit on this device's charger (plat_charge_limit_supported),
 	 * so no Charge Limit row, as no_lights is for Side Lights */
 	bool        no_charge_limit;
+	/* No slow-down trip a row can move (the profile's throttle), so no Slow
+	 * Down At row, as no_lights is for Side Lights */
+	bool        no_throttle;
 	/* The Pixel 2's USB port powers an accessory only when told (plastron's
 	 * usbrole, src/usbpower.h): USB Accessories, Ask or Automatic, under
 	 * File Transfer; no row where nothing decides that (the Brick). And
@@ -533,9 +550,11 @@ typedef struct {
 	const char *names;
 	const char *battery;    /* the corner's battery: Bars (default), Percentage or Time Left */
 	int         auto_off;    /* seconds, 0 for off */
-	bool        power_hold;  /* Power Button is Hold; false, Press */
 	int         saver;       /* the screensaver's delay, seconds, 0 for off */
 	int         charge_limit;   /* percent, 0 for Off */
+	/* Slow Down At's degrees C (src/throttle.h), its value as "85°C"; 0
+	 * for no value, which the launcher never leaves where the row is */
+	int         throttle;
 	/* Side Lights: side_lights_value's, "All on", "3 on" or "Off". NULL
 	 * reads All on, the default. A label, for the reason appearance is one. */
 	const char *lights;
@@ -607,6 +626,10 @@ typedef struct {
 	 * pace line in systems.cfg (src/pacing.h): "Smooth" or "Exact". NULL:
 	 * no such row. */
 	const char *pace;
+	/* Reset Core Settings, under them (DESIGN.md 11.65): live while the
+	 * core the system's games run on has picks of the player's for it
+	 * (coreopts_shelf_picks), quiet and passed by the cursor otherwise */
+	bool        coreopts_own;
 	int         game_count;
 	const char *dmode;
 	/* Border's value under Display (src/border.h) while the display mode

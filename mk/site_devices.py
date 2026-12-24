@@ -116,7 +116,7 @@ def png_size(path):
 
 def copy_assets(out, devices):
     for d in devices:
-        for key in ("glb", "poster", "thumb", "music"):
+        for key in ("glb", "poster", "music"):
             rel = d["model"][key]
             src = ROOT / "design/handhelds" / rel
             if not src.is_file():
@@ -185,8 +185,8 @@ def hero(out, devices):
 
 
 def cards(out, devices):
-    """Made for yours: a card for each handheld, its render, its title and
-    one line, to its own page"""
+    """Made for yours: a card for each handheld, its render (the hero's own
+    poster, so nothing more to load), its title and one line, to its page"""
     parts = []
     for d in home_order(devices):
         m = d["model"]
@@ -194,7 +194,7 @@ def cards(out, devices):
         href = f'/handhelds/{d["page"]}/' if d.get("page") else "/handhelds/"
         test = ' <span class="hh-test">In testing</span>' if d["test"] else ""
         parts.append(
-            f'<li><a class="hh-card" href="{href}"><figure><img src="{version(out, m["thumb"])}" width="{tw}" height="{th}" alt="" loading="lazy" decoding="async"></figure>'
+            f'<li><a class="hh-card" href="{href}"><figure><img src="{version(out, m["poster"])}" width="{tw}" height="{th}" alt="" loading="lazy" decoding="async"></figure>'
             f'<div><strong>{esc(d["home"]["title"])}{test}</strong><span>{esc(d["home"]["line"])}</span></div><i aria-hidden="true">→</i></a></li>')
     return "".join(parts)
 

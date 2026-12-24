@@ -7,7 +7,8 @@
 #                              "ZEQ1", a count, five signed bytes, the boost)
 #   eq-port.sh SLAVE [PLUGIN]  the port's own PCMs, on stdout
 #   eq-port.sh --after FILE    the file for the port's ALSA_CONFIG_PATH, on
-#                              stdout: a hook that loads FILE (the PCMs)
+#                              stdout: a hook that loads FILE (the PCMs;
+#                              a headset's too, bt-alsa.sh's bt_port_sound)
 #
 # The config's "default" is plug -> alsa-lib's ladspa PCM, running ZyperOS's
 # plugin (plastron's zyperos-eq, PLUGIN) -> plug -> SLAVE, the dmix every
@@ -49,8 +50,7 @@ fi
 
 if [ "${1:-}" = --after ]; then
 	cat <<CONF
-# The equalizer over this port's sound (ZyperOS's sd/zyperos/eq-port.sh):
-# its PCMs, loaded after alsa.conf's own hook (0, /etc/asound.conf)
+# This port's sound (ZyperOS's sd/zyperos/eq-port.sh): its PCMs, loaded after alsa.conf's own hook (0, /etc/asound.conf)
 @hooks.1 {
 	func load
 	files [ "${2:?eq-port.sh --after: which file}" ]

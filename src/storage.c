@@ -1208,12 +1208,8 @@ static int ports_claimed(const char *dir, const st_game_in *g, int n, const char
 
 	if (max > 0) snprintf(out[m++], PI_NAME, "PortMaster");
 	for (k = 0; k < n && ports && m < max; k++) {
-		const char *slash = strchr(g[k].file, '/');
-
 		if (strcmp(g[k].folder, folder)) continue;
-		/* A folder the shelf lists as a game of its own is that game's */
-		if (slash) snprintf(out[m++], PI_NAME, "%.*s", (int)(slash - g[k].file), g[k].file);
-		else m += pi_folders(dir, ports, np, g[k].file, out + m, max - m);
+		m += pi_folders(dir, ports, np, g[k].file, out + m, max - m);
 	}
 	free(ports);
 	return m;

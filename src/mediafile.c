@@ -121,7 +121,7 @@ bool mf_unreachable(const mf_state *st)
 	if (st->n > 0 || st->video_offer) return false;
 	for (i = 0; i < AS_SOURCES; i++) {
 		if (st->q[i] == MFQ_WAIT || st->q[i] == MFQ_ASKING) return false;
-		if (st->q[i] == MFQ_OFF) continue;
+		if (st->q[i] == MFQ_OFF || st->q[i] == MFQ_NOT_HERE) continue;
 		if (st->q[i] != MFQ_NO_ANSWER) return false;
 		asked++;
 	}

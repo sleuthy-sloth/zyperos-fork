@@ -84,6 +84,26 @@ bool usbport_held(void);
  * request written whole with the parent's id, so usbrole keeps the port a
  * device all the way. Nothing on a port that nothing holds. */
 void usbport_hand_over(void);
+/* SSH over USB (Developer Mode's switch, src/devmode.h): the port kept for a
+ * computer while the handheld is on, not only while a screen holds it. The
+ * request is written with the id of the process that started this launcher
+ * (launch.sh), which lives from the start to the power-off, so the port stays
+ * a device through a port (the launcher leaves for it), a launcher's restart
+ * and a crash; a power-off empties /run, and the next start keeps it again
+ * from the setting. A screen's hold and let-go (usbport_hold) change nothing
+ * while it is kept; Flash Drive's hand-over (usbport_hand_over) still hands
+ * it on, and usbdrive lets it go at its end, and the launcher that comes
+ * after keeps it again. Off: let go, unless a screen holds it now (then that
+ * hold stays, by this launcher's id). Nothing on a port that is not a host by
+ * default: the Pixel 2's is a device already. Said in the log. */
+void usbport_keep(bool on);
+/* Whether the port is kept for SSH over USB now */
+bool usbport_kept(void);
+/* At the launcher's start, before usbport_reset: the hold launch.sh's id
+ * has on the port (SSH over USB, kept by a launcher before this one) taken
+ * as this launcher's own, so a restart does not make the port a host for a
+ * moment. True when there was one. */
+bool usbport_keep_found(void);
 /* Whether File Transfer over the cable asks Web Portal or Flash Drive, the
  * question MENU's row asks elsewhere (DESIGN.md 11.18), in its way in's
  * place: on a port that is a host by default, where no plug question can and

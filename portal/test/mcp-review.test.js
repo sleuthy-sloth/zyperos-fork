@@ -128,7 +128,7 @@ describe("reaching the session drafts", () => {
     const h = await (await call("/board/inbox", { cookie: m })).text();
     expect(h).toContain('<a class="btn pri" href="/board/inbox/sessions">From your sessions · 1</a>');
     expect(h).not.toContain("Nothing to review");
-    expect(h).toMatch(/<a class="pill" href="\/board\/inbox">To review <b>1<\/b><\/a>/);
+    expect(h).toMatch(/<a class="pill" href="\/board\/inbox" aria-current="page">To review <b>1<\/b><\/a>/);
   });
   it("with none waiting, a quiet link still opens the page", async () => {
     const { m } = await maintTool();

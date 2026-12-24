@@ -8,8 +8,9 @@ CHECKS += check-dsbios
 check-dsbios: build-native/dsbios-check
 	@./build-native/dsbios-check
 
-build-native/dsbios-check: tools/dsbios-check.c src/dsbios.c src/dsbios.h diatom/src/statefile.c \
+build-native/dsbios-check: tools/dsbios-check.c src/dsbios.c src/dsbios.h src/statepeek.c src/statepeek.h \
+                           diatom/src/statefile.c \
                            diatom/src/statefile.h diatom/vendor/lz4/lz4.c FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -Werror -O1 -g -Idiatom/vendor/lz4 \
-	      -o $@ tools/dsbios-check.c src/dsbios.c diatom/src/statefile.c diatom/vendor/lz4/lz4.c
+	      -o $@ tools/dsbios-check.c src/dsbios.c src/statepeek.c diatom/src/statefile.c diatom/vendor/lz4/lz4.c

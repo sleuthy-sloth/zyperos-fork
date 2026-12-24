@@ -55,6 +55,32 @@ int main(void)
 	su_status_parse("", &v.st);
 	CHECK(v.st.state == SU_IDLE, "no status file is idle");
 
+	/* The system's ZyperOS with no room on the card (plastron's
+	 * zyperos.init): what it needs and what is free, until there is room */
+	v = base("state uptodate\nversion 0.1.0\ntime 1793900000\n");
+	su_room_parse("0.2.0 400000 1024\n", &v);
+	v.card_free = 230000000ull;
+	su_page_build(&v, &pg);
+	CHECK(su_no_room(&v) && !strcmp(pg.from, "0.1.0") && !strcmp(pg.to, "0.2.0") && strstr(pg.warn, "410") &&
+	      strstr(pg.warn, "230") && is(&pg, "A", "Restart Now", SUA_RESTART) && is(&pg, "B", "Back", SUA_BACK),
+	      "no room for the system's ZyperOS: said, with Restart Now");
+	v.card_free = 500000000ull;
+	su_page_build(&v, &pg);
+	CHECK(!pg.warn[0] && pg.line[0], "room made: it goes in at the next start");
+	snprintf(v.installed, sizeof v.installed, "0.2.0");
+	CHECK(!su_no_room(&v), "in, it is no news any more");
+	v = base("state available\nversion 0.3.0\ndownload 14200000\n");
+	su_room_parse("0.2.0 400000 1024", &v);
+	CHECK(!su_no_room(&v), "a newer release found comes before it");
+	v = base("state rollback\nversion 0.0.9\n");
+	su_room_parse("0.2.0 400000 1024", &v);
+	CHECK(!su_no_room(&v), "and a step back asked for");
+	v = base("state idle\n");
+	su_room_parse("", &v);
+	CHECK(!su_no_room(&v), "no file, no news");
+	su_room_parse("0.2.0", &v);
+	CHECK(!su_no_room(&v), "half a file, no news");
+
 	/* Sizes as the mock writes them */
 	su_size(14200000, buf, sizeof buf); CHECK(!strcmp(buf, "14 MB"), "14 MB");
 	su_size(6100000, buf, sizeof buf);  CHECK(!strcmp(buf, "6.1 MB"), "6.1 MB");

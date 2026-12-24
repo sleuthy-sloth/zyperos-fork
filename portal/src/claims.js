@@ -1,6 +1,8 @@
 // Claims: who works on a request. Activity (a PR, a developer comment,
 // "Still on it") keeps a claim; 14 days without any ends it, after a warning
-// at day 11. A claim on a "Needs design" request waits for a maintainer.
+// at day 11. A claim on a "Needs design" request waits for a maintainer: when
+// the design is agreed, a maintainer's own starts at once, and anyone else's
+// shows in To review until a maintainer approves it.
 import { remind } from "./asks.js";
 import { expireTickets } from "./tickets.js";
 import { html, redirect, done } from "./http.js";
@@ -8,17 +10,18 @@ import { now, requestById, setStatus, addEvent } from "./db.js";
 import { currentPerson } from "./auth/session.js";
 import { notify } from "./notify.js";
 import { page, notFound } from "./pages/layout.js";
-import { tr, en, tk } from "./i18n.js";
+import { tr, en, tk, lang, locale } from "./i18n.js";
 
 const DAY = 86400000, WARN = 11 * DAY, END = 14 * DAY;
 
 // Activity by someone on the claim, or by anyone when personId is null (a PR)
 export async function touch(db, requestId, personId = null) {
   const on = personId == null ? true : await db.prepare("SELECT 1 FROM claim_people WHERE request_id = ? AND person_id = ?").bind(requestId, personId).first();
-  if (on) await db.prepare("UPDATE claims SET last_activity = ?, warned = 0 WHERE request_id = ?").bind(now(), requestId).run();
+  // To the hour: a claim runs out after days, and each write makes every kept page old
+  if (on) await db.prepare("UPDATE claims SET last_activity = ?1, warned = 0 WHERE request_id = ?2 AND (warned = 1 OR last_activity < ?1 - 3600000)").bind(now(), requestId).run();
 }
 
-const refuse = (id, msg) => page({ title: tr("Claim"), status: 403, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` });
+const refuse = (id, msg, status = 403) => page({ title: tr("Claim"), status, body: html`<h1>${msg}</h1><p><a href="${`/board/${id}`}">${tr("Back to the request")}</a></p>` });
 async function dev(req, env, id) {
   const p = await currentPerson(req, env);
   const r = p && await requestById(env.DB, id, p.id);
@@ -33,6 +36,8 @@ export async function claim(req, env, ctx, id) {
   if (!isDev(p)) return refuse(id, tr("Developers sign in with GitHub to work on a request."));
   if (!r || r.status !== "accepted") return refuse(id, tr("This request cannot be claimed now."));
   const db = env.DB, t = now();
+  const asked = await db.prepare("SELECT c.created_at AS at FROM claims c JOIN claim_people cp ON cp.request_id = c.request_id AND cp.person_id = ? WHERE c.request_id = ? AND c.approved = 0").bind(p.id, id).first();
+  if (asked) return refuse(id, tr("Your request from {date} waits for a maintainer's approval.", { date: new Date(asked.at).toLocaleDateString(locale(lang()), { day: "numeric", month: "short", timeZone: "UTC" }) }), 409);
   // A developer holds 5 claims at a time; a maintainer runs the Board and
   // works on as many as the release needs
   if (!p.roles.has("maint")) {
@@ -52,13 +57,33 @@ export async function claim(req, env, ctx, id) {
   return done(`/board/${id}`, wait ? "claimed" : "asked");
 }
 
+const claimers = async (db, id) => (await db.prepare("SELECT pe.id, pe.name FROM claim_people cp JOIN people pe ON pe.id = cp.person_id WHERE cp.request_id = ?").bind(id).all()).results;
+// The design is agreed (toggleDesign in src/maint.js). A claim that waited for
+// it and is a maintainer's own, whichever maintainer agreed the design, has
+// nobody left to ask: it is approved, and the item is in progress, as one step
+// in its history. Anyone else's still waits for a maintainer (waitingClaims)
+const MAINT = "EXISTS (SELECT 1 FROM claim_people cp JOIN identities i ON i.person_id = cp.person_id AND i.provider = 'github' JOIN role_cache rc ON rc.github_id = i.provider_id WHERE cp.request_id = claims.request_id AND rc.role = 'maint')";
+export async function designAgreed(env, ctx, id, by) {
+  const own = await env.DB.prepare(`UPDATE claims SET approved = 1, last_activity = ? WHERE request_id = ? AND approved = 0 AND ${MAINT}
+    AND EXISTS (SELECT 1 FROM requests r WHERE r.id = claims.request_id AND r.status = 'accepted') RETURNING request_id`).bind(now(), id).first();
+  if (!own) return addEvent(env.DB, id, en("Design is agreed"), by.id);
+  const [who] = await claimers(env.DB, id);
+  await setStatus(env.DB, id, "progress", en("Design is agreed. {name} works on it", { name: who.name }), {}, who.id);
+  await notify(env, ctx, id, en("{name} is working on it.", { name: who.name }), { to: ["followers", "claimers"], actor: by.id });
+}
+// The asks to work on an item that wait for a maintainer's OK and for nothing
+// else: its design is agreed. The oldest first. CROSS JOIN: from the claims,
+// which are fewer than the accepted items
+export const waitingClaims = async db => (await db.prepare(`SELECT r.id, r.title, c.created_at AS at, (SELECT group_concat(pe.name, ', ') FROM claim_people cp JOIN people pe ON pe.id = cp.person_id WHERE cp.request_id = c.request_id) AS names
+  FROM claims c CROSS JOIN requests r ON r.id = c.request_id WHERE c.approved = 0 AND r.needs_design = 0 AND r.status = 'accepted' ORDER BY c.created_at`).all()).results;
+
 export async function approve(req, env, ctx, id) {
   const [p, r] = await dev(req, env, id);
   if (!p || !p.roles.has("maint") || !r || !WORKABLE.includes(r.status)) return notFound();
   const c = await env.DB.prepare("SELECT approved FROM claims WHERE request_id = ?").bind(id).first();
   if (!c || c.approved) return redirect(`/board/${id}`);
   await env.DB.prepare("UPDATE claims SET approved = 1, last_activity = ? WHERE request_id = ?").bind(now(), id).run();
-  const who = (await env.DB.prepare("SELECT pe.id, pe.name FROM claim_people cp JOIN people pe ON pe.id = cp.person_id WHERE cp.request_id = ?").bind(id).all()).results;
+  const who = await claimers(env.DB, id);
   const names = who.map(x => x.name).join(", ");
   await setStatus(env.DB, id, "progress", null);
   for (const w of who) await addEvent(env.DB, id, en("{name} works on it", { name: w.name }), w.id);
@@ -128,9 +153,10 @@ export async function endByMaintainer(req, env, ctx, id) {
 export async function decline(req, env, ctx, id) {
   const [p] = await dev(req, env, id);
   if (!p || !p.roles.has("maint")) return notFound();
-  const c = await env.DB.prepare("SELECT approved FROM claims WHERE request_id = ?").bind(id).first();
+  const c = await env.DB.prepare("SELECT c.approved, r.needs_design FROM claims c JOIN requests r ON r.id = c.request_id WHERE c.request_id = ?").bind(id).first();
   if (c && !c.approved) {
-    await notify(env, ctx, id, en("Not yet: #{id} needs its design agreed before work starts.", { id }), { to: "claimers", actor: p.id });
+    // With the design agreed, the design is not what the ask waits for
+    await notify(env, ctx, id, c.needs_design ? en("Not yet: #{id} needs its design agreed before work starts.", { id }) : en("Not yet: a maintainer did not approve the ask to work on #{id}.", { id }), { to: "claimers", actor: p.id });
     await dropClaim(env.DB, id);
     await addEvent(env.DB, id, en("The ask to work on it ended"));
   }
@@ -207,7 +233,7 @@ export async function workParts(env, r, p, done = "") {
   const summary = c ? `${!c.approved ? tr("{names} asked to work on it", { names: team }) : who.length === 1 ? tr("{names} works on it", { names: team }) : tr("{names} work on it", { names: team })}${prs.length ? ` · #${prList}` : ""}`
     : prs.length ? `#${prList}` : tr("Nobody works on it yet");
   const card = html`<div class="wk-who">${c ? html`<p class="who2">${who.map(w => html`<span class="av" aria-hidden="true">${first(w.name)}</span>`)}<span>${who.length === 1 ? tr("{names} works on it", { names: html`<b>${team}</b>` }) : tr("{names} work on it", { names: html`<b>${team}</b>` })}${c.approved ? html`<span class="small"> · ${tr("last activity {when}", { when: ago(c.last_activity) })}</span>` : ""}</span></p>
-${c.approved ? "" : html`<p class="wait">${tr("Asked to work on it. It needs design first, so it waits for a maintainer's OK.")}</p>`}`
+${c.approved ? "" : html`<p class="wait">${r.needs_design ? tr("Asked to work on it. It needs design first, so it waits for a maintainer's OK.") : tr("Asked to work on it. It waits for a maintainer's OK.")}</p>`}`
   : html`<p class="small">${tr("Nobody works on it yet.")}${r.status === "new" ? html` ${tr("A maintainer accepts it first.")}` : ""}</p>${r.needs_design ? html`<p class="wait">${tr("Needs design: a maintainer OKs who works on it, after the design is agreed.")}</p>` : ""}`}
 ${prs.length ? html`<p class="prs">${prs.map(x => html`<span class="pr"><a href="${`https://github.com/tarikbc/ZyperOS/pull/${x.number}`}"><b>#${x.number}</b></a> ${x.rel === "fixes" ? tr("Fixes") : tr("Part of")} <span class="chip">${PRSTATE[x.state] ? tr(PRSTATE[x.state]) : x.state}</span></span>`)}</p>` : ""}</div>
 ${looking.length ? html`<p class="small wk-int">${tr("Interested: {names}", { names: names(looking.map(w => w.name)) })}</p>` : ""}

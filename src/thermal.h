@@ -19,4 +19,17 @@
  * system's own, a fixture for a check. */
 int thermal_max_c(const char *const *types, const char *sysroot);
 
+/* Trip `trip` (trip_point_<trip>_temp) of every zone whose type is one of
+ * `types`, set to `mc` where it is not that already, so a value it holds is
+ * never written again (MENU > System > Slow Down At, src/throttle.h). The
+ * number of those zones whose trip reads `mc` after; -1 when one refused the
+ * write or could not be read, or none of those types is there. How many it
+ * wrote into *written, unless NULL. `sysroot` as thermal_max_c's. */
+int thermal_trip_set(const char *const *types, int trip, int mc, const char *sysroot, int *written);
+
+/* The degrees, in whole C, that trip is at now: the lowest of the zones whose
+ * type is one of `types`, the one that slows the chip first. -1 when none of
+ * them has one to read. `sysroot` as thermal_max_c's. */
+int thermal_trip_c(const char *const *types, int trip, const char *sysroot);
+
 #endif

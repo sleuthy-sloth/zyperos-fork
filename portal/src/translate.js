@@ -4,6 +4,7 @@
 // (tests, an outage) the text stays as written and the timer tries again.
 import { indexRequest } from "./meaning.js";
 import { editRow } from "./history.js";
+import { pagesChanged } from "./db.js";
 import { TITLE_MAX, BODY_MAX } from "./requests.js";
 import { lang, locale } from "./i18n.js";
 
@@ -47,6 +48,8 @@ export async function translateRequest(env, id) {
   const ai = { requestId: id, via: "Workers AI", kind: "translate" };
   await env.DB.batch([editRow(env.DB, { ...ai, field: "title", old: r.title, neu: e.title }),
     ...(r.body ? [editRow(env.DB, { ...ai, field: "body", old: r.body, neu: e.body })] : [])]);
+  // It comes after the page that posted it, or from the timer
+  await pagesChanged(env, { adds: true });
   await indexRequest(env, id);
   return true;
 }
@@ -59,8 +62,10 @@ export async function translateComment(env, cid) {
   if (!e.body) return !!(await env.DB.prepare("UPDATE comments SET lang = ? WHERE id = ? AND lang IS NULL").bind(e.lang, cid).run());
   const done = await env.DB.prepare("UPDATE comments SET lang = ?, orig_body = body, body = ? WHERE id = ? AND lang IS NULL AND body = ?")
     .bind(e.lang, e.body, cid, c.body).run();
-  if (done.meta.changes) await editRow(env.DB, { requestId: c.request_id, commentId: cid, field: "comment", old: c.body, neu: e.body, via: "Workers AI", kind: "translate" }).run();
-  return !!done.meta.changes;
+  if (!done.meta.changes) return false;
+  await editRow(env.DB, { requestId: c.request_id, commentId: cid, field: "comment", old: c.body, neu: e.body, via: "Workers AI", kind: "translate" }).run();
+  await pagesChanged(env, { adds: true });
+  return true;
 }
 
 // Each timer tick: what the save missed (an outage, a path with no wait),

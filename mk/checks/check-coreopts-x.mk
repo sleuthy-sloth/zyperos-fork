@@ -11,7 +11,11 @@ CHECKS += check-coreopts-x
 #| the page shows it, not the default, and Left back to the default forgets it. Then Reset Core
 #| Settings: quiet with no pick, live
 #| after one, A asks first (Cancel keeps it), Reset forgets the NES's row in the library and sends
-#| the option's default to the running core at once
+#| the option's default to the running core at once. Then the same Reset with no game running, from
+#| the NES shelf's own menu (quiet with no pick, live after one, A asks first, Reset forgets it), and
+#| the shelf's question after a start that ended before its first frame (the stub's test setting
+#| dies as the game loads): asked on Cancel, not again for the same picks, again for changed ones;
+#| Reset forgets them and the game starts
 
 # X on the in-game menu's pages end to end (tools/coreopts-x-check.py): Diatom
 # and its stub built first. Skipped without SDL2.

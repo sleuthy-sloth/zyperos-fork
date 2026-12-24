@@ -75,6 +75,7 @@ extern const int UP_MARK[UP_TILES];
 extern unsigned g_power_ask;
 extern replug_state g_replug;
 int usb_ask_tiles(menu_row tiles[4], int what[4], int marks[4], bool dev);
+int usb_ask_rows(menu_row rows[7], int n, const char *ssh_ip, char *line, size_t ln);
 int ud_total(unsigned long long b, int *tok, int max);
 int ud_rate(unsigned long long b, int *tok, int max);
 void ud_tile(SDL_Renderer *r, const SDL_Rect *q, const ud_rows *at, bool in, bool active,

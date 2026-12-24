@@ -38,14 +38,14 @@ pub const BOOT_TXT: &str = "r36s-boot.txt";
 /// the Powkiddy RGB20S's, which names that one the same way; "r46h" and
 /// "r46hv22" the R46H's two, 1024x768 (board HL-R46H-V20) and 640x480
 /// (HL-R46H-V22)
-pub const PANELS: [&str; 10] = ["0", "1", "2", "3", "4", "4v22", "plus", "rgb20s", "r46h", "r46hv22"];
+pub const PANELS: [&str; 11] = ["0", "1", "2", "3", "4", "4v22", "plus", "rgb20s", "r45hv22", "r46h", "r46hv22"];
 
 /// The clone boards the card has an overlay for (plastron's
 /// board/r36s/overlays/README, and its scripts/r36s-clone-check.py's
 /// BOARDS): the only values zy_clone= is ever given here. None of them is
 /// one of PANELS, so a value says which line it goes on.
-pub const CLONES: [&str; 19] = [
-    "v1p3a", "v1p8a", "v2p1", "v2p1a", "v3p3", "v3pa", "g80p8", "g80p9", "eep1", "k36p1", "k36p4", "ultrav1",
+pub const CLONES: [&str; 20] = [
+    "v1p3a", "v1p8a", "v2p1", "v2p1a", "v3p3", "v3pa", "g80p8", "g80p9", "eep1", "k36p1", "eep4", "k36p4", "ultrav1",
     "ultrav2", "ss2551", "ss2601", "ssp1", "ssp2", "ssp4", "ss2548",
 ];
 
@@ -64,7 +64,7 @@ pub const HANDHELDS: [&str; 2] = ["r36h", "r46h"];
 /// Wi-Fi chip; a motor its owner added to a genuine R36S on the line the
 /// RGB20S has its own (MOTOR); and the R46H's motor on its joypad and the
 /// V22's battery. The only values zy_board= is given here.
-pub const BOARD_PARTS: [&str; 5] = ["rgb20s", "r36xx", "motor", "r46h", "r46hv22"];
+pub const BOARD_PARTS: [&str; 6] = ["rgb20s", "r36xx", "motor", "r45hv22", "r46h", "r46hv22"];
 
 /// The colours a genuine board's light may show with its line low (gpio2
 /// PB5; red high), each one's overlay overlays/light-ID.dtbo (plastron's
@@ -198,8 +198,9 @@ pub const NOT_SURE: &str = "not-sure";
 /// landscape case with no FN key, on panels of their own (1024x768 and
 /// 640x480, overlays made from their stock trees) and a motor on a line the
 /// R36S has none on: their lines name the panel, the handheld (zy_handheld=
-/// r46h) and the board's parts (zy_board=r46h or r46hv22). Left out: its
-/// other handhelds (HL-R40PRO-MAX, HL-R45H, HL-R50H, HL-R50S).
+/// r46h) and the board's parts (zy_board=r46h or r46hv22). HL-R45H-V22
+/// uses the R46H software profile with its own panel and board overlays.
+/// Other revisions of HL-R45H and HL-R40PRO-MAX, HL-R50H, HL-R50S remain unlisted.
 ///
 /// The Powkiddy RGB20S is the R36S's board design with a panel of its own
 /// and a rumble motor on the line the R36S's OTG port's 5 V switch is on: its
@@ -223,7 +224,10 @@ pub const NOT_SURE: &str = "not-sure";
 /// (their vendors', rk3326-evb-lp3-v12-linux.dtb): the K36, one row for each
 /// of its two panels (its Panel 1 trees, plain, "V2" and "2TF", give the
 /// same overlay), and the R36 Ultra, one row for each of its two stock trees
-/// (the same 720x720 panel at 50 and 45 MHz).
+/// (the same 720x720 panel at 50 and 45 MHz). And the R36S EE clones on the
+/// K36's board, a row for each of the same two panels, their right stick
+/// not turned round as the K36's is (the board comes both ways): the Panel 4
+/// one's stock tree came on a board printed R36S-V20 2025-05-18.
 ///
 /// The light's colour with its line low, where it is known: blue for
 /// R36S-V30 (its stock tree, 2603, the only one dArkOSen-R36S has, says
@@ -242,7 +246,7 @@ pub const NOT_SURE: &str = "not-sure";
 /// made for them, for a board whose screen stays black with its mark's; and
 /// board Y3506_V04_20250529 marked 2548, from its own tree: Panel 2's panel,
 /// its own sound and battery.
-pub const BOARDS: [Board; 45] = [
+pub const BOARDS: [Board; 48] = [
     Board { id: NOT_SURE, name: "Not sure", group: "common", panel: None, clone: None, tested: false, handheld: None, parts: None, light: None },
     // R36S-V12 2023-08-18 Panel 4: panel 4, as on Sylver's unit, the board
     // ZyperOS's R36S card was first started on (docs/devices/r36s.md)
@@ -274,6 +278,8 @@ pub const BOARDS: [Board; 45] = [
     // HL-R36H-V21 2024-11-18: the R36H, panel 4v22 (its tree is R36S-V21
     // 2544's but for its name and one line of the BSP charger's)
     carried("hl-r36h-v21", "HL-R36H-V21", "4v22", "r36h"),
+    // HL-R45H-V22: tested with its 1024x768 panel and board overlays and the R46H profile.
+    carried_parts("hl-r45h-v22", "HL-R45H-V22 (R36H Pro Max)", "r45hv22", "r46h", "r45hv22"),
     // HL-R46H-V20 2025-09-09: the R46H, its 1024x768 panel (its tree is
     // R36S-V21 2544's but for its name, its panel, its backlight and a
     // motor on GPIO2_C5)
@@ -309,6 +315,9 @@ pub const BOARDS: [Board; 45] = [
     // other way round from the K36's (the board comes both ways)
     clone("eep1", "R36S-V12 EE clone · Panel 1", false),
     clone("k36p1", "K36 · Panel 1", false),
+    // The same with Panel 4: its stock tree came on a board printed
+    // R36S-V20 2025-05-18 too
+    clone("eep4", "R36S EE clone · Panel 4", false),
     clone("k36p4", "K36 · Panel 4", false),
     clone("ultrav1", "R36 Ultra · V1", false),
     clone("ultrav2", "R36 Ultra · V2", false),
@@ -332,6 +341,7 @@ pub const BOARDS: [Board; 45] = [
     board("panel-4", "Panel 4", "panel", "4"),
     board("panel-4v22", "Panel 4v22", "panel", "4v22"),
     board("panel-plus", "Panel Plus (720x720)", "panel", "plus"),
+    board("panel-r45hv22", "Panel R45H V22", "panel", "r45hv22"),
     board("panel-r46h", "Panel R46H (1024x768)", "panel", "r46h"),
     board("panel-r46hv22", "Panel R46H V22", "panel", "r46hv22"),
 ];
@@ -822,6 +832,7 @@ pub(crate) mod tests {
         assert_eq!(panel("rgb20s"), Some("rgb20s"));
         assert_eq!(panel("hl-r36h-v20"), Some("4"));
         assert_eq!(panel("hl-r36h-v21"), Some("4v22"));
+        assert_eq!(panel("hl-r45h-v22"), Some("r45hv22"));
         assert_eq!(panel("hl-r46h-v20"), Some("r46h"));
         assert_eq!(panel("hl-r46h-v22"), Some("r46hv22"));
         assert_eq!(panel("y02"), Some("0"));
@@ -1158,6 +1169,7 @@ pub(crate) mod tests {
             [
                 ("hl-r36h-v20", Some("4"), Some("r36h")),
                 ("hl-r36h-v21", Some("4v22"), Some("r36h")),
+                ("hl-r45h-v22", Some("r45hv22"), Some("r46h")),
                 ("hl-r46h-v20", Some("r46h"), Some("r46h")),
                 ("hl-r46h-v22", Some("r46hv22"), Some("r46h")),
             ]
@@ -1220,6 +1232,7 @@ pub(crate) mod tests {
             parts,
             [
                 ("rgb20s", Some("rgb20s"), Some("rgb20s")),
+                ("hl-r45h-v22", Some("r45hv22"), Some("r45hv22")),
                 ("hl-r46h-v20", Some("r46h"), Some("r46h")),
                 ("hl-r46h-v22", Some("r46hv22"), Some("r46hv22")),
                 ("r36xx-v21", Some("4v22"), Some("r36xx")),
@@ -1343,6 +1356,36 @@ pub(crate) mod tests {
         // Another board over it takes the line out
         let v22 = boot_txt(&into_boot(into_boot(r36s_boot(&PANELS), "r36xx-v21").unwrap(), "v22").unwrap()).unwrap();
         assert_eq!((panel_in(&v22), parts_in(&v22)), (Some("4v22"), None));
+    }
+
+    #[test]
+    fn writes_and_keeps_the_r45h_v22_board() {
+        let out = into_boot(r36s_boot(&PANELS), "hl-r45h-v22").unwrap();
+        let text = boot_txt(&out).unwrap();
+        assert_eq!((panel_in(&text), handheld_in(&text), parts_in(&text), board_id_in(&text)),
+                   (Some("r45hv22"), Some("r46h"), Some("r45hv22"), Some("hl-r45h-v22")));
+        for existing in [text.as_str(), "zy_panel=r45hv22\nzy_handheld=r46h\nzy_board=r45hv22\n"] {
+            let kept = boot_txt(&keep_into_boot(r36s_boot(&PANELS), existing).unwrap()).unwrap();
+            assert_eq!((panel_in(&kept), handheld_in(&kept), parts_in(&kept), board_id_in(&kept)),
+                       (Some("r45hv22"), Some("r46h"), Some("r45hv22"), board_id_in(existing)));
+        }
+        let other = boot_txt(&into_boot(out, "v12-panel4").unwrap()).unwrap();
+        assert_eq!((panel_in(&other), handheld_in(&other), parts_in(&other), board_id_in(&other)),
+                   (Some("4"), None, None, Some("v12-panel4")));
+        for (present, missing) in [("panel-r45hv22.dtbo", "board-r45hv22.dtbo"),
+                                   ("board-r45hv22.dtbo", "panel-r45hv22.dtbo")] {
+            let mut disk = Cursor::new(vec![0u8; 8 << 20]);
+            fatfs::format_volume(&mut disk, fatfs::FormatVolumeOptions::new()).unwrap();
+            {
+                let fs = fatfs::FileSystem::new(&mut disk, fatfs::FsOptions::new()).unwrap();
+                let root = fs.root_dir();
+                root.create_file(BOOT_TXT).unwrap().write_all(CARDS.as_bytes()).unwrap();
+                root.create_dir("overlays").unwrap().create_file(present).unwrap().write_all(b"test").unwrap();
+            }
+            let bytes = disk.into_inner();
+            assert!(into_boot(bytes.clone(), "hl-r45h-v22").unwrap_err().contains(missing));
+            assert!(keep_into_boot(bytes, &text).unwrap_err().contains(missing));
+        }
     }
 
     #[test]

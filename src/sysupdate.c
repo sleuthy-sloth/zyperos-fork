@@ -256,12 +256,56 @@ static su_state effective(const su_view *v)
 	return s;
 }
 
+void su_room_parse(const char *text, su_view *v)
+{
+	unsigned long long need = 0;
+
+	v->room_version[0] = '\0';
+	v->room_need = 0;
+	if (sscanf(text, "%31s %llu", v->room_version, &need) != 2) v->room_version[0] = '\0';
+	else v->room_need = need * 1024;
+}
+
+bool su_no_room(const su_view *v)
+{
+	if (!v->room_version[0] || v->running) return false;
+	if (v->installed[0] && su_version_cmp(v->room_version, v->installed) <= 0) return false;
+	if (v->st.state == SU_IDLE || v->st.state == SU_UPTODATE) return true;
+	if (v->st.state == SU_READY || v->st.state == SU_ROLLBACK) return false;
+	return v->st.version[0] && su_version_cmp(v->st.version, v->room_version) <= 0;
+}
+
+/* The image's ZyperOS waits for room: how much it needs and how much is
+ * free, and Restart Now, as the start is what looks again */
+static void no_room_page(const su_view *v, su_page *p)
+{
+	snprintf(p->from, sizeof p->from, "%s", v->installed[0] ? v->installed : "?");
+	snprintf(p->to, sizeof p->to, "%s", v->room_version);
+	if (v->card_free >= v->room_need) {
+		snprintf(p->line, sizeof p->line, "%s", T(S_UPDATE_GOES_IN_NEXT_START));
+	} else {
+		char need[24], have[24];
+
+		su_size(v->room_need, need, sizeof need);
+		su_size(v->card_free, have, sizeof have);
+		nbsp(need, sizeof need);
+		nbsp(have, sizeof have);
+		snprintf(p->warn, sizeof p->warn, T(S_UPDATE_CARD_NEEDS), need, have);
+	}
+	key(p, "A", T(S_UPDATE_RESTART_NOW), SUA_RESTART);
+	key(p, "B", T(S_UPDATE_BACK), SUA_BACK);
+}
+
 void su_page_build(const su_view *v, su_page *p)
 {
 	su_state s = effective(v);
 	bool running = v->running, went_back;
 
 	memset(p, 0, sizeof *p);
+	if (su_no_room(v)) {
+		no_room_page(v, p);
+		return;
+	}
 	snprintf(p->from, sizeof p->from, "%s", have(v)[0] ? have(v) : "?");
 	if (s == SU_UNSUPPORTED) {
 		snprintf(p->sub, sizeof p->sub, "%s", T(S_UPDATE_UNSUPPORTED));

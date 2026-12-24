@@ -33,6 +33,7 @@
 
 /* No still for plastron's splash to hold while a port loads */
 PLAT_DEFAULT bool plat_save_screen(const char *path) { (void)path; return false; }
+PLAT_DEFAULT bool plat_still_size(SDL_Point *size) { (void)size; return false; }
 PLAT_DEFAULT bool plat_save_screen_hidden(const char *path) { (void)path; return false; }
 /* Nothing keeps the frame on the panel */
 PLAT_DEFAULT SDL_Texture *plat_shown(void) { return NULL; }
@@ -87,8 +88,12 @@ PLAT_DEFAULT void plat_ram_idle(bool idle) { (void)idle; }
 PLAT_DEFAULT const char *plat_battery_info_path(void) { return NULL; }
 /* No temperature read: no "Getting hot" */
 PLAT_DEFAULT bool plat_chip_temp(int *mc) { (void)mc; return false; }
+/* No thermal zones of its own: nothing slows it that a row could move */
+PLAT_DEFAULT bool plat_throttle_set(int c) { (void)c; return false; }
 /* No gauge for the charging screen to read */
 PLAT_DEFAULT bool plat_charge_read(struct ch_reading *r) { (void)r; return false; }
+/* Its charger ends a charge by itself, the handheld on or off */
+PLAT_DEFAULT bool plat_charge_over(const struct ch_reading *r) { (void)r; return false; }
 PLAT_DEFAULT bool plat_charge_limit_supported(void) { return false; }
 PLAT_DEFAULT void plat_charge_limit_set(int pct) { (void)pct; }
 

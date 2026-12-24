@@ -1,4 +1,5 @@
 {
+ "ZyperOS. Custom firmware for retro handhelds. Free and open source.": "ZyperOS. 复古掌机的第三方固件。免费开源。",
   "Support ZyperOS | Leave a tip": "赞助 ZyperOS | 金额随意",
   "ZyperOS is free. If it made your handheld more fun, you can leave a tip, once or each month. See what it takes, and meet Zyper, the dog behind the name.": "ZyperOS 是免费的。如果它让你的掌机更好玩了，可以赞助一次，也可以每月赞助。看看做它需要什么，也认识一下 Zyper，名字背后的那只狗。",
   "ZyperOS is free. Enjoy it.": "ZyperOS 免费，尽情玩吧。",
@@ -13,6 +14,7 @@
   "Guide": "指南",
   "Handhelds": "掌机",
   "Blog": "博客",
+  "Developers": "开发者",
   "Board": "Board",
   "Support": "赞助",
   "Download <span aria-hidden=\"true\">↓</span>": "下载 <span aria-hidden=\"true\">↓</span>",
@@ -100,5 +102,8 @@
   "yesterday": "昨天",
   "each month": "每月",
   "Close": "关闭",
-  "Menu": "菜单"
+  "Menu": "菜单",
+  "Your tip arrived. Show your name?": "你的赞助已收到。要显示你的名字吗？",
+  "Anonymous": "匿名",
+  "{count} tips so far.": "目前共 {count} 笔赞助。"
 }

@@ -495,13 +495,21 @@ function open(path) {
 	go(path).catch(err => { if (err.message !== 'unauthorized') toast(err.message, true); });
 }
 
+/* The newest place asked for. A listing is asked for and answered later, and
+ * two can be in flight at once (an upload's end lists the folder again while
+ * the person opens another): only the newest one's answer is drawn, so an
+ * older one that lands last does not take the page back to where it was. */
+let goSeq = 0;
+
 async function go(path, hist) {
 	if (path === SETTINGS) return openSettings(hist);
 	if (!path) path = roots.length ? roots[0].path : 'roms';
+	const seq = ++goSeq;
 	let r;
 	try {
 		r = await api('GET', '/api/list?p=' + enc(path) + (showHidden ? '&hidden=1' : ''));
 	} catch (err) {
+		if (seq !== goSeq) return;
 		/* The second card not in: its place, empty, saying so */
 		if (err.status !== 410 || !onCard2(path)) throw err;
 		cardOut(path.split('/')[0], err.message, hist);
@@ -509,6 +517,7 @@ async function go(path, hist) {
 		return;
 	}
 	const data = await r.json();
+	if (seq !== goSeq) return;
 	if (data.path !== cwd) selected.clear();
 	cwd = data.path;
 	settingsShown(false);
@@ -605,6 +614,8 @@ function settingsShown(on) {
 }
 
 function openSettings(hist) {
+	/* Newer than any listing still in flight, which must not close it */
+	goSeq++;
 	settingsShown(true);
 	const nav = $('crumbs');
 	const here = document.createElement('span');

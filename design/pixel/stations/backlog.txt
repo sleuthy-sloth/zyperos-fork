@@ -1,0 +1,14 @@
+.....XXX.....
+.XXXXXXXXXXX.
+XxxxXxxxXxxxX
+Xx.........xX
+Xx.xxxxxxx.xX
+Xx.........xX
+Xx.xxxxx...xX
+Xx.........xX
+Xx.X.xxxxx.xX
+Xx.........xX
+Xx.X.xxx...xX
+Xx.........xX
+XxxxxxxxxxxxX
+.XXXXXXXXXXX.

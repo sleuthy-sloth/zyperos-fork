@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile the actual portkeys reader and loop, its menu's and lock's stop and go on a
-framebuffer panel (menu_show_fb), and the menu over a port still starting (menu_waiting), with
-deterministic syscall doubles."""
+framebuffer panel (menu_show_fb), the menu over a port still starting (menu_waiting), and the
+degrees "Getting hot" is said at (heat_trip_c), with deterministic syscall doubles."""
 from pathlib import Path
 import os
 import shlex
@@ -22,6 +22,12 @@ fb_end = source.index('/* `extra` after the tag and the game', fb)
 # over proc_state
 wait = source.index('static int menu_waiting(bool lock)\n{')
 wait_end = source.index("/* A process's state letter", wait)
+# And the degrees "Getting hot" is said at over a port, whole: heat_trip_c
+heat = source.index('static int heat_trip_c(int saved, const char *sysroot)\n{')
+heat_end = source.index("/* A notice from the launcher's file", heat)
+# And the Bluetooth headset's volume, whole: headset_volume
+hs = source.index('static const char *headset;')
+hs_end = source.index('static void apply_volume(void)', hs)
 with tempfile.TemporaryDirectory(prefix='portkeys-flow-') as tmp:
     generated = Path(tmp) / 'portkeys-flow.inc'
     generated.write_text(
@@ -34,6 +40,10 @@ with tempfile.TemporaryDirectory(prefix='portkeys-flow-') as tmp:
         f'#line {source[:fb].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[fb:fb_end])
     (Path(tmp) / 'portkeys-menu-waiting.inc').write_text(
         f'#line {source[:wait].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[wait:wait_end])
+    (Path(tmp) / 'portkeys-heat.inc').write_text(
+        f'#line {source[:heat].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[heat:heat_end])
+    (Path(tmp) / 'portkeys-headset.inc').write_text(
+        f'#line {source[:hs].count(chr(10)) + 1} "tools/portkeys.c"\n' + source[hs:hs_end])
     binary = str(Path(tmp) / 'check')
     command = shlex.split(os.environ.get('CC', 'cc'))
     command += shlex.split(os.environ.get('PK_FLOW_CFLAGS', '-O2 -Wall -Wextra -Werror'))
@@ -44,6 +54,7 @@ with tempfile.TemporaryDirectory(prefix='portkeys-flow-') as tmp:
                 str(root / 'src/status.c'), str(root / 'src/look.c'), str(root / 'src/canvas.c'),
                 str(root / 'tools/pkhot.c'), str(root / 'diatom/src/chord.c'), str(root / 'src/idle.c'),
                 str(root / 'src/menukeys.c'), str(root / 'src/menubutton.c'), str(root / 'src/hotkeys.c'),
+                str(root / 'src/throttle.c'), str(root / 'src/thermal.c'),
                 '-lsqlite3', '-lm', '-o', binary]
     subprocess.run(command, check=True)
     subprocess.run([binary], check=True, timeout=15)

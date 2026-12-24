@@ -26,6 +26,28 @@
 	rumble-gpios = <&gpio2 21 0>;	/* GPIO2_C5, active high */
 };
 
+/*
+ * The Wi-Fi chip some units have on the OTG controller's USB lines, an
+ * RTL8188ETV (0bda:0179): the RK817's LDO9 powers it. The board's own U-Boot
+ * tree (rg351mp-uboot.dtb, beside the Linux one) has LDO9 so: vcc_cam, 3.3 V,
+ * always on. Its Linux tree has no LDO9 node, so the stock kernel leaves it as
+ * U-Boot did; ZyperOS's has an empty one, which the kernel turns off
+ * (board-r36xx.dts). An owner's V20 lost its chip in sleep on another system
+ * and had it back with this rail alone (Board #229).
+ */
+&{/i2c@ff180000/pmic@20/regulators/LDO_REG9} {
+	regulator-name = "vcc_cam";
+	regulator-min-microvolt = <3300000>;
+	regulator-max-microvolt = <3300000>;
+	regulator-always-on;
+	regulator-boot-on;
+
+	regulator-state-mem {
+		regulator-off-in-suspend;
+		regulator-suspend-microvolt = <3300000>;
+	};
+};
+
 /* Its name in each start's log (sd/r36s/device.sh) */
 &{/} {
 	model = "HL-R46H-V20 2025-09-09";
