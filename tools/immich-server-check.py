@@ -565,7 +565,7 @@ def when_not(b):
     out = h.run('backup', 0, 'net', 1, 'look', 'wait')
     check('status: off' in out and not b.state()['asked'], 'Back Up Screenshots off: nothing')
     out = h.run('net', 1, 'backup', 1, 'off-at', 3)
-    check('ring: on\nstatus: off' in out and out.rstrip().endswith('ring: off'), f'turned off in the middle: it stops, and so does the ring: {out}')
+    check('ring: on\nring: off\nstatus: off' in out and out.rstrip().endswith('ring: off'), f'turned off in the middle: the ring goes at once, and the run stops: {out}')
     out = h.run('battery', 9, 'charging', 1, 'backup', 1, 'game', 5, 'wait')
     st = b.state()
     check('game: nothing ran' in out and 'status: done 0' in out, f'a game stops it, and it goes on after: {out}')
