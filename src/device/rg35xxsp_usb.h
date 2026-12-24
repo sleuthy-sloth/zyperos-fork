@@ -30,6 +30,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "../cableid.h"
 #include "../linkowner.h"
 #include "../usbpeer.h"
 
@@ -54,14 +55,16 @@ static inline bool rg35xxsp_cable_attached(int carrier, int online)
 	return carrier == 1 && online == 1;
 }
 
-/* The board's real files, and this device's plat_cable_link: in
- * src/device/rg35xxsp_usb.c, so the check links the code the launcher runs
- * rather than a copy. `rg35xxsp_usb_paths` is the check's stub tree (NULL
- * leaves a path as it is); the launcher never calls it. */
+/* The board's real files, and this device's plat_cable_link and
+ * plat_cable_way: in src/device/rg35xxsp_usb.c, so the check links the code
+ * the launcher runs rather than a copy. `rg35xxsp_usb_paths` is the check's
+ * stub tree (NULL leaves a path as it is); the launcher never calls it. */
 void rg35xxsp_usb_paths(const char *carrier, const char *online, const char *owner);
 usb_peer rg35xxsp_owner_peer(linkowner_state *st, bool *have);
 const char *rg35xxsp_owner_dir(void);
 bool rg35xxsp_cable_attached_now(void);
+const cable_id *plat_cable_id(void);   /* shared: platform.c */
 bool plat_cable_link(char *addr, size_t n);
+bool plat_cable_way(char *addr, size_t n);
 
 #endif
