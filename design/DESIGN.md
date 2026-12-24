@@ -5976,7 +5976,10 @@ are decoded off the frame (src/mediatex.h).
 
 **On the card**, the cover is `.media/<name>.png` as before; Use as Cover
 copies the picture in beside it and renames it over, the one there was
-renamed to `.media/.before/<name>.png` first; Put Back swaps the two. Where
+renamed to `.media/.before/<name>.png` first; Put Back swaps the two. A cover
+that is one of the game's own screenshots (Album's **Use as Cover**) does not
+push out the one Before when another takes its place: however many screenshots
+are tried, the way back is to the cover from before them. Where
 each came from is kept in the library database (src/artsrc.h), and a Box Art
 run records its covers' too. Delete Game takes Before with the game (11.31),
 Storage counts it as the game's art and as unused art once the game is gone

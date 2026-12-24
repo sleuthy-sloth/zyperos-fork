@@ -268,6 +268,7 @@ static void media_build(media_view *v, unsigned now)
 	p->now_h = v->now_h;
 	if (v->now_es) p->now_credit = "EmulationStation";
 	else if (!v->have_now) p->now_credit = T(S_MEDIA_NO_COVER);
+	else if (v->now_as.src == AS_OWN) p->now_credit = T(S_MEDIA_KIND_SHOT);
 	else if (v->now_as.src != AS_NONE) p->now_credit = artsrc_name(v->now_as.src);
 
 	/* Found */

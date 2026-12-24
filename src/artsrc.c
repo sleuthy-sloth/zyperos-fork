@@ -8,7 +8,7 @@
 
 #include "db.h"
 
-static const char *const SRC[AS_SOURCES] = { "lr", "ss", "sg" };
+static const char *const SRC[AS_OWN + 1] = { "lr", "ss", "sg", "own" };
 static const char *const KIND[AK_KINDS] = { "box", "box3d", "title", "shot", "fan" };
 
 const char *artsrc_name(as_source s)
@@ -32,7 +32,7 @@ bool artsrc_format(const art_source *s, char *out, size_t n)
 
 	if (!out || !n) return false;
 	out[0] = '\0';
-	if (!s || s->src < 0 || s->src >= AS_SOURCES || s->kind < 0 || s->kind >= AK_KINDS) return false;
+	if (!s || s->src < 0 || s->src > AS_OWN || s->kind < 0 || s->kind >= AK_KINDS) return false;
 	if (!plain(s->region) || !plain(s->by)) return false;
 	len = snprintf(out, n, "%s|%s|%s|%s", SRC[s->src], KIND[s->kind], s->region, s->by);
 	if (len < 0 || (size_t)len >= n) { out[0] = '\0'; return false; }
@@ -71,7 +71,7 @@ bool artsrc_parse(const char *v, art_source *out)
 	if (!part(&v, src, sizeof src) || !part(&v, kind, sizeof kind) ||
 	    !part(&v, out->region, sizeof out->region) || !part(&v, out->by, sizeof out->by))
 		return false;
-	for (i = 0; i < AS_SOURCES; i++) if (!strcmp(src, SRC[i])) out->src = (as_source)i;
+	for (i = 0; i <= AS_OWN; i++) if (!strcmp(src, SRC[i])) out->src = (as_source)i;
 	for (i = 0; i < AK_KINDS; i++) if (!strcmp(kind, KIND[i])) break;
 	if (out->src == AS_NONE || i == AK_KINDS) { out->src = AS_NONE; return false; }
 	out->kind = (as_kind)i;

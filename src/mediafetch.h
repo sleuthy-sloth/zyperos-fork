@@ -130,5 +130,18 @@ bool mf_before_path(const char *roms, const char *folder, const char *stem,
 bool mf_file_use(const char *roms, const char *folder, const char *stem, const char *from,
                  const art_source *as, char *dest, int destn);
 bool mf_file_put_back(const char *roms, const char *folder, const char *stem);
+/* One of the game's own screenshots as its cover. One that takes the place of
+ * another screenshot leaves Before alone, so Before is the cover from before
+ * the screenshots however many are tried; the screenshot it replaces is still
+ * in Screenshots. mf_file_use over a screenshot leaves it alone too, when
+ * there is one. The caller shrinks `dest` and then says it is done, with the
+ * shot's time, which records the cover as that screenshot. */
+bool mf_file_use_own(const char *roms, const char *folder, const char *stem, const char *from,
+                     char *dest, int destn);
+void mf_file_own_done(const char *roms, const char *folder, const char *stem, long when);
+/* The time (shot_secs) of the screenshot that is the cover, -1 when it is
+ * none: the record's, while the cover is still the file that was recorded
+ * (one put there by hand since has another size) */
+long mf_file_own_when(const char *roms, const char *folder, const char *stem);
 
 #endif

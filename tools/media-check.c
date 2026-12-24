@@ -139,6 +139,77 @@ static void use_and_put_back(void)
 	      "a deleted game's records go");
 }
 
+/* A screenshot of the game as its cover (Album): however many are
+ * tried, the way back is to the cover from before them */
+static void own_shots(void)
+{
+	char roms[600], dest[1600], before[1600], one[700], two[700];
+	art_source us = { AS_SS, AK_BOX, "us", "" }, got;
+	struct stat st;
+
+	printf("a screenshot of the game's own as its cover:\n");
+	snprintf(roms, sizeof roms, "%s/Roms", root);
+	snprintf(one, sizeof one, "%s/one.png", root);
+	snprintf(two, sizeof two, "%s/two.png", root);
+	put(one, "shot-one");
+	put(two, "the-second-shot");
+	CHECK(mf_before_path(roms, "SNES", "Own", before, sizeof before), "Before has a path");
+
+	/* Over a cover from a source */
+	{
+		char from[700];
+
+		snprintf(from, sizeof from, "%s/offer.img", root);
+		put(from, "us-box");
+		CHECK(mf_file_use(roms, "SNES", "Own", from, &us, dest, sizeof dest), "a cover to start from");
+	}
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1, "which is no screenshot");
+	CHECK(mf_file_use_own(roms, "SNES", "Own", one, dest, sizeof dest), "the first shot is the cover");
+	mf_file_own_done(roms, "SNES", "Own", 1000);
+	CHECK(holds(dest, "shot-one") && holds(before, "us-box"), "the box is Before");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == 1000, "and it is known as that shot");
+	CHECK(mf_file_use_own(roms, "SNES", "Own", two, dest, sizeof dest), "the second in its place");
+	mf_file_own_done(roms, "SNES", "Own", 2000);
+	CHECK(holds(dest, "the-second-shot") && holds(before, "us-box"), "Before is the box still, not the first shot");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == 2000, "and it is known as the second");
+	CHECK(mf_file_put_back(roms, "SNES", "Own") && holds(dest, "us-box"), "Put Back is the box");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1 && artsrc_get("SNES", "Own", &got) && artsrc_same(&got, &us),
+	      "ScreenScraper's again, as it was recorded");
+
+	/* A source's cover over a screenshot: the box is Before still */
+	{
+		char from[700];
+		art_source jp = { AS_SS, AK_BOX, "jp", "" };
+
+		CHECK(mf_file_use_own(roms, "SNES", "Own", one, dest, sizeof dest), "a shot over the box");
+		mf_file_own_done(roms, "SNES", "Own", 1000);
+		snprintf(from, sizeof from, "%s/offer2.img", root);
+		put(from, "jp-box");
+		CHECK(mf_file_use(roms, "SNES", "Own", from, &jp, dest, sizeof dest) && holds(dest, "jp-box") && holds(before, "us-box"),
+		      "a source's cover over the shot leaves the first one Before");
+		CHECK(artsrc_get("SNES", "Own", &got) && artsrc_same(&got, &jp) && artsrc_get_before("SNES", "Own", &got) &&
+		      artsrc_same(&got, &us), "each with its own record");
+		CHECK(mf_file_put_back(roms, "SNES", "Own") && holds(dest, "us-box"), "and Put Back is that one");
+	}
+
+	/* A picture put there by hand since is no screenshot of the list: kept */
+	CHECK(mf_file_use_own(roms, "SNES", "Own", one, dest, sizeof dest), "a shot again");
+	mf_file_own_done(roms, "SNES", "Own", 1000);
+	put(dest, "somebody's own picture");
+	CHECK(mf_file_own_when(roms, "SNES", "Own") == -1, "another file in its place is not the shot");
+	CHECK(mf_file_use_own(roms, "SNES", "Own", two, dest, sizeof dest) && holds(before, "somebody's own picture"),
+	      "and goes to Before when a shot takes its place");
+	CHECK(!mf_file_use_own(roms, "SNES", "Own", "/nonexistent/x.png", dest, sizeof dest) && holds(dest, "the-second-shot"),
+	      "a shot that is gone changes nothing");
+
+	/* A game that had none goes back to none */
+	CHECK(mf_file_use_own(roms, "SNES", "Bare", one, dest, sizeof dest), "a game with no cover");
+	mf_file_own_done(roms, "SNES", "Bare", 1000);
+	CHECK(mf_before_path(roms, "SNES", "Bare", before, sizeof before) && stat(before, &st) != 0, "has nothing Before");
+	CHECK(mf_file_use_own(roms, "SNES", "Bare", two, dest, sizeof dest) && stat(before, &st) != 0, "nor after a second");
+	mf_file_own_done(roms, "SNES", "Bare", 2000);
+}
+
 static void be32(unsigned char *p, uint32_t v)
 {
 	p[0] = (unsigned char)(v >> 24); p[1] = (unsigned char)(v >> 16);
@@ -393,6 +464,7 @@ int main(void)
 	if (!db_init(dev, lib, NULL)) { printf("FAIL: no database\n"); return 1; }
 	records();
 	use_and_put_back();
+	own_shots();
 	lengths();
 	crafted_files();
 	unreachable();

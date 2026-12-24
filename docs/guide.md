@@ -1326,7 +1326,7 @@ on when you leave the recording. A recording does not zoom.
 | Row | What it does |
 |---|---|
 | **Play Game** | starts the game the screenshot or the recording is of. Not for a system you turned off in Home Systems |
-| **Use as Cover** | makes the screenshot the game's cover (not for a recording). The cover you had is kept as **Before** on the game's [Cover and Video](#where-covers-names-and-videos-come-from) page |
+| **Use as Cover** | makes the screenshot the game's cover (not for a recording). The cover you had is kept as **Before**, however many screenshots you try, on the game's [Cover and Video](#where-covers-names-and-videos-come-from) page |
 | **Add to Favorites** | or **Remove from Favorites** |
 | **Delete** | moves it to Recently Deleted |
 

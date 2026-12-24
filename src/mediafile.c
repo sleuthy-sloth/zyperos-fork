@@ -68,7 +68,7 @@ bool mf_file_use(const char *roms, const char *folder, const char *stem, const c
 {
 	char pick[MF_FILE_PATH], before[MF_FILE_PATH];
 	struct stat st;
-	bool had;
+	bool moved;
 
 	if (!from || !mf_media_path(roms, folder, stem, ".png", dest, destn) ||
 	    !mf_media_path(roms, folder, stem, ".png.pick", pick, sizeof pick) ||
@@ -76,17 +76,56 @@ bool mf_file_use(const char *roms, const char *folder, const char *stem, const c
 		return false;
 	media_dirs(roms, folder);
 	if (!copy_file(from, pick)) return false;
-	had = card2io_stat(dest, &st) == 0 && S_ISREG(st.st_mode);
-	if (had && card2io_rename(dest, before) != 0) { card2io_unlink(pick); return false; }
+	moved = card2io_stat(dest, &st) == 0 && S_ISREG(st.st_mode);
+	/* A screenshot does not push the cover from before it out of .before: it
+	 * is one of Screenshots, and that cover may be nowhere else */
+	if (moved && mf_file_own_when(roms, folder, stem) >= 0 &&
+	    ((as && as->src == AS_OWN) || card2io_stat(before, &st) == 0))
+		moved = false;
+	if (moved && card2io_rename(dest, before) != 0) { card2io_unlink(pick); return false; }
 	if (card2io_rename(pick, dest) != 0) {
-		if (had) card2io_rename(before, dest);
+		if (moved) card2io_rename(before, dest);
 		card2io_unlink(pick);
 		return false;
 	}
 	/* The records go as the files went: the shelf's to Before's */
-	if (had) artsrc_swap(folder, stem);
+	if (moved) artsrc_swap(folder, stem);
 	artsrc_set(folder, stem, as);
 	return true;
+}
+
+long mf_file_own_when(const char *roms, const char *folder, const char *stem)
+{
+	char dest[MF_FILE_PATH];
+	art_source as;
+	struct stat st;
+	long when;
+	long long size;
+
+	if (!artsrc_get(folder, stem, &as) || as.src != AS_OWN || sscanf(as.by, "%ld %lld", &when, &size) != 2 ||
+	    !mf_media_path(roms, folder, stem, ".png", dest, sizeof dest) || card2io_stat(dest, &st) != 0 ||
+	    (long long)st.st_size != size)
+		return -1;
+	return when;
+}
+
+bool mf_file_use_own(const char *roms, const char *folder, const char *stem, const char *from,
+                     char *dest, int destn)
+{
+	const art_source as = { .src = AS_OWN, .kind = AK_SHOT };
+
+	return mf_file_use(roms, folder, stem, from, &as, dest, destn);
+}
+
+void mf_file_own_done(const char *roms, const char *folder, const char *stem, long when)
+{
+	art_source as = { .src = AS_OWN, .kind = AK_SHOT };
+	char dest[MF_FILE_PATH];
+	struct stat st;
+
+	if (!mf_media_path(roms, folder, stem, ".png", dest, sizeof dest) || card2io_stat(dest, &st) != 0) return;
+	snprintf(as.by, sizeof as.by, "%ld %lld", when, (long long)st.st_size);
+	artsrc_set(folder, stem, &as);
 }
 
 bool mf_file_put_back(const char *roms, const char *folder, const char *stem)

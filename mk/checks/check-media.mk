@@ -2,7 +2,8 @@ CHECKS += check-media
 #| A game's Cover and Video page, what a device cannot show: where a cover came from as its
 #| record's line in the library database; Use as Cover and Put Back on a scratch card, the cover
 #| there was to `.media/.before` and the records with it, both ways, a copy that fails changing
-#| nothing; an MP4's length from its `mvhd`, and crafted MP4s (a box of size 0, a 64-bit size past
+#| nothing; the game's own screenshots as its cover, the cover from before them kept however many are
+#| tried; an MP4's length from its `mvhd`, and crafted MP4s (a box of size 0, a 64-bit size past
 #| the file, under its header or negative, a box past its parent or the file, an empty or short
 #| `mvhd`, 5000 boxes) that all give none and read nothing out of bounds, built with
 #| AddressSanitizer and UBSan where the compiler has them
