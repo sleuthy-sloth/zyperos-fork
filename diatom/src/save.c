@@ -73,6 +73,10 @@ static size_t      g_sram_size;
  * the first save. NULL, and the file is the RAM alone, when it is no longer. */
 static uint8_t    *g_tail;
 static size_t      g_tail_size;
+/* The card could not read all of this game's file: it is not written over but
+ * set aside, whole, before the first save takes its name (set_aside). The
+ * writer's, once its thread runs. */
+static bool        g_unread;
 static uint64_t    g_last_write;
 /* g_sram_path is this game's: set as its save is read in, kept past its
  * shutdown for the state written after it (the save mark, state_build) */
@@ -177,8 +181,29 @@ static void card_path(const char *path, char *out, size_t n)
  * this filesystem, so there is no argument for skipping it. Renamed onto the
  * name the file has on the card (card_path). `tail`, when there is one, goes
  * after the data in the same file. */
+/* A file the card could not read all of, out of the way of the one that takes
+ * its name: <rom>.srm.unread beside it, or .unread2 and on when one is there.
+ * What could not be read may be read yet, on a computer or another day; and a
+ * game that wrote nothing until then would lose every save made meanwhile. */
+static bool set_aside(const char *real)
+{
+	char to[1088];
+	int i;
+
+	for (i = 1; i < 10; i++) {
+		if (i == 1) snprintf(to, sizeof to, "%s.unread", real);
+		else snprintf(to, sizeof to, "%s.unread%d", real, i);
+		if (access(to, F_OK) == 0) continue;
+		if (rename(real, to) != 0) break;
+		logf_(DIATOM_LOG_WARN, "save: %s could not be read whole; kept as %s", real, to);
+		return true;
+	}
+	logf_(DIATOM_LOG_ERROR, "save: %s could not be read whole, nor set aside; not written over", real);
+	return false;
+}
+
 static bool write_atomic_tail(const char *path, const void *data, size_t n,
-                              const void *tail, size_t tail_n)
+                              const void *tail, size_t tail_n, bool *unread)
 {
 	char tmp[1088], real[1024];
 	int  fd;
@@ -199,6 +224,13 @@ static bool write_atomic_tail(const char *path, const void *data, size_t n,
 	fsync(fd);
 	close(fd);
 	card_path(path, real, sizeof real);
+	if (unread && *unread) {
+		if (!set_aside(real)) {
+			unlink(tmp);
+			return false;
+		}
+		*unread = false;
+	}
 	if (rename(tmp, real) != 0) {
 		logf_(DIATOM_LOG_ERROR, "save: rename %s: %s", path, strerror(errno));
 		unlink(tmp);
@@ -209,7 +241,7 @@ static bool write_atomic_tail(const char *path, const void *data, size_t n,
 
 static bool write_atomic(const char *path, const void *data, size_t n)
 {
-	return write_atomic_tail(path, data, n, NULL, 0);
+	return write_atomic_tail(path, data, n, NULL, 0, NULL);
 }
 
 bool diatom_write_atomic(const char *path, const void *data, size_t n)
@@ -229,7 +261,7 @@ static void *writer(void *arg)
 		g_pending = false;
 		pthread_mutex_unlock(&g_mx);
 
-		ok = write_atomic_tail(g_sram_path, g_staging, g_sram_size, g_tail, g_tail_size);
+		ok = write_atomic_tail(g_sram_path, g_staging, g_sram_size, g_tail, g_tail_size, &g_unread);
 		__atomic_store_n(&g_refused, !ok, __ATOMIC_RELEASE);
 
 		pthread_mutex_lock(&g_mx);
@@ -332,22 +364,13 @@ static void rtc_flush(void)
 }
 
 /* The end of a file longer than the core's battery RAM, kept (g_tail): what
- * the card can read of it, since a game that could not save for a bad spot
- * there would lose more. False when there is no memory for it: the file is
- * then not to be written, as when there is none for the RAM's copies. */
-static bool tail_load(FILE *f, long len)
+ * the card can read of it, and there is memory for */
+static void tail_load(FILE *f, long len)
 {
-	size_t got;
+	size_t n = (size_t)len - g_sram_size;
 
-	if (len <= 0 || (size_t)len <= g_sram_size) return true;
-	g_tail_size = (size_t)len - g_sram_size;
-	if (!(g_tail = malloc(g_tail_size))) return false;
-	got = fseek(f, (long)g_sram_size, SEEK_SET) ? 0 : fread(g_tail, 1, g_tail_size, f);
-	if (got != g_tail_size)
-		logf_(DIATOM_LOG_ERROR, "save: only %zu of the last %zu bytes of %s can be read",
-		      got, g_tail_size, g_sram_path);
-	g_tail_size = got;
-	return true;
+	if (len <= 0 || (size_t)len <= g_sram_size || !(g_tail = malloc(n))) return;
+	if (fseek(f, (long)g_sram_size, SEEK_SET) == 0) g_tail_size = fread(g_tail, 1, n, f);
 }
 
 static void buffers_free(void)
@@ -355,12 +378,12 @@ static void buffers_free(void)
 	free(g_shadow); free(g_staging); free(g_tail);
 	g_shadow = g_staging = g_tail = NULL;
 	g_tail_size = 0;
+	g_unread = false;
 }
 
 bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path)
 {
 	FILE *f;
-	bool whole = true;
 
 	/* A new game: its files' names looked at again (card_path) */
 	pthread_mutex_lock(&g_card_mx);
@@ -394,7 +417,11 @@ bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path
 
 		fseek(f, 0, SEEK_END);
 		len = ftell(f);
-		whole = tail_load(f, len);
+		tail_load(f, len);
+		g_unread = len < 0 || got + g_tail_size != (size_t)len;
+		if (g_unread)
+			logf_(DIATOM_LOG_ERROR, "save: only %zu of the %ld bytes of %s can be read",
+			      got + g_tail_size, len, g_sram_path);
 		if ((size_t)len != g_sram_size)
 			/* Another core's, or this one's before it changed its layout.
 			 * Load what fits and say so: a partial load usually still yields
@@ -411,7 +438,7 @@ bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path
 
 	g_shadow  = malloc(g_sram_size);
 	g_staging = malloc(g_sram_size);
-	if (!g_shadow || !g_staging || !whole) {
+	if (!g_shadow || !g_staging) {
 		buffers_free();
 		g_sram_size = 0;
 		return false;
@@ -509,7 +536,7 @@ void diatom_save_flush(void)
 
 	/* Synchronous on purpose. This runs on the exit and signal paths, where a
 	 * stall costs nothing and a missed write costs the player's progress. */
-	if (write_atomic_tail(g_sram_path, g_sram, g_sram_size, g_tail, g_tail_size)) {
+	if (write_atomic_tail(g_sram_path, g_sram, g_sram_size, g_tail, g_tail_size, &g_unread)) {
 		memcpy(g_shadow, g_sram, g_sram_size);
 		__atomic_store_n(&g_refused, 0, __ATOMIC_RELEASE);
 		logf_(DIATOM_LOG_INFO, "save: flushed %zu bytes to %s",
