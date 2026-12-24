@@ -58,7 +58,8 @@ bool artsrc_get(const char *folder, const char *name, art_source *out);
 bool artsrc_set(const char *folder, const char *name, const art_source *s);
 bool artsrc_get_before(const char *folder, const char *name, art_source *out);
 /* Both records at once, src AS_NONE for none, and on the card when it is back:
- * the covers' files are moved by them (src/mediafile.c). True with no library
+ * the covers' files are moved by them (src/mediafile.c); within another
+ * thread's transaction, on the card as that one ends. True with no library
  * too. */
 bool artsrc_records(const char *folder, const char *name, const art_source *shelf, const art_source *before);
 /* Both records gone: the game was deleted */

@@ -206,7 +206,9 @@ bool db_key_move(db *d, const char *from, const char *to);
 bool db_begin(db *d);
 bool db_commit(db *d);
 /* The same, and on the card before db_commit_kept is back: for the few rows
- * that a file's place depends on. An fsync, so never for a setting. */
+ * that a file's place depends on. An fsync, so never for a setting. False
+ * while another thread has a transaction open: db_commit_kept is then not to
+ * be called, which would end that one. */
 bool db_begin_kept(db *d);
 bool db_commit_kept(db *d);
 

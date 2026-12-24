@@ -142,11 +142,13 @@ bool artsrc_records(const char *folder, const char *name, const art_source *shel
 	bool one, ok;
 
 	if (!db_lib()) return true;
-	/* None to be had while another thread has one: each by itself then */
+	/* None to be had while another thread has one (a gamelist's import,
+	 * src/esmedia.c): they are in that one then, which is its own to end */
 	one = db_begin_kept(db_lib());
 	ok = put("artsrc", folder, name, shelf);
 	ok = put("artbefore", folder, name, before) && ok;
-	return db_commit_kept(db_lib()) == one && ok;
+	if (one) ok = db_commit_kept(db_lib()) && ok;
+	return ok;
 }
 
 void artsrc_forget(const char *folder, const char *name)
