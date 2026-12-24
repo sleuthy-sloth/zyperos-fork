@@ -15,6 +15,8 @@
  *   - a card that fills up at any byte: the old file, whole, and no other;
  *   - a card that was full as the game saved, and is not any more: the save
  *     is written with no other save made, in play and on the way out, once;
+ *   - a write nobody asked for, before the game has saved: the RAM as it was
+ *     loaded, never memory not filled yet;
  *   - the power gone at any step: the old file whole, or the new one whole,
  *     and the next game saves as ever.
  */
@@ -85,6 +87,15 @@ static int card_rename(const char *a, const char *b)
 	return r;
 }
 
+/* New memory with something in it, as it has on a handheld */
+static void *full_malloc(size_t n)
+{
+	void *p = malloc(n);
+
+	if (p) memset(p, 0xee, n);
+	return p;
+}
+
 static int card_clock(clockid_t c, struct timespec *t)
 {
 	int r = clock_gettime(c, t);
@@ -96,11 +107,13 @@ static int card_clock(clockid_t c, struct timespec *t)
 #define write         card_write
 #define fsync         card_fsync
 #define rename        card_rename
+#define malloc        full_malloc
 #define clock_gettime card_clock
 #include "../src/save.c"
 #undef write
 #undef fsync
 #undef rename
+#undef malloc
 #undef clock_gettime
 
 #include "savealone.h"
@@ -300,6 +313,36 @@ static void room_again(size_t n, size_t file_n)
 	check(renames == was && is_old(file_n), "full to the end: the next game writes nothing it did not save");
 }
 
+/* What a write asked for too early puts on the card */
+static void stray_write(size_t n, size_t file_n)
+{
+	put(file_n);
+	start(n);
+	pthread_mutex_lock(&g_mx);
+	g_pending = true;
+	pthread_cond_signal(&g_cv);
+	pthread_mutex_unlock(&g_mx);
+	{ int was = renames, i; for (i = 0; i < 2000 && __atomic_load_n(&renames, __ATOMIC_SEQ_CST) == was; i++) usleep(1000); }
+	check(is_old(file_n), "a write nobody asked for as the game starts, a file of %zu: the file is as it was", file_n);
+	diatom_save_shutdown();
+	check(is_old(file_n), "and after it");
+}
+
+/* The same for a battery the core has only once its game runs (late_look):
+ * the writer's copy, before the first look hands it one */
+static void stray_late(size_t n)
+{
+	int i;
+
+	unlink(srm);
+	start(0);
+	ram_n = ram_then = n;
+	memset(ram, 0x33, n);
+	for (i = 0; i < LATE_EVERY; i++) late_look();
+	check(g_staging && !memcmp(g_staging, ram, n), "a battery that comes late: the writer's copy is the RAM too");
+	diatom_save_shutdown();
+}
+
 static void power_cut(size_t n, size_t file_n)
 {
 	int olds = 0, news = 0, s;
@@ -372,6 +415,9 @@ int main(void)
 	full_card(0x2000, 0x12000);
 	room_again(0x2000, 0x2000);
 	room_again(0x2000, 0x12000);
+	stray_write(0x2000, 0x2000);
+	stray_write(0x2000, 0x12000);
+	stray_late(0x200);
 	power_cut(0x2000, 0x2000);
 	power_cut(0x2000, 0x12000);
 

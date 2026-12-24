@@ -417,6 +417,7 @@ bool diatom_save_init(diatom_core *c, const char *save_dir, const char *rom_path
 		return false;
 	}
 	memcpy(g_shadow, g_sram, g_sram_size);
+	memcpy(g_staging, g_sram, g_sram_size);   /* never memory not filled yet, whoever asks */
 	g_last_write = now_us();
 
 	if (pthread_create(&g_writer, NULL, writer, NULL) == 0)
@@ -455,6 +456,7 @@ static void late_look(void)
 	g_sram = d;
 	g_sram_size = n;
 	memcpy(g_shadow, g_sram, n);
+	memcpy(g_staging, g_sram, n);
 	g_shadow[0] ^= 0xff;            /* differs, so the next tick writes it */
 	g_last_write = 0;
 	logf_(DIATOM_LOG_INFO, "save: the game made %zu bytes of battery; saving to %s",
