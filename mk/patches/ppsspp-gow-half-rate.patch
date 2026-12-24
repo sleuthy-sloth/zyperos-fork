@@ -1,0 +1,103 @@
+ZyperOS: the God of War games at 30 frames a second, as a core option.
+
+God of War: Ghost of Sparta and Chains of Olympus draw as often as they can.
+PPSSPP's compat.ini holds their 28 discs at 60 (GoWFramerateHack60: the
+game waits for one vblank a frame) and has a second list, FramerateHack30
+(two vblanks), with the same discs commented out, "since it's only an
+option for users with very weak hardware". The RK3326 is that. The first
+fight of Ghost of Sparta on Vulkan, the same presses (2026-12-24):
+- GKD Pixel 2: 0.75x to 0.80x of the game's speed at 60, 1.00x at 30;
+- R36S: 0.65x to 0.66x at 60, 0.98x to 0.99x at 30.
+A calm scene that keeps its speed goes from 47 pictures a second to 30 on
+the Pixel 2, and from 36 to 30 on the R36S. The game's own clock and its
+films do not change.
+
+compat.ini is no place to choose it: it is in Bios/PPSSPP, on a card that
+goes from one handheld to another and in the folder Sync shares, and it is
+read once, as a game starts. So it is a core option, ppsspp_gow_half_rate
+("God of War at 30 fps", disabled by default): the function both lists act
+in waits for two vblanks while it is on, for the discs of the 60 list only.
+It is read at every wait, so a change counts at once. A frontend that does
+not know the option has the game as upstream has it.
+
+diff --git a/Core/HLE/ReplaceTables.cpp b/Core/HLE/ReplaceTables.cpp
+--- a/Core/HLE/ReplaceTables.cpp
++++ b/Core/HLE/ReplaceTables.cpp
+@@ -1533,9 +1533,11 @@ static int Hook_soltrigger_render_ucschar() {
+ 	return 0;
+ }
+ 
++std::atomic<bool> g_gowHalfRate(false);
++
+ static int Hook_gow_fps_hack() {
+ 	if (PSP_CoreParameter().compat.flags().GoWFramerateHack60 || PSP_CoreParameter().compat.flags().FramerateHack30) {
+-		if (PSP_CoreParameter().compat.flags().FramerateHack30) {
++		if (PSP_CoreParameter().compat.flags().FramerateHack30 || g_gowHalfRate.load(std::memory_order_relaxed)) {
+ 			__DisplayWaitForVblanks("vblank start waited", 2);
+ 		} else {
+ 			__DisplayWaitForVblanks("vblank start waited", 1);
+diff --git a/Core/HLE/ReplaceTables.h b/Core/HLE/ReplaceTables.h
+--- a/Core/HLE/ReplaceTables.h
++++ b/Core/HLE/ReplaceTables.h
+@@ -38,6 +38,7 @@
+ 
+ #pragma once
+ 
++#include <atomic>
+ #include <map>
+ 
+ #include "Common/CommonTypes.h"
+@@ -45,6 +46,11 @@
+ 
+ typedef int (* ReplaceFunc)();
+ 
++// The God of War games at 30 frames a second, where compat.ini has them at up
++// to 60 (GoWFramerateHack60). Read at each of the game's waits, so it can
++// change while the game runs.
++extern std::atomic<bool> g_gowHalfRate;
++
+ enum {
+ 	// Used to keep things around but disable them.
+ 	REPFLAG_DISABLED = 0x02,
+diff --git a/libretro/libretro.cpp b/libretro/libretro.cpp
+--- a/libretro/libretro.cpp
++++ b/libretro/libretro.cpp
+@@ -27,6 +27,7 @@
+ #include "Core/Config.h"
+ #include "Core/ConfigValues.h"
+ #include "Core/Core.h"
++#include "Core/HLE/ReplaceTables.h"
+ #include "Core/HLE/sceCtrl.h"
+ #include "Core/HLE/sceUtility.h"
+ #include "Core/HLE/__sceAudio.h"
+@@ -822,6 +823,10 @@ static void check_variables(CoreParameter &coreParam)
+       frontendSkipBehind.store(false, std::memory_order_relaxed);
+    }
+ 
++   var.key = "ppsspp_gow_half_rate";
++   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
++      g_gowHalfRate.store(strcmp(var.value, "enabled") == 0, std::memory_order_relaxed);
++
+    var.key = "ppsspp_frame_duplication";
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+    {
+diff --git a/libretro/libretro_core_options.h b/libretro/libretro_core_options.h
+--- a/libretro/libretro_core_options.h
++++ b/libretro/libretro_core_options.h
+@@ -420,6 +420,16 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+       },
+       "auto"
+    },
++   {
++      "ppsspp_gow_half_rate",
++      "God of War at 30 fps",
++      NULL,
++      "The God of War games draw 30 pictures a second, not up to 60. For a handheld that cannot keep their full speed with more. No other game changes.",
++      NULL,
++      "video",
++      BOOL_OPTIONS,
++      "disabled"
++   },
+    {
+       "ppsspp_frame_duplication",
+       "Render Duplicate Frames to 60 Hz",
