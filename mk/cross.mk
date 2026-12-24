@@ -172,11 +172,21 @@ $(BUILD)/mp4d: $(MP4D_SRC) $(wildcard src/mp4d/*.h) src/mp4frame.h src/monoclock
 # conversion (src/zyrec/picture.c), which the compiler makes vectors of.
 ZYREC_SRC := $(wildcard src/zyrec/*.c)
 X264_A ?= $(SYSROOT)/usr/lib/libx264.a
-$(BUILD)/zyrec: $(ZYREC_SRC) $(wildcard src/zyrec/*.h) src/recproto.h
+$(BUILD)/zyrec: $(ZYREC_SRC) $(wildcard src/zyrec/*.h) src/recproto.h src/capshare.h
 	mkdir -p $(BUILD)
 	$(CC) -O3 $(MCPU) -Wall -Wextra -std=gnu11 \
 	      -D_GNU_SOURCE -I$(SYSROOT)/usr/include $(LDFLAGS) -o $@ $(ZYREC_SRC) \
 	      $(X264_A) -lavformat -lavcodec -lswresample -lavutil -lpthread -lm
+
+# zycap, the whole system's picture and sound for a recording or a stream
+# (src/zycap/zycap.c, src/capshare.h): the panel by the GPU, the sound from
+# the codec's ring. -O3 for the CPU's way with a picture (cpuread.c).
+ZYCAP_SRC := $(wildcard src/zycap/*.c)
+$(BUILD)/zycap: $(ZYCAP_SRC) $(wildcard src/zycap/*.h) src/capshare.h
+	mkdir -p $(BUILD)
+	$(CC) -O3 $(MCPU) -Wall -Wextra -std=gnu11 -D_GNU_SOURCE \
+	      -I$(SYSROOT)/usr/include -I$(SYSROOT)/usr/include/libdrm $(LDFLAGS) -o $@ $(ZYCAP_SRC) \
+	      -lEGL -lGLESv2 -lgbm -lasound -lpthread -lm
 
 # p2d, NES player 2's server (src/p2d/main.c): a program of its own beside
 # the launcher, started by it for a game with a guest, so the network is on
@@ -344,5 +354,6 @@ HELPER_ELF_btplayer := $(BUILD)/btplayer
 HELPER_ELF_p8fx := $(BUILD)/p8fx.so
 HELPER_ELF_sppad := $(BUILD)/sppad
 HELPER_ELF_ports := $(BUILD)/portroot
+HELPER_ELF_zycap := $(BUILD)/zycap
 .PHONY: device-programs
 device-programs: $(BUILD)/zyperos.elf $(BUILD)/mp4d $(BUILD)/zyrec $(BUILD)/cableid $(foreach h,$(ZYDEV_HELPERS),$(HELPER_ELF_$(h)))

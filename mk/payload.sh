@@ -53,6 +53,10 @@ if has_helper p2d && [ ! -f "${P2D_ELF:-}" ]; then
 	echo "payload: no p2d for $DEVICE's Player 2 (set P2D_ELF)" >&2
 	exit 1
 fi
+if has_helper zycap && [ ! -f "${ZYCAP_ELF:-}" ]; then
+	echo "payload: no zycap for $DEVICE's recordings of the whole system (set ZYCAP_ELF)" >&2
+	exit 1
+fi
 if has_helper p8fx && [ ! -f "${P8FX_SO:-}" ]; then
 	echo "payload: no p8fx.so for $DEVICE's PICO-8 Shader and Border (set P8FX_SO)" >&2
 	exit 1
@@ -66,6 +70,7 @@ mkdir -p "$P/system-icons" "$P/cores" "$P/res/web" \
 cp "$ZYPEROS_ELF" "$P/zyperos.elf"
 cp "$MP4D_ELF" "$P/mp4d"                  # the audio player's engine; MP4 cannot play without it
 cp "$ZYREC_ELF" "$P/zyrec"                # a screen recording's encoder (src/zyrec/), which Diatom starts
+[ -n "${ZYCAP_ELF:-}" ] && cp "$ZYCAP_ELF" "$P/zycap"       # the picture and sound of a recording of the whole system (src/zycap/)
 [ -n "$BTPLAYER_ELF" ] && cp "$BTPLAYER_ELF" "$P/btplayer"   # a headset's keys and volume
 [ -n "${PORTKEYS_ELF:-}" ] && cp "$PORTKEYS_ELF" "$P/portkeys" # the volume keys during a port
 [ -n "${ZYHOME_ELF:-}" ] && cp "$ZYHOME_ELF" "$P/zyhome"     # MENU+START, back to the home (src/device/<id>_build.c)

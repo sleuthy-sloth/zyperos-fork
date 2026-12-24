@@ -258,6 +258,12 @@ if r:
           "EXIT\treason=user" in r.got, r.got)
     check("the pill goes", re.findall(r"rec pill (on|off)", r.log) == ["on", "off"], r.log[-400:])
 
+r = run("an encoder that crashes in the middle", f"40:{M};43:{ML};{43+HELD}:;", 200, fake="crash", until=said("REC\t"))
+if r:
+    check("what it had is a recording, and said as one", len(lines(r, "REC\tpath=")) == 1 and not lines(r, "ERROR") and
+          len(r.recs) == 1 and len(r.recs[0]["frames"]) == 30 and r.saved and r.saved[1] == 30, r.got)
+    check("the pill goes, and the game goes on", re.findall(r"rec pill (on|off)", r.log) == ["on", "off"] and r.polls >= 200, r.log[-400:])
+
 r = run("no encoder", f"40:{M};43:{ML};{43+HELD}:;", 150, rec=f"{TMP}/nothing", until=said("ERROR"))
 if r: check("the same", len(lines(r, "ERROR\tcode=rec_failed")) == 1 and r.polls >= 150, r.got)
 

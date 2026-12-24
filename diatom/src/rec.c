@@ -126,10 +126,8 @@ static bool give(int fd, const void *p, size_t n)
 	return true;
 }
 
-static pid_t go(int *fd)
+static pid_t go(char *const argv[], int *fd)
 {
-	char *argv[] = { R.bin, "--out", R.res.path, "--rate", R.arg[0], "--fps", R.arg[1], "--aspect", R.arg[2],
-	                 "--min-free", R.min_free, NULL };
 	posix_spawn_file_actions_t fa;
 	pid_t pid = -1;
 	int sv[2], r;
@@ -154,12 +152,41 @@ static pid_t go(int *fd)
 	return pid;
 }
 
+static void gone(pid_t pid)
+{
+	if (pid > 0)
+		while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) { }
+}
+
+/* An encoder that crashed: what it had is a file and a list of it, which its
+ * program makes whole, and says SAVED for. A game with no such file has lost
+ * its recording, as before. */
+static void mend(void)
+{
+	const char *slash = strrchr(R.res.path, '/');
+	const int dir = slash ? (int)(slash + 1 - R.res.path) : 0;
+	char part[sizeof R.res.path + 16], line[512] = "";
+	char *argv[] = { R.bin, "--finish", part, "--as", R.res.path, NULL };
+	size_t have = 0;
+	int fd = -1;
+	pid_t pid;
+
+	snprintf(part, sizeof part, "%.*s.%s%s", dir, R.res.path, R.res.path + dir, RECP_PART);
+	if (access(part, F_OK) != 0 || (pid = go(argv, &fd)) < 0) return;
+	hear(fd, line, sizeof line, &have, true);
+	close(fd);
+	gone(pid);
+	if (R.res.saved) printf("diatom: the encoder ended in the middle; what it had is a recording\n");
+}
+
 static void *run(void *unused)
 {
+	char *argv[] = { R.bin, "--out", R.res.path, "--rate", R.arg[0], "--fps", R.arg[1], "--aspect", R.arg[2],
+	                 "--min-free", R.min_free, NULL };
 	char line[512] = "";
 	size_t have = 0;
 	int fd = -1;
-	const pid_t pid = go(&fd);
+	const pid_t pid = go(argv, &fd);
 
 	(void)unused;
 	if (pid < 0) atomic_store(&R.over, 2);
@@ -194,8 +221,8 @@ static void *run(void *unused)
 		hear(fd, line, sizeof line, &have, true);
 		close(fd);
 	}
-	if (pid > 0)
-		while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) { }
+	gone(pid);
+	if (pid > 0 && !R.res.saved && !R.res.why[0]) mend();
 	if (!R.res.saved && !R.res.why[0]) snprintf(R.res.why, sizeof R.res.why, "the encoder ended");
 	atomic_store_explicit(&R.done, true, memory_order_release);
 	return NULL;

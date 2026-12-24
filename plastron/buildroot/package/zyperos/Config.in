@@ -11,7 +11,8 @@ config BR2_PACKAGE_ZYPEROS
 	select BR2_PACKAGE_LIBCURL
 	select BR2_PACKAGE_OPENSSL
 	help
-	  The ZyperOS launcher (zyperos), its music engine (mp4d) and its
-	  screen recordings' encoder (zyrec),
+	  The ZyperOS launcher (zyperos), its music engine (mp4d), its
+	  screen recordings' encoder (zyrec) and the capture they are made
+	  from (zycap),
 	  built from the ZyperOS repository, mounted at /zyperos in the
 	  build container.

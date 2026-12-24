@@ -29,6 +29,7 @@ typedef enum {
 	 * gamepad. In the system, not the card: the image's start script runs
 	 * it before ZyperOS (plastron's package/zyperos) */
 	DEV_HELPER_SPPAD    = 1u << 8,
+	DEV_HELPER_ZYCAP    = 1u << 9,   /* src/zycap/: the whole system's picture and sound, to record */
 } dev_helper;
 
 typedef struct {

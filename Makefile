@@ -634,19 +634,50 @@ check-zyrec:
 	@if pkg-config --exists $(ZYREC_PKGS) zlib 2> /dev/null; then \
 		$(MAKE) -s build-native/zyrec-check && rm -rf build-native/zyrec-files && mkdir -p build-native/zyrec-files && \
 		./build-native/zyrec-check ./build-native/zyrec build-native/zyrec-files 2> build-native/zyrec.log && \
+		$(MAKE) -s build-native/zycap-fake && \
+		./build-native/zyrec-check --capture ./build-native/zyrec build-native/zyrec-files ./build-native/zycap-fake 2>> build-native/zyrec.log && \
 		$(MAKE) -s -C diatom PORT=desktop all stub build/desktop/fakerec && \
 		ZYREC=$(CURDIR)/build-native/zyrec ZYREC_READ=$(CURDIR)/build-native/zyrec-check python3 diatom/test/rec.py -k zyrec; \
 	else echo "check-zyrec: skipped, no FFmpeg and x264 libraries (pkg-config $(ZYREC_PKGS))"; fi
 
-build-native/zyrec: $(wildcard src/zyrec/*.c) $(wildcard src/zyrec/*.h) src/recproto.h FORCE
+# zycap, the whole system's picture and sound (src/zycap/), over a source made
+# here in place of a panel and a codec (tools/zycap-fake.c)
+ZYCAP_PLAIN := $(addprefix src/zycap/,ear.c pace.c serve.c share.c)
+check-zycap: build-native/zycap-check
+	@rm -rf build-native/zycap-files && mkdir -p build-native/zycap-files
+	@./build-native/zycap-check ./build-native/zycap-fake build-native/zycap-files 2> build-native/zycap.log
+
+build-native/zycap-fake: tools/zycap-fake.c tools/zycap-fake.h src/zycap/zycap.c $(ZYCAP_PLAIN) $(wildcard src/zycap/*.h) src/capshare.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O2 -g -o $@ tools/zycap-fake.c src/zycap/zycap.c $(ZYCAP_PLAIN) -lpthread -lm
+
+build-native/zycap-check: tools/zycap-check.c src/capsay.c src/capsay.h build-native/zycap-fake FORCE
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O2 -g -o $@ tools/zycap-check.c \
+	      $(addprefix src/zycap/,ear.c pace.c share.c) src/capsay.c -lpthread -lm
+
+build-native/zyrec: $(wildcard src/zyrec/*.c) $(wildcard src/zyrec/*.h) src/recproto.h src/capshare.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O2 -g $$(pkg-config --cflags $(ZYREC_PKGS)) -o $@ \
 	      $(wildcard src/zyrec/*.c) $$(pkg-config --libs $(ZYREC_PKGS)) -lm
 
-build-native/zyrec-check: tools/zyrec-check.c src/recproto.h build-native/zyrec FORCE
+build-native/zyrec-check: tools/zyrec-check.c src/recproto.h src/capshare.h build-native/zyrec FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $$(pkg-config --cflags $(ZYREC_PKGS)) -o $@ \
 	      tools/zyrec-check.c $$(pkg-config --libs $(ZYREC_PKGS)) -lm
+
+# A recording of the whole system as the launcher starts, finds and ends it
+# (src/sysrec.h), with zyrec and the capture over a source made here
+check-sysrec:
+	@if pkg-config --exists $(ZYREC_PKGS) zlib 2> /dev/null; then \
+		$(MAKE) -s build-native/sysrec-check build-native/zyrec build-native/zycap-fake && \
+		rm -rf build-native/sysrec-files && mkdir -p build-native/sysrec-files/bin && \
+		cp build-native/zyrec build-native/sysrec-files/bin/zyrec && cp build-native/zycap-fake build-native/sysrec-files/bin/zycap && \
+		./build-native/sysrec-check build-native/sysrec-files 2> build-native/sysrec.log; \
+	else echo "check-sysrec: skipped, no FFmpeg and x264 libraries (pkg-config $(ZYREC_PKGS))"; fi
+
+build-native/sysrec-check: tools/sysrec-check.c src/sysrec.c src/sysrec.h src/spawn.c src/capshare.h FORCE
+	@mkdir -p build-native
+	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g -Isrc -o $@ tools/sysrec-check.c src/sysrec.c src/spawn.c
 
 # A video beside MP4's queue (src/mp4c.h, mp4c_aside), against a stand-in
 # for its daemon, on a socket in a folder of its own

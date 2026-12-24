@@ -38,7 +38,7 @@ MAIN_SRC := src/main.c src/about_screen.c src/albumkeys.c src/albumkeys_screen.c
             src/portload.c src/loadstate.c src/powerscreens.c src/premap_home.c src/radl_screen.c src/raqueue.c \
             src/record.c src/report_screen.c src/reportsend.c src/saver_screen.c src/testbuild_screen.c \
             src/scraper_screen.c src/search_screen.c src/shelf_draw.c src/shelf_keys.c \
-            src/shelfbuild.c src/shots.c src/shots_screen.c src/signin_screen.c src/stats_screen.c src/stickcal_screen.c \
+            src/shelfbuild.c src/shots.c src/shots_screen.c src/signin_screen.c src/stats_screen.c src/stickcal_screen.c src/sysrec_screen.c \
             src/storage_screen.c src/sync_screen.c src/sysmenu_screen.c src/homesys_screen.c src/collect_screen.c src/tour_screen.c \
             src/update_screen.c src/usb_mode_screen.c src/usbdrive_screen.c src/xfer_screen.c src/zyperdraw.c
 

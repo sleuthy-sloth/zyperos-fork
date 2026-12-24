@@ -43,6 +43,7 @@
 #include "snapview.h"
 #include "sort.h"
 #include "stats.h"
+#include "sysrec_screen.h"
 #include "ui.h"
 #include "uisound.h"
 #include "zyperdraw.h"
@@ -2556,6 +2557,7 @@ void anim_poweroff(app *a)
  * low-battery screen's from where Zyper already stands */
 void power_off_with(app *a, void (*anim)(app *a))
 {
+	sysrec_off();
 	/* The downloads going on behind the screens stop: the next run starts
 	 * from what is missing */
 	dlq_stop_all();
@@ -2586,6 +2588,7 @@ void power_off_with(app *a, void (*anim)(app *a))
 void power_off(app *a)
 {
 	/* Off is off, the charging screen in its place too */
+	sysrec_off();
 	dlq_stop_all();
 	if (charge_instead(a)) return;
 	power_off_with(a, anim_poweroff);

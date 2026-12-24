@@ -21,6 +21,7 @@
 #include "menu_pick.h"   /* menu_rows_print: --rows-report */
 #include "platform.h"
 #include "storage_screen.h"
+#include "sysrec_screen.h"
 #include "ui.h"
 #include "uisound.h"
 #include "zyperdraw.h"
@@ -131,7 +132,8 @@ static const char *scope_said(hk_page *p)
  * it said "Home Screen is fixed" on every row, where Home is a quiet row
  * the cursor never lands on). The game's hotkeys work in a game, with
  * SELECT held; MENU's chords on every screen, in a game too; Hold to
- * Unlock is how long SELECT and START open the lock; Applies To, Reset
+ * Unlock is how long SELECT and START open the lock; the Screenshot's is
+ * its hold, a recording of the screen, where the handheld makes one; Applies To, Reset
  * Hotkeys and All Controls say what they are themselves. The Microphone
  * says its own: it is held, and only a DS game hears it. One line under a
  * rule, pinned under the rows as an option list's note is, the same
@@ -143,6 +145,7 @@ static str_id foot_id(int id)
 {
 	if (id == HK_MIC) return S_HOTKEYS_MIC_NOTE;
 	if (id >= 0 && id < HK_ACTS) return S_HOTKEYS_GAME_NOTE;
+	if (id == HKR_MK_SHOT && sysrec_can()) return S_HOTKEYS_SHOT_NOTE;
 	if (id == HKR_MK_SHOT || id == HKR_MK_LOCK) return S_HOTKEYS_MENU_NOTE;
 	if (id == HKR_MK_HOLD) return S_HOTKEYS_HOLD_NOTE;
 	if (id == HKR_MK_BUTTON) return S_HOTKEYS_MENU_BUTTON_NOTE;

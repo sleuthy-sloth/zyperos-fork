@@ -76,6 +76,22 @@ static void chroma(const uint8_t *restrict t, const uint8_t *restrict e, int w, 
 	}
 }
 
+/* The file's columns in a frame of this size */
+static void columns(pic *p, int sw, int sh)
+{
+	const bool cols = pic_even(sw) == p->w;
+
+	if (sw == p->sw && sh == p->sh) return;
+	for (int x = 0; x < p->w; x++) {
+		const int at = cols ? x : (int)((long)x * sw / p->w);
+
+		p->map[x] = at < sw ? at : sw - 1;
+	}
+	p->plain = sw == p->w;
+	p->sw = sw;
+	p->sh = sh;
+}
+
 void pic_make(pic *p, const void *px, int sw, int sh, int bpp,
               uint8_t *y, int ys, uint8_t *u, int us, uint8_t *v, int vs)
 {
@@ -83,18 +99,7 @@ void pic_make(pic *p, const void *px, int sw, int sh, int bpp,
 	/* The rows of the frame the file's are, but for an odd height's last */
 	const bool rows = pic_even(sh) == p->h;
 
-	if (sw != p->sw || sh != p->sh) {
-		const bool cols = pic_even(sw) == w;
-
-		for (int x = 0; x < w; x++) {
-			const int at = cols ? x : (int)((long)x * sw / w);
-
-			p->map[x] = at < sw ? at : sw - 1;
-		}
-		p->plain = sw == w;
-		p->sw = sw;
-		p->sh = sh;
-	}
+	columns(p, sw, sh);
 	for (int j = 0; j < p->h; j += 2) {
 		for (int k = 0; k < 2; k++) {
 			uint8_t *r = p->rgb + (size_t)k * 3 * (size_t)w, *g = r + w, *b = g + w;
@@ -109,5 +114,46 @@ void pic_make(pic *p, const void *px, int sw, int sh, int bpp,
 			luma(r, g, b, w, y + (size_t)(j + k) * (size_t)ys);
 		}
 		chroma(p->rgb, p->rgb + 3 * (size_t)w, w, u + (size_t)(j / 2) * (size_t)us, v + (size_t)(j / 2) * (size_t)vs);
+	}
+}
+
+static void apart(const uint8_t *restrict uv, int n, uint8_t *restrict u, uint8_t *restrict v)
+{
+	for (int x = 0; x < n; x++) {
+		u[x] = uv[2 * x];
+		v[x] = uv[2 * x + 1];
+	}
+}
+
+void pic_yuv(pic *p, const uint8_t *px, int sw, int sh, bool semi,
+             uint8_t *y, int ys, uint8_t *u, int us, uint8_t *v, int vs)
+{
+	const uint8_t *c = px + (size_t)sw * (size_t)sh;
+	const int half = sw / 2;
+
+	columns(p, sw, sh);
+	for (int j = 0; j < p->h; j++) {
+		const uint8_t *s = px + (size_t)((long)j * sh / p->h) * (size_t)sw;
+		uint8_t *to = y + (size_t)j * (size_t)ys;
+
+		if (p->plain) memcpy(to, s, (size_t)sw);
+		else for (int x = 0; x < p->w; x++) to[x] = s[p->map[x]];
+	}
+	for (int j = 0; j < p->h / 2; j++) {
+		const size_t from = (size_t)((long)j * sh / p->h);
+		const uint8_t *uv = c + from * (size_t)sw;
+		const uint8_t *su = c + from * (size_t)half, *sv = su + (size_t)half * (size_t)(sh / 2);
+		uint8_t *tu = u + (size_t)j * (size_t)us, *tv = v + (size_t)j * (size_t)vs;
+
+		if (p->plain && semi) apart(uv, half, tu, tv);
+		else if (p->plain) {
+			memcpy(tu, su, (size_t)half);
+			memcpy(tv, sv, (size_t)half);
+		} else for (int x = 0; x < p->w / 2; x++) {
+			const int at = p->map[2 * x] / 2;
+
+			tu[x] = semi ? uv[2 * at] : su[at];
+			tv[x] = semi ? uv[2 * at + 1] : sv[at];
+		}
 	}
 }

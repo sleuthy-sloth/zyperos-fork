@@ -87,8 +87,8 @@ typedef struct { const char *folder; } alb_sys;
  *
  * A recording cut short by a power-off or a crash (src/recproto.h, RECP_PART),
  * with no zyrec holding it any more, is made whole by the card's zyrec as its
- * folder is read and listed from the next look on, or taken off the card
- * where there is too little of it. The home counts the pictures as the
+ * folder is read, and listed with the rest, or taken off the card where there
+ * is too little of it. The home counts the pictures as the
  * launcher starts, so that is when.
  *
  * It takes as long as the card has pictures (10,000 in Pictures/ are half a

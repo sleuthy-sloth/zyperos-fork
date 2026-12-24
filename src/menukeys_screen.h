@@ -37,6 +37,13 @@ bool mk_menu_held(void);
  * message): "Screenshot saved" once the picture is on the card */
 void mk_overlay(SDL_Renderer *r);
 
+/* A notice over the screen that is up, as "Screenshot saved" is: `picture` a
+ * shot or a recording, its folder said where `body` is NULL; NULL for none */
+void mk_note(const char *head, const char *body, const char *picture);
+/* The folder of the launcher's own shots and recordings on the card, made
+ * where there is none */
+bool mk_shot_dir(char *to, size_t n);
+
 /* The capture screen of MENU > System > Hotkeys: while it is open, every
  * button pressed with MENU held is taken, and none is carried out. The
  * button taken since the last mk_capture(true), as src/hotkeys.h's key

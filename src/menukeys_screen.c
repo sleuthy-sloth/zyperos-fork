@@ -26,6 +26,7 @@
 #include "platform.h"
 #include "shotname.h"
 #include "shots_screen.h"
+#include "sysrec_screen.h"
 #include "ui.h"
 #include "uisound.h"
 #include "zyperdraw.h"
@@ -143,6 +144,17 @@ static SDL_Texture *g_note;
 static SDL_Renderer *g_note_r;
 static int g_note_w, g_note_h;
 static Uint32 g_note_until;
+/* One to be made at the next frame, which has the renderer (mk_note) */
+static struct { bool due; char head[96], body[160], picture[600]; } g_say;
+/* The chord held: a recording of the whole system (src/sysrec_screen.h). The
+ * press's frame waits for what the press was */
+static struct {
+	bool         waits;
+	in_button    b;
+	Uint32       from;
+	SDL_Surface *frame;       /* read back, and neither written nor dropped */
+	bool         drop;        /* it was a hold before the frame was there */
+} g_hold;
 
 typedef struct {
 	SDL_Surface *s;
@@ -161,6 +173,11 @@ static int mkdirs(const char *dir)
 		*s = '/';
 	}
 	return mkdir(p, 0755) && errno != EEXIST ? -1 : 0;
+}
+
+bool mk_shot_dir(char *to, size_t n)
+{
+	return (size_t)snprintf(to, n, "%s/%s/%s", P_CARD, SHOT_DIR, MK_SHOT_FOLDER) < n && !mkdirs(to);
 }
 
 /* Off the frame's thread: a PNG of 1024 x 768 takes a few hundred ms on the
@@ -189,7 +206,7 @@ static int shot_write(void *arg)
 /* The frame, read back as it was presented (plat_grab_next): its file named
  * as the hotkey names a game's, "ZyperOS 2026-11-22 10.04.31.png", in
  * Screenshots/ZyperOS, and the shutter heard at once */
-static void shot_grabbed(SDL_Surface *frame)
+static void shot_give(SDL_Surface *frame)
 {
 	char dir[512], name[128];
 	time_t now = time(NULL);
@@ -205,8 +222,7 @@ static void shot_grabbed(SDL_Surface *frame)
 	}
 	localtime_r(&now, &tm);
 	when = shot_secs(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
-	snprintf(dir, sizeof dir, "%s/%s/%s", P_CARD, SHOT_DIR, MK_SHOT_FOLDER);
-	if (when < 0 || !shot_file_name(MK_SHOT_FOLDER, when, name, sizeof name) || mkdirs(dir) ||
+	if (when < 0 || !shot_file_name(MK_SHOT_FOLDER, when, name, sizeof name) || !mk_shot_dir(dir, sizeof dir) ||
 	    !(j = SDL_malloc(sizeof *j))) {
 		fprintf(stderr, "screenshot: no file for it in %s\n", dir);
 		SDL_FreeSurface(frame);
@@ -227,6 +243,19 @@ static void shot_grabbed(SDL_Surface *frame)
 	else SDL_DetachThread(th);
 	/* A screen that draws only when something changes draws to say it */
 	redraw_at(plat_now_ms() + 100);
+}
+
+static void shot_grabbed(SDL_Surface *frame)
+{
+	if (g_hold.drop) {
+		g_hold.drop = g_writing = false;
+		SDL_FreeSurface(frame);
+	} else if (g_hold.waits && frame) {
+		g_hold.frame = frame;
+	} else {
+		g_hold.waits = false;
+		shot_give(frame);
+	}
 }
 
 /* The next frame presented, read back (plat_grab_next, one at a time):
@@ -257,26 +286,72 @@ static void grab(bool *who)
 	redraw_now();
 }
 
-static void shoot(void)
+static void shoot(in_button b)
 {
 	if (g_writing) return;           /* one at a time */
 	g_writing = true;
+	/* The last one's word is not this one's */
+	SDL_AtomicSet(&g_saved, 0);
+	/* Not in the tutorial, whose lesson is the press */
+	if (sysrec_can() && !g_tour) {
+		g_hold.waits = true;
+		g_hold.b = b;
+		g_hold.from = plat_now_ms();
+		plat_menu_again();
+		redraw_at(g_hold.from + DS_MS_HOLD_RECORD);
+	}
 	grab(&g_grab_shot);
+}
+
+/* Each poll while the chord may still be a hold: let go is a screenshot, of
+ * the frame it was pressed on; held on is a recording's start or end */
+static void hold_look(void)
+{
+	SDL_Surface *s = g_hold.frame;
+
+	if (!plat_menu_holds(g_hold.b) || g_locked) {
+		g_hold.waits = false;
+		g_hold.frame = NULL;
+		if (s) shot_give(s);
+	} else if (plat_now_ms() - g_hold.from >= DS_MS_HOLD_RECORD) {
+		g_hold.waits = false;
+		g_hold.frame = NULL;
+		if (s) {
+			SDL_FreeSurface(s);
+			g_writing = false;
+		} else {
+			g_hold.drop = true;
+		}
+		sysrec_held();
+	} else {
+		plat_menu_again();
+	}
+}
+
+void mk_note(const char *head, const char *body, const char *picture)
+{
+	g_say.due = true;
+	snprintf(g_say.head, sizeof g_say.head, "%s", head);
+	if (body) snprintf(g_say.body, sizeof g_say.body, "%s", body);
+	else snprintf(g_say.body, sizeof g_say.body, "%s/%s", SHOT_DIR, MK_SHOT_FOLDER);
+	snprintf(g_say.picture, sizeof g_say.picture, "%s", picture ? picture : "");
+	redraw_now();
 }
 
 /* The notice made from its file: "Screenshot saved" over Screenshots/ZyperOS,
  * the picture small beside them, as a game's (DESIGN.md 11.7) */
 static void note_make(SDL_Renderer *r)
 {
-	char dt[300], body[64];
+	char dt[300];
 	unsigned char hd[8];
 	FILE *f;
 
 	snprintf(dt, sizeof dt, "/tmp/zyperos-mk-notice-%ld.dtov", (long)getpid());
-	snprintf(body, sizeof body, "%s/%s", SHOT_DIR, MK_SHOT_FOLDER);
+	g_say.due = false;
 	if (g_note) SDL_DestroyTexture(g_note);
 	g_note = NULL;
-	if (!notice_render_ex(T(S_HOTKEYS_SHOT_SAVED), body, g_saved_path, NOTICE_PICTURE, 0, 0, dt, theme_index()))
+	if (g_say.picture[0] ? !notice_render_ex(g_say.head, g_say.body, g_say.picture, NOTICE_PICTURE, 0, 0, dt, theme_index())
+	                     : !notice_render(g_say.head, g_say.body, dt, theme_index()))
 		return;
 	if ((f = fopen(dt, "rb"))) {
 		if (fread(hd, 1, 8, f) == 8 && !memcmp(hd, "DTOV", 4)) {
@@ -318,8 +393,7 @@ void mk_overlay(SDL_Renderer *r)
 			/* ...and in Album's group, read again on the shelf's next
 			 * pass (main.c) */
 			shots_taken();
-			note_make(r);
-			g_note_until = now + MK_NOTICE_MS;
+			mk_note(T(S_HOTKEYS_SHOT_SAVED), NULL, g_saved_path);
 			g_writing = false;
 		} else if (said == 2) {
 			uisound_play(DS_SOUND_DENY);
@@ -327,6 +401,10 @@ void mk_overlay(SDL_Renderer *r)
 		} else {
 			redraw_at(now + 100);    /* looked at again until it is written */
 		}
+	}
+	if (g_say.due) {
+		note_make(r);
+		g_note_until = now + MK_NOTICE_MS;
 	}
 	if (!g_note || g_note_r != r) return;
 	if ((Sint32)(now - g_note_until) >= 0) {
@@ -761,6 +839,7 @@ static void run(in_state *st, in_button b)
 {
 	int act;
 
+	if (g_hold.waits) hold_look();
 	if (g_locked || !g_app) return;
 	/* The lock waiting for the frame it is over (lock_ask); a chord due
 	 * with it is the locked screen's, and is nothing */
@@ -768,7 +847,7 @@ static void run(in_state *st, in_button b)
 	if (b == IN_NONE || g_cap) return;
 	act = mk_act_on(&g_mk, mk_key_of(b));
 	if (act == MK_SHOT) {
-		shoot();
+		shoot(b);
 		/* and for the tutorial, MENU pressed with it (mk_tour_shots) */
 		if (g_tour) g_tour_shots++;
 	} else if (act == MK_LOCK && g_tour) {

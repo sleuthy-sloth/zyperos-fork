@@ -152,6 +152,8 @@ int ie_select_hold(const inengine *e, uint32_t now_ms);
 int ie_home_hold(const inengine *e, uint32_t now_ms);
 /* At its end: the chord taken, to carry out, IN_NONE for none */
 in_button ie_due(inengine *e);
+/* MENU and `b`, which a chord took, both held yet */
+bool ie_chord_held(const inengine *e, in_button b);
 /* Everything held forgotten, no edge said: a flush, whose let-gos are
  * never read. Where the axes are stays. */
 void ie_forget(inengine *e);

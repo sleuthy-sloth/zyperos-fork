@@ -149,31 +149,39 @@ static int part_finish(const char *card, const char *path)
 	return spawn_capture(argv, NULL, 0, 120);
 }
 
+/* A recording's own while it is written, or after a cut: its file or its list */
+static bool part_left(const char *name)
+{
+	const size_t n = strlen(name), e = sizeof RECP_PART - 1;
+
+	return n > 1 + e + 4 && name[0] == '.' && !strncasecmp(name + n - e - 4, ".mp4", 4) &&
+	       (!strcmp(name + n - e, RECP_PART) || !strcmp(name + n - e, RECP_LIST));
+}
+
 /* A recording its zyrec let go of before it had its name (album.h). Whole, it
- * gets it, and the next look lists it; cut short, it is made whole first, and
+ * gets it, in `named`, and true is said; cut short, it is made whole first, and
  * is gone where there is too little of it. One a zyrec still has is left
  * alone, as a game's goes on while the launcher starts again. Its list goes
  * with it, and one with no recording too. */
-static void part_end(const char *card, const char *path, int dir, const char *name)
+static bool part_end(const char *card, const char *path, int dir, const char *name, char *named, size_t cap)
 {
 	const size_t n = strlen(name), e = sizeof RECP_PART - 1;
 	char to[256], list[256], full[1536];
 	struct stat st;
 	vidstill v;
-	bool whole = false, over = false;
+	bool whole = false, over = false, got = false;
 	FILE *f;
 	int fd, d2;
 
 	_Static_assert(sizeof RECP_PART == sizeof RECP_LIST, "one length for both");
-	if (n <= 1 + e + 4 || n >= sizeof list || strncasecmp(name + n - e - 4, ".mp4", 4)) return;
+	if (n >= sizeof list) return false;
 	if (!strcmp(name + n - e, RECP_LIST)) {
 		snprintf(to, sizeof to, "%.*s%s", (int)(n - e), name, RECP_PART);
 		if (fstatat(dir, to, &st, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT) unlinkat(dir, name, 0);
-		return;
+		return false;
 	}
-	if (strcmp(name + n - e, RECP_PART)) return;
 	snprintf(list, sizeof list, "%.*s%s", (int)(n - e), name, RECP_LIST);
-	if ((fd = openat(dir, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW)) < 0) return;
+	if ((fd = openat(dir, name, O_RDONLY | O_CLOEXEC | O_NOFOLLOW)) < 0) return false;
 	if (flock(fd, LOCK_EX | LOCK_NB) == 0) {
 		if (fstatat(dir, list, &st, AT_SYMLINK_NOFOLLOW) != 0) {
 			over = errno == ENOENT;
@@ -184,7 +192,7 @@ static void part_end(const char *card, const char *path, int dir, const char *na
 			over = part_finish(card, full) == 1;
 			if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
 				close(fd);
-				return;
+				return false;
 			}
 		}
 		if ((d2 = dup(fd)) >= 0) {
@@ -198,57 +206,77 @@ static void part_end(const char *card, const char *path, int dir, const char *na
 		snprintf(to, sizeof to, "%.*s", (int)(n - e - 1), name + 1);
 		/* Never over a file that has the name */
 		if (whole && fstatat(dir, to, &st, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT) {
-			if (renameat(dir, name, dir, to) == 0) unlinkat(dir, list, 0);
+			if (renameat(dir, name, dir, to) == 0) {
+				unlinkat(dir, list, 0);
+				got = snprintf(named, cap, "%s", to) < (int)cap;
+			}
 		} else if (!whole && over) {
 			unlinkat(dir, name, 0);
 			unlinkat(dir, list, 0);
 		}
 	}
 	close(fd);
+	return got;
 }
 
-/* One folder of shots, `rel` from the card's root */
+/* The shot `name` in the folder `rel` of the card, open as `d`, onto the list;
+ * false where the list takes no more */
+static bool one_shot(DIR *d, const char *dir, const char *rel, const char *name, bool openbor, int owner, alb_list *l)
+{
+	char game[256];
+	struct stat st;
+	alb_item *it;
+	long when = 0;
+
+	if (openbor) {
+		if (!shot_parse_openbor(name, game, sizeof game, NULL)) return true;
+		if (!l->count) {
+			if (fstatat(dirfd(d), name, &st, 0) != 0) return true;
+			when = stat_when(&st);
+		}
+	} else if (!shot_parse(name, game, sizeof game, &when)) {
+		return true;
+	}
+	if (strlen(rel) + 1 + strlen(name) >= sizeof it->path) return true;
+	if (l->count) { l->n++; return true; }
+	if (!(it = list_add(l))) return false;
+	snprintf(it->path, sizeof it->path, "%s/%s", rel, name);
+	it->when = when;
+	it->owner = (short)owner;
+	it->glen = (unsigned short)strlen(game);
+	it->kind = ALB_SHOT;
+	if (vidstill_named(name)) {
+		char p[1536];
+
+		it->kind = ALB_VIDEO;
+		snprintf(p, sizeof p, "%s/%s", dir, name);
+		video_facts(p, it);
+	}
+	return true;
+}
+
+/* One folder of shots, `rel` from the card's root. What a recording left is
+ * looked at after the rest: one that gets its name then is in no folder
+ * read before, and goes onto the list by it. */
 static void scan_shots(const char *card, const char *rel, bool openbor, int owner, alb_list *l)
 {
-	char dir[1024], game[256];
+	char dir[1024], named[256];
 	struct dirent *e;
-	struct stat st;
+	bool left = false;
 	DIR *d;
 
 	snprintf(dir, sizeof dir, "%s/%s", card, rel);
 	if (!(d = opendir(dir))) return;
 	while (!list_over(l) && (e = readdir(d))) {
-		alb_item *it;
-		long when = 0;
-
-		if (card_hidden_name(e->d_name)) {
-			part_end(card, dir, dirfd(d), e->d_name);
-			continue;
-		}
-		if (openbor) {
-			if (!shot_parse_openbor(e->d_name, game, sizeof game, NULL)) continue;
-			if (!l->count) {
-				if (fstatat(dirfd(d), e->d_name, &st, 0) != 0) continue;
-				when = stat_when(&st);
-			}
-		} else if (!shot_parse(e->d_name, game, sizeof game, &when)) {
-			continue;
-		}
-		if (strlen(rel) + 1 + strlen(e->d_name) >= sizeof it->path) continue;
-		if (l->count) { l->n++; continue; }
-		if (!(it = list_add(l))) break;
-		snprintf(it->path, sizeof it->path, "%s/%s", rel, e->d_name);
-		it->when = when;
-		it->owner = (short)owner;
-		it->glen = (unsigned short)strlen(game);
-		it->kind = ALB_SHOT;
-		if (vidstill_named(e->d_name)) {
-			char p[1536];
-
-			it->kind = ALB_VIDEO;
-			snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
-			video_facts(p, it);
-		}
+		if (card_hidden_name(e->d_name)) left |= part_left(e->d_name);
+		else if (!one_shot(d, dir, rel, e->d_name, openbor, owner, l)) break;
+	}
+	if (left && !list_over(l)) {
+		rewinddir(d);
+		while (!list_over(l) && (e = readdir(d)))
+			if (part_left(e->d_name) && part_end(card, dir, dirfd(d), e->d_name, named, sizeof named) &&
+			    !one_shot(d, dir, rel, named, openbor, owner, l))
+				break;
 	}
 	closedir(d);
 }

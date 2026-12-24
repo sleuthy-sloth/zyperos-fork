@@ -32,6 +32,11 @@ in_button ie_code(const device_profile *p, int code)
 	return IN_NONE;
 }
 
+bool ie_chord_held(const inengine *e, in_button b)
+{
+	return e->menu && b > IN_NONE && b < IN_COUNT && e->taken[b];
+}
+
 /* MENU went down or up: held, and pressed as it is let go when no chord was
  * made under it */
 static void menu_edge(inengine *e, const ie_sink *s, bool down)

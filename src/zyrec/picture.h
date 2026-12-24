@@ -34,4 +34,10 @@ void pic_close(pic *p);
 void pic_make(pic *p, const void *px, int sw, int sh, int bpp,
               uint8_t *y, int ys, uint8_t *u, int us, uint8_t *v, int vs);
 
+/* The same for a picture that is YUV 4:2:0 already, of the same range, its
+ * rows packed: `semi` with U and V by turns behind the luma (NV12), else each
+ * on its own (I420). sw and sh even. */
+void pic_yuv(pic *p, const uint8_t *px, int sw, int sh, bool semi,
+             uint8_t *y, int ys, uint8_t *u, int us, uint8_t *v, int vs);
+
 #endif

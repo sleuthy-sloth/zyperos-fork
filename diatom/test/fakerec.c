@@ -2,7 +2,9 @@
  * what Diatom hands it (src/recproto.h), a line a message, as the file it was
  * asked for, and answers as ZyperOS's zyrec does. FAKE_REC makes it a bad
  * one: "slow" takes four frames a second, "stuck" nothing for four seconds,
- * "full" says the card is after 30 frames, "dies" goes at the first byte. */
+ * "full" says the card is after 30 frames, "dies" goes at the first byte,
+ * "crash" after 30 frames, with what zyrec leaves of a file then, which
+ * --finish makes the recording of. */
 #include "recproto.h"
 
 #include <stdbool.h>
@@ -41,6 +43,12 @@ int main(int argc, char **argv)
 
 	if (!mode) mode = "";
 	if (!b) return 1;
+	if (argc == 5 && !strcmp(argv[1], "--finish") && !strcmp(argv[3], "--as")) {
+		static const char mended[] = "SAVED\tms=500\tframes=30\tbytes=1000\tcpu_ms=5\n";
+
+		if (strcmp(mode, "crash") || rename(argv[2], argv[4]) != 0) return 1;
+		return send(RECP_FD, mended, sizeof mended - 1, 0) < 0;
+	}
 	if (!strcmp(mode, "dies")) {
 		take(b, 1);
 		return 3;
@@ -53,7 +61,12 @@ int main(int argc, char **argv)
 			mkdir(dir, 0755);
 			*s = '/';
 		}
-	if (!(f = fopen(out, "w"))) return 1;
+	if (!strcmp(mode, "crash")) {
+		const char *name = strrchr(out, '/') + 1;
+
+		snprintf(dir, sizeof dir, "%.*s.%s%s", (int)(name - out), out, name, RECP_PART);
+	}
+	if (!(f = fopen(dir, "w"))) return 1;
 	fprintf(f, "A");
 	for (int i = 1; i < argc; i++) fprintf(f, "\t%s", argv[i]);
 	fprintf(f, "\n");
@@ -68,6 +81,10 @@ int main(int argc, char **argv)
 			        crc32(0L, b + sizeof p, h.bytes - (uInt)sizeof p), (unsigned)(h.bytes - sizeof p));
 			frames++;
 			if (!strcmp(mode, "slow")) usleep(250000);
+			if (!strcmp(mode, "crash") && frames == 30) {
+				fclose(f);
+				_exit(139);
+			}
 			if (!strcmp(mode, "full") && frames == 30 && send(RECP_FD, "FULL\n", 5, 0) != 5) return 1;
 		} else if (h.kind == RECP_SOUND) {
 			bool loud = false;

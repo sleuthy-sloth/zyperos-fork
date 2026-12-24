@@ -503,7 +503,7 @@ out:
 	return ok;
 }
 
-int cut_finish(const char *part)
+int cut_finish(const char *part, long *ms, long *frames)
 {
 	char name[1300];
 	uint8_t *b = NULL;
@@ -540,6 +540,11 @@ int cut_finish(const char *part)
 	 * is past them is written over from here on */
 	h.cover_w = h.w;
 	h.cover_h = h.h;
+	if (ms) *ms = (long)(shown * 1000 / h.v_tick);
+	if (frames) {
+		*frames = 0;
+		for (int i = 0; i < n; i++) *frames += !r[i].stream;
+	}
 	if (ftruncate(l, (off_t)(from + (size_t)n * sizeof *r)) == 0 && fsync(l) == 0 && write_whole(fd, r, n, &h, b)) rc = 0;
 out:
 	fprintf(stderr, "zyrec: %s: %d packet(s), %s\n", part, n, rc ? "too little to finish" : "finished");

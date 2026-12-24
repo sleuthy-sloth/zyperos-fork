@@ -9940,8 +9940,10 @@ its cover. It is written under a name that starts with a dot and ends in
 `.part`, locked, and gets its own as it is whole. A game that crashes
 keeps what was recorded, and so do an empty battery and an encoder that
 crashes: about once a second what is recorded so far is put on the card, with a
-list of its packets beside it (`.list`), and as the home counts the pictures
-`zyrec --finish` writes the MP4's index from that list (src/zyrec/cut.h). The file
+list of its packets beside it (`.list`), and `zyrec --finish` writes the MP4's
+index from that list (src/zyrec/cut.h): as the home counts the pictures, and
+for an encoder that crashed at once, by Diatom, so "Recording saved" is said and
+is true. The file
 is then as any other, with its length, its cover and a key picture every two
 seconds to seek by; what is lost is the last second or two. One with less than
 a second in it is taken off the card.
@@ -9983,6 +9985,38 @@ has no hold, and its screenshot is at the press, as it was. A file,
 `/tmp/zyperos_record_all`, turns every system on for a measurement, a GPU
 core's too, each frame read back. Not over a port or your PICO-8, and not on
 the launcher's screens: there the hold is the press.
+
+**Everything, not one game** *(2026-12-23)*: the home, a port, your PICO-8 and
+the systems a GPU draws are recorded from the panel, by `zycap` (src/zycap/),
+one program for whoever wants the handheld's picture and sound: `zyrec
+--capture` for a file. What it gives, and how it is read, is src/capshare.h.
+
+- **It runs only while somebody reads it**, and leaves three seconds after the
+  last one. With no reader nothing of it is there.
+- **The picture is the panel's own frame**, turned upright and made into the
+  encoder's colors by the GPU, below everything the game asks of it. What is
+  on a plane of its own is not in it: the volume bar over a port, a recording's
+  pill. A handheld whose GPU cannot has its CPU read the panel, at three to
+  four times the cost.
+- **The game comes first.** How long a picture waits for the GPU says how much
+  room a game leaves: over 6 ms, the middle one of a second's, there are fewer
+  pictures, 60, 30, 20, 15 and at the least 10 a second, and more again after
+  ten quiet seconds, or longer each time that was too soon. The picture's size
+  is the recording's from its start to its end. A picture that stands still is
+  given once a second.
+- **The sound is what is heard**, all programs mixed, read out of the codec's
+  own memory. The kernel makes that silence as soon as it has played, so it is
+  read before: every 10 ms all that is ready to play, and the last look at a
+  sound is the one that counts. With no codec there is silence, and the clock
+  goes on.
+- **Hidden is the start.** Whoever draws the screen says that it may be seen
+  (`CAP_CLEAR`), or that it may not, and waits for the answer before it shows a
+  secret. While nobody says so the picture is a card and the sound silence:
+  before the first word, on such a screen, and when the program that drew it is
+  gone. zycap makes the card, so what reads it never has the secret.
+
+`check-zycap` holds these over a picture and a codec made up for it, and
+`check-zyrec` a file made from them.
 
 Host shots: `rec-pill`, `rec-pill-closed`, `popup-rec-saved`,
 `popup-rec-failed`, `popup-rec-full`, `popup-rec-not-on`. `check-record` holds it from the hold

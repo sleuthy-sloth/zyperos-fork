@@ -434,6 +434,19 @@ it = Ovunque, anche in gioco.
 vi = Ở mọi màn hình, cả trong trò chơi.
 ko = 게임 중을 포함한 모든 화면에서 사용합니다.
 
+[hotkeys.shot_note]
+note = The footer of MENU > System > Hotkeys, as hotkeys.menu_note, while the cursor is on Screenshot, on a handheld that records its whole screen: the same buttons, held, start a recording of the screen, and held again end it. One line at the menu's size in the widest panel, about 750 units.
+en = Hold to record, again to stop.
+zh-Hans = 长按开始录像，再次长按停止。
+es = Mantén para grabar o parar.
+pt-BR = Segure para gravar ou parar.
+fr = Maintenir : filmer ou arrêter.
+de = Halten: Aufnahme an oder aus.
+ja = 長押しで録画、もう一度で停止。
+it = Tieni per registrare o fermare.
+vi = Giữ để quay, giữ lại để dừng.
+ko = 길게 눌러 녹화, 다시 눌러 중지.
+
 [hotkeys.hold_note]
 note = The footer of MENU > System > Hotkeys while the cursor is on Hold to Unlock: what the row's seconds are, how long SELECT and START are held together to open the lock (Lock Screen's and MP4's). SELECT and START are the buttons' printed names, drawn as their keys. One line at the menu's size in the widest panel, about 750 units.
 en = How long to hold SELECT+START.
@@ -572,7 +585,7 @@ es = La tarjeta está casi llena
 pt-BR = O cartão está quase cheio
 fr = La carte est presque pleine
 de = Die Karte ist fast voll
-ja = カードの空きがほとんどありません
+ja = カードがほぼいっぱいです
 it = La scheda è quasi piena
 vi = Thẻ nhớ sắp đầy
 ko = 카드가 거의 가득 찼습니다

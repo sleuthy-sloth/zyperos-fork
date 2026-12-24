@@ -846,13 +846,15 @@ static void recordings(void)
 		mkdir(p, 0755);
 		snprintf(zy, sizeof zy, "%s/ZyperOS/zyrec", g_card);
 		put_bytes("Screenshots/good", b, n);
+		c = alb_count(g_card, SYS, 3, 2);
 		for (size_t i = 0; i < sizeof as / sizeof *as; i++) {
 			put_bytes(PART3, b, n / 2);
 			put_bytes(LIST3, b, 64);
 			snprintf(sh, sizeof sh, "#!/bin/sh\n[ \"$1\" = --finish ] || exit 1\n%s\n", as[i].does);
 			put_bytes("ZyperOS/zyrec", (const unsigned char *)sh, strlen(sh));
 			chmod(zy, 0755);
-			alb_count(g_card, SYS, 3, 2);
+			na = alb_count(g_card, SYS, 3, 2);
+			ck(na == c + as[i].whole, "and counted in the same look");
 			ck(on_card(PART3) == as[i].part && on_card(LIST3) == as[i].part && on_card(WHOLE) == as[i].whole, as[i].what);
 			for (int k = 0; k < 3; k++) {
 				snprintf(p, sizeof p, "%s/%s", g_card, k == 0 ? PART3 : k == 1 ? LIST3 : WHOLE);

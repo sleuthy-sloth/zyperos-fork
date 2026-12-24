@@ -530,6 +530,12 @@ static bool g_menu_again;
 
 void plat_menu_again(void) { g_menu_again = true; }
 
+bool plat_menu_holds(in_button b) { return ie_chord_held(engine(), b); }
+
+static void (*g_each_poll)(void);
+
+void plat_each_poll(void (*fn)(void)) { g_each_poll = fn; }
+
 static void menu_pill(void);
 static void home_pill(void);
 
@@ -541,6 +547,7 @@ void plat_menu_after(in_state *st)
 	 * as this poll left them */
 	menu_pill();
 	home_pill();
+	if (g_each_poll) g_each_poll();
 	/* POWER clicked with music playing: the lock, on any screen */
 	if (plat_power_clicked() && g_power_click) g_power_click(st);
 	b = ie_due(engine());

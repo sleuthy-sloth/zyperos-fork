@@ -208,6 +208,10 @@ void plat_set_menu_keys(bool (*take)(in_button b), void (*run)(in_state *st, in_
  * for a chord carried out over more than one poll (the lock, which waits for
  * the frame it is over to be presented and read back, plat_grab_next) */
 void plat_menu_again(void);   /* shared: platform.c */
+/* MENU and `b`, a chord's, are both still held */
+bool plat_menu_holds(in_button b);   /* shared: platform.c */
+/* Called at every poll of the buttons, whatever screen polls */
+void plat_each_poll(void (*fn)(void));   /* shared: platform.c */
 /* MENU's stand-in, the player's MENU Button (src/menubutton.h): IN_NONE for
  * the handheld's own key alone, IN_R3 or IN_L3, or IN_SELECT for SELECT
  * held. Kept across a profile change on the host (--device) */
