@@ -572,7 +572,7 @@
  "Pull request #{n} was closed": "Запрос на слияние #{n} был закрыт",
  "Pull requests without a Board item": "Запросы на слияние без элемента Board",
  "Pup": "Pup",
- "Put this line in your PR's text. \"Part of zyperos.com/board/{id}\" links a PR that does only some of it.": "Добавьте эту строку в текст вашего запроса на слияние. \"Часть zyperos.com/Board/{id}\" ссылается на запрос на слияние, который делает только часть этого.",
+ "Put this line in your PR's text. \"Part of zyperos.com/board/{id}\" links a PR that does only some of it.": "Добавьте эту строку в текст вашего запроса на слияние. \"Part of zyperos.com/board/{id}\" ссылается на запрос на слияние, который делает только часть этого.",
  "Questions": "Вопросы",
  "Rank and bones": "Ранг и кости",
  "Ranks": "Ранги",

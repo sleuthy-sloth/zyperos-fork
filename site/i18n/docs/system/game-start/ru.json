@@ -2,7 +2,7 @@
  "What happens between A on a game and its first frame: which program does what, who has the screen at each moment, what MENU does over a game, and how a...": "Что происходит между кнопкой A на игре и её первым кадром: какая программа что делает, у кого экран, что делает MENU поверх игры и как она завершается...",
  "What happens between <kbd class=\"key round\">A</kbd> on a game and its first frame: which program does what, who has the screen at each moment, what <kbd class=\"key\">MENU</kbd> does over a game, and how a game ends. Read it before you change the launcher's start of a game, Diatom, or anything that draws.": "Что происходит между <kbd class=\"key round\">A</kbd> на игре и её первым кадром: какая программа что делает, у кого экран в каждый момент, что делает <kbd class=\"key\">MENU</kbd> поверх игры и как игра завершается. Прочитайте перед изменением запуска игры в лаунчере, Diatom или любой отрисовки.",
  "Two programs and one socket": "Две программы и один сокет",
- "From A to the first frame": "От кнопки\\1 до первого кадра",
+ "From A to the first frame": "От кнопки A до первого кадра",
  "Who has the screen": "Кто находится на экране",
  "The loading picture": "Изображение загрузки",
  "MENU over a game": "Меню игры",
