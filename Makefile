@@ -3991,11 +3991,11 @@ MEDIA_SAN := $(shell echo 'int main(void){return 0;}' | $(CC) -fsanitize=address
 check-media: build-native/media-check
 	@./build-native/media-check
 
-build-native/media-check: tools/media-check.c src/mediafile.c src/mediafetch.h src/artsrc.c src/artsrc.h \
+build-native/media-check: tools/media-check.c tools/media-cut.c src/mediafile.c src/mediafetch.h src/artsrc.c src/artsrc.h \
                           src/db.c src/db.h FORCE
 	@mkdir -p build-native
 	$(CC) -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -O1 -g $(MEDIA_SAN) \
-	      -o $@ tools/media-check.c src/mediafile.c $(CARD2IO_SRC) src/artsrc.c src/db.c -lsqlite3 -lpthread
+	      -o $@ tools/media-check.c tools/media-cut.c $(CARD2IO_SRC) src/artsrc.c src/db.c -lsqlite3 -lpthread
 
 # MENU > Storage's numbers (src/storage.h) on a card made of small files:
 # every part, every game's bytes and the bar held to the clusters the card's

@@ -137,14 +137,16 @@ bool artsrc_of(const art_source *s, long long size)
 	return s && s->src != AS_NONE && size > 0 && (size == s->size || size == s->small);
 }
 
-void artsrc_swap(const char *folder, const char *name)
+bool artsrc_records(const char *folder, const char *name, const art_source *shelf, const art_source *before)
 {
-	art_source now, before;
+	bool one, ok;
 
-	artsrc_get(folder, name, &now);
-	artsrc_get_before(folder, name, &before);
-	put("artsrc", folder, name, &before);
-	put("artbefore", folder, name, &now);
+	if (!db_lib()) return true;
+	/* None to be had while another thread has one: each by itself then */
+	one = db_begin_kept(db_lib());
+	ok = put("artsrc", folder, name, shelf);
+	ok = put("artbefore", folder, name, before) && ok;
+	return db_commit_kept(db_lib()) == one && ok;
 }
 
 void artsrc_forget(const char *folder, const char *name)
