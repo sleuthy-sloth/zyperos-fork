@@ -44,9 +44,9 @@ pub const PANELS: [&str; 11] = ["0", "1", "2", "3", "4", "4v22", "plus", "rgb20s
 /// board/r36s/overlays/README, and its scripts/r36s-clone-check.py's
 /// BOARDS): the only values zy_clone= is ever given here. None of them is
 /// one of PANELS, so a value says which line it goes on.
-pub const CLONES: [&str; 20] = [
+pub const CLONES: [&str; 23] = [
     "v1p3a", "v1p8a", "v2p1", "v2p1a", "v3p3", "v3pa", "g80p8", "g80p9", "eep1", "k36p1", "eep4", "k36p4", "ultrav1",
-    "ultrav2", "ss2551", "ss2601", "ssp1", "ssp2", "ssp4", "ss2548",
+    "ultrav2", "r36maxt1", "r36maxt2", "r36maxt3", "ss2551", "ss2601", "ssp1", "ssp2", "ssp4", "ss2548",
 ];
 
 /// The handhelds a board's zy_handheld= line names (boot-prelude.cmd): each
@@ -246,7 +246,12 @@ pub const NOT_SURE: &str = "not-sure";
 /// made for them, for a board whose screen stays black with its mark's; and
 /// board Y3506_V04_20250529 marked 2548, from its own tree: Panel 2's panel,
 /// its own sound and battery.
-pub const BOARDS: [Board; 48] = [
+/// The R36Max: XiFan's 4.0 in square 720x720 handheld, its three hardware
+/// types from arkos4clone's 4.4 kernel trees (rk3326-r36max-type1, type2 and
+/// type3): Type 1's amplifier, Type 2's panel lines and pwm0 backlight, and
+/// Type 3's panel lines with the class D alone. Each boots the clone tree
+/// with its own overlay and the R36Max profile (boot-prelude.cmd).
+pub const BOARDS: [Board; 51] = [
     Board { id: NOT_SURE, name: "Not sure", group: "common", panel: None, clone: None, tested: false, handheld: None, parts: None, light: None },
     // R36S-V12 2023-08-18 Panel 4: panel 4, as on Sylver's unit, the board
     // ZyperOS's R36S card was first started on (docs/devices/r36s.md)
@@ -321,6 +326,9 @@ pub const BOARDS: [Board; 48] = [
     clone("k36p4", "K36 · Panel 4", false),
     clone("ultrav1", "R36 Ultra · V1", false),
     clone("ultrav2", "R36 Ultra · V2", false),
+    clone("r36maxt1", "R36Max · Type 1", false),
+    clone("r36maxt2", "R36Max · Type 2", false),
+    clone("r36maxt3", "R36Max · Type 3", false),
     // Y3506_V05_20251215, its two marks: the same board, each its own panel;
     // then the Y3506's other panels
     clone("ss2551", "Y3506_V05_20251215 · 2551 (Panel 3)", false),

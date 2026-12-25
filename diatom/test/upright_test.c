@@ -37,6 +37,8 @@
  *                     runs it) on its square 720x720 panel, not turned, its
  *                     canvas 1056 x 1056 (its 71.8 mm of glass), so the
  *                     launcher's scale 720 / 1056.
+ *   -DUPRIGHT_R36MAX the R36Max's: the R36S's port on the R36S Plus's square
+ *                     720x720 panel, not turned, the same canvas and scale.
  *   -DUPRIGHT_R36H    the R36H's: the R36S's port (the R36S's image runs it)
  *                     on the R36S's 640x480 panels, landscape as they scan.
  *   -DUPRIGHT_RGB20S  the Powkiddy RGB20S's: the R36S's port (the R36S's
@@ -92,13 +94,14 @@
 #if defined(UPRIGHT_SMARTPRO) || defined(UPRIGHT_BRICKPRO)
 #define UPRIGHT_BRICK
 #endif
-#if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_RG35XXSP) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36H) || \
+#if defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_RG35XXSP) || defined(UPRIGHT_R36SPLUS) || \
+	defined(UPRIGHT_R36MAX) || defined(UPRIGHT_R36H) || \
 	defined(UPRIGHT_RGB20S) || defined(UPRIGHT_SMARTPROS) || defined(UPRIGHT_R46H)
 #define UPRIGHT_PIXEL2
 #endif
 
 #if defined(UPRIGHT_BRICK) == defined(UPRIGHT_PIXEL2)
-#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350, -DUPRIGHT_RG35XXSP, -DUPRIGHT_R36SPLUS, -DUPRIGHT_R36H, -DUPRIGHT_RGB20S, -DUPRIGHT_R46H, -DUPRIGHT_BRICKPRO or -DUPRIGHT_SMARTPROS"
+#error "build it as one port: -DUPRIGHT_BRICK, -DUPRIGHT_SMARTPRO, -DUPRIGHT_PIXEL2, -DUPRIGHT_R36S, -DUPRIGHT_G350, -DUPRIGHT_RG35XXSP, -DUPRIGHT_R36SPLUS, -DUPRIGHT_R36MAX, -DUPRIGHT_R36H, -DUPRIGHT_RGB20S, -DUPRIGHT_R46H, -DUPRIGHT_BRICKPRO or -DUPRIGHT_SMARTPROS"
 #endif
 
 /* Each one's panel and surface, its glass's lit height in micrometres as
@@ -157,6 +160,14 @@
 #define UNIT_S  (480.0f / 768.0f)
 #elif defined(UPRIGHT_R36SPLUS)
 #define PORT_NAME "r36splus"
+#define PANEL_W 720
+#define PANEL_H 720
+#define SURF_W  720
+#define SURF_H  720
+#define LIT_UM  71800
+#define UNIT_S  (720.0f / 1056.0f)
+#elif defined(UPRIGHT_R36MAX)
+#define PORT_NAME "r36max"
 #define PANEL_W 720
 #define PANEL_H 720
 #define SURF_W  720
@@ -450,12 +461,12 @@ static bool black(const uint8_t *p) { return p[0] < 8 && p[1] < 8 && p[2] < 8; }
  * same pixel by pixel whatever rounds: 45 rows on the Smart Pro's and the
  * Smart Pro S's 720 (360 a screen), 48 on the others; 60 columns on the R36S Plus's 720, 64 on the
  * others. */
-#ifdef UPRIGHT_R36SPLUS
+#if defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36MAX)
 #define PW 60
 #else
 #define PW 64
 #endif
-#if defined(UPRIGHT_SMARTPRO) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_SMARTPROS)
+#if defined(UPRIGHT_SMARTPRO) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36MAX) || defined(UPRIGHT_SMARTPROS)
 #define PH 45
 #else
 #define PH 48
@@ -886,7 +897,8 @@ int main(int argc, char **argv)
 	printf("ok " PORT_NAME ": %d pictures the right way up on its target (%s), %s\n", g_pass,
 #ifdef UPRIGHT_BRICK
 	       "a page of fb0, read from its start",
-#elif defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_RG35XXSP) || defined(UPRIGHT_R36SPLUS) || defined(UPRIGHT_R36H) || \
+#elif defined(UPRIGHT_R36S) || defined(UPRIGHT_G350) || defined(UPRIGHT_RG35XXSP) || defined(UPRIGHT_R36SPLUS) || \
+	defined(UPRIGHT_R36MAX) || defined(UPRIGHT_R36H) || \
 	defined(UPRIGHT_RGB20S) || defined(UPRIGHT_R46H)
 	       "the window surface, the panel as it scans",
 #else

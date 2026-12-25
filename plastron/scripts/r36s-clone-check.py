@@ -93,13 +93,13 @@ LEFT = ['invert-absx', 'invert-absy']
 BOTH = LEFT + ['invert-absrx', 'invert-absry']
 
 # Each board, as its stock tree has it: the stock folder's name; the panel's
-# reset; its power (a switch on a GPIO, or the RK817 rail it is on); the
-# sticks' enable line and which axes the tree turns round; the speaker
-# amplifier's line, or None, and its sound card; the battery's capacity
-# (mAh); the panel's init commands and mode. An overlay that serves several
-# boards has a name of its own, and the other boards' folders, whose trees
-# give the same overlay but for the lines that name the trees (also). A
-# board on its vendor's stock tree (vendor) has it under that folder (as
+# reset; its power (a switch on a GPIO, an enable line, or the RK817 rail it
+# is on); the sticks' enable line and which axes the tree turns round; the
+# speaker amplifier's line, or None, and its sound card; the battery's
+# capacity (mAh); the panel's init commands and mode. An overlay that serves
+# several boards has a name of its own, and the other boards' folders, whose
+# trees give the same overlay but for the lines that name the trees (also).
+# A board on its vendor's stock tree (vendor) has it under that folder (as
 # VENDOR_FILE, or its own file name), and its sticks' tree (sticks) in
 # arkos4clone's consoles; one with no second
 # card slot (slot False) has its sdio turned off, or set up for the Wi-Fi
@@ -201,6 +201,26 @@ BOARDS = {
                     reset=P('gpio3 PD3'), switch=P('gpio3 PA3'), rail=None, sticks=P('gpio2 PB3'),
                     amp=P('gpio3 PA7'), card=CLASSD_AMP, mah=2832, init=24,
                     mode='45000 720,140,80,140 720,20,4,20'),
+    # The R36Max: XiFan's 4.0 in square, 720x720, two card slots and no
+    # radio, from arkos4clone's 4.4 kernel trees (rk3326-r36max-type1/2/3-
+    # linux.dts, GPL-2.0+ OR MIT, commit 7a02cb5edc3d58d16342d1788138270b0b1d7135).
+    # The three types share the panel, its mode, the sticks and the battery,
+    # and differ in the panel's reset and enable lines and the speaker:
+    # Type1 has an amplifier on gpio3 PA7 fed from HP, Type2 and Type3 the
+    # class D alone; Type2 also wires the backlight to pwm0 (the clone tree
+    # has pwm1). Their trees name their own sticks' channels and orientation.
+    'r36maxt1': dict(stock='R36Max Type 1', name='R36Max Type 1', file='rk3326-r36max-type1-linux.dtb',
+                     reset=P('gpio3 PB7'), enable=P('gpio0 PB5'), switch=None, rail=None, sticks=P('gpio2 PB4'),
+                     amp=P('gpio3 PA7'), card=AMPLIFIED, mah=2832, init=24,
+                     mode='50000 720,143,80,142 720,22,4,22'),
+    'r36maxt2': dict(stock='R36Max Type 2', name='R36Max Type 2', file='rk3326-r36max-type2-linux.dtb',
+                     reset=P('gpio3 PD3'), enable=P('gpio3 PA3'), switch=None, rail=None, sticks=P('gpio2 PB4'),
+                     amp=None, card=SIMPLE, mah=2832, init=24, pwm0=True,
+                     mode='50000 720,143,80,142 720,22,4,22'),
+    'r36maxt3': dict(stock='R36Max Type 3', name='R36Max Type 3', file='rk3326-r36max-type3-linux.dtb',
+                     reset=P('gpio3 PB7'), enable=P('gpio0 PB5'), switch=None, rail=None, sticks=P('gpio2 PB4'),
+                     amp=None, card=SIMPLE, mah=2832, init=24,
+                     mode='50000 720,143,80,142 720,22,4,22'),
     # The Y3506 boards, on the Y3506 tree (tree='y3506'): their overlays
     # hold the panel, in its stock tree's native mode, the sound card (the
     # R36S's for the class D alone, the class D's with its amplifier line,
@@ -496,12 +516,20 @@ def check_overlay(oid, b):
     supply = b['rail'] or 'vcc18_lcd0'
     sup = [o.refs.get((panel.path, k), {}).get(0) for k in ('vdd-supply', 'iovcc-supply')]
     check(sup == [supply, supply], 'the panel\'s vdd and iovcc on %s' % supply)
-    if b['switch']:
+    if b.get('enable'):
+        check(o.gpio('internal_display', 'enable-gpios') == b['enable'] + (0,),
+              'the panel\'s enable on %s, on while high' % name(b['enable']))
+        check(o.by.get('vcc18_lcd0') is not None and o.by['vcc18_lcd0'].text('status') == 'disabled',
+              'no power switch: vcc18_lcd0 off')
+    elif b.get('switch'):
         check(o.gpio('vcc18_lcd0', 'gpio') == b['switch'] + (0,), 'its power switch on %s, on while high' % name(b['switch']))
         check(o.pins('vcc18_lcd_n') == b['switch'] + (0,), 'the switch\'s pin is a GPIO (vcc18_lcd_n)')
     else:
         check(o.by.get('vcc18_lcd0') is not None and o.by['vcc18_lcd0'].text('status') == 'disabled',
               'no power switch: vcc18_lcd0 off')
+    if b.get('pwm0'):
+        check(o.by.get('pwm0') is not None and o.by['pwm0'].text('status') == 'okay'
+              and o.by.get('backlight') is not None, 'its backlight on PWM0')
     check(o.gpio('joypad', 'amux-en-gpios') == b['sticks'] + (1,), 'the sticks\' enable on %s' % name(b['sticks']))
     pad = o.by.get('joypad')
     turned = sorted(k for k in BOTH if pad is not None and k in pad.props)
@@ -729,7 +757,11 @@ def check_applied(oid, b, base, tool):
     check(gp(panel, 'reset-gpios') == b['reset'] + (1,), 'the panel\'s reset on %s' % name(b['reset']))
     vdd = ph.get((panel.u32s('vdd-supply') or [0])[0])
     io = ph.get((panel.u32s('iovcc-supply') or [0])[0])
-    if b['switch']:
+    if b.get('enable'):
+        check(gp(panel, 'enable-gpios') == b['enable'] + (0,),
+              'the panel\'s enable on %s' % name(b['enable']))
+        check(vdd is io and vdd is not None and not vdd.on(), 'vcc18_lcd0 off, its pin left alone')
+    elif b.get('switch'):
         check(vdd is io and vdd is not None and vdd.on() and vdd.text('compatible') == 'regulator-fixed'
               and gp(vdd, 'gpio') == b['switch'] + (0,), 'the panel\'s power: a switch on %s' % name(b['switch']))
     else:
@@ -737,6 +769,10 @@ def check_applied(oid, b, base, tool):
               and vdd.u32s('regulator-min-microvolt') == [3300000],
               'the panel\'s power: the RK817\'s %s at 3.3 V' % b['rail'])
         check(not label('vcc18_lcd0').on(), 'vcc18_lcd0 off, its pin left alone')
+    if b.get('pwm0'):
+        bl = root.at('/backlight')
+        ctl = ph.get((bl.u32s('pwms') or [0])[0]) if bl is not None else None
+        check(ctl is not None and ctl.name == 'pwm@ff200000' and ctl.on(), 'its backlight on PWM0')
     pad = label('joypad')
     check(gp(pad, 'amux-en-gpios') == b['sticks'] + (1,), 'the sticks\' enable on %s' % name(b['sticks']))
     check([pad.u32s(k) for k in ('joypad-vendor', 'joypad-product', 'joypad-revision')] ==

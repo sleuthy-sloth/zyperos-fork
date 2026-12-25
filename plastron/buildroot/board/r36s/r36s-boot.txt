@@ -43,6 +43,9 @@
 #   K36, Panel 4                               zy_clone=k36p4
 #   R36 Ultra, its first stock card            zy_clone=ultrav1
 #   R36 Ultra, its V2 stock card               zy_clone=ultrav2
+#   R36Max, Type 1 (with the amplifier)        zy_clone=r36maxt1
+#   R36Max, Type 2 (no amplifier, PWM0 light)  zy_clone=r36maxt2
+#   R36Max, Type 3 (no amplifier)              zy_clone=r36maxt3
 #   Y3506_V05_20251215, marked 2551 (Panel 3)  zy_clone=ss2551
 #   Y3506_V05_20251215, marked 2601 (Panel 5)  zy_clone=ss2601
 #   Y3506, its Panel 1, 2 or 4                 zy_clone=ssp1 (ssp2, ssp4)
@@ -54,6 +57,7 @@
 # ZyperOS has not been tried on a clone yet (ZyperOS's docs/devices/r36s.md,
 # "Clones", says what is known).
 #zy_clone=v2p1
+#zy_clone=r36maxt1
 #
 # AN R36XX? It is the R36S's board with a Wi-Fi chip of its own. Take the #
 # off this line, so the card powers that chip (ZyperOS's

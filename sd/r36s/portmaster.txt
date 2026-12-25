@@ -17,13 +17,13 @@ PM_PARAM_DEVICE="r36s"
 # keys, sticks and pad (its profile, src/device/<id>_profile.c); what is its
 # own is its name, and the R36S Plus's screen, a 720 x 720 panel that scans
 # as it is seen, the R46H's, 1024 x 768 on its V20 board and 640 x 480 on
-# its V22, and a clone R36S's at 720 x 720 (the R36 Ultra's): the one its
-# panel came up at as the launcher wears it (its profile's panel_twin,
-# plat_profile_panel), the display's mode, which DRM gives in the panel
-# connector's modes. PM_BOARD is PortMaster's own name
-# for the handheld, from its device list (harbourmaster/hardware.py): r36s
-# and rgb20s, 640 x 480 with two sticks. Its list has no R36S Plus, no R36H
-# and no R46H.
+# its V22, the R36Max's 720 x 720 (its three boards'), and a clone R36S's
+# at 720 x 720 (the R36 Ultra's): the one its panel came up at as the
+# launcher wears it (its profile's panel_twin, plat_profile_panel), the
+# display's mode, which DRM gives in the panel connector's modes. PM_BOARD
+# is PortMaster's own name for the handheld, from its device list
+# (harbourmaster/hardware.py): r36s and rgb20s, 640 x 480 with two sticks.
+# Its list has no R36S Plus, no R36H, no R46H and no R36Max.
 PM_WIDTH=640
 PM_HEIGHT=480
 PM_ASPECT_X=4
@@ -31,6 +31,14 @@ PM_ASPECT_Y=3
 case $PM_HANDHELD in
 r36splus)
   PM_NAME="R36S Plus"
+  PM_WIDTH=720
+  PM_HEIGHT=720
+  PM_ASPECT_X=1
+  PM_ASPECT_Y=1
+  PM_BOARD=""
+  ;;
+r36max)
+  PM_NAME="R36Max"
   PM_WIDTH=720
   PM_HEIGHT=720
   PM_ASPECT_X=1

@@ -1,8 +1,9 @@
 CHECKS += check-r36s-clones
 #| the R36S clone boards: each overlay in board/r36s/overlays/clone-*.dtbo is dtc's build of its
 #| .dts and holds its board's lines as the board's stock tree has them (the V12 clones' and the G80
-#| boards', or the K36's and the R36 Ultra's own: the panel's mode and init commands, its reset, its
-#| power switch or RK817 rail, the sticks' enable and which axes turn round, the speaker's amplifier
+#| boards', or the K36's, the R36 Ultra's and the R36Max's own: the panel's mode and init commands, its
+#| reset, its power switch, enable line or RK817 rail, its PWM0 backlight where it has one, the sticks'
+#| enable and which axes turn round, the speaker's amplifier
 #| line and sound card, the second slot, the battery), written out by hand in the check, apart from
 #| the script that makes them; the card carries the clone tree and every overlay, boot-prelude.cmd's
 #| zy_clone= boots them, the installer's Clone boards are the same boards and the kernel has the

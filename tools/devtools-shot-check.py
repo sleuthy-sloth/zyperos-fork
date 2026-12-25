@@ -25,6 +25,7 @@ does not shoot it in every language; this does, in English.
 """
 import argparse
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -55,6 +56,19 @@ PAIRS = [("list", "list-output"), ("list-output", "list-hardware"), ("list-hardw
 # Handhelds whose canvas is wider than 4:3: the readout beside the rows
 WIDE = {"smartpro", "smartpros"}
 fails = 0
+
+
+def has_model(dev):
+    """Whether the handheld has a drawing of its own to light on the 3D
+    Model page: one with none shows the page's note in both states"""
+    text = (ROOT / "src" / "device" / (dev + "_profile.c")).read_text(encoding="utf-8")
+    return (re.search(r"^\s*\.model\s*=\s*&td_model_\w+", text, re.M) is not None and
+            re.search(r"^\s*\.model_borrowed\s*=\s*true", text, re.M) is None)
+
+
+def pairs(dev):
+    """The page pairs that must differ on this handheld"""
+    return [p for p in PAIRS if has_model(dev) or p != ("model", "model-lit")]
 
 
 def ck(cond, what):
@@ -215,7 +229,7 @@ def main():
                            "--menu-tab", "5", "--menu", "0")
                 ck(on is not None and off is not None and on != off,
                    "%s %s: About's tab is the same with Developer Mode on and off" % (dev, theme))
-                for x, y in PAIRS:
+                for x, y in pairs(dev):
                     ck(frames[(x, theme)] != frames[(y, theme)], "%s %s: %s draws as %s" % (dev, theme, y, x))
             for s in SHOTS:
                 ck(frames[(s, "light")] != frames[(s, "dark")], "%s %s: the same in both themes" % (dev, s))

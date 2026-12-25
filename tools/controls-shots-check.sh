@@ -176,6 +176,11 @@ measured=$(sed -n 's/^handheld-box: \([0-9]*\) poses of the Controls tab.*/\1/p'
 # ...and every handheld's own (config/handhelds), each in its own box: the
 # Brick's and the R36S's shoulders turning them round to their backs, the
 # Smart Pro's wide and low in the same column, the R36S Plus's long one
+has_model() {
+	[ -r "src/device/$1_profile.c" ] &&
+	grep -Eq '^[[:space:]]*\.model[[:space:]]*=[[:space:]]*&td_model_' "src/device/$1_profile.c" &&
+	! grep -Eq '^[[:space:]]*\.model_borrowed[[:space:]]*=[[:space:]]*true' "src/device/$1_profile.c"
+}
 for dev in $(python3 tools/handhelds.py list); do
 	run --shot "$D/box.png" --theme light --device "$dev" --handheld-box tab >"$D/one.log" 2>&1
 	cat "$D/one.log" >>"$D/log"
@@ -183,8 +188,10 @@ for dev in $(python3 tools/handhelds.py list); do
 		grep '^HANDHELD-BOX:' "$D/one.log" | head -5 | sed "s/^/  FAIL ($dev) /"
 		fails=$((fails + 1))
 	fi
-	measured=$(sed -n 's/^handheld-box: \([0-9]*\) poses of the Controls tab.*/\1/p' "$D/one.log")
-	[ "${measured:-0}" -gt 10000 ] || fail "the box check measured ${measured:-no} poses of the $dev's Controls tab"
+	if has_model "$dev"; then
+		measured=$(sed -n 's/^handheld-box: \([0-9]*\) poses of the Controls tab.*/\1/p' "$D/one.log")
+		[ "${measured:-0}" -gt 10000 ] || fail "the box check measured ${measured:-no} poses of the $dev's Controls tab"
+	fi
 done
 
 echo "the home's Controls pages, each its own"

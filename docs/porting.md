@@ -5,10 +5,11 @@ the order a port is done. It is written from how its handhelds came in.
 Seven have a system image of their own (`config/devices`): the GKD Pixel 2
 (RK3326S, the first), the TrimUI Brick (A133P), the TrimUI Smart Pro (A133P,
 on the Brick's files), the R36S and the BatleXP G350 (RK3326, on the Pixel
-2's), the TrimUI Smart Pro S (A523) and the Anbernic RG35XX SP (H700). Five
+2's), the TrimUI Smart Pro S (A523) and the Anbernic RG35XX SP (H700). Six
 more are carried by one of those images, with a panel or a case of their own:
-the R36S Plus, the R36H, the R46H and the Powkiddy RGB20S by the R36S's, and
-the TrimUI Brick Pro by the Brick's. `config/handhelds` lists all twelve.
+the R36S Plus, the R36H, the R46H, the R36Max and the Powkiddy RGB20S by the
+R36S's, and the TrimUI Brick Pro by the Brick's. `config/handhelds` lists all
+thirteen.
 Their commits are the best examples there are:
 
     git log --reverse --oneline --grep='Smart Pro' --grep=smartpro

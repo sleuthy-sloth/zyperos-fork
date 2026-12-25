@@ -64,6 +64,8 @@ PORTS = {"brick": ("diatom/port/brick.c", "UPRIGHT_BRICK"),
          "g350": ("diatom/port/pixel2.c", "UPRIGHT_G350"),
          # the R36S Plus on the R36S's image: the R36S's port, its square panel
          "r36splus": ("diatom/port/pixel2.c", "UPRIGHT_R36SPLUS"),
+         # the R36Max on the R36S's image: the R36S's port, its square panel
+         "r36max": ("diatom/port/pixel2.c", "UPRIGHT_R36MAX"),
          # the R36H on the R36S's image: the R36S's port and panels
          "r36h": ("diatom/port/pixel2.c", "UPRIGHT_R36H"),
          # the Powkiddy RGB20S on the R36S's image: the R36S's port, its

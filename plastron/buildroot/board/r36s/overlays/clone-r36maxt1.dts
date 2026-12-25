@@ -1,0 +1,92 @@
+/dts-v1/;
+/plugin/;
+
+/*
+ * The R36S clone board R36Max Type 1, on ZyperOS's clone tree
+ * (rk3326-gameconsole-r36s-clone-zyperos.dts), from the stock tree of
+ * XiFan R36Max (R36Max Type 1/rk3326-r36max-type1-linux.dtb)
+ * by plastron/scripts/r36s-panel.py --clone
+ */
+
+&{/} {
+	model = "R36S clone: R36Max Type 1";
+};
+
+/* Its panel, on its own reset and power */
+&internal_display {
+	compatible = "rocknix,generic-dsi";
+	panel_description =
+		"G size=72,72 delays=20,150,20,120,20 format=rgb888 lanes=4 flags=0xe03",
+		"M clock=50000 horizontal=720,143,80,142 vertical=720,22,4,22 default=1",
+		"I seq=b9f11283",
+		"I seq=b1000000da80",
+		"I seq=b23c1230",
+		"I seq=b31010282803ff00000000",
+		"I seq=b480",
+		"I seq=b50a0a",
+		"I seq=b69797",
+		"I seq=b82622f013",
+		"I seq=ba338105f90e0e2000000000000000442500900a0000014f01000037",
+		"I seq=bc47",
+		"I seq=bf021100",
+		"I seq=c0737350500000127000",
+		"I seq=c12500323277e4ffffcccc7777",
+		"I seq=c68200bfff00ff",
+		"I seq=c7b8000a000000",
+		"I seq=c810401e02",
+		"I seq=cc0b",
+		"I seq=e0000b102c3d3f423a070d0f131513140f16000b102c3d3f423a070d0f131513140f16",
+		"I seq=e307070b0b0b0b00000000ff00c010",
+		"I seq=e9c8100a000080811231234f86a000470800000c00000000000c00000098028baf4602888888888898138baf5713888888888800000000000000000000000000",
+		"I seq=ea970c090909780000000000009f318ba8317588888888889f208ba820648888888888230000027100000000000000000000000000000040808100000000",
+		"I seq=efffff01",
+		"I seq=11 wait=fa",
+		"I seq=29 wait=32";
+	reset-gpios = <&gpio3 15 1>;	/* gpio3 PB7, active low */
+	enable-gpios = <&gpio0 13 0>;	/* gpio0 PB5, active high */
+	vdd-supply = <&vcc18_lcd0>;
+	iovcc-supply = <&vcc18_lcd0>;
+};
+
+&lcd_rst {
+	rockchip,pins = <3 15 0 &pcfg_pull_none>;	/* gpio3 PB7, a GPIO */
+};
+
+/* No power switch: the panel's enable line */
+&vcc18_lcd0 {
+	status = "disabled";
+};
+
+/* Its sticks' multiplexer */
+&joypad {
+	amux-en-gpios = <&gpio2 12 1>;	/* gpio2 PB4, active low */
+	amux-a-gpios = <&gpio2 16 1>;	/* gpio2 PC0, active low */
+	amux-b-gpios = <&gpio2 15 1>;	/* gpio2 PB7, active low */
+	amux-channel-mapping = <2 3 1 0>;
+	invert-absx;
+	invert-absy;
+};
+
+/* Its speaker on an amplifier of its own, from the headphone output */
+&spk_amp {
+	status = "okay";
+	enable-gpios = <&gpio3 7 0>;	/* gpio3 PA7, active high */
+};
+
+&spk_amp_enable_h {
+	rockchip,pins = <3 7 0 &pcfg_pull_none>;	/* gpio3 PA7, a GPIO */
+};
+
+&{/rk817-sound-amplified} {
+	status = "okay";
+};
+
+/* Its battery and charging */
+&battery {
+	charge-full-design-microamp-hours = <2832000>;
+	factory-internal-resistance-micro-ohms = <150000>;
+	constant-charge-current-max-microamp = <2000000>;
+	constant-charge-voltage-max-microvolt = <4200000>;
+	charge-term-current-microamp = <300000>;
+	ocv-capacity-table-0 = <4046000 100>, <4001000 95>, <3967000 90>, <3940000 85>, <3910000 80>, <3870000 75>, <3830000 70>, <3790000 65>, <3750000 60>, <3720000 55>, <3690000 50>, <3650000 45>, <3610000 40>, <3570000 35>, <3540000 30>, <3500000 25>, <3460000 20>, <3420000 15>, <3380000 10>, <3340000 5>, <3300000 0>;
+};

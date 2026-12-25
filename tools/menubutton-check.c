@@ -692,6 +692,8 @@ int main(void)
 			{ "r46h", "r3 l3 select" },
 			/* The Powkiddy RGB20S: the R36S's keys, FN a pill */
 			{ "rgb20s", "menu r3 l3 select" },
+			/* The R36Max: the clone tree's keys, as the R36S's */
+			{ "r36max", "menu r3 l3 select" },
 			{ "g350", "menu r3 l3 select" },
 			/* The Brick Pro: the Brick's MENU, and its two sticks' presses */
 			{ "brickpro", "menu r3 l3 select" },

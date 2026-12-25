@@ -581,6 +581,58 @@ static void r36splus(void)
 	   "r36splus: Wi-Fi inside (DEV_WIFI_BUILTIN), the R36S's from an adapter");
 }
 
+/* The R36Max: the R36S's clone board hardware in a vertical case with a
+ * 4.0 in 720x720 panel and no built-in radio, which the R36S's image carries
+ * (config/handhelds). Its three boards differ in the panel's lines and the
+ * speaker, one profile for all; everything else is the R36S's, and its
+ * drawing is still to come (docs/devices/r36max.md). */
+static void r36max(void)
+{
+	const device_profile *p = &device_profile_r36max, *r = &device_profile_r36s;
+	bool keys = p->n_buttons == r->n_buttons && p->input.n_keys == r->input.n_keys;
+	int i;
+
+	ck(!strcmp(p->id, "r36max") && !strcmp(p->name, "R36Max") && !strcmp(p->short_name, "R36Max"),
+	   "r36max: its id and names");
+	ck(p->screen.panel_w == 720 && p->screen.panel_h == 720 && p->screen.turn == 0 && p->screen.aspect_w == 1 &&
+	   p->screen.aspect_h == 1 && near(p->screen.active_w_mm, 71.8f) && near(p->screen.active_h_mm, 71.8f) &&
+	   p->screen.still,
+	   "r36max: a 720x720 panel, not turned, 4.0 in of glass at 1:1");
+	ck(p->model == NULL, "r36max: no 3D drawing yet (docs/devices/r36max.md)");
+	ck(!strcmp(p->kernel, r->kernel) &&
+	   !strcmp(p->userdata, r->userdata) && !strcmp(p->boot_label, r->boot_label),
+	   "r36max: the R36S's kernel, card folder and boot label: the R36S's image");
+	for (i = 0; keys && i < p->n_buttons; i++)
+		keys = p->buttons[i].id == r->buttons[i].id && !strcmp(p->buttons[i].label, r->buttons[i].label) &&
+		       p->buttons[i].cap == r->buttons[i].cap && p->buttons[i].icon == r->buttons[i].icon;
+	for (i = 0; keys && i < p->input.n_keys; i++)
+		keys = !memcmp(&p->input.keys[i], &r->input.keys[i], sizeof p->input.keys[i]);
+	ck(keys && !memcmp(p->input.stick, r->input.stick, sizeof p->input.stick) &&
+	   !memcmp(&p->chords, &r->chords, sizeof p->chords) && !strcmp(p->sdl_pad.guid, r->sdl_pad.guid) &&
+	   !strcmp(p->sdl_pad.name, r->sdl_pad.name) && p->sdl_pad.dpad == r->sdl_pad.dpad &&
+	   p->sdl_pad.a == r->sdl_pad.a,
+	   "r36max: the R36S's keys, sticks, chords and pad: the clone tree's pins");
+	for (i = 0; p->thermal_zones[i] && r->thermal_zones[i]; i++)
+		if (strcmp(p->thermal_zones[i], r->thermal_zones[i])) break;
+	ck(!p->thermal_zones[i] && !r->thermal_zones[i] && p->coreopts == r->coreopts &&
+	   p->bluetooth == r->bluetooth && p->gpu_shaders == r->gpu_shaders && p->gpu_frames == r->gpu_frames &&
+	   p->speaker_mono == r->speaker_mono && p->boost_vol_cells == r->boost_vol_cells &&
+	   p->fn_switch == r->fn_switch && p->fn_switch_job == r->fn_switch_job &&
+	   p->rumble == r->rumble && p->stick_gains == r->stick_gains &&
+	   p->player2 == r->player2 && p->link_wifi == r->link_wifi && p->link_cable == r->link_cable &&
+	   p->usb_shared_port == r->usb_shared_port && !memcmp(&p->usb_port, &r->usb_port, sizeof p->usb_port) &&
+	   p->no_charge_limit == r->no_charge_limit &&
+	   p->throttle.trip == r->throttle.trip && p->throttle.tree_c == r->throttle.tree_c &&
+	   p->throttle.def_c == 85 &&
+	   p->screen_colors == r->screen_colors && p->side_lights == r->side_lights && p->one_light == r->one_light &&
+	   p->batt_empty_mv == r->batt_empty_mv,
+	   "r36max: the R36S's chip, sound, power, light, USB and sensors (85 C default: unmeasured)");
+	ck(p->card_slots == r->card_slots && p->slot2_name && r->slot2_name && !strcmp(p->slot2_name, r->slot2_name),
+	   "r36max: the R36S's two card slots, the second named as the R36S's");
+	ck(p->wifi == DEV_WIFI_ADAPTER, "r36max: no built-in radio, a USB adapter on the OTG port");
+	ck(p->gpio != r->gpio && p->n_gpio > 0, "r36max: its own GPIO table (r36max_gpio.h)");
+}
+
 /* The R36H: the R36S's board in a landscape case with no FN key, which the
  * R36S's image carries (config/handhelds). Its profile is the R36S's but
  * its names, its keys as its case has them and its 3D drawing: every R36S
@@ -1810,7 +1862,7 @@ static void size_ceiling(void)
 static const struct { const char *id; void (*facts)(void); } FACTS[] = {
 	{ "pixel2", pixel2 }, { "brick", brick }, { "smartpro", smartpro }, { "r36s", r36s }, { "rg35xxsp", rg35xxsp }, { "g350", g350 },
 	{ "smartpros", smartpros }, { "r36splus", r36splus }, { "r36h", r36h }, { "rgb20s", rgb20s }, { "brickpro", brickpro },
-	{ "r46h", r46h },
+	{ "r46h", r46h }, { "r36max", r36max },
 };
 
 /* HANDHELDS' builds: the image's whose id is the handheld's, else the one

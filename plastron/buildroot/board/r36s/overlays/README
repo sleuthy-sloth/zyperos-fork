@@ -134,6 +134,16 @@ stock cards' rf3536k3ka.dtb, the same way):
   clone-ultrav2  the R36 Ultra: R36 Ultra, Stock V2 (the same 720x720
                  panel as Stock, at 45 MHz for 50)
 
+The R36Max's three come from lcdyk0517/arkos.bsp.4.4's 4.4 kernel trees
+(rk3326-r36max-type{1,2,3}-linux.dts, GPL-2.0+ OR MIT, commit
+7a02cb5edc3d58d16342d1788138270b0b1d7135), in folders named R36Max Type 1
+to 3 for the check:
+
+  clone-r36maxt1  the R36Max Type 1: its amplifier on gpio3 PA7, fed from HP
+  clone-r36maxt2  the R36Max Type 2: its panel lines and PWM0 backlight,
+                  the class D alone
+  clone-r36maxt3  the R36Max Type 3: Type1's panel lines, the class D alone
+
 Their joypads are their vendors' drivers' (play_joystick, micro,gamepad):
 the trees name the sticks' lines and the buttons' lines, but not the
 sticks' channels or which way each turns, which those drivers hold. Those
@@ -192,7 +202,9 @@ names a board its tree does not; --sticks for a vendor's tree):
 
 and all of them, compared with the ones here, from a copy of dArkOSen-R36S's
 boot/dtb/clone/, and of the K36's, the R36 Ultra's and the R36S-V12 EE
-clone's stock trees (in the folders above) with arkos4clone's
+clone's stock trees (in the folders above), the R36Max Type 1 to 3 trees in
+their folders `R36Max Type 1`, `R36Max Type 2` and `R36Max Type 3` (each
+holding its `rk3326-r36max-typeN-linux.dtb`), and arkos4clone's
 boot/dArkOS/consoles/:
 
     python3 plastron/scripts/r36s-clone-check.py --stock DIR
